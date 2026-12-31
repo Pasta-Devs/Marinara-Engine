@@ -13,19 +13,20 @@ A variable with several options is a single choice by default. The user picks on
 | Kind | How you get it | Behavior |
 | --- | --- | --- |
 | **Boolean toggle** | Give the variable exactly one option. | An on/off switch. On inserts the option value. Off inserts nothing. |
-| **Multi-Select** | Turn on **Multi-Select**. | The user picks several options. The values are joined with a separator, `, ` by default. Romance, Fantasy and Action become "Romance, Fantasy, Action". |
-| **Random pick** | Turn on **Random pick**. | On a single-select variable, Marinara preselects a random option for each new chat, and the choice stays fixed until you change it. With **Multi-Select** on, the user chooses a pool and each reply draws one option from it. |
+| **Multi-select** | Turn on **Multi-select**. | The user picks several options. The values are joined with a separator, `, ` by default. Romance, Fantasy and Action become "Romance, Fantasy, Action". |
+| **Random pick** | Turn on **Random pick**. | On a single-select variable, Marinara preselects a random option for each new chat, and the choice stays fixed until you change it. With **Multi-select** on, the user chooses a pool and each reply draws one option from it. |
 
 ## Adding a preset variable
 
-1. Open **Library → Presets** and click a preset to open the **Preset Editor**.
-2. Click **Variables** in the editor's left column. In the classic layout, go to the **Sections** tab and scroll to the **Preset Variables** panel at the bottom.
+1. Open **Library → Presets** and click a preset to open the **Preset editor**.
+2. Click **Variables** in the editor's left column. In the classic layout, go to the **Sections** tab and scroll to the **Preset variables** panel at the bottom.
 3. Click **Add variable**. A new variable card appears. Click it to expand it.
 4. Set the **Variable name**. The field keeps only letters, numbers and underscores. This is the name you type in braces.
 5. Fill in **Question (shown to user)**. The user reads this when picking.
 6. Edit the **Options** list. Each option has a **Label**, which the user sees, and a **Value**, the text inserted into the prompt. A blank value inserts nothing.
 7. Under **Presentation**, pick **Auto**, a button style (**Radios** or **Checkboxes**), or a compact style (**Dropdown** or **Listbox**). Turn on **Alphabetical option display** to sort options by label.
-8. Press <kbd>Escape</kbd> or click **Done**. Changes save automatically, and the footer says "Changes auto-save. Press Escape to close."
+
+Changes save automatically. For a long value, **Expand value editor** opens a larger window. Press <kbd>Escape</kbd> or click **Done** to close it.
 
 Now type the name in braces in a prompt section. For example, put `{{tone}}` in a section, and create a variable named `tone` with a **Gentle** option and a **Harsh** option. When the user picks **Harsh**, the section receives its value.
 
@@ -40,12 +41,12 @@ Each variable shows its question, its token such as `{{tone}}`, and a badge (**B
 1. Pick a value for each variable.
 2. Click **Confirm choices**.
 
-The other buttons:
+The other controls:
 
-- **Save as default** stores your picks on the preset, so they are filled in next time.
+- **Save as default** is a switch. Turn it on before you click **Confirm choices** to store your picks on the preset, so they are filled in next time.
 - **Skip** closes the window without saving.
 
-**Confirm choices** stays off until every single-choice variable has a value. **Boolean toggle** and **Multi-select** variables do not block it, even with nothing picked. Switching to a different preset clears your choices for the old one.
+**Confirm choices** stays disabled until every single-choice variable has a value. **Boolean toggle** and **Multi-select** variables do not need a pick. Switching to a different preset clears your choices for the old one.
 
 ## Change your answers later
 
@@ -53,13 +54,13 @@ In **Chat settings**, the **Prompt preset** section shows a pencil button, **Edi
 
 ## Names that are not variables
 
-Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then it matches any other `{{NAME}}` (letters, numbers and underscores) against your preset variables. If none matches, it tries the chat's own variables from the **Chat variables** section of **Chat settings**. A preset variable wins when both share a name. If neither has the name, the text stays exactly as typed, without an error. See [Prompt Macros](macros.md).
+Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then it matches any other `{{NAME}}` (letters, numbers and underscores) against your preset variables. If none matches, it tries the chat's own variables from the **Chat variables** section of **Chat settings**. A preset variable takes priority when both share a name. If neither has the name, the text stays exactly as typed, without an error. See [Prompt Macros](macros.md).
 
 ## Decision blocks in options
 
-An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Only the options the chat selected are asked about, and they count toward **Decision statements per turn**. For a **Random pick** variable, every option in the pool is asked about, because any could be drawn. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
+An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Marinara asks the decision model only about statements in the options the chat selected, and those statements count toward **Decision statements per turn**. For a **Random pick** variable, Marinara asks about every option in the pool, because any option could be drawn. See [Asking the decision model](conditional-prompts.md#asking-the-decision-model).
 
-A variable's value lands wherever its `{{name}}` sits. If a decision changes that value near the top of a preset, you can lose much of the service's prompt-cache reuse. Put frequently changing content later. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
+If a decision changes a value, prompt caching may not reuse the prompt from the position of its `{{name}}` onward. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
 
 ## Greetings
 

@@ -17,23 +17,24 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { translate } from "../../localization/i18n";
 
 const STRATEGY_OPTIONS: Array<{ value: ConvoBehaviorInsertionStrategy; label: string }> = [
-  { value: "constant_after", label: "Constant — after the card" },
-  { value: "constant_before", label: "Constant — before the card" },
-  { value: "post_history_after", label: "Append to post-history" },
-  { value: "post_history_before", label: "Prepend to post-history" },
-  { value: "post_history_replace", label: "Replace post-history" },
-  { value: "macro", label: "Only where {{convo_behavior}} is placed" },
+  { value: "constant_after", label: "ui.characters.convoprofilefields.constantAfterTheCard" },
+  { value: "constant_before", label: "ui.characters.convoprofilefields.constantBeforeTheCard" },
+  { value: "post_history_after", label: "ui.characters.convoprofilefields.appendToPostHistory" },
+  { value: "post_history_before", label: "ui.characters.convoprofilefields.prependToPostHistory" },
+  { value: "post_history_replace", label: "ui.characters.convoprofilefields.replacePostHistory" },
+  { value: "macro", label: "ui.characters.convoprofilefields.onlyWhereIsPlaced" },
 ];
 
 /** One-line description of the saved schedule for the Convo tab panel. */
 function scheduleSummary(schedule: WeekSchedule | undefined): string {
-  if (!schedule) return "No schedule yet — create one to give this character a routine.";
+  if (!schedule) return translate("ui.characters.convoprofilefields.noScheduleYetCreateOneToGiveThis");
   const summary = schedule.routineSummary?.trim();
   if (summary) return summary;
   const dayCount = Object.values(schedule.days ?? {}).filter((blocks) => blocks?.length).length;
-  return `${dayCount} of 7 days planned.`;
+  return translate("ui.characters.convoprofilefields.daysPlanned", { count: dayCount });
 }
 
 interface ConvoProfileFieldsProps {
@@ -206,7 +207,7 @@ export function ConvoProfileFields({
         <input
           value={displayName}
           onChange={(e) => onDisplayNameChange(e.target.value)}
-          placeholder={baseName || "Display name"}
+          placeholder={baseName || localizeUi("ui.noodle.noodleprofilesurface.displayName")}
           className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none transition-colors placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
         />
         {kind === "character" && onDisplayNameInCardChange && (
@@ -340,7 +341,10 @@ export function ConvoProfileFields({
                 })
               }
               className="max-w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
-              options={STRATEGY_OPTIONS}
+              options={STRATEGY_OPTIONS.map((option) => ({
+                ...option,
+                label: localizeUi(option.label, { skipInterpolation: true }),
+              }))}
             />
           </div>
         </div>

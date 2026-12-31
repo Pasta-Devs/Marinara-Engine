@@ -136,3 +136,44 @@ test("An Audio connection chosen as the Source is saved by ID and reported when 
   await capture("tts-card-missing-audio-connection");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+// OpenAI's own address stops speaking on January 6, 2027; a server of one's own keeps the name tts-1.
+test("Voice settings say when OpenAI switches its voice model off", async ({ page, request }, testInfo) => {
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  // Nothing asks OpenAI for its voices.
+  await page.route("**/api/tts/voices*", (route) => route.fulfill({ json: { voices: ["alloy"], fromProvider: true } }));
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+  const created = await request.post("/api/connections", {
+    data: {
+      name: `Ending voice ${testInfo.project.name}`,
+      provider: "audio",
+      audioSource: "openai",
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "e2e-connection-secret",
+      model: "tts-1",
+      audioVoice: "alloy",
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id, accountId } = (await created.json()) as { id: string; accountId: string };
+  audioConnectionId = id;
+  const saved = await request.put("/api/tts/config", { data: { ...original, enabled: true, connectionId: id } });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  const notice = ttsConfigCard(page).getByText("OpenAI switches this voice model off on January 6, 2027", {
+    exact: false,
+  });
+  await page.goto("/");
+  await openJobSettings(page, "voice");
+  await expect(notice).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("openai-voice-ends.png"), animations: "disabled" });
+
+  const moved = await request.patch(`/api/connection-accounts/${accountId}`, {
+    data: { baseUrl: "http://127.0.0.1:9/v1" },
+  });
+  expect(moved.ok(), await moved.text()).toBeTruthy();
+  await page.goto("/");
+  await openJobSettings(page, "voice");
+  await expect(ttsConfigCard(page).getByText("Shared voice", { exact: true })).toBeVisible();
+  await expect(notice).toBeHidden();
+});

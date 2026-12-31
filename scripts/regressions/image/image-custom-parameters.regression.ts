@@ -65,8 +65,8 @@ const server = createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
   const bytes = Buffer.concat(chunks);
-  // NanoGPT reads its model list before the request; this fixture has none.
-  if (request.url!.startsWith("/v1/image-models")) {
+  // NanoGPT and OpenRouter read their model list before the request; this fixture has none.
+  if (request.url!.startsWith("/v1/image-models") || request.url! === "/v1/images/models") {
     response.statusCode = 404;
     response.end();
     return;

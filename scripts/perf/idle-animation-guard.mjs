@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Idle animation guard (phone heat/battery). Opens Home, Professor Mari and a character editor on a phone and a
 // tablet against a running server, waits for them to settle, and fails when an endless animation keeps running on
-// something nobody can see (covered by another screen, or scrolled off). Those loops kept a phone CPU core 40-67%
-// busy while idle before the Nov 2026 fix. Then it leaves Home on a computer untouched for 30 s and fails when one of
+// something nobody can see (covered by another screen, or scrolled off). Such loops can keep a phone CPU core
+// 40-67% busy while idle. Then it leaves Home on a computer untouched for 30 s and fails when one of
 // the decorative loops still runs (the idle rest, data-marinara-idle-rest), or when they do not run again after a
-// pointer move.
+// pointer move. It does the same with each seasonal theme on Home (?seasonalPreview=), where every endless animation
+// that Home has only with that theme must rest, by any name, and must also hold still in a window without focus.
 //
 // Usage: node scripts/perf/idle-animation-guard.mjs [baseUrl=http://localhost:7860] [--classic]
 // Needs at least one character on the server. Settings are server-synced, so point it at a test data dir.
+import { readdirSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
+import { clickPastFirstStart } from "../first-start-terms.mjs";
 
 const args = process.argv.slice(2);
 const baseUrl = (args.find((arg) => !arg.startsWith("--")) ?? "http://localhost:7860").replace(/\/$/, "");
@@ -25,7 +28,14 @@ const DECORATIVE = [
   "mari-home-professor-blink",
   "float",
   "logo-splash.gif",
+  "mari-seasonal-drift",
+  "mari-seasonal-flap",
+  "mari-seasonal-flap-mirrored",
 ];
+// Read from the stylesheets, so a theme added later is opened too.
+const SEASONAL_THEMES = readdirSync(new URL("../../packages/client/src/styles/themes/", import.meta.url))
+  .map((file) => /^seasonal-(.+)\.css$/.exec(file)?.[1])
+  .filter(Boolean);
 const IDLE_REST_MS = 30_000;
 
 const click = async (page, selector, settleMs = 1200) => {
@@ -105,12 +115,36 @@ const listLoops = (loops) =>
     .map(([name, count]) => `${name} x${count}`)
     .join(", ") || "none";
 
-/** Opens Home and closes what a first start shows over it: the tutorial, dialogs, a toast and the chat list. */
-async function openHome(page) {
-  await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
+/** Opens Home and closes what a first start shows before and over it: the age and the terms, the language screen, the tutorial and its question, dialogs, a toast and the chat list. */
+async function openHome(page, path = "/") {
+  await page.goto(baseUrl + path, { waitUntil: "networkidle" });
+  // Only the background shows until the server has said whether somebody answered the first screen.
+  await page
+    .locator('[data-component="FirstStartTerms"], [data-component="FirstStartLanguage"], [data-component="AppShell"]')
+    .first()
+    .waitFor();
   await page.waitForTimeout(2000);
-  const skip = page.getByText("Skip Tutorial");
-  if (await skip.count()) await skip.first().click();
+  if (await page.locator('[data-component="FirstStartTerms"]').count()) {
+    await page.waitForFunction(clickPastFirstStart);
+    await page.waitForTimeout(2000);
+  }
+  const language = page.locator('[data-component="FirstStartLanguage"]');
+  if (await language.count()) {
+    // English needs no download, and "Skip tutorial" below is its text.
+    await language.locator('input[value="en"]').check();
+    await language.locator("button").first().click();
+    await language.waitFor({ state: "detached" });
+    await page.waitForTimeout(2000);
+  }
+  const skip = page.getByText("Skip tutorial");
+  if (await skip.count()) {
+    await skip.first().click();
+    // A new install is asked about the introduction to AI roleplay next.
+    await page
+      .getByRole("button", { name: "No", exact: true })
+      .click({ timeout: 5000 })
+      .catch(() => {});
+  }
   for (let i = 0; i < 3 && (await page.locator("[role=dialog]:visible").count()); i++) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
@@ -165,32 +199,72 @@ for (const [deviceName, device] of Object.entries(DEVICES)) {
   }
 }
 // A computer: Home left alone rests its decorative loops after 30 s, and the next pointer move wakes them.
-const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-const page = await context.newPage();
-try {
-  await openHome(page);
-  await page.mouse.move(2, 2);
-  const awake = await page.evaluate(endlessLoops);
-  await page.waitForTimeout(IDLE_REST_MS + 2000);
-  const rested = await page.evaluate(endlessLoops);
-  const flagged = await page.evaluate(() => document.documentElement.dataset.marinaraIdleRest === "true");
-  await page.mouse.move(400, 300);
-  await page.waitForTimeout(800);
-  const woke = await page.evaluate(endlessLoops);
-  const stillRunning = DECORATIVE.filter((name) => rested[name]);
-  const notBack = DECORATIVE.filter((name) => awake[name] && !woke[name]);
-  console.log(`     desktop home: endless animations after 30 s without input: ${listLoops(rested)}`);
-  if (!flagged || stillRunning.length || notBack.length) {
-    failures++;
-    console.log(
-      `FAIL desktop home-rest: ${flagged ? "" : "data-marinara-idle-rest not set; "}` +
-        `still running: ${stillRunning.join(", ") || "none"}; not back after a pointer move: ${notBack.join(", ") || "none"}`,
-    );
-  } else console.log(`ok   desktop home-rest (back after a pointer move: ${listLoops(woke)})`);
-} catch (error) {
-  failures++;
-  console.log(`FAIL desktop home-rest: could not open (${String(error.message).split("\n")[0]})`);
+async function desktopRest(path) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const page = await context.newPage();
+  try {
+    // A day without a holiday, so plain Home has no theme of its own to be compared with. The clock runs on from here.
+    await page.clock.install({ time: new Date(2026, 5, 15, 12) });
+    await openHome(page, path);
+    await page.mouse.move(2, 2);
+    const awake = await page.evaluate(endlessLoops);
+    await setFocused(page, false);
+    const unfocused = await page.evaluate(endlessLoops);
+    await setFocused(page, true);
+    // Coming back to the window is not input, so the pointer move is what starts the 30 s.
+    await page.mouse.move(3, 3);
+    await page.waitForTimeout(IDLE_REST_MS + 2000);
+    const rested = await page.evaluate(endlessLoops);
+    const { marinaraIdleRest, seasonalTheme } = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+    await page.mouse.move(400, 300);
+    await page.waitForTimeout(800);
+    const woke = await page.evaluate(endlessLoops);
+    return { awake, unfocused, rested, woke, flagged: marinaraIdleRest === "true", seasonalTheme };
+  } finally {
+    await context.close();
+  }
 }
-await context.close();
+
+/** The page's window loses or gets focus. Playwright's pages always count as focused, so the page is told. */
+async function setFocused(page, focused) {
+  await page.evaluate((hasFocus) => {
+    document.hasFocus = () => hasFocus;
+    window.dispatchEvent(new Event(hasFocus ? "focus" : "blur"));
+  }, focused);
+  await page.waitForTimeout(500);
+}
+
+const passes = [
+  { name: "home-rest", path: "/" },
+  ...SEASONAL_THEMES.map((theme) => ({ name: `home-rest ${theme}`, path: `/?seasonalPreview=${theme}`, theme })),
+];
+const results = await Promise.all(passes.map(({ path }) => desktopRest(path).catch((error) => ({ error }))));
+const plain = results[0];
+for (const [index, { name, theme }] of passes.entries()) {
+  const result = results[index];
+  if (result.error) {
+    failures++;
+    console.log(`FAIL desktop ${name}: could not open (${String(result.error.message).split("\n")[0]})`);
+    continue;
+  }
+  const { awake, unfocused, rested, woke, flagged, seasonalTheme } = result;
+  // What the theme brings: loops plain Home does not have while someone uses it.
+  const ofTheme = (loops) => (theme && !plain.error ? Object.keys(loops).filter((loop) => !plain.awake[loop]) : []);
+  const decorative = [...new Set([...DECORATIVE, ...ofTheme(awake)])];
+  const problems = [];
+  if (theme && seasonalTheme !== theme) problems.push("the theme is not on");
+  if (!flagged) problems.push("data-marinara-idle-rest not set");
+  const stillRunning = [...new Set([...decorative.filter((loop) => rested[loop]), ...ofTheme(rested)])];
+  if (stillRunning.length) problems.push(`still running: ${stillRunning.join(", ")}`);
+  const runningUnfocused = ofTheme(unfocused);
+  if (runningUnfocused.length) problems.push(`running without focus: ${runningUnfocused.join(", ")}`);
+  const notBack = decorative.filter((loop) => awake[loop] && !woke[loop]);
+  if (notBack.length) problems.push(`not back after a pointer move: ${notBack.join(", ")}`);
+  console.log(`     desktop ${name}: endless animations after 30 s without input: ${listLoops(rested)}`);
+  if (problems.length) {
+    failures++;
+    console.log(`FAIL desktop ${name}: ${problems.join("; ")}`);
+  } else console.log(`ok   desktop ${name} (back after a pointer move: ${listLoops(woke)})`);
+}
 await browser.close();
 process.exit(failures ? 1 : 0);

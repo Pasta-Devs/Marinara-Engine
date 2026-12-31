@@ -1,4 +1,4 @@
-// Connection accounts, decisions 27/28: an automatic name gets the key's last 4 when another Connection of the same
+// Connection accounts: an automatic name gets the key's last 4 when another Connection of the same
 // service exists (a typed name stays as typed; two custom hosts are already apart); "Move to connection…" moves a
 // Model to another Connection of the same service, takes its key and catalog, keeps the Model's id and respects the
 // review gate; a move to another chat service needs a target catalog model (ranked candidates, variants flagged),
@@ -656,7 +656,7 @@ try {
   assert.equal(duplicated.status, 201, duplicated.body);
   assert.doesNotMatch(duplicated.body, /split-key/, "the key never leaves the server");
   const dupId = duplicated.data.account.id as string;
-  assert.equal(duplicated.data.account.name, "Split copy (Copy)");
+  assert.equal(duplicated.data.account.name, "Split copy (copy)");
   const [dupAccount] = await db.select().from(connectionAccounts).where(eq(connectionAccounts.id, dupId));
   assert.equal(decryptApiKey(dupAccount!.apiKeyEncrypted), "split-key-7777", "the key comes along");
   const dupRows = await db.select().from(apiConnections).where(eq(apiConnections.accountId, dupId));

@@ -23,10 +23,12 @@ import {
   createConnectionAccountsStorage,
   pickLimits,
   readUsageKeys,
+  requestEndpoint,
   toAccountListItem,
   accountAllowsLoadedModel,
   type ConnectionAccountRow,
 } from "../services/storage/connection-accounts.storage.js";
+import { isProviderRefused } from "../services/connections/provider-permission.js";
 import { catalogOf, createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { saveConnectionImage } from "./connections.routes.js";
 import { resetMemoryRecallVectorizerCache } from "../services/memory-recall-embedding.js";
@@ -51,7 +53,7 @@ const createAccountBodySchema = createConnectionAccountSchema.partial({ name: tr
   model: z.string().trim().max(500).default(""),
   maxContext: z.number().int().min(1).optional(),
   /**
-   * A Music & Sound Effects account's service. Its first Model starts on it: a Model whose service changes later
+   * A Music & sound effects account's service. Its first Model starts on it: a Model whose service changes later
    * leaves the account, since the account's key belongs to the old service.
    */
   audioGenerationSource: generativeAudioSourceSchema.optional(),
@@ -216,6 +218,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
       balanceUserId: account.balanceUserId,
     };
     if (accountBlocksRows(account) || !connectionBalanceSource({ ...account, apiKey })) return null;
+    if (isProviderRefused(requestEndpoint(account))) return null;
     return readConnectionBalance(account.id, refresh, () => fetchConnectionBalance(creds));
   }
 
@@ -369,7 +372,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     const source = await accounts.getById(req.params.id);
     if (!source) return notFound(reply, "Connection not found");
     const copy = await app.db.transaction(async () => {
-      const created = await copyAccount(source, `${source.name} (Copy)`);
+      const created = await copyAccount(source, `${source.name} (copy)`);
       for (const row of await accounts.linkedRows(source.id)) {
         const duplicate = await connections.duplicate(row.id);
         if (!duplicate) continue;
@@ -389,7 +392,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     if (result === "not_found") return notFound(reply, "Connection not found");
     if (result !== "deleted") {
       return reply.status(409).send({
-        error: "This Connection still has Models. Remove them first.",
+        error: "This connection still has models. Remove them first.",
         models: result.map((row) => ({ id: row.id, name: row.name, model: row.model })),
       });
     }
@@ -420,10 +423,10 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
       return row ? { connectionId: row.id, created: true } : "failed";
     });
     if (result === "not_found") return notFound(reply, "Connection not found");
-    if (result === "not_chat") return reply.status(400).send({ error: "This Connection cannot hold chat Models." });
+    if (result === "not_chat") return reply.status(400).send({ error: "This connection cannot hold chat models." });
     if (result === "failed") return reply.status(500).send({ error: "Could not save the model" });
     if (result === "needs_model")
-      return reply.status(400).send({ error: "This Connection's server needs a model id. Pick a model." });
+      return reply.status(400).send({ error: "This connection's server needs a model id. Pick a model." });
     if (result.created) reply.status(201);
     return { connectionId: result.connectionId };
   });

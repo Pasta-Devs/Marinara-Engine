@@ -49,7 +49,7 @@ const row: AgentConfigRow = {
 };
 const defaults = createDuplicateAgentInput(row);
 assert.equal(defaults.type, "copy-fixture-copy");
-assert.equal(defaults.name, "Package Agent (Copy)");
+assert.equal(defaults.name, "Package Agent (copy)");
 assert.equal(defaults.promptTemplate, "Package default prompt");
 assert.equal(defaults.settings.contextSize, 4096);
 assert.equal(defaults.settings.customSetting, "package value");

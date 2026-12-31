@@ -85,6 +85,17 @@ try {
     ["mari themes create --name t --css-file packages/server/data/.encryption-key", /cannot access secret files/u, KEY],
     ["mari themes create --name t --css-file=packages/server/data/.encryption-key", /cannot access secret files/u, KEY],
     ["mari db insert characters --file .env", /cannot access secret files/u, ENV_SECRET],
+    // #11723: the CLI takes a path that starts with dashes, so the check reads it too.
+    [
+      "mari themes create --name t --css-file --x/../packages/server/data/.encryption-key",
+      /cannot access secret files/u,
+      KEY,
+    ],
+    [
+      `mari presets create --json-file --x/../${shellPath(relative(workspace, outsideJson))}`,
+      /escapes the workspace/u,
+      OUTSIDE_SECRET,
+    ],
     // Her shell treats `\` as an escape, so Windows paths are written with `/` (which Windows accepts too).
     [`mari themes create --name t --css-file=${shellPath(outsideCss)}`, /escapes the workspace/u, OUTSIDE_SECRET],
     [`mari presets create --json-file ${shellPath(outsideJson)}`, /escapes the workspace/u, OUTSIDE_SECRET],
@@ -479,7 +490,7 @@ try {
             without.replace(
               lone,
               () =>
-                `${lone} A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready and that you go on once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`,
+                `${lone} A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready, and ask them to write to you once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`,
             ),
             "added after today's sentences, and nothing else changes",
           );

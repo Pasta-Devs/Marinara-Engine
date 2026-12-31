@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { formatAgentFailuresToast, toAgentFailure } from "../../../packages/client/src/lib/agent-failures.js";
 import { formatGenerationParameterError } from "../../../packages/client/src/lib/generation-parameter-errors.js";
 import { suppressesReferencePromptLine } from "../../../packages/server/src/routes/generate/illustrator-references.js";
@@ -39,6 +40,7 @@ const cases: RegressionCase[] = [
               model,
               [off("medium"), "low", "medium", "high", "high", "high"],
             ]),
+            [provider, "gpt-6.1-terra", [null, "low", "medium", "high", "xhigh", "max"]],
             ...["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"].map(
               (model): [string, string, Array<string | null>] => [
                 provider,
@@ -129,7 +131,21 @@ const cases: RegressionCase[] = [
         ["xai", "grok-4.20-multi-agent", ["high", "low", "low", "high", "high", "high"]],
         ["mistral", "mistral-large-4-0", ["high", "low", "medium", "high", "high", "high"]],
         ["mistral", "mistral-small-2603", [null, "high", "high", "high", "high", "high"]],
-        ["mistral", "zai-glm-5-3", ["low", "low", "high", "high", "max", "max"]],
+        ...[
+          "zai-glm-5-3",
+          "zai-glm-5-4",
+          "zai-glm-latest",
+          "mistral-5-flash",
+          "mistral-5-0-nano",
+          "mistral-nano-5-0-2",
+        ].map((model): [string, string, Array<string | null>] => [
+          "mistral",
+          model,
+          ["low", "low", "high", "high", "max", "max"],
+        ]),
+        // The aliases follow the model Mistral answers them with: Large 4 and Medium 3.5.
+        ["mistral", "mistral-large-latest", ["high", "low", "medium", "high", "high", "high"]],
+        ["mistral", "mistral-medium-latest", [null, "high", "high", "high", "high", "high"]],
         ...["command-a-reasoning-08-2025", "command-a-plus-05-2026"].map(
           (model): [string, string, Array<string | null>] => [
             "cohere",
@@ -149,7 +165,44 @@ const cases: RegressionCase[] = [
           [null, "high", "high", "high", "high", "high"],
         ]),
         ...["custom", "nanogpt", "openrouter"].flatMap((provider): Array<[string, string, Array<string | null>]> => [
-          [provider, "moonshotai/kimi-k3", ["low", "low", "high", "high", "max", "max"]],
+          // What the makers document, for a typed id or a Custom connection. The first group cannot stop thinking.
+          ...[
+            "moonshotai/kimi-k3",
+            "moonshotai/kimi-k3.1-pro",
+            "kimi-k3.1-pro-highspeed",
+            "mistralai/mistral-5-flash",
+            "z-ai-glm-5-4",
+            "PrimeIntellect/INTELLECT-4",
+          ].map((model): [string, string, Array<string | null>] => [
+            provider,
+            model,
+            ["low", "low", "high", "high", "max", "max"],
+          ]),
+          ...[
+            "moonshotai/kimi-k3.2-flash",
+            "kimi-k3-2-flash-261221",
+            "MiniMax-M4",
+            "minimax/minimax-m4-highspeed",
+            "us.amazon.ergo-1.0",
+            "meta/muse-ember-1.1",
+            "stepfun/step-5",
+          ].map((model): [string, string, Array<string | null>] => [
+            provider,
+            model,
+            ["low", "low", "medium", "high", "xhigh", "max"],
+          ]),
+          [provider, "meta/muse-glimmer-1.5", ["low", "low", "medium", "high", "xhigh", "xhigh"]],
+          ...["deepseek-flash", "deepseek/deepseek-v4.1-flash-1214", "doubao-seed-2-2-turbo-261215"].map(
+            (model): [string, string, Array<string | null>] => [
+              provider,
+              model,
+              [null, "low", "high", "high", "max", "max"],
+            ],
+          ),
+          [provider, "qwen/qwen4-max", [null, "low", "high", "high", "xhigh", "xhigh"]],
+          [provider, "upstage/solar-mini-4-5", [null, "low", "medium", "high", "xhigh", "max"]],
+          // Off stays with each route: NanoGPT takes low, OpenRouter gets nothing, a local server "none" (#5765).
+          [provider, "z-ai/glm-5.4", [provider === "nanogpt" ? "low" : null, "low", "high", "high", "max", "max"]],
           // NanoGPT turns reasoning_effort into the model's own thinking switch, so these keep Off plus one on level.
           ...["moonshotai/kimi-k2.6", "xiaomi/mimo-v2.5-pro"].map((model): [string, string, Array<string | null>] => [
             provider,
@@ -159,6 +212,14 @@ const cases: RegressionCase[] = [
               : [null, null, null, null, null, null],
           ]),
         ]),
+        ...["openrouter", "nanogpt"].flatMap((provider): Array<[string, string, Array<string | null>]> =>
+          ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"].map((model) => [
+            provider,
+            model,
+            [null, "low", "medium", "high", "xhigh", "max"],
+          ]),
+        ),
+        ["nanogpt", "google/gemini-4-helium", ["minimal", "low", "medium", "high", "xhigh", "xhigh"]],
         ["nanogpt", "openai/gpt-5.5", [null, "low", "medium", "high", "xhigh", "xhigh"]],
         ["nanogpt", "openai/gpt-5.6-sol", [null, "low", "medium", "high", "xhigh", "max"]],
         ["local_sidecar", "qwen3-8b", [null, "high", "high", "high", "high", "high"]],
@@ -363,6 +424,50 @@ const cases: RegressionCase[] = [
               }
             }
           }
+          // Mistral 5, Kimi K3 to K3.2 and MiniMax M4 have a fixed temperature and top-p on every service.
+          for (const [provider, model] of [
+            ["mistral", "mistral-5-flash"],
+            ["mistral", "mistral-5-0-nano"],
+            ...["custom", "nanogpt", "openrouter"].flatMap((provider) =>
+              ["mistral-5-nano", "kimi-k3.2-flash", "kimi-k3-1-pro-261024", "MiniMax-M4", "minimax-m4-highspeed"].map(
+                (model) => [provider, model] as const,
+              ),
+            ),
+          ] as const) {
+            for (const effort of ["none", "max"] as const) {
+              const body = await request(provider, model, effort, tools);
+              assert.equal("temperature" in body, false, `${provider}/${model} temperature`);
+              assert.equal("top_p" in body, false, `${provider}/${model} top_p`);
+              assert.equal(
+                body.reasoning?.effort ?? body.reasoning_effort,
+                effort === "none" ? "low" : "max",
+                `${provider}/${model} ${effort}`,
+              );
+              if (/kimi/iu.test(model)) assert.equal("frequency_penalty" in body, false);
+            }
+          }
+          // Models that can stop thinking get "none" for Off and keep their samplers.
+          for (const [provider, model] of [
+            ["custom", "DeepSeek-Flash"],
+            ["custom", "qwen-4-35b-a3b"],
+            ["openrouter", "deepseek/deepseek-v4.1-flash-1214"],
+            ["openrouter", "qwen/qwen4-max"],
+            ["nanogpt", "qwen/qwen4-max"],
+          ] as const) {
+            const body = await request(provider, model, "none", tools);
+            assert.equal(body.reasoning?.effort ?? body.reasoning_effort, "none", `${provider}/${model} Off`);
+            assert.equal(body.temperature, 0.4);
+          }
+          // Google answers these two ids with Gemini 3.8 Flash and 3.5 Flash-Lite; Vertex still serves them.
+          for (const model of ["gemini-2.5-pro", "gemini-2.5-flash"]) {
+            const google = await request("google", model, "high", tools);
+            assert.deepEqual(google.generationConfig.thinkingConfig, { thinkingLevel: "high", includeThoughts: true });
+            assert.equal(google.generationConfig.temperature, undefined);
+            assert.equal(google.contents.at(-1).role, "user", `${model} gets no prefilled model turn`);
+            const vertex = await request("google_vertex", model, "high", tools);
+            assert.ok(vertex.generationConfig.thinkingConfig.thinkingBudget > 0);
+            assert.equal(vertex.generationConfig.temperature, 0.4);
+          }
           for (const model of [
             "gpt-6-astra",
             "gpt-6.1-sol",
@@ -443,7 +548,7 @@ const cases: RegressionCase[] = [
         formatAgentFailuresToast([
           toAgentFailure({ agentType: "illustrator", agentName: "Illustrator", error: providerMessage }),
         ]),
-        "Illustrator failed: Concurrency limit: Provider concurrency limit exceeded for this account. Use Retry Failed Agents in the Agents menu to try again.",
+        "Illustrator failed: Concurrency limit: Provider concurrency limit exceeded for this account. Use Retry failed agents in the Agents menu to try again.",
       );
       assert.equal(
         toAgentFailure({ agentType: "illustrator", error: "Too many parallel generations" }).reasonLabel,
@@ -457,8 +562,8 @@ const cases: RegressionCase[] = [
       const providerMessage =
         "Function call is missing a thought_signature in functionCall parts. This is required for tools to work correctly.";
       const hint = formatGenerationParameterError(providerMessage);
-      assert.doesNotMatch(hint, /turn on Send for/);
-      assert.match(hint, /not a setting/);
+      assert.doesNotMatch(hint, /turn on the switch/);
+      assert.match(hint, /No setting can fix this/);
       assert.match(hint, /Provider message: Function call is missing a thought_signature/);
       // A signature that is there but spoiled is the provider's own message.
       assert.equal(formatGenerationParameterError("Corrupted thought signature."), "Corrupted thought signature.");

@@ -15,6 +15,7 @@ import {
   resolveGameContentBoundaries,
   resolveGameRatingGuidelines,
   sliceTextToLength,
+  messageSpeakerId,
 } from "@marinara-engine/shared";
 import type { ScenePromptPreferences } from "@marinara-engine/shared";
 import { matchChoiceValue } from "@marinara-engine/shared";
@@ -174,7 +175,7 @@ export async function getRecentMessages(
     .map((m: any) => ({
       role: m.role === "user" ? ("user" as const) : ("assistant" as const),
       content: m.content,
-      characterId: m.characterId ?? null,
+      characterId: messageSpeakerId(m),
     }));
 }
 

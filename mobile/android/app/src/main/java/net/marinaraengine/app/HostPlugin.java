@@ -46,6 +46,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
@@ -103,10 +104,15 @@ public class HostPlugin extends Plugin {
 
     private static final String TAG = "MarinaraHost";
     private static final String BLANK = "about:blank";
-    private static final String PREFERENCES = "host";
+    static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
     /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
     private static final String PHONE = "phone";
+    /** When the person said on the app's very first screen that they are 18 or older (ms since 1970). */
+    private static final String ADULT_AT = "adultAt";
+    /** The version of the terms of use that they accepted after that, and when. */
+    private static final String TERMS = "terms";
+    private static final String TERMS_ACCEPTED_AT = "termsAcceptedAt";
     private static final int TIMEOUT_MS = 8000;
     private static final int MAX_REDIRECTS = 3;
 
@@ -164,6 +170,8 @@ public class HostPlugin extends Plugin {
     private Ask storage;
     private Ask localNetwork;
     private Ask camera;
+    private Ask notifications;
+    private ReplyNotifications replies;
     private SignInBar signInBar;
     /** Whether the Engine's page is light, so the icons of the bars it draws under are dark. UI thread. */
     private boolean lightBars;
@@ -184,6 +192,8 @@ public class HostPlugin extends Plugin {
         storage = new Ask(getActivity(), Manifest.permission.WRITE_EXTERNAL_STORAGE);
         localNetwork = new Ask(getActivity(), LocalNetwork.PERMISSION);
         camera = new Ask(getActivity(), Manifest.permission.CAMERA);
+        notifications = new Ask(getActivity(), Manifest.permission.POST_NOTIFICATIONS);
+        replies = new ReplyNotifications(getContext());
         channel = new EngineChannel(this, pageScript());
         if (saved != null && bridgeStaysHome()) channel.attach(saved);
         getBridge().getWebView().setDownloadListener(this::onDownloadStart);
@@ -211,6 +221,12 @@ public class HostPlugin extends Plugin {
     @Override
     protected void handleOnNewIntent(Intent intent) {
         if (ACTION_CHANGE_SERVER.equals(intent.getAction())) changeEngine();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        // The person may come from Android's settings.
+        tellNotifications();
     }
 
     @Override
@@ -253,6 +269,8 @@ public class HostPlugin extends Plugin {
         JSObject state = new JSObject();
         state.put("address", saved == null ? "" : saved);
         state.put("autoConnect", autoConnect);
+        state.put("adult", preferences().contains(ADULT_AT));
+        state.put("terms", preferences().getInt(TERMS, 0));
         if (reason != null) state.put("error", reason);
         state.put("change", change);
         JSObject phone = new JSObject();
@@ -273,6 +291,31 @@ public class HostPlugin extends Plugin {
         // it keeps the new page's reply channel, so an answer sent from here at once can go to the page before, which
         // is gone, and the screen waits forever. The main thread runs this after the handler has kept the channel.
         getBridge().executeOnMainThread(() -> call.resolve(state));
+    }
+
+    /** The person is 18 or older. Kept for as long as the app is installed, whatever happens to the terms after that. */
+    @PluginMethod
+    public void confirmAdult(PluginCall call) {
+        preferences().edit().putLong(ADULT_AT, System.currentTimeMillis()).apply();
+        call.resolve();
+    }
+
+    /** The person is not. Closes the app and takes it out of the recent apps; the next start asks again. */
+    @PluginMethod
+    public void leave(PluginCall call) {
+        call.resolve();
+        getBridge().executeOnMainThread(() -> getActivity().finishAndRemoveTask());
+    }
+
+    /** The person accepted this version of the terms of use. The connect screen opens no Engine before (first-start.mjs). */
+    @PluginMethod
+    public void acceptTerms(PluginCall call) {
+        preferences()
+            .edit()
+            .putInt(TERMS, call.getInt("version", 0))
+            .putLong(TERMS_ACCEPTED_AT, System.currentTimeMillis())
+            .apply();
+        call.resolve();
     }
 
     /**
@@ -459,6 +502,15 @@ public class HostPlugin extends Plugin {
     }
 
     /**
+     * The activity is about to be made again to start the core on another release channel's files (MainActivity
+     * .restartForChannel): the next connect screen starts the Engine on this phone at once. UI thread.
+     */
+    void restartOnPhone() {
+        startAgain = true;
+        getActivity().getIntent().setAction(Intent.ACTION_MAIN);
+    }
+
+    /**
      * Why the installed WebView cannot run the Engine on this phone, for the connect screen to say, or null when it can:
      * the app that provides it (Chrome on some phones with Android 8 and 9), its version, and the version it takes.
      */
@@ -481,7 +533,8 @@ public class HostPlugin extends Plugin {
     void openInterface() throws IOException {
         if (!bridgeStaysHome()) throw new IOException("The installed WebView is too old for the Engine's interface");
         InterfaceServer server = InterfaceServer.open();
-        InterfaceFiles own = new InterfaceFiles(getContext(), server.origin);
+        // The interface of the same bundle as the core that runs, or the APK's own (ChannelBundles).
+        InterfaceFiles own = new InterfaceFiles(getContext(), server.origin, ChannelBundles.running(getContext()));
         reason = null;
         autoConnect = false;
         autoStart = false;
@@ -681,14 +734,48 @@ public class HostPlugin extends Plugin {
     }
 
     /**
+     * Asks for the permission to notify, which the Engine's page wants when the person turns one of its System
+     * Notifications switches on. Before Android 13 there is no question: an app may notify until the person switches it
+     * off in Android's settings. UI thread.
+     */
+    void askForNotifications(Runnable then) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askOnce(notifications, granted -> then.run());
+        else then.run();
+    }
+
+    /** Whether the app may notify, in a browser's words: "default" while Android has not asked the person. UI thread. */
+    String notificationPermission() {
+        if (replies.allowed()) return "granted";
+        boolean asks = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifications.granted(getContext());
+        return asks && !refused(notifications) ? "default" : "denied";
+    }
+
+    /** Tells the Engine's page whether the app may notify. UI thread. */
+    void tellNotifications() {
+        channel.tellNotifications(notificationPermission(), false);
+    }
+
+    /**
+     * The Engine's page has a reply for the person. The app says so only while it is not in front: from the moment
+     * another app, Home or the lock takes its place, which is before the page is out of sight. UI thread.
+     */
+    void replyReady(String title, String tag) {
+        if (!getActivity().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) replies.show(title, tag);
+    }
+
+    /** Whether the person answered the app's question without a yes (askOnce()). UI thread. */
+    private boolean refused(Ask ask) {
+        return ask.refused || getActivity().shouldShowRequestPermissionRationale(ask.permission);
+    }
+
+    /**
      * Asks for a permission once: after a no the answer stays no, without Android's dialog, until the person allows it in
      * Android's settings, which holds at once. Android itself remembers a "Don't allow", and the app remembers a dialog
      * closed with Back until its screen goes. With the app in the background there is no screen to ask on, and the answer
      * is no for this time. UI thread.
      */
     private void askOnce(Ask ask, Consumer<Boolean> then) {
-        boolean refused = ask.refused || getActivity().shouldShowRequestPermissionRationale(ask.permission);
-        if (!ask.granted(getContext()) && (refused || !getBridge().getApp().isActive())) {
+        if (!ask.granted(getContext()) && (refused(ask) || !getBridge().getApp().isActive())) {
             then.accept(false);
             return;
         }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   assignCombatTactics,
   chooseCombatCandidate,
+  combatAiHintsSchema,
   combatTacticsSchema,
   shiftCombatTemperament,
   type CombatTactics,
@@ -92,6 +93,14 @@ for (const category of ["other", "unknown"] as const) {
     );
   }
 }
+// A Game Master's reply may call an enemy Mindless and give it a mind that thinks (#12011). The mind is believed: with
+// both kept, the profile took the temperament over later, and the fight could not be read again.
+for (const mind of ["instinct", "cunning", "tactical", "genius"] as const) {
+  const hints = combatAiHintsSchema.parse({ mind, temperament: "Mindless", leader: true });
+  assert.deepEqual(hints, { mind, leader: true }, `Mindless beside ${mind} is left out`);
+}
+for (const pair of [{ mind: "mindless" as const, temperament: "mindless" as const }, { temperament: "mindless" as const }])
+  assert.deepEqual(combatAiHintsSchema.parse(pair), pair, "Mindless stays where nothing says otherwise");
 assert.throws(
   () => assignCombatTactics({ ...beast, tactics: { ...assignCombatTactics(actor("other"), 1), mind: "mindless" } }, 7),
   /Mindless/,

@@ -1,7 +1,7 @@
 // A setting's art and music: the family a kit's art and music live in, and which of a
 // game's assets belong to a family. Folders named for a family the Engine knows are used only by games
 // of that family; everything else (the player's own folders, ambient sound, the interface's sounds, a
-// family the Engine does not know) is shared. A game without a kit uses everything, as before.
+// family the Engine does not know) is shared. A game without a kit uses everything.
 import { gameWorldKitFromMetadata } from "../../schemas/world-kit.schema.js";
 import { WORLD_STARTER_KITS } from "./starter-kits.js";
 
@@ -75,14 +75,17 @@ export function worldAssetsForFamily<T>(
 const STARTER_FAMILY = new Map(WORLD_STARTER_KITS.map((kit) => [kit.id, kit.family]));
 
 /** A kit's art family: its own, or for a kit saved before families its starter kit's by id. Undefined
- *  (every folder, as before) for no kit, or a kit of no starter's that names none. */
+ *  (every folder) for no kit, or a kit of no starter's that names none. */
 export function worldKitArtFamily(kit: { id: string; family?: string } | null | undefined): string | undefined {
   return kit ? (kit.family ?? STARTER_FAMILY.get(kit.id)) : undefined;
 }
 
 /** Words in a game's genre or setting that place it in one family. */
 const GENRE_FAMILY_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["fantasy", /\b(?:fantasy|medieval|sword(?:s)?\s*(?:and|&)\s*sorcery|high magic|dragons?|elves|elven|dwarves|knights?)\b/iu],
+  [
+    "fantasy",
+    /\b(?:fantasy|medieval|sword(?:s)?\s*(?:and|&)\s*sorcery|high magic|dragons?|elves|elven|dwarves|knights?)\b/iu,
+  ],
   ["scifi", /\b(?:sci[\s-]?fi|science fiction|space opera|cyberpunk|starships?|futuristic|galactic|interstellar)\b/iu],
   ["modern", /\b(?:modern|contemporary|present[\s-]day|urban|slice of life|office|high school|noir)\b/iu],
   ["wuxia", /\b(?:wuxia|xianxia|cultivation|martial arts?|jianghu)\b/iu],

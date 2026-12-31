@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5,7 +6,9 @@ import { fileURLToPath } from "node:url";
 export const LATEST_RELEASE_URL = "https://github.com/Pasta-Devs/Marinara-Engine/releases/latest";
 
 export function normalizeStableVersion(value) {
-  const match = String(value).trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+  const match = String(value)
+    .trim()
+    .match(/^v?(\d+)\.(\d+)\.(\d+)$/);
   return match ? match.slice(1).map(Number) : null;
 }
 
@@ -26,9 +29,7 @@ export function getVersionFromReleaseUrl(value) {
   try {
     const url = new URL(value);
     if (url.origin !== "https://github.com") return null;
-    const match = url.pathname.match(
-      /^\/Pasta-Devs\/Marinara-Engine\/releases\/tag\/(v?\d+\.\d+\.\d+)\/?$/,
-    );
+    const match = url.pathname.match(/^\/Pasta-Devs\/Marinara-Engine\/releases\/tag\/(v?\d+\.\d+\.\d+)\/?$/);
     return match?.[1]?.replace(/^v/, "") ?? null;
   } catch {
     return null;
@@ -83,7 +84,17 @@ async function main() {
   }
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+// The same test as in protect-launcher-data.mjs, which says why it resolves folder links (#11741).
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) return true;
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   await main();
 }

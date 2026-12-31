@@ -1,4 +1,4 @@
-import type { GenerationFallbackNotice } from "@marinara-engine/shared";
+import type { GameBrokenTurn, GenerationFallbackNotice } from "@marinara-engine/shared";
 import type { LLMUsage } from "../../services/llm/base-provider.js";
 import { getVisibleCompletionTokens } from "../../services/generation/generation-text-utils.js";
 import { GAME_MARKET_PLACE_EXTRA } from "../../services/game/game-market.service.js";
@@ -11,6 +11,7 @@ import { GAME_MARKET_PLACE_EXTRA } from "../../services/game/game-market.service
 export function buildGenerationInfoExtra(o: {
   chatMode: string;
   gameOutcomeNarrationFailed: boolean;
+  gameBrokenTurn?: GameBrokenTurn | null;
   marketWorldPlace: string | null | undefined;
   gameToolPlan: { usage?: LLMUsage | null } | null | undefined;
   gameToolConnection: { id: string; model: string; provider: string } | null | undefined;
@@ -53,6 +54,7 @@ export function buildGenerationInfoExtra(o: {
   const {
     chatMode,
     gameOutcomeNarrationFailed,
+    gameBrokenTurn,
     marketWorldPlace,
     gameToolPlan,
     gameToolConnection,
@@ -87,7 +89,7 @@ export function buildGenerationInfoExtra(o: {
   } = o;
   const fallback = generationProviderOrigin.fallback ?? continuedFallback;
   const extraUpdate: Record<string, unknown> = {
-    ...(chatMode === "game" ? { gameOutcomeNarrationFailed } : {}),
+    ...(chatMode === "game" ? { gameOutcomeNarrationFailed, gameBrokenTurn: gameBrokenTurn ?? null } : {}),
     // Set, or cleared on a regeneration at a place a tag named.
     ...(chatMode === "game" ? { [GAME_MARKET_PLACE_EXTRA]: marketWorldPlace ?? null } : {}),
     ...(gameToolPlan && gameToolConnection

@@ -644,7 +644,7 @@ try {
   dnsMock.mock.restore();
 }
 
-// Precise Reference on V5 (2026-11-24): references fill V5's nearest bucket (cropped, alpha kept) instead of V4.5's
+// Precise Reference on V5: references fill V5's nearest bucket (cropped, alpha kept) instead of V4.5's
 // padding, "Prefer same outfit" can be turned off, and V5 sends no fidelity.
 {
   const sent: Array<{
@@ -795,8 +795,8 @@ try {
   assert.equal(budgetOf(40), 16);
 }
 
-// Automatic NovelAI settings: unset Steps and Prompt guidance send NovelAI's own default for the model (its client,
-// 2026-11-24), a saved value wins, and a profile saved before them reads its built-in 28 / 6 as automatic once.
+// Automatic NovelAI settings: unset Steps and Prompt guidance send NovelAI's own default for the model.
+// A saved value wins, and a profile saved before them reads its built-in 28 / 6 as automatic once.
 {
   const { normalizeImageGenerationProfile } =
     await import("../../../packages/shared/src/constants/image-generation-defaults.js");
@@ -840,6 +840,40 @@ try {
     await paintWith("nai-diffusion-5-curated", { steps: 28, promptGuidance: 6, settingsVersion: 2 });
     assert.equal(sentParams.at(-1)!.steps, 28, "the connection's own steps win");
     assert.equal(sentParams.at(-1)!.scale, 6);
+
+    // Medium effort is V5 Full with settings NovelAI fixes, whatever the connection has saved.
+    await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {
+      prompt: "1girl, garden",
+      negativePrompt: "lowres",
+      model: "nai-diffusion-5-full-medium",
+      characterPrompts: [{ name: "Mina", prompt: "girl, red hair", negativePrompt: "hat" }],
+      imageDefaults: {
+        version: 1,
+        service: "novelai",
+        seed: 7,
+        novelai: novelaiOf({
+          steps: 28,
+          promptGuidance: 6,
+          sampler: "k_dpmpp_2m",
+          promptGuidanceRescale: 0.5,
+          undesiredContentPreset: 2,
+          negativePromptPrefix: "blurry",
+          settingsVersion: 2,
+        }),
+      },
+    });
+    const medium = sentParams.at(-1)!;
+    assert.equal(medium.steps, 14);
+    assert.equal(medium.scale, 6, "Prompt guidance stays the connection's own");
+    assert.equal(medium.sampler, "k_euler_ancestral");
+    assert.equal(medium.cfg_rescale, 0);
+    assert.equal(medium.ucPreset, 0);
+    assert.equal(medium.negative_prompt, "", "Medium effort takes no Undesired Content of one's own");
+    const mediumPrompt = medium.v4_prompt as { caption: { char_captions: Array<{ char_caption: string }> } };
+    const mediumNegative = medium.v4_negative_prompt as typeof mediumPrompt;
+    assert.equal(mediumPrompt.caption.char_captions.length, 1, "it takes character prompts like V5 Full");
+    assert.equal(mediumNegative.caption.char_captions[0]!.char_caption, "");
+    assert.equal(resolveNovelAiCharacterPromptLimit("nai-diffusion-5-full-medium"), 22);
 
     await paintWith("nai-diffusion-5-full", { noiseSchedule: "native", settingsVersion: 2 });
     assert.equal(sentParams.at(-1)!.deliberate_euler_ancestral_bug, undefined, "native noise keeps NovelAI's own");

@@ -1,4 +1,4 @@
-// #7036: Chat Settings is a movable window opened from its button in the chat, built on the shared
+// #7036: Chat settings is a movable window opened from its button in the chat, built on the shared
 // FloatingWindow / Drawer components that custom themes can restyle.
 import { expect, test, type APIRequestContext, type Locator, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -43,7 +43,7 @@ async function setActiveChat(page: Page, chatId: string | null) {
   }, chatId);
 }
 
-/** The Chat Settings button in the chat (#7034; it used to sit in the topbar). */
+/** The Chat settings button in the chat (#7034; it used to sit in the topbar). */
 function chatSettingsButton(page: Page) {
   return page.locator("[data-chat-settings-button]");
 }
@@ -130,7 +130,7 @@ test.describe("Chat settings window on desktop", () => {
         await setActiveChat(page, chat.id);
         const root = page.locator(`[data-chat-mode="${chat.mode}"]`);
         await expect(root).toBeVisible();
-        // The topbar has no Chat Settings button; the chat has its own, a bubble like the other windows'.
+        // The topbar has no Chat settings button; the chat has its own, a bubble like the other windows'.
         await expect(
           page.locator('[data-component="TopBar"]').getByRole("button", { name: "Chat settings", exact: true }),
         ).toHaveCount(0);
@@ -148,7 +148,7 @@ test.describe("Chat settings window on desktop", () => {
         expect(Math.abs(buttonBox.x + buttonBox.width - (area.x + area.width - MARGIN))).toBeLessThanOrEqual(1);
         expect(Math.abs(buttonBox.y - (topbar.y + topbar.height + MARGIN))).toBeLessThanOrEqual(1);
 
-        // Settings, Help layout and the Tracker Panel launcher no longer sit among the chat's top buttons.
+        // Settings, Help layout and the Tracker panel launcher no longer sit among the chat's top buttons.
         await expect(root.locator('[data-chat-toolbar-panel-action="settings"]').filter({ visible: true })).toHaveCount(
           0,
         );
@@ -236,7 +236,7 @@ test.describe("Chat settings window on desktop", () => {
       const placed = await box(button);
       expect(Math.abs(placed.x - (start.x - 300))).toBeLessThanOrEqual(1);
       expect(Math.abs(placed.y - (start.y + 240))).toBeLessThanOrEqual(1);
-      // A drag does not open Chat Settings; a click does, and a second click closes it again.
+      // A drag does not open Chat settings; a click does, and a second click closes it again.
       await expect(settingsWindow(page)).toHaveCount(0);
       await expect
         .poll(async () => {
@@ -252,7 +252,7 @@ test.describe("Chat settings window on desktop", () => {
       await expect(button).toBeFocused();
       // The window's X closes it back to the button too.
       await button.click();
-      await settingsWindow(page).getByRole("button", { name: "Close chat settings", exact: true }).click();
+      await settingsWindow(page).getByRole("button", { name: "Close Chat settings", exact: true }).click();
       await expect(settingsWindow(page)).toHaveCount(0);
       await expect(button).toBeFocused();
 
@@ -261,7 +261,7 @@ test.describe("Chat settings window on desktop", () => {
       const reloaded = await box(chatSettingsButton(page));
       expect(Math.abs(reloaded.x - placed.x)).toBeLessThanOrEqual(1);
       expect(Math.abs(reloaded.y - placed.y)).toBeLessThanOrEqual(1);
-      // Reset View brings it back to the top right, while refresh above preserved its custom position.
+      // Reset view brings it back to the top right, while refresh above preserved its custom position.
       await chatSettingsButton(page).click();
       await resetChatView(page);
       await expect.poll(async () => Math.abs((await box(chatSettingsButton(page))).x - start.x)).toBeLessThanOrEqual(1);
@@ -412,13 +412,13 @@ test.describe("Chat settings window on desktop", () => {
       await pin.click();
       await expect(settings).toHaveAttribute("data-pinned", "false");
 
-      // Escape and the close button close an unpinned window and return focus to the Chat Settings button.
+      // Escape and the close button close an unpinned window and return focus to the Chat settings button.
       await settings.focus();
       await page.keyboard.press("Escape");
       await expect(settings).toHaveCount(0);
       await expect(button).toBeFocused();
       await openSettingsWindow(page);
-      await settings.getByRole("button", { name: "Close chat settings", exact: true }).click();
+      await settings.getByRole("button", { name: "Close Chat settings", exact: true }).click();
       await expect(settings).toHaveCount(0);
       await expect(button).toBeFocused();
 
@@ -436,7 +436,7 @@ test.describe("Chat settings window on desktop", () => {
       await expect(settings).toHaveCount(0);
       await expect(button).toBeFocused();
 
-      // Reset View, an icon before pin and lock, asks first: Cancel keeps the layout, Reset restores it.
+      // Reset view, an icon before pin and lock, asks first: Cancel keeps the layout, Reset restores it.
       await openSettingsWindow(page);
       await settings.getByRole("button", { name: "Pin window", exact: true }).click();
       await settings.getByRole("button", { name: "Lock window", exact: true }).click();
@@ -501,7 +501,7 @@ test.describe("Chat settings window on desktop", () => {
           .poll(async () => (await box(settings)).x + (await box(settings)).width)
           .toBeLessThanOrEqual(size.width - MARGIN + 1);
         await expectInsideViewport(page, settings);
-        await expect(settings.getByRole("button", { name: "Close chat settings", exact: true })).toBeInViewport();
+        await expect(settings.getByRole("button", { name: "Close Chat settings", exact: true })).toBeInViewport();
       }
       // Pinning while squeezed keeps the saved place, so the window returns there when the viewport grows.
       const pin = settings.getByRole("button", { name: "Pin window", exact: true });
@@ -539,7 +539,7 @@ test.describe("Chat settings window on desktop", () => {
         await expectInsideViewport(page, settings);
         await expect(settings).toHaveAttribute("data-pinned", "false");
         await expect(settings).toHaveAttribute("data-locked", "false");
-        await settings.getByRole("button", { name: "Close chat settings", exact: true }).click();
+        await settings.getByRole("button", { name: "Close Chat settings", exact: true }).click();
       }
     } finally {
       await request.delete(`/api/chats/${chat.id}?force=true`);
@@ -572,7 +572,7 @@ test.describe("Chat settings window on desktop", () => {
       await expect(trackersBubble).toBeVisible();
       const settings = await openSettingsWindow(page);
       const defaultBox = await box(settings);
-      // No switch row for the Tracker Panel; Reset View and the dice sit before pin and lock.
+      // No switch row for the Tracker panel; Reset view and the dice sit before pin and lock.
       await expect(settings.locator("[data-chat-settings-top-row] [data-tracker-panel-toggle]")).toHaveCount(0);
       const controls = await settings
         .locator(".mari-window__controls > button")
@@ -583,10 +583,10 @@ test.describe("Chat settings window on desktop", () => {
           ),
         );
       expect(controls).toEqual(["reset-view", "favorite-layout", "tracker-panel", "pin", "lock", "close"]);
-      const dice = settings.getByRole("button", { name: "Tracker Panel", exact: true });
-      await expect(dice).toHaveAttribute("title", "Tracker Panel");
+      const dice = settings.getByRole("button", { name: "Tracker panel", exact: true });
+      await expect(dice).toHaveAttribute("title", "Tracker panel");
       await expect(dice).toHaveAttribute("aria-pressed", "false");
-      // The dice is the only tracker visibility control in Chat Settings.
+      // The dice is the only tracker visibility control in Chat settings.
       await expect(settings.locator('[data-tracker-window-toggle="chat-settings"]')).toHaveCount(0);
 
       // One click: on, highlighted and shown, and the Trackers window gives way.
@@ -616,7 +616,7 @@ test.describe("Chat settings window on desktop", () => {
           null
         );
       });
-      expect(covered, "the Tracker Panel is not under the window").toBe(false);
+      expect(covered, "the Tracker panel is not under the window").toBe(false);
       await page.screenshot({ path: test.info().outputPath("tracker-dice-on.png"), animations: "disabled" });
 
       // The next click: off and hidden, and the trackers go back to the Trackers window.
@@ -628,7 +628,7 @@ test.describe("Chat settings window on desktop", () => {
       await expect.poll(async () => (await box(settings)).x).toBeCloseTo(defaultBox.x, 0);
 
       for (const chat of chats.slice(1)) {
-        await settings.getByRole("button", { name: "Close chat settings", exact: true }).click();
+        await settings.getByRole("button", { name: "Close Chat settings", exact: true }).click();
         await setActiveChat(page, chat.id);
         await expect(page.locator(`[data-chat-mode="${chat.mode}"]`)).toBeVisible();
         await openSettingsWindow(page);
@@ -656,7 +656,7 @@ test.describe("Chat settings window on desktop", () => {
         "Drag this window's title bar to move it, and drag its edges to resize it. Drag a section's title out",
       );
 
-      // The tip points at the Chat Settings button: dragging it is the thing to discover.
+      // The tip points at the Chat settings button: dragging it is the thing to discover.
       const tip = page.locator("[data-chat-settings-move-tip]");
       await expect(tip).toHaveText(
         "Drag and drop Chat settings wherever you want. All sections within it can be moved out into separate buttons and windows for you to customize freely.",
@@ -681,7 +681,7 @@ test.describe("Chat settings window on desktop", () => {
       await page.screenshot({ path: test.info().outputPath("move-tip.png"), animations: "disabled" });
 
       // Not in other modes.
-      await settings.getByRole("button", { name: "Close chat settings", exact: true }).click();
+      await settings.getByRole("button", { name: "Close Chat settings", exact: true }).click();
       await setActiveChat(page, conversation.id);
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
       await expect(page.locator("[data-chat-settings-move-tip]")).toHaveCount(0);
@@ -932,8 +932,8 @@ test.describe("Chat settings window on desktop", () => {
         await expect(settings).toBeVisible();
         await expect(help).toBeFocused();
 
-        // With the window closed, the Chat Settings callout points at the Chat Settings button.
-        await settings.getByRole("button", { name: "Close chat settings", exact: true }).click();
+        // With the window closed, the Chat settings callout points at the Chat settings button.
+        await settings.getByRole("button", { name: "Close Chat settings", exact: true }).click();
         await expect(settings).toHaveCount(0);
         await page.evaluate((mode) => {
           window.dispatchEvent(new CustomEvent("mari-chat-help-open-request", { detail: { mode } }));
@@ -1059,7 +1059,7 @@ test("phones open Chat settings from its button as a sheet with Help and the Tra
     await prepareApp(page, { chatId: chat.id, ui: { trackerPanelEnabled: true, trackerPanelOpen: false } });
     await page.goto("/");
     await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
-    // The chat's own menu is gone (#7034); Chat Settings starts at the chat's top right.
+    // The chat's own menu is gone (#7034); Chat settings starts at the chat's top right.
     await expect(page.getByRole("button", { name: "More options", exact: true })).toHaveCount(0);
     await expect(page.locator('[data-chat-toolbar-panel-action="settings"]').filter({ visible: true })).toHaveCount(1);
     const [area, buttonBox] = [
@@ -1081,9 +1081,9 @@ test("phones open Chat settings from its button as a sheet with Help and the Tra
     await expect(sheet.locator('[data-window-control="close"]')).toBeVisible();
     await expect(sheet.locator('[data-window-control="pin"]')).toHaveCount(0);
     await expect(sheet.getByRole("button", { name: "Help", exact: true })).toBeVisible();
-    // Reset View and the Tracker Panel dice sit in the sheet's title bar, as on a computer.
+    // Reset view and the Tracker panel dice sit in the sheet's title bar, as on a computer.
     await expect(sheet.getByRole("button", { name: "Reset view", exact: true })).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Tracker Panel", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Tracker panel", exact: true })).toBeVisible();
     const sheetBox = await box(sheet);
     const viewport = page.viewportSize()!;
     expect(sheetBox.x).toBeGreaterThanOrEqual(0);
@@ -1101,7 +1101,7 @@ test("phones open Chat settings from its button as a sheet with Help and the Tra
     await expect(icons.getByRole("listitem")).toContainText([
       "Reset view:",
       "Favorite layout:",
-      "Tracker Panel:",
+      "Tracker panel:",
       "Lock or unlock:",
       "Close window:",
       "Move a section out:",

@@ -91,6 +91,7 @@ export async function migrateGenerativeAudioConnections(db: DB): Promise<void> {
           audioSource: null,
           audioVoice: null,
           baseUrl,
+          // These two names find the tracks made before the split; the request asks for their newer models.
           model:
             source === "elevenlabs"
               ? "music_v1"

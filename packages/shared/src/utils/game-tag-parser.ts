@@ -6,6 +6,7 @@
 // from GM narration output.
 // Returns clean content + extracted commands.
 
+import { stripGameBranchDelimiters } from "./dice-branch.js";
 import { parseSkillCheckTagBody, readGmTagAttributes, type SkillCheckTag } from "./skill-check-tag.js";
 import {
   stripUnknownBracketTags,
@@ -15,7 +16,6 @@ import {
   stripEngineResultBlocks,
   renderOocNotes,
 } from "./game-narration-text.js";
-import { stripGameBranchDelimiters } from "./dice-branch.js";
 import { stripClockCommandTags } from "./clock-command-tag.js";
 import { stripSheetCommandTags } from "./sheet-command-tag.js";
 import { readResolvedInventoryTagBody, type ResolvedInventoryTag } from "./inventory-command-tag.js";
@@ -1024,7 +1024,7 @@ export function hasVisibleGameNarrationText(content: string): boolean {
     if (content.slice(from, match.index).trim()) return true;
     const bodyStart = match.index + match[0].length;
     const end = content.indexOf("}", bodyStart);
-    // Empty or unclosed tags were not matched by the legacy expression and stay visible.
+    // Empty or unclosed tags stay visible.
     if (end <= bodyStart) return true;
     if (content.slice(bodyStart, end).trim()) return true;
     from = end + 1;

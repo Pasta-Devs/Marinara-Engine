@@ -225,12 +225,18 @@ export function showGenerationFallbackToast(raw: unknown): void {
   );
 }
 
-export function showGenerationFallbackHeader(response: Response): void {
+/** The notice a response's header carries when the fallback was chosen before the response began, else undefined. */
+export function readGenerationFallbackHeader(response: Response): unknown {
   const encoded = response.headers.get(GENERATION_FALLBACK_HEADER);
-  if (!encoded) return;
+  if (!encoded) return undefined;
   try {
-    showGenerationFallbackToast(JSON.parse(decodeURIComponent(encoded)));
+    return JSON.parse(decodeURIComponent(encoded));
   } catch {
-    showGenerationFallbackToast({});
+    return {};
   }
+}
+
+export function showGenerationFallbackHeader(response: Response): void {
+  const notice = readGenerationFallbackHeader(response);
+  if (notice !== undefined) showGenerationFallbackToast(notice);
 }

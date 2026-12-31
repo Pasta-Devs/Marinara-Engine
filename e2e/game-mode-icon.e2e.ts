@@ -4,7 +4,7 @@ import { seedUIState } from "./ui-state-fixture";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { chooseFiles } from "./file-chooser.js";
 
-// The Game Mode Icon on the character and persona Stats tabs: what a card's fight token
+// The Game mode icon on the character and persona Stats tabs: what a card's fight token
 // shows. The avatar by default, a gallery picture, or the initials.
 const pixel = readFileSync(new URL("../packages/client/public/icon-512.png", import.meta.url));
 const avatar = `data:image/png;base64,${pixel.toString("base64")}`;
@@ -18,7 +18,7 @@ async function characterIcon(request: APIRequestContext, id: string): Promise<un
   return (data.extensions as Record<string, unknown>).combatIcon ?? null;
 }
 
-test("A character picks its Game Mode Icon: initials, then an uploaded picture", async ({ page, request }) => {
+test("A character picks its Game mode icon: initials, then an uploaded picture", async ({ page, request }) => {
   const name = `Icon ${Date.now().toString(36)} Knight`;
   const created = await request.post("/api/characters", { data: { data: { name } } });
   expect(created.ok()).toBeTruthy();
@@ -76,7 +76,7 @@ test("A character picks its Game Mode Icon: initials, then an uploaded picture",
   }
 });
 
-test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }) => {
+test("A persona keeps its Game mode icon in its stats", async ({ page, request }) => {
   const name = `Icon Wanderer ${Date.now().toString(36)}`;
   const created = await request.post("/api/characters/personas", { data: { name } });
   expect(created.ok()).toBeTruthy();
@@ -92,7 +92,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
     const editor = page.locator(".mari-editor-shell");
     const section = editor.getByTestId("game-mode-icon");
     await section.scrollIntoViewIfNeeded();
-    await expect(section.getByText("There is no avatar yet, so the token shows the initials.")).toBeVisible();
+    await expect(section.getByText("No avatar yet, so the token shows initials.")).toBeVisible();
     await section.getByRole("radio", { name: "Initials", exact: true }).click();
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect
@@ -123,9 +123,9 @@ test("the card gallery shows the upload limit alongside the failed image count",
       { times: 1 },
     );
     const large = { name: "large.png", mimeType: "image/png", buffer: pixel };
-    const upload = page.getByRole("button", { name: "Upload Character Images" });
+    const upload = page.getByRole("button", { name: "Upload character images" });
     await chooseFiles(upload, [{ ...large, name: "small.png" }, large]);
-    const notice = page.locator("[data-sonner-toast]").filter({ hasText: "One image failed to upload." });
+    const notice = page.locator("[data-sonner-toast]").filter({ hasText: "Couldn't upload 1 image." });
     await expect(notice.getByText(error, { exact: true })).toBeVisible();
     expect(await (await request.get(`/api/characters/${id}/gallery`)).json()).toHaveLength(1);
   } finally {
@@ -157,7 +157,7 @@ test("Gallery uploads refuse a file that is not the image it claims @desktop-onl
   }
 });
 
-test("A party token draws the card's Game Mode Icon over its avatar", async ({ page }) => {
+test("A party token draws the card's Game mode icon over its avatar", async ({ page }) => {
   await isolateSyncedUISettings(page);
   await page.goto("/");
   const sprites = await page.evaluate(async () => {

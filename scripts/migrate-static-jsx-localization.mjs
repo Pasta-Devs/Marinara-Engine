@@ -122,34 +122,71 @@ function callName(call) {
   return owner ? `${owner}.${call.expression.name.text}` : call.expression.name.text;
 }
 
-function isConfirmationCopy(node) {
-  const property = node.parent;
-  if (!ts.isPropertyAssignment(property) || property.initializer !== node) return false;
-  const propertyName =
-    ts.isIdentifier(property.name) || ts.isStringLiteral(property.name) ? property.name.text : null;
-  if (!propertyName || !new Set(["confirmLabel", "message", "title"]).has(propertyName)) return false;
-
-  let current = property.parent;
-  while (current && !isFunctionNode(current)) {
-    if (
-      ts.isCallExpression(current) &&
-      new Set(["setConfirmAction", "showConfirmDialog", "showPromptDialog"]).has(callName(current))
-    ) {
-      return true;
-    }
-    current = current.parent;
-  }
-  return false;
-}
-
 const NOTICE_CALLS = new Set([
   "errorMessage",
+  "showError",
+  "toast",
   "toast.error",
   "toast.info",
+  "toast.loading",
+  "toast.message",
   "toast.success",
   "toast.warning",
   "window.confirm",
 ]);
+/** Calls whose options hold visible text, at any depth: a dialog's choices, a toast's action button. */
+const NOTICE_OPTION_CALLS = new Set([
+  ...NOTICE_CALLS,
+  "confirmNonEmptyFolderDelete",
+  "setConfirmAction",
+  "showAlertDialog",
+  "showChoiceDialog",
+  "showConfirmDialog",
+  "showConfirmWithOptionDialog",
+  "showPromptDialog",
+]);
+const NOTICE_OPTIONS = new Set([
+  "cancelLabel",
+  "confirmLabel",
+  "description",
+  "label",
+  "message",
+  "placeholder",
+  "title",
+]);
+
+function isFallbackExpression(node) {
+  return (
+    ts.isBinaryExpression(node) &&
+    (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+      node.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+  );
+}
+
+/** Whether a literal is the text of a dialog or toast option, directly, in a ternary or as a fallback. */
+function isNoticeOption(node) {
+  let value = node;
+  while (
+    ts.isParenthesizedExpression(value.parent) ||
+    (ts.isConditionalExpression(value.parent) && value.parent.condition !== value) ||
+    isFallbackExpression(value.parent)
+  ) {
+    value = value.parent;
+  }
+  const property = value.parent;
+  if (!ts.isPropertyAssignment(property) || property.initializer !== value) return false;
+  const propertyName =
+    ts.isIdentifier(property.name) || ts.isStringLiteral(property.name) ? property.name.text : null;
+  if (!propertyName || !NOTICE_OPTIONS.has(propertyName)) return false;
+
+  let current = property.parent;
+  // `items.map((item) => ({ label: … }))` is still an option; a function with a body does something else.
+  while (current && !(isFunctionNode(current) && ts.isBlock(current.body))) {
+    if (ts.isCallExpression(current) && NOTICE_OPTION_CALLS.has(callName(current))) return true;
+    current = current.parent;
+  }
+  return false;
+}
 
 function isInsideLiteralContentElement(node) {
   let current = node.parent;
@@ -164,16 +201,21 @@ function isInsideLiteralContentElement(node) {
   return false;
 }
 
+/** Hooks and helpers show toasts and dialogs too; only the JSX itself is limited to .tsx files. */
+function isSourceFile(filename) {
+  return filename.endsWith(".tsx") || (includeNotices && filename.endsWith(".ts") && !filename.endsWith(".d.ts"));
+}
+
 async function collectFiles(inputPath) {
   const absolute = resolve(REPO_ROOT, inputPath);
   const details = await stat(absolute);
-  if (details.isFile()) return absolute.endsWith(".tsx") ? [absolute] : [];
+  if (details.isFile()) return isSourceFile(absolute) ? [absolute] : [];
 
   const files = [];
   for (const entry of await readdir(absolute, { withFileTypes: true })) {
     const child = resolve(absolute, entry.name);
     if (entry.isDirectory()) files.push(...(await collectFiles(relative(REPO_ROOT, child))));
-    else if (entry.isFile() && child.endsWith(".tsx")) files.push(child);
+    else if (entry.isFile() && isSourceFile(child)) files.push(child);
   }
   return files;
 }
@@ -261,13 +303,15 @@ const changedFiles = [];
 
 for (const filename of files) {
   const source = await readFile(filename, "utf8");
-  const sourceFile = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const scriptKind = filename.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, scriptKind);
   const edits = [];
   const componentsNeedingHook = new Map();
   const area = areaForFile(filename);
 
   const planCandidate = (node, message, replacement) => {
-    if (!message || !/[A-Za-z]/u.test(message)) return;
+    // A template of only values and signs, such as `${name} ⏰`, has nothing to translate.
+    if (!/[A-Za-z]/u.test(message.replace(/\{\{value\d+\}\}/gu, ""))) return;
     const component = nearestComponent(node);
     if (!component) {
       skippedWithoutComponent += 1;
@@ -336,13 +380,7 @@ for (const filename of files) {
         visitOutput(node.whenFalse);
         return;
       }
-      if (
-        ts.isBinaryExpression(node) &&
-        (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
-          node.operatorToken.kind === ts.SyntaxKind.BarBarToken)
-      ) {
-        visitOutput(node.right);
-      }
+      if (isFallbackExpression(node)) visitOutput(node.right);
     };
 
     visitOutput(root);
@@ -390,17 +428,9 @@ for (const filename of files) {
   const collectNoticeExpressions = (node) => {
     const direct = collectDisplayExpressions(node);
     if (direct.length > 0) return direct;
-    if (
-      ts.isBinaryExpression(node) &&
-      (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
-        node.operatorToken.kind === ts.SyntaxKind.BarBarToken)
-    ) {
-      return collectNoticeExpressions(node.right);
-    }
-    if (
-      ts.isCallExpression(node) &&
-      new Set(["errorMessage", "getPrivilegedActionErrorMessage"]).has(callName(node))
-    ) {
+    if (isFallbackExpression(node)) return collectNoticeExpressions(node.right);
+    // `getErrorMessage(error, "Upload failed")`: the fallback a helper shows when the error has no text.
+    if (ts.isCallExpression(node) && /(?:message|error)$/iu.test(callName(node) ?? "")) {
       return node.arguments.slice(1).flatMap(collectNoticeExpressions);
     }
     return [];
@@ -435,7 +465,7 @@ for (const filename of files) {
       (ts.isStringLiteral(node) ||
         ts.isNoSubstitutionTemplateLiteral(node) ||
         ts.isTemplateExpression(node)) &&
-      isConfirmationCopy(node)
+      isNoticeOption(node)
     ) {
       const message = ts.isTemplateExpression(node)
         ? templateMessage(node)

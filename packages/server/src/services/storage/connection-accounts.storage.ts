@@ -14,13 +14,15 @@ import { eq, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { cleanApiKey, decryptConnectionKey, encryptApiKey, withCleanKeys } from "../../utils/crypto.js";
+import { cleanApiKey, decryptConnectionKey, encryptApiKey, isLostApiKey, withCleanKeys } from "../../utils/crypto.js";
 import { allowsDefaultChatModel, isOllamaAddress } from "../llm/local-context-limit.js";
 import {
   DECISION_SOURCE_BASE_URLS,
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
   PROVIDERS,
+  GENERATIVE_AUDIO_DEFAULTS,
+  TTS_SOURCE_DEFAULTS,
   VIDEO_GENERATION_SOURCES,
   connectionBalanceSource,
   connectionBilling,
@@ -36,6 +38,8 @@ import {
   withKeyTail,
   type ConnectionAccountListItem,
   type CreateConnectionAccountInput,
+  type GenerativeAudioSource,
+  type TTSSource,
   type UpdateConnectionAccountInput,
   isModelAddressPath,
   modelAddressPathOf,
@@ -43,6 +47,8 @@ import {
 } from "@marinara-engine/shared";
 import { setConnectionBudgetScope, setAccountRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { setAccountParallelLimit } from "../llm/account-budget.js";
+import { normalizeCohereOpenAIBaseUrl } from "../llm/cohere-base-url.js";
+import { maySendTo, mayUseConnectionAt } from "../connections/provider-permission.js";
 import { logger } from "../../lib/logger.js";
 // A cycle with connections.storage, safe: the functions are only called at request time.
 import { catalogOf, readAccountCatalogs, readSavedModelList, withAccountCatalog } from "./connections.storage.js";
@@ -168,6 +174,39 @@ export function credentialEndpoint(row: IdentityRow): string {
   }
 }
 
+type RequestRow = IdentityRow & Partial<Pick<ConnectionRow, "audioGenerationSource">>;
+
+/** Where the row's requests go, for the permission a phone asks: the endpoint above, but what the service makes of it. */
+export function requestEndpoint(row: RequestRow): string {
+  const own = trimUrl(row.baseUrl);
+  switch (row.provider) {
+    case "cohere":
+      return normalizeCohereOpenAIBaseUrl(credentialEndpoint(row));
+    case "audio":
+      return own || TTS_SOURCE_DEFAULTS[(row.audioSource || "elevenlabs") as TTSSource]?.baseUrl || "";
+    case "audio_generation":
+      return (
+        own ||
+        GENERATIVE_AUDIO_DEFAULTS[(row.audioGenerationSource || "elevenlabs") as GenerativeAudioSource]?.baseUrl ||
+        ""
+      );
+    case "image_generation":
+      // Pollinations draws at its own address, whatever the row names.
+      return credentialEndpoint(
+        imageSourceOf(row) === "pollinations" ? { ...row, baseUrl: "", imageGenerationSource: "pollinations" } : row,
+      );
+    case "video_generation":
+      // Gemini, Veo, xAI and OpenRouter videos go to the service's own address when the saved one is no URL.
+      return (
+        credentialEndpoint(
+          URL.canParse(own) ? row : { ...row, baseUrl: "", videoGenerationSource: videoSourceOf(row) },
+        ) || PROVIDERS.video_generation.defaultBaseUrl
+      );
+    default:
+      return credentialEndpoint(row);
+  }
+}
+
 function originOfUrl(url: string): string {
   if (!url) return "";
   try {
@@ -288,8 +327,16 @@ export async function isBlockedByAccount(db: DB, row: { accountId?: string | nul
   return accountBlocksRows(await getConnectionAccount(db, row.accountId));
 }
 
-/** Drop the rows whose account blocks them. One read of the account table for the whole list. */
-export async function withoutBlockedRows<T extends { accountId?: string | null }>(db: DB, rows: T[]): Promise<T[]> {
+/** Drop the rows whose account blocks them, or whose provider waits for the person's permission on a phone. */
+export async function withoutBlockedRows<
+  T extends RequestRow & Pick<ConnectionRow, "isDefault" | "defaultForAgents"> & { accountId?: string | null },
+>(db: DB, all: T[]): Promise<T[]> {
+  // Only a default was somebody's choice: a fallback that is left out is no reason for a failure.
+  const rows = all.filter((row) =>
+    row.isDefault === "true" || row.defaultForAgents === "true"
+      ? mayUseConnectionAt(requestEndpoint(row))
+      : maySendTo(requestEndpoint(row)),
+  );
   if (!rows.some((row) => row.accountId)) return rows;
   const blocked = new Set(
     (await db.select().from(connectionAccounts)).filter(accountBlocksRows).map((account) => account.id),
@@ -312,17 +359,21 @@ export function accountParallelLimit(
   return selfHosted ? LOCAL_SERVER_DEFAULT_PARALLEL : null;
 }
 
-/** Keep the outbound budget registry in sync with the row's account, right before the row is used. */
-export async function syncAccountBudget(db: DB, row: { id: string; accountId?: string | null }): Promise<void> {
+/** Keep the outbound budget registry in sync with the row's account, right before the row is used. Returns the account. */
+export async function syncAccountBudget(
+  db: DB,
+  row: { id: string; accountId?: string | null },
+): Promise<ConnectionAccountRow | null> {
   const account = row.accountId ? await getConnectionAccount(db, row.accountId) : null;
   if (!account) {
     setConnectionBudgetScope(row.id, null);
-    return;
+    return null;
   }
   const parallel = accountParallelLimit(account);
   setAccountRateLimit(account.id, account.maxRequestsPerMinute);
   setAccountParallelLimit(account.id, parallel);
   setConnectionBudgetScope(row.id, account.maxRequestsPerMinute || parallel ? account.id : null);
+  return account;
 }
 
 /** Copy a value onto the other rows of the same account and provider (pins, saved model list). */
@@ -395,6 +446,7 @@ export function accountAllowsLoadedModel(
 
 export function toAccountListItem(account: ConnectionAccountRow, modelCount: number): ConnectionAccountListItem {
   const key = decryptConnectionKey(account.apiKeyEncrypted);
+  const keyLost = isLostApiKey(account.apiKeyEncrypted, key);
   const review = account.profileImportReviewRequired === "true";
   const enabled = account.enabled !== "false";
   return {
@@ -403,6 +455,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     provider: account.provider,
     baseUrl: account.baseUrl,
     hasApiKey: !!key,
+    ...(keyLost ? { keyLost: true as const } : {}),
     // Short keys would be mostly revealed by their last characters.
     apiKeyLast4: key.length >= 8 ? key.slice(-4) : "",
     hasManagementToken: !!decryptConnectionKey(account.managementTokenEncrypted),
@@ -429,7 +482,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     ),
     profileImportReviewRequired: review,
     modelCount,
-    state: !enabled ? "off" : review || accountNeedsKey(account) ? "needs_key" : "ok",
+    state: !enabled ? "off" : review || keyLost || accountNeedsKey(account) ? "needs_key" : "ok",
     createdAt: account.createdAt,
     updatedAt: account.updatedAt,
   };

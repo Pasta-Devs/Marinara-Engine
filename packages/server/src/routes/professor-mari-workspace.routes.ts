@@ -26,9 +26,6 @@ import {
   professorMariPromptSchema,
 } from "@marinara-engine/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-
-// The documentation regression imports this from here.
-export { professorMariPromptSchema };
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { isSseReplyWritable, sendSseEvent, startSseKeepalive, startSseReply } from "./generate/sse.js";
 import {

@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { findMissingGameSetupFields } from "../../../packages/shared/src/utils/game-setup-required.js";
 
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+// The dialog draws into the page through a portal; here it is drawn in place. Set before any client file is loaded:
+// a file that imports react-dom earlier would keep the real one.
+requireClient("react-dom").createPortal = (children: unknown) => children;
+
 // Phone panel p8-09: the repair dialog said "JSON is valid." above `{}` while the server rejected it for missing
 // fields. Both now use one list of required setup fields.
 assert.deepEqual(findMissingGameSetupFields({}), ["storyArc", "worldOverview", "plotTwists", "startingNpcs"]);
@@ -80,13 +85,10 @@ console.info("Game setup repair: the dialog and the server agree on the required
   );
 
   // The dialog's editor: no autocorrect, and the line numbers fold away on a phone.
-  const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
   const React = requireClient("react");
   const { renderToStaticMarkup } = requireClient("react-dom/server");
   (globalThis as { React?: unknown }).React = React;
-  // The dialog draws into the page through a portal and asks the window whether it is a phone sheet; in node it is
-  // drawn in place, on a wide screen.
-  requireClient("react-dom").createPortal = (children: unknown) => children;
+  // The dialog asks the window whether it is a phone sheet; in node it is drawn on a wide screen.
   const { GameJsonRepairModal } = await import("../../../packages/client/src/components/game/GameJsonRepairModal.js");
   const page = globalThis as { document?: unknown; window?: unknown };
   page.document = { body: {} };

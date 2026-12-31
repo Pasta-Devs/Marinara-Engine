@@ -1,8 +1,8 @@
 // Browser extensions such as Grammarly show their suggestion cards in their own elements outside the app:
 // a custom element with a shadow root, added to <body> or <html>. Accepting a suggestion there is a press
-// outside every chat window, and it used to close Chat Settings, taking the expanded Chat Summary editor
+// outside every chat window, and it used to close Chat settings, taking the expanded Chat summary editor
 // and the unsaved edit with it. Presses, focus and keys in such extension UI now leave our windows alone, and
-// Escape there no longer closes the conversation Edit Summaries editor or a preset variable's value editor.
+// Escape there no longer closes the conversation Edit summaries editor or a preset variable's value editor.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createChatSummaryEntry, type ChatSummaryEntry } from "@marinara-engine/shared";
@@ -93,7 +93,7 @@ test("accepting a browser extension's suggestion keeps the expanded summary edit
     await expect(field).toBeFocused();
     await expect(field).toHaveValue(entry.content);
 
-    // Accepting the suggestion is a real press on the card, outside Chat Settings.
+    // Accepting the suggestion is a real press on the card, outside Chat settings.
     const acceptInBody = await addExtensionCard(page, "body");
     await acceptInBody.click();
     await expect(field).toHaveValue("Mari found the key and opened teh door.");
@@ -127,7 +127,7 @@ test("accepting a browser extension's suggestion keeps the expanded summary edit
       )
       .toBe("Mari found the key and opened the door.");
 
-    // A press on the chat itself still closes Chat Settings, as before.
+    // A press on the chat itself still closes Chat settings, as before.
     await page.evaluate(() => document.querySelector("grammarly-popups")?.remove());
     await page.locator("[data-chat-scroll]").click({ position: { x: 40, y: 200 } });
     await expect(settings).toHaveCount(0);
@@ -212,7 +212,7 @@ test("Escape in a browser extension's card keeps a preset variable's value edito
     const sections = page.locator('.mari-editor-shell [data-editor-section="sections"]');
     await sections.getByText("EXTENSION_TONE", { exact: true }).click();
     await sections.getByRole("button", { name: "Expand value editor", exact: true }).click();
-    const heading = page.getByRole("heading", { name: "Edit Value: Option A", exact: true });
+    const heading = page.getByRole("heading", { name: "Edit value: Option A", exact: true });
     const fieldSelector = 'textarea[placeholder^="Prompt content"]';
     const field = page.locator(fieldSelector);
     await expect(field).toHaveValue("Mari found teh key.");

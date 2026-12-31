@@ -321,16 +321,17 @@ assert.equal(
 );
 
 // ── 9. Widget/editors emit SourceRectAvatarCrop ──
-const widgetSource = readFileSync(join(repoRoot, "packages/client/src/components/ui/AvatarCropWidget.tsx"), "utf8");
+// The stage reads and writes the crop; the widget and the card editors' picture band put it on screen.
+const stageSource = readFileSync(join(repoRoot, "packages/client/src/components/ui/AvatarCropStage.tsx"), "utf8");
 assert.match(
-  widgetSource,
+  stageSource,
   /onChange: \(next: SourceRectAvatarCrop\) => void/u,
-  "AvatarCropWidget must emit SourceRectAvatarCrop",
+  "AvatarCropStage must emit SourceRectAvatarCrop",
 );
 assert.match(
-  widgetSource,
+  stageSource,
   /const previewCrop: SourceRectAvatarCrop \| null/u,
-  "AvatarCropWidget preview must be typed as SourceRectAvatarCrop",
+  "AvatarCropStage preview must be typed as SourceRectAvatarCrop",
 );
 
 for (const [path, pattern] of [

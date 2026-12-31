@@ -17,6 +17,7 @@ import {
   musicPackageSourceId,
   type MusicPlayerSource,
 } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 /** What Music DJ returned (its JSON `data`), or Game Mode's own scene. Sources read the fields they know. */
 export interface PackageMusicIntent {
@@ -234,7 +235,7 @@ export function packageMusicSourceId(value: string | null | undefined): string |
 export function getMusicProviderLabel(provider: MusicPlayerSource): string {
   if (provider === "spotify") return "Spotify";
   if (provider === "youtube") return "YouTube";
-  if (provider === "custom") return "Custom";
+  if (provider === "custom") return translate("ui.chat.musicdjsetupfields.customPlayer");
   return getPackageMusicSource(provider)?.label ?? provider.replace(/^package:/, "");
 }
 

@@ -1,4 +1,4 @@
-// Avatar generation: what both generators share (lane: generation)
+// Avatar generation: what both generators share
 // The owner's name, appearance and sprites; the 2D Avatars agent's prompt templates and connection;
 // the image request that edits a sprite; and the one-job-per-avatar guard. Card text is untrusted:
 // it reaches a prompt only as one capped line inside a template variable, never as instructions.
@@ -30,7 +30,10 @@ import type { DB } from "../../../db/connection.js";
 import { logDebugOverride } from "../../../lib/logger.js";
 import { openMediaStore } from "../../../platform/media-store.js";
 import { isAllowedImageBuffer } from "../../../utils/security.js";
-import { resolveImageConnectionFallback } from "../../generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../../generation/media-connection-fallback.js";
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
@@ -54,7 +57,6 @@ import {
 } from "./variant-composite.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -309,21 +311,23 @@ export async function resolveAvatarImageConnection(
   requestedId: string | null | undefined,
 ): Promise<AvatarImageConnection> {
   const connections = createConnectionsStorage(db);
-  const conn = requestedId
+  const chosen = requestedId
     ? await connections.getWithKey(requestedId)
     : await connections.getDefaultForImageGeneration();
-  if (!conn) {
+  if (!chosen) {
     throw new AvatarGenerationError(
       400,
       "Choose an image generation connection, or mark one as the default image connection.",
     );
   }
-  if (conn.provider !== "image_generation") {
+  if (chosen.provider !== "image_generation") {
     throw new AvatarGenerationError(
       400,
       "That connection doesn't make pictures. Choose an image generation connection.",
     );
   }
+  // Every picture edits a sprite here, so the connection the chosen one names for references draws them all.
+  const conn = await resolveReferenceImageConnection(connections, chosen);
   return {
     conn,
     fallback: await resolveImageConnectionFallback(connections, conn.id),

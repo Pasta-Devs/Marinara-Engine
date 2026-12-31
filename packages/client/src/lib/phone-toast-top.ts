@@ -53,12 +53,18 @@ const PHONE_HEADER_ROWS = [
   // QC panel 3: page headers the list missed (phone drill pages, lore entry, Library landing pages, Agent Organizer,
   // Chat settings editor pages, a Docs guide's back). `data-page-head` marks any other.
   ...PAGE_HEAD_ROWS,
+  "[data-phone-toast-below]",
 ].join(",");
+// YouTube's player in the phone apps: a toast over it would pause it, however far down it starts. Where no toast fits
+// under it, the toast has its usual place and the player pauses.
+const ALWAYS_ABOVE_TOASTS = "[data-phone-toast-below]";
 // A row starting this close below the rows above it belongs to the same stack (the chat's buttons sit
 // 8px under the top bar); anything further down, such as a chat button moved lower, does not.
 const STACK_GAP_PX = 16;
 const PAGE_STACK_GAP_PX = 32;
 const TOAST_GAP_PX = 8;
+// A short toast with its gap.
+const TOAST_ROOM_PX = 72;
 const TOP_BAR = '[data-component="TopBar"]';
 const HEADERS = `${TOP_BAR},${PHONE_HEADER_ROWS}`;
 
@@ -80,6 +86,7 @@ export function phoneToastTop(span?: { left: number; right: number }): number {
         right: rect.right,
         width: rect.width,
         height: rect.height,
+        alwaysAbove: row.matches(ALWAYS_ABOVE_TOASTS),
         gap: row.matches(PAGE_HEAD_SELECTOR) ? PAGE_STACK_GAP_PX : STACK_GAP_PX,
       };
     })
@@ -94,7 +101,8 @@ export function phoneToastTop(span?: { left: number; right: number }): number {
     )
     .sort((a, b) => a.top - b.top);
   for (const rect of rows) {
-    if (rect.top <= bottom + rect.gap) bottom = Math.max(bottom, rect.bottom);
+    const over = rect.alwaysAbove ? rect.bottom + TOAST_ROOM_PX <= window.innerHeight : rect.top <= bottom + rect.gap;
+    if (over) bottom = Math.max(bottom, rect.bottom);
   }
   return Math.round(bottom + TOAST_GAP_PX);
 }
@@ -152,9 +160,8 @@ export function watchPhoneToastTop(host: HTMLElement, options: { column?: boolea
       (header) => header.matches("[data-phone-toast-header]") && header.parentElement?.contains(node),
     );
   // Measuring reads styles and layout. Done in the mutation delivery for every class or style change on
-  // or around a header, it forced a full restyle and layout in the middle of every render while a toast
-  // showed (a lasting "update ready" toast made opening Chat settings measure the page twice). Those
-  // changes get one measure per frame, run before that frame paints.
+  // or around a header, it would force a full restyle and layout in the middle of every render while a
+  // toast shows. Those changes get one measure per frame, run before that frame paints.
   let refreshFrame = 0;
   const refreshHeadersBeforePaint = () => {
     if (refreshFrame) return;

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { X } from "lucide-react";
 import { skillCheckDiceSumToTotal, skillCheckSymbolText, type DiceRollResult } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
@@ -25,7 +25,7 @@ interface AnimatedDiceRollProps extends DiceRollResult {
   highlightIndices?: number[];
   resolution?: "sum" | "successes";
   /** The per-die target a success pool counted with. Given, the dice that reached it are marked as
-   *  the ones that counted and the rest are dimmed. Absent, every die reads as it always has. */
+   *  the ones that counted and the rest are dimmed. Absent, no die is marked. */
   threshold?: number;
   /** Which way a pool counted against its target: a die under it, or over it. Absent, a die counts
    *  at the target or more. */
@@ -151,11 +151,7 @@ export function AnimatedDiceRoll({
     if (fate) return worth > 0 ? "+" : worth < 0 ? "−" : " ";
     return worth > 0 ? `+${worth}` : String(worth);
   };
-  const rollText = useMemo(
-    () => rolls.map((roll) => faceText(roll) ?? getFaceLabel(sides, roll)).join(", "),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rolls, sides, faceValues],
-  );
+  const rollText = rolls.map((roll) => faceText(roll) ?? getFaceLabel(sides, roll)).join(", ");
   const totalVisible = phase === "impact" || phase === "settled";
   // A pool that reported the target it counted with marks the dice that reached it.
   const countedFrom = resolution === "successes" && threshold != null ? threshold : null;

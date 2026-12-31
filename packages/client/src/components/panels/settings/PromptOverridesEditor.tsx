@@ -13,6 +13,7 @@ import {
 } from "../../../hooks/use-prompt-overrides";
 import { ApiError } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { humanizeStateKey } from "../../../lib/state-editor/state-editor-json";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
@@ -20,48 +21,59 @@ import { SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../../ui/Spinner";
 import { uiLocale } from "../../../lib/format";
+import { translate } from "../../../localization/i18n";
 
 const PREFERRED_PROMPT_KEY = "conversation.selfie";
 const ROLEPLAY_GALLERY_VIDEO_DIRECTOR_PROMPT_KEY = "roleplay.galleryVideoDirector";
 
 type PromptOverridesEditorProps = {
-  title?: string;
+  title: string;
   description?: string;
-  help?: string;
+  help: string;
   keys?: readonly string[];
   preferredKey?: string;
   defaultOpen?: boolean;
 };
 
-function humanizePromptKey(key: string) {
-  return key
-    .replace(/\./g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function promptOverrideLabel(entry: Pick<PromptOverrideSummary, "key" | "label"> | null | undefined) {
-  return entry?.label?.trim() || (entry?.key ? humanizePromptKey(entry.key) : "Prompt override");
+  return (
+    entry?.label?.trim() ||
+    (entry?.key
+      ? humanizeStateKey(entry.key.replace(/\./g, " "))
+      : translate("ui.panels.promptoverrideseditorbody.promptOverride"))
+  );
 }
 
 function promptOverrideStatus(entry: PromptOverrideSummary | undefined) {
   if (!entry?.hasOverride)
-    return { label: "Default", className: "bg-[var(--secondary)] text-[var(--muted-foreground)]" };
+    return {
+      label: translate("ui.panels.promptoverrideseditorbody.statusDefault"),
+      className: "bg-[var(--secondary)] text-[var(--muted-foreground)]",
+    };
   if (entry.enabled) {
-    return { label: "Custom active", className: "bg-[var(--primary)]/15 text-[var(--primary)]" };
+    return {
+      label: translate("ui.panels.promptoverrideseditorbody.statusActive"),
+      className: "bg-[var(--primary)]/15 text-[var(--primary)]",
+    };
   }
-  return { label: "Custom paused", className: "bg-amber-500/15 text-amber-300" };
+  return {
+    label: translate("ui.panels.promptoverrideseditorbody.statusPaused"),
+    className: "bg-amber-500/15 text-amber-300",
+  };
 }
 
 function getPromptOverrideErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.payload && typeof error.payload === "object") {
     const payload = error.payload as { unknownVariables?: unknown; error?: unknown };
     if (Array.isArray(payload.unknownVariables) && payload.unknownVariables.length > 0) {
-      return `Unknown variable${payload.unknownVariables.length === 1 ? "" : "s"}: ${payload.unknownVariables.join(", ")}`;
+      return translate("ui.panels.promptoverrideseditorbody.unknownVariable", {
+        count: payload.unknownVariables.length,
+        names: payload.unknownVariables.join(", "),
+      });
     }
     if (typeof payload.error === "string" && payload.error.trim()) return payload.error;
   }
-  return error instanceof Error ? error.message : "Failed to save prompt override.";
+  return error instanceof Error ? error.message : translate("ui.panels.promptoverrideseditorbody.failedToSave");
 }
 
 function buildEditableDefaultTemplate(
@@ -112,9 +124,9 @@ function renderTemplatePreview(
 }
 
 export function PromptOverridesEditor({
-  title = "Prompt overrides",
+  title,
   description = "Edit the templates used by image and sprite prompt builders.",
-  help = "Global templates for registered prompt builders, including the conversation selfie prompt writer.",
+  help,
   keys,
   preferredKey = PREFERRED_PROMPT_KEY,
   defaultOpen = false,
@@ -288,7 +300,7 @@ export function PromptOverridesEditorBody({
   const handleSave = async () => {
     if (!selectedKey || hydratedKey !== selectedKey) return;
     if (!allowEmpty && !draft.trim()) {
-      setLastError("Template must not be empty.");
+      setLastError(localizeUi("ui.panels.promptoverrideseditorbody.templateMustNotBeEmpty"));
       return;
     }
     try {
@@ -317,7 +329,6 @@ export function PromptOverridesEditorBody({
         value1: localizedEntryLabel(selectedEntry),
       }),
       confirmLabel: localizeUi("ui.panels.promptoverrideseditorbody.resetToDefault"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (!confirmed) return;
@@ -329,7 +340,8 @@ export function PromptOverridesEditorBody({
       setEnabled(true);
       toast.success(localizeUi("ui.panels.promptoverrideseditorbody.promptOverrideResetToDefault"));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to reset prompt override.";
+      const message =
+        error instanceof Error ? error.message : localizeUi("ui.panels.promptoverrideseditorbody.failedToReset");
       setLastError(message);
       toast.error(message);
     }
@@ -396,7 +408,7 @@ export function PromptOverridesEditorBody({
                     ? localizeUi("settings.promptOverrides.roleplayGalleryVideoDirector.durationSeconds")
                     : variable.description
                 }
-                // Compact regular-weight chips keep two per row in the default panel width, as before #7174.
+                // Compact regular-weight chips keep two per row in the default panel width (#7174).
                 className="mari-chrome-control--regular-label font-mono text-[0.6rem]"
               >
                 <Code2 size="0.625rem" />
@@ -573,7 +585,7 @@ export function PromptTemplateList({
       {groups.map(({ group, entries: groupEntries }) => (
         <div key={group} className="flex flex-col">
           <p className="px-2 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-            {humanizePromptKey(group)}
+            {humanizeStateKey(group.replace(/\./g, " "))}
           </p>
           {groupEntries.map((entry) => (
             <button

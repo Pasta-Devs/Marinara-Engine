@@ -19,7 +19,7 @@ export function AgentLorebookAttachment({ chatId, agentType }: { chatId: string;
   const selectedBook = lorebooks.find((book) => book.id === selectedId);
   const missing = selectedId !== "" && !isLoading && !isError && !selectedBook;
   const visibleLorebooks = lorebooks.filter((book) => !book.hiddenFromLibrary);
-  // A switched-off lorebook stays listed, greyed out, as the old dropdown showed it.
+  // A switched-off lorebook stays listed, greyed out.
   const pickable = visibleLorebooks.map((book) =>
     book.enabled === false ? { ...book, disabledReason: t("ui.agents.agenteditor.disabled") } : book,
   );

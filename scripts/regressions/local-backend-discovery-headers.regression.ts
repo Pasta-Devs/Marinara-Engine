@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 
-const { fetchComfyUiLoaderModelNames, localBackendDiscoveryHeaders, postSwarmUiJson } =
-  await import("../../packages/server/src/routes/connections.routes.js");
+const { fetchComfyUiLoaderModelNames } =
+  await import("../../packages/server/src/services/connections/model-discovery.js");
+const { localBackendDiscoveryHeaders, postSwarmUiJson } =
+  await import("../../packages/server/src/services/connections/provider-requests.js");
 
 const validHeaders = { "x-test-header": "test-value" };
 const imageDefaults = (service: string, comfyui: Record<string, unknown> = {}) =>

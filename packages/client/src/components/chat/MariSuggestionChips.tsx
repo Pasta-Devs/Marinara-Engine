@@ -328,7 +328,7 @@ export function MariNextStepCards<Chip extends Omit<MariSuggestionChip, "action"
   useEffect(() => clearLongPress, []);
   if (chips.length === 0) return null;
   const rows = chips.slice(0, MAX_NEXT_STEPS).map((chip) => {
-    // M9's omnibar-only actions name no entity, so the shared inference reads them as none.
+    // Omnibar-only actions name no entity, so the shared inference reads them as none.
     const entity = inferChipEntity(chip as MariSuggestionChip);
     const chatId = chip.action?.kind === "chat" ? (chip.action as { chatId?: string }).chatId : undefined;
     const type =

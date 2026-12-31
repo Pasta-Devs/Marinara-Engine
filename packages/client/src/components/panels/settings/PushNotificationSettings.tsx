@@ -58,7 +58,7 @@ export function PushNotificationSettings() {
   };
 
   const header = (
-    <div className="flex items-center gap-1.5">
+    <div className="mt-1 flex items-center gap-1.5">
       <Smartphone size="0.75rem" className="text-[var(--muted-foreground)]" />
       <span className="text-xs font-medium">{t("settings.notifications.push.title")}</span>
       <HelpTooltip text={t("settings.notifications.push.help")} />
@@ -96,7 +96,7 @@ export function PushNotificationSettings() {
     const confirmed = await showConfirmDialog({
       title: t("settings.notifications.push.newTopicConfirm.title"),
       message: t("settings.notifications.push.newTopicConfirm.message"),
-      confirmLabel: t("settings.notifications.push.newTopic"),
+      confirmLabel: t("settings.notifications.push.newTopicConfirm.confirm"),
       tone: "destructive",
     });
     if (!confirmed) return;

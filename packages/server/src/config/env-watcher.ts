@@ -15,7 +15,6 @@
 import { logger } from "../lib/logger.js";
 import { getLogLevel, reloadRuntimeEnv, type EnvReloadResult } from "./runtime-config.js";
 import { personalServerExtensionRuntime } from "../services/extensions/personal-server-extension-runtime.js";
-import { notifyFeatureSettingsChange } from "../services/features/feature-settings.js";
 
 // Keys whose values are bound at process / app startup and won't take effect
 // without a full restart, even though we propagate them to process.env.
@@ -71,7 +70,7 @@ const SENSITIVE_KEYS = new Set<string>(["BASIC_AUTH_PASS", "ADMIN_SECRET", "ENCR
 /** Debounce window for fs.watch events — editors fire several per save. */
 export const ENV_WATCH_DEBOUNCE_MS = 250;
 
-/** Stat-poll interval when fs.watch is unavailable (was 2s — see #4707). */
+/** Stat-poll interval when fs.watch is unavailable (#4707). */
 export const ENV_WATCH_FALLBACK_POLL_MS = 30_000;
 
 /** `MARINARA_ENV_WATCH=0` (or false/off/no) disables the watcher; anything else keeps it on. */
@@ -161,8 +160,6 @@ export function runEnvReload(): EnvReloadResult | null {
     logDiff(diff);
     applyLogLevel(diff);
     applyExternalExtensionsGate(diff);
-    // Env-pinned feature switches (LOREBOOK_STABLE_GROUP_WINNERS and friends) may have flipped.
-    if (diff.updated.length > 0 || diff.added.length > 0 || diff.removed.length > 0) notifyFeatureSettingsChange();
     return diff;
   } catch (err) {
     logger.error(err, "[env-watcher] Failed to reload .env");

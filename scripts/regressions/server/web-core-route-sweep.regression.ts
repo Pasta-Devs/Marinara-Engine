@@ -709,7 +709,6 @@ const BODIES: Record<string, () => unknown> = {
  */
 const INCOMPLETE = (): Array<[call: string, body: unknown, status: number, error: string]> => {
   const preset = `/api/prompts/${seeded.presetId}`;
-  const cards = "GET /api/bot-browser";
   const skills = "/api/professor-mari/workspace/skills";
   return [
     ...["variable", "group", "section"].flatMap((kind) =>
@@ -723,41 +722,6 @@ const INCOMPLETE = (): Array<[call: string, body: unknown, status: number, error
     [`POST /api/prompts/export-bulk`, undefined, 400, "ids array is required"],
     [`POST ${preset}/image`, undefined, 400, "No image data provided"],
     [`POST ${preset}/image`, { image: 5 }, 400, "No image data provided"],
-    [`POST ${preset}/preview`, undefined, 404, "Chat not found"],
-    [`${cards}/pygmalion/character`, undefined, 400, "Missing character id"],
-    [`${cards}/pygmalion/avatar/`, undefined, 400, "Missing asset path"],
-    // A parameter sent twice reaches a route as a list.
-    ...[
-      ["pygmalion/search", "tagsInclude"],
-      ["pygmalion/search", "tagsExclude"],
-      ["pygmalion/search", "q"],
-      ["pygmalion/character", "id"],
-      ["datacat/recent", "tagIds"],
-      ["datacat/recent", "q"],
-      ["datacat/tags", "activeTagIds"],
-      ["janny/search", "tagIds"],
-    ].map(([route, name]): [string, unknown, number, string] => [
-      `${cards}/${route}?${name}=1&${name}=2`,
-      undefined,
-      400,
-      `${name} was sent more than once`,
-    ]),
-    [`${cards}/wyvern/search-users`, undefined, 400, "Missing query"],
-    [`${cards}/wyvern/character/`, undefined, 400, "Missing character id"],
-    [`${cards}/wyvern/characters/user/`, undefined, 400, "Missing user id"],
-    [`${cards}/wyvern/avatar/`, undefined, 400, "Missing image path"],
-    [`${cards}/wyvern/avatar/http:%2F%2F`, undefined, 400, "Invalid avatar URL"],
-    [`${cards}/wyvern/avatar/http:%2F%2Fimagedelivery.net%2Fa`, undefined, 400, "Invalid avatar URL"],
-    [`${cards}/datacat/character/`, undefined, 400, "Missing character id"],
-    [`${cards}/datacat/download/`, undefined, 400, "Missing character id"],
-    [`${cards}/datacat/creator/`, undefined, 400, "Missing creator id"],
-    [`${cards}/datacat/creator//characters`, undefined, 400, "Missing creator id"],
-    [`${cards}/datacat/avatar/`, undefined, 400, "Missing avatar path"],
-    [`${cards}/janny/character/`, undefined, 400, "Missing character ID"],
-    [`${cards}/janny/avatar/`, undefined, 400, "Missing avatar path"],
-    [`${cards}/chub/character/`, undefined, 400, "Missing character path"],
-    [`${cards}/chub/download/`, undefined, 400, "Missing character path"],
-    [`${cards}/chub/avatar/`, undefined, 400, "Missing avatar path"],
     [`PUT ${skills}/no-such-skill`, { enabled: true }, 404, "Skill not found"],
     [`DELETE ${skills}/no-such-skill`, undefined, 404, "Skill not found"],
     [`PUT ${skills}/Not%20an%20id`, { enabled: true }, 400, "Invalid skill id"],
@@ -1077,6 +1041,20 @@ try {
         assert.equal(JSON.parse(answer.text).characterCopiesRemoved, 1, answer.text);
       },
     }),
+    {
+      name: "a phone has no card browser: the card sites' routes are not there",
+      run: async () => {
+        for (const path of [
+          "chub/search?q=mari",
+          "janny/search",
+          "pygmalion/search",
+          "wyvern/search",
+          "datacat/recent",
+        ]) {
+          assert.equal((await ask("GET", `/api/bot-browser/${path}`)).status, 404, path);
+        }
+      },
+    },
     {
       name: "a request that lacks its input is told what was wrong, not answered 500",
       run: async () => {

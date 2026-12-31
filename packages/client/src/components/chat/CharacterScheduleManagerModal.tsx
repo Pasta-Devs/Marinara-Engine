@@ -23,7 +23,7 @@ import {
   type ConversationPresenceStatus,
   type WeekSchedule,
 } from "@marinara-engine/shared";
-import { useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
+import { useScheduleCards, useUpdateCharacter } from "../../hooks/use-characters";
 import { useCharacterGroups } from "../../hooks/use-characters";
 import { useChatStore } from "../../stores/chat.store";
 import { useChat } from "../../hooks/use-chats";
@@ -126,9 +126,9 @@ export function OverhaulSchedulesPage() {
 
 export function CharacterScheduleManagerModal({ open, onClose, page = false }: Props) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: rows, isLoading } = useCharacters(open);
+  const { data: rows, isLoading } = useScheduleCards(open);
   // Link owners filed as personas still count for links and drafting order.
-  const { data: personaCardRows } = usePersonaCardRows(open);
+  const { data: personaCardRows } = useScheduleCards(open, "persona");
   const { data: groups } = useCharacterGroups();
   const updateCharacter = useUpdateCharacter();
   const activeChatId = useChatStore((state) => state.activeChatId);
@@ -271,6 +271,7 @@ export function CharacterScheduleManagerModal({ open, onClose, page = false }: P
       message: localizeUi("ui.characters.schedulemanager.removeSchedulesConfirm", { count: targets.length }),
       confirmLabel: localizeUi("ui.characters.schedulemanager.remove"),
       cancelLabel: localizeUi("ui.characters.schedulemanager.cancel"),
+      tone: "destructive",
     });
     if (!confirmed) return;
     setWorking("remove");

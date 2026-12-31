@@ -5,7 +5,7 @@ import type { ChoiceDisplayMode, ChoiceOptionSort } from "@marinara-engine/share
 import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { isOverhaulActive, useOverhaulMobile } from "../../stores/overhaul.store";
 import { createPortal } from "react-dom";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
@@ -344,18 +344,22 @@ export function PresetVariablesEditor({
       </div>
 
       <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-        {isOnboarding
-          ? onboardingCopy("ui.characters.onboarding.questionsIntro", "ui.characters.onboarding.cardQuestionsIntro")
-          : localizeUi("ui.presets.presetvariableseditor.defineVariablesThatUsersSelectWhenAssigningThisPreset")}{" "}
-        <code className="mari-editor-chip mari-editor-chip--accent rounded px-1 text-[0.625rem]">
-          {"{{variable_name}}"}
-        </code>{" "}
-        {isOnboarding
-          ? onboardingCopy(
-              "ui.characters.onboarding.inThePersonaFieldsToInsertTheAnswer",
-              "ui.characters.onboarding.inTheCardFieldsToInsertTheAnswer",
-            )
-          : localizeUi("ui.presets.presetvariableseditor.inAnySectionToInsertTheSelectedValue")}
+        <Trans
+          i18nKey={
+            isCardOnboarding
+              ? "ui.characters.onboarding.cardQuestionsUsage"
+              : isOnboarding
+                ? "ui.characters.onboarding.questionsHelp"
+                : "ui.presets.presetvariableseditor.presetVariablesHelp"
+          }
+          components={{
+            variable: (
+              <code className="mari-editor-chip mari-editor-chip--accent rounded px-1 text-[0.625rem]">
+                {"{{variable_name}}"}
+              </code>
+            ),
+          }}
+        />
       </p>
       {atLimit && (
         <p role="status" className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -489,7 +493,6 @@ function VariableCard({
   touchTools?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  // Parse options
   const opts = useMemo<VariableOptionDraft[]>(() => {
     try {
       return typeof variable.options === "string" ? JSON.parse(variable.options) : (variable.options ?? []);
@@ -691,13 +694,9 @@ function VariableCard({
           </AlertTriangle>
         )}
         <span className="mari-editor-chip mari-editor-chip--accent shrink-0 px-1.5 py-0.5 text-[0.5625rem]">
-          {isOnboarding && opts.length === 0 ? (
-            localizeUi("ui.characters.onboarding.freeText")
-          ) : (
-            <>
-              {opts.length} {localizeUi("ui.presets.variablecard.options")}
-            </>
-          )}
+          {isOnboarding && opts.length === 0
+            ? localizeUi("ui.characters.onboarding.freeText")
+            : localizeUi("ui.presets.variablecard.optionCount", { count: opts.length })}
         </span>
         {isBooleanToggle && (
           <span className="mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium">
@@ -736,7 +735,6 @@ function VariableCard({
       {/* Expanded content */}
       {isExpanded && (
         <div className="space-y-3 border-t border-[var(--marinara-editor-divider)] px-3 py-3">
-          {/* Variable Name */}
           <div className="space-y-1">
             <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.presets.variablecard.variableName")}
@@ -753,19 +751,21 @@ function VariableCard({
               </p>
             )}
             <p className="text-[0.5625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.presets.variablecard.use")}{" "}
-              <code className="mari-chrome-accent-text mari-accent-animated">{`{{${varName}}}`}</code>{" "}
-              {isOnboarding
-                ? localizeUi(
-                    isCardOnboarding
-                      ? "ui.characters.onboarding.inTheCardFieldsToInsertTheAnswer"
-                      : "ui.characters.onboarding.inThePersonaFieldsToInsertTheAnswer",
-                  )
-                : localizeUi("ui.presets.variablecard.inAnyPromptSectionToInsertTheSelectedValue")}
+              <Trans
+                i18nKey={
+                  isCardOnboarding
+                    ? "ui.characters.onboarding.useInCardFields"
+                    : isOnboarding
+                      ? "ui.characters.onboarding.useInPersonaFields"
+                      : "ui.presets.variablecard.useInPromptSections"
+                }
+                components={{
+                  variable: <code className="mari-chrome-accent-text mari-accent-animated">{`{{${varName}}}`}</code>,
+                }}
+              />
             </p>
           </div>
 
-          {/* Question */}
           <div className="space-y-1">
             <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.presets.variablecard.questionShownToUser")}
@@ -892,7 +892,6 @@ function VariableCard({
             </div>
           )}
 
-          {/* Presentation */}
           <div className={cn("mari-editor-panel mari-editor-panel--soft space-y-2 p-2.5", isFreeText && "hidden")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
@@ -904,9 +903,19 @@ function VariableCard({
               <div className="mari-editor-field flex p-0.5">
                 {(
                   [
-                    ["auto", "Auto"],
-                    ["buttons", isMultiSelect ? "Checkboxes" : "Radios"],
-                    ["listbox", isMultiSelect ? "Listbox" : "Dropdown"],
+                    ["auto", localizeUi("ui.presets.variablecard.auto")],
+                    [
+                      "buttons",
+                      isMultiSelect
+                        ? localizeUi("ui.presets.variablecard.checkboxes")
+                        : localizeUi("ui.presets.variablecard.radios"),
+                    ],
+                    [
+                      "listbox",
+                      isMultiSelect
+                        ? localizeUi("ui.presets.variablecard.listbox")
+                        : localizeUi("ui.presets.variablecard.dropdown"),
+                    ],
                   ] as const
                 ).map(([mode, label]) => (
                   <button
@@ -947,7 +956,6 @@ function VariableCard({
             </div>
           </div>
 
-          {/* Options */}
           <div className="space-y-1.5" data-preset-variable-option-root={variable.id}>
             <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.presets.variablecard.options_6bf5da9")}
@@ -1106,7 +1114,9 @@ function VariableCard({
               onClick={() => {
                 const newOpt = {
                   id: `opt_${generateClientId()}`,
-                  label: `Option ${String.fromCharCode(65 + currentOpts().length)}`,
+                  label: localizeUi("ui.presets.sectionstab.optionLetter", {
+                    letter: String.fromCharCode(65 + currentOpts().length),
+                  }),
                   value: "",
                 };
                 updateOpts([...currentOpts(), newOpt]);
@@ -1366,7 +1376,7 @@ function ExpandedEditorModal({
     <PresetModalPortal>
       <div
         data-chat-floating-panel
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-6 sm:pl-[max(1.5rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1.5rem,var(--mari-safe-area-inset-right))]"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 pb-[max(0.75rem,var(--mari-bottom-clearance))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-6 sm:pl-[max(1.5rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1.5rem,var(--mari-safe-area-inset-right))]"
       >
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={handleClose} />
         <div className="mari-editor-shell mari-editor-legacy-bridge relative flex h-[80vh] max-h-[calc(100vh-1.5rem)] w-full max-w-3xl flex-col rounded-2xl border border-[var(--marinara-editor-border)] bg-[var(--marinara-editor-surface-bg)] shadow-2xl shadow-black/50 [--marinara-editor-bg:var(--sidebar)] [--marinara-editor-control-bg:var(--sidebar)] [--marinara-editor-surface-bg:var(--sidebar)] supports-[height:100dvh]:h-[80dvh] supports-[height:100dvh]:max-h-[calc(100dvh-1.5rem)]">

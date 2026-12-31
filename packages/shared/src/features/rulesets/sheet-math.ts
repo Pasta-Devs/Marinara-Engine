@@ -599,7 +599,7 @@ export function rulesetUntrainedRule(
 
 /** Abilities, skills or saves under the section headings they sit in: the sheet's sections in their
  *  own order, then the ones that name none under no heading. When nothing names a section there is
- *  one group with no heading, so a sheet with no sections reads exactly as it always has. */
+ *  one group with no heading. */
 export function rulesetSectionGroups<T extends { section?: string }>(
   definition: RulesetDefinition,
   entries: readonly T[],

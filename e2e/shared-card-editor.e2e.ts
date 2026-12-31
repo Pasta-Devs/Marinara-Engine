@@ -19,7 +19,7 @@ for (const kind of ["characters", "personas"] as const) {
     expect(res.ok(), await res.text()).toBeTruthy();
     const { id } = await res.json();
     const path = url + "/" + id;
-    // Both editors save through the card route and read the card back from it (#10015 D4d-2a).
+    // Both editors save through the card route and read the card back from it (#10015).
     const savePath = "/api/characters/" + id;
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {

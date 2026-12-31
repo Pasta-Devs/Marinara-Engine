@@ -3,14 +3,65 @@
   "pack": "dottore",
   "notes": "Pixel-art replacement for all Home Mari poses. Legacy pose composition was preserved; Dottore omnibar story/portrait sprites locked the cyan heart, wrist ribbon, blush and miniature plush. Native sprites use hard alpha and a reduced palette; @4x files are exact nearest-neighbour enlargements.",
   "prompts": [
-    {"asset":"wave","prompt":"Re-create the legacy wave pose as Dottore-pack omnibar pixel art. Preserve blonde Mari, navy outfit, cyan heart/ribbon and a readable pale-cyan-haired black-mask Dottore plush clipped at her hip. True low-resolution grid, dark outline, transparent background."},
-    {"asset":"greet","prompt":"Re-create the shoulder-height greeting pose as Dottore-pack omnibar pixel art, with cyan heart/ribbon and miniature plush at her hip. Crisp pixels, limited palette, transparent background."},
-    {"asset":"point-up","prompt":"Re-create the crossed-leg LEFT-AND-UP pointing pose exactly as Dottore-pack omnibar pixel art; keep plush clipped at hip without changing direction. Transparent background."},
-    {"asset":"point-middle","prompt":"Re-create the crossed-leg horizontal LEFT pointing pose exactly as Dottore-pack omnibar pixel art; keep plush clipped at hip. Transparent background."},
-    {"asset":"point-down","prompt":"Re-create the crossed-leg LEFT-AND-DOWN pointing pose exactly as Dottore-pack omnibar pixel art; keep plush clipped at hip. Transparent background."},
-    {"asset":"explaining","prompt":"Re-create the raised-finger explaining pose exactly as Dottore-pack omnibar pixel art, with cyan accents and miniature plush. Transparent background."},
-    {"asset":"thinking","prompt":"Re-create the hand-at-chin thinking pose exactly as Dottore-pack omnibar pixel art, with cyan accents and miniature plush. Transparent background."},
-    {"asset":"profile","prompt":"Create a tight 128x128 Dottore-pack omnibar pixel-art profile avatar with blue eyes, black glasses, warm blush and cyan-heart details. No plush in tight crop; transparent corners."},
-    {"asset":"chibi","prompt":"Re-create the cat-eared chibi pose at 128 px tall in Dottore omnibar pixel art, preserving curled tail, cyan accents and a readable tiny Dottore plush clip. Transparent background."}
+    {
+      "asset": "wave",
+      "prompt": "Re-create the legacy wave pose as Dottore-pack omnibar pixel art. Preserve blonde Mari, navy outfit, cyan heart/ribbon and a readable pale-cyan-haired black-mask Dottore plush clipped at her hip. True low-resolution grid, dark outline, transparent background."
+    },
+    {
+      "asset": "greet",
+      "prompt": "Re-create the shoulder-height greeting pose as Dottore-pack omnibar pixel art, with cyan heart/ribbon and miniature plush at her hip. Crisp pixels, limited palette, transparent background."
+    },
+    {
+      "asset": "point-up",
+      "prompt": "Re-create the crossed-leg LEFT-AND-UP pointing pose exactly as Dottore-pack omnibar pixel art; keep plush clipped at hip without changing direction. Transparent background."
+    },
+    {
+      "asset": "point-middle",
+      "prompt": "Re-create the crossed-leg horizontal LEFT pointing pose exactly as Dottore-pack omnibar pixel art; keep plush clipped at hip. Transparent background."
+    },
+    {
+      "asset": "point-down",
+      "prompt": "Re-create the crossed-leg LEFT-AND-DOWN pointing pose exactly as Dottore-pack omnibar pixel art; keep plush clipped at hip. Transparent background."
+    },
+    {
+      "asset": "point-straight-up",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/dottore/pose-point-up.webp (edited)",
+        "packages/client/public/sprites/mari/dottore/pose-explaining.webp",
+        "packages/client/public/sprites/mari/dottore/pose-wave.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched straight up and she points STRAIGHT UP at the sky. The upper arm goes up from the shoulder and the forearm rises almost vertically over the left side of her hair, in front of the hair, so that the navy sleeve covers a strip of the left part of her hair, clear of her face and glasses, and the plain navy ribbed cuff (no bow on this wrist) covers the upper left edge of her hair. The arm is stretched as high as it can go. The navy sleeve is as wide and baggy as the pointing sleeve in image 1 (about 14 to 16 sprite pixels wide with its outline), puffed just below the tight ribbed cuff, with the same soft folds, lighter blue patches and darker shading, and its outer edge covers the left edge of her hair, so that no loose strands of hair show on the outer side of the sleeve. Above the cuff, clear of the hair, is the hand: a small fist with the index finger extended exactly vertical, as long as the raised index finger in image 2: at least 9 sprite pixels (72 image pixels) from the knuckles to the fingertip and 3 sprite pixels (24 image pixels) wide without its outline, easy to read when the sprite is small. The fingertip is the highest point of the whole picture: it stops only 8 to 12 image pixels below the top edge of the picture, a little higher than the curl on top of her hair. It is not cut off. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm on the left is gone; her hair and hoodie are complete where it was.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her face, blue eyes, black glasses, blush, happy open smile, long orange-blonde curls with the curl on top, navy hoodie with the small cyan heart, the other arm hanging down with the cyan ribbon bow at its wrist, the small plush doll with pale blue hair and a black mask hanging at her hip, grey trousers, the lifted foot, black boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, one mean colour per 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Only the arm (left of about column 55, above row 79 of the 128 px canvas) is new; the rest is pose-point-up.webp, moved 1 px down so the feet stand on the bottom edge as in pose-point-middle and pose-point-down and the fingertip is the highest point. Hand and cuff were raised by 1 px and the finger lengthened by 1 px, the finger's shaded edge got a skin colour, and the 1 px dark line between sleeve and hair was redrawn. Lossless WebP."
+    },
+    {
+      "asset": "point-straight-down",
+      "tool": "OpenAI Images API (edits)",
+      "model": "gpt-image-2.6-sunburst",
+      "references": [
+        "packages/client/public/sprites/mari/dottore/pose-point-down.webp (edited)",
+        "packages/client/public/sprites/mari/dottore/pose-point-up.webp",
+        "packages/client/public/sprites/mari/dottore/pose-explaining.webp"
+      ],
+      "prompt": "Image 1 is a finished pixel-art game sprite, enlarged 8 times: every sprite pixel is one flat 8x8 block. Images 2 and 3 are other sprites of the same character, for reference.\n\nEdit image 1. Change only her pointing arm (the arm on the left side of the picture). Now that arm is stretched down at her side and she points STRAIGHT DOWN at the ground with a firm, deliberate gesture: the arm is almost straight and spread away from her body. The navy sleeve goes from the shoulder down and outward at about 30 degrees to the elbow, and from the elbow the forearm is vertical. The arm does not touch the hoodie below the armpit: a tall wedge of empty transparent background, 4 to 6 sprite pixels (32 to 48 image pixels) wide at the cuff, is visible between the sleeve and the hoodie, and the same empty space is between the hand and the trousers. The ribbed navy cuff ends level with the bottom hem of the hoodie. The bright cyan ribbon is still tied around that wrist: a thin bright cyan band across the cuff, and at the outer left side of the cuff a clear small bow with two loops and two short ends hanging down, like the bow on the wrist in image 3, clear of the hand and the finger. Below the cuff is the hand, as large as the pointing hand in image 2, seen from the side with the curled fingers and their dark finger lines visible. The index finger is extended exactly vertical toward the floor, as long as the raised index finger in image 3: at least 9 sprite pixels (72 image pixels) from the knuckles to the fingertip and 3 sprite pixels (24 image pixels) wide without its outline, in the same light skin colour as her face with only a thin shaded edge, so it is easy to read when the sprite is small. The navy sleeve is as wide and baggy as the pointing sleeve in image 1 (about 14 to 16 sprite pixels wide with its outline), puffed just above the tight ribbed cuff, with the same soft folds, lighter blue patches and darker shading. The other fingers are curled into the palm, the thumb folded over them. The old diagonal arm is gone; the hoodie is complete where it was.\n\nKeep everything else of image 1 exactly as it is, at the same place and the same size: her face, half-lidded blue eyes, black glasses, blush, small open mouth, long orange-blonde curls with the curl on top, navy hoodie with the small cyan heart, her other arm behind her back, the small plush doll with pale blue hair and a black mask hanging at her hip, grey trousers, the lifted foot, black boots.\n\nStyle: true low-resolution pixel art on the same 8x8 grid as image 1, hard square pixels, flat colours from image 1 only, dark outline 1 to 2 sprite pixels wide around everything, chunky shading. No blur, no smooth edges, no gradients. Fully transparent background, no shadow, no glow, no text, nothing added.",
+      "afterwards": "Raw picture and base share one grid (8 raw pixels = 1 sprite pixel). Alpha cut at 50 %, one mean colour per 8x8 block, colours corrected to the base sprite and snapped to the pack's own pose colours. Only the arm with its ribbon (left of about column 61, below row 63 of the 128 px canvas) is new; the rest is pose-point-down.webp unchanged. The finger was lengthened by 2 px and given full skin colours, 3 px wide, and the dark line at the armpit was redrawn. Lossless WebP."
+    },
+    {
+      "asset": "explaining",
+      "prompt": "Re-create the raised-finger explaining pose exactly as Dottore-pack omnibar pixel art, with cyan accents and miniature plush. Transparent background."
+    },
+    {
+      "asset": "thinking",
+      "prompt": "Re-create the hand-at-chin thinking pose exactly as Dottore-pack omnibar pixel art, with cyan accents and miniature plush. Transparent background."
+    },
+    {
+      "asset": "profile",
+      "prompt": "Create a tight 128x128 Dottore-pack omnibar pixel-art profile avatar with blue eyes, black glasses, warm blush and cyan-heart details. No plush in tight crop; transparent corners."
+    },
+    {
+      "asset": "chibi",
+      "prompt": "Re-create the cat-eared chibi pose at 128 px tall in Dottore omnibar pixel art, preserving curled tail, cyan accents and a readable tiny Dottore plush clip. Transparent background."
+    }
   ]
 }

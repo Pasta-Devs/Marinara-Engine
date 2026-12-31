@@ -1,5 +1,11 @@
 // DJ Mari - Spotify playlist composer
-import { PROVIDERS, localAuthProviderBaseUrl, readCardFields } from "@marinara-engine/shared";
+import {
+  PROVIDERS,
+  localAuthProviderBaseUrl,
+  readCardFields,
+  isNarratorMessage,
+  messageSpeakerId,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
@@ -485,11 +491,12 @@ async function buildRecentChatContext(args: {
       latestMessages: messages.map((message: MessageRow) => ({
         role: message.role,
         speaker:
-          message.characterId && args.characterNames.has(message.characterId)
-            ? args.characterNames.get(message.characterId)
-            : message.role === "user"
-              ? (args.personaName ?? "User")
-              : message.role,
+          args.characterNames.get(messageSpeakerId(message) ?? "") ??
+          (message.role === "user"
+            ? (args.personaName ?? "User")
+            : isNarratorMessage(message)
+              ? "narrator"
+              : message.role),
         text: clampText(message.content, 900),
       })),
     });

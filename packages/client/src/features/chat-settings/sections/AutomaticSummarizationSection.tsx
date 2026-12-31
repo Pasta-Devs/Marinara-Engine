@@ -10,6 +10,7 @@ import { useSidecarStore } from "../../../stores/sidecar.store";
 import { useState, useEffect } from "react";
 import { CalendarClock, Pencil, AlertTriangle } from "lucide-react";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
+import { uiLocale } from "../../../lib/format";
 import { cn } from "../../../lib/utils";
 import { AGENT_SETTINGS_SURFACE_CLASS } from "../../../components/chat/AgentSettingsControls";
 import {
@@ -21,6 +22,8 @@ import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Select } from "../../../components/ui/Select";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { IS_LITE_BUILD } from "../../../lib/build-flags";
+
+const formatHour = (hour: number) => new Date(2000, 0, 1, hour).toLocaleTimeString(uiLocale(), { hour: "numeric" });
 
 interface AutomaticSummarizationSectionProps {
   chat: Chat;
@@ -148,7 +151,6 @@ export function AutomaticSummarizationSection({
           </div>
         </div>
 
-        {/* Day rollover hour */}
         <div className="space-y-1.5">
           <span className="text-xs font-medium">{localizeUi("ui.chat.chatsettingsdrawer.dayRolloverHour")}</span>
           <Select
@@ -156,7 +158,10 @@ export function AutomaticSummarizationSection({
             value={String((metadata.dayRolloverHour as number | undefined) ?? 4)}
             options={Array.from({ length: 12 }, (_, h) => ({
               value: String(h),
-              label: h === 0 ? "12 AM (midnight)" : `${h} AM`,
+              label:
+                h === 0
+                  ? localizeUi("ui.chat.chatsettingsdrawer.midnightHour", { time: formatHour(h) })
+                  : formatHour(h),
             }))}
             onChange={(value) => {
               setRolloverTouchedThisSession(true);
@@ -183,7 +188,6 @@ export function AutomaticSummarizationSection({
             )}
         </div>
 
-        {/* Recent message tail */}
         <div className="space-y-1.5">
           <span className="text-xs font-medium">{localizeUi("ui.chat.chatsettingsdrawer.recentMessageTail")}</span>
           <DraftNumberInput
@@ -195,7 +199,7 @@ export function AutomaticSummarizationSection({
                 summaryTailMessages: value,
               })
             }
-            ariaLabel="Recent message tail"
+            ariaLabel={t("ui.chat.summarypopover.recentMessageTail")}
             className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
           />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">

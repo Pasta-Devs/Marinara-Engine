@@ -26,8 +26,7 @@ import {
 import { isMobileShellViewport, useUIStore } from "../stores/ui.store";
 import { clamp } from "@marinara-engine/shared";
 
-// Springs as [stiffness, damping], mass 1, ported from the approved prototype.
-// Viscous and calm: the sheet never overshoots.
+// Springs as [stiffness, damping], mass 1. Viscous and calm: the sheet never overshoots.
 type SpringSpec = readonly [number, number];
 const FOLLOW: SpringSpec = [130, 24]; // the circle trails the finger
 const BASE: SpringSpec = [90, 20]; // the sheet widens and narrows
@@ -75,9 +74,9 @@ const BAR_CONTROL_SELECTOR = 'button, a, input, select, textarea, [role="button"
 /** The magnifier's size in px at the circle's full radius (see `OmnibarPullDrop`). */
 export const PULL_ICON_SIZE = 26;
 
-// The old "no pull under a modal" guard was deliberately dropped:
-// the omnibar now opens ON TOP of any dialog, and Escape hands focus back to it.
-// Which pointer may pull where (touch on a phone, a mouse on desktop) is decided at pointerdown.
+// Pulling works under a modal too: the omnibar opens ON TOP of any dialog, and Escape hands focus
+// back to it. Which pointer may pull where (touch on a phone, a mouse on desktop) is decided at
+// pointerdown.
 function pullBlocked() {
   const ui = useUIStore.getState();
   return ui.omnibarOpen || document.documentElement.hasAttribute("data-mari-software-keyboard-open");

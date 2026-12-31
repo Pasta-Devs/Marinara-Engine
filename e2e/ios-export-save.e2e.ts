@@ -82,7 +82,7 @@ for (const owner of ["character", "persona"] as const) {
         await page
           .getByRole("menuitem", { name: owner === "character" ? "Export character" : "Export persona", exact: true })
           .click();
-        await page.getByRole("button", { name: /^Marinara Native/u }).click();
+        await page.getByRole("button", { name: /^Marinara native/u }).click();
       };
       const readyToast = page.locator("[data-sonner-toast]").filter({ hasText: "Your file is ready." });
       const saveFile = readyToast.getByRole("button", { name: "Save file", exact: true });

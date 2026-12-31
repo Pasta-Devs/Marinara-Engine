@@ -2,11 +2,11 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// Load More and Show older follow the chat style switches like every other chat control (#7561).
+// Load more and Show older follow the chat style switches like every other chat control (#7561).
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
-// 95 messages at 45 per page: one Load More leaves one more page, and 90 loaded passes the 80-message render window.
+// 95 messages at 45 per page: one Load more leaves one more page, and 90 loaded passes the 80-message render window.
 const PAGE_SIZE = 45;
 const MESSAGE_COUNT = 95;
 const GRADIENTS = {
@@ -89,7 +89,7 @@ async function appearance(target: Locator) {
 // The keyboard focus ring's colour (#7572). The pagers sit on the open chat, so a faint ring would vanish there.
 // Call it after the font step reads the composer: on a phone, focus in the chat folds that composer away.
 async function focusRing(page: Page, target: Locator) {
-  // Start with nothing focused. In Linux WebKit, clicking Load More focuses it and leaves Tab's starting point on the
+  // Start with nothing focused. In Linux WebKit, clicking Load more focuses it and leaves Tab's starting point on the
   // text the click hit, so focus() does nothing and Shift+Tab stays on the button (WebKit bug 316027). Tab then moved
   // on to Show older whenever the page loaded before WebKit dropped focus from the disabled button.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -151,7 +151,7 @@ for (const [preset, theme] of [
   ["dottore", "dark"],
   ["mari", "light"],
 ] as const) {
-  test(`Load More and Show older follow ${preset} chat styling in ${theme} mode`, async ({
+  test(`Load more and Show older follow ${preset} chat styling in ${theme} mode`, async ({
     page,
     request,
     isMobile,
@@ -193,7 +193,7 @@ for (const [preset, theme] of [
             useChatStore.getState().setActiveChatId(id);
           }, chat.id);
           const area = page.locator(`[data-chat-mode="${chat.mode}"]`);
-          const loadMore = area.getByRole("button", { name: "Load More", exact: true });
+          const loadMore = area.getByRole("button", { name: "Load more", exact: true });
           await loadMore.scrollIntoViewIfNeeded();
           await loadMore.click();
           const showOlder = area.getByRole("button", { name: /^Show older \(\d+\)$/ });
@@ -206,7 +206,7 @@ for (const [preset, theme] of [
           const pagers = [loadMore, showOlder];
 
           const baseline = await appearance(loadMore);
-          // Load More shares Show older's look, so the pair reads as one control set.
+          // Load more shares Show older's look, so the pair reads as one control set.
           expect(await appearance(showOlder)).toEqual(baseline);
           await setStyle(page, preset, []);
           for (const pager of pagers) expect(await appearance(pager)).toEqual(baseline);

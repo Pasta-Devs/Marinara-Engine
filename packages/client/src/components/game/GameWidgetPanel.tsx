@@ -18,9 +18,10 @@ import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { PanelLockButton, useDraggablePanel } from "./DraggablePanel";
-import { GameWidgetSetupEditor } from "./GameWidgetSetupEditor";
+import { formatWidgetTypeLabel, GameWidgetSetupEditor } from "./GameWidgetSetupEditor";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
+import { translate } from "../../localization/i18n";
 
 // Public API
 
@@ -100,13 +101,6 @@ function getVisibleWidgets(widgets: HudWidget[], position: "hud_left" | "hud_rig
   return widgets.filter((w) => w.position === position).slice(0, MAX_WIDGETS);
 }
 
-function formatWidgetTypeLabel(type: HudWidget["type"]) {
-  return type
-    .split("_")
-    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
-    .join(" ");
-}
-
 function describeWidget(widget: HudWidget) {
   switch (widget.type) {
     case "progress_bar":
@@ -114,19 +108,19 @@ function describeWidget(widget: HudWidget) {
     case "relationship_meter":
       return `${getNumericWidgetValue(widget)} / ${widget.config.max ?? 100}`;
     case "counter":
-      return `${widget.config.count ?? 0} tracked`;
+      return translate("ui.game.gamewidgetpanel.tracked", { count: widget.config.count ?? 0 });
     case "stat_block": {
       const stats = Array.isArray(widget.config.stats) ? widget.config.stats.length : 0;
-      return stats === 1 ? "1 field" : `${stats} fields`;
+      return translate("ui.game.gamewidgetpanel.fields", { count: stats });
     }
     case "list": {
       const items = Array.isArray(widget.config.items) ? widget.config.items.length : 0;
-      return items === 1 ? "1 item" : `${items} items`;
+      return translate("ui.game.gamewidgetpanel.items", { count: items });
     }
     case "inventory_grid":
-      return `${widget.config.slots ?? 0} slots`;
+      return translate("ui.game.gamewidgetpanel.slots", { count: widget.config.slots ?? 0 });
     case "timer":
-      return `${widget.config.seconds ?? 0}s remaining`;
+      return translate("ui.game.gamewidgetpanel.secondsRemaining", { seconds: widget.config.seconds ?? 0 });
     default:
       return formatWidgetTypeLabel(widget.type);
   }
@@ -439,7 +433,6 @@ function WidgetCard({
           "cursor-grab ring-1 ring-[var(--marinara-chat-chrome-focus-ring)] [--mari-chat-border:var(--marinara-chat-chrome-focus-ring)] active:cursor-grabbing",
       )}
     >
-      {/* Header */}
       <div
         role="button"
         tabIndex={0}
@@ -469,7 +462,6 @@ function WidgetCard({
         <span className={cn("text-[0.5rem]", GAME_WIDGET_MUTED_CLASS)}>{collapsed ? "+" : "-"}</span>
       </div>
 
-      {/* Body */}
       {!collapsed && (
         <div className={cn(GAME_WIDGET_BODY_DIVIDER_CLASS, "px-2.5 py-2")}>
           <WidgetBody widget={widget} />
@@ -516,10 +508,10 @@ function WidgetEditorModal({
   onSave,
   isSaving,
   allowStructureEdit = false,
-  description = "Adjust this widget manually when the model misses an update.",
-  numericValueLabel = "Current value",
+  description: descriptionProp,
+  numericValueLabel: numericValueLabelProp,
   syncStartingValue = false,
-  saveLabel = "Save changes",
+  saveLabel: saveLabelProp,
 }: {
   widget: HudWidget | null;
   open: boolean;
@@ -533,6 +525,9 @@ function WidgetEditorModal({
   saveLabel?: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const description = descriptionProp ?? localizeUi("ui.game.widgeteditormodal.description");
+  const numericValueLabel = numericValueLabelProp ?? localizeUi("ui.game.widgeteditormodal.currentValue");
+  const saveLabel = saveLabelProp ?? localizeUi("ui.game.widgeteditormodal.saveChanges");
   const [draft, setDraft] = useState<WidgetEditorDraft>(EMPTY_WIDGET_DRAFT);
 
   useEffect(() => {
@@ -995,7 +990,7 @@ export function GameWidgetSessionPrepModal({
         description={copy.editorDescription}
         numericValueLabel={copy.numericValueLabel}
         syncStartingValue={copy.syncStartingValue}
-        saveLabel="Update Widget"
+        saveLabel={localizeUi("ui.game.gamewidgetpanel.updateWidget")}
       />
     </>
   );
@@ -1018,7 +1013,10 @@ function ProgressBarWidget({ widget }: { widget: HudWidget }) {
       </div>
       <div className={cn("h-2 overflow-hidden rounded-full", GAME_WIDGET_TRACK_CLASS)}>
         <div
-          className={cn("h-full rounded-full transition-all duration-700", isDanger && "animate-pulse")}
+          className={cn(
+            "h-full rounded-full transition-all duration-700",
+            isDanger && "animate-pulse at-rest:animate-none",
+          )}
           style={{
             width: `${pct}%`,
             background: isDanger
@@ -1095,7 +1093,6 @@ function RelationshipMeterWidget({ widget }: { widget: HudWidget }) {
             background: `linear-gradient(90deg, color-mix(in srgb, ${accent} 50%, transparent), ${accent})`,
           }}
         />
-        {/* Milestone markers */}
         {milestones.map((m, i) => (
           <div
             key={`${m.at}-${i}`}
@@ -1180,7 +1177,6 @@ function InventoryGridWidget({ widget }: { widget: HudWidget }) {
 
   return (
     <div>
-      {/* Category tabs */}
       {categories.length > 0 && (
         <div className="mb-1.5 flex gap-1 overflow-x-auto">
           <button
@@ -1211,7 +1207,6 @@ function InventoryGridWidget({ widget }: { widget: HudWidget }) {
         </div>
       )}
 
-      {/* Grid */}
       <div className="grid grid-cols-4 gap-1">
         {Array.from({ length: Math.min(slots, 16) }).map((_, i) => {
           const item = filtered[i];
@@ -1279,7 +1274,6 @@ function TimerWidget({ widget }: { widget: HudWidget }) {
     updateGameWidgets.mutate({ chatId, widgets: nextWidgets });
   }, [displaySeconds, running, updateGameWidgets, widget.id]);
 
-  // Count down when running
   useEffect(() => {
     if (!running || displaySeconds <= 0) return;
     const interval = setInterval(() => {

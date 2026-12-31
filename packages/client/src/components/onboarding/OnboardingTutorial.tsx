@@ -11,9 +11,10 @@ import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
+import { declineIntroductionQuestion, startIntroduction } from "../../lib/ai-introduction";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { motion } from "framer-motion";
-import { BookOpen, ChevronRight, GraduationCap, X } from "lucide-react";
+import { BookOpen, ChevronRight, GraduationCap, MessageCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -157,7 +158,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-connections",
     title: "Connections",
-    body: "Connections are the first thing to set up before chatting. Add your provider, model, endpoint, and API key here, so you can chat with your AI.",
+    bodyKey: "onboarding.connections.body",
     side: "bottom",
     openPanel: "connections",
     sprite: { pose: "point-up", flip: true },
@@ -191,7 +192,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-conversation",
-    title: "Conversation Mode",
+    title: "Conversation mode",
     body: "Conversation mode is like chatting via DMs or groups on Discord. Use it for general texting with your characters. Mind that they have their lives, can trade selfies with you and even message you on their own!",
     side: "right",
     chatMode: "conversation",
@@ -199,7 +200,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-roleplay",
-    title: "Roleplay Mode",
+    title: "Roleplay mode",
     body: "Roleplay mode is for roleplaying scenes and immersive stories. It supports richer narration, lorebooks, agents, long-time memory systems, author's notes, trackers, and co-writing controls.",
     side: "right",
     chatMode: "roleplay",
@@ -207,7 +208,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-game",
-    title: "Game Mode",
+    title: "Game mode",
     body: "Game mode turns the chat into a cinematic RPG-style adventure with an AI Game Master. Sit back and enjoy the game, having party members, goals, maps, dice rolls, session history, journals, combat, and custom HUD widgets.",
     side: "right",
     chatMode: "game",
@@ -219,7 +220,7 @@ const STEPS: TourStep[] = [
     bodyKey: "onboarding.homeHub.body",
     side: "bottom",
     openHome: true,
-    sprite: { pose: "explaining" },
+    sprite: { pose: "greet" },
   },
   {
     target: "home-address",
@@ -242,7 +243,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-settings",
     title: "Migrating from SillyTavern?",
-    body: "If you have characters, chats, or presets from SillyTavern, open Settings and use the Import tab. I can bring those files in so you do not have to rebuild your library by hand.",
+    bodyKey: "onboarding.migration.body",
     side: "bottom",
     openPanel: "settings",
     settingsTab: "import",
@@ -258,7 +259,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "home-documentation",
-    title: "One Last Thing: Guide Language",
+    title: "One last thing: Guide language",
     body: "The highlighted Documentation button on Home opens Marinara's built-in guides. Pick a language below, and I'll use it whenever you open them. You can change this anytime in Settings under General. Guides that are not translated yet will show in English.",
     side: "top",
     openHome: true,
@@ -469,20 +470,20 @@ const MOBILE_BREAKPOINT = 640;
 const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
 const TUTORIAL_DESKTOP_WIDTH = 340;
-const TUTORIAL_CARD_CLASS =
+export const TUTORIAL_CARD_CLASS =
   "mari-chrome-token-scope pointer-events-auto relative rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 // The card scrolls only when its step doesn't fit. A card that was a scroller all the time lost its frame, padding
 // and shadow on the tablet walkthrough's last step in Safari/WebKit (QC panel Dec 1, p8-25, p7-21).
 const TUTORIAL_CARD_SCROLL_CLASS = "overflow-x-hidden overflow-y-auto";
 // Skip is as big a target as Next (it was a bare word, and taps on it went astray on WebKit: QC panel 5, p5-09).
-const TUTORIAL_SECONDARY_BUTTON_CLASS =
+export const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "ov-hit-y flex items-center rounded-lg border border-[var(--marinara-chat-chrome-button-border)] px-4 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
 // Next / Get Started: the solid accent fill, so the main step reads at 4.5:1 (QC p7-10: accent text on grey was 2.8:1).
-const TUTORIAL_PRIMARY_BUTTON_CLASS =
+export const TUTORIAL_PRIMARY_BUTTON_CLASS =
   "ov-hit-y flex items-center gap-1.5 rounded-lg border border-transparent bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] active:scale-95";
 // Documentation and Teach me the AI basics: the plain secondary button (text on the secondary fill, at least 4.5:1).
 // The chrome's "active" tokens read as a disabled button at about 3.1:1 in some themes (QC panel 8, V-96).
-const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
+export const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
   "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] shadow-sm transition-all hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
 
 function visibleBox(el: Element): DOMRect | null {
@@ -575,7 +576,7 @@ function getTopbarBottom(): number {
   return Math.max(TOPBAR_FALLBACK_HEIGHT, topbar?.getBoundingClientRect().bottom ?? TOPBAR_FALLBACK_HEIGHT);
 }
 
-function getTutorialTopOffset(): number {
+export function getTutorialTopOffset(): number {
   return getTopbarBottom() + TUTORIAL_TOP_GAP;
 }
 
@@ -776,6 +777,7 @@ function TourCardContent({
   currentStep,
   isLast,
   onNext,
+  onBack,
   onSkip,
   pickerSlot,
   device,
@@ -798,6 +800,7 @@ function TourCardContent({
   currentStep: TourStep;
   isLast: boolean;
   onNext: () => void;
+  onBack: () => void;
   onSkip: () => void;
   /** Extra interactive content rendered between the body and the progress dots */
   pickerSlot?: React.ReactNode;
@@ -836,7 +839,6 @@ function TourCardContent({
   const closeLabel = localizeUi("onboarding.actions.closeTour");
   return (
     <>
-      {/* Professor Mari sprite */}
       {sprite && (
         <div className="mb-2 flex justify-center">
           <img
@@ -858,7 +860,6 @@ function TourCardContent({
         </h3>
       </div>
 
-      {/* Body */}
       <p className="mb-4 break-words text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
         {localizedBody.split("\n").map((line, i, arr) => (
           // Lists (one point per line) get a little air between points so they scan.
@@ -920,10 +921,17 @@ function TourCardContent({
               {localizeUi("onboarding.actions.skip")}
             </button>
           )}
-          <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
-            {localizeUi(isLast ? "onboarding.actions.getStarted" : "onboarding.actions.next")}
-            {!isLast && <ChevronRight size="0.75rem" />}
-          </button>
+          <div className="flex items-center gap-2">
+            {step > 0 && (
+              <button type="button" onClick={onBack} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
+                {localizeUi("onboarding.actions.back")}
+              </button>
+            )}
+            <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
+              {localizeUi(isLast ? "onboarding.actions.getStarted" : "onboarding.actions.next")}
+              {!isLast && <ChevronRight size="0.75rem" />}
+            </button>
+          </div>
         </div>
       </div>
       {/* A visible way out on every step, as on the other cards: Skip's, and on the last step Get started's (it keeps
@@ -1133,7 +1141,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   useDialogFocusScope(!modal, cardRef, undefined, undefined, TOUR_POPOVER_SELECTOR);
 
   /**
-   * Commit the picked docs language when the tour completes via "Get Started".
+   * Commit the picked docs language when the tour completes via "Get started".
    * Fire-and-forget: finishing onboarding must never block on the server, and a
    * failure only means the user stays on English (fixable later in Settings).
    */
@@ -1147,7 +1155,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       toast.info(localizeUi("settings.application.docsLanguage.downloadingLanguage", { language: label }));
     }
     // Plain promise, not a React Query mutation: the tutorial unmounts right
-    // after "Get Started", and v5 drops mutate() callbacks on unmount — these
+    // after "Get started", and v5 drops mutate() callbacks on unmount — these
     // handlers (and the global sonner toasts) must outlive the component.
     api
       .put<DocsLanguageStatus>("/docs/language", { language: effectiveDocsLanguagePick })
@@ -1354,6 +1362,8 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       // (QC panel 6, p4-14: it opened right after Skip on the device walkthrough).
       holdAiBasicsOfferThisSession();
       if (kind === "device") return;
+      // The last card offers the introduction to AI roleplay itself, so its question never follows the tour.
+      declineIntroductionQuestion();
       setCompleted(true);
       if (skipped) {
         // Skipping the tour answers the offer too, so it doesn't come back after a reload (QC panel 6, p2-15/p5-02).
@@ -1373,7 +1383,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   );
   const skip = useCallback(() => finish(true), [finish]);
 
-  // "Get Started" on the final step commits the docs-language pick; Skip never does.
+  // "Get started" on the final step commits the docs-language pick; Skip never does.
   const next = useCallback(() => {
     // From the first Next on, the walkthrough is yours: its steps open panels, and it no longer steps aside.
     if (kind === "device") deviceTourEngaged = true;
@@ -1384,9 +1394,15 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       setStep((s) => s + 1);
     }
   }, [isLast, kind, commitDocsLanguage, finish]);
+  const back = useCallback(() => setStep((s) => Math.max(0, s - 1)), []);
   const teachBasics = useCallback(() => {
     commitDocsLanguage();
     finish(false, true);
+  }, [commitDocsLanguage, finish]);
+  const playIntroduction = useCallback(() => {
+    commitDocsLanguage();
+    finish(false);
+    startIntroduction();
   }, [commitDocsLanguage, finish]);
 
   // A step whose control isn't on screen yet (the sidebar is still switching views) keeps the card where
@@ -1542,6 +1558,21 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         <BookOpen size="1rem" />
         {localizeUi("home.actions.documentation")}
       </button>
+      {kind === "full" && isLast ? (
+        // The AI basics and the introduction to AI roleplay, inside the tour's last card instead of windows after it.
+        <>
+          <button type="button" onClick={teachBasics} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
+            <GraduationCap size="1rem" />
+            {localizeUi("onboarding.aiBasics.button")}
+          </button>
+          {overhaulEnabled ? (
+            <button type="button" onClick={playIntroduction} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
+              <MessageCircle size="1rem" />
+              {localizeUi("onboarding.introduction.entry")}
+            </button>
+          ) : null}
+        </>
+      ) : null}
       <label
         htmlFor="onboarding-docs-language"
         className="text-[0.6875rem] font-medium text-[var(--marinara-chat-chrome-panel-text)]"
@@ -1555,13 +1586,6 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         onChange={setDocsLanguagePick}
         options={docsLanguageOptions.length > 0 ? docsLanguageOptions : [{ code: "en", label: "English" }]}
       />
-      {kind === "full" && isLast ? (
-        // The AI basics offer, inside the tour's last card instead of a window of its own after it.
-        <button type="button" onClick={teachBasics} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
-          <GraduationCap size="1rem" />
-          {localizeUi("onboarding.aiBasics.button")}
-        </button>
-      ) : null}
     </div>
   ) : undefined;
 
@@ -1702,6 +1726,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
               currentStep={currentStep}
               isLast={isLast}
               onNext={next}
+              onBack={back}
               onSkip={skip}
               pickerSlot={pickerSlot}
               device={device}
@@ -1737,6 +1762,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             currentStep={currentStep}
             isLast={isLast}
             onNext={next}
+            onBack={back}
             onSkip={skip}
             pickerSlot={pickerSlot}
             device={device}

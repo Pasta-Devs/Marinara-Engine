@@ -4,7 +4,7 @@ A chat setup is a named bundle of reusable chat settings: connection, prompt pre
 
 Chat setups live at the top of **Chat settings**: click **Edit** at the top of Chat settings to show the **Chat setup** row. They work in Conversation and Roleplay. Game chats do not show the chat setup controls.
 
-A **prompt preset** is different. It controls the system prompt structure and generation values, and you edit it on the **Library → Presets** page. See [Preset Editor and Prompt Manager](../prompts/presets.md). A chat setup is the wider bundle, and it can include a prompt preset as one item.
+A **Prompt preset** is different. It controls the system prompt structure and generation values, and you edit it on the **Library → Presets** page. See [Preset Editor and Prompt Manager](../prompts/presets.md). A chat setup is the wider bundle, and it can include a prompt preset as one item.
 
 ## Apply a chat setup
 
@@ -23,18 +23,20 @@ If it did not work: when the chat's values match no saved chat setup, the dropdo
 
 1. Next to the dropdown, tap **New** ("New chat setup from this chat's settings"). The chat setup builder opens with this chat's settings in its slots. To change a saved chat setup, select it and click **Edit**. The Default chat setup cannot be edited.
 2. Type a **Chat setup name**.
-3. Fill the slots (see the list below).
+3. Fill the slots (see the table below).
 4. Tap **Save and choose chats…**.
 5. To use the chat setup for new chats, tick **Make this the default**. The list starts with **New conversation chats** or **New roleplay chats**.
 6. Tick the existing chats that should get the chat setup now.
 7. Tap **Apply to N chats**, or **Save** with none ticked.
 
-The builder groups the slots under **Chat**, **Story**, **Pictures** and **Behind the scenes**. The slots are:
+The builder groups the slots like this:
 
-- **Connection**, **Prompt preset** and **Parameters**
-- **Agents**, **Tools** and **Memory & summary**
-- **Persona**, **Lorebooks** and **Background**
-- **Image style** and **Translation**
+| Group | Slots |
+| --- | --- |
+| **Chat** | **Connection**, **Prompt preset**, **Agents**, **Tools** |
+| **Story** | **Persona**, **Background**, **Lorebooks** |
+| **Pictures** | **Image style** |
+| **Behind the scenes** | **Parameters**, **Memory & summary**, **Translation** |
 
 How to fill the slots:
 
@@ -43,7 +45,7 @@ How to fill the slots:
 - On a computer you can open a library sidebar while the editor stays open and drag an item onto its field.
 - **Parameters**, **Memory & summary** and **Translation** only show whether the chat setup holds them. Change them in Chat settings, then save into the chat setup.
 
-On the **New Roleplay** setup page, **Use a chat setup** at the bottom opens a page to pick a chat setup, with **New** beside the chat setup field and **Edit** beside a saved chat setup. After you save, the setup selects that chat setup. **Apply and start** applies it and starts the roleplay, and **Back** returns to the setup page.
+On the **New roleplay** setup page, **Use a chat setup** at the bottom opens a page to pick a chat setup, with **New** beside the chat setup field and **Edit** beside a saved chat setup. After you save, the setup selects that chat setup. **Apply and start** applies it and starts the roleplay, and **Back** returns to the setup page.
 
 ## The Chat setups tab
 
@@ -86,9 +88,9 @@ The pin beside the dropdown marks the chat setup used automatically for new chat
 
 **Export chat setup (.json)** downloads a `.marinara-settings-profile.json` file you can keep as a backup or share. **Import chat setup (.json)** makes a new chat setup from a compatible file and never overwrites an existing one. Older exports still import. A failed import shows **Import failed**.
 
-Chat setups store settings, not provider secrets. An exported or imported chat setup also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key and the Intiface address. Chat setups you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
+Chat setups store settings, not provider secrets. An exported or imported chat setup also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key, the Intiface address and the Music DJ folder. Chat setups you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
 
-## The Default chat setup
+## The default chat setup
 
 Conversation and Roleplay each have a built-in **Default** chat setup. Applying it restores the settings it controls to Marinara's defaults for that mode. It cannot be renamed, overwritten or deleted. The disabled controls say **Cannot save into the Default chat setup**, **Cannot rename the Default chat setup** and **Cannot delete the Default chat setup**.
 
@@ -103,22 +105,22 @@ When a new chat uses a default chat setup that has a saved layout, that layout t
 A chat setup stores how the chat talks to the model:
 
 - Connection.
-- Prompt preset (called the prompt source in Conversation), with the choices you made for its [preset variables](../prompts/preset-variables.md). Applying the chat setup gives the chat those choices. A chat setup saved before it held them leaves the chat's own choices.
+- Prompt preset (called the prompt source in Conversation), with the choices you made for its [preset variables](../prompts/preset-variables.md). Applying the chat setup gives the chat those choices. If a chat setup was saved before profiles stored these choices, the chat keeps its current choices.
 - Agents and tools.
-- Translation, Memory Recall and Advanced parameters.
+- Translation, Memory recall and Advanced parameters.
 - Window and button layout: positions, sizes, pins, locks, which tools are inside Chat settings or popped out, open control windows, and button positions on computers and phones. Chat setups without a saved layout, such as **Default**, leave the chat's layout as it is.
 - Whether the layout tips are hidden. Applying **Default**, or an older chat setup without this choice, shows the tips again.
 - Other reusable chat options.
 
 A chat setup can also hold **starting picks**: a persona, lorebooks to switch on, and a background.
 
-- Applying the chat setup copies the picks into the chat. If the chat setup leaves one empty, the chat keeps its own.
+- Applying the chat setup copies the picks into the chat. If the chat setup has no pick for one of them, the chat keeps what it already has.
 - Other settings in the chat setup still replace the chat's settings.
-- The picks are not linked. A later change in the chat stays in that chat.
+- The picks are not linked to the profile. Later changes in the chat do not change the profile.
 - **Save current chat settings into this chat setup** replaces the chat setup's lorebooks with the ones added to the chat, with **Add lorebook** or by applying a chat setup. A lorebook that Lorebook Keeper made for the chat is not saved. If no lorebooks were added, the chat setup has none after the save. The chat setup keeps its own persona and background. A chat setup without a background takes the chat's background when you save into it.
 - Updating other chats never changes their persona, lorebooks or background.
 
-A chat setup does not replace chat-owned content: characters, sprites, summary, tags, scene prompt and **Author's Notes**. It also holds no conversation history and no running state such as macro variables, the characters you turned off, or a multiplayer room. A chat setup saved in an earlier version may still hold **Author's Notes**, but applying it keeps the chat's own.
+A chat setup does not replace content that belongs to the chat: characters, sprites, summary, tags, scene prompt and **Author's notes**. It also stores no conversation history and no runtime state such as macro variables, the characters you turned off, or a multiplayer room. A chat setup saved in an earlier version may still contain **Author's notes**, but applying it keeps the chat's existing notes.
 
 ### What Save and update copies
 
@@ -133,13 +135,20 @@ A chat setup does not replace chat-owned content: characters, sprites, summary, 
 - The window layout.
 - Preset variable choices, only in chats that use the same prompt preset as the chat setup.
 
-Everything else stays as each chat has it:
+Each chat keeps its own:
 
-- Its connection, prompt preset and custom prompt.
-- Its story and characters.
-- Its lorebooks and background.
-- Its **Author's Notes** and progress.
-- Which Roleplay commands only its narrator may use.
-- Whether Noodle may use its messages.
+- Connection, prompt preset and custom prompt.
+- Story and characters.
+- Lorebooks and background.
+- **Author's notes** and progress.
+- Choice of which Roleplay commands only its narrator may use.
+- Choice of whether Noodle may use its messages.
 
-Advanced parameters and image captioning (on or off, and which connection describes images) change only in chats that use the chat setup's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off, with their prompt templates, as each chat has them. Each chat picks their sources, lorebook or sprites itself.
+Advanced parameters and image captioning (on or off, and which connection describes images) change only in chats that use the chat setup's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off in each chat as before, with the same prompt templates. Each chat keeps its own choice of sources, lorebook or sprites for them.
+
+## Related guides
+
+- [Chat Settings Overview](chat-settings.md): the settings a profile saves.
+- [Preset Editor and Prompt Manager](../prompts/presets.md): prompt presets, which a profile can include.
+- [Windows, Panels and Layouts](windows-and-layouts.md): the window layout a profile can save.
+- [Managing Your Chat List](managing-chats.md#applying-a-chat-setup-to-several-chats): apply a profile to many chats.

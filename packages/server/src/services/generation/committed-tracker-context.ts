@@ -1,10 +1,16 @@
 import {
+  activePersonaStatRange,
   compactQuestProgressForContext,
+  findPersonaStatBar,
   formatCustomTrackerFieldForPrompt,
   omitCharacterTrackerFields,
   parseTrackerHiddenFields,
+  personaStatMin,
   resolvePersonaStatsFieldSettings,
+  trackerReplyText,
   type CharacterTrackerField,
+  type PersonaStatBar,
+  type PersonaStatRange,
   type PersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import { compactPresentCharactersForHiddenFields } from "../agents/agent-tracker-context.js";
@@ -80,6 +86,74 @@ function formatStatLine(stat: any): string | null {
   return `- ${name}: ${formatStatValue(stat?.value, stat?.max)}`;
 }
 
+/** What the persona's card adds to its bars' lines. */
+interface PersonaStatLineArgs {
+  /** The persona card's own bars, for the parts a saved row doesn't carry. */
+  personaStatBars?: readonly PersonaStatBar[];
+  /** Only the story's prompt has one: the text of the range the value is in, from `personaStatEffectReader`. */
+  readPersonaStatEffect?: (range: PersonaStatRange) => string;
+}
+
+/**
+ * Resolves the macros of a range's effect when its line is written, and only once: a block that is built twice for one
+ * reply (a preset section and the shared context) then shows the same roll. Make a new one for each generation.
+ */
+export function personaStatEffectReader(resolve: (text: string) => string): (range: PersonaStatRange) => string {
+  const effects = new Map<PersonaStatRange, string>();
+  return (range) => {
+    const read = effects.get(range);
+    if (read !== undefined) return read;
+    const effect = range.effect?.trim() ? resolve(range.effect).replace(/\s+/gu, " ").trim() : "";
+    effects.set(range, effect);
+    return effect;
+  };
+}
+
+/** A persona's bar. One that doesn't start at 0 names both ends, which value/max can't. */
+function formatPersonaStatLine(stat: any, args: PersonaStatLineArgs): string | null {
+  const name = trimmedStringOrNull(stat?.name);
+  const bar = name ? findPersonaStatBar(args.personaStatBars, name) : undefined;
+  if (!bar) return formatStatLine(stat);
+  const max = Number(stat.max);
+  const min = personaStatMin(bar, max);
+  const range = args.readPersonaStatEffect && activePersonaStatRange(bar, Number(stat.value), max);
+  const effect = range ? args.readPersonaStatEffect!(range) : "";
+  const label = range?.label.trim();
+  const details = [min === 0 ? "" : `${min} to ${max}`, effect && label ? `${label}: ${effect}` : effect].filter(
+    Boolean,
+  );
+  if (details.length === 0) return formatStatLine(stat);
+  const value = min === 0 ? formatStatValue(stat.value, stat.max) : (finiteNumberText(stat.value) ?? "unknown");
+  return `- ${name}: ${value} (${details.join("; ")})`;
+}
+
+/** The saved rows the Persona Stats section shows: none while that tracker or its status bars are off. */
+function shownPersonaStatRows(args: {
+  activeAgentIds: readonly string[];
+  latestGameState: GameStateSnapshotLike | null | undefined;
+  personaFieldSettings?: PersonaStatsFieldSettings;
+}): any[] {
+  if (!args.activeAgentIds.includes("persona-stats")) return [];
+  if (args.personaFieldSettings && !args.personaFieldSettings.fieldsOn.includes("stats")) return [];
+  const rows = parseJsonOrNull(args.latestGameState?.personaStats);
+  return Array.isArray(rows) ? rows : [];
+}
+
+/** The effects the story's prompt is about to show, as written, for what their macros need read or decided first. */
+export function shownPersonaStatEffects(args: {
+  chatEnableAgents: boolean;
+  activeAgentIds: readonly string[];
+  latestGameState: GameStateSnapshotLike | null | undefined;
+  personaFieldSettings?: PersonaStatsFieldSettings;
+  personaStatBars: readonly PersonaStatBar[];
+}): string[] {
+  if (!args.chatEnableAgents) return [];
+  return shownPersonaStatRows(args).flatMap((stat) => {
+    const bar = findPersonaStatBar(args.personaStatBars, stat?.name);
+    return activePersonaStatRange(bar, Number(stat?.value), Number(stat?.max))?.effect || [];
+  });
+}
+
 function formatStatSummary(stat: any): string | null {
   const name = trimmedStringOrNull(stat?.name);
   if (!name) return null;
@@ -95,7 +169,8 @@ function formatNamedValueLine(field: unknown, reservedNames?: ReadonlySet<string
   const record = field as Record<string, unknown>;
   const name = trimmedStringOrNull(record.name);
   if (!name || reservedNames?.has(normalizeTrackerFieldName(name))) return null;
-  const value = trimmedStringOrNull(record.value);
+  // Data from before #11762 can hold a bare number.
+  const value = trimmedStringOrNull(trackerReplyText(record.value));
   return value ? `${name}: ${value}` : null;
 }
 
@@ -175,18 +250,20 @@ export function buildCommittedTrackerContextBlock(
       : `# Context\n${note ? "*(Established state as of the last message. Do not re-describe — advance from here.)*\n" : ""}${parts.join("\n")}`;
 }
 
-function committedTrackerParts(args: {
-  chatEnableAgents: boolean;
-  activeAgentIds: string[];
-  latestGameState: GameStateSnapshotLike | null | undefined;
-  beholderState?: unknown;
-  chatMetadata: Record<string, unknown>;
-  wrapFormat: WrapFormat;
-  excludeAgentIds?: ReadonlySet<string>;
-  /** Character Tracker fields switched off in its settings (#10266): left out of the Present Characters lines. */
-  characterFieldsOff?: readonly CharacterTrackerField[];
-  personaFieldSettings?: PersonaStatsFieldSettings;
-}): string[] {
+function committedTrackerParts(
+  args: PersonaStatLineArgs & {
+    chatEnableAgents: boolean;
+    activeAgentIds: string[];
+    latestGameState: GameStateSnapshotLike | null | undefined;
+    beholderState?: unknown;
+    chatMetadata: Record<string, unknown>;
+    wrapFormat: WrapFormat;
+    excludeAgentIds?: ReadonlySet<string>;
+    /** Character Tracker fields switched off in its settings (#10266): left out of the Present Characters lines. */
+    characterFieldsOff?: readonly CharacterTrackerField[];
+    personaFieldSettings?: PersonaStatsFieldSettings;
+  },
+): string[] {
   if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return [];
 
   const active = new Set(args.activeAgentIds);
@@ -240,12 +317,11 @@ function committedTrackerParts(args: {
     }
   }
 
-  if (hasPersonaStats && personaFields.fieldsOn.includes("stats") && snap.personaStats) {
-    const psBars = parseJsonOrNull(snap.personaStats);
-    if (Array.isArray(psBars) && psBars.length > 0) {
-      const barLines = psBars.map(formatStatLine).filter(isNonEmptyLine);
-      if (barLines.length > 0) trackerParts.push(wrapContent(barLines.join("\n"), "Persona Stats", args.wrapFormat));
-    }
+  if (hasPersonaStats) {
+    const barLines = shownPersonaStatRows(args)
+      .map((bar) => formatPersonaStatLine(bar, args))
+      .filter(isNonEmptyLine);
+    if (barLines.length > 0) trackerParts.push(wrapContent(barLines.join("\n"), "Persona Stats", args.wrapFormat));
   }
 
   if (hasPersonaStats && personaFields.fieldsOn.includes("pools")) {
@@ -346,16 +422,18 @@ function committedTrackerParts(args: {
  * Each active tracker's saved state, by agent type, as its preset Agent Data section shows it.
  * Agents read it without the narrator's Markdown note; preset sections pass `omitNarratorNote: false`.
  */
-export function buildCommittedTrackerSections(args: {
-  chatEnableAgents: boolean;
-  activeAgentIds: Iterable<string>;
-  latestGameState: GameStateSnapshotLike | null | undefined;
-  beholderState?: unknown;
-  wrapFormat: WrapFormat;
-  omitNarratorNote?: boolean;
-  characterFieldsOff?: readonly CharacterTrackerField[];
-  personaFieldSettings?: PersonaStatsFieldSettings;
-}): Record<string, string> {
+export function buildCommittedTrackerSections(
+  args: PersonaStatLineArgs & {
+    chatEnableAgents: boolean;
+    activeAgentIds: Iterable<string>;
+    latestGameState: GameStateSnapshotLike | null | undefined;
+    beholderState?: unknown;
+    wrapFormat: WrapFormat;
+    omitNarratorNote?: boolean;
+    characterFieldsOff?: readonly CharacterTrackerField[];
+    personaFieldSettings?: PersonaStatsFieldSettings;
+  },
+): Record<string, string> {
   const sections: Record<string, string> = {};
   for (const agentType of new Set(args.activeAgentIds)) {
     const content = buildCommittedTrackerContextBlock({
@@ -372,23 +450,25 @@ export function buildCommittedTrackerSections(args: {
   return sections;
 }
 
-export function injectCommittedTrackerContext(args: {
-  messages: PromptMessage[];
-  chatEnableAgents: boolean;
-  activeAgentIds: string[];
-  latestGameState: GameStateSnapshotLike | null | undefined;
-  beholderState?: unknown;
-  chatMetadata: Record<string, unknown>;
-  wrapFormat: WrapFormat;
-  characterFieldsOff?: readonly CharacterTrackerField[];
-  personaFieldSettings?: PersonaStatsFieldSettings;
-  /** The sentence naming the messages the prompt sends word for word; it goes in even without trackers. */
-  presentRange?: string | null;
-  /** Return true only when an enabled preset section consumed this saved state. */
-  placeSection?(agentType: string, content: string): boolean;
-  dedupeLastMessageWrappers(messages: PromptMessage[]): void;
-  findTrackerContextInsertIndex(messages: PromptMessage[]): number;
-}): void {
+export function injectCommittedTrackerContext(
+  args: PersonaStatLineArgs & {
+    messages: PromptMessage[];
+    chatEnableAgents: boolean;
+    activeAgentIds: string[];
+    latestGameState: GameStateSnapshotLike | null | undefined;
+    beholderState?: unknown;
+    chatMetadata: Record<string, unknown>;
+    wrapFormat: WrapFormat;
+    characterFieldsOff?: readonly CharacterTrackerField[];
+    personaFieldSettings?: PersonaStatsFieldSettings;
+    /** The sentence naming the messages the prompt sends word for word; it goes in even without trackers. */
+    presentRange?: string | null;
+    /** Return true only when an enabled preset section consumed this saved state. */
+    placeSection?(agentType: string, content: string): boolean;
+    dedupeLastMessageWrappers(messages: PromptMessage[]): void;
+    findTrackerContextInsertIndex(messages: PromptMessage[]): number;
+  },
+): void {
   const placedAgentIds = new Set<string>();
   if (args.placeSection) {
     const sections = buildCommittedTrackerSections({ ...args, omitNarratorNote: false });
@@ -406,6 +486,8 @@ export function injectCommittedTrackerContext(args: {
     excludeAgentIds: placedAgentIds,
     characterFieldsOff: args.characterFieldsOff,
     personaFieldSettings: args.personaFieldSettings,
+    personaStatBars: args.personaStatBars,
+    readPersonaStatEffect: args.readPersonaStatEffect,
     presentRange: args.presentRange,
   });
 

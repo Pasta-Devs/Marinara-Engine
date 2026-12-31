@@ -661,10 +661,10 @@ async function insertPersonaCard(
   });
 }
 
-/** The chat a card is projected for: its id picks Card Field Alternatives, its metadata the wardrobe (#10061). */
+/** The chat a card is projected for: its id picks Card field alternatives, its metadata the wardrobe (#10061). */
 type ProjectionChat = { id: string; metadata: unknown };
 
-/** Card Field Alternatives first, then what the chat wears, so an Appearance alternative is the wardrobe's base. */
+/** Card field alternatives first, then what the chat wears, so an Appearance alternative is the wardrobe's base. */
 function projectCardForChat<T extends Record<string, unknown>>(
   data: T,
   chat: ProjectionChat,
@@ -735,6 +735,7 @@ function buildPersonaSnapshot(persona: PersonaStorageRow): PersonaCardSnapshot {
     boxColor: persona.boxColor ?? "",
     trackerCardColors: persona.trackerCardColors ?? '{"mode":"chat"}',
     personaStats: persona.personaStats ?? "",
+    ...(persona.trackerCustomFieldDefaults && { trackerCustomFieldDefaults: persona.trackerCustomFieldDefaults }),
     tags: persona.tags ?? "[]",
     savedStatusOptions: persona.savedStatusOptions ?? "[]",
     nameAliases: persona.nameAliases ?? "[]",
@@ -773,6 +774,7 @@ function normalizePersonaSnapshot(data: PersonaCardSnapshot): PersonaCardSnapsho
     boxColor: data.boxColor ?? "",
     trackerCardColors: data.trackerCardColors ?? '{"mode":"chat"}',
     personaStats: data.personaStats ?? "",
+    ...(data.trackerCustomFieldDefaults && { trackerCustomFieldDefaults: data.trackerCustomFieldDefaults }),
     tags: data.tags ?? "[]",
     savedStatusOptions: data.savedStatusOptions ?? "[]",
     nameAliases: data.nameAliases ?? "[]",
@@ -925,7 +927,7 @@ export function createCharactersStorage(db: DB) {
     return undefined;
   }
   return {
-    /** The chats a card plays in, as cast member or player: the ones its Card Field Alternatives can be used in. */
+    /** The chats a card plays in, as cast member or player: the ones its Card field alternatives can be used in. */
     async listCardFieldChats(entityId: string) {
       const rows = await db.select().from(chats);
       return rows
@@ -1583,7 +1585,7 @@ export function createCharactersStorage(db: DB) {
               .where(eq(regexScripts.id, script.id));
         }
         // Every chat, not only Game: otherwise a deleted card's id stays in a Roleplay or
-        // Conversation chat's member list and Chat Settings counts it (#6084). The Game
+        // Conversation chat's member list and Chat settings counts it (#6084). The Game
         // party/setup branches below are no-ops for the other modes.
         const memberChats = await tx.select().from(chats);
         for (const chat of memberChats) {
@@ -1656,7 +1658,7 @@ export function createCharactersStorage(db: DB) {
         const timestamp = now();
         const sourceData = JSON.parse(source.data) as Record<string, unknown>;
         const sourceName = typeof sourceData.name === "string" ? sourceData.name.trim() : "";
-        sourceData.name = `${sourceName || "Character"} (Copy)`;
+        sourceData.name = `${sourceName || "Character"} (copy)`;
         const sourceExtensions =
           sourceData.extensions && typeof sourceData.extensions === "object" && !Array.isArray(sourceData.extensions)
             ? { ...(sourceData.extensions as Record<string, unknown>) }
@@ -1813,7 +1815,7 @@ export function createCharactersStorage(db: DB) {
         const data = withPersonaVersion(
           nextPersonaCard(source.data, {
             persona: {
-              name: `${name || "Persona"} (Copy)`,
+              name: `${name || "Persona"} (copy)`,
               cardFieldAlternatives: unassignCardFieldAlternatives(source.data.extensions?.cardFieldAlternatives),
               characterSheetImageId: null,
               useCharacterSheetAsReference: false,
@@ -1965,6 +1967,7 @@ export function createCharactersStorage(db: DB) {
           boxColor: data.boxColor,
           trackerCardColors: data.trackerCardColors,
           personaStats: data.personaStats,
+          trackerCustomFieldDefaults: data.trackerCustomFieldDefaults ?? "",
           tags: data.tags,
           savedStatusOptions: data.savedStatusOptions,
           nameAliases: data.nameAliases ?? "[]",

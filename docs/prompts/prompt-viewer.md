@@ -22,7 +22,7 @@ It opens in its own tab. Opened while a chat is open, it starts from that chat: 
 
 On a phone, or a tablet held upright, the columns sit behind a **Sources / Prompt / Editor** switch, and clicking a block takes you to the Editor.
 
-## Inspect, Summaries and Settings
+## Inspect, summaries and settings
 
 The buttons at the top of the page open these inside the page; **Back** returns to the columns.
 

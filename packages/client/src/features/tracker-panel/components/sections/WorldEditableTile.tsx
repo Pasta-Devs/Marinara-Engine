@@ -3,6 +3,7 @@ import { Lock, Pencil, Unlock } from "lucide-react";
 import { cn } from "../../../../lib/utils";
 import { visibleText } from "../../lib/tracker-display";
 import { useTrackerWindow } from "../TrackerWindowContext";
+import { useInlineFieldExpander } from "../../../../components/ui/InlineFieldExpander";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 export const WORLD_INSTRUMENT_TEXT_STYLE =
@@ -40,6 +41,7 @@ export function WorldRenderedEdit({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(currentValue);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const committedRef = useRef(false);
   const cancelledRef = useRef(false);
   const title = `${label}: ${visibleText(value)}`;
@@ -63,108 +65,127 @@ export function WorldRenderedEdit({
     inputRef.current.style.height = `${inputRef.current.scrollHeight}px`;
   }, [draft, editing]);
 
-  const commit = () => {
+  const commit = (text = draft) => {
     if (committedRef.current || cancelledRef.current) return;
     committedRef.current = true;
-    const trimmed = draft.trim();
-    if (trimmed !== currentValue) onSave(trimmed);
+    if (isChanged(text)) onSave(text.trim());
     setEditing(false);
   };
+  const { expander, keepsEditing, handleFieldTab, isChanged } = useInlineFieldExpander({
+    title: label,
+    value: currentValue,
+    draft,
+    editing,
+    placeholder,
+    fieldRef: inputRef,
+    restingRef: buttonRef,
+    onCommit: commit,
+  });
 
   if (editing) {
     return (
-      <textarea
-        ref={inputRef}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            commit();
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            cancelledRef.current = true;
-            setDraft(currentValue);
-            setEditing(false);
-          }
-        }}
-        onBlur={commit}
-        className={cn(
-          "h-auto max-h-24 min-h-full w-full min-w-0 resize-none overflow-y-auto rounded-sm border border-[var(--foreground)]/25 bg-[var(--background)]/68 px-1 py-1 text-[0.6875rem] font-semibold leading-4 text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--border)]",
-          className,
-          inputClassName,
-        )}
-        placeholder={placeholder}
-        aria-label={label}
-      />
+      <>
+        <textarea
+          ref={inputRef}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            handleFieldTab(event);
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              commit();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              cancelledRef.current = true;
+              setDraft(currentValue);
+              setEditing(false);
+            }
+          }}
+          onBlur={(event) => {
+            if (!keepsEditing(event)) commit();
+          }}
+          className={cn(
+            "h-auto max-h-24 min-h-full w-full min-w-0 resize-none overflow-y-auto rounded-sm border border-[var(--foreground)]/25 bg-[var(--background)]/68 px-1 py-1 text-[0.6875rem] font-semibold leading-4 text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--border)]",
+            className,
+            inputClassName,
+          )}
+          placeholder={placeholder}
+          aria-label={label}
+        />
+        {expander}
+      </>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => {
-        if (lockToggleActive) {
-          onToggleLock?.();
-          return;
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => {
+          if (lockToggleActive) {
+            onToggleLock?.();
+            return;
+          }
+          setEditing(true);
+        }}
+        title={
+          lockToggleActive
+            ? locked
+              ? localizeUi("ui.trackerPanel.worldrenderededit.unlockValue1", { value1: label.toLowerCase() })
+              : localizeUi("ui.trackerPanel.worldrenderededit.lockValue1", { value1: label.toLowerCase() })
+            : title
         }
-        setEditing(true);
-      }}
-      title={
-        lockToggleActive
-          ? locked
-            ? localizeUi("ui.trackerPanel.worldrenderededit.unlockValue1", { value1: label.toLowerCase() })
-            : localizeUi("ui.trackerPanel.worldrenderededit.lockValue1", { value1: label.toLowerCase() })
-          : title
-      }
-      aria-label={
-        lockToggleActive
-          ? localizeUi("ui.trackerPanel.inlineedit.value1Value2", {
-              value1: locked
-                ? localizeUi("ui.noodle.lockednoodlerpostcard.unlock")
-                : localizeUi("ui.trackerPanel.inlineedit.lock"),
-              value2: label.toLowerCase(),
-            })
-          : localizeUi("ui.trackerPanel.worldrenderededit.value1ClickToEdit", { value1: title })
-      }
-      aria-pressed={lockToggleActive ? locked : undefined}
-      className={cn(
-        "group/world-edit relative h-full w-full min-w-0 text-left transition-colors hover:bg-[var(--accent)]/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--border)]",
-        locked &&
-          "bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--foreground)_30%,transparent)]",
-        className,
-        controlsSide === "left" && "pl-5",
-      )}
-    >
-      {children}
-      {(lockMode || locked) && (
-        <span
-          className={cn(
-            "pointer-events-none absolute top-1/2 z-[12] flex h-3.5 w-3.5 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[var(--background)]/58 shadow-[0_0_6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] ring-1 ring-[var(--border)] transition-opacity duration-150 touch:h-4 touch:w-4",
-            controlsSide === "left" ? "left-0.5" : "right-0.5",
-            locked ? "text-[var(--foreground)] opacity-90" : "text-[var(--muted-foreground)] opacity-50",
-          )}
-          aria-hidden="true"
-        >
-          {locked ? (
-            <Lock className="h-2.5 w-2.5 touch:h-3 touch:w-3" />
-          ) : (
-            <Unlock className="h-2.5 w-2.5 touch:h-3 touch:w-3" />
-          )}
-        </span>
-      )}
-      {showEditHint && !lockMode && !locked && (
-        <span
-          className={cn(
-            "pointer-events-none absolute top-1/2 z-[12] flex h-3 w-3 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[var(--background)]/58 text-[var(--muted-foreground)] opacity-0 shadow-[0_0_6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] ring-1 ring-[var(--border)] transition-opacity duration-150 group-hover/world-edit:opacity-70 group-focus-visible/world-edit:opacity-80 max-md:hidden",
-            controlsSide === "left" ? "left-0.5" : "right-0.5",
-          )}
-          aria-hidden="true"
-        >
-          <Pencil size="0.5rem" />
-        </span>
-      )}
-    </button>
+        aria-label={
+          lockToggleActive
+            ? localizeUi("ui.trackerPanel.inlineedit.value1Value2", {
+                value1: locked
+                  ? localizeUi("ui.noodle.lockednoodlerpostcard.unlock")
+                  : localizeUi("ui.trackerPanel.inlineedit.lock"),
+                value2: label.toLowerCase(),
+              })
+            : localizeUi("ui.trackerPanel.worldrenderededit.value1ClickToEdit", { value1: title })
+        }
+        aria-pressed={lockToggleActive ? locked : undefined}
+        className={cn(
+          "group/world-edit relative h-full w-full min-w-0 text-left transition-colors hover:bg-[var(--accent)]/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--border)]",
+          locked &&
+            "bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--foreground)_30%,transparent)]",
+          className,
+          controlsSide === "left" && "pl-5",
+        )}
+      >
+        {children}
+        {(lockMode || locked) && (
+          <span
+            className={cn(
+              "pointer-events-none absolute top-1/2 z-[12] flex h-3.5 w-3.5 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[var(--background)]/58 shadow-[0_0_6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] ring-1 ring-[var(--border)] transition-opacity duration-150 touch:h-4 touch:w-4",
+              controlsSide === "left" ? "left-0.5" : "right-0.5",
+              locked ? "text-[var(--foreground)] opacity-90" : "text-[var(--muted-foreground)] opacity-50",
+            )}
+            aria-hidden="true"
+          >
+            {locked ? (
+              <Lock className="h-2.5 w-2.5 touch:h-3 touch:w-3" />
+            ) : (
+              <Unlock className="h-2.5 w-2.5 touch:h-3 touch:w-3" />
+            )}
+          </span>
+        )}
+        {showEditHint && !lockMode && !locked && (
+          <span
+            className={cn(
+              "pointer-events-none absolute top-1/2 z-[12] flex h-3 w-3 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[var(--background)]/58 text-[var(--muted-foreground)] opacity-0 shadow-[0_0_6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] ring-1 ring-[var(--border)] transition-opacity duration-150 group-hover/world-edit:opacity-70 group-focus-visible/world-edit:opacity-80 max-md:hidden",
+              controlsSide === "left" ? "left-0.5" : "right-0.5",
+            )}
+            aria-hidden="true"
+          >
+            <Pencil size="0.5rem" />
+          </span>
+        )}
+      </button>
+      {expander}
+    </>
   );
 }
 

@@ -263,9 +263,7 @@ export async function runMediaGenerationRequest<T>(args: {
   const permitAndTask = () => (args.aroundPermit ? args.aroundPermit(runWithPermit) : runWithPermit());
   if (!args.queue) {
     if (args.signal?.aborted) throw mediaGenerationAbortError(args.signal);
-    // Non-queued callers skip the per-connection FIFO but NOT the global
-    // ceiling — previously they had no limit at all (#5097). This is a
-    // deliberate behavior change for them.
+    // Non-queued callers skip the per-connection FIFO but NOT the global ceiling (#5097).
     return permitAndTask();
   }
 
@@ -299,18 +297,15 @@ export async function runMediaGenerationRequest<T>(args: {
 export const runImageGenerationRequest = runMediaGenerationRequest;
 
 // Provider lanes
-// "Queue media generation requests" means one request at a time per provider
-// account, whichever feature sends it. The per-connection FIFO above only
-// covers callers that opt in, so agents, trackers and capability packages
-// bypassed it and providers that reject parallel work (NovelAI) still got
-// overlapping requests. Lanes are entered inside generateImage itself, keyed on
-// the physical endpoint plus the account (API key), so every path shares one
-// line per account no matter which connection row it came through.
+// "Queue media generation requests" means one request at a time per provider account, whichever
+// feature sends it. The per-connection FIFO above only covers callers that opt in: agents, trackers
+// and capability packages bypass it, and some providers (NovelAI) reject parallel work. Lanes are
+// entered inside generateImage itself, keyed on the physical endpoint plus the account (API key),
+// so every path shares one line per account no matter which connection row it came through.
 //
-// Order vs the global ceiling: callers enter the lane first and take a permit
-// inside it (invariant 1 above), so lane waiters never sit on permits. Image
-// routes no longer wrap generateImage in the per-connection FIFO; video still
-// passes through it, inside its lane, for callers that opt in.
+// Order vs the global ceiling: callers enter the lane first and take a permit inside it (invariant
+// 1 above), so lane waiters never sit on permits. Image routes do not wrap generateImage in the
+// per-connection FIFO; video passes through it, inside its lane, for callers that opt in.
 
 let providerLanesEnabled = true;
 const providerLaneTails = new Map<string, Promise<void>>();

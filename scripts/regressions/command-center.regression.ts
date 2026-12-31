@@ -50,6 +50,7 @@ import {
   type OmnibarResult,
 } from "../../packages/client/src/lib/omnibar-search.js";
 import { resolveChatResourceDropAction } from "../../packages/client/src/lib/chat-resource-drop-capabilities.js";
+import { readHomeFaq, type HomeFaqEntry } from "../../packages/client/src/lib/home-faq.js";
 import { extractDocsSearchQuery } from "../../packages/client/src/lib/docs-command-search.js";
 import { resolveRunAnchorMs, resolveRunSeconds } from "../../packages/client/src/lib/mari-work-card-timing.js";
 import { resolveMariEdgeGlow, type MariRunState } from "../../packages/client/src/lib/mari-presence-seen.js";
@@ -128,8 +129,6 @@ import {
   shouldAppendMariArrival,
   summarizeDeleteReview,
   withoutProfessorMariContextFacet,
-  reviewRecordKeys,
-  withoutReviewedResults,
   resolveProfessorMariPresentationState,
   countBlockingReviews,
 } from "../../packages/client/src/lib/professor-mari-presentation.js";
@@ -141,17 +140,9 @@ import {
   computeFieldChanges,
   fieldChangeStyle,
   replyFixChat,
-  reviewRowFact,
   trackListChange,
   trackProseChange,
 } from "../../packages/client/src/lib/mari-edit-diff.js";
-import { replyCheckupRow } from "../../packages/client/src/lib/reply-checkup.js";
-import {
-  getMariAppearancePack,
-  isMariPackUnlocked,
-  playHoursFromMs,
-  resolveMariAppearancePack,
-} from "../../packages/client/src/lib/mari-work-animations.js";
 import {
   groupRunPhases,
   pastTenseStepTitle,
@@ -162,8 +153,6 @@ import {
   collectMariReferencedResources,
   findMariSettingReferences,
   isWorkspaceTraceItem,
-  firstSentence,
-  mariReferenceFact,
   mariReferenceTarget,
   selectMariReplyLinks,
 } from "../../packages/client/src/lib/mari-referenced-resources.js";
@@ -197,14 +186,11 @@ import {
 } from "../../packages/client/src/lib/command-icons.js";
 import {
   buildMariArrival,
-  chooseMariThread,
   isMariReplyFailure,
   mariCardIntent,
   mariFallbackFocus,
   mariFixRowId,
   mariPullAbout,
-  mariThreadContextFor,
-  readMariThread,
   type MariArrivalData,
 } from "../../packages/client/src/lib/mari-arrival.js";
 import {
@@ -522,7 +508,7 @@ assert.equal(
         id: "settings-control:persona-pickers",
         category: "settings",
         score: 310,
-        title: "Show Characters in Persona Pickers",
+        title: "Show characters in persona pickers",
       },
       { id: "chat:persona-notes", category: "chat", score: 150, title: "Notes about personas" },
       { id: "navigation:persona-library", category: "navigation", score: 207, title: "Persona library" },
@@ -1065,15 +1051,42 @@ assert.equal(
   const control = SETTINGS_SEARCHABLE_CONTROLS.find((entry) => entry.id === "hide-chat-help-button");
   assert.ok(control, "hide-chat-help-button exists");
   const translated = (key: string, fallback: string) =>
-    key === control.labelKey ? "Ocultar boton de ayuda" : key === control.descriptionKey ? "Quita la ayuda." : fallback;
+    key === control.labelKey ? "Boton de ayuda" : key === control.descriptionKey ? "Explica el chat." : fallback;
+  // Unlike staging, a language pack here has the new names under the switches' old keys.
+  const localizeWord = (text: string) => text;
   const ids = (query: string) =>
-    searchSettings(query, (text) => text, translated).flatMap((result) =>
+    searchSettings(query, localizeWord, translated).flatMap((result) =>
       result.type === "control" ? [result.control.id] : [],
     );
-  assert.ok(ids("ocultar boton").includes(control.id), "search matches the translated label");
-  assert.ok(ids("quita la").includes(control.id), "search matches the translated description");
-  assert.ok(ids("hide chat help").includes(control.id), "search still matches the English label");
+  assert.ok(ids("boton de ayuda").includes(control.id), "search matches the translated label");
+  assert.ok(ids("explica el").includes(control.id), "search matches the translated description");
+  assert.ok(ids("chat help").includes(control.id), "search still matches the English label");
   assert.ok(ids("tutorial").includes(control.id), "search still matches aliases");
+  const searchRows = buildOmnibarControlResults({
+    localize: localizeWord,
+    settingsToggleValues: {},
+    setters: { setTheme: () => {}, setUserStatusManual: () => {} },
+    t: translated as never,
+    theme: "dark",
+    userStatus: "active",
+  });
+  for (const [oldName, id] of [
+    ["hide chat help button", "hide-chat-help-button"],
+    ["hide help", "hide-chat-help-button"],
+    ["disable seasonal engine themes", "disable-seasonal-themes"],
+    ["disable seasonal", "disable-seasonal-themes"],
+    ["enable streaming", "enable-streaming"],
+  ] as const) {
+    assert.equal(ids(oldName)[0], id, `Settings finds "${oldName}" first`);
+    const top = searchOmnibar(oldName, {
+      commands: [],
+      chats: [],
+      resources: [],
+      connections: [],
+      controls: searchRows,
+    })[0];
+    assert.equal(top?.id, `settings-control:${id}`, `Search finds "${oldName}" first`);
+  }
 }
 
 assert.equal(inferProfessorMariCommandCenterCapability("make Luna's greeting shorter"), "edit");
@@ -1164,7 +1177,7 @@ assert.deepEqual(
     { kind: "resource", text: "Luna", type: "character" },
     { kind: "chat", text: "Moonlit room", type: "roleplay" },
     { kind: "field", text: "Greeting" },
-    { kind: "settings", text: "Appearance", type: "setting" },
+    { kind: "settings", text: "Appearance", textKey: "settings.tabs.appearance.label", type: "setting" },
     { kind: "error", text: "Generation failed" },
     { kind: "asideAnswer", text: "Answer text" },
   ],
@@ -1373,7 +1386,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(isQuickPickerShortcut({ ...keys, shiftKey: true }), false, "Ctrl/Cmd+Shift+M stay with the browser");
   assert.equal(isQuickPickerShortcut({ ...keys, altKey: false }), false);
 
-  // #10344: Alt+V opens/toggles Preset Variables (Option+V types "√" on a Mac); never steals Cmd/Ctrl+V paste.
+  // #10344: Alt+V opens/toggles Preset variables (Option+V types "√" on a Mac); never steals Cmd/Ctrl+V paste.
   const pvKeys = { key: "√", code: "KeyV", altKey: true, ctrlKey: false, metaKey: false };
   assert.equal(isPresetVariablesShortcut(pvKeys), true);
   assert.equal(isPresetVariablesShortcut({ ...pvKeys, ctrlKey: true }), false);
@@ -1385,7 +1398,7 @@ assert.ok(!("mariDetailId" in mariSession));
     KEYBOARD_SHORTCUT_GROUPS.some((group) =>
       group.shortcuts.some((shortcut) => shortcut.labelKey === "shortcuts.general.presetVariables"),
     ),
-    "Preset Variables hotkey is listed in the keyboard shortcuts catalog",
+    "Preset variables hotkey is listed in the keyboard shortcuts catalog",
   );
 
   // #10344: shared preset variable parsing and selection resolution used by both ChoiceSelectionModal and PresetVariablesSection.
@@ -1432,7 +1445,7 @@ assert.ok(!("mariDetailId" in mariSession));
     { reply_length: "short", tags: ["banter"] },
   );
 
-  // Single-option switch OFF ("") is preserved, and live Preset Variables honours saved defaults even for randomPick.
+  // Single-option switch OFF ("") is preserved, and live Preset variables honours saved defaults even for randomPick.
   const switchAndRandomVars = parsePresetChoiceBlocks([
     {
       id: "cb-toggle",
@@ -1493,6 +1506,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(matchesAtWordStart("Use the (beta) mode", "beta"), true, "after punctuation");
   assert.equal(matchesAtWordStart("a+b costs", "a+b"), true, "regex characters are literal");
   assert.equal(matchesAtWordStart("Éclair", "écl"), true, "letters beyond ASCII");
+  assert.equal(matchesAtWordStart("メッセージを非表示にする", "非表示"), true, "a script without spaces between words");
 }
 
 {
@@ -1526,7 +1540,7 @@ assert.ok(!("mariDetailId" in mariSession));
     { id: "settings-tab:settings", title: "Settings" },
   ];
   assert.deepEqual(
-    findMentionedResults("Raise **Max tokens** in Chat settings → **Advanced Parameters**.", sections),
+    findMentionedResults("Raise **Max tokens** in Chat settings → **Advanced parameters**.", sections),
     [],
     "fragments of longer names do not count",
   );
@@ -1534,6 +1548,22 @@ assert.ok(!("mariDetailId" in mariSession));
     findMentionedResults("Settings has it. Open Advanced, then Parameters.", sections).map((row) => row.id),
     ["settings-tab:settings", "settings-section:advanced", "settings-section:parameters"],
     "a capital that starts a sentence joins nothing",
+  );
+  // Capitals don't mark a sentence-case name, so the longest known name at a place counts, not the names inside it.
+  const named = [
+    ...sections,
+    { id: "chat-tool:settings", title: "Chat settings" },
+    { id: "control:advanced-parameters", title: "Advanced parameters", control: {} as never },
+  ];
+  assert.deepEqual(
+    findMentionedResults("Lower it under advanced parameters in Chat settings.", named).map((row) => row.id),
+    ["chat-tool:settings"],
+    "a name inside a longer known name does not count, also when the longer one can't be offered",
+  );
+  assert.deepEqual(
+    findMentionedResults("Skip Advanced parameters and open Advanced.", named).map((row) => row.id),
+    ["settings-section:advanced"],
+    "a name still counts at a place of its own",
   );
 }
 
@@ -1660,7 +1690,7 @@ assert.ok(!("mariDetailId" in mariSession));
     {
       path: "docs/FAQ.md",
       heading: "Export a chat",
-      excerpt: "Use Settings > Backup & Export.",
+      excerpt: "Use Settings > Backup & restore.",
       startLine: 4,
       score: 80,
     },
@@ -1738,6 +1768,8 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("can Marinara make images?"), ["illustrator"]);
   assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("does it play music"), ["spotify"]);
   assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("world maps"), ["hierarchical-maps"]);
+  assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("can we play Last Card?"), ["uno"], "a two-word name");
+  assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("edit a character card"), [], "half the name is not enough");
   assert.deepEqual(
     matchOmnibarCapabilityAgentPackageIds("music and images"),
     ["spotify", "illustrator"],
@@ -1766,10 +1798,70 @@ assert.ok(!("mariDetailId" in mariSession));
   }
 }
 
+/** An entry of the FAQ as `readHomeFaq` returns it, for a list with one question in it. */
+function faqEntry(id: string, question: string, answer: string, bullets: string[] = []): HomeFaqEntry {
+  return {
+    id,
+    category: "other",
+    categoryLabel: "Other",
+    question,
+    answer,
+    bullets,
+    docsAccess: false,
+    englishQuestion: question,
+    searchQuestion: question.toLowerCase(),
+    searchText: `${question} ${answer}`.toLowerCase(),
+  };
+}
+
+// Search finds an FAQ entry by its words in the language of the interface and by the English ones, and shows it
+// in the language of the interface. Every key an entry names is in the catalogue.
+{
+  const en: Record<string, string> = JSON.parse(
+    readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  );
+  const pretend: Record<string, string> = {
+    ...en,
+    "ui.faq.sprites.question": "Wie erzeuge ich Bilder einer Figur?",
+    "ui.faq.sprites.expression": "Im Rollenspiel zeigt ein Agent den Gesichtsausdruck.",
+    "ui.faq.hideMessage.question": "メッセージを削除せずに非表示にするには?",
+  };
+  const faqItems = readHomeFaq((key, options) => {
+    const text = (options?.lng === "en" ? en : pretend)[key];
+    assert.ok(text, `${key} is in en.json`);
+    return text;
+  });
+  const search = (deferredQuery: string) =>
+    buildOmnibarSearchResults({
+      chatControls: [],
+      contextLabels: {},
+      controls: [],
+      data: { commands: [], chats: [], resources: [], connections: [], askProfessorTitle: "Ask" },
+      deferredQuery,
+      docsResults: [],
+      faqItems,
+      omnibarContext: {
+        surface: "home",
+        surfaceResultIds: [],
+        editorDirty: false,
+        recentResultIds: [],
+        setupResultIds: [],
+      } as never,
+      t: ((_key: string, fallback?: string) => fallback ?? _key) as never,
+    });
+  for (const query of ["erzeuge", "Gesichtsausdruck", "generate character sprites", "Expression Engine"]) {
+    const row = search(query).find((result) => result.id === "faq:character-sprites");
+    assert.equal(row?.title, "Wie erzeuge ich Bilder einer Figur?", `"${query}" finds the FAQ entry`);
+  }
+  assert.ok(
+    search("非表示").some((result) => result.id === "faq:hide-message-from-prompt"),
+    "a word in the middle of a Japanese question finds it",
+  );
+}
+
 {
   // The expanded row shows FAQ steps as a short list and no doc fact that
   // repeats the description.
-  const identity = (text: string) => text;
   const results = buildOmnibarSearchResults({
     chatControls: [],
     contextLabels: {},
@@ -1787,16 +1879,14 @@ assert.ok(!("mariDetailId" in mariSession));
       } as never,
     ],
     faqItems: [
-      {
-        id: "backups",
-        category: "data",
-        question: "How do backups work?",
-        answer: "Automatic backups run daily.",
-        bullets: ["One", "Two", "Three", "Four", "Five"],
-      },
+      faqEntry("backups", "How do backups work?", "Automatic backups run daily.", [
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five",
+      ]),
     ],
-    getFaqSearchText: (item) => `${item.question} ${item.answer}`,
-    localize: identity,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1819,7 +1909,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 // The tour's search step tells a phone user about the pull-down, and the last step uses the keyed copy
-// that already names both doors ({{mod}}+K and the phone pull).
+// that already names both doors ({{mod}}+K and the phone pull), with a phone text that names only the pull.
 {
   const tourSource = readFileSync(
     new URL("../../packages/client/src/components/onboarding/OnboardingTutorial.tsx", import.meta.url),
@@ -1832,6 +1922,8 @@ assert.ok(!("mariDetailId" in mariSession));
   );
   assert.match(en["onboarding.homeNavigation.phoneBody"], /pull down from the top bar/iu);
   assert.match(en["onboarding.finish.body"], /On a phone, pull down from the top bar\./u);
+  assert.match(en["onboarding.finish.phoneBody"], /Pull down from the top bar anywhere/u);
+  assert.doesNotMatch(en["onboarding.finish.phoneBody"], /\{\{mod\}\}/u);
 }
 
 // Search lists none of Professor Mari's changes (applied, held, delete, install or file write) in any mode;
@@ -1876,8 +1968,6 @@ assert.ok(!("mariDetailId" in mariSession));
     deferredQuery,
     docsResults: [],
     faqItems: [],
-    getFaqSearchText: () => "",
-    localize: (text: string) => text,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1913,7 +2003,6 @@ assert.ok(!("mariDetailId" in mariSession));
 
 // A direct message/entry hit must outrank the Mari fallback promotion.
 {
-  const identity = (text: string) => text;
   const baseSearchInput = {
     chatControls: [],
     contextLabels: {},
@@ -1922,8 +2011,6 @@ assert.ok(!("mariDetailId" in mariSession));
     deferredQuery: "silver compass",
     docsResults: [],
     faqItems: [],
-    getFaqSearchText: () => "",
-    localize: identity,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1951,7 +2038,6 @@ assert.ok(!("mariDetailId" in mariSession));
 
 // With no model, a question no longer lifts "Ask Prof. Mari" above docs/FAQ rows; a dead end still does.
 {
-  const identity = (text: string) => text;
   const input = {
     chatControls: [],
     contextLabels: {},
@@ -1960,8 +2046,6 @@ assert.ok(!("mariDetailId" in mariSession));
     deferredQuery: "how do lorebooks work?",
     docsResults: [],
     faqItems: [],
-    getFaqSearchText: () => "",
-    localize: identity,
     omnibarContext: {
       surface: "home",
       surfaceResultIds: [],
@@ -1990,8 +2074,7 @@ assert.ok(!("mariDetailId" in mariSession));
       buildOmnibarSearchResults({
         ...input,
         mariHasModel: false,
-        faqItems: [{ id: "lb", category: "data", question: "How do lorebooks work?", answer: "Entries." }],
-        getFaqSearchText: (item) => item.question,
+        faqItems: [faqEntry("lb", "How do lorebooks work?", "Entries.")],
       }),
     ),
     "professor-suggested",
@@ -2396,11 +2479,11 @@ assert.ok(!("mariDetailId" in mariSession));
     "slice 72: whole words only",
   );
   const settings = getOmnibarSettingsDestinations();
-  const hideHelp = settings.find((setting) => setting.controlId === "hide-chat-help-button")!;
-  const settingRefs = findMariSettingReferences(`Turn on **${hideHelp.title}**. The language stays.`, settings);
+  const helpButton = settings.find((setting) => setting.controlId === "hide-chat-help-button")!;
+  const settingRefs = findMariSettingReferences(`Turn off **${helpButton.title}**. The language stays.`, settings);
   assert.deepEqual(
     settingRefs.map((ref) => ref.id),
-    [hideHelp.id],
+    [helpButton.id],
     "only a bold exact label is a setting card",
   );
   assert.equal(mariReferenceTarget(settingRefs[0]!, settings)?.kind, "settings", "a setting card opens Settings");
@@ -3032,10 +3115,9 @@ assert.ok(!("mariDetailId" in mariSession));
   const sectionRow = controlResults.find((row) => row.id === "settings-section-detail:application");
   assert.equal(sectionRow?.control, undefined, "a row with no bound controlId still just navigates");
 
-  // These ids delete, spend money, or change security, so the exclusion rule means they must never be in the binding map — they should
+  // These ids spend money or change security, so the exclusion rule means they must never be in the binding map — they should
   // keep navigating to Settings instead of flipping in place.
   const deniedIds = [
-    "confirm-before-delete",
     "debug-mode",
     "include-private-notes-in-exports",
     "include-reasoning-in-exports",
@@ -3172,7 +3254,7 @@ assert.ok(!("mariDetailId" in mariSession));
   const input = {
     activeChat: null,
     activeChatId: null,
-    activeEditorField: { label: "Prompt Template" },
+    activeEditorField: { label: "Prompt template" },
     agents,
     allLocalResults: [],
     characterNameById: new Map<string, string>(),
@@ -3199,7 +3281,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "the open custom agent leads, then the focused-field row",
   );
   assert.equal(customRows[0]?.title, "Editing Scene Critic");
-  assert.equal(customRows[1]?.title, "Improve Prompt Template with Professor Mari");
+  assert.equal(customRows[1]?.title, "Improve Prompt template with Professor Mari");
   const builtInRows = buildOmnibarContextResults({ ...input, openAgentId: "illustrator" });
   assert.equal(builtInRows[0]?.id, "agent:illustrator", "a built-in opened by type gets its Editing row");
 
@@ -3219,7 +3301,7 @@ assert.ok(!("mariDetailId" in mariSession));
   });
   assert.deepEqual(
     agentFields.map((field) => field.label),
-    ["Prompt Template", "Activation Question"],
+    ["Prompt template", "Activation question"],
     "promptTemplate and a plain setting show; the JSON setting does not",
   );
   assert.equal(fieldChangeStyle(agentFields[0]!), "text", "a one-word prompt is prose, not an enum chip");
@@ -4073,6 +4155,7 @@ assert.ok(!("mariDetailId" in mariSession));
     ["load history", "settings-control:messages-per-page"],
     ["voice typing", "settings-control:speech-to-text"],
     ["are you sure", "settings-control:confirm-before-delete"],
+    ["remove help", "settings-control:hide-chat-help-button"],
     ["toast position", "settings-control:notification-position"],
     ["rainbow mode", "settings-control:rgb-mode"],
     ["skin", "settings-control:visual-theme"],
@@ -4086,7 +4169,7 @@ assert.ok(!("mariDetailId" in mariSession));
     ["browse agents", "agent-library"],
     ["save backup", "backups"],
   ];
-  assert.equal(phrasePairs.length, 20, "the plan requires 20 phrase -> result pairs");
+  assert.equal(phrasePairs.length, 21, "the plan requires 21 phrase -> result pairs");
   for (const [phrase, expectedId] of phrasePairs) {
     const top = search(phrase).find((result) => result.id !== "ask-professor-mari");
     assert.equal(top?.id, expectedId, `"${phrase}" should surface ${expectedId} first, got ${top?.id}`);
@@ -4119,7 +4202,7 @@ assert.ok(!("mariDetailId" in mariSession));
   const collisionControls: OmnibarResult[] = [
     {
       id: "settings-control:theme-mode",
-      title: "Color Scheme",
+      title: "Color scheme",
       category: "settings",
       score: 165,
       aliases: [],

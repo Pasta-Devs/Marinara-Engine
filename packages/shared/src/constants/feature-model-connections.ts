@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Global (server-side) Model choices for features that used to be per-browser.
+// Global (server-side) Model choices for features.
 // The ids are Model (api_connections) ids, so the dangling-reference sweep may null them.
 export const FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY = "feature-model-connections";
 

@@ -202,6 +202,7 @@ import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { ImportChatModal, type ImportChatMode } from "../modals/ImportChatModal";
 import { appendImportTags, DEFAULT_IMPORT_TAGS, type ImportTagChoice } from "../modals/ImportTagChecks";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { introductionMakesChat } from "../../lib/ai-introduction-state";
 import { Spinner } from "../ui/Spinner";
 import { Button } from "../ui/Button";
 import { handleMenuKeyDown, MenuItems } from "../ui/Popover";
@@ -352,7 +353,6 @@ const MODE_CONFIG: Record<
     icon: React.ReactNode;
     label: string;
     shortLabel: string;
-    description: string;
     logoModeClass: string;
     comingSoon?: boolean;
   }
@@ -361,21 +361,18 @@ const MODE_CONFIG: Record<
     icon: <ChatModeIcon mode="conversation" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Conversation",
     shortLabel: "CONVO",
-    description: "A straightforward AI conversation — no roleplay elements.",
     logoModeClass: "mari-chat-logo-mode--conversation",
   },
   roleplay: {
     icon: <ChatModeIcon mode="roleplay" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Roleplay",
     shortLabel: "RP",
-    description: "Immersive roleplay with characters, game state tracking, and world simulation.",
     logoModeClass: "mari-chat-logo-mode--roleplay",
   },
   game: {
     icon: <ChatModeIcon mode="game" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Game",
     shortLabel: "GM",
-    description: "AI-managed singleplayer RPG with a Game Master, party, dice, maps, and quests.",
     logoModeClass: "mari-chat-logo-mode--game",
   },
 };
@@ -965,7 +962,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         return {
           chatId: chat.id,
           count,
-          characterName: character?.name ?? "Someone",
+          characterName: character?.name ?? t("chat.notifications.someone"),
           avatarUrl: character?.avatarUrl ?? null,
           avatarCrop: character?.avatarCrop ?? null,
         };
@@ -1085,7 +1082,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
     (mode: ChatMode) => {
       if (createChat.isPending) return;
       const connectionRows = ((connections ?? []) as Array<{ id: string }>).filter((connection) => !!connection.id);
-      if (connectionRows.length === 0) {
+      if (connectionRows.length === 0 && !introductionMakesChat(useUIStore.getState().aiIntroduction)) {
         setPendingNewChatMode(mode, "sidebar");
         if (isMobileShellViewport()) setSidebarOpen(false);
         return;
@@ -1471,7 +1468,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
     }
   }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
 
-  // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat Settings.
+  // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat settings.
   const profileMode = activeTab === "game" ? null : activeTab;
   const { data: bulkProfilesData } = useChatPresets(profileMode, { enabled: profileMode !== null });
   const bulkProfiles = useMemo(() => (bulkProfilesData ?? []) as ChatPreset[], [bulkProfilesData]);
@@ -1492,7 +1489,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         message: localizeUi("ui.layout.chatsidebar.applyProfileMessage"),
         option: { label: localizeUi("ui.layout.chatsidebar.applyProfileOption") },
         confirmLabel: localizeUi("ui.layout.chatsidebar.applyProfileConfirm"),
-        tone: "accent",
+        tone: "destructive",
       });
       if (!choice || multiSelectSessionRef.current !== session) return;
       setApplyingProfile(true);
@@ -1515,6 +1512,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           if (multiSelectSessionRef.current === session) setSelectedChatIds(new Set(failedIds));
           toast.error(
             localizeUi("ui.layout.chatsidebar.applyProfilePartial", {
+              count: ids.length,
               done: ids.length - failedIds.length,
               total: ids.length,
             }),
@@ -2544,8 +2542,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
         {isBranchRoot && branchRows && (
           // The guide line hangs from the centre of the chat's avatar (px-3 + half of the 28px
           // avatar = 26px; one more column with the multi-select checkbox), and branch names start
-          // under the chat's name. One line per level, like a folder's children — per-row connector
-          // elbows were tried and read as noise in a sidebar this narrow.
+          // under the chat's name. One line per level, like a folder's children: per-row connector
+          // elbows read as noise in a sidebar this narrow.
           <SmoothFolderContent open={isExpanded}>
             <div
               className={cn(
@@ -2787,6 +2785,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   onClick={handleNewChatFromTab}
                   disabled={createChat.isPending}
                   className="ov-new-pill"
+                  data-tour="new-chat"
                   title={t(`navigation.chatSidebar.new.${activeTab}`)}
                   aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
                 >
@@ -2898,6 +2897,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           )}
           title={t(`navigation.chatSidebar.new.${activeTab}`)}
           aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
+          data-tour="new-chat"
         >
           <Plus size="0.8125rem" className="mari-rgb-static-icon" />
         </button>
@@ -3049,6 +3049,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               onClick={handleNewChatFromTab}
               disabled={createChat.isPending}
               className="ov-new-pill ovm-chats-new"
+              data-tour="new-chat"
               title={t(`navigation.chatSidebar.new.${activeTab}`)}
               aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
             >
@@ -3261,7 +3262,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
         )}
       </div>
 
-      {/* Chat list */}
       <div
         ref={chatListRef}
         data-chat-root-drop-zone
@@ -3381,6 +3381,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       activeModeConfig.logoModeClass,
                     )
               }
+              data-tour="new-chat-empty"
             >
               <span>+</span>
               {t(`navigation.chatSidebar.new.${activeTab}`)}
@@ -3456,7 +3457,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
         </div>
       </div>
 
-      {/* Multi-select action bar */}
       {multiSelectMode && (
         <SelectionActionBar
           selectedCount={selectedChatIds.size}
@@ -3547,7 +3547,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
       {rowSheet ? <RowActionSheet title={rowSheet.title} actions={rowSheet.actions} onClose={closeRowSheet} /> : null}
       {rowMenu.node}
 
-      {/* ── Delete Branch Modal ── */}
+      {/* ── Delete branch Modal ── */}
       <Modal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
@@ -3596,8 +3596,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 className={`${SHEET_CHOICE_ROW_CLASS} font-semibold text-[var(--destructive)]`}
               >
                 <Trash2 size="0.8125rem" />
-                {localizeUi("ui.characters.spritestab.deleteAll")} {deleteTarget.branchCount}{" "}
-                {localizeUi("ui.layout.chatsidebar.branches_f578227")}
+                {localizeUi("ui.layout.chatsidebar.deleteAllBranches", { count: deleteTarget.branchCount })}
               </button>
             </div>
           </div>
@@ -4102,29 +4101,29 @@ const STATUS_OPTIONS: Array<{
 }> = [
   {
     value: "active",
-    label: "Active",
-    description: "You're online and available",
+    label: "commandCenter.presence.active",
+    description: "ui.layout.userstatusfooter.activeDescription",
     color: "bg-[var(--mari-status-online)]",
     icon: <Circle size="0.625rem" className="fill-[var(--mari-status-online)] text-[var(--mari-status-online)]" />,
   },
   {
     value: "idle",
-    label: "Idle",
-    description: "Automatic when you're away",
+    label: "commandCenter.presence.idle",
+    description: "ui.layout.userstatusfooter.idleDescription",
     color: "bg-[var(--mari-status-idle)]",
     icon: <Moon size="0.625rem" className="text-[var(--mari-status-idle)]" />,
   },
   {
     value: "dnd",
-    label: "Do Not Disturb",
-    description: "Suppress auto messages",
+    label: "ui.layout.userstatusfooter.doNotDisturb",
+    description: "ui.layout.userstatusfooter.doNotDisturbDescription",
     color: "bg-[var(--mari-status-dnd)]",
     icon: <MinusCircle size="0.625rem" className="text-[var(--mari-status-dnd)]" />,
   },
   {
     value: "invisible",
-    label: "Invisible",
-    description: "Hide your status from models",
+    label: "commandCenter.presence.invisible",
+    description: "ui.layout.userstatusfooter.invisibleDescription",
     color: "bg-[var(--mari-status-offline)]",
     icon: <Circle size="0.625rem" className="fill-[var(--mari-status-offline)] text-[var(--mari-status-offline)]" />,
   },
@@ -4208,8 +4207,8 @@ function UserStatusFooter({
         >
           <MenuItems
             items={STATUS_OPTIONS.map((opt) => ({
-              label: opt.label,
-              hint: opt.description,
+              label: localizeUi(opt.label),
+              hint: localizeUi(opt.description),
               icon: <span className={`block h-2 w-2 rounded-full ${opt.color}`} />,
               checked: userStatus === opt.value,
               onSelect: () => setUserStatusManual(opt.value),
@@ -4230,7 +4229,7 @@ function UserStatusFooter({
           aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
         >
           <span className={`h-2 w-2 shrink-0 rounded-full ${current.color}`} />
-          <span className="mari-chrome-text max-w-20 truncate text-xs">{current.label}</span>
+          <span className="mari-chrome-text max-w-20 truncate text-xs">{localizeUi(current.label)}</span>
         </Button>
         <div
           className="flex min-w-0 flex-1"

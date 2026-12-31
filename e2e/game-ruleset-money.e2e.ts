@@ -120,7 +120,9 @@ test("coins show their worth, are picked from the Coins list, and the Game Maste
       await inventoryButton(page).click({ timeout: 30_000 });
 
       // What the coins in view are worth, in the family's smallest coin.
-      await expect(page.getByText("Coin: crowns x1, pennies x12 (worth 72 pennies)", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Coin: crowns x1, pennies x12 (worth 1 crowns 1 shillings)", { exact: true }),
+      ).toBeVisible();
 
       // Escape over the picker closes only the picker, not the inventory beneath it.
       const inventory = page.getByRole("dialog", { name: "Inventory", exact: true });
@@ -139,7 +141,7 @@ test("coins show their worth, are picked from the Coins list, and the Game Maste
       await picker.getByRole("button", { name: "Add 1 item", exact: true }).click();
       await expect(picker).toBeHidden();
       await expect(
-        page.getByText("Coin: crowns x1, shillings x1, pennies x12 (worth 84 pennies)", { exact: true }),
+        page.getByText("Coin: crowns x1, shillings x1, pennies x12 (worth 1 crowns 2 shillings)", { exact: true }),
       ).toBeVisible();
       await expect
         .poll(() => coinsOf(request, chatId))
@@ -167,7 +169,9 @@ test("coins show their worth, are picked from the Coins list, and the Game Maste
         .poll(() => coinsOf(request, chatId))
         .toEqual(["shillings <coin:shilling> 4", "pennies <coin:penny> 2"]);
       await inventoryButton(page).click();
-      await expect(page.getByText("Coin: shillings x4, pennies x2 (worth 50 pennies)", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Coin: shillings x4, pennies x2 (worth 4 shillings 2 pennies)", { exact: true }),
+      ).toBeVisible();
     });
   } finally {
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
@@ -196,7 +200,7 @@ test("a layer that takes a coin out leaves it out of the purse and the picker, a
     await inventoryButton(page).click({ timeout: 30_000 });
     // Crowns already held stay in the bag, but no longer count.
     await expect(page.getByRole("button", { name: "crowns x2", exact: true })).toBeVisible();
-    await expect(page.getByText("Coin: shillings x1 (worth 12 pennies)", { exact: true })).toBeVisible();
+    await expect(page.getByText("Coin: shillings x1 (worth 1 shillings)", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "From the ruleset", exact: true }).click();
     const picker = page.getByRole("dialog", { name: "Add items from the ruleset" });
     // A watch pistol costs 3 crowns; in the long night that is 15 shillings.

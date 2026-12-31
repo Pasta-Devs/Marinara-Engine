@@ -1,4 +1,4 @@
-// Routes: community Game Mode rulesets
+// Routes: community Game mode rulesets
 //
 // Importing one `ruleset.json` the user picked, and removing an imported ruleset again. Both are
 // administrative acts, so both sit behind `requirePrivilegedAccess`; only the import also follows
@@ -9,10 +9,10 @@
 // never take an official ruleset's id. Everything else a stored version has to satisfy is checked
 // by the storage service; this file only turns its refusals into status codes.
 //
-// A ruleset package file (RM, `<name>.ruleset.json`) is imported the same way, as data: read in memory by
-// the one reader, its ruleset and catalog files kept, nothing in it ever run. A ruleset editor checks a
-// ruleset (or a package file) without saving it, opens an installed ruleset's files from its source, and builds its
-// forms from the ruleset schema the Engine publishes.
+// A ruleset package file (`<name>.ruleset.json`) is imported the same way, as data: read in memory by the one
+// reader, its ruleset and catalog files kept, nothing in it ever run. A ruleset editor checks a ruleset (or a
+// package file) without saving it, opens an installed ruleset's files from its source, and builds its forms from
+// the ruleset schema the Engine publishes.
 import { readTextFile } from "../platform/files.js";
 import { join } from "../platform/host-path.js";
 import type { FastifyInstance } from "fastify";
@@ -285,7 +285,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
     return { revision: saved.revision, sheet: saved.sheet };
   });
 
-  // A Roleplay chat pinned to a ruleset (or unpinned, with null), from its Chat Settings. Like a
+  // A Roleplay chat pinned to a ruleset (or unpinned, with null), from its Chat settings. Like a
   // game's own settings, the chat's choice rather than an administrative gate. Pinning the ruleset the
   // chat already plays gives any member without one a sheet card.
   app.post("/roleplay-pin", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {
@@ -300,8 +300,8 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Ruleset import" })) return;
     if (!(await getCustomAgentImportPolicy(app.db)).enabled) {
       return reply.status(403).send({
-        error: "Custom Agent imports are disabled",
-        message: "Enable Agent imports in Settings → Advanced → Security first.",
+        error: "Custom agent imports are disabled",
+        message: "Enable agent imports in Settings → Advanced → Security first.",
         code: "custom_agent_imports_disabled",
       });
     }
@@ -361,8 +361,8 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
       if (!requirePrivilegedAccess(req, reply, { feature: "Ruleset import" })) return;
       if (!(await getCustomAgentImportPolicy(app.db)).enabled) {
         return reply.status(403).send({
-          error: "Custom Agent imports are disabled",
-          message: "Enable Agent imports in Settings → Advanced → Security first.",
+          error: "Custom agent imports are disabled",
+          message: "Enable agent imports in Settings → Advanced → Security first.",
           code: "custom_agent_imports_disabled",
         });
       }
@@ -524,7 +524,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
         try {
           if (!parseRulesetCatalogFile(parsed.definition, catalog.id, JSON.parse(catalogText)).ok) throw new Error();
         } catch {
-          return reply.status(409).send({ error: `The catalog "${catalog.id}" of this ruleset does not read` });
+          return reply.status(409).send({ error: `The catalog "${catalog.id}" of this ruleset could not be read` });
         }
         catalogs[catalog.id] = catalogText;
       }
@@ -553,7 +553,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
     if (games > 0 && force !== "true") {
       return reply.status(409).send({
         error:
-          `${games === 1 ? "1 game plays" : `${games} games play`} on this ruleset. Removing it leaves ` +
+          `${games === 1 ? "1 game plays" : `${games} games play`} with this ruleset. Removing it leaves ` +
           `${games === 1 ? "that game without its rules" : "those games without their rules"} until you import it again.`,
         code: "ruleset_in_use",
         games,

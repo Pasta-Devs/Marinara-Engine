@@ -2,9 +2,9 @@
 
 Semantic search lets a lorebook entry activate by meaning, not only by exact keywords. An entry keyed to "sword" can then match a message that says "blade". Use it when your writing uses many different words for the same idea.
 
-It works with embeddings, lists of numbers that capture the meaning of a text. Marinara stores one embedding, also called a vector, for each entry. Building them is called vectorizing. At chat time Marinara embeds your recent messages and finds the closest entries.
+It works with embeddings, which are lists of numbers that represent the meaning of a text. Marinara stores one embedding, also called a vector, for each entry. Building them is called vectorizing. At chat time Marinara embeds your recent messages and finds the closest entries.
 
-Semantic search adds matches. Your keywords keep working. Keyword and semantic matches have equal priority under the budgets, so when not everything fits, the entry **Order** decides.
+Semantic search adds matches. Your keywords keep working. Keyword and semantic matches have equal priority under the budgets. When not all matches fit, the entry **Order** decides which ones are added.
 
 ## Set up semantic search
 
@@ -30,7 +30,7 @@ To make one source the default for every connection that sets none, open **Conne
 
 ### Step 2: Turn on Vectors
 
-Semantic search is off for new lorebooks.
+A new lorebook starts with **Vectors** off, unless you turned on **Vectors** in the **Create lorebook** window or **Vectors on for new lorebooks** in **Settings → Advanced → Features**.
 
 1. Open the lorebook and click **Book settings** (the **Overview** tab in the classic layout).
 2. Turn on **Vectors**. With it on, entries can also be found by meaning. With it off, keywords still work and the lorebook is not vectorized.
@@ -39,7 +39,7 @@ While **Vectors** is off, the panel says "Semantic search is disabled by the lor
 
 ### Step 3: Vectorize the entries
 
-1. In the **Semantic search (embeddings)** panel, pick a source in the dropdown. The first choice is **No semantic search**. **Built-in model** comes next, when available, then your eligible connections.
+1. In the **Semantic search (embeddings)** panel, pick a source in the dropdown. The first choice is **No semantic search**. The built-in models come next, when they are downloaded (**Built-in model (embeddings)**, then **Built-in model**), then your eligible connections.
 2. Click **Vectorize N missing**, for example "Vectorize 5 missing".
 3. Wait. A chip shows progress, such as "8/12 entries vectorized", and turns green when all are done.
 
@@ -57,7 +57,7 @@ After you turn on **Vectors**, the panel appears in **Book settings** (the **Ove
 
 **Include character context** also searches recent character replies, separately from your messages, and keeps the stronger match. It embeds extra text and is off by default. **Query messages** then applies to character replies too.
 
-A low **Score threshold** such as 0.2 lets more entries in but risks off-topic matches. A high one such as 0.5 matches only close meanings. Start at the default.
+A low **Score threshold** such as 0.2 matches more entries but risks off-topic matches. A high one such as 0.5 matches only close meanings. Start at the default.
 
 **Vector limit** counts only meaning matches. Your normal token budgets still apply.
 
@@ -72,7 +72,7 @@ A low **Score threshold** such as 0.2 lets more entries in but risks off-topic m
 
 Stored vectors belong to the model that made them. After you switch models, use **Re-vectorize N entries** or **Re-vectorize all** so every entry uses the same model. A "missing only" run that returns a different vector size is refused with "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models."
 
-One failure is silent. At chat time Marinara embeds your messages with the active connection's embedding model, or the model from its **Embedding provider**. If the connection sets neither, it uses the **Embeddings** job's source, or the built-in model. If that model's vector size differs from your entries' vectors, Marinara skips those entries in semantic matching and shows no error. Vectorize with the same source you use in chat, and re-vectorize after any model change.
+At chat time Marinara embeds your messages with the active connection's embedding model, or the model from its **Embedding provider**. If the connection sets neither, it uses the **Embeddings** job's source, or the built-in model. Entries vectorized with a different model are skipped in semantic matching. When entries were vectorized with a different model than your **Embeddings** default, the panel warns you with a count and offers **Re-vectorize with** that model. Vectorize with the same source you use in chat, and re-vectorize after any model change.
 
 ## Semantic search and the Knowledge Router
 

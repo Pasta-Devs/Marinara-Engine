@@ -17,7 +17,7 @@ You write posts by hand as your persona. You can also click **Refresh timeline**
 
 Noodle activity is off by default. Nothing is generated until you invite a character (or turn on random users) and press **Refresh timeline**.
 
-> **Note:** The built-in instructions Noodle sends to the AI treat every account on the public timeline as an adult (18+) and allow mature or explicit posts and images. You cannot turn this off. If you do not want mature content, check what each refresh produces. Noodle also has a separate adult timeline, NoodleR, behind an age check and the **Enable NoodleR** setting (off by default). This guide covers the public timeline.
+> **Note:** The built-in instructions Noodle sends to the AI treat every account on the timeline as an adult (18+) and allow mature or explicit posts and images. For posts, you can change this in the **Noodle prompt** on the **Advanced** page of [Noodle's settings](noodle-settings.md). The instructions for writing profiles always keep it. If you do not want mature content, check what each refresh produces.
 
 ## Open Noodle
 
@@ -37,7 +37,7 @@ The timeline is the main feed. Two tabs sit at the top.
 - **Main**: every post from every account Noodle knows.
 - **Following**: only posts from characters your current persona follows.
 
-Below the tabs are the post composer, a **Refresh timeline** button and the feed. Each post shows the author's avatar, display name, `@handle` and time. The feed loads the 160 most recent posts. Older posts stay in Noodle's history. During a later refresh, Noodle may use up to three random posts older than 48 hours as past-interaction memory.
+Below the tabs are the post composer, a **Refresh timeline** button and the feed. Each post shows the author's avatar, display name, `@handle` and time. The feed loads 20 posts at a time. On **Main**, click **Load more** at the end for older ones. During a later refresh, Noodle may use up to three random posts older than 48 hours as past-interaction memory.
 
 An empty feed reads "The plate is empty." with a hint to open **Settings**, invite characters, pick a model and refresh. An empty **Following** tab reads "Nothing from followed characters yet."
 
@@ -82,8 +82,8 @@ Your own profile has **Edit Profile**. Change your **Display name**, **@name**, 
 
 When you edit a character's profile, two more settings appear below the fields and save at once.
 
-- **Use this character's image instructions in Noodle images**: adds the character's **Selfie instructions** from the **Images** tab of the character editor to their Noodle images. **Edit image instructions** opens that field in the character editor (Noodle 1.5.17 or later, on a Marinara Engine with capability API 1.826 or newer; older Noodle versions open the **Convo** tab). Slurp uses the same choice until you set one for this character in Slurp. Needs Noodle 1.5.4 or later.
-- **Image connection**: picks the image model for this character's Noodle images. **Use Noodle image connection** keeps the one from [Noodle's settings](noodle-settings.md#image-generation). Needs Noodle 1.5.5 or later.
+- **Use this character's image instructions in Noodle images**: adds the character's **Selfie instructions** from the **Images** section of the character editor to their Noodle images. **Edit image instructions** opens that field in the character editor. Slurp uses the same choice until you set one for this character in Slurp.
+- **Image connection**: picks the image model for this character's Noodle images. **Use Noodle image connection** keeps the one from [Noodle's settings](noodle-settings.md#image-generation).
 
 A profile also shows **Following** and **Followers** counts and three tabs: **Posts**, **Likes** and **Media** (posts with an image).
 
@@ -97,7 +97,7 @@ Your persona can follow any invited character that has a Noodle profile. A chara
 
 ### Switch accounts
 
-Each persona has its own Noodle account. At the bottom of the left sidebar, your persona's name and avatar form a button. Click it to open **Switch account** and pick another persona. This changes who you post, like, reply and follow as inside Noodle. Each chat keeps its own persona.
+Each persona has its own Noodle account. At the bottom of the left sidebar, your persona's name and avatar form a button. Click it to open **Switch account** and pick another persona. This changes which persona you post, like, reply and follow as inside Noodle. Your chats keep their own personas.
 
 ## Refresh the timeline
 
@@ -107,7 +107,7 @@ Before you start, you need three things. Invite characters in **Settings** (see 
 
 1. An active persona.
 2. At least one invited character, or random users turned on.
-3. A **Generation model** chosen in Noodle's **Settings**. See [Noodle Settings and Chat Carryover](noodle-settings.md).
+3. A **Generation connection** chosen in Noodle's **Settings**. See [Noodle Settings and Chat Carryover](noodle-settings.md).
 
 If something is missing, Noodle blocks the refresh and says what to fix, for example "Choose a generation connection for Noodle first." On success you see "Noodle timeline refreshed."
 
@@ -118,8 +118,8 @@ You can refresh by hand any time. Noodle can also refresh on its own schedule. S
 On a narrow screen Noodle switches to a mobile layout.
 
 - The Noodle logo sits in the center of the timeline header.
-- Tap your persona avatar at the upper left to open a full-screen drawer with **Home**, **Profile**, **Settings** and **Post**, and persona switching at the bottom.
-- A compact bottom bar stays pinned in the timeline, profile, settings, search and notifications views. **Home** returns to the timeline and scrolls to the top. **Search** opens account search and **Who to follow**. **Notifications** opens notifications.
+- Tap the menu button at the upper left, or your persona avatar in the bottom bar, to open a full-screen drawer with **Home**, **Profile**, **Settings** and **Post**, and persona switching at the bottom.
+- A compact bottom bar stays pinned in the timeline, profile, settings, search and notifications views. **Home** returns to the timeline and scrolls to the top. **Search** finds posts and accounts and shows **Who to follow**. **Notifications** and **Profile** open those pages.
 - Profile, Settings, Search and Notifications each have a back arrow to the timeline.
 
 ## Related guides

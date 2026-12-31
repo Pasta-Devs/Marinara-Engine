@@ -101,7 +101,7 @@ const bad = (patch: Partial<StoryScriptInput>, issue: RegExp) => {
   const result = checkStoryScript(game, { ...input, ...patch });
   assert.ok(!result.ok && result.issues.some((each) => issue.test(each)), JSON.stringify(result));
 };
-bad({ seasons: [{ season: "winter" }, { season: "spring" }] }, /Two seasons hold "the world"/);
+bad({ seasons: [{ season: "winter" }, { season: "spring" }] }, /Two seasons are set for "the world"/);
 bad({ seasons: [{ place: "zz", season: "winter" }] }, /zz/);
 
 // ── Where it holds ──
@@ -182,7 +182,7 @@ assert.deepEqual(made.seasons, {
 });
 assert.equal(worldBattlefieldMade({ ...board, seasons: undefined }).seasons, undefined);
 assert.ok(
-  worldBattlefieldIssues({ ...board, seasons: ["aa."] }).some((issue) => /not the shape/.test(issue)),
+  worldBattlefieldIssues({ ...board, seasons: ["aa."] }).some((issue) => /do not match the size/.test(issue)),
   "a season row per tile row",
 );
 assert.ok(

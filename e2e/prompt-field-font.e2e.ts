@@ -33,7 +33,7 @@ async function openDetail(page: Page, kind: "preset" | "character", id: string) 
   return editor;
 }
 
-// #7438: preset prompts and Example Dialogue stayed monospace after the user picked an app font.
+// #7438: preset prompts and Example dialogue stayed monospace after the user picked an app font.
 test("prompt fields stay monospace by default and follow the app font once one is set", async ({ page, request }) => {
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
@@ -82,7 +82,7 @@ test("prompt fields stay monospace by default and follow the app font once one i
     );
     const firstMessageExpanded = await openExpanded(page, firstMessage);
     await expectMonospace(firstMessageExpanded.locator("textarea"));
-    await firstMessageExpanded.getByRole("button", { name: "Close First Message", exact: true }).click();
+    await firstMessageExpanded.getByRole("button", { name: "Close First message", exact: true }).click();
   } finally {
     await request.delete(`/api/characters/${character.id}`);
     await request.delete(`/api/prompts/${preset.id}`);

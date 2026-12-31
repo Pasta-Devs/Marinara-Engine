@@ -1,8 +1,8 @@
 // A ruleset's items in the Engine's own fights (Classic and Tactical), for a ruleset that does not
-// resolve its fights itself (#6905). A model used to guess what every item does when a fight began;
-// one of the ruleset's items already says it in its `use`, so that is what the fight reads, on the
-// same scale the combat bridge reads a catalog entry's numbers. An item of the ruleset that cannot be
-// used is not offered, and the model only guesses for the items that are not the ruleset's.
+// resolve its fights itself (#6905). A ruleset item says in its `use` what it does, so that is what
+// the fight reads, on the same scale the combat bridge reads a catalog entry's numbers. An item of
+// the ruleset that cannot be used is not offered, and the model only guesses for the items that are
+// not the ruleset's.
 
 import type { CombatItemEffect } from "../../types/combat-encounter.js";
 import { rulesetChargesStart } from "../ruleset-combat/dice.js";
@@ -154,7 +154,7 @@ export function gameFightOffers(
  * `use` (and not at all when they have none), and the rest by what a model guessed, while the ruleset
  * leaves Game Mode's own items on. A guess no plain item takes is dropped (so one made for the
  * ruleset's items is), and so is any guess that claims to be the ruleset's. Without a book (a game
- * with no ruleset items) every item is guessed at, as before.
+ * with no ruleset items) every item is guessed at.
  */
 export function gameFightItems(
   stacks: readonly GameInventoryStack[],
@@ -181,7 +181,7 @@ export function gameFightItems(
   const matched = gameInventoryFightEffects(plain, guesses);
   // With ruleset items, only a guess one of the plain items takes is kept: a guess made for one of the
   // ruleset's items is gone, and a plain item that shares its name keeps its own, whichever of the two
-  // is listed first. Without them, every guess is kept, as before.
+  // is listed first. Without them, every guess is kept.
   const plainNames = new Set(plain.map((line) => gameInventoryNameKey(line.name)));
   return {
     lines,

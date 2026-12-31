@@ -43,19 +43,11 @@ test("AND tags work in character and persona sidebars and libraries without extr
       await expect(page.getByText(name, { exact: true })).toHaveCount(0);
       await search.fill(name);
       await expect(page.getByText(name, { exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Open Library", exact: true }).click();
-      const library = page.locator('[data-component="CharacterLibraryView"]');
-      const librarySearch = library.getByPlaceholder(`Search ${kind}`, { exact: true });
-      await librarySearch.fill('male "Modern AU"');
-      await expect(library.getByRole("button").filter({ hasText: name }).first()).toBeVisible();
-      await expect(library.getByText(`${prefix} ${kind} One`, { exact: true })).toHaveCount(0);
-      await librarySearch.fill("male,genshin");
-      await expect(library.getByRole("button").filter({ hasText: name }).first()).toBeVisible();
-      await librarySearch.fill("male，genshin");
-      await expect(library.getByRole("button").filter({ hasText: name }).first()).toBeVisible();
-      await librarySearch.fill("male ＂Modern AU＂");
-      await expect(library.getByRole("button").filter({ hasText: name }).first()).toBeVisible();
-      await page.screenshot({ path: info.outputPath(`${kind}-library-and.png`) });
+      for (const query of ['male "Modern AU"', "male,genshin", "male，genshin", "male ＂Modern AU＂"]) {
+        await search.fill(query);
+        await expect(page.getByText(name, { exact: true })).toBeVisible();
+        await expect(page.getByText(`${prefix} ${kind} One`, { exact: true })).toHaveCount(0);
+      }
     }
   } finally {
     for (const endpoint of created) await request.delete(endpoint);

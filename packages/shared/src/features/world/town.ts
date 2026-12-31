@@ -59,8 +59,8 @@ export interface WorldTown {
   settlementId: string;
   width: number;
   height: number;
-  /** One character per cell, row by row: "." open ground, "s" street, "q" the square; by hand also o, t, w
-   *  and (Phase 2) f, p, ~, b, h (WORLD_TOWN_GROUND). */
+  /** One character per cell, row by row: "." open ground, "s" street, "q" the square; by hand also o, t,
+   *  w, f, p, ~, b, h (WORLD_TOWN_GROUND). */
   ground: string;
   square: { x: number; y: number; w: number; h: number };
   buildings: WorldTownBuilding[];
@@ -468,7 +468,7 @@ function layOutTown(
  * anywhere free (a placed building's move is dropped), then the painted ground, sparing
  * every building and the cell before its door (which may be paved: street, square or path), the middle of
  * the square (its well, where walks to it end) and the market's stalls, then the decorations. What does not
- * fit is skipped, and said. A layout using Phase 2's placements, ground kinds or decorations must also leave
+ * fit is skipped, and said. A layout using placements, ground kinds or decorations must also leave
  * every door reachable from the square. Places count from 1.
  */
 function layOutByHand(
@@ -501,14 +501,14 @@ function layOutByHand(
     }
     const there = buildings.find((each) => each !== building && overlaps(each, lot));
     if (there && !(there.x === lot.x && there.y === lot.y && there.w === lot.w && there.h === lot.h)) {
-      issues.push(`the lot at ${where(lot.x, lot.y)} is partly under "${nameOf(there)}".`);
+      issues.push(`the lot at ${where(lot.x, lot.y)} is partly covered by "${nameOf(there)}".`);
       continue;
     }
     const from = { x: building.x, y: building.y, w: building.w, h: building.h, door: { ...building.door } };
     Object.assign(building, { x: lot.x, y: lot.y, w: lot.w, h: lot.h, door: { ...lot.door } });
     if (there) Object.assign(there, from);
   }
-  // Buildings placed anywhere free (Phase 2)
+  // Buildings placed anywhere free
   const middle = { x: square.x + Math.floor(square.w / 2), y: square.y + Math.floor(square.h / 2) };
   const isStall = (x: number, y: number) => stalls.some((stall) => stall.x === x && stall.y === y);
   const seenPlace = new Set<string>();
@@ -531,9 +531,9 @@ function layOutByHand(
     if (at.x < 1 || at.y < 1 || at.x + w > width - 1 || at.y + h > height - 1) problem = "it reaches the town's edge";
     for (let yy = at.y; !problem && yy < at.y + h; yy++)
       for (let xx = at.x; !problem && xx < at.x + w; xx++) {
-        if (cells[yy * width + xx] !== ".") problem = `it stands on the street or square at ${where(xx, yy)}`;
+        if (cells[yy * width + xx] !== ".") problem = `it is on the street or square at ${where(xx, yy)}`;
         else if ((xx === middle.x && yy === middle.y) || isStall(xx, yy))
-          problem = `it stands on the square at ${where(xx, yy)}`;
+          problem = `it is on the square at ${where(xx, yy)}`;
       }
     const others = buildings.filter((each) => each !== building);
     const under = !problem && others.find((each) => overlaps(each, at));
@@ -543,11 +543,11 @@ function layOutByHand(
       others.find(
         (each) => each.door.x >= at.x && each.door.x < at.x + w && each.door.y >= at.y && each.door.y < at.y + h,
       );
-    if (blocking) problem = `it stands before the door of "${nameOf(blocking)}"`;
+    if (blocking) problem = `it blocks the door of "${nameOf(blocking)}"`;
     const doorUnder = !problem && others.find((each) => overlaps(each, { ...at.door, w: 1, h: 1, door: at.door }));
     if (doorUnder) problem = `its door opens into "${nameOf(doorUnder)}"`;
     if (problem) {
-      issues.push(`"${nameOf(building)}" can't stand at ${where(spot.x, spot.y)}: ${problem}.`);
+      issues.push(`"${nameOf(building)}" can't be placed at ${where(spot.x, spot.y)}: ${problem}.`);
       continue;
     }
     Object.assign(building, at);
@@ -606,7 +606,8 @@ function layOutByHand(
     );
     if (each.x >= width || each.y >= height)
       issues.push(`a decoration at ${where(each.x, each.y)} is outside the town.`);
-    else if (onBuilding) issues.push(`a decoration at ${where(each.x, each.y)} is on a building or before its door.`);
+    else if (onBuilding)
+      issues.push(`a decoration at ${where(each.x, each.y)} is on a building or in front of its door.`);
     else if (each.x === middle.x && each.y === middle.y) issues.push(`a decoration is on the middle of the square.`);
     else if (isStall(each.x, each.y)) issues.push(`a decoration at ${where(each.x, each.y)} is on a market stall.`);
     else if (decoCells.has(cell)) issues.push(`two decorations share ${where(each.x, each.y)}.`);
@@ -615,7 +616,7 @@ function layOutByHand(
       deco.push({ tile: each.tile, x: each.x, y: each.y });
     }
   }
-  // Every door reachable from the square (Phase 2 layouts)
+  // Every door reachable from the square
   const free = entry.place?.length || entry.deco?.length || /[fp~bh]/.test(entry.ground ?? "");
   if (free) {
     const reached = worldTownReach({ width, height, ground: cells.join(""), buildings, stalls, square });
@@ -692,10 +693,10 @@ function townUses(town: WorldTown) {
   return found;
 }
 
-/** Where a person is at an hour: at work by day (07-18); at dusk (18-21) in the square, at a tavern or
- *  home, a third of the town each (by who they are, so the same person each evening); home at night.
- *  Someone with no workplace spends the day in the square. A tavern's people keep it from 11 until
- *  midnight. A building id, or "square". (before, everyone was in the square at dusk.) */
+/** Where a person is at an hour: at work by day (07-18); at dusk (18-21) in the square, at a tavern
+ *  or home, a third of the town each (by who they are, so the same person each evening); home at
+ *  night. Someone with no workplace spends the day in the square. A tavern's people keep it from 11
+ *  until midnight. A building id, or "square". */
 export function worldTownWhere(town: WorldTown, personId: string, hour: number): string {
   const { taverns, firstTavern } = townUses(town);
   const workId = town.workOf[personId];
@@ -859,7 +860,7 @@ function spotWords(town: WorldTown, at: string): string {
   const building = town.buildings.find((each) => each.id === at);
   if (!building) return "the square";
   if (building.name) return building.name;
-  if (building.kind === "landmark") return "the hall where the place's keepers sit";
+  if (building.kind === "landmark") return "the hall of the group that controls this place";
   if (building.kind === "work") return `the ${building.role ?? "workshop"}'s workplace`;
   const residents = building.people
     .map((id) => town.people.find((person) => person.id === id))
@@ -883,7 +884,7 @@ export function worldTownVisitText(
     .map((person) => `${person.name} (${person.role})`);
   return `In ${settlement?.name ?? "town"}, the party has walked to ${spotWords(town, visit.to)}.${
     inside ? ` ${inside}` : ""
-  }${there.length ? ` There now: ${there.join(", ")}.` : ""} That time is counted already: tell what the party finds there.`;
+  }${there.length ? ` There now: ${there.join(", ")}.` : ""} The Engine has already counted that time. Describe what the party finds there.`;
 }
 
 /** The place tag a visit to a named place carries, so the place in force is that place. */

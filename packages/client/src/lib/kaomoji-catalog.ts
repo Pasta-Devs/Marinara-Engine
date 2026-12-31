@@ -98,7 +98,7 @@ export const KAOMOJI_CATEGORIES: KaomojiCategory[] = [
   },
   {
     id: "shrug",
-    label: "Shrug & Flip",
+    label: "Shrug & flip",
     items: [
       { value: "¯\\_(ツ)_/¯", keywords: "shrug whatever dunno idk meh" },
       { value: "¯\\_(⊙_ʖ⊙)_/¯", keywords: "shrug confused whatever idk" },
@@ -113,7 +113,7 @@ export const KAOMOJI_CATEGORIES: KaomojiCategory[] = [
   },
   {
     id: "cute",
-    label: "Cute & Misc",
+    label: "Cute & misc",
     items: [
       { value: "(=^･ω･^=)", keywords: "cat kitty cute animal meow" },
       { value: "(=^‥^=)", keywords: "cat kitty cute animal" },

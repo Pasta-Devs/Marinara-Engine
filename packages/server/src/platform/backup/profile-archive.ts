@@ -320,7 +320,8 @@ async function buildProfileArchiveSources(
   const tables: Record<string, ProfileArchiveTableFile> = {};
   const tableSources: StoredZipEntrySource[] = [];
   const tablesDir = join(workingDir, "profile-tables");
-  await mkdir(tablesDir, { recursive: true });
+  // Not with its parents: a stop may have removed the working folder, which must not come back (backup-downloads.ts).
+  await mkdir(tablesDir);
 
   // Chat tables (messages, swipes, memories, ...) are read a few chats at a time and streamed to their
   // files. Selecting them whole loaded the entire library into memory at once, which ran large
@@ -412,8 +413,14 @@ async function buildProfileArchiveSources(
   return { sources, files };
 }
 
-export async function writeNativeProfileZip(db: DB, outputPath: string, skipFailedAssets = false) {
-  const workingDir = await mkdtemp(join(tmpdir(), "marinara-profile-tables-"));
+/** `temporaryFolder` holds the table files while the ZIP is written. */
+export async function writeNativeProfileZip(
+  db: DB,
+  outputPath: string,
+  skipFailedAssets = false,
+  temporaryFolder = tmpdir(),
+) {
+  const workingDir = await mkdtemp(join(temporaryFolder, "marinara-profile-tables-"));
   try {
     // Same row/asset consistency requirement as the JSON snapshot above.
     const { sources } = await withOptionalNoodleAutoPostPaused(() =>
@@ -437,7 +444,7 @@ function profileAssetPathFromArchiveEntry(entryName: string) {
   return normalizeProfileAssetPath(root);
 }
 
-function isLargeStoredMediaEntry(entryName: string) {
+export function isLargeStoredMediaEntry(entryName: string) {
   const assetPath = profileAssetPathFromArchiveEntry(entryName);
   if (!assetPath) return false;
   const extension = extname(assetPath).toLowerCase();
@@ -447,82 +454,6 @@ function isLargeStoredMediaEntry(entryName: string) {
   const isImagePath =
     assetPath.startsWith("gallery/") || PROFILE_IMAGE_ASSET_PREFIXES.some((prefix) => assetPath.startsWith(prefix));
   return isImagePath && LARGE_STORED_IMAGE_EXTENSIONS.has(extension);
-}
-
-/** Large entries stay safe to inspect when they are uncompressed files under a known backup directory. */
-export function isPermittedLargeStoredBackupEntry(
-  entryName: string,
-  method: number,
-  compressedSize: number,
-  size: number,
-  entryLimitBytes = PROFILE_ARCHIVE_ENTRY_LIMIT_BYTES,
-) {
-  if (size <= entryLimitBytes && compressedSize <= entryLimitBytes) return true;
-  if (method !== 0 || compressedSize !== size) return false;
-  return isLargeStoredMediaEntry(entryName);
-}
-
-/** Testable stored-ZIP writer seam used by the backup regression without constructing a complete application DB. */
-export async function writeStoredBackupArchiveForRegression(
-  outputPath: string,
-  sources: Array<{ entryName: string; filePath: string; size: number; tolerateSourceChanges?: boolean }>,
-  options: {
-    skipFailedFileEntries?: boolean;
-    entryLimitBytes?: number;
-    unlimitedArchiveSize?: boolean;
-    forceZip64?: boolean;
-    fullBackup?: boolean;
-  } = {},
-) {
-  return writeStoredZipArchive(
-    outputPath,
-    sources.map((source) => ({ ...source, allowLargeStoredEntry: isLargeStoredMediaEntry(source.entryName) })),
-    options,
-  );
-}
-
-/** Test seam for ZIP64/full-backup classification without exposing archive internals to routes. */
-export async function inspectStoredBackupArchiveForRegression(filePath: string, onEntryMaterialized?: () => void) {
-  const zip = await readProfileZipArchive(filePath, onEntryMaterialized);
-  return {
-    isFullBackup: zip.isFullBackup,
-    entries: zip.entries.map((entry) => ({
-      entryName: entry.entryName,
-      compressedSize: entry.header.compressedSize,
-      size: entry.header.size,
-      dataOffset: entry.header.dataOffset,
-    })),
-  };
-}
-
-/** Test seam for proving that a production-written large media member can pass the production ZIP reader. */
-export async function readStoredBackupAssetForRegression(
-  filePath: string,
-  entryName: string,
-  entryLimitBytes = PROFILE_ARCHIVE_ENTRY_LIMIT_BYTES,
-) {
-  const zip = await readProfileZipArchive(filePath);
-  const entry = getProfileZipEntry(zip, entryName);
-  if (!entry || entry.isDirectory) throw new Error(`Backup ZIP is missing ${entryName}`);
-  const compressedSize = getZipEntryCompressedSize(entry);
-  const size = getZipEntryUncompressedSize(entry);
-  if (compressedSize === null || size === null) throw new Error("Backup ZIP entry has an invalid size");
-  if (entry.header.method === 0 && compressedSize !== size) {
-    throw new Error(`Backup ZIP stored entry size does not match: ${entryName}`);
-  }
-  if (!isPermittedLargeStoredBackupEntry(entry.entryName, entry.header.method, compressedSize, size, entryLimitBytes)) {
-    throw new Error(`Backup ZIP entry is not a permitted stored media asset: ${entryName}`);
-  }
-  return {
-    expectedSize: size,
-    read: () => ({
-      stream: createReadStream(zip.filePath, {
-        start: entry.header.dataOffset,
-        end: entry.header.dataOffset + size - 1,
-      }),
-      expectedCrc32: entry.header.crc32,
-    }),
-  };
 }
 
 async function readProfileArchiveTableRows(
@@ -869,25 +800,6 @@ export async function readProfileImportArchive(
   };
 }
 
-/** Test seam for proving which files under a data directory a full backup collects. */
-export async function collectBackupDirectorySourcesForRegression(sourceDir: string, entryRoot: string) {
-  return (await collectDirectoryZipSources(sourceDir, entryRoot)).map((source) => source.entryName);
-}
-
-/** Production-reader seam for proving that a full backup remains loadable by profile import. */
-export async function readStoredBackupImportForRegression(filePath: string, safePath: string) {
-  const zip = await readProfileZipArchive(filePath);
-  const { envelope, basePath } = await readProfileEnvelopeFromArchive(zip);
-  const warnings: ProfileImportWarning[] = [];
-  const archiveAssets = validateProfileArchiveAssets(zip, basePath, envelope, warnings);
-  return {
-    isFullBackup: zip.isFullBackup,
-    envelope,
-    warnings,
-    asset: await readProfileArchiveAsset(zip, archiveAssets, safePath),
-  };
-}
-
 export async function copyPersistedEncryptionKey(dataDir: string, backupDir: string) {
   const keyPath = resolvePersistedEncryptionKeyPath(dataDir);
   if (!existsSync(keyPath)) return;
@@ -896,7 +808,7 @@ export async function copyPersistedEncryptionKey(dataDir: string, backupDir: str
   if (process.platform !== "win32") await chmod(destination, PRIVATE_FILE_MODE);
 }
 
-async function collectDirectoryZipSources(
+export async function collectDirectoryZipSources(
   sourceDir: string,
   entryRoot: string,
   options: {

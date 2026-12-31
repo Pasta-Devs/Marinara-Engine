@@ -14,8 +14,7 @@ import {
 } from "../config/runtime-config.js";
 
 /**
- * Which stop requests reach the graceful shutdown path. By default these are
- * exactly the signals index.ts always handled: SIGINT and SIGTERM everywhere,
+ * Which stop requests reach the graceful shutdown path. By default: SIGINT and SIGTERM everywhere,
  * plus SIGHUP off Windows.
  *
  * Opt-in (SHUTDOWN_WINDOWS_CONSOLE_SIGNALS): Windows maps console events onto
@@ -38,12 +37,15 @@ export function shutdownSignalsFor(
  * sever connections quickly, give the runtime stops a shorter budget, and
  * leave the rest of the window (STORE_CLOSE_RESERVE_MS or more) to the store
  * close and its final flush. Every other stop keeps the #5838 deadlines.
+ * No grace for a process that stood still: the last second is the log's and
+ * the session stamp's (LOG_EXIT_FLUSH_MS in lib/logger.ts).
  */
 export const WINDOWS_CONSOLE_CLOSE_DEADLINES: Required<
-  Pick<ShutdownDeadlineOptions, "connectionDeadlineMs" | "forceExitDeadlineMs">
+  Pick<ShutdownDeadlineOptions, "connectionDeadlineMs" | "forceExitDeadlineMs" | "stalledGraceMs">
 > = {
   connectionDeadlineMs: 1_000,
   forceExitDeadlineMs: 4_000,
+  stalledGraceMs: 0,
 };
 export const WINDOWS_CONSOLE_CLOSE_RUNTIME_STOP_BUDGET_MS = 1_000;
 
@@ -60,11 +62,10 @@ export function shutdownDeadlinesFor(
 }
 
 /**
- * The runtime stop budget (see shutdown-steps.ts) for this stop. A Windows
- * console close (only handled with SHUTDOWN_WINDOWS_CONSOLE_SIGNALS on) gets
- * the short budget that fits its deadline. Every other stop uses
- * SHUTDOWN_RUNTIME_STOP_BUDGET_MS, and waits for every runtime as before when
- * that is unset.
+ * The runtime stop budget (see shutdown-steps.ts) for this stop. A Windows console close (only
+ * handled with SHUTDOWN_WINDOWS_CONSOLE_SIGNALS on) gets the short budget that fits its deadline.
+ * Every other stop uses SHUTDOWN_RUNTIME_STOP_BUDGET_MS, and waits for every runtime when that is
+ * unset.
  */
 export function runtimeStopBudgetFor(
   signal: NodeJS.Signals,
@@ -118,12 +119,11 @@ export interface ShutdownSignalController {
 }
 
 /**
- * First signal: graceful shutdown (bounded by armShutdownDeadline). By
- * default every repeat is ignored, as before. With forceExitOnRepeat on, a
- * keypress repeat (SIGINT or SIGBREAK) after the grace window is a deliberate
- * second request from the user and forces the exit instead of making them
- * wait out the deadline; repeats inside the grace window (duplicate delivery)
- * and repeated SIGHUP and SIGTERM are still ignored.
+ * First signal: graceful shutdown (bounded by armShutdownDeadline). By default every repeat is
+ * ignored. With forceExitOnRepeat on, a keypress repeat (SIGINT or SIGBREAK) after the grace window
+ * is a deliberate second request from the user and forces the exit instead of making them wait out
+ * the deadline; repeats inside the grace window (duplicate delivery) and repeated SIGHUP and
+ * SIGTERM are still ignored.
  */
 export function createShutdownSignalController(options: ShutdownSignalControllerOptions): ShutdownSignalController {
   const now = options.now ?? Date.now;

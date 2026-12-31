@@ -53,7 +53,7 @@ test("a multi-pick preset variable in list mode picks through the shared multi-p
     );
     await page.goto("/");
     const settings = await openChatSettings(page);
-    await settings.getByText("Prompt Preset", { exact: true }).click();
+    await settings.getByText("Prompt preset", { exact: true }).click();
     // The story choices sit under the preset in Chat settings; each pick saves at once.
     const modal = settings.locator("[data-prompt-preset-story-choices]");
     const disclosure = modal.getByRole("button", { name: "Story choices", exact: true });

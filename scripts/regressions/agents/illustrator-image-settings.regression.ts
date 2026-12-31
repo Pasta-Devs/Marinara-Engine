@@ -142,5 +142,5 @@ await assert.rejects(
     connections: selfiePromptConnections,
     resolveBaseUrl: (connection) => connection.baseUrl ?? "",
   }),
-  /selected selfie Prompt Model connection could not be found/u,
+  /selected selfie prompt model connection could not be found/u,
 );

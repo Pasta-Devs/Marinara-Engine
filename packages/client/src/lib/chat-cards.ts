@@ -18,3 +18,15 @@ export function withChatPersona<T extends { id: string }>(
 ): T[] {
   return mergeCardsById(personas, [chatPersona]);
 }
+
+/** After setup a Game can change its party or clear the GM. An explicit empty choice wins. */
+export function gameCardIds(metadata: Record<string, unknown>): string[] {
+  const setup = metadata.gameSetupConfig as { partyCharacterIds?: unknown; gmCharacterId?: unknown } | undefined;
+  const party = Array.isArray(metadata.gamePartyCharacterIds)
+    ? metadata.gamePartyCharacterIds
+    : setup?.partyCharacterIds;
+  const gm = Object.hasOwn(metadata, "gameGmCharacterId") ? metadata.gameGmCharacterId : setup?.gmCharacterId;
+  return [...(Array.isArray(party) ? party : []), gm].filter(
+    (id): id is string => typeof id === "string" && !!id.trim(),
+  );
+}

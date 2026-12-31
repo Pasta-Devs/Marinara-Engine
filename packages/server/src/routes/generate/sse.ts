@@ -89,11 +89,17 @@ export function startSseKeepalive(reply: GenerationOutput, intervalMs = 15_000):
 /** Outputs that have told their client how the generation ended, with a "done" or an "error" event. */
 const settledOutputs = new WeakSet<GenerationOutput>();
 
+/** What the first "error" event of an output said, also when its client was gone by then and never heard it. */
+const outputErrors = new WeakMap<GenerationOutput, string>();
+
 /**
  * False when the event was not written, and also when it was but the response's buffer is now full: a loop that
  * forwards a provider's pieces then waits with waitForOutputRoom().
  */
 export function sendSseEvent(reply: GenerationOutput, payload: SsePayload): boolean {
+  if (payload.type === "error" && typeof payload.data === "string" && !outputErrors.has(reply)) {
+    outputErrors.set(reply, payload.data);
+  }
   if (!isSseReplyWritable(reply)) return false;
   if (payload.type === "done" || payload.type === "error") settledOutputs.add(reply);
   try {
@@ -149,6 +155,11 @@ export async function waitForOutputRoom(
 /** True once the output has carried a "done" or an "error" event. */
 export function generationOutputSettled(reply: GenerationOutput): boolean {
   return settledOutputs.has(reply);
+}
+
+/** The text of the output's first "error" event, sent or not. */
+export function generationOutputError(reply: GenerationOutput): string | undefined {
+  return outputErrors.get(reply);
 }
 
 export function endGenerationOutput(reply: GenerationOutput): void {

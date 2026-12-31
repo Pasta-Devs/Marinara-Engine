@@ -156,14 +156,14 @@ export const OFFICIAL_AGENT_KNOWLEDGE_ENTRIES: readonly OfficialAgentKnowledgeEn
   },
   {
     id: "uno",
-    name: "UNO",
+    name: "Last Card",
     section: "games",
     modes: "Conversation",
-    summary: "Play UNO with your characters",
+    summary: "Play Last Card with your characters",
   },
   {
     id: "wordle",
-    name: "Wordle",
+    name: "Five Letters",
     section: "games",
     modes: "Conversation",
     summary: "One word a day, raced with your characters",

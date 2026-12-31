@@ -1,8 +1,8 @@
 # Chat Branches
 
-A branch is a copy of a chat up to one message. Use it to try a different path while the original stays safe. This guide covers making, switching, viewing, renaming, deleting, exporting and importing branches.
+A branch is a copy of a chat up to one message. Use it to try a different path while the original stays safe.
 
-All branches of one chat are grouped. In the chat list the chat keeps one row and shows a branch count. When at least one branch in the group records which chat it came from, click the count to open the tree; a branch without that record sits directly under the chat. If no branch in the group has the record (older or imported branches), the group stays in one row; open its branches from **Chat branches**. A branch made from a branch nests under it, so you see a tree. Each branch has a display name and a last-active time, so you can label them "friendly ending" and "dark ending". The display name is separate from the chat name. A Game group keeps one row, because Game sessions are numbered sessions, not branches.
+All branches of one chat are grouped. In the chat list, the chat has a single row that shows a branch count. When at least one branch in the group records which chat it came from, click the count to open the tree; a branch without that record appears directly under the chat. If no branch in the group has the record (older or imported branches), the group stays in one row, and you open its branches from **Chat branches**. A branch made from another branch appears nested under it in the tree. Each branch has a display name and a last-active time, so you can label them "friendly ending" and "dark ending". The display name is separate from the chat name. A Game group always has one row, because its entries are numbered game sessions, not branches.
 
 ## Branch from here
 
@@ -18,10 +18,10 @@ The branch:
 - Uses the same **Card field alternates** as the source chat. Changing one in the branch leaves the source chat as it was. See [Use an alternate field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
 - Copies every message with all swipes and which swipe was active. See [Message Actions](messages.md).
 - Copies tracker and game state tied to the copied messages.
-- Keeps Advanced Memory's work in a Roleplay chat. Memories of earlier, finished scenes stay ready to recall. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Memory Recall and Chat Summaries](../agents/memory.md).
+- Keeps advanced memory's data in a Roleplay chat. Memories of earlier, finished scenes can still be recalled. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Stays in the same chat folder as the source.
 
-Day and week summaries do not carry over. Rolling summaries that lie fully inside the copied messages carry over. Summaries that cross the branch point, and old summaries without message data, are left out, and the branch starts those fresh.
+Day and week summaries are not copied. Rolling summaries that cover only copied messages are copied. Summaries that extend past the branch point, and old summaries without message data, are left out, and the branch creates new ones.
 
 If it did not work: **Branch from here** does not appear in a scene chat. Scene chats have **Clone from here** instead. See [Scenes: Branching a Roleplay](../roleplay/scenes.md).
 
@@ -49,9 +49,9 @@ The graph shows where each branch split off, which the list cannot.
 The graph opens in its own window that you can move and resize. On a phone it opens as a sheet. Each chat in the group gets one row, in the same order as the chat list. Messages run left to right, one dot per message.
 
 - Grey dots are your messages, accent-colored dots are character replies, and hollow rings are narrator or system messages.
-- A branch draws only its own messages. A line joins it to the message it was branched from.
+- A branch's row shows only its own messages. A line connects it to the message it was branched from.
 - A branch with no recorded fork point is drawn from the top chat with a dashed line, and the legend shows **Fork not recorded**. This covers older branches and branches whose source chat was deleted.
-- Long stretches with no fork fold into a **··· N ···** marker, where N is the number of hidden messages. Click it to show them. **Expand all** unfolds every stretch and **Collapse long runs** folds them again.
+- Long stretches with no fork collapse into a **··· N ···** marker, where N is the number of hidden messages. Click it to show them. **Expand all** expands every stretch and **Collapse long runs** collapses them again.
 - Fork points and each branch's latest message have a ring. Tap it, point at it, or focus it with the keyboard to see the message number, who wrote it and the start of its text.
 - Click a branch's name or row to switch to it. The branch you are viewing is highlighted.
 
@@ -60,7 +60,7 @@ The graph updates when you branch, rename or delete a chat, and shortly after ne
 ### Rename a branch
 
 1. In **Chat branches**, click the pencil button on the branch row.
-2. In the **Rename Branch** dialog ("Set a display name for this chat branch."), type a new name.
+2. In the **Rename branch** dialog ("Set a display name for this chat branch."), type a new name.
 3. Click **Rename**.
 
 An empty or unchanged name is ignored.
@@ -68,11 +68,11 @@ An empty or unchanged name is ignored.
 ### Delete a branch
 
 1. In **Chat branches**, click the trash button on the branch row.
-2. In the **Delete Branch** dialog ("Delete this branch? It goes to Recently deleted, where you can restore it for 30 days."), click **Delete**.
+2. In the **Delete branch** dialog ("Delete this branch? It goes to Recently deleted, where you can restore it for 30 days."), click **Delete**.
 
 This removes that branch and its messages only. The other branches stay.
 
-With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? They go to Recently deleted, where you can restore them for 30 days." Confirm with **Delete all**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
+With two or more branches, **Delete all branches** appears at the bottom of the section. It asks "Delete all N branches? They go to Recently deleted, where you can restore them for 30 days." Confirm with **Delete all**. You can also start from the chat list, where deleting a chat with branches offers **Delete this branch only** and **Delete all N Branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
 
 ### Import a file as a new branch
 
@@ -89,3 +89,10 @@ This section is for people who build on branch data.
 - Branching a branch records that branch as the parent, not the original root.
 - Once at least one branch in a group records its source, clicking the count in the chat list opens the tree. A branch with an unknown source sits directly under the chat. A group with no known source keeps one row, and its branches are reached from **Chat branches**.
 - Deleting a parent chat does not change its children's recorded source. Deleting the whole group deletes every chat in it.
+
+## Related guides
+
+- [Exporting and Importing Chats](export-import.md): export a branch or import one from a file.
+- [Managing Your Chat List](managing-chats.md): branch groups in the chat list.
+- [Scenes: Branching a Roleplay](../roleplay/scenes.md): **Clone from here** in scene chats.
+- [Message Actions](messages.md): swipes, which a branch copies.

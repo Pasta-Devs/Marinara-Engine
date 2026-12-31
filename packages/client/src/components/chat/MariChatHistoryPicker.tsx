@@ -3,10 +3,16 @@
 // as a JSON reference-context item Mari can read. Uses the shared Modal, like
 // MariPromptPreviewModal.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, Search } from "lucide-react";
-import { estimateTextTokens, type Chat, type Message } from "@marinara-engine/shared";
+import {
+  estimateTextTokens,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
+  type Chat,
+  type Message,
+} from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { useChats } from "../../hooks/use-chats";
@@ -174,17 +180,20 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
     let slice = visible;
     if (mode === "last") slice = visible.slice(-Math.max(1, lastN));
     else if (mode === "range") slice = visible.slice(clampedRange.from - 1, clampedRange.to);
-    return slice.map((message) => ({
-      role: message.role,
-      name:
-        message.role === "user"
-          ? "User"
-          : message.characterId
-            ? (characterNameById.get(message.characterId) ?? "Character")
-            : "Narrator",
-      content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
-      at: message.createdAt,
-    }));
+    return slice.map((message) => {
+      const speakerId = messageSpeakerId(message);
+      return {
+        role: message.role,
+        name:
+          message.role === "user"
+            ? "User"
+            : speakerId
+              ? (characterNameById.get(speakerId) ?? "Character")
+              : NARRATOR_SPEAKER_NAME,
+        content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
+        at: message.createdAt,
+      };
+    });
   }, [visible, mode, lastN, clampedRange, characterNameById]);
 
   const contentJson = useMemo(() => JSON.stringify(selectedRows), [selectedRows]);
@@ -283,8 +292,9 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                   })}
                 </span>
                 <span className={cn(overCap && "font-semibold text-[var(--destructive)]")}>
-                  {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryTokenEstimate", {
+                  {localizeUi("ui.tokens.estimate", {
                     count: tokenEstimate,
+                    tokens: tokenEstimate,
                   })}
                 </span>
               </div>
@@ -371,17 +381,23 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                     {option === "all" && localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryAll")}
                     {option === "last" && (
                       <span className="flex items-center gap-1.5">
-                        {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryLastPrefix")}
-                        <input
-                          type="number"
-                          min={1}
-                          max={total}
-                          value={lastN}
-                          onFocus={() => setMode("last")}
-                          onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                        <Trans
+                          i18nKey="ui.chat.homeprofessormarichat.attachChatHistoryLastField"
+                          count={lastN}
+                          components={{
+                            field: (
+                              <input
+                                type="number"
+                                min={1}
+                                max={total}
+                                value={lastN}
+                                onFocus={() => setMode("last")}
+                                onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
+                                className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                              />
+                            ),
+                          }}
                         />
-                        {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryLastSuffix")}
                       </span>
                     )}
                     {option === "range" && (

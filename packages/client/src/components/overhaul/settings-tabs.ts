@@ -67,13 +67,13 @@ const ALL_TABS: OverhaulSettingsTabEntry[] = [
   {
     id: "roleplay",
     label: "Roleplay",
-    blurb: "The Tracker panel, Roleplay messages, avatars and Visual Novel",
+    blurb: "The tracker panel, Roleplay messages, avatars and visual novel",
     sections: ["roleplay-tracker", "roleplay-messages", "roleplay-avatars", "visual-novel"],
   },
   {
     id: "game",
     label: "Game",
-    blurb: "Game Mode text, art and assets",
+    blurb: "Game mode text, art and assets",
     sections: ["game-playback", "game-presentation", "game-assets"],
   },
   {

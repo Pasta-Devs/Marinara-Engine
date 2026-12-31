@@ -30,10 +30,16 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // by its fixture, so a slow one fails there with its output: 60 s in all on CI, 88 s at most.
   ['scripts/regressions/server/server-signal-shutdown.regression.ts', 480_000],
   ['scripts/regressions/launcher/restart-supervisor.regression.ts', 90_000],
-  // Four tsx children, each with a 9 s bound so a slow start on a busy runner is not read as a wrong exit code.
-  ['scripts/regressions/server/shutdown-deadline.regression.ts', 45_000],
+  // Seven children in turn, each allowed 9 s for the start of Node with tsx and its shutdown: 63 s at most.
+  ['scripts/regressions/server/shutdown-deadline.regression.ts', 90_000],
+  // The two shell start scripts run to the end three times each, in made-up checkouts: 36 s on a busy Mac.
+  ['scripts/regressions/launcher/launcher-notice.regression.mjs', 120_000],
+  // About 60 git commands against a made-up repository: 10 s alone, past 30 s on a busy Mac.
+  ['scripts/regressions/launcher/retired-launcher.regression.ts', 90_000],
   // The watcher's own waits, then three server processes with an open store and two starts: about 12 s alone.
   ['scripts/regressions/server/env-watcher.regression.ts', 90_000],
+  // Five starts of a small model's process and a server module's program, each a Node with tsx: 16 s on a busy machine.
+  ['scripts/regressions/connections/local-model-scheduling.regression.ts', 90_000],
   // Two provider deadlines (8 s each): a silent getContext and a claim that answers late.
   ['scripts/regressions/scene-package-origin.regression.ts', 60_000],
   // Two slow Decision recall passes (5.5 s each) prove that each has its own time limit.
@@ -68,8 +74,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // The phone bundle built and started four times, streamed replies, and two answers held past close()'s 4 s deadline:
   // 30 to 36 s in the CI pool.
   ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
-  // The phone bundle built and started twice, and a backup download of 200 MiB built and read back: about 9 s alone.
-  ['scripts/regressions/server/web-core-file-features.regression.ts', 90_000],
+  // The phone bundle built and started several times, and a backup download of 200 MiB built and read back: 60 to 75 s in
+  // the CI pool.
+  ['scripts/regressions/server/web-core-file-features.regression.ts', 120_000],
   // The phone bundle built once and started about a dozen times: about 15 s alone on a Mac.
   ['scripts/regressions/capability-packages/iphone-official-packages.regression.ts', 120_000],
   // The phone bundle built twice and a type-checker pass over its 1,500 first-party files: about 16 s alone on a Mac
@@ -83,8 +90,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/server/web-core-profile-import.regression.ts', 240_000],
   // Dozens of imports and undos through the real store, most with a safety copy: 22 s on CI before six more were added.
   ['scripts/regressions/server/profile-import-undo.regression.ts', 90_000],
-  // The files below are honest work or waits that came within a fifth of the 30 s default on CI (45 staging runs,
-  // 2026-12-21 and 22). "In the pool" is beside three other files on a runner's four processors, "alone" is the retry.
+  // In 45 staging runs, the files below came within 20% of the 30 s limit on CI.
+  // "In the pool" means four files share the runner's four processors. "Alone" means the retry.
   // The Engine's whole route table on two hosts, and replies read slowly from each: 17 to 25 s in the pool.
   ['scripts/regressions/server/host-router.regression.ts', 90_000],
   // Playwright loads every spec to list the desktop project's tests: 51 s in the pool, up to 25 s alone.
@@ -119,6 +126,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // A store with a wrong message index started, written, closed and started again forty times: about 10 s alone on a
   // busy Mac, most of it waiting for the disk.
   ['scripts/regressions/server/message-index-cache.regression.ts', 90_000],
+  // Playwright lists the on-device core's bed six times, the first with nothing compiled yet: about 20 s on a busy Mac.
+  ['scripts/regressions/tooling/web-core-bed-parts.regression.mjs', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

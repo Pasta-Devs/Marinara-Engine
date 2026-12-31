@@ -23,18 +23,16 @@ export type WorkspaceApprovalResponse = {
 };
 
 /**
- * Keeping and restoring one of Mari's pending approvals, with the toasts that go
- * with it. Shared by the Work pane and the omnibar so an approval reads the same
- * wherever the user meets it; a second copy of this is how the two surfaces would
- * drift into looking like two features.
+ * Keeping and restoring one of Mari's pending approvals, with the toasts that go with it. Shared by
+ * the Work pane and the omnibar so an approval reads the same on both.
  *
- * `onRefresh` is for surfaces that hold workspace state outside React Query (the
- * Work pane keeps its own status and memories list). Surfaces that read the
- * status query need nothing: this invalidates it for them.
+ * `onRefresh` is for surfaces that hold workspace state outside React Query (the Work pane keeps
+ * its own status and memories list). Surfaces that read the status query need nothing: this
+ * invalidates it for them.
  *
- * ponytail: the toast strings keep their `ui.chat.homeprofessormarichat.*` keys.
- * They are auto-generated names and they read wrong here, but renaming them would
- * orphan the zh-Hans and ko translations that already cover them.
+ * ponytail: the toast strings keep their `ui.chat.homeprofessormarichat.*` keys. They are
+ * auto-generated names and they read wrong here, but renaming them would orphan the zh-Hans and ko
+ * translations that already cover them.
  */
 export function useMariApprovals(options: { onRefresh?: () => Promise<void> | void } = {}) {
   const { onRefresh } = options;

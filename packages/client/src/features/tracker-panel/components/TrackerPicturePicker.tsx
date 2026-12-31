@@ -18,6 +18,7 @@ import {
   getChatActiveLorebookIds,
   getChatExcludedLorebookIds,
 } from "../../../lib/chat-lorebooks";
+import { galleryPreviewUrl } from "../../../lib/image-previews";
 import { flattenPaginatedItems } from "../../../lib/list-pagination";
 import { pickFiles } from "../../../lib/pick-files";
 import { listTrackerLorebookPictures, lorebookPictureMatchesSearch } from "../lib/tracker-lorebook-pictures";
@@ -31,13 +32,6 @@ interface TrackerPicturePickerProps {
   onPickFile: (file: File) => void;
   /** A picture Marinara already has, by its `/api/` address. */
   onPickPicture: (url: string) => void;
-}
-
-/** Gallery tiles load the server's small preview; lorebook pictures and sprites have none. */
-function tileSrc(url: string): string {
-  return /^\/api\/(?:gallery\/file\/[^/?#]+|characters\/(?:personas\/)?[^/?#]+\/gallery\/file)\/[^/?#]+$/.test(url)
-    ? `${url}?w=${BACKGROUND_THUMBNAIL_WIDTH}`
-    : url;
 }
 
 function PictureTile({
@@ -58,7 +52,7 @@ function PictureTile({
       className="min-w-0 overflow-hidden rounded-lg bg-[var(--secondary)] text-left ring-1 ring-[var(--border)] transition-shadow hover:ring-[var(--primary)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
     >
       <img
-        src={tileSrc(url)}
+        src={galleryPreviewUrl(url, BACKGROUND_THUMBNAIL_WIDTH)}
         alt=""
         loading="lazy"
         decoding="async"

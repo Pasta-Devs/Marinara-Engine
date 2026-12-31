@@ -21,7 +21,7 @@ import { TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR, useUIStore } from "../../../sto
 import { useChatStore } from "../../../stores/chat.store";
 import { useGameStateStore } from "../../../stores/game-state.store";
 import { createEmptyGameState, useGameStatePatcher } from "../../../hooks/use-game-state-patcher";
-import { getCssBackgroundStyle, getCssColorFallback, isCssGradient } from "../../../lib/css-colors";
+import { getCssBackgroundStyle, getCssColorFallback, isCssGradient, isOpaqueCssPaint } from "../../../lib/css-colors";
 import { useRenderTimer } from "../../../lib/perf-diagnostics";
 import { cn } from "../../../lib/utils";
 import { closeTrackerPanel, useTrackerPanelWidenStore } from "../../../lib/tracker-panel-surface";
@@ -30,6 +30,7 @@ import { isOverhaulMobile, useOverhaulMobile } from "../../../stores/overhaul.st
 import { useTrackerGameState } from "../hooks/use-tracker-game-state";
 import { useAddBasicHud } from "../hooks/use-add-basic-hud";
 import { useTrackerFieldLockUpdater } from "../hooks/use-tracker-field-lock-updater";
+import { useTrackerCardSync } from "../hooks/use-tracker-card-sync";
 import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
 import { useStatIcons } from "../hooks/use-stat-icons";
 import type { PersonaPortraitSaveSnapshot } from "../hooks/use-persona-portrait-save";
@@ -179,6 +180,7 @@ export function TrackerDataSidebar({
     trackerPanelSectionOrder,
     trackerPanelUseExpressionSprites,
   });
+  const cardSync = useTrackerCardSync(activeChatId);
   const overhaulMobile = useOverhaulMobile();
   const sheetMode = overhaulMobile && !detached;
   const sheetTabs = useMemo(
@@ -397,7 +399,8 @@ export function TrackerDataSidebar({
       data-tracker-sheet={sheetMode ? "true" : undefined}
       data-tracker-slim={slim ? "true" : undefined}
       className={cn(
-        "@container relative flex flex-col bg-zinc-950 text-zinc-100 backdrop-blur-sm",
+        "@container relative flex flex-col bg-zinc-950 text-zinc-100",
+        !isOpaqueCssPaint(trackerPanelBackgroundColor) && "backdrop-blur-sm",
         TRACKER_PANEL_NEUTRAL_VARS,
         fillHeight ? "overflow-hidden" : "overflow-visible",
         fillHeight ? "h-full" : "min-h-0",
@@ -426,6 +429,7 @@ export function TrackerDataSidebar({
           onSetStatDisplayMode={setTrackerStatDisplayMode}
           onToggleDetached={onToggleDetached}
           onClose={closeTrackerPanel}
+          cardSync={cardSync}
           onOpenStateEditor={
             activeChatId
               ? () => useUIStore.getState().openModal("game-state-editor", { chatId: activeChatId })

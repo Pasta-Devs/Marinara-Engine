@@ -1,4 +1,4 @@
-// Avatar renderer: VRM 0.x / 1.0 (lane: 3D)
+// Avatar renderer: VRM 0.x / 1.0
 // three + @pixiv/three-vrm (+ @pixiv/three-vrm-animation for `.vrma` idle motion), all MIT and pinned
 // exactly. One WebGLRenderer for every VRM avatar on screen; the frame's emotion and viseme drive the
 // model's bound expressions (VrmAvatarData.expressionMap).
@@ -142,7 +142,7 @@ export async function loadStoredGltf(
   loader.register((parser) => {
     // The model's pictures load as images, which the Engine's img-src allows from blob: and data: URLs.
     // GLTFLoader's default ImageBitmapLoader reads them with fetch, which connect-src refuses for those URLs,
-    // so every texture failed quietly and the model drew plain white.
+    // so every texture would fail quietly and the model draw plain white.
     parser.textureLoader = new TextureLoader(manager);
     return plugin?.(parser) ?? { name: "marinara-embedded-textures" };
   });
@@ -335,7 +335,7 @@ class VrmAvatarRenderer implements AvatarRenderer {
   update(frame: AvatarFrameInput, dtMs: number): void {
     const vrm = this.vrm;
     if (this.paused || this.disposed || !vrm || !this.pixelWidth || !this.pixelHeight) return;
-    const dt = clamp(dtMs / 1000, 0, 0.1);
+    const dt = clamp(dtMs, 0, AVATAR_RENDER_BUDGET.maxFrameGapMs) / 1000;
     this.time += dt;
     const animate = this.features.idleMotion && !this.reducedMotion;
 
@@ -365,7 +365,12 @@ class VrmAvatarRenderer implements AvatarRenderer {
       this.camera.position.z,
     );
 
-    vrm.update(dt);
+    // Hair and clothes swing in steps of at most 0.1 s, however long ago the last drawing was.
+    let left = dt;
+    do {
+      vrm.update(Math.min(left, 0.1));
+      left -= 0.1;
+    } while (left > 0);
     this.draw();
   }
 

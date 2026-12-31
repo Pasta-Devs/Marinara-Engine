@@ -1,8 +1,10 @@
 // Card exports (#10015, one door: a card exports in its own library's format): the native file with its avatar,
-// sprites and gallery streamed in, the Compatible V2 card, the PNG card, and the files of a bulk ZIP. Moved out of
-// routes/characters.routes.ts (#10605); the route sets the download headers and sends what these build.
+// sprites and gallery streamed in, the Compatible V2 card, the PNG card, and the files of a bulk ZIP (#10605). The
+// route sets the download headers and sends what these build.
 import { z } from "zod";
 import {
+  encodePersonaCreate,
+  projectPersona,
   parseChatImageGenerationRecord,
   personaCreateInputSchema,
   personaLocalPaintSchema,
@@ -15,7 +17,6 @@ import type { DB } from "../../db/connection.js";
 import { createCharactersStorage, flatPersonaRow, type PersonaCardRow } from "../storage/characters.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
-import { encodePersonaCreate, projectPersona } from "../personas/persona-projector.js";
 import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
 import { readOptionalSpriteCatalog } from "../sprites/sprite-catalog.js";
@@ -411,6 +412,10 @@ function canonicalizePersonaForExport(stored: PersonaCardRow): {
   // (#7053): `row` is spread from the raw row above, so without this the export
   // carries "false" and the re-import fails schema validation.
   row.imageAppearanceEnabled = parsed.data.imageAppearanceEnabled ?? false;
+  // The tracker fields as a list; a card without them exports no key.
+  if (parsed.data.trackerCustomFieldDefaults?.length)
+    row.trackerCustomFieldDefaults = parsed.data.trackerCustomFieldDefaults;
+  else delete row.trackerCustomFieldDefaults;
   // The wardrobe as an object, not the storage column's JSON string (#10239); the callers embed its pictures.
   row.wardrobe = parsed.data.wardrobe ?? { items: [] };
   // Never restore raw rejected top-level paint over the repaired export copy.

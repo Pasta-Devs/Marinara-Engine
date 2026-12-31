@@ -1,3 +1,6 @@
+import { matchesTagFilter, type TagMatchMode } from "./tag-filter";
+import { translate } from "../localization/i18n";
+
 export type BackgroundLibrarySort = "name-asc" | "name-desc" | "newest" | "oldest";
 
 export type SortableBackgroundLibraryItem = {
@@ -11,7 +14,7 @@ export type SortableBackgroundLibraryItem = {
 
 /** A background's name without its file extension ("mountain_lake", not "mountain_lake.jpg"). */
 export function getBackgroundLibraryTitle(background: SortableBackgroundLibraryItem): string {
-  return background.filename.replace(/\.[^.]+$/u, "") || background.tag || "Background";
+  return background.filename.replace(/\.[^.]+$/u, "") || background.tag || translate("chat.settings.background");
 }
 
 export function getNextBackgroundFolderName(folders: Array<{ name: string }>): string {
@@ -21,8 +24,6 @@ export function getNextBackgroundFolderName(folders: Array<{ name: string }>): s
   while (names.has(`unnamed ${index}`)) index += 1;
   return `unnamed ${index}`;
 }
-
-import { matchesTagFilter, type TagMatchMode } from "./tag-filter";
 
 export function filterAndSortBackgrounds<T extends SortableBackgroundLibraryItem>(
   backgrounds: T[],

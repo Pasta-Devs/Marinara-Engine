@@ -42,7 +42,8 @@ import {
   ownModelBaseUrl,
   MODEL_ADDRESS_ORIGIN_ERROR,
 } from "../services/storage/connections.storage.js";
-import { createConnectionAccountsStorage } from "../services/storage/connection-accounts.storage.js";
+import { createConnectionAccountsStorage, requestEndpoint } from "../services/storage/connection-accounts.storage.js";
+import { mayUseConnectionAt } from "../services/connections/provider-permission.js";
 import { registerModelCatalogRefresher } from "../services/connections/model-catalog.js";
 import {
   generativeAudioConnectionError,
@@ -66,6 +67,11 @@ import { resetMemoryRecallVectorizerCache } from "../services/memory-recall-embe
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { parameterRefusalService, refusedGenerationParameters } from "../services/llm/parameter-refusals.js";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
+import {
+  drawsWithReferencePictures,
+  usableReferenceConnection,
+} from "../services/generation/media-connection-fallback.js";
+import { videoConnectionTakesReferences } from "../services/sprites/sprite-animated.js";
 import { logger } from "../lib/logger.js";
 import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
@@ -94,20 +100,6 @@ import {
 } from "../services/media/atlas-cloud-video-schema.js";
 import { notFound } from "../utils/not-found.js";
 import { isRecord } from "../utils/large-json.js";
-
-// Names that moved to services/connections/ and are still imported from this file.
-export { buildKeyCheck } from "../services/connections/connection-tests.js";
-export {
-  buildGoogleModelsPageUrl,
-  fetchComfyUiLoaderModelNames,
-  parseComfyLoaderModelNames,
-} from "../services/connections/model-discovery.js";
-export { normalizeModelsResponse, readOpenRouterModelCapabilities } from "../services/connections/model-catalog.js";
-export {
-  buildConnectionTestCatalogUrl,
-  localBackendDiscoveryHeaders,
-  postSwarmUiJson,
-} from "../services/connections/provider-requests.js";
 
 const connectionImages = openMediaStore("connectionImages");
 
@@ -223,9 +215,28 @@ export async function connectionsRoutes(app: FastifyInstance) {
     }
   };
 
-  app.get("/", async () => {
-    return storage.list();
-  });
+  // An image or video connection says whether it sends reference pictures to its model: only the server knows (its
+  // service, model, address and workflow decide), and the picture windows ask before they offer a character sheet
+  // (#11975). An image connection that names another one for those pictures takes them when that one does, and says
+  // which one draws them (#12129).
+  app.get("/", async () =>
+    Promise.all(
+      (await storage.list()).map(async (conn) => {
+        if (conn.provider === "video_generation") {
+          return { ...conn, takesReferencePictures: videoConnectionTakesReferences(conn) };
+        }
+        if (conn.provider !== "image_generation") return conn;
+        const itself = drawsWithReferencePictures(conn);
+        const other = await usableReferenceConnection(storage, conn);
+        return {
+          ...conn,
+          takesReferencePictures: itself || !!other,
+          takesReferencePicturesItself: itself,
+          referencePicturesDrawnBy: (other?.id as string | undefined) ?? null,
+        };
+      }),
+    ),
+  );
 
   app.post("/refresh-local-context", async () => refreshLocalContextSizes(storage));
 
@@ -239,7 +250,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return maskConnection(conn);
   });
 
-  /** Settings the Model's service refused for a model (see parameter-refusals.ts), for Advanced Parameters to hide. */
+  /** Settings the Model's service refused for a model (see parameter-refusals.ts), for Advanced parameters to hide. */
   app.get<{ Params: { id: string }; Querystring: { model?: string } }>(
     "/:id/refused-parameters",
     async (req, reply) => {
@@ -258,7 +269,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return notFound(reply, "Connection not found");
     if (conn.provider !== "image_generation") return { limit: 0 };
-    return { limit: imageConnectionReferencePictureLimit(avatarImageService(conn)) };
+    // The connection it names for reference pictures draws them, so that one's limit counts (#12129).
+    const drawing = (await usableReferenceConnection(storage, conn)) ?? conn;
+    return { limit: imageConnectionReferencePictureLimit(avatarImageService(drawing)) };
   });
 
   app.post("/", async (req, reply) => {
@@ -311,7 +324,6 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return maskConnection(updated);
   });
 
-  // Save default generation parameters for a connection
   app.put<{ Params: { id: string } }>("/:id/default-parameters", async (req, reply) => {
     const conn = await storage.getById(req.params.id);
     if (!conn) return notFound(reply, "Connection not found");
@@ -383,8 +395,11 @@ export async function connectionsRoutes(app: FastifyInstance) {
     "/:id/test",
     { config: { rateLimit: CONNECTION_TEST_RATE_LIMIT } },
     async (req, reply) => {
-      const stored = await storage.getWithKey(req.params.id);
-      if (!stored) return unusableConnection(req.params.id, reply);
+      const stored = await storage.getForKeyCheck(req.params.id);
+      // A Decision test asks a question, so it is no key check.
+      if (!stored || (stored.provider === "decision" && !mayUseConnectionAt(requestEndpoint(stored)))) {
+        return unusableConnection(req.params.id, reply);
+      }
       const draft = readTestDraft(req.body);
       if (!draft) return reply.status(400).send({ error: "Invalid key or address" });
       const conn = { ...stored, ...draft };
@@ -481,7 +496,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string }; Querystring: { refresh?: string; address?: string } }>(
     "/:id/models",
     async (req, reply) => {
-      const conn = await storage.getWithKey(req.params.id);
+      const conn = await storage.getForKeyCheck(req.params.id);
       if (!conn) return unusableConnection(req.params.id, reply);
       // The editor lists the models at an Own address the user is still typing ("/proxy/openai"): live, never saved,
       // and only on the Connection's own server, since the request carries its key.
@@ -552,7 +567,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     "/:id/move-candidates",
     async (req, reply) => {
       const accountId = typeof req.query.accountId === "string" ? req.query.accountId.trim() : "";
-      if (!accountId) return reply.status(400).send({ error: "Send the Connection to move the Model to." });
+      if (!accountId) return reply.status(400).send({ error: "Send the connection to move the model to." });
       const plan = await storage.planMove(req.params.id, accountId);
       if (plan === "not_found") return notFound(reply, "Model not found");
       if (plan === "account_not_found") return notFound(reply, "Connection not found");
@@ -586,7 +601,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   app.post<{ Params: { id: string } }>("/:id/move", async (req, reply) => {
     const parsed = connectionMoveSchema.safeParse(req.body);
-    if (!parsed.success) return reply.status(400).send({ error: "Send the Connection to move the Model to." });
+    if (!parsed.success) return reply.status(400).send({ error: "Send the connection to move the model to." });
     const plan = await storage.planMove(req.params.id, parsed.data.accountId);
     if (typeof plan !== "string" && parsed.data.model) {
       const { error } = await ensureMoveCatalog(plan);
@@ -599,13 +614,13 @@ export async function connectionsRoutes(app: FastifyInstance) {
       return reply.status(409).send({ error: "Review this imported Model before you move it." });
     }
     if (result === "mismatch") {
-      return reply.status(400).send({ error: "This Model cannot move to that Connection." });
+      return reply.status(400).send({ error: "This model cannot move to that connection." });
     }
     if (result === "model_required") {
       return reply.status(400).send({ error: "Choose the model this Connection should run." });
     }
     if (result === "model_not_offered") {
-      return reply.status(400).send({ error: "That Connection does not offer this model." });
+      return reply.status(400).send({ error: "That connection does not offer this model." });
     }
     resetMemoryRecallVectorizerCache();
     return maskConnection(result);

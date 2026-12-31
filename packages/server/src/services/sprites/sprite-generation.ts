@@ -12,7 +12,10 @@ import type { DB } from "../../db/connection.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import { checkPicture, pictureDataUrl, resolvePictureDecisionBackend } from "../decision/picture-decisions.js";
-import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import {
+  resolveReferenceImageConnection,
+  type resolveImageConnectionFallback,
+} from "../generation/media-connection-fallback.js";
 import { generateImage } from "../image/image-generation.js";
 import {
   resolveConnectionImageDefaults,
@@ -22,6 +25,7 @@ import {
 import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
 import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import { getSharp } from "../image/sharp-runtime.js";
+import { requireReadableSheet, resolveSheetAppearance } from "../image/sheet-appearance.js";
 import {
   applySpriteBackgroundInstruction,
   hasSpriteTransparency,
@@ -37,7 +41,7 @@ import {
   SPRITES_SINGLE_FULL_BODY,
   hasActivePromptOverride,
 } from "../prompt-overrides/index.js";
-import type { createConnectionsStorage } from "../storage/connections.storage.js";
+import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { extractBase64ImageData, looksLikeBase64, resolveReferenceImageBase64 } from "./sprite-files.js";
 import {
   buildFullBodyReferenceContract,
@@ -64,6 +68,27 @@ import {
 export type ConnectionsStorage = ReturnType<typeof createConnectionsStorage>;
 /** A connection as the sprite routes read it, with its key. */
 export type StoredConnection = NonNullable<Awaited<ReturnType<ConnectionsStorage["getWithKey"]>>>;
+
+/**
+ * The connection that draws a sprite request: the one `chosen` names for reference pictures when any goes along. The
+ * whole request stays on one, so its sprites match.
+ */
+export async function resolveSpriteImageConnection(
+  connections: ConnectionsStorage,
+  body: SpriteGenerateSheetBody,
+  chosen: StoredConnection,
+): Promise<StoredConnection> {
+  const pictures = [
+    ...(body.referenceImages?.length ? body.referenceImages : [body.referenceImage]),
+    ...(body.spriteType === "full-body" && body.fullBodyExpressionMode === true
+      ? [body.neutralFullBodyReference, ...(body.expressionReferences ?? []).map((entry) => entry.image)]
+      : []),
+  ];
+  for (const picture of pictures) {
+    if (await resolveReferenceImageBase64(picture)) return resolveReferenceImageConnection(connections, chosen);
+  }
+  return chosen;
+}
 
 export async function getSpriteCapabilities() {
   try {
@@ -456,7 +481,9 @@ async function buildIndividualFullBodyExpressionRequest({
 
 /** The prompts a sprite sheet request would send, for the user to review first: one per expression when each is
  *  drawn on its own, else one for the sheet. Null when no expressions remain after the grid size. */
-export async function previewSpriteSheetPrompts(db: DB, body: SpriteGenerateSheetBody, conn: StoredConnection) {
+export async function previewSpriteSheetPrompts(db: DB, request: SpriteGenerateSheetBody, conn: StoredConnection) {
+  const { appearance } = await resolveSheetAppearance(createConnectionsStorage(db), request, conn);
+  const body = { ...request, appearance };
   const imgModel = conn.model || "";
   const imageDefaults = resolveConnectionImageDefaults(conn);
   const imageSettings = await loadImageGenerationUserSettings(db);
@@ -606,10 +633,12 @@ export async function previewSpriteSheetPrompts(db: DB, body: SpriteGenerateShee
  *  when no expressions remain after the grid size. */
 export async function prepareSpriteSheetGeneration(
   db: DB,
-  body: SpriteGenerateSheetBody,
+  request: SpriteGenerateSheetBody,
   conn: StoredConnection,
   connections: ConnectionsStorage,
 ) {
+  const { appearance, fallback: imageFallback } = await resolveSheetAppearance(connections, request, conn);
+  const body = { ...request, appearance };
   const cleanupStrength = Number.isFinite(body.cleanupStrength) ? Number(body.cleanupStrength) : 35;
 
   const imgModel = conn.model || "";
@@ -661,7 +690,7 @@ export async function prepareSpriteSheetGeneration(
   const resolvedRefs = (await Promise.all(rawRefs.map((ref) => resolveReferenceImageBase64(ref)))).filter(
     (r): r is string => !!r,
   );
-  const imageFallback = await resolveImageConnectionFallback(connections, conn.id);
+  requireReadableSheet(request.appearance, resolvedRefs);
 
   return async () => {
     const generated = await withSpriteGenerationDeadline(

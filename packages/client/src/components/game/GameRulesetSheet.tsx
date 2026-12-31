@@ -1,15 +1,13 @@
 // The in-game half of a ruleset character sheet: what changes during play.
 //
 // The BUILD (abilities, training, lists) lives on the game's copy of the card and is edited with
-// the shared `RulesetSheetEditor`. Everything else here is LIVE state — pool values, tracks, short
-// notes, conditions — and every change goes through `applyRulesetSheetOp`, the same function the
-// Game Master's `[sheet: ...]` commands go through. A player and the Game Master therefore obey
-// one set of rules: a pool that is empty cannot be spent from by either of them.
+// the shared `RulesetSheetEditor`. Everything else here is LIVE state (pool values, tracks, short
+// notes, conditions), and every change goes through `applyRulesetSheetOp`, as the Game Master's
+// `[sheet: ...]` commands do, so both obey one set of rules.
 //
-// Nothing here knows a system by name. Every pool, track, note, condition and rest is read out of
-// the definition, so a ruleset whose only resource is an empty-start "stress" track renders as
-// completely as one with spell slots.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// Nothing here knows a system by name: every pool, track, note, condition and rest is read out of
+// the definition.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Check, Minus, Pencil, Plus, X } from "lucide-react";
 import type { TFunction } from "i18next";
@@ -756,13 +754,22 @@ export function GameRulesetSheet({
   }, [definition.rests, resolved.pools]);
 
   // Read again whenever the sheet changes, since a spent slot or a used counter changes the offer.
+  // The asker is made anew with every render of the game, so what was changed is judged by the sheet itself.
   const settledForOffers = readOnly || inFight;
+  const askRestOffers = useRef(onRestOffers);
+  askRestOffers.current = onRestOffers;
+  const offersRests = onRestOffers !== undefined && !settledForOffers && definition.rests.length > 0;
+  const offersSheet = useMemo(
+    () => (offersRests ? JSON.stringify([cardName, envelope ?? null, live ?? null]) : ""),
+    [cardName, envelope, live, offersRests],
+  );
   useEffect(() => {
-    if (!onRestOffers || settledForOffers || definition.rests.length === 0) return;
+    const ask = askRestOffers.current;
+    if (!ask || !offersRests) return;
     let cancelled = false;
     void Promise.all(
       definition.rests.map((rest) =>
-        onRestOffers(rest.id)
+        ask(rest.id)
           .then((offers) => [rest.id, offers] as const)
           .catch(() => [rest.id, [] as RulesetRestRecovery[]] as const),
       ),
@@ -806,7 +813,7 @@ export function GameRulesetSheet({
     return () => {
       cancelled = true;
     };
-  }, [onRestOffers, settledForOffers, definition.rests, live]);
+  }, [offersRests, offersSheet, definition.rests]);
 
   const poolGroups = useMemo(() => {
     const groups: Array<{ id: string; pools: ResolvedRulesetLive["pools"] }> = [];
@@ -1110,7 +1117,7 @@ export function GameRulesetSheet({
                         title={text(pool.label)}
                       >
                         {text(pool.label)}
-                        {/* What its slots are cast at, where the pool says (a warlock's pact slots read no level). */}
+                        {/* What its slots are cast at, where the pool says. */}
                         {poolLevels[pool.key] !== undefined && (
                           <span className="ml-1 text-[0.6875rem] text-[var(--muted-foreground)]">
                             {localizeUi("game.ruleset.sheet.poolLevel", { level: poolLevels[pool.key]! })}
@@ -1517,6 +1524,7 @@ export function GameRulesetSheet({
                               <Checkbox checked={chosen.on} onChange={(event) => set({ on: event.target.checked })} />
                               <span>
                                 {localizeUi("game.ruleset.sheet.restRecover", {
+                                  count: offer.upTo,
                                   name: text(offer.name),
                                   rest: text(rest.label),
                                   levels: offer.upTo,

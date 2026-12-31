@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createSpeakerPartSplitter, protectMarkdownCode } from "../../../packages/client/src/lib/markdown-code";
-import { renderMarkdownBlocks } from "../../../packages/client/src/lib/markdown.js";
+import {
+  applyInlineMarkdown,
+  mapRenderedText,
+  renderMarkdownBlocks,
+} from "../../../packages/client/src/lib/markdown.js";
 
 for (const source of [
   '7. Dialogue uses `<font color="#HEX">` per NPC.\n\n# Following heading',
@@ -70,4 +74,31 @@ renderMarkdownBlocks('<speaker="Gon">"Hi."\n\n---\n\n"Still Gon."</speaker>\n\n-
   return [block];
 });
 assert.deepEqual(drawnSpeakers, ["Gon", "Gon", null]);
+
+const { renderToStaticMarkup } = createRequire(new URL("../../../packages/client/package.json", import.meta.url))(
+  "react-dom/server",
+);
+// #11904: every blank line is shown as written. The first one between two paragraphs is the paragraph gap ("_"), whose
+// height Message spacing sets; a quote starts its own line, so the blank line beside it is not drawn twice.
+const drawn = (text: string) =>
+  (renderToStaticMarkup(renderMarkdownBlocks(text, (inline) => [inline], "md")) as string)
+    .replace(/<span data-mari-part="paragraph-gap">([^<]*)<\/span>/g, "_$1_")
+    .replace(/<\/?span[^>]*>/g, "");
+assert.equal(drawn("a\nb\n\nc\n \n\t\n\nd"), "a\nb_\n\n_c_\n \n\t\n\n_d");
+assert.match(drawn("a\n\n> q\n\nb"), /^a\n<blockquote[^<]*q<\/blockquote>b$/);
+assert.match(drawn("a\n\n\n> q\n\n\nb"), /^a_\n\n_<blockquote[^<]*q<\/blockquote>\nb$/);
+// Name colors and the marks on a card's answers change the text of a rendered message. They reach it in every paragraph
+// and at any depth, and leave alone what they skip.
+const renamed = (text: string) =>
+  (
+    renderToStaticMarkup(
+      mapRenderedText(
+        renderMarkdownBlocks(text, applyInlineMarkdown, "md"),
+        (part) => part.replaceAll("Kate", "Lois"),
+        (element) => element.type === "code",
+      ),
+    ) as string
+  ).replace(/<(?!code)[^>]*>/g, "");
+assert.doesNotMatch(renamed("Kate\n\nKate, *Kate*\n\n\nKate **is _Kate_**\n\n> Kate\n- Kate"), /Kate/);
+assert.match(renamed("Kate and `Kate`"), /^Lois and <code[^>]*>Kate$/);
 console.log("Markdown literal-code protection regression passed");

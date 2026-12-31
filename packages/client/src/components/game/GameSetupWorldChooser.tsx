@@ -334,11 +334,12 @@ export function GameSetupWorldChooser({
           ) as WorldBriefInput;
       },
       (value) =>
-        t(value.entriesLeft > 0 ? "game.world.setup.loreReadSome" : "game.world.setup.loreRead", {
-          count: value.places.length,
-          read: value.entriesRead,
-          left: value.entriesLeft,
-        }),
+        value.entriesLeft > 0
+          ? [
+              t("game.world.setup.loreFirstEntriesRead", { count: value.entriesRead, places: value.places.length }),
+              t("game.world.setup.loreEntriesLeft", { count: value.entriesLeft }),
+            ].join(" ")
+          : t("game.world.setup.loreEntriesRead", { count: value.entriesRead, places: value.places.length }),
     );
   const writeBrief = () =>
     ask<{ brief: WorldBriefInput; repairs: string[] }>(

@@ -64,6 +64,8 @@ export type SpriteGenerateSheetBody = {
   referenceImages?: string[];
   /** What each of `referenceImages` is for, in the same order (IMAGE_REFERENCE_ROLES), as Create with AI sends. */
   referenceRoles?: string[];
+  /** One of the reference pictures is the card's character sheet, so `appearance` may be empty (#11975). */
+  characterSheetReference?: boolean;
   expressions?: string[];
   cols?: number;
   rows?: number;
@@ -240,10 +242,9 @@ export function compileSpritePrompt(
     appearance?: string;
     styleProfiles: ImageStyleProfileSettings;
     imageDefaults?: ImageGenerationDefaultsProfile | null;
-    /** Per-request style override (#5095). Absent → the compiler's existing
-     *  chain (connection image defaults ?? the user's default profile), i.e.
-     *  exactly today's behavior. Unknown ids degrade the same way the gallery
-     *  path degrades — findImageStyleProfile simply finds nothing. */
+    /** Per-request style override (#5095). Absent → the compiler's existing chain (connection image
+     *  defaults ?? the user's default profile). Unknown ids degrade the same way the gallery path
+     *  degrades — findImageStyleProfile simply finds nothing. */
     styleProfileId?: string | null;
     /** "expressions" (portrait faces) take the profile's portrait framing tags, so a profile's sprite tags
      *  ("full body, standing") never turn a face into a full-body picture. Full-body and absent keep "sprite". */
@@ -541,7 +542,7 @@ function buildFullBodyExpressionSheetPrompt({
     fillerCount > 0
       ? `fill the remaining ${fillerCount} cells with neutral relaxed standing idle filler sprites; filler cells are ignored after slicing,`
       : undefined,
-    `${appearance},`,
+    appearance && `${appearance},`,
     `each cell shows one complete full-body character from head to toe, centered upright, feet visible, no cropping,`,
     `the character must use no more than 78% of the cell height; leave at least 10% empty padding above the head and 12% empty padding below the feet inside every cell,`,
     `feet and shoes must be clearly above the bottom edge of the cell, especially in the final row, never touching or cut by the cell edge,`,

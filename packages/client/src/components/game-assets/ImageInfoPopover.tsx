@@ -7,12 +7,8 @@ import { useDismiss } from "../../hooks/use-dismiss";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 /**
- * Popover showing image metadata (dimensions, format, size, modified date).
- *
- * Renders as a desktop card or mobile bottom sheet.
- * Press Escape or click outside to dismiss.
- * @param node - Image file node to inspect
- * @param onClose - Callback when popover should close
+ * Popover showing image metadata (dimensions, format, size, modified date): a desktop card or a
+ * mobile bottom sheet. Press Escape or click outside to dismiss.
  */
 export function ImageInfoPopover({ node, onClose }: { node: TreeNode; onClose: () => void }) {
   const { t: localizeUi } = useUiTranslation();
@@ -24,7 +20,7 @@ export function ImageInfoPopover({ node, onClose }: { node: TreeNode; onClose: (
   return (
     <div
       ref={ref}
-      className="mari-menu fixed z-[60] p-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-b-none max-sm:border-b-0 sm:right-4 sm:top-20 sm:w-64"
+      className="mari-menu fixed z-[60] p-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:pb-[calc(1rem+var(--mari-bottom-clearance))] max-sm:rounded-b-none max-sm:border-b-0 sm:right-4 sm:top-20 sm:w-64"
     >
       <div className="mb-3 flex items-center justify-between">
         <h4 className="text-sm font-semibold text-[var(--foreground)]">

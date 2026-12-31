@@ -1,11 +1,17 @@
 // @ts-check
 // The App Store Connect API for the iPhone TestFlight workflow (.github/workflows/mobile-testflight.yml), with Node's
-// own modules only. It only reads: it finds the app's record and waits while Apple processes an uploaded build. The
-// key is the team key that the workflow writes to $API_PRIVATE_KEYS_DIR/AuthKey_<key id>.p8, where xcodebuild and
-// altool find it too.
+// own modules only. It finds the app's record, waits while Apple processes an uploaded build, and gives a release
+// channel's build to that channel's TestFlight group (mobile/README.md, "Release channels on the phones"). The key is
+// the team key that the workflow writes to $API_PRIVATE_KEYS_DIR/AuthKey_<key id>.p8, where xcodebuild and altool find
+// it too.
 //
 //   node app-store-connect.mjs app <bundle id>                         checks the settings, prints the app's id
 //   node app-store-connect.mjs wait <app id> <version> <build number>  waits until the build is ready to test
+//   node app-store-connect.mjs group-kind <app id> <group name>        checks the channel's group, prints whether it is
+//                                                                      an external one
+//   node app-store-connect.mjs group <app id> <version> <build number> <group name>
+//                                                                      adds the build to the group, and sends it to
+//                                                                      Beta App Review for an external group
 import { createPrivateKey, sign } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -102,23 +108,71 @@ const HINTS = {
 };
 
 /**
+ * A request that failed in a way that can pass: no whole answer, too many requests (429) or an error on Apple's side
+ * (5xx). `short` says so without any of Apple's text.
+ */
+class PassingError extends Error {
+  /**
+   * @param {string} short
+   * @param {string} [rest]
+   */
+  constructor(short, rest = "") {
+    super(short + rest);
+    this.short = short;
+  }
+}
+
+/**
  * One GET request. Throws with Apple's reasons when the answer is not a success.
  * @param {Key} key
  * @param {string} path
+ * @param {{ api?: string, timeout?: number }} [options] `timeout`: the seconds the whole answer may take
  */
-async function get(key, path) {
-  const response = await fetch(API + path, { headers: { Authorization: `Bearer ${appStoreToken(key)}` } });
-  const body = await response.json().catch(() => ({}));
+async function get(key, path, options = {}) {
+  return send(key, "GET", path, undefined, options);
+}
+
+/**
+ * One request, with a JSON body for a POST. A 204 answers {}. Throws with Apple's reasons when the answer is not a
+ * success, and the error carries the status.
+ * @param {Key} key
+ * @param {"GET" | "POST"} method
+ * @param {string} path
+ * @param {object | undefined} body
+ * @param {{ api?: string, timeout?: number }} [options]
+ */
+async function send(key, method, path, body, { api = API, timeout } = {}) {
+  /** @type {Record<string, string>} */
+  const headers = { Authorization: `Bearer ${appStoreToken(key)}` };
+  if (body) headers["Content-Type"] = "application/json";
+  const noAnswer = (/** @type {any} */ error) =>
+    new PassingError(
+      `App Store Connect gave no whole answer (${error.cause?.code ?? error.name})`,
+      ` to ${method} ${path}.`,
+    );
+  const signal = timeout ? AbortSignal.timeout(timeout * 1000) : undefined;
+  const response = await fetch(api + path, { method, headers, signal, body: body && JSON.stringify(body) }).catch(
+    (error) => {
+      throw noAnswer(error);
+    },
+  );
+  if (response.status === 204) return {};
+  const answer = await response.json().catch((error) => {
+    if (response.ok) throw noAnswer(error);
+    return {};
+  });
   if (!response.ok) {
     /** @type {{ code?: string, title?: string, detail?: string }[]} */
-    const errors = body.errors ?? [];
+    const errors = answer.errors ?? [];
     const reasons = errors.map((error) => `${error.code}: ${error.detail ?? error.title}`).join("; ");
     const hint = HINTS[/** @type {keyof HINTS} */ (response.status)] ?? "";
-    throw new Error(
-      `App Store Connect answered ${response.status} to GET ${path}: ${reasons || response.statusText}.${hint}`,
-    );
+    const short = `App Store Connect answered ${response.status}`;
+    const rest = ` to ${method} ${path}: ${reasons || response.statusText}.${hint}`;
+    const error =
+      response.status === 429 || response.status >= 500 ? new PassingError(short, rest) : new Error(short + rest);
+    throw Object.assign(error, { status: response.status });
   }
-  return body;
+  return answer;
 }
 
 /**
@@ -179,14 +233,29 @@ export function buildOutcome({ upload, build, beta }) {
   return { outcome: "wait" };
 }
 
+const UPLOADED =
+  "The upload went through: TestFlight shows the build once Apple is done, and a new run uploads another build.";
+const sleep = (/** @type {number} */ seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+
+/** How many times in a row the wait for Apple asks again after a request that failed in a way that can pass. */
+export const RETRIES = 5;
+
 /**
  * Asks for the build and its upload until Apple has processed it, then writes the job summary.
  * @param {Key} key
  * @param {string} appId
  * @param {string} version
  * @param {string} buildNumber
+ * @param {{ api?: string, minutes?: number, pause?: number, timeout?: number }} [options] `minutes`: how long to wait
+ *   for Apple; `pause`: the seconds between two rounds of questions; `timeout`: the seconds one answer may take
  */
-async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
+export async function waitForBuild(
+  key,
+  appId,
+  version,
+  buildNumber,
+  { api = API, minutes = 60, pause = 30, timeout = 30 } = {},
+) {
   const started = Date.now();
   const query = (/** @type {Record<string, string>} */ params) => new URLSearchParams(params).toString();
   const buildsPath =
@@ -211,10 +280,24 @@ async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
   /** @type {{ upload?: Resource, build?: Resource, beta?: Resource }} */
   let state = {};
   let result = buildOutcome(state);
+  let failures = 0;
   while (Date.now() - started < minutes * 60_000) {
-    const builds = await get(key, buildsPath);
+    let builds;
+    try {
+      builds = await get(key, buildsPath, { api, timeout });
+      failures = 0;
+    } catch (error) {
+      if (!(error instanceof PassingError)) throw error;
+      failures += 1;
+      if (failures > RETRIES) {
+        throw new Error(`${error.message} That is ${failures} failed requests in a row. ${UPLOADED}`);
+      }
+      console.log(`${error.short}. Asking again in ${pause} s (${failures} of ${RETRIES}).`);
+      await sleep(pause);
+      continue;
+    }
     // The upload's own record holds Apple's reasons when it refuses a build. Not every account may read it.
-    const uploads = await get(key, uploadsPath).catch((error) => {
+    const uploads = await get(key, uploadsPath, { api, timeout }).catch((error) => {
       console.log(`Could not read the upload's record (${error.message})`);
       return { data: [] };
     });
@@ -232,7 +315,7 @@ async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
     if (now !== last) console.log(`${Math.round((Date.now() - started) / 1000)} s: ${now}`);
     last = now;
     if (result.outcome !== "wait") break;
-    await new Promise((resolve) => setTimeout(resolve, 30_000));
+    await sleep(pause);
   }
 
   const waited = Math.round((Date.now() - started) / 60_000);
@@ -258,11 +341,135 @@ async function waitForBuild(key, appId, version, buildNumber, minutes = 60) {
   if (result.outcome === "refused")
     throw new Error(`Apple refused build ${version} (${buildNumber}): ${result.reason}`);
   if (result.outcome === "wait") {
-    throw new Error(
-      `Apple had not finished build ${version} (${buildNumber}) after ${minutes} minutes. The upload went through: ` +
-        "TestFlight shows the build once Apple is done, and a new run uploads another build.",
+    throw new Error(`Apple had not finished build ${version} (${buildNumber}) after ${minutes} minutes. ${UPLOADED}`);
+  }
+}
+
+/** The external states of a build that Beta App Review has, or has passed. */
+const REVIEWED = new Set([
+  "WAITING_FOR_BETA_REVIEW",
+  "IN_BETA_REVIEW",
+  "BETA_APPROVED",
+  "READY_FOR_BETA_TESTING",
+  "IN_BETA_TESTING",
+]);
+
+const GROUPS_PAGE = "App Store Connect > Apps > Marinara Engine > TestFlight";
+
+/**
+ * What is wrong with a channel's TestFlight group, or null when nothing is. An internal group that gets every build would
+ * get every channel's builds: its testers could not keep to one channel.
+ * @param {Resource | undefined} group
+ * @param {string} name
+ */
+export function groupProblem(group, name) {
+  if (!group) {
+    return (
+      `App Store Connect has no TestFlight group named "${name}" for the app. Make it in ${GROUPS_PAGE}: + beside ` +
+      `Internal Testing or External Testing, with exactly that name (the channel's label in release-channels.json).`
     );
   }
+  if (group.attributes?.isInternalGroup && group.attributes?.hasAccessToAllBuilds) {
+    return (
+      `The internal TestFlight group "${name}" gets every build, so its testers would get every channel's. Turn off ` +
+      `Automatic Distribution for it in ${GROUPS_PAGE}.`
+    );
+  }
+  return null;
+}
+
+/**
+ * The app's TestFlight group of this name.
+ * @param {Key} key @param {string} appId @param {string} name @param {{ api?: string }} [options]
+ * @returns {Promise<Resource>}
+ */
+export async function findGroup(key, appId, name, options = {}) {
+  const query = new URLSearchParams({
+    "filter[app]": appId,
+    "filter[name]": name,
+    "fields[betaGroups]": "name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled,publicLink",
+    limit: "200",
+  });
+  const { data } = await get(key, `/v1/betaGroups?${query}`, options);
+  const group = data.find((/** @type {Resource} */ one) => one.attributes?.name === name);
+  const problem = groupProblem(group, name);
+  if (problem || !group) throw new Error(problem ?? name);
+  return group;
+}
+
+/**
+ * The number of another build of this version that Beta App Review has now, or undefined.
+ * @param {Key} key @param {string} appId @param {string} version @param {string} buildId @param {{ api?: string }} options
+ * @returns {Promise<string | undefined>}
+ */
+async function buildInReview(key, appId, version, buildId, options) {
+  const query = new URLSearchParams({
+    "filter[app]": appId,
+    "filter[preReleaseVersion.version]": version,
+    "filter[betaAppReviewSubmission.betaReviewState]": "WAITING_FOR_REVIEW,IN_REVIEW",
+    "filter[expired]": "false",
+    "fields[builds]": "version",
+  });
+  const { data } = await get(key, `/v1/builds?${query}`, options);
+  return data.find((/** @type {Resource} */ one) => one.id !== buildId)?.attributes?.version;
+}
+
+/**
+ * Gives an uploaded build to a channel's group. An external group's testers get it only once Apple's Beta App Review
+ * has passed the version, so the build goes to review too; that it is there already is no error, nor that Apple still
+ * reviews another build of the version, since it takes one at a time.
+ * @param {Key} key @param {string} appId @param {string} version @param {string} buildNumber @param {string} name
+ * @param {{ api?: string }} [options]
+ */
+export async function addToGroup(key, appId, version, buildNumber, name, { api = API } = {}) {
+  const group = await findGroup(key, appId, name, { api });
+  const query = new URLSearchParams({
+    "filter[app]": appId,
+    "filter[version]": buildNumber,
+    "filter[preReleaseVersion.version]": version,
+    "fields[builds]": "version",
+  });
+  const { data } = await get(key, `/v1/builds?${query}`, { api });
+  const build = data[0];
+  if (!build) throw new Error(`App Store Connect lists no build ${version} (${buildNumber}) of the app`);
+  await send(
+    key,
+    "POST",
+    `/v1/betaGroups/${group.id}/relationships/builds`,
+    { data: [{ type: "builds", id: build.id }] },
+    { api },
+  );
+  const lines = [`Build ${version} (${buildNumber}) is in the TestFlight group "${name}".`];
+  const reviewing = group.attributes?.isInternalGroup
+    ? undefined
+    : await buildInReview(key, appId, version, build.id, { api });
+  if (reviewing) {
+    // ponytail: nothing submits this build later by itself. The next upload after the review goes there, or a person
+    // presses Submit Review. A run that waits for the review's end would hold it back for a day or more.
+    lines.push(
+      `It did not go to Beta App Review: Apple still reviews build ${reviewing}, and takes one build of a version at a ` +
+        "time. The next upload after that review goes there, or submit this one by hand in App Store Connect.",
+    );
+  } else if (!group.attributes?.isInternalGroup) {
+    const review = {
+      data: { type: "betaAppReviewSubmissions", relationships: { build: { data: { type: "builds", id: build.id } } } },
+    };
+    try {
+      await send(key, "POST", "/v1/betaAppReviewSubmissions", review, { api });
+      lines.push("It went to Beta App Review; its testers get it once Apple passes it.");
+    } catch (error) {
+      // Apple answers 409 both when the build is in review or passed already and when the submission is refused, such
+      // as for a missing test description: only a build whose external state says so counts.
+      if (/** @type {any} */ (error).status !== 409) throw error;
+      const { data: beta } = await get(key, `/v1/builds/${build.id}/buildBetaDetail`, { api }).catch(() => ({
+        data: null,
+      }));
+      if (!REVIEWED.has(beta?.attributes?.externalBuildState)) throw error;
+      lines.push("Beta App Review has it already.");
+    }
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join(" ")}\n`);
+  console.log(lines.join(" "));
 }
 
 /** @param {string[]} args */
@@ -275,8 +482,19 @@ async function main([command, ...args]) {
   } else if (command === "wait" && args.length === 3) {
     const [appId, version, buildNumber] = args;
     await waitForBuild(key, appId, version, buildNumber);
+  } else if (command === "group-kind" && args.length === 2) {
+    const [appId, name] = args;
+    const external = !(await findGroup(key, appId, name)).attributes?.isInternalGroup;
+    console.log(`The TestFlight group "${name}" is ${external ? "an external" : "an internal"} one`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `external=${external}\n`);
+  } else if (command === "group" && args.length === 4) {
+    const [appId, version, buildNumber, name] = args;
+    await addToGroup(key, appId, version, buildNumber, name);
   } else {
-    throw new Error("Usage: app-store-connect.mjs app <bundle id> | wait <app id> <version> <build number>");
+    throw new Error(
+      "Usage: app-store-connect.mjs app <bundle id> | wait <app id> <version> <build number> | " +
+        "group-kind <app id> <group name> | group <app id> <version> <build number> <group name>",
+    );
   }
 }
 

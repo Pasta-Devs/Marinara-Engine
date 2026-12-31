@@ -6,8 +6,6 @@ import { regexScripts } from "./schema/index.js";
 import { now } from "../utils/id-generator.js";
 import { eq } from "./file-query.js";
 
-export { CLEAN_HTML_ID };
-
 export const LEGACY_CLEAN_HTML_FIND_REGEX = String.raw`[ \t]?<(?!--)(?!\/?(?:font|lie|filter)\b)(?:"[^"]*"|'[^']*'|[^'">])*>`;
 
 export const CLEAN_HTML_FIND_REGEX = String.raw`<(?:!DOCTYPE\b[^>]*|\/?(?!(?:font|lie|filter)\b)[A-Za-z][^>]*)>`;

@@ -5,12 +5,13 @@ import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { ImageGenerateIcon } from "../ui/image-generate-icon";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
-import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { CARD_IMAGES_SUBSECTIONS, CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
+import { useCharacterSheetReference } from "../ui/character-sheet-reference";
+import { TrackerCustomFieldsCard } from "../cards/TrackerCustomFieldsCard";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColors } from "../cards/CardColors";
@@ -48,7 +49,6 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCharacter,
-  useCharacters,
   useAllCharacterCatalog,
   useCharacterCatalogTags,
   useUpdateCharacter,
@@ -94,7 +94,7 @@ import {
   useUpdateCardGalleryClipTrim,
   useUploadCardGalleryClip,
   useUploadCardGalleryVideo,
-  usePersonaCardRows,
+  useScheduleCards,
 } from "../../hooks/use-characters";
 import { ConvoProfileFields } from "./ConvoProfileFields";
 import { CharacterGreetingWand } from "./CharacterGreetingWand";
@@ -287,7 +287,6 @@ import {
   type OnboardingCardFields,
   type OnboardingIssue,
   type OnboardingPersonaField,
-  type CharacterTrackerCustomFieldDefault,
   type ConversationCallCharacterVideoClipKind,
   type ConvoBehaviorConfig,
   type RPGStatsConfig,
@@ -316,7 +315,8 @@ import { OvEditorHead, saveVersionLabels } from "../overhaul/EditorChrome";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { CharacterChatButton } from "../overhaul/CharacterChatButton";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { characterFavoriteUpdate } from "./character-export-lorebooks";
@@ -326,7 +326,7 @@ import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash
 const TABS = [
   { id: "metadata", label: "Metadata", icon: User },
   { id: "card", label: "Card", icon: IdCard },
-  { id: "onboarding", label: "Player Setup", icon: UserPlus },
+  { id: "onboarding", label: "Player setup", icon: UserPlus },
   { id: "convo", label: "Convo", icon: MessageCircle },
   { id: "lorebook", label: "Lorebook", icon: Library },
   { id: "images", label: "Images", icon: Image },
@@ -355,7 +355,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   colors: "Colors",
   voice: "Voice",
   rpstats: "Roleplay stats",
-  stats: "Game Mode",
+  stats: "Game mode",
   advanced: "Advanced",
 };
 
@@ -476,38 +476,8 @@ const CHARACTER_CARD_HELP =
 // Questions render first, and their answers are the ones that never become a
 // persona, so a positional phrase here would say the opposite of the truth.
 
-const CHARACTER_DESCRIPTION_HELP =
-  "The character's general identity and role. This is sent in every prompt as part of who the character is.";
-
-const CHARACTER_PERSONALITY_HELP =
-  "A concise summary of temperament, behavior, speech habits, preferences, and emotional patterns.";
-
-const CHARACTER_BACKSTORY_HELP =
-  "History, origin, important relationships, and formative events that explain how the character became who they are.";
-
-const CHARACTER_APPEARANCE_HELP =
-  "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.";
-
-const CHARACTER_SCENARIO_HELP =
-  "The default setting or situation for new interactions. Use it to establish where the scene starts and what is already happening.";
-
-const CHARACTER_DIALOGUE_HELP =
-  "First message opens new Roleplay chats. Alternate greetings are other openings to swipe to. Example dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
-
-const CHARACTER_ADVANCED_HELP =
-  "Character-specific prompt controls. System prompt is injected through the preset's character block, Post-history instructions appear near generation time, and Depth prompt inserts a reminder at a selected point in chat history.";
-
 const CHARACTER_GALLERY_HELP =
   "These images belong to the character, so deleting a chat does not remove them. Use this for reference sheets, outfit variants, or imported ST-style character image packs. Chat gallery is still best for scene-specific illustrations and generated message attachments.";
-
-const CHARACTER_STATS_HELP =
-  "HP is injected into the prompt so the AI knows the character's current health. Attributes are custom stats, like STR or DEX, that define the character's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
-
-const CHARACTER_COLORS_HELP =
-  "Name color is applied to the character's display name in chat. Gradients use CSS linear-gradient. Dialogue color applies to text inside dialogue quotation marks and can optionally be bolded from Settings. Box color sets the background color of the character's message bubble in roleplay mode. An empty dialogue color uses the default from Settings › Appearance; other empty fields use theme colors.";
-
-const CHARACTER_LOREBOOK_HELP =
-  "Attach lorebook/world-info entries to this character. Entries trigger from keywords during conversation; embedded card lorebooks can be imported into Marinara as linked lorebooks for deeper editing.";
 
 interface ParsedCharacter {
   id: string;
@@ -712,6 +682,7 @@ export function CharacterEditor() {
     }
   };
 
+  const characterSheet = useCharacterSheetReference("character", characterId, formData?.extensions);
   const [characterSheetGeneratorOpen, setCharacterSheetGeneratorOpen] = useState(false);
   const [galleryCreateOpen, setGalleryCreateOpen] = useState(false);
   const tagGalleryCreation = useTagCharacterGalleryImage(characterId ?? "");
@@ -1519,7 +1490,7 @@ export function CharacterEditor() {
 
     const response = await fetch(src);
     if (!response.ok) {
-      throw new Error("Failed to read character avatar");
+      throw new Error(translate("ui.characters.usecharactercardactions.failedToReadCharacterAvatar"));
     }
 
     const blob = await response.blob();
@@ -2019,7 +1990,10 @@ export function CharacterEditor() {
   );
   return (
     <MariFieldReviewProvider value={mariReview.value}>
-      <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
+      <div
+        className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden"
+        data-card-editor={characterId ?? undefined}
+      >
         {cardUpdate.element}
         <CardExportDialog
           kind="character"
@@ -2075,6 +2049,7 @@ export function CharacterEditor() {
           )}
           negativeTags={imageNegativeTagsGeneratorSeed(formData.extensions)}
           defaultAvatarUrl={avatarPreview}
+          characterSheet={characterSheet}
           referenceGallery={{ kind: "character", id: characterId }}
           saveToGallery={characterId ? keepGeneratedInGallery : undefined}
           onClose={() => setAvatarGeneratorOpen(false)}
@@ -2114,6 +2089,7 @@ export function CharacterEditor() {
             onSave: handleGalleryCreation,
           }}
           defaultAvatarUrl={avatarPreview}
+          characterSheet={characterSheet}
           referenceGallery={{ kind: "character", id: characterId }}
           saveToGallery={characterId ? keepGeneratedInGallery : undefined}
           neutralFullBodyReferenceUrl={
@@ -2539,7 +2515,7 @@ function CharacterCardTab({
       sectionId: "character-card-description",
       title: localizeUi("chat.settings.inlineEditor.fields.description"),
       subtitle: localizeUi("ui.characters.characterdescriptiontab.theCharacterSGeneralDescriptionThisIsSentIn"),
-      helpText: CHARACTER_DESCRIPTION_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterDescriptionHelp"),
       placeholder:
         localizeUi("ui.characters.characterdescriptiontab.describeWhoThisCharacterIsTheirRoleAndTheir") +
         " " +
@@ -2551,7 +2527,7 @@ function CharacterCardTab({
       mariField: "personality",
       title: localizeUi("chat.settings.inlineEditor.fields.personality"),
       subtitle: localizeUi("ui.characters.charactercardtab.aConciseSummaryOfTheCharacterSPersonalityTraits"),
-      helpText: CHARACTER_PERSONALITY_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterPersonalityHelp"),
       placeholder:
         localizeUi("ui.characters.charactercardtab.energeticCuriousAndFiercelyLoyalSpeaksInShortBursts") +
         " " +
@@ -2564,7 +2540,7 @@ function CharacterCardTab({
       mariField: "extensions.backstory",
       title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
       subtitle: localizeUi("ui.characters.charactercardtab.theCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: CHARACTER_BACKSTORY_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterBackstoryHelp"),
       placeholder: localizeUi("ui.characters.charactercardtab.bornInASmallVillageOnTheOutskirtsOf") + " " + seedHint,
       rows: 12,
     },
@@ -2576,7 +2552,7 @@ function CharacterCardTab({
       subtitle: localizeUi(
         "ui.characters.charactercardtab.detailedPhysicalDescriptionHeightBuildHairEyesClothingDistinguishing",
       ),
-      helpText: CHARACTER_APPEARANCE_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.appearanceHelp"),
       placeholder:
         localizeUi("ui.characters.charactercardtab.tallAndWillowyWithSilverStreakedDarkHairWears") + " " + seedHint,
       rows: 8,
@@ -2587,7 +2563,7 @@ function CharacterCardTab({
       mariField: "scenario",
       title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
       subtitle: localizeUi("ui.characters.charactercardtab.theDefaultSettingOrSituationWhereInteractionsTakePlace"),
-      helpText: CHARACTER_SCENARIO_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterScenarioHelp"),
       placeholder:
         localizeUi("ui.characters.charactercardtab.aBustlingPortCityDuringATradeFestivalThe") + " " + seedHint,
       rows: 8,
@@ -2620,6 +2596,7 @@ function CharacterCardTab({
     },
   ];
 
+  const characterSheet = useCharacterSheetReference("character", characterId, formData.extensions);
   return (
     <div>
       <SectionHeader
@@ -2655,6 +2632,7 @@ function CharacterCardTab({
         onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
         wardrobeJumps={wardrobeJumps}
         avatarUrl={avatarPreview}
+        characterSheet={characterSheet}
         showWardrobe={overhaul ? overhaul.visible.has("wardrobe") : true}
         renderJumps={() =>
           overhaul ? null : (
@@ -2936,29 +2914,36 @@ function OnboardingTab({
             </p>
             <ol className="list-decimal space-y-1.5 pl-5 text-[var(--muted-foreground)]">
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsBefore")}{" "}
-                <code className={codeClass}>faction</code>
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsMiddle")}{" "}
-                <code className={codeClass}>{"{{faction}}"}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialQuestions"
+                  components={{
+                    name: <code className={codeClass}>faction</code>,
+                    variable: <code className={codeClass}>{"{{faction}}"}</code>,
+                  }}
+                />
               </li>
               <li>{localizeUi("ui.characters.onboarding.tutorialFields")}</li>
               <li>{localizeUi("ui.characters.onboarding.tutorialCardQuestions")}</li>
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialPlayerBefore")}{" "}
-                <code className={codeClass}>{ONBOARDING_PLAYER_VARIABLE}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialPlayerAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialPlayer"
+                  components={{ name: <code className={codeClass}>{ONBOARDING_PLAYER_VARIABLE}</code> }}
+                />
               </li>
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialIfBefore")}{" "}
-                <code className={codeClass}>{"{{#if met == yes}}…{{/if}}"}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialIfAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialIf"
+                  components={{ condition: <code className={codeClass}>{"{{#if met == yes}}…{{/if}}"}</code> }}
+                />
               </li>
             </ol>
             <p className="text-[var(--muted-foreground)]">
-              {localizeUi("ui.characters.onboarding.tutorialResultBefore")}{" "}
-              <code className={codeClass}>{localizeUi("ui.characters.onboarding.modalTitle")}</code>{" "}
-              {localizeUi("ui.characters.onboarding.tutorialResultAfter")}
+              <Trans
+                i18nKey="ui.characters.onboarding.tutorialResult"
+                components={{
+                  option: <code className={codeClass}>{localizeUi("ui.characters.onboarding.modalTitle")}</code>,
+                }}
+              />
             </p>
           </div>
           <div className="mt-4">
@@ -3263,8 +3248,8 @@ function ConvoTab({
     (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
     (ext.conversationSchedule as WeekSchedule | undefined);
   // Shared time: the characters this schedule is linked with, named on the schedule card.
-  const { data: characterRows } = useCharacters(kind === "character" && !!characterId);
-  const { data: personaCardRows } = usePersonaCardRows(kind === "character" && !!characterId);
+  const { data: characterRows } = useScheduleCards(kind === "character" && !!characterId);
+  const { data: personaCardRows } = useScheduleCards(kind === "character" && !!characterId, "persona");
   // And the linked ones whose schedule changed since this one was planned around it.
   const { sharedTimeNames, outOfDateNames } = useMemo(() => {
     if (kind !== "character" || !characterId) return { sharedTimeNames: [], outOfDateNames: [] };
@@ -3805,26 +3790,38 @@ function MetadataTab({
 }
 
 const VERSION_COMPARE_FIELDS: Array<{ key: string; label: string; labelKey?: string }> = [
-  { key: "name", label: "Name" },
-  { key: "summary", label: "Summary" },
-  { key: "description", label: "Description" },
-  { key: "personality", label: "Personality" },
-  { key: "scenario", label: "Scenario" },
-  { key: "first_mes", label: "First message" },
-  { key: "mes_example", label: "Example dialogue" },
-  { key: "extensions.backstory", label: "Backstory" },
-  { key: "extensions.appearance", label: "Appearance" },
+  { key: "name", label: "Name", labelKey: "ui.characters.metadatatab.name" },
+  { key: "summary", label: "Summary", labelKey: "ui.characters.summary.label" },
+  { key: "description", label: "Description", labelKey: "chat.settings.inlineEditor.fields.description" },
+  { key: "personality", label: "Personality", labelKey: "chat.settings.inlineEditor.fields.personality" },
+  { key: "scenario", label: "Scenario", labelKey: "chat.settings.inlineEditor.fields.scenario" },
+  { key: "first_mes", label: "First message", labelKey: "ui.characters.dialoguetab.firstMessage" },
+  { key: "mes_example", label: "Example dialogue", labelKey: "chat.settings.inlineEditor.fields.exampleDialogue" },
+  { key: "extensions.backstory", label: "Backstory", labelKey: "chat.settings.inlineEditor.fields.backstory" },
+  { key: "extensions.appearance", label: "Appearance", labelKey: "chat.settings.inlineEditor.fields.appearance" },
   { key: "extensions.publicFace", label: "Public summary", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
-  { key: "extensions.imageAppearance", label: "Image appearance override" },
-  { key: "extensions.imageAppearanceEnabled", label: "Use Image Appearance Override" },
+  {
+    key: "extensions.imageAppearance",
+    label: "Image appearance override",
+    labelKey: "ui.characters.characterversionhistorypanel.field.imageAppearanceOverride",
+  },
+  {
+    key: "extensions.imageAppearanceEnabled",
+    label: "Use Image Appearance Override",
+    labelKey: "ui.characters.characterversionhistorypanel.field.useImageAppearanceOverride",
+  },
   {
     key: "extensions.imageNegativeTags",
     label: "Negative image tags",
     labelKey: "ui.cards.appearanceImageTags.negativeTags",
   },
-  { key: "creator_notes", label: "Creator notes" },
-  { key: "system_prompt", label: "System prompt" },
-  { key: "post_history_instructions", label: "Post-history instructions" },
+  { key: "creator_notes", label: "Creator notes", labelKey: "ui.characters.metadatatab.creatorNotes" },
+  { key: "system_prompt", label: "System prompt", labelKey: "ui.characters.advancedtab.systemPrompt" },
+  {
+    key: "post_history_instructions",
+    label: "Post-history instructions",
+    labelKey: "ui.characters.advancedtab.postHistoryInstructions",
+  },
 ];
 
 /**
@@ -3854,7 +3851,7 @@ function getVersionFieldValue(data: CharacterData, key: string): string {
     // #7053: the image-appearance switch is a boolean. Render it as On/Off so a
     // comparison shows the toggle change that decides which text image prompts
     // use, instead of collapsing to "" and hiding it.
-    if (typeof value === "boolean") return value ? "On" : "Off";
+    if (typeof value === "boolean") return translate(value ? "commandCenter.values.on" : "commandCenter.values.off");
     return typeof value === "string" ? value : "";
   }
   const value = data[key as keyof CharacterData];
@@ -4416,7 +4413,7 @@ function DialogueTab({
       <SectionHeader
         title={localizeUi("ui.characters.dialoguetab.dialogueGreetings")}
         subtitle={localizeUi("ui.characters.dialoguetab.firstMessageExampleDialogueAndAlternateGreetings")}
-        helpText={CHARACTER_DIALOGUE_HELP}
+        helpText={localizeUi("ui.characters.usecharactercardactions.dialogueHelp", { skipInterpolation: true })}
       />
 
       {(greetingImageUrls.length > 0 || hasBakedImages) && (
@@ -4781,7 +4778,7 @@ function AdvancedTab({
       <SectionHeader
         title={localizeUi("settings.tabs.advanced.label")}
         subtitle={localizeUi("ui.characters.advancedtab.systemPromptPostHistoryInstructionsAndDepthPromptInjection")}
-        helpText={CHARACTER_ADVANCED_HELP}
+        helpText={localizeUi("ui.characters.usecharactercardactions.advancedHelp")}
       />
 
       <div className="block space-y-1.5" data-mari-field="system_prompt">
@@ -5969,9 +5966,12 @@ function CharacterCallClipsGallery({ characterId, characterName }: { characterId
             {localizeUi("ui.characters.charactercallclipsgallery.videoCallClips")}
           </p>
           <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-            {readyCallClipCount}/{standardCallClips.length || 6}{" "}
-            {localizeUi("ui.characters.charactercallclipsgallery.standardReady")} {customCallClipCount}{" "}
-            {localizeUi("ui.characters.charactercallclipsgallery.custom")}
+            {localizeUi("ui.characters.charactercallclipsgallery.standardReadyCount", {
+              ready: readyCallClipCount,
+              count: standardCallClips.length || 6,
+            })}
+            {" · "}
+            {localizeUi("ui.characters.charactercallclipsgallery.customCount", { count: customCallClipCount })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -6801,18 +6801,13 @@ function SpritesTab({
         if (saveStatus === "saved")
           toast.success(
             modeLabel === "all"
-              ? localizeUi("ui.characters.spritestab.exportedValue1SpriteValue2AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                })
-              : localizeUi("ui.characters.spritestab.exportedValue1Value2SpriteValue3AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2:
-                    category === "full-body"
-                      ? localizeUi("ui.characters.spritestab.fullBody_0fbbc4a")
-                      : localizeUi("ui.characters.spritestab.expression"),
-                  value3: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+              ? localizeUi("ui.characters.spritestab.exportedSpritesAsFolder", { count: spritesToExport.length })
+              : localizeUi(
+                  category === "full-body"
+                    ? "ui.characters.spritestab.exportedFullBodySpritesAsFolder"
+                    : "ui.characters.spritestab.exportedExpressionSpritesAsFolder",
+                  { count: spritesToExport.length },
+                ),
           );
       } catch (error) {
         toast.error(
@@ -6835,11 +6830,10 @@ function SpritesTab({
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.characters.spritestab.cleanSpriteBackgrounds"),
-        message: localizeUi("ui.characters.spritestab.cleanBackgroundsOnValue1SavedValue2SpriteValue3At", {
-          value1: cleanupSprites.length,
-          value2: modeLabel,
-          value3: cleanupSprites.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          value4: savedCleanupStrength,
+        message: localizeUi("ui.characters.spritestab.cleanSavedSpritesQuestion", {
+          count: cleanupSprites.length,
+          mode: modeLabel,
+          strength: savedCleanupStrength,
         }),
         confirmLabel: localizeUi("ui.characters.spritestab.clean"),
       }))
@@ -6865,20 +6859,14 @@ function SpritesTab({
               ? ` with AI fallback`
               : ` with automatic matte cleanup`;
         toast.success(
-          localizeUi("ui.characters.spritestab.cleanedValue1SavedSpriteValue2Value3", {
-            value1: result.processed,
-            value2: result.processed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            value3: engineDetails,
+          localizeUi("ui.characters.spritestab.cleanedSavedSprites", {
+            count: result.processed,
+            engine: engineDetails,
           }),
         );
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.characters.spritestab.value1SpriteValue2CouldNotBeCleaned", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.characters.spritestab.spritesNotCleaned", { count: result.failed.length }));
       }
     } catch (err: any) {
       toast.error(err?.message || localizeUi("ui.characters.spritestab.failedToCleanSavedSprites"));
@@ -6897,20 +6885,10 @@ function SpritesTab({
         backupId: lastCleanupBackupId,
       });
       if (result.restored > 0) {
-        toast.success(
-          localizeUi("ui.characters.spritestab.restoredValue1SpriteValue2FromTheCleanupBackup", {
-            value1: result.restored,
-            value2: result.restored === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.characters.spritestab.restoredSpritesFromBackup", { count: result.restored }));
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.characters.spritestab.value1SpriteValue2CouldNotBeRestored", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.characters.spritestab.spritesNotRestored", { count: result.failed.length }));
       } else {
         setLastCleanupBackupId(null);
       }
@@ -7584,9 +7562,6 @@ function StatsTab({
   const { t: localizeUi } = useUiTranslation();
   const stats: RPGStatsConfig = (formData.extensions.rpgStats as RPGStatsConfig) ?? DEFAULT_RPG_STATS;
   const pools = normalizeRpgStatPools(stats);
-  const trackerCustomFieldDefaults = Array.isArray(formData.extensions.trackerCustomFieldDefaults)
-    ? (formData.extensions.trackerCustomFieldDefaults as CharacterTrackerCustomFieldDefault[])
-    : [];
   const trackerCardAppearance = parseTrackerCardColorConfig(formData.extensions.trackerCardColors);
 
   const updateStatIcons = (statIcons: NonNullable<typeof trackerCardAppearance.statIcons>) => {
@@ -7636,13 +7611,6 @@ function StatsTab({
 
   const removeAttribute = (index: number) => {
     update({ attributes: stats.attributes.filter((_, i) => i !== index) });
-  };
-
-  const updateTrackerCustomFieldDefault = (index: number, patch: Partial<CharacterTrackerCustomFieldDefault>) => {
-    updateExtension(
-      "trackerCustomFieldDefaults",
-      trackerCustomFieldDefaults.map((field, fieldIndex) => (fieldIndex === index ? { ...field, ...patch } : field)),
-    );
   };
 
   const showGame = part !== "roleplay";
@@ -7723,7 +7691,7 @@ function StatsTab({
           <SectionHeader
             title={localizeUi("ui.characters.statstab.rpgStats")}
             subtitle={localizeUi("ui.characters.statstab.toggleStatTrackingForThisCharacterWhenEnabledThe")}
-            helpText={CHARACTER_STATS_HELP}
+            helpText={localizeUi("ui.characters.usecharactercardactions.statsHelp")}
           />
 
           <SettingsSwitch
@@ -7791,70 +7759,12 @@ function StatsTab({
       )}
 
       {showRoleplay ? (
-        <div className="space-y-3 border-t border-[var(--border)] pt-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold">{localizeUi("ui.characters.statstab.trackerCustomFields")}</h3>
-              <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                {localizeUi("ui.characters.statstab.trackerCustomFieldsDescription")}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                updateExtension("trackerCustomFieldDefaults", [...trackerCustomFieldDefaults, { name: "", value: "" }])
-              }
-              className="mari-chrome-accent-surface mari-accent-animated flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
-            >
-              <Plus size="0.75rem" />
-              {localizeUi("ui.characters.metadatatab.add")}
-            </button>
-          </div>
-
-          {trackerCustomFieldDefaults.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">
-              {localizeUi("ui.characters.statstab.noTrackerCustomFields")}
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {trackerCustomFieldDefaults.map((field, index) => (
-                <div
-                  key={index}
-                  className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
-                >
-                  <input
-                    value={field.name}
-                    onChange={(event) => updateTrackerCustomFieldDefault(index, { name: event.target.value })}
-                    className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
-                    placeholder={localizeUi("ui.characters.statstab.trackerFieldName")}
-                    aria-label={localizeUi("ui.characters.statstab.trackerFieldName")}
-                  />
-                  <input
-                    value={field.value}
-                    onChange={(event) => updateTrackerCustomFieldDefault(index, { value: event.target.value })}
-                    className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs"
-                    placeholder={localizeUi("ui.characters.statstab.initialValue")}
-                    aria-label={localizeUi("ui.characters.statstab.initialValue")}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateExtension(
-                        "trackerCustomFieldDefaults",
-                        trackerCustomFieldDefaults.filter((_, fieldIndex) => fieldIndex !== index),
-                      )
-                    }
-                    className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                    title={localizeUi("ui.characters.statstab.removeTrackerField")}
-                    aria-label={localizeUi("ui.characters.statstab.removeTrackerField")}
-                  >
-                    <X size="0.75rem" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <TrackerCustomFieldsCard
+          value={formData.extensions.trackerCustomFieldDefaults}
+          onChange={(fields) => updateExtension("trackerCustomFieldDefaults", fields)}
+          description={localizeUi("ui.characters.statstab.trackerCustomFieldsDescription")}
+          emptyText={localizeUi("ui.characters.statstab.noTrackerCustomFields")}
+        />
       ) : null}
 
       {showGame ? (
@@ -7898,7 +7808,7 @@ function ColorsTab({
         <SectionHeader
           title={localizeUi("ui.characters.colorstab.characterColors")}
           subtitle={localizeUi("ui.characters.colorstab.customizeHowThisCharacterAppearsInChatsColorsAre")}
-          helpText={CHARACTER_COLORS_HELP}
+          helpText={localizeUi("ui.cards.cardcolorssection.characterColorsHelp")}
         />
       }
       name={formData.name}
@@ -7979,7 +7889,6 @@ function LorebookTab({
   onUnembed?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const localize = useLocalizedUiText();
   const book = formData.character_book;
   const entries = book?.entries ?? [];
   const qc = useQueryClient();
@@ -8104,8 +8013,8 @@ function LorebookTab({
         // on every visit (QC panel 6, p3-12).
         helpText={
           embeddedRowShown
-            ? `${localize(CHARACTER_LOREBOOK_HELP)} ${localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}`
-            : CHARACTER_LOREBOOK_HELP
+            ? `${localizeUi("ui.characters.usecharactercardactions.lorebookHelp")} ${localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}`
+            : localizeUi("ui.characters.usecharactercardactions.lorebookHelp")
         }
       />
 

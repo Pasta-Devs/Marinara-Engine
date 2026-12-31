@@ -1,10 +1,9 @@
 // Storage blocked: explain instead of exiting
 //
-// When this build cannot open the data directory (newer storage format, or no
-// room to migrate), the server used to log one line and exit. The browser then
-// showed nothing, the Android app kept spinning, and a container restarted in a
-// loop. Instead the server answers every request with the reason, on the port
-// the user already opens, and never touches storage.
+// When this build cannot open the data directory (newer storage format, or no room to migrate),
+// exiting would leave the browser empty and the Android app spinning, and restart a container in a
+// loop. Instead the server answers every request with the reason, on the port the user already
+// opens, and never touches storage.
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { getFileStorageDir, getHost, getPort } from "../config/runtime-config.js";

@@ -1,7 +1,7 @@
 // The card editors' picture generation (`/characters/avatar-generation`): avatars, wardrobe pictures, character
 // sheets, lorebook covers, gallery backgrounds and sticker or emoji sheets, with their prompts, sizes and see-through
-// requests, and what a package's image prompt writer needs to write for a connection. Moved out of
-// routes/characters.routes.ts (#10605); the route reads the request and answers what these return.
+// requests, and what a package's image prompt writer needs to write for a connection (#10605). The route reads the
+// request and answers what these return.
 import {
   buildChatImageGenerationRecord,
   findImageStyleProfile,
@@ -44,6 +44,14 @@ import {
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
+import {
+  appearanceMissing,
+  appearanceMissingToDraw,
+  resolveSheetAppearance,
+  requireReadableSheet,
+  SHEET_REFERENCE_UNSUPPORTED_MESSAGE,
+  sheetReferenceUnsupported,
+} from "../image/sheet-appearance.js";
 import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
@@ -51,9 +59,9 @@ import {
   sanitizeCharacterPrompts,
   supportsNovelAiCharacterPrompts,
 } from "../image/character-prompts.js";
-import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
 import { getAgentFallbackPrompt, resolveEffectiveAgentSettings } from "../generation/agent-resolution.js";
 import type { GenerationFallbackNotifier } from "../generation/fallback-notification.js";
+import { resolveReferenceImageConnection } from "../generation/media-connection-fallback.js";
 import type { AvatarPromptOverride } from "../avatars/generation/pngtuber-variants.js";
 import { refuse } from "./card-refusal.js";
 import {
@@ -83,6 +91,8 @@ export type AvatarGenerationBody = {
   referenceImages?: string[];
   /** What each reference picture is for, in the same order (see IMAGE_REFERENCE_ROLES). */
   referenceRoles?: string[];
+  /** One of `referenceImages` is the card's character sheet, so `appearance` may be empty (#11975). */
+  characterSheetReference?: boolean;
   /** NovelAI V5: false when the prompt names the outfit, so the references keep only the likeness. */
   preferReferenceOutfit?: boolean;
   width?: number;
@@ -373,7 +383,7 @@ async function buildAvatarGenerationBasePrompt(
   singleSticker = false,
 ): Promise<AvatarPromptParts> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
-  const appearance = body.appearance?.trim() || name;
+  const appearance = body.appearance?.trim() ?? "";
   const builtIn = (prompt: string) => ({ prompt, preserveSourcePrompt: false });
   const isSheet = body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet";
   const parsedSheetNames = isSheet ? parseGallerySheetNames(body.stickers) : [];
@@ -433,7 +443,19 @@ async function buildAvatarGenerationBasePrompt(
   };
 }
 
-async function resolveAvatarGenerationConnection(db: DB, body: AvatarGenerationBody) {
+/** The request's reference pictures that can be sent: data URLs or plain base64. */
+function sentReferenceImages(body: AvatarGenerationBody): string[] {
+  return (
+    (body.referenceImages ?? [])
+      .map((image) => image.trim())
+      // A negative test walks the string; `^[A-Za-z0-9+/=\s]+$` recurses once per character in V8's regexp interpreter.
+      .filter((image) => image.startsWith("data:image/") || (image.length > 0 && !/[^A-Za-z0-9+/=\s]/.test(image)))
+  );
+}
+
+/** The connection that draws, the request with the appearance its prompt uses, and the fallback connection. */
+async function resolveAvatarGenerationRequest(db: DB, request: AvatarGenerationBody, drawing: boolean) {
+  const body = { ...request };
   if (body.purpose !== undefined && !AVATAR_GENERATION_PURPOSES.includes(body.purpose)) {
     return {
       error: `purpose must be ${AVATAR_GENERATION_PURPOSES.slice(0, -1).join(", ")} or ${AVATAR_GENERATION_PURPOSES.at(-1)}`,
@@ -442,16 +464,29 @@ async function resolveAvatarGenerationConnection(db: DB, body: AvatarGenerationB
   if (!body.connectionId) {
     return { error: "connectionId is required" as const };
   }
-  if (!body.appearance?.trim()) {
+  // Only a picture of the character can be drawn from their sheet: not a place, a cover or the sheet itself.
+  if (body.purpose === "background" || body.purpose === "cover" || body.purpose === "character-sheet") {
+    delete body.characterSheetReference;
+  }
+  if (drawing ? appearanceMissingToDraw(body) : appearanceMissing(body)) {
     return { error: "appearance description is required" as const };
   }
 
   const connections = createConnectionsStorage(db);
-  const conn = await connections.getWithKey(body.connectionId);
-  if (!conn || conn.provider !== "image_generation") {
+  const chosen = await connections.getWithKey(body.connectionId);
+  if (!chosen || chosen.provider !== "image_generation") {
     return { error: "Image generation connection not found or could not be decrypted" as const };
   }
-  return { conn };
+  // A preview may come with only the pictures' roles.
+  const takesPictures =
+    sentReferenceImages(body).length > 0 ||
+    (!drawing && Array.isArray(body.referenceRoles) && body.referenceRoles.length > 0);
+  const conn = takesPictures ? await resolveReferenceImageConnection(connections, chosen) : chosen;
+  if (sheetReferenceUnsupported(body, conn)) {
+    return { error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE };
+  }
+  const { appearance, fallback } = await resolveSheetAppearance(connections, body, conn);
+  return { conn, body: { ...body, appearance }, fallback };
 }
 
 /** How many native NovelAI captions a connection takes: 0 for any connection that is not NovelAI V4+ on its own host. */
@@ -499,9 +534,10 @@ export async function describeAvatarPromptWriter(
 }
 
 /** The prompt a generation would send, for the user to review before drawing. */
-export async function previewAvatarGeneration(db: DB, body: AvatarGenerationBody) {
-  const resolved = await resolveAvatarGenerationConnection(db, body);
+export async function previewAvatarGeneration(db: DB, request: AvatarGenerationBody) {
+  const resolved = await resolveAvatarGenerationRequest(db, request, false);
   if ("error" in resolved) return refuse(400, resolved.error!);
+  const body = resolved.body;
 
   const imageSettings = await loadImageGenerationUserSettings(db);
   const isCover = body.purpose === "cover";
@@ -569,11 +605,15 @@ export async function previewAvatarGeneration(db: DB, body: AvatarGenerationBody
 }
 
 /** Draw the picture. `onFallback` tells the client when a fallback connection drew it. */
-export async function generateAvatarImage(db: DB, body: AvatarGenerationBody, onFallback: GenerationFallbackNotifier) {
-  const resolved = await resolveAvatarGenerationConnection(db, body);
+export async function generateAvatarImage(
+  db: DB,
+  request: AvatarGenerationBody,
+  onFallback: GenerationFallbackNotifier,
+) {
+  const resolved = await resolveAvatarGenerationRequest(db, request, true);
   if ("error" in resolved) return refuse(400, resolved.error!);
 
-  const conn = resolved.conn;
+  const { conn, body, fallback: imageFallback } = resolved;
   const imageSettings = await loadImageGenerationUserSettings(db);
   const isCover = body.purpose === "cover";
   const purposeInfo = avatarGenerationPurposeInfo(body.purpose);
@@ -605,13 +645,13 @@ export async function generateAvatarImage(db: DB, body: AvatarGenerationBody, on
   const promptOverride = promptOverrideById.get(
     avatarGenerationPromptId(body.name ?? (isCover ? "lorebook" : "character"), body.purpose),
   );
-  const referenceImages = (body.referenceImages ?? [])
-    .map((image) => image.trim())
-    // A negative test walks the string; `^[A-Za-z0-9+/=\s]+$` recurses once per character in V8's regexp interpreter.
-    .filter((image) => image.startsWith("data:image/") || (image.length > 0 && !/[^A-Za-z0-9+/=\s]/.test(image)))
-    // Pictures past what the connection takes are not sent; the window shows them as "Not sent".
-    .slice(0, imageConnectionReferencePictureLimit(avatarImageService(conn)));
+  // Pictures past what the connection takes are not sent; the window shows them as "Not sent".
+  const referenceImages = sentReferenceImages(body).slice(
+    0,
+    imageConnectionReferencePictureLimit(avatarImageService(conn)),
+  );
   const referenceRoles = sentAvatarReferenceRoles(body, referenceImages.length, referenceImages.length);
+  requireReadableSheet(request.appearance, referenceImages);
 
   const imgModel = conn.model || "";
   const imgBaseUrl = conn.baseUrl || "https://image.pollinations.ai";
@@ -626,7 +666,6 @@ export async function generateAvatarImage(db: DB, body: AvatarGenerationBody, on
     ),
     imageDefaults?.service,
   );
-  const imageFallback = await resolveImageConnectionFallback(createConnectionsStorage(db), conn.id);
   const seeThrough = gallerySheetWantsTransparency(body.purpose, conn);
   const compiled = promptOverride
     ? {

@@ -94,7 +94,7 @@ function kept(name: string, game: GameWorld | Omit<GameWorld, "world">, story: S
 
 /** Why a library world from an earlier generator cannot be edited. */
 const OLD_GENERATOR_REFUSAL =
-  "This world was made by an earlier version of the world generator. It plays on as it was made, but it can no longer be edited.";
+  "This world was made by an earlier version of the world generator. You can still play it as it was made, but you can no longer edit it.";
 
 export async function gameWorldsRoutes(app: FastifyInstance) {
   const store = createGameWorldsStorage(app.db);
@@ -117,7 +117,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     const row = await store.get(id);
     const read = row ? readRow(row) : null;
     if (!row || !read) {
-      reply.status(404).send({ error: row ? "This world no longer reads." : "No such world." });
+      reply.status(404).send({ error: row ? "This world can no longer be read." : "No such world." });
       return null;
     }
     return { row, ...read };
@@ -142,8 +142,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       .safeParse(req.body);
     if (!body.success) return reply.status(400).send({ error: "A world needs a name and a setting kit." });
     const kit = parseWorldKit(body.data.kit);
-    if (!kit.ok)
-      return reply.status(400).send({ error: `The kit does not read: ${kit.issues[0]}`, issues: kit.issues });
+    if (!kit.ok) return reply.status(400).send({ error: `The kit is not valid: ${kit.issues[0]}`, issues: kit.issues });
     const brief = checkWorldBrief(kit.kit, {
       briefVersion: 1,
       premise: kit.kit.summary,
@@ -151,7 +150,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       placeNames: [],
       events: [],
     });
-    if (!brief.ok) return reply.status(400).send({ error: `The world does not hold together: ${brief.issues[0]}` });
+    if (!brief.ok) return reply.status(400).send({ error: `The world is not consistent: ${brief.issues[0]}` });
     const seed = body.data.seed ?? Math.floor(Math.random() * 0xffffffff);
     const row = await store.create(
       body.data.name,
@@ -178,7 +177,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       if (!read.ok)
         return reply
           .status(400)
-          .send({ error: `The world file does not read: ${read.issues[0]}`, issues: read.issues });
+          .send({ error: `The world file could not be read: ${read.issues[0]}`, issues: read.issues });
       // Another generator's world is kept as its snapshot has it, never made again from the recipe.
       const game = read.snapshot ? gameWorldFromSnapshot(read.snapshot) : { kit: read.kit, ...read.world };
       const file = kept(read.name, game, read.story ?? null);
@@ -196,7 +195,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     if (!name.success) return reply.status(400).send({ error: "A world needs a name." });
     const updated = await store.update(req.params.id, (row) => {
       const read = readRow(row);
-      if (!read) return { refused: "This world no longer reads." };
+      if (!read) return { refused: "This world can no longer be read." };
       return kept(name.data, read.game, read.story);
     });
     if (!updated) return notFound(reply, "No such world.");
@@ -263,7 +262,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       if (!world) return;
       if (!worldMadeByThisGenerator(world.game)) return reply.status(409).send({ error: OLD_GENERATOR_REFUSAL });
       const found = worldInteriorForEditor(world.game, settlement, building);
-      return found ?? notFound(reply, "No building with rooms there.");
+      return found ?? notFound(reply, "There is no building with rooms there.");
     },
   );
 
@@ -287,12 +286,14 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       const parsed = worldEditsSchema.safeParse((req.body as { edits?: unknown } | undefined)?.edits);
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
-        return reply.status(400).send({ error: `The edits do not read: ${issue?.path.join(".")}: ${issue?.message}` });
+        return reply
+          .status(400)
+          .send({ error: `The edits are not valid: ${issue?.path.join(".")}: ${issue?.message}` });
       }
       const edits = worldEditsEmpty(parsed.data) ? undefined : worldEditsVersioned(parsed.data);
       const updated = await store.update(req.params.id, (row) => {
         const read = readRow(row);
-        if (!read) return { refused: "This world no longer reads." };
+        if (!read) return { refused: "This world can no longer be read." };
         if (!worldMadeByThisGenerator(read.game)) return { refused: OLD_GENERATOR_REFUSAL };
         const worldIssues = edits ? worldEditIssues(read.game, edits) : [];
         const issues = worldIssues.length || !edits ? worldIssues : worldTownEditIssues(read.game, edits);
@@ -305,7 +306,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       if (!updated) return notFound(reply, "No such world.");
       if ("refused" in updated) return reply.status(400).send({ error: updated.refused, issues: updated.issues ?? [] });
       const game = readRow(updated.row)?.game;
-      if (!game) return reply.status(409).send({ error: "This world no longer reads." });
+      if (!game) return reply.status(409).send({ error: "This world can no longer be read." });
       return { edits: game.edits ?? null, links: game.world.links };
     },
   );
@@ -331,10 +332,10 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       const input = (req.body as { story?: unknown } | undefined)?.story;
       const updated = await store.update(req.params.id, (row) => {
         const read = readRow(row);
-        if (!read) return { refused: "This world no longer reads." };
+        if (!read) return { refused: "This world can no longer be read." };
         const checked = checkStoryScript(read.game, input);
         if (!checked.ok)
-          return { refused: `The story does not fit this world: ${checked.issues[0]}`, issues: checked.issues };
+          return { refused: `The story does not match this world: ${checked.issues[0]}`, issues: checked.issues };
         return kept(row.name, read.game, checked.story);
       });
       if (!updated) return notFound(reply, "No such world.");
@@ -350,7 +351,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
       if (!requirePrivilegedAccess(req, reply, { feature: "World library story" })) return;
       const updated = await store.update(req.params.id, (row) => {
         const read = readRow(row);
-        if (!read) return { refused: "This world no longer reads." };
+        if (!read) return { refused: "This world can no longer be read." };
         return kept(row.name, read.game, null);
       });
       if (!updated) return notFound(reply, "No such world.");

@@ -1,4 +1,4 @@
-// Avatar setup on each avatar agent's Agent editor page (lane: base)
+// Avatar setup on each avatar agent's Agent editor page
 // Pick a character or persona, turn its avatar on or off, choose the kind chats show and the lip sync,
 // blink and idle-motion switches, and preview it. Below that, AVATAR_KIND_SETUP_PANELS for the focused kind
 // (AVATAR_KIND_AGENT) import, remove and map faces, and on the 2D page AVATAR_GENERATION_PANEL makes one
@@ -22,7 +22,7 @@ import {
 import { CharacterSelect, type PersonaChoice } from "../../../components/characters/CharacterSelect";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { useAvatarModel, useAvatarModelActions, useAvatarModelList } from "../../../hooks/use-avatar-models";
-import { useCharacterSprites, useCharacters, usePersonas } from "../../../hooks/use-characters";
+import { useCharacterSprites, useCharacterListRows, usePersonas } from "../../../hooks/use-characters";
 import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { parseCharacterDisplayData } from "../../../lib/character-display";
 import { cn } from "../../../lib/utils";
@@ -69,7 +69,7 @@ function errorMessage(error: unknown, fallback: string): string {
 export function AvatarAgentSetup({ agentId }: AvatarAgentSetupProps) {
   const { t } = useTranslation();
   const kinds = useMemo(() => avatarAgentKinds(agentId), [agentId]);
-  const { data: rawCharacters = [] } = useCharacters();
+  const { data: rawCharacters = [] } = useCharacterListRows();
   const { data: personas = [] } = usePersonas();
   const { data: summaries } = useAvatarModelList();
   const [selectedOwner, setSelectedOwner] = useState("");
@@ -83,7 +83,6 @@ export function AvatarAgentSetup({ agentId }: AvatarAgentSetupProps) {
     );
     const byName = (left: { name: string }, right: { name: string }) => left.name.localeCompare(right.name);
     const characters = rawCharacters
-      .filter((row): row is { id: string; data: unknown } => typeof row.id === "string" && "data" in row)
       .map((row) => ({ value: `character:${row.id}`, name: parseCharacterDisplayData(row).name || row.id }))
       .sort(byName);
     const personaOptions = personas

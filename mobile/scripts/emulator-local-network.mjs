@@ -7,18 +7,8 @@
 //
 // --engine: an Engine on this machine that needs no login (see emulator-smoke.mjs). The emulator is on 10.0.2.0/24, so
 //   to Android this machine is a device on the phone's own network.
-// It checks, in this order, with Android's own dialog answered by taps:
-// - the connect screen: nothing is asked at install or launch; Connect asks before anything is sent; "Don't allow"
-//   gives the message and the button for the settings, and Try again gives them again without the dialog; once the
-//   permission is on, Try again opens the Engine without a restart; a launch without the permission asks nothing, and
-//   Try again then asks, and Allow opens the Engine;
-// - Back, swiped from the screen's edge in an app started from its icon: it closes the connect box and shows the start
-//   button, goes through the history of a page in an Engine's place, and on the first page leaves the app, whose process
-//   and page are still there when the icon is tapped again;
-// - the core's HTTP on the debug build's check page: this phone's own address and a public one ask nothing; two requests
-//   at once share one dialog and wait for it, both fail with the message after "Don't allow", and later ones without a
-//   dialog; Test connection and a reply in the Engine on the phone say the same; once the permission is on, the same
-//   page's next request works; a request that waited is sent after Allow.
+// mobile/README.md, "Checks", says what it goes through, with Android's own dialog answered by taps: the connect
+// screen, Back swiped from the screen's edge, and the core's HTTP on the debug build's check page.
 // It prints a line per check and writes screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -28,7 +18,6 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { strings } from "../connect/strings.mjs";
 import {
-  ACTIVITY,
   adb,
   ADB,
   forwardDriver,
@@ -38,6 +27,7 @@ import {
   ON_ROAD,
   openPage,
   PACKAGE,
+  passFirstStart,
   pidOf,
   ready,
   request,
@@ -87,11 +77,15 @@ const asking = () => inFront().includes("GrantPermissionsActivity");
 const granted = () => adb("shell", "dumpsys", "package", PACKAGE).includes(`${PERMISSION}: granted=true`);
 /** As the switch in Android's settings: the app runs on. */
 const allowInSettings = () => adb("shell", "pm", "grant", PACKAGE, PERMISSION);
-/** As if the person had never been asked. Android ends the app when it takes a permission away. */
+/**
+ * As if the person had never been asked. Android ends the app when it takes a permission away, and clears its screen a
+ * moment after its process. A start in between goes to that old screen and shows nothing, so force-stop clears it first.
+ */
 async function forget() {
   adb("shell", "pm", "revoke", PACKAGE, PERMISSION);
   adb("shell", "pm", "clear-permission-flags", PACKAGE, PERMISSION, "user-set", "user-fixed");
   await waitFor("the app to end", () => !pidOf());
+  adb("shell", "am", "force-stop", PACKAGE);
 }
 /** The middle of the view on the screen that has `attribute`, or null. @param {string} attribute */
 function middleOf(attribute) {
@@ -100,13 +94,28 @@ function middleOf(attribute) {
   const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
   return [String((left + right) >> 1), String((top + bottom) >> 1)];
 }
-/** @param {"allow" | "deny"} answer @param {string} [picture] */
+/**
+ * A tap can get lost: some time after its start Android reads its displays again, and drops a touch that is under way
+ * then ("dropping inconsistent event" in its log). So this taps again while the dialog stays.
+ * @param {"allow" | "deny"} answer @param {string} [picture]
+ */
 async function answerDialog(answer, picture) {
   await waitFor("Android's dialog", asking, 8_000);
-  const button = await waitFor(`the dialog's button to ${answer}`, () => middleOf(`permission_${answer}_button"`));
+  const button = () => middleOf(`permission_${answer}_button"`);
+  let place = /** @type {string[] | null} */ (await waitFor(`the dialog's button to ${answer}`, button));
   if (picture) screenshot(picture);
-  adb("shell", "input", "tap", ...button);
-  await waitFor("the dialog to go", () => !asking());
+  let taps = 0;
+  await waitFor("the dialog to go", async () => {
+    const at = place ?? button();
+    place = null;
+    // Last before the tap, which would reach the app's own screen once the dialog has gone.
+    if (!asking()) return true;
+    if (!at) return false;
+    adb("shell", "input", "tap", ...at);
+    taps += 1;
+    return waitFor("an answer to the tap", () => !asking(), 5_000).catch(() => false);
+  });
+  if (taps > 1) say(`Android's dialog took ${taps} taps: the others got lost`);
 }
 /** Android's dialog does not come up. @param {string} what */
 async function asksNothing(what) {
@@ -118,9 +127,10 @@ async function asksNothing(what) {
 
 // The connect screen
 
-async function openScreen() {
+async function openScreen(fresh = false) {
   startApp();
   const screen = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
+  if (fresh) await passFirstStart(screen);
   await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
@@ -148,7 +158,7 @@ say(`Android ${adb("shell", "getprop", "ro.build.version.release")}, ${lightenDr
 assert.ok(Number(adb("shell", "getprop", "ro.build.version.sdk")) >= 37, "this check needs Android 17");
 
 await installApp(apk);
-let page = await openScreen();
+let page = await openScreen(true);
 await asksNothing("a fresh install's first launch");
 say("a fresh install asks nothing when it starts");
 
@@ -210,11 +220,11 @@ const swipe = (...places) =>
   );
 const swipeBack = () => swipe(0, 0.5, 0.5, 0.5);
 const appInFront = () => inFront().startsWith(PACKAGE);
-/** The last line in Android's log that says it was asked to start the app. */
+/** The last line in Android's log that says it was asked to start the app, which the launcher does by the icon's entry. */
 const lastStart = () =>
   adb("logcat", "-d", "-b", "system", "-s", "ActivityTaskManager:I")
     .split("\n")
-    .findLast((line) => line.includes("START ") && line.includes(`cmp=${ACTIVITY} `));
+    .findLast((line) => line.includes("START ") && line.includes(`cmp=${PACKAGE}/`));
 /**
  * As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did.
  * A tap can miss: the launcher's window takes none while Android makes it again after a change of the overlays. So this
@@ -252,6 +262,7 @@ allowInSettings();
 adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
 await tapIcon();
 page = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
+await passFirstStart(page);
 const view = () => page.run("document.documentElement.dataset.view");
 await waitFor("the start button", async () => (await view()) === "start");
 await page.run("document.getElementById('open-box').click(), true");

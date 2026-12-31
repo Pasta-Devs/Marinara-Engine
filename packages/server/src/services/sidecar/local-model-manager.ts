@@ -1,9 +1,9 @@
 /**
  * One place that looks after every model Marinara runs on this machine.
  *
- * Each built-in model keeps its own process and its own start and stop code: the chat
- * model (main sidecar), the utility model, the embedding model and the decision model.
- * What they did not have was anything looking across them. This adds two things:
+ * Each built-in model keeps its own process and its own start and stop code: the chat model (main
+ * sidecar), the utility model, the embedding model and the decision model. This looks across them
+ * and adds two things:
  *
  * 1. Unload when unused. One setting for all of them, like Ollama's keep-alive: a model
  *    nobody has asked anything for that long stops and frees its memory, and starts

@@ -1,6 +1,6 @@
 // Blink and talk pictures for the talking head (PNGTuber avatar): one row per face it shows for the six
 // feelings and for extra feelings with a face of their own, with that face's own blink and talk pictures, made
-// or provided, and the faces not made yet, whose pictures wait for them (lane: generation).
+// or provided, and the faces not made yet, whose pictures wait for them.
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

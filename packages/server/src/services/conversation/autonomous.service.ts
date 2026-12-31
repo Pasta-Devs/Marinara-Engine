@@ -345,11 +345,6 @@ export function clearGenerationInProgress(chatId: string, startedAt?: number): v
 }
 
 /**
- * Initialize activity state from DB messages if not already tracked in memory.
- * This handles server restarts and fresh page loads — we look at the most recent
- * messages to reconstruct timing state so autonomous messaging can resume.
- */
-/**
  * A Roleplay DM's context row (#10820) stands for the user's Roleplay turn the DM answered, as the user row it
  * replaced did, so a restart rebuilds the same activity for the DM chat.
  */
@@ -368,18 +363,20 @@ function isUserActivityRow(message: { role: string; extra?: unknown }): boolean 
   return typeof context === "object" && context !== null;
 }
 
+/**
+ * Initialize activity state from DB messages if not already tracked in memory.
+ * This handles server restarts and fresh page loads — we look at the most recent
+ * messages to reconstruct timing state so autonomous messaging can resume.
+ */
 export function initializeActivityFromMessages(
   chatId: string,
   messages: Array<{ role: string; createdAt?: string; characterId?: string | null; extra?: unknown }>,
 ): void {
-  // A PARTIAL state routinely exists before the seed runs:
-  // recordAutonomousClientPresence creates a zeroed one at the top of the
-  // same request. Bailing on mere existence would let the seed latch with
-  // the transcript timestamps and lastMessageRole never populated (the
-  // pre-#5592 code tolerated this because the catch-up branch re-read the
-  // transcript each tick; it no longer does). Merge instead: fill only the
-  // fields live activity has not already set, so real recorded activity is
-  // never overwritten by transcript-derived values.
+  // A PARTIAL state routinely exists before the seed runs: recordAutonomousClientPresence creates a
+  // zeroed one at the top of the same request. Bailing on mere existence would let the seed latch
+  // with the transcript timestamps and lastMessageRole never populated (#5592). Merge instead: fill
+  // only the fields live activity has not already set, so real recorded activity is never
+  // overwritten by transcript-derived values.
   const existing = activityStates.get(chatId);
   if (existing && (existing.lastUserMessageAt > 0 || existing.lastAssistantMessageAt > 0)) return;
   if (messages.length === 0) return;
@@ -530,7 +527,6 @@ export function checkAutonomousMessaging(
     // Can't send if offline or sleeping
     if (status === "offline") continue;
 
-    // Base inactivity threshold
     const baseThresholdMs =
       status === "dnd"
         ? schedule.inactivityThresholdMinutes * 60 * 1000 * 3 // 3x threshold when busy

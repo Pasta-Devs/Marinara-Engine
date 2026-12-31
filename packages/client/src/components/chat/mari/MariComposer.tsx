@@ -423,7 +423,7 @@ export function MariComposer({
       )}
     </>
   );
-  // Phones open the same full-height Modal sheet as the ConnectionPicker; wider screens keep the popover.
+  // Phones open the same full-height Modal sheet as ConnectionSelect; wider screens keep the popover.
   const phone = useMatchMedia("(max-width: 39.99rem)");
   // With a keyboard and Enter starting a new line, the words name the send keys (QC panel 7 p7-12).
   const hasKeyboard = useHasKeyboard();

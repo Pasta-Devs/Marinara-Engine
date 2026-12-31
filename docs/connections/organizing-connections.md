@@ -85,13 +85,13 @@ Each reply then picks a random model from your Shuffle pool.
 
 Every model in the pool has the same chance unless you give the models weights. Use weights when one model should write most replies and the others should add variety.
 
-1. Open **Settings → Advanced → Timeouts & retries** and turn on **Weighted Shuffle**. You can also search Settings for `weighted`.
+1. Open **Settings → Advanced → Timeouts & retries** and turn on **Weighted shuffle**. You can also search Settings for `weighted`.
 2. In a chat, open **Model for this chat** and choose **Shuffle**.
 3. Type a weight in the box next to each model in the pool, then press <kbd>Enter</kbd> or click outside the box.
 
 A model's chance is its weight divided by the total of all the weights. With weights 1, 4 and 2, the three models write on average 1, 4 and 2 of every 7 replies. The percentage next to each box shows that share. A model that is waiting for review, or whose connection is off or needs a key, shows **Skipped** instead of a percentage, because Shuffle does not pick it. Point at **Skipped** to see why.
 
-A new model starts at 1. A weight can be any number from 0.001 to 1000. A number outside that range changes to the nearest one, so 0 becomes 0.001. A share under 0.1% shows as `<0.1%`. To take a model out of the pool, untick it. When you turn **Weighted Shuffle** off, the weights are kept but not used, and every model has the same chance again.
+A new model starts at 1. A weight can be any number from 0.001 to 1000. A number outside that range changes to the nearest one, so 0 becomes 0.001. A share under 0.1% shows as `<0.1%`. To take a model out of the pool, untick it. When you turn **Weighted shuffle** off, the weights are kept but not used, and every model has the same chance again.
 
 If the model a reply picked fails and **Main** has an **If it fails** model, that model writes the reply instead. A notice names the model that failed and a short reason, such as "key rejected", "rate limited", or "not found", with the error code when the service sent one. The reply keeps a small **Fallback** label. Tap it, or point at it, to see the same line again.
 
@@ -115,7 +115,7 @@ You can export connections to a file to back them up or move them to another ins
 - **Export everything:** click **Export all connections** (the upload icon next to **Import**) at the top of the Connections page. Marinara reminds you that the file has no keys. Click **Export**.
 - **Import:** click **Import** at the top of the Connections page. Drop one or more files (`.json`, `.jsonl`, or `.zip`) on the window, or click to browse. This includes the `marinara-connections.zip` you exported. Each imported connection has an empty key until you fill it in.
 
-One model downloads as a `.connection.json` file. Several download together as `marinara-connections.zip`. Stars are included. The service's model catalog is not, so it loads again the first time you open the connection's models.
+One model downloads as a `.connection.json` file. Several download together as `marinara-connections.zip`. Stars are included. The service's model catalog is not included, so it loads again the first time you open the connection's models.
 
 ## Related guides
 

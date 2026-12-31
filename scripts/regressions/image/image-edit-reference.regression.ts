@@ -247,6 +247,10 @@ const db = await createFileNativeDB();
   const resolved = await resolveAvatarImageConnection(db, gptImage.id);
   assert.equal(resolved.conn.id, gptImage.id, "a connection that edits pictures is used");
   assert.equal(resolved.canEdit, true, "and edits the sprite");
+  // A connection can name another one for its pictures with references (#12129), and an edit is one.
+  await connections.update(pollinations.id, { imageReferenceConnectionId: gptImage.id });
+  const handedOver = await resolveAvatarImageConnection(db, pollinations.id);
+  assert.deepEqual([handedOver.conn.id, handedOver.canEdit], [gptImage.id, true]);
 }
 
 // ── Fallbacks for an edit, and SpicyAPI's per-model check ──

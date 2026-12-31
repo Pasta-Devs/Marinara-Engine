@@ -270,7 +270,7 @@ for (const kind of ["character", "persona"] as const) {
           .click();
       }
       const summary = editor.locator(`#${kind}-card-summary`);
-      await summary.getByRole("button", { name: "Add Alternative Field", exact: true }).click();
+      await summary.getByRole("button", { name: "Add alternative field", exact: true }).click();
       const status = summary.locator("summary").filter({ hasText: "Active in 0 chats" });
       await expect(status).toBeVisible();
       const centers = await status.evaluate((element) => {
@@ -281,7 +281,7 @@ for (const kind of ["character", "persona"] as const) {
       expect(Math.abs(centers.outer - centers.text)).toBeLessThanOrEqual(1);
       await page.screenshot({ path: info.outputPath(`${kind}-alternative.png`), animations: "disabled" });
       if (kind === "character") {
-        const add = editor.getByRole("button", { name: "Add Alternate Greeting", exact: true });
+        const add = editor.getByRole("button", { name: "Add alternate greeting", exact: true });
         await add.scrollIntoViewIfNeeded();
         await expect(add).toHaveClass(/mari-editor-action/u);
         const deleteGreeting = editor.getByRole("button", { name: "Remove alternate greeting 1", exact: true });
@@ -319,7 +319,7 @@ test("persona avatar removal preserves unsaved fields and survives reload @deskt
     const pendingSave = new Promise<void>((resolve) => {
       releaseSave = resolve;
     });
-    // Persona saves go through the card door (#10015 D4d-2a), like character saves.
+    // Persona saves go through the card door (#10015), like character saves.
     const saveUrl = `**${paths.character}/${id}`;
     await page.route(saveUrl, async (route) => {
       if (route.request().method() === "PATCH") await pendingSave;
@@ -395,7 +395,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
     const next = ids[1]!;
     await prepare(page);
     // Load the next persona's card once, so the forced switch below renders its editor in the first frame instead
-    // of the loading view (personas read their card per id since #10015 D4d-2a).
+    // of the loading view (personas read their card per id since #10015).
     await open(page, "persona", next);
     const editor = await open(page, "persona", owner);
     await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Removal owner");

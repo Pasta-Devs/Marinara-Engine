@@ -34,7 +34,7 @@ A local or self-hosted server can answer with the model it has loaded, so its co
 - Use **Default** like any other model: make it **Main** in the **Main model** box, or pick it in **Model for this chat**.
 - Click **Default** to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
 
-**Default** shows for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.
+**Default** is available for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.
 
 ## Addresses of common local servers
 
@@ -54,7 +54,7 @@ Each named server has its own tile under **Self-hosted** that fills in this addr
 
 Names that end in `.local` (such as `http://gpu-box.local:11434/v1`) work without any setting, like `localhost`.
 
-In **Edit model**, the address field warns: "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." Enter only an address you set up yourself or fully trust.
+Enter only an address you set up yourself or fully trust. A malicious server could intercept your messages and API keys.
 
 On Windows, a running server can still be blocked. If Marinara does not detect it, Windows Defender Firewall may be blocking it. Open **Windows Security → Firewall & network protection → Allow an app through firewall**, and add Node.js or your server program.
 
@@ -62,7 +62,7 @@ On Windows, a running server can still be blocked. If Marinara does not detect i
 
 **Connect** already checked the address. To check that the model answers:
 
-1. Click your model in the **Connections** panel. The model editor opens.
+1. In the **Connections** panel, click **⋯** on the account and choose **Test**. It checks that the address is reachable and shows how long it took.
 2. Under **Provider tests**, click **Send test message**. It sends a short message and shows the reply, with how many tokens it took and why it ended. **Cut off at the output limit** means **Max output tokens** stopped it.
 
 If it passes, open a chat and pick the model in **Model for this chat**. See [Choosing a model for one chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
@@ -93,11 +93,11 @@ The same model can answer decision questions, such as agent activation checks, w
 
 An OpenAI-compatible connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
 
-If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), click **Key, address, balance** on the connection card to open **Edit connection**, open **More options** and set **Parallel requests** to the same number (it shows 2 when empty). With two or more, trackers and background work leave one free for the reply. With 1, everything goes strictly one at a time, so a reply can wait for a running tracker to finish.
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), click **Key, address, balance** on the connection card to open **Edit connection**, open **More options** and set **Parallel requests** to the same number (it shows 2 when empty). With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish. An account for a named service, such as OpenAI, that goes through a proxy on your computer has no limit until you set one here.
 
 ## Treat as local/custom endpoint
 
-In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. It shows only for older models that are not tied to a connection. Models you add now never show it.
+In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. The toggle appears only for older models that are not tied to a connection. Models you add now never show it.
 
 Turn it on for a proxy or self-hosted server that is not a known service. It makes Marinara always attempt tool calls, and it lets Professor Mari use a backup tool method (a JSON tool protocol) in place of native tool calls only. Turn it on if Professor Mari stops after using a tool, or if your server claims OpenAI compatibility but does not handle tool calls well. If your model works without it, leave it off.
 
@@ -111,21 +111,21 @@ Marinara sends every request to the server's chat completions endpoint (`/v1/cha
 
 | Setting in Marinara                               | Request key                             | Notes                                                                        |
 | ------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
-| **Temperature**, **Top P**, **Max Output Tokens** | `temperature`, `top_p`, `max_tokens`    | Every server.                                                                |
+| **Temperature**, **Top P**, **Max output tokens** | `temperature`, `top_p`, `max_tokens`    | Every server.                                                                |
 | **Frequency penalty**, **Presence penalty**       | `frequency_penalty`, `presence_penalty` | Sent when not 0.                                                             |
 | **Top K**, **Min P**                              | `top_k`, `min_p`                        | Sent to custom endpoints when not 0.                                         |
 | **Verbosity**                                     | `verbosity`                             | Only when the model id is a GPT-5 or GPT-6 model. Other models never get it. |
 | **Stop sequences**                                | `stop`                                  | One per line in **Advanced parameters**; write `\n` for a line break.        |
 | **Samplers for your own server**                  | see below                               | Each off until you turn on its switch.                                       |
-| **Custom Parameters**                             | any                                     | Raw JSON, for anything else.                                                 |
+| **Custom parameters**                             | any                                     | Raw JSON, for anything else.                                                 |
 
-**Samplers for your own server** sits in **Advanced parameters** (a chat's, or the model's **Default chat parameters**) for a server of your own, on your computer, your network or the internet (a rented GPU or a tunnel). Known online services such as OpenRouter, DeepSeek or Chutes don't show it. It holds **Repetition penalty** (`repetition_penalty`), **Repetition penalty range** (`repetition_penalty_range`), **DRY multiplier**, **DRY base**, **DRY allowed length** (`dry_multiplier`, `dry_base`, `dry_allowed_length`), **XTC threshold** and **XTC probability** (`xtc_threshold`, `xtc_probability`), **Typical P** (`typical_p`), **Mirostat mode**, **tau** and **eta** (`mirostat`, `mirostat_tau`, `mirostat_eta`) and **Smoothing factor** (`smoothing_factor`). A server ignores the keys it does not know, and servers name some samplers differently: llama.cpp takes `repeat_penalty` and `repeat_last_n`, KoboldCpp `rep_pen` and `rep_pen_range`, TabbyAPI and text-generation-webui `mirostat_mode`. Put those names in **Custom Parameters**:
+**Samplers for your own server** sits in **Advanced parameters** (a chat's, or the model's **Default chat parameters**) for a server of your own, on your computer, your network or the internet (a rented GPU or a tunnel). Known online services such as OpenRouter, DeepSeek or Chutes don't show it. It holds **Repetition penalty** (`repetition_penalty`), **Repetition penalty range** (`repetition_penalty_range`), **DRY multiplier**, **DRY base**, **DRY allowed length** (`dry_multiplier`, `dry_base`, `dry_allowed_length`), **XTC threshold** and **XTC probability** (`xtc_threshold`, `xtc_probability`), **Typical P** (`typical_p`), **Mirostat mode**, **tau** and **eta** (`mirostat`, `mirostat_tau`, `mirostat_eta`) and **Smoothing factor** (`smoothing_factor`). A server ignores the keys it does not know, and servers name some samplers differently: llama.cpp takes `repeat_penalty` and `repeat_last_n`, KoboldCpp `rep_pen` and `rep_pen_range`, TabbyAPI and text-generation-webui `mirostat_mode`. Put those names in **Custom parameters**:
 
 ```json
 { "repeat_penalty": 1.1, "repeat_last_n": 256 }
 ```
 
-DRY's sequence breakers are a list, so they go in **Custom Parameters** too:
+DRY's sequence breakers are a list, so they go in **Custom parameters** too:
 
 ```json
 { "dry_multiplier": 0.8, "dry_base": 1.75, "dry_allowed_length": 2, "dry_sequence_breakers": ["\n", ":", "\"", "*"] }
@@ -168,7 +168,7 @@ Professor Mari sends about 15,000 tokens (her instructions and tools) before you
 
 ### Thinking models
 
-Marinara hides a model's reasoning behind **View model thoughts** when it comes as `reasoning_content` or inside `<think>`, `<thinking>` or `<thought>` tags, or Gemma's channel markers. Add other wrappers under **Thinking tags** in **Advanced parameters**. **Reasoning Effort: Off** sends `reasoning_effort: "none"` and `chat_template_kwargs: {"enable_thinking": false}`, which turns thinking off in Qwen 3 and similar chat templates. Other levels are not sent to a model on your own server, apart from a few families that take one wherever they run (such as Kimi K3 and OpenAI's GPT-5 and later), so **Advanced parameters** shows Reasoning Effort as not sent.
+Marinara hides a model's reasoning behind **View model thoughts** when it comes as `reasoning_content` or inside `<think>`, `<thinking>` or `<thought>` tags, or Gemma's channel markers. Add other wrappers under **Thinking tags** in **Advanced parameters**. **Reasoning Effort: Off** sends `reasoning_effort: "none"` and `chat_template_kwargs: {"enable_thinking": false}`, which turns thinking off in Qwen 3 and similar chat templates. Other levels are not sent to a model on your own server, apart from a few families that take one wherever they run (such as Kimi K3 and OpenAI's GPT-5 and later), so **Advanced parameters** shows Reasoning effort as not sent.
 
 ### Marinara in Docker
 

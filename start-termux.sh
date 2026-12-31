@@ -37,6 +37,10 @@ echo ""
 # Navigate to script directory
 cd "$(dirname "$0")"
 
+# Tells the update guard, the notice below and the server which start script runs.
+export MARINARA_LAUNCHER=start-termux.sh
+NOTICE_ARGS=()
+
 # Public update checks must never pause for GitHub credentials.
 export GIT_TERMINAL_PROMPT=0
 
@@ -256,9 +260,6 @@ else
     export MARINARA_EXPLICIT_NODE_HEAP=1
 fi
 
-# Resident chat cap (#5592): evict clean LRU chats from memory past this. 0 = off.
-export MARINARA_MAX_RESIDENT_CHATS="${MARINARA_MAX_RESIDENT_CHATS:-8}"
-
 AUTO_UPDATE_ENABLED_NORMALIZED=$(printf '%s' "${AUTO_UPDATE_ENABLED:-true}" | tr '[:upper:]' '[:lower:]' | tr -d '\r ')
 case "$AUTO_UPDATE_ENABLED_NORMALIZED" in
   0|false|no|off) AUTO_UPDATE_DISABLED=1 ;;
@@ -437,7 +438,13 @@ elif [ -d ".git" ]; then
     TARGET_BRANCH="main"
     if [ "$CURRENT_BRANCH" = "staging" ]; then
         TARGET_BRANCH="staging"
-    elif [ -z "$CURRENT_BRANCH" ]; then
+    elif [ -n "$CURRENT_BRANCH" ]; then
+        # A branch that release-channels.json lists follows itself; any other gets main.
+        LISTED_BRANCH=$(node scripts/launcher-channel.mjs "$CURRENT_BRANCH" 2>/dev/null || true)
+        if [ -n "$LISTED_BRANCH" ]; then
+            TARGET_BRANCH="$LISTED_BRANCH"
+        fi
+    else
         git fetch origin \
             "+refs/heads/main:refs/remotes/origin/main" \
             "+refs/heads/staging:refs/remotes/origin/staging" \
@@ -491,18 +498,23 @@ elif [ -d ".git" ]; then
         # BEFORE the snapshot: a blocked target stays blocked on every launch,
         # and re-copying the whole data directory each time serves nothing.
         if [ -n "$TARGET_HEAD" ]; then
-            # Exit 2 = real format block; any other failure means the check
-            # itself could not run. Both skip the update (fail-safe), but the
-            # user must be able to tell the two apart. The || capture keeps a
-            # non-zero status from killing the launcher under set -e.
+            # Exit 3 = the target no longer has this start script, and the
+            # check has printed so. Exit 2 = real format block; any other
+            # failure means the check itself could not run. All skip the update
+            # (fail-safe), but the user must be able to tell them apart. The ||
+            # capture keeps a non-zero status from killing the launcher under
+            # set -e.
             CHECK_TARGET_STATUS=0
             node scripts/protect-launcher-data.mjs check-target "$TARGET_HEAD" || CHECK_TARGET_STATUS=$?
-            if [ "$CHECK_TARGET_STATUS" -eq 2 ]; then
+            if [ "$CHECK_TARGET_STATUS" -eq 3 ]; then
+                SKIP_UPDATE_FOR_LOCAL_CHANGES=1
+                NOTICE_ARGS=(--retired)
+            elif [ "$CHECK_TARGET_STATUS" -eq 2 ]; then
                 SKIP_UPDATE_FOR_LOCAL_CHANGES=1
                 echo "  [WARN] Skipping auto-update: the target version is older than your data format."
             elif [ "$CHECK_TARGET_STATUS" -ne 0 ]; then
                 SKIP_UPDATE_FOR_LOCAL_CHANGES=1
-                echo "  [WARN] Skipping auto-update: could not verify the target's storage format."
+                echo "  [WARN] Skipping auto-update: could not verify the update target."
             fi
         else
             # No resolvable target commit: nothing to verify, and the update
@@ -549,7 +561,7 @@ elif [ -d ".git" ]; then
             fi
         elif git merge --ff-only "$TARGET_REF" >"$UPDATE_LOG" 2>&1; then
             UPDATED_TO_TARGET=1
-        elif [ "$CURRENT_BRANCH" = "main" ] || [ "$CURRENT_BRANCH" = "master" ] || [ "$CURRENT_BRANCH" = "staging" ]; then
+        elif [ "$CURRENT_BRANCH" = "main" ] || [ "$CURRENT_BRANCH" = "master" ] || [ "$CURRENT_BRANCH" = "$TARGET_BRANCH" ]; then
             echo "  [..] Fast-forward failed; resetting the installed checkout to the latest ${TARGET_BRANCH} commit..."
             if git reset --hard "$TARGET_HEAD" >"$UPDATE_LOG" 2>&1; then
                 UPDATED_TO_TARGET=1
@@ -695,6 +707,10 @@ if [ -z "$LOCAL_IP" ]; then
 fi
 
 # ── Start ──
+
+# The app replaces this way of installing (#11682). A notice never stops the start.
+node scripts/launcher-notice.mjs "${NOTICE_ARGS[@]}" || true
+
 echo ""
 echo "  ══════════════════════════════════════════"
 if [ "$HOST" = "0.0.0.0" ] || [ "$HOST" = "::" ]; then

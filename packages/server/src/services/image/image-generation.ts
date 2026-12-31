@@ -25,7 +25,10 @@ import {
   mergePromptPrefix,
   imageConnectionMakesAnimatedGif,
   imageEditValidationError,
+  imageServiceEnd,
+  imageServiceEndMessage,
   isOpenAIGptImageModel,
+  isOpenRouterTransparentImageModel,
   isOpenAIGptImage2Model,
   isOpenAIGptImage25Model,
   OPENAI_GIF_MAX_FRAMES,
@@ -39,9 +42,12 @@ import {
   type NovelAiDefaults,
   type SceneIllustrationCharacterPrompt,
   NOVELAI_TRANSPARENCY_TAGS,
+  fitResolution,
   base64ByteLength,
   utf8ByteLength,
 } from "@marinara-engine/shared";
+import { requireProviderPermission } from "../connections/provider-permission.js";
+import { requestEndpoint } from "../storage/connection-accounts.storage.js";
 import {
   isNativeNovelAiHost,
   resolveNovelAiCharacterPromptLimit,
@@ -104,6 +110,7 @@ import {
   buildAtlasCloudImageRequest,
   runAtlasCloudPrediction,
 } from "../media/atlas-cloud.js";
+import { fetchAtlasCloudModelSchema } from "../media/atlas-cloud-video-schema.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
 import { galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
@@ -112,6 +119,7 @@ import { openMediaStore } from "../../platform/media-store.js";
 import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
+import { keptModelList, MODEL_LIST_TIMEOUT_MS, untilAborted } from "../media/kept-model-list.js";
 import {
   OPENAI_CHATGPT_CODEX_BASE_URL,
   buildOpenAIChatGPTHeaders,
@@ -157,6 +165,9 @@ export type { ImageGenRequest, ImageGenResult } from "@marinara-engine/shared";
 
 type ReferencePictureTarget = { model: string; baseUrl: string; comfyWorkflow: string };
 
+/** What a NovelAI connection with no model set draws with. */
+const NOVELAI_DEFAULT_MODEL = "nai-diffusion-4-5-full";
+
 /** A ComfyUI file-name slot, which SwarmUI workflows can't fill. */
 const SWARMUI_FILE_NAME_SLOT = /%reference_image_name(?:_0[1-4])?%/;
 
@@ -179,9 +190,9 @@ const REFERENCE_PICTURE_SUPPORT: Readonly<Record<string, boolean | ((target: Ref
   // The v1 API is text-to-image only.
   stability: ({ baseUrl }) => !isStabilityV1Base(baseUrl),
   togetherai: false,
-  // NovelAI's own host takes references on V4.5 only; a proxy gets them through chat completions.
+  // NovelAI's own host takes references on V4.5 and V5 only; a proxy gets them through chat completions.
   novelai: ({ baseUrl, model }) =>
-    !isNativeNovelAiHost(imageHostname(baseUrl)) || isNovelAiPreciseReferenceModel(model || "nai-diffusion-4-5-full"),
+    !isNativeNovelAiHost(imageHostname(baseUrl)) || isNovelAiPreciseReferenceModel(model || NOVELAI_DEFAULT_MODEL),
   horde: false,
   xai: true,
   venice: false,
@@ -241,6 +252,9 @@ export function imageConnectionTakesReferencePicture(connection: {
 
 /** The most reference pictures any image connection takes; the generate functions cap each backend lower. */
 export const MAX_REFERENCE_PICTURES = 16;
+const XAI_MAX_REFERENCE_PICTURES = 3;
+/** OpenRouter's Images API while its model list can't be read; its GPT Image models take them all. */
+const OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES = 1;
 
 /** How many numbered reference slots a ComfyUI workflow fills in order, the plain slot counting as the first. */
 function comfyWorkflowReferenceSlotCount(
@@ -266,7 +280,7 @@ function comfyWorkflowReferenceSlotCount(
  * MAX_REFERENCE_PICTURES; a function where it depends on the model or the workflow.
  */
 const REFERENCE_PICTURE_LIMIT: Readonly<Record<string, number | ((target: ReferencePictureTarget) => number)>> = {
-  xai: 3,
+  xai: XAI_MAX_REFERENCE_PICTURES,
   nanogpt: 3,
   arli: 1,
   stability: 1,
@@ -275,7 +289,7 @@ const REFERENCE_PICTURE_LIMIT: Readonly<Record<string, number | ((target: Refere
   // OpenRouter's images API takes many pictures for GPT Image only; its chat route takes them all.
   openrouter: ({ model }) =>
     usesOpenRouterImagesApi(model) && !isOpenRouterGptImageModel(normalizeOpenRouterImagesApiModel(model) ?? "")
-      ? 1
+      ? OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES
       : MAX_REFERENCE_PICTURES,
   comfyui: ({ comfyWorkflow }) => comfyWorkflowReferenceSlotCount(comfyWorkflow),
   runpod_comfyui: ({ comfyWorkflow }) => comfyWorkflowReferenceSlotCount(comfyWorkflow),
@@ -302,6 +316,54 @@ export function imageConnectionReferencePictureLimit(
         baseUrl: connection.baseUrl,
         comfyWorkflow: connection.comfyWorkflow ?? "",
       });
+}
+
+/**
+ * How many of a request's pictures, from the first, the model copies a person's look from. A service that isn't here
+ * is 0, so the prompt still describes everyone: Arli, Stability and the A1111 API start the drawing from the picture,
+ * Atlas Cloud's models redraw it, a ComfyUI or SwarmUI workflow does with it what it was made for, and NanoGPT and
+ * SpicyAPI say only when asked for the picture whether the model takes one.
+ */
+const LIKENESS_PICTURE_LIMITS: Readonly<Record<string, (target: ReferencePictureTarget) => number>> = {
+  openai: ({ baseUrl }) => (isToAPIsMediaUrl(baseUrl) ? 1 : MAX_REFERENCE_PICTURES),
+  codex_chatgpt: () => MAX_REFERENCE_PICTURES,
+  gemini_image: () => MAX_REFERENCE_PICTURES,
+  // A proxy's model may be any NovelAI one, so only NovelAI's own host counts.
+  novelai: ({ baseUrl }) => (isNativeNovelAiHost(imageHostname(baseUrl)) ? MAX_REFERENCE_PICTURES : 0),
+  openrouter: ({ model, baseUrl }) =>
+    keptOpenRouterImageModel(baseUrl, model)?.maxReferences ??
+    (usesOpenRouterImagesApi(model) && !isOpenRouterGptImageModel(normalizeOpenRouterImagesApiModel(model) ?? "")
+      ? OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES
+      : MAX_REFERENCE_PICTURES),
+  xai: () => XAI_MAX_REFERENCE_PICTURES,
+};
+
+type ImageServiceConnection = Parameters<typeof imageConnectionTakesReferencePicture>[0];
+
+/** `LIKENESS_PICTURE_LIMITS` for an image connection, given as generateImage receives it. */
+export function likenessPictureLimit(connection: ImageServiceConnection): number {
+  if (!imageConnectionTakesReferencePicture(connection)) return 0;
+  const backend = resolveImageBackend(connection.source, connection.baseUrl, connection.serviceHint, connection.model);
+  return (
+    LIKENESS_PICTURE_LIMITS[backend]?.({
+      model: connection.model?.trim() ?? "",
+      baseUrl: connection.baseUrl,
+      comfyWorkflow: connection.comfyWorkflow ?? "",
+    }) ?? 0
+  );
+}
+
+/** Whether every picture asked of this image connection goes with its NovelAI style picture. */
+export function imageConnectionSendsStylePicture(
+  connection: ImageServiceConnection,
+  imageDefaults: ImageGenRequest["imageDefaults"],
+): boolean {
+  const backend = resolveImageBackend(connection.source, connection.baseUrl, connection.serviceHint, connection.model);
+  return (
+    backend === "novelai" &&
+    isNativeNovelAiHost(imageHostname(connection.baseUrl)) &&
+    !!novelAiStylePicture(connection.model || NOVELAI_DEFAULT_MODEL, resolveNovelAiDefaults({ imageDefaults }))
+  );
 }
 
 /** Shown when a GIF is asked of an image connection that can't make one. */
@@ -534,6 +596,13 @@ async function generateImageResult(
     const physicalRequest = () =>
       withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {
         mediaJobStarted();
+        requireProviderPermission(
+          requestEndpoint({
+            provider: "image_generation",
+            imageGenerationSource: resolvedSource,
+            baseUrl: normalizedBaseUrl,
+          }),
+        );
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {
@@ -601,6 +670,11 @@ async function generateImageResult(
               toAPIsSubmissionStarted = true;
             });
         }
+      }).catch((error: unknown) => {
+        // What a service that ended still answers says little about why, so the error does.
+        const serviceEnd = imageServiceEnd(resolvedSource, normalizedBaseUrl);
+        if (!serviceEnd?.ended || request.signal?.aborted) throw error;
+        throw new Error(imageServiceEndMessage(serviceEnd), { cause: error });
       });
     // Admit on the resolved endpoint rather than a connection id: every caller reaches this
     // function, but only some have a connection row in scope, and foreground work that
@@ -1625,12 +1699,6 @@ function withImageCustomParameters(
   return merged;
 }
 
-/**
- * AI Horde reads sampling settings (clip_skip, sampler_name, karras, hires_fix, …) only inside
- * `params`. Spreading custom parameters onto the request root silently drops them: the worker then
- * runs the model at default settings, which paints noise for checkpoints that require clip_skip 2.
- * Only the job-level fields Horde genuinely reads stay at the top; everything else is nested.
- */
 // GenerationInputStable in Horde's own schema: these are the job fields it reads at the root. Everything else a user
 // writes in Custom Parameters is a sampling setting, and Horde reads those only inside `params` (extra_texts is one
 // of them). allow_unsafe_ipaddr left the schema but stays here so an older Horde still receives it where it looks.
@@ -1663,6 +1731,12 @@ const HORDE_BODY_KEYS = new Set([
   "replacement_filter",
 ]);
 
+/**
+ * AI Horde reads sampling settings (clip_skip, sampler_name, karras, hires_fix, …) only inside
+ * `params`. Spreading custom parameters onto the request root silently drops them: the worker then
+ * runs the model at default settings, which paints noise for checkpoints that require clip_skip 2.
+ * Only the job-level fields Horde genuinely reads stay at the top; everything else is nested.
+ */
 function withHordeCustomParameters(request: ImageGenRequest, body: Record<string, unknown>): Record<string, unknown> {
   const custom = request.imageDefaults?.customParameters;
   if (!custom || !Object.keys(custom).length) return body;
@@ -1947,7 +2021,7 @@ function xAIImagesUrl(baseUrl: string, endpoint: "generations" | "edits"): strin
 }
 
 function xAIReferenceImages(request: ImageGenRequest): string[] {
-  return openAIReferenceImages(request).slice(0, 3);
+  return openAIReferenceImages(request).slice(0, XAI_MAX_REFERENCE_PICTURES);
 }
 
 function serializeNanoGPTImageRequest(
@@ -2120,18 +2194,29 @@ async function generateZai(baseUrl: string, apiKey: string, request: ImageGenReq
   return downloadImageUrl(parseZaiImageUrl(response), request.privateImageResultOrigin, request.signal);
 }
 
+const FAL_TIERED_ASPECT_RATIOS = ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"];
+
 async function generateFal(baseUrl: string, apiKey: string, request: ImageGenRequest): Promise<ImageGenResult> {
   if (!apiKey.trim()) throw new Error("fal.ai requires an API key");
   const numImages = request.imageDefaults?.customParameters?.num_images;
   if (numImages !== undefined && numImages !== 1) {
     throw new Error("fal.ai image generation supports exactly one output per request");
   }
+  const width = request.width || 1024;
+  const height = request.height || 1024;
+  // FLUX 3.1 and Nano Banana 3 have no `image_size` input: they take a shape and a size name, spelled 2k and 2K.
+  const tieredModel = /^(blackforestlabs\/flux-3\.1|google\/nano-banana-3)(?:\/|$)/i.exec(request.model?.trim() ?? "");
+  const tier = requestedImageTier(width, height);
   const body = withImageCustomParameters(request, {
     prompt: request.negativePrompt?.trim()
       ? `${request.prompt.trim()}\n\nDo not include: ${request.negativePrompt.trim()}.`
       : request.prompt.trim(),
-    image_size: { width: request.width ?? 1024, height: request.height ?? 1024 },
-    num_images: 1,
+    ...(tieredModel
+      ? {
+          aspect_ratio: closestShape(FAL_TIERED_ASPECT_RATIOS, width, height),
+          resolution: /^google/i.test(tieredModel[1]!) ? tier : tier.toLowerCase(),
+        }
+      : { image_size: { width, height }, num_images: 1 }),
   });
   logDebugOverride(
     request.debugMode === true,
@@ -2338,16 +2423,19 @@ async function generateAtlasCloudImage(
   apiKey: string,
   request: ImageGenRequest,
 ): Promise<ImageGenResult> {
-  const reference = openAIReferenceImages(request)[0];
+  const model = request.model ?? "";
   const body = withImageCustomParameters(
     request,
-    buildAtlasCloudImageRequest({
-      model: request.model ?? "",
-      prompt: request.prompt,
-      width: request.width,
-      height: request.height,
-      referenceImageDataUrl: reference ? imageDataUrlFromReference(reference) : undefined,
-    }),
+    buildAtlasCloudImageRequest(
+      {
+        model,
+        prompt: request.prompt,
+        width: request.width,
+        height: request.height,
+        referenceImages: openAIReferenceImages(request).map(imageDataUrlFromReference),
+      },
+      await fetchAtlasCloudModelSchema(model, request.signal),
+    ),
   );
   logDebugOverride(
     request.debugMode === true,
@@ -2380,13 +2468,6 @@ const NANOGPT_NANO_BANANA_21: NanoGPTImageModel = {
   aspectRatios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1"],
   maxInputImages: NANOGPT_REFERENCE_IMAGE_LIMIT,
 };
-const NANOGPT_MODEL_LIST_TTL_MS = 6 * 60 * 60_000;
-const NANOGPT_MODEL_LIST_RETRY_MS = 5 * 60_000;
-const NANOGPT_MODEL_LIST_TIMEOUT_MS = 15_000;
-const nanoGPTModelLists = new Map<
-  string,
-  { expires: number; models: Promise<Map<string, NanoGPTImageModel> | null> }
->();
 /** Endpoint and model pairs that answered that they take no negative prompt. */
 const nanoGPTModelsWithoutNegativePrompt = new Set<string>();
 
@@ -2424,32 +2505,14 @@ function readNanoGPTImageModel(entry: Record<string, unknown>): NanoGPTImageMode
   };
 }
 
-async function fetchNanoGPTImageModels(
-  listUrl: string,
-  apiKey: string,
-  request: ImageGenRequest,
-): Promise<Map<string, NanoGPTImageModel> | null> {
-  try {
-    const resp = await imageFetch(
-      listUrl,
-      { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(NANOGPT_MODEL_LIST_TIMEOUT_MS) },
-      { allowLocal: request.allowLocalUrls },
-    );
-    if (!resp.ok) throw new Error(`status ${resp.status}`);
-    const json = (await resp.json()) as unknown;
-    const data = isRecord(json) ? json.data : undefined;
-    if (!Array.isArray(data)) throw new Error("no model list in the response");
-    const models = new Map<string, NanoGPTImageModel>();
-    for (const item of data) {
-      if (isRecord(item) && typeof item.id === "string") {
-        models.set(item.id.trim().toLowerCase(), readNanoGPTImageModel(item));
-      }
-    }
-    return models;
-  } catch (err) {
-    logger.warn(err, "[image-gen/nanogpt] Could not read the image model list; sending requests unchanged");
-    return null;
-  }
+const nanoGPTModelLists = keptModelList("image-gen/nanogpt", readNanoGPTImageModel);
+
+function requestImageModelList(url: string, apiKey: string, request: ImageGenRequest): Promise<Response> {
+  return imageFetch(
+    url,
+    { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS) },
+    { allowLocal: request.allowLocalUrls },
+  );
 }
 
 /**
@@ -2465,30 +2528,7 @@ function nanoGPTImageModels(
   if (!listUrl.pathname.endsWith("/images/generations")) return Promise.resolve(null);
   listUrl.pathname = listUrl.pathname.replace(/\/images\/generations$/, "/image-models");
   listUrl.search = "?detailed=true";
-  const key = listUrl.toString();
-  const cached = nanoGPTModelLists.get(key);
-  if (cached && cached.expires > Date.now()) return cached.models;
-  const entry = {
-    expires: Date.now() + NANOGPT_MODEL_LIST_TTL_MS,
-    models: fetchNanoGPTImageModels(key, apiKey, request),
-  };
-  nanoGPTModelLists.set(key, entry);
-  void entry.models.then((models) => {
-    if (!models) entry.expires = Date.now() + NANOGPT_MODEL_LIST_RETRY_MS;
-  });
-  return entry.models;
-}
-
-/** Waits for a promise other requests share, until this request is cancelled; the promise keeps running for them. */
-function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () =>
-      reject(signal.reason instanceof Error ? signal.reason : new Error("Image generation aborted"));
-    if (signal.aborted) return onAbort();
-    signal.addEventListener("abort", onAbort, { once: true });
-    void promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
-  });
+  return nanoGPTModelLists.load(listUrl.toString(), (url) => requestImageModelList(url, apiKey, request));
 }
 
 /** The smallest named size that covers the longer side (`1k` is 1024 pixels), else the largest. */
@@ -3199,13 +3239,13 @@ export function resolveNovelAiInpaintingModel(model: string): string {
 }
 
 function isNovelAiV4Model(model: string): boolean {
-  return /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full))?)(?:-inpainting)?$/i.test(
+  return /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full(?:-medium)?))?)(?:-inpainting)?$/i.test(
     model.trim(),
   );
 }
 
 function isNovelAiV5Model(model: string): boolean {
-  return /^nai-diffusion-5(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim());
+  return /^nai-diffusion-5(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i.test(model.trim());
 }
 
 /**
@@ -3245,7 +3285,7 @@ export function withNovelAiBackgroundDataset(
   if (
     !sceneBackground ||
     !enabled ||
-    !/^nai-diffusion-(?:4-5|5)(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim())
+    !/^nai-diffusion-(?:4-5|5)(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i.test(model.trim())
   ) {
     return prompt;
   }
@@ -3254,9 +3294,14 @@ export function withNovelAiBackgroundDataset(
   return rest ? `${NOVELAI_BACKGROUND_DATASET_TAG}, ${rest}` : NOVELAI_BACKGROUND_DATASET_TAG;
 }
 
-/** Precise Reference ships on V4.5 and, since 2026-11-24, on V5. */
+/** Precise Reference ships on V4.5 and V5. */
 function isNovelAiPreciseReferenceModel(model: string): boolean {
-  return /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full))?(?:-inpainting)?$/i.test(model.trim());
+  return /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i.test(model.trim());
+}
+
+/** The connection's style picture, when this model takes one and the reference budget leaves it room. */
+function novelAiStylePicture(model: string, defaults: NovelAiDefaults): string | null {
+  return isNovelAiPreciseReferenceModel(model) && defaults.referenceBudget !== 0 ? defaults.styleReferenceImage : null;
 }
 
 /** Normalize the edit source canvas and optional 8x8 binary infill mask to matching PNG dimensions. */
@@ -3442,11 +3487,10 @@ function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
 /**
  * The V5 Precise Reference caption for one character picture. NovelAI's names flip between the types: Character &
  * Style is `character&style` with "Prefer same outfit" on and `…_anyoutfit` off, while Character is
- * `character_mainoutfit` on and plain `character` off. Outfit (`costume`) has no outfit box.
- * A picture without a role keeps today's Character & Style, outfit on; `preferReferenceOutfit: false` turns the box
- * off for every picture. With the box off, a picture without a role is a likeness the prompt dresses (the avatar
- * route's outfits, agent packages' characters), so it follows the connection's type as an identity picture does
- * (Agents #2719).
+ * `character_mainoutfit` on and plain `character` off. Outfit (`costume`) has no outfit box. A picture without a
+ * role gets Character & Style, outfit on; `preferReferenceOutfit: false` turns the box off for every picture. With
+ * the box off, a picture without a role is a likeness the prompt dresses (the avatar route's outfits, agent
+ * packages' characters), so it follows the connection's type as an identity picture does (Agents #2719).
  */
 export function resolveNovelAiReferenceCaption(
   role: NovelAiReferenceRole | undefined,
@@ -3742,12 +3786,18 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
     throw new Error("Native NovelAI image connections require HTTPS.");
   }
   const url = `${baseUrl.replace(/\/+$/, "")}/ai/generate-image`;
-  const baseModel = request.model || "nai-diffusion-4-5-full";
+  const baseModel = request.model || NOVELAI_DEFAULT_MODEL;
   const editMode = request.editMode;
   const requestModel = editMode === "infill" ? resolveNovelAiInpaintingModel(baseModel) : baseModel;
   const isV4 = isNovelAiV4Model(baseModel);
   const isV5 = isNovelAiV5Model(baseModel);
-  const defaults = resolveNovelAiDefaults(request);
+  const settings = resolveNovelAiDefaults(request);
+  // NovelAI fixes these settings for Medium effort and takes no Undesired Content of one's own with it.
+  const isMediumEffort = /^nai-diffusion-5-full-medium(?:-inpainting)?$/i.test(baseModel.trim());
+  const { sampler, noiseSchedule, promptGuidanceRescale, undesiredContentPreset } = DEFAULT_NOVELAI_DEFAULTS;
+  const defaults = isMediumEffort
+    ? { ...settings, steps: null, sampler, noiseSchedule, promptGuidanceRescale, undesiredContentPreset }
+    : settings;
   const transparency = withNovelAiTransparencyTags(
     withNovelAiBackgroundDataset(
       mergePromptPrefix(defaults.promptPrefix, request.prompt),
@@ -3755,7 +3805,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       request.sceneBackground,
       defaults.backgroundDataset,
     ),
-    mergeNegativePrompt(defaults.negativePromptPrefix, request.negativePrompt),
+    isMediumEffort ? "" : mergeNegativePrompt(defaults.negativePromptPrefix, request.negativePrompt),
     baseModel,
     request.transparentBackground,
   );
@@ -3783,14 +3833,10 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
     // The connection's reference budget (#10227) caps every sender, the style reference included. Chat callers fit
     // their pictures to it by priority first; this keeps the rest (game mode, agent packages, a fallback) inside it.
     const budget = defaults.referenceBudget;
-    styleReferenceImage =
-      isNovelAiPreciseReferenceModel(baseModel) && defaults.styleReferenceImage && budget !== 0
-        ? collectNovelAiReferenceImages({
-            ...request,
-            referenceImage: defaults.styleReferenceImage,
-            referenceImages: [],
-          })[0]
-        : undefined;
+    const stylePicture = novelAiStylePicture(baseModel, defaults);
+    styleReferenceImage = stylePicture
+      ? collectNovelAiReferenceImages({ ...request, referenceImage: stylePicture, referenceImages: [] })[0]
+      : undefined;
     const collected = collectNovelAiReferences(request).filter((reference) => reference.image !== styleReferenceImage);
     const room = Math.max(0, Math.min(budget ?? 16, 16) - (styleReferenceImage ? 1 : 0));
     if (budget !== null && collected.length > room) {
@@ -3819,7 +3865,12 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
     directorReferenceImages = await prepareNovelAiDirectorReferenceImages(referenceImages, isV5);
   }
 
-  const characterPromptPayload = buildNovelAiV4CharacterPromptPayload(request.characterPrompts, baseModel);
+  const characterPromptPayload = buildNovelAiV4CharacterPromptPayload(
+    isMediumEffort
+      ? request.characterPrompts?.map((character) => ({ ...character, negativePrompt: "" }))
+      : request.characterPrompts,
+    baseModel,
+  );
   const size = editInputs
     ? { width: editInputs.width, height: editInputs.height }
     : resolveNovelAiRequestSize(request, defaults);
@@ -4369,13 +4420,13 @@ function findInlineImageDataUrl(content: string): string | null {
     NON_BASE64_RE.lastIndex = bodyStart;
     const invalid = NON_BASE64_RE.exec(content);
     const bodyEnd = invalid ? invalid.index : content.length;
-    // The `+` this replaces required a body, so a bare header is not an image.
+    // A bare header without a body is not an image.
     if (bodyEnd > bodyStart) return content.slice(header.index, bodyEnd);
   }
   return null;
 }
 
-/** The target of the first `![label](target)` in `content`, which the old `!\[[^\]]*\]\(([^)]+)\)` captured. */
+/** The target of the first `![label](target)` in `content`. */
 function findMarkdownImageUrl(content: string): string | null {
   for (let start = content.indexOf("!["); start >= 0; start = content.indexOf("![", start + 2)) {
     const labelEnd = content.indexOf("]", start + 2);
@@ -4383,13 +4434,13 @@ function findMarkdownImageUrl(content: string): string | null {
     if (content[labelEnd + 1] !== "(") continue;
     const urlEnd = content.indexOf(")", labelEnd + 2);
     if (urlEnd < 0) return null;
-    // An empty target is not an image, as the `([^)]+)` this replaces required.
+    // An empty target is not an image.
     if (urlEnd > labelEnd + 2) return content.slice(labelEnd + 2, urlEnd);
   }
   return null;
 }
 
-/** The first bare image URL in `content`, which the old `https?:\/\/\S+\.(png|jpg|jpeg|webp|gif)` matched greedily. */
+/** The first bare image URL in `content`, up to the last image extension in its token. */
 function findBareImageUrl(content: string): string | null {
   // A match cannot cross whitespace, so only a scheme start inside the current token can still match.
   IMAGE_URL_SCHEME_RE.lastIndex = 0;
@@ -4486,12 +4537,59 @@ function geminiImageSupportsTiers(model: string): boolean {
 export function openRouterModalities(model?: string): string[] {
   const lower = model?.trim().toLowerCase() ?? "";
   const emitsText =
-    /^google\/gemini-.*-image/.test(lower) ||
+    /^google\/gemini-(?:.*-image|nano-banana-)/.test(lower) ||
     /^openai\/gpt-5.*-image/.test(lower) ||
     lower.startsWith("openrouter/auto");
   return emitsText ? ["image", "text"] : ["image"];
 }
 
+/** What OpenRouter's Images API list says one model takes. */
+interface OpenRouterImageModel {
+  resolutions: string[];
+  aspectRatios: string[];
+  maxReferences: number;
+  /** Set when the model can draw a see-through background. */
+  transparent: boolean;
+  outputFormats: string[];
+  /** A model that also writes text answers chat completions too. */
+  writesText: boolean;
+}
+
+function readOpenRouterImageModel(entry: Record<string, unknown>): OpenRouterImageModel | null {
+  const { supported_parameters: params, architecture } = entry;
+  if (!isRecord(params)) return null;
+  const values = (name: string) => {
+    const param = params[name];
+    const listed = isRecord(param) && Array.isArray(param.values) ? param.values : [];
+    return listed.filter((value): value is string => typeof value === "string");
+  };
+  const references = isRecord(params.input_references) ? params.input_references.max : 0;
+  return {
+    resolutions: values("resolution"),
+    aspectRatios: values("aspect_ratio"),
+    maxReferences: typeof references === "number" ? references : 0,
+    transparent: values("background").includes("transparent"),
+    outputFormats: values("output_format"),
+    writesText:
+      isRecord(architecture) &&
+      Array.isArray(architecture.output_modalities) &&
+      architecture.output_modalities.includes("text"),
+  };
+}
+
+const openRouterImageModels = keptModelList("image-gen/openrouter", readOpenRouterImageModel);
+
+function keptOpenRouterImageModel(baseUrl: string, model: string): OpenRouterImageModel | undefined {
+  const id = normalizeOpenRouterImagesApiModel(model)?.toLowerCase() ?? "";
+  return openRouterImageModels.kept(`${openRouterImagesUrl(baseUrl)}/models`)?.get(id);
+}
+
+/** Whether the model draws a see-through background: as its list entry says, or by name when there is none. */
+function drawsOpenRouterTransparency(model: string, listed: OpenRouterImageModel | undefined): boolean {
+  return listed ? listed.transparent : isOpenRouterTransparentImageModel(model);
+}
+
+/** Models known to need the Images API, for when OpenRouter's list can't be read. */
 export function usesOpenRouterImagesApi(model?: string): boolean {
   const lower = normalizeOpenRouterImagesApiModel(model)?.toLowerCase() ?? "";
   return (
@@ -4528,34 +4626,40 @@ function normalizeOpenRouterImagesApiModel(model?: string): string | undefined {
   return /^gpt-image-/i.test(trimmed) ? `openai/${trimmed.toLowerCase()}` : trimmed;
 }
 
-export function buildOpenRouterImagesRequest(request: ImageGenRequest): Record<string, unknown> {
+export function buildOpenRouterImagesRequest(
+  request: ImageGenRequest,
+  listed?: OpenRouterImageModel,
+): Record<string, unknown> {
   const prompt = request.negativePrompt
     ? `${request.prompt}\n\nAvoid in the image: ${request.negativePrompt}`
     : request.prompt;
   const model = normalizeOpenRouterImagesApiModel(request.model) ?? "krea/krea-2-medium";
   const isGptImage = isOpenRouterGptImageModel(model);
-  const body: Record<string, unknown> = {
-    model,
-    prompt,
-    ...(isGptImage
-      ? {}
-      : {
-          resolution:
-            /^(?:bytedance-seed\/seedream-4\.5(?:-|$))/i.test(model) || geminiImageSupportsTiers(model)
-              ? requestedImageTier(request.width, request.height)
-              : "1K",
-        }),
-  };
-  if (isGptImage) {
-    if (request.quality) body.quality = resolveOpenAIImageQuality(request.quality, model);
-    if (request.transparentBackground) body.background = "transparent";
+  const body: Record<string, unknown> = { model, prompt };
+  const tier = requestedImageTier(request.width, request.height);
+  if (listed) {
+    const resolution = fitResolution(tier, listed.resolutions);
+    if (resolution) body.resolution = resolution;
+  } else if (!isGptImage) {
+    const takesTiers = /^(?:bytedance-seed\/seedream-4\.5(?:-|$))/i.test(model) || geminiImageSupportsTiers(model);
+    body.resolution = takesTiers ? tier : "1K";
   }
-  const aspectRatio = openRouterImageAspectRatio(model, request.width, request.height);
+  if (isGptImage && request.quality) body.quality = resolveOpenAIImageQuality(request.quality, model);
+  if (request.transparentBackground && (isGptImage || drawsOpenRouterTransparency(model, listed))) {
+    body.background = "transparent";
+    // JPEG has no transparency, and a model may draw it by default.
+    if (listed ? listed.outputFormats.includes("png") : !isGptImage) body.output_format = "png";
+  }
+  const aspectRatio =
+    listed && !isGptImage
+      ? closestShape(listed.aspectRatios, request.width || 1024, request.height || 1024)
+      : openRouterImageAspectRatio(model, request.width, request.height);
   if (aspectRatio) body.aspect_ratio = aspectRatio;
 
   const references = request.referenceImages ?? (request.referenceImage ? [request.referenceImage] : []);
-  if (references.length > 0) {
-    const maxReferences = isGptImage ? 16 : 1;
+  const maxReferences =
+    listed?.maxReferences ?? (isGptImage ? MAX_REFERENCE_PICTURES : OPENROUTER_IMAGES_API_MAX_REFERENCE_PICTURES);
+  if (references.length > 0 && maxReferences > 0) {
     const maxReferenceBytes = 64 * 1024 * 1024;
     let referenceBytes = 0;
     body.input_references = references.slice(0, maxReferences).flatMap((reference) => {
@@ -4574,8 +4678,9 @@ async function generateOpenRouterImageApi(
   baseUrl: string,
   apiKey: string,
   request: ImageGenRequest,
+  listed?: OpenRouterImageModel,
 ): Promise<ImageGenResult> {
-  const body = withImageCustomParameters(request, buildOpenRouterImagesRequest(request));
+  const body = withImageCustomParameters(request, buildOpenRouterImagesRequest(request, listed));
   logDebugOverride(
     request.debugMode === true,
     "[debug/image/openrouter-images] final request payload:\n%s",
@@ -4614,11 +4719,26 @@ async function generateOpenRouterImageApi(
 }
 
 async function generateOpenRouter(baseUrl: string, apiKey: string, request: ImageGenRequest): Promise<ImageGenResult> {
-  if (usesOpenRouterImagesApi(request.model)) {
-    return generateOpenRouterImageApi(baseUrl, apiKey, request);
-  }
-
   const model = request.model?.trim() || "google/gemini-2.5-flash-image";
+  const listUrl = `${openRouterImagesUrl(baseUrl)}/models`;
+  await untilAborted(
+    openRouterImageModels.load(listUrl, (url) => requestImageModelList(url, apiKey, request)),
+    request.signal,
+  );
+  const listed = keptOpenRouterImageModel(baseUrl, model);
+  // An edit the model can't take a picture for would be billed as a new picture.
+  if (listed?.maxReferences === 0 && request.referenceIsCanvas) throw new Error(IMAGE_EDIT_UNSUPPORTED_MESSAGE);
+  // Every listed model takes the Images API, and only that one gives a see-through background. Without one asked for,
+  // a connection whose custom parameters may be written for chat completions keeps them, and so does a model that also
+  // writes text and never draws a see-through background.
+  const hasCustomParameters = Object.keys(request.imageDefaults?.customParameters ?? {}).length > 0;
+  if (
+    usesOpenRouterImagesApi(request.model) ||
+    (request.transparentBackground && drawsOpenRouterTransparency(model, listed)) ||
+    (listed && !hasCustomParameters && (!listed.writesText || listed.transparent))
+  )
+    return generateOpenRouterImageApi(baseUrl, apiKey, request, listed);
+
   const body: Record<string, unknown> = {
     model,
     messages: [{ role: "user", content: buildChatImageMessageContent(request) }],
@@ -4661,7 +4781,7 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
       /image generation model.*cannot be used with.*chat\/completions/is.test(errText) &&
       errText.includes("/api/v1/images")
     ) {
-      return generateOpenRouterImageApi(baseUrl, apiKey, request);
+      return generateOpenRouterImageApi(baseUrl, apiKey, request, listed);
     }
     throw new Error(`OpenRouter image generation failed (${resp.status}): ${sanitizeErrorText(errText)}`);
   }
@@ -5054,7 +5174,7 @@ function resolveSeed(profile: ImageGenerationDefaultsProfile | null | undefined)
   return typeof profile?.seed === "number" && profile.seed >= 0 ? profile.seed : randomSeed();
 }
 
-export function resolveNovelAiDefaults(request: ImageGenRequest): NovelAiDefaults {
+export function resolveNovelAiDefaults(request: Pick<ImageGenRequest, "imageDefaults">): NovelAiDefaults {
   if (request.imageDefaults?.service === "novelai" && request.imageDefaults.novelai) {
     return { ...DEFAULT_NOVELAI_DEFAULTS, ...request.imageDefaults.novelai };
   }
@@ -5476,19 +5596,6 @@ function redactSwarmUiWorkflowImages(workflowText: string, request: ImageGenRequ
       redacted.replaceAll(image, `[redacted image: ${Buffer.from(image, "base64").byteLength} bytes]`),
     workflowText,
   );
-}
-
-export function parseSwarmUiImageReference(value: unknown): string {
-  const apiError = swarmUiApiError(value);
-  if (apiError) throw new Error(`SwarmUI API error: ${apiError}`);
-  if (!isRecord(value) || !Array.isArray(value.images)) {
-    throw new Error("SwarmUI did not return an images array");
-  }
-  const image = value.images.find(
-    (candidate): candidate is string => typeof candidate === "string" && !!candidate.trim(),
-  );
-  if (!image) throw new Error("SwarmUI completed without an image output");
-  return image.trim();
 }
 
 async function generateSwarmUiImageReference(

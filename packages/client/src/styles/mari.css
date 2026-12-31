@@ -50,7 +50,7 @@
   initial-value: transparent;
 }
 
-/* M2: the band is its own aria-hidden sibling under the transcript (not the dock's pseudo-elements), so
+/* The band is its own aria-hidden sibling under the transcript (not the dock's pseudo-elements), so
    the transcript's always-on fade shows it through instead of a hard-edged box. It tracks the dock's
    live height so it still sits low and sinks out of view as the dock shrinks. */
 .mari-workspace-glow-band {
@@ -103,7 +103,7 @@
 
 /* A wide, low band (an ellipse, so the middle stands higher than the ends) spanning the whole window;
    the canvas clips it at the sides. Anchored at the bottom, so shrinking sinks it out of view. Its
-   visible rise is about 40 px at every window height (UX-31), so a tall window does not get a tall band. */
+   visible rise is about 40 px at every window height, so a tall window does not get a tall band. */
 .mari-workspace-glow-band::before,
 .mari-workspace-glow-band::after {
   position: absolute;
@@ -164,7 +164,7 @@
   animation: mari-glow-settle 3.5s cubic-bezier(0.45, 0, 0.55, 1) forwards;
 }
 
-/* Failed (R14): red, smaller and quieter, and it stays - low and faint - until the failure is answered
+/* Failed: red, smaller and quieter, and it stays - low and faint - until the failure is answered
    (Retry, another model, a new message, Dismiss). No fade-out timer. */
 .mari-workspace-glow-band[data-glow="broken"]:not([data-working])::before {
   animation: mari-glow-alert 1.6s cubic-bezier(0.45, 0, 0.55, 1) forwards;
@@ -250,10 +250,10 @@ html[data-marinara-effects-paused="true"] .mari-workspace-glow-band::after {
   }
 }
 
-/* P2: while Mari works, or has a result you have not seen, the top bar's bottom edge carries a thin line in
+/* While Mari works, or has a result you have not seen, the top bar's bottom edge carries a thin line in
    her state colour: a ~1.5px core with a short soft fade, fading out at both ends. Working wavers slowly; the
-   other states hold still. Opening her pane clears it (P3). */
-/* R8: one state colour for the edge line and the pull drop's rim (the TopBar hands the same state to both). */
+   other states hold still. Opening her pane clears it. */
+/* One state colour for the edge line and the pull drop's rim (the TopBar hands the same state to both). */
 .mari-topbar-edge-glow,
 .mari-pull-overlay[data-mari-edge] {
   --mari-edge: oklch(0.72 0.14 155);
@@ -313,7 +313,7 @@ html[data-marinara-omnibar-modal="true"] .mari-topbar-edge-glow[data-state="work
   opacity: 0.55;
 }
 
-/* Slice 73: her state as a small pill while her window is closed, with her pull-drop head. It glows in
+/* Her state as a small pill while her window is closed, with her pull-drop head. It glows in
    the composer glow's colours (cyan thinking, gold needs you, green done, red failed): low, faint and
    slowly wavering, static with reduced motion. It sits at the end of the left group, so the bar never
    shifts when it comes and goes. */
@@ -406,7 +406,7 @@ html[data-marinara-omnibar-modal="true"] .mari-topbar-edge-glow[data-state="work
   color: var(--mari-pill-a);
 }
 
-/* Companion slice 2: the pill again as an editor-edge chip, "Prof. Mari is here", when the field her
+/* The pill again as an editor-edge chip, "Prof. Mari is here", when the field her
    step writes is scrolled out of view. Click shows the field. */
 /* Doubled class: beats the phone placement of the top-bar pill further down. */
 .mari-topbar-status.mari-field-chip {
@@ -426,7 +426,7 @@ html[data-marinara-omnibar-modal="true"] .mari-topbar-edge-glow[data-state="work
 }
 
 .mari-topbar-status.mari-field-chip[data-edge="below"] {
-  bottom: max(0.75rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  bottom: max(0.75rem, var(--mari-bottom-clearance));
 }
 
 /* Her mark on an editor field: a faint cyan edge while her step writes it, one pulse when she shows
@@ -606,7 +606,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
-/* Q6: the type badge on a portrait and a chat's stacked faces. Small and muted on purpose; the
+/* The type badge on a portrait and a chat's stacked faces. Small and muted on purpose; the
    picture stays the main thing. The 1.5px ring in the surface colour separates overlaps. */
 .result-type-icon__face {
   box-shadow: 0 0 0 1.5px var(--card);
@@ -658,7 +658,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   color: var(--mari-panel-gradient-start, var(--muted-foreground));
 }
 
-/* R10 (cards v5, docs/development/mockups/mari-v5): every Mari card is a ROW - slot · title · one muted
+/* Every Mari card is a ROW - slot · title · one muted
    fact · one trailing thing - and rows that stack share ONE inset group: one hairline, one radius, inset
    dividers from the text edge. No box inside a box. Three radii: the group, the slot (concentric with
    the group corner) and capsules for buttons and badges. */
@@ -1341,7 +1341,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   );
   opacity: 0.75;
   filter: blur(0.5rem);
-  /* P1: fade to nothing inside its own circle, so no ancestor edge can cut it into a box. */
+  /* Fade to nothing inside its own circle, so no ancestor edge can cut it into a box. */
   mask-image: radial-gradient(closest-side, #000 50%, transparent);
   translate: -50% 0;
   animation: gradient-rotate 2.6s linear infinite;
@@ -1412,7 +1412,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   transform: rotate(-2deg);
 }
 
-/* R43: the Note. One muted line, no box, no icon of its own. */
+/* The Note. One muted line, no box, no icon of its own. */
 .mari-note {
   font-size: 0.6875rem;
   line-height: 1.45;
@@ -1523,7 +1523,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   opacity: 0.6;
 }
 
-/* Direction A (docs/development/mockups/mari-v3): text first, chrome last. Neutral hairlines, never
+/* Text first, chrome last. Neutral hairlines, never
    the accent; the accent is only on her name. Colour is never the only signal of a change. */
 :root {
   --mari-hairline: color-mix(in srgb, var(--foreground) 13%, transparent);
@@ -1532,7 +1532,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   --mari-group-bg: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
   --mari-ins-line: oklch(0.72 0.15 162);
   --mari-ok: oklch(0.8 0.12 165);
-  /* R10 (cards v5): one card anatomy. The light theme derives them from the tokens above. */
+  /* Cards v5 share these dimensions. The light theme derives its colours from the tokens above. */
   --mari-card-radius: 0.875rem;
   --mari-card-pad-block: 0.5rem;
   --mari-card-pad-inline: 0.75rem;
@@ -1544,7 +1544,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   --mari-card-fact: 0.75rem;
   --mari-card-slot-fill: color-mix(in srgb, var(--foreground) 7%, transparent);
   --mari-card-selected: color-mix(in srgb, var(--primary) 9%, transparent);
-  /* R11 (composer v5): the composer shell and everything inside it. */
+  /* Composer v5 includes the shell and everything inside it. */
   --mari-composer-radius: 1.125rem;
   --mari-composer-pad: 0.5rem;
   --mari-composer-inner-radius: calc(var(--mari-composer-radius) - var(--mari-composer-pad));
@@ -1629,7 +1629,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   content: "";
 }
 
-/* R42: a risky prompt. One neutral hairline, a small icon tile, the reason, then a quiet secondary and
+/* A risky prompt. One neutral hairline, a small icon tile, the reason, then a quiet secondary and
    one primary on the right. */
 .mari-card {
   display: grid;
@@ -1695,7 +1695,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   gap: 0.5rem;
 }
 
-/* Slice 71 (N1-N2, N5, N8): a card where nothing happens until you choose. One accent edge and a
+/* A card where nothing happens until you choose. One accent edge and a
    "Needs you" kicker, the same for every kind (danger stays on the slot tint and the delete button), then
    one line that says what each button does beside them. Theme tokens only, so user themes recolour it. */
 .mari-card[data-needs-you="true"] {
@@ -1802,7 +1802,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   cursor: pointer;
 }
 
-/* R42: a risky prompt's exact package, hash, path or contents, behind one disclosure. */
+/* A risky prompt's exact package, hash, path or contents, behind one disclosure. */
 .mari-tech > summary {
   width: fit-content;
   cursor: pointer;
@@ -1888,7 +1888,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   white-space: nowrap;
 }
 
-/* R10: a review is rows of the shared group. A row opens to its tracked changes in place; inside another
+/* A review is rows of the shared group. A row opens to its tracked changes in place; inside another
    group (the outcome) it gives up its own frame. */
 .mari-list .mari-list {
   overflow: visible;
@@ -2141,7 +2141,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 .mari-run-error__text > svg {
   flex: none;
   margin-top: 0.2rem;
-  /* F14: the v5 destructive token, not a one-off hard-coded red. */
+  /* The v5 destructive token, not a one-off hard-coded red. */
   color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
 }
 
@@ -2171,11 +2171,11 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.9rem;
-  /* G6: the first button's words start where the error's words start (L0 + 1.3rem). */
+  /* The first button's words start where the error's words start (L0 + 1.3rem). */
   padding-inline-start: calc(1.3rem - 0.7rem);
 }
 
-/* F14: v5's established quiet capsule (`.mari-row .mari-btn`'s own shape), not bold underlined links. */
+/* V5's established quiet capsule (`.mari-row .mari-btn`'s own shape), not bold underlined links. */
 .mari-run-error__actions .mari-btn {
   min-height: 1.75rem;
   border-color: transparent;
@@ -2210,7 +2210,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   opacity: 0.8;
 }
 
-/* R2: the reply checkup line uses the Failed line's shape, but muted and under a reply (left). */
+/* The reply checkup line uses the Failed line's shape, but muted and under a reply (left). */
 .mari-reply-checkup {
   color: var(--muted-foreground);
   font-size: 0.75rem;
@@ -2233,14 +2233,14 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   color: var(--marinara-chat-chrome-text);
 }
 
-/* F5: muted-foreground sits on roleplay's mid-grey chat surface at ~1.2:1 in light theme. Same token
+/* Muted-foreground sits on roleplay's mid-grey chat surface at ~1.2:1 in light theme. Same token
    family as the link above, just dimmed instead of muted, so the line stays readable there. */
 [data-chat-mode] .mari-reply-checkup {
   color: color-mix(in srgb, var(--marinara-chat-chrome-text) 72%, transparent);
 }
 
-/* R10: opened, the findings are rows of one group: the number in the title, why and the setting as the
-   fact; the whole row goes to the setting. F6: the scrollIntoView target also keeps the panel's rows
+/* Opened, the findings are rows of one group: the number in the title, why and the setting as the
+   fact; the whole row goes to the setting. The scrollIntoView target also keeps the panel's rows
    clear of the sticky composer below it. */
 .mari-reply-checkup__panel {
   max-width: 28rem;
@@ -2260,7 +2260,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
-/* R53: a split at 44rem gives each side 20rem, which is too narrow for a diff.
+/* A split at 44rem gives each side 20rem, which is too narrow for a diff.
    The shell already animates its height when she takes over; this is the same
    motion on the other axis, and it needs no state passed up from the panel.
    The user's window width can only widen this split, never narrow it. */
@@ -2275,7 +2275,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
     var(--marinara-app-background-color, var(--background));
 }
 
-/* M6: Chats, Skills, Memories and Aware of share one surface - the canvas, one hairline on the
+/* Chats, Skills, Memories and Aware of share one surface - the canvas, one hairline on the
    left (a full opaque sheet with Back on a phone), this header, and Mari's own `.mari-edit` group rows. */
 .mari-side-head {
   display: flex;
@@ -2315,7 +2315,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   white-space: nowrap;
 }
 
-/* Q5: the hint is a sentence; cut to "New chat saves the current c…" it said nothing. */
+/* The hint is a sentence; cut to "New chat saves the current c…" it said nothing. */
 .mari-side-head__hint {
   display: -webkit-box;
   overflow: hidden;
@@ -2390,16 +2390,16 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   background: var(--mari-hover);
 }
 
-/* M1/M2: one always-on fade, top and bottom - the edges never go hard. Both the bottom fade stop and the
+/* One always-on fade, top and bottom - the edges never go hard. Both the bottom fade stop and the
    bottom padding track the dock's live height, so text clears into the composer instead of stopping at a
-   line. Slice 72: at the end the bottom fade starts at the dock, so the last row (her "Next" list) is
+   line. At the end the bottom fade starts at the dock, so the last row (her "Next" list) is
    whole; the longer fade above the dock returns only while newer lines wait below (the jump arrow). */
 .mari-workspace-transcript {
   position: relative;
   z-index: 1;
-  /* Slice 71 (G1): both edges, so the column keeps the composer's centre (one side put it 5px left). */
+  /* Both edges, so the column keeps the composer's centre (one side put it 5px left). */
   scrollbar-gutter: stable both-edges;
-  /* G3: whether there is margin for her sprite to hang in, beside the 44rem column. */
+  /* Whether there is margin for her sprite to hang in, beside the 44rem column. */
   container: mari-scroll / inline-size;
   width: 100%;
   padding-bottom: var(--mari-dock-h, 0px);
@@ -2417,7 +2417,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   --mari-fade-above-dock: 2.5rem;
 }
 
-/* R10: the column's width decides whether card groups sit at the text edge or span it (phone). */
+/* The column's width decides whether card groups sit at the text edge or span it (phone). */
 .mari-transcript-stack {
   container: mari-transcript / inline-size;
 }
@@ -2436,7 +2436,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   stroke-dashoffset: 0;
 }
 
-/* Her chat loading (slice 83): her sprite and soft rows, held back 150 ms so a fast load never flashes it.
+/* Her chat loading: her sprite and soft rows, held back 150 ms so a fast load never flashes it.
    Real content fades in once the stack reports it loaded. Reduced motion: visibility only, no fades or shimmer. */
 .mari-loading {
   display: flex;
@@ -2750,7 +2750,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
-/* R14: her header line says a failure is waiting for an answer, in a quiet red. */
+/* Her header line says a failure is waiting for an answer, in a quiet red. */
 .mari-status-shimmer[data-state="error"] {
   color: color-mix(in srgb, oklch(0.72 0.17 25) 80%, var(--foreground));
 }
@@ -2810,7 +2810,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
 }
 
 /* A phone shows icon + a short visible label stacked underneath; the full label stays for aria/title. The four share the free width and the count sits on the icon's corner, so none of them clips
-   at 390 px (F8/D2, slice 41). */
+   at 390 px. */
 @media (max-width: 30rem) {
   .mari-omnibar-header-slot .mari-omnibar-header-destinations button {
     flex: 1 1 0;
@@ -3069,8 +3069,8 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   }
 }
 
-/* M9: she arrives knowing the screen she came from: her sprite, one line and its facts, then ONE group of
-   rows (the things in it, then what to do). R10: the group starts at the text edge; on a phone it spans
+/* She arrives knowing the screen she came from: her sprite, one line and its facts, then ONE group of
+   rows (the things in it, then what to do). The group starts at the text edge; on a phone it spans
    the transcript and only the line stays beside her. */
 .mari-arrival {
   display: grid;
@@ -3105,7 +3105,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   font-size: 0.75rem;
 }
 
-/* R7: "Continue here / New about ..." when another thread was just in use: two quiet buttons, no banner. */
+/* "Continue here / New about ..." when another thread was just in use: two quiet buttons, no banner. */
 .mari-arrival__choice {
   display: flex;
   flex-wrap: wrap;
@@ -3160,7 +3160,7 @@ html[data-mari-pull-landing] .mari-arrival-content * {
   }
 }
 
-/* R9: a review the omnibar jumped to gets a brief highlight when it was already on
+/* A review the omnibar jumped to gets a brief highlight when it was already on
    screen (the rise-in entrance above only plays for a newly mounted review). */
 .mari-inline-review--jump {
   border-radius: var(--mari-card-radius);
@@ -3334,11 +3334,11 @@ html[data-mari-pull-landing] .mari-arrival-content * {
    keep only the words, without her sprite. */
 .mari-work-timeline__live[data-past="true"] {
   min-height: 2rem;
-  /* G4: "Worked for" / "Done" put their icon on L0, like every other status line. */
+  /* "Worked for" / "Done" put their icon on L0, like every other status line. */
   padding-inline: 0;
 }
 
-/* G4: every status line (thought, phase, "Worked for", her question, an error) has one 0.85rem icon box on
+/* Every status line (thought, phase, "Worked for", her question, an error) has one 0.85rem icon box on
    L0 and its words at L0 + 1.3rem, the edge the step rows nest under. */
 .mari-reasoning-panel > summary > svg:first-child,
 .mari-phase > summary > svg:first-child,
@@ -3360,7 +3360,7 @@ html[data-mari-pull-landing] .mari-arrival-content * {
   gap: 0.45rem;
 }
 
-/* "Worked for Ns · N steps". Slice 72: on a finished run it sits on top and folds the work below it. */
+/* "Worked for Ns · N steps". On a finished run it sits on top and folds the work below it. */
 .mari-work-timeline__header {
   display: flex;
   width: fit-content;
@@ -3419,7 +3419,7 @@ html[data-mari-pull-landing] .mari-arrival-content * {
   min-width: 0;
 }
 
-/* M5a: one-line disclosures (a run phase, her "Why"): a quiet label with a chevron that turns when open. */
+/* One-line disclosures (a run phase, her "Why"): a quiet label with a chevron that turns when open. */
 .mari-disclosure {
   display: flex;
   width: fit-content;
@@ -3480,7 +3480,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   padding-inline-start: 1.375rem;
 }
 
-/* Slice 72: her words from the phase's rounds, as its caption above its steps. */
+/* Her words from the phase's rounds, as its caption above its steps. */
 .mari-phase__caption {
   margin: -0.15rem 0 0.1rem calc(-1.375rem + 1.3rem);
   color: color-mix(in srgb, var(--muted-foreground) 88%, transparent);
@@ -3536,9 +3536,9 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   text-transform: uppercase;
 }
 
-/* Slice 71 (G2): her words, cards, "Why" and the reply actions start on the column edge (L0), like her
+/* Her words, cards, "Why" and the reply actions start on the column edge (L0), like her
    steps. On her newest finished reply she rests beside the first line: in the margin left of the column
-   when there is room, floating at L0 with her first lines beside her when there is not (G3). */
+   when there is room, floating at L0 with her first lines beside her when there is not. */
 .mari-answer {
   position: relative;
   display: grid;
@@ -3566,7 +3566,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   left: auto;
 }
 
-/* G3: no margin beside the column (a phone, a narrow panel): 44rem + 2 x 3.75rem + the scrollbar gutters. */
+/* No margin beside the column (a phone, a narrow panel): 44rem + 2 x 3.75rem + the scrollbar gutters. */
 @container mari-scroll (width < 52rem) {
   .mari-answer {
     display: flow-root;
@@ -3738,7 +3738,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   stroke-width: 1.8;
 }
 
-/* R13: the same check, small, on each done step and on a phase whose steps all succeeded. */
+/* The same check, small, on each done step and on a phase whose steps all succeeded. */
 .mari-done-mark--step {
   width: 0.75rem;
   height: 0.75rem;
@@ -3858,7 +3858,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   font-size: 0.8125rem;
 }
 
-/* Slice 72: each row leads with its state - the green check, an amber or red warning - and a hairline rail
+/* Each row leads with its state - the green check, an amber or red warning - and a hairline rail
    joins the rows of a phase. */
 .mari-step__glyph {
   width: 0.85rem;
@@ -4003,7 +4003,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   }
 }
 
-/* Slice 72: a record's face - its avatar, else its initial on a tinted disc, or its type on a small tile. */
+/* A record's face - its avatar, else its initial on a tinted disc, or its type on a small tile. */
 .mari-face {
   display: inline-grid;
   width: 1rem;
@@ -4045,7 +4045,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   display: none;
 }
 
-/* Slice 74 / 87: what she changed, as a card - face, name, what changed in words, the changed fields in boxes
+/* What she changed, as a card - face, name, what changed in words, the changed fields in boxes
    (a label, then the value as text: old words struck, new words marked), her reason, and one action while the
    undo copy lasts. Calm: a hairline, a little "applied" green, one soft ring on arrival. Theme tokens only. */
 .mari-receipt {
@@ -4408,7 +4408,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   padding: 0.5rem 0.6rem;
 }
 
-/* Slice 5: her change waiting in the editor field itself. The field's own box, her card's two
+/* Her change waiting in the editor field itself. The field's own box, her card's two
    diff marks; a faint static ring in her "waiting" gold. No motion. */
 .mari-field-review {
   border-radius: 0.75rem;
@@ -4457,7 +4457,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   padding: 0.55rem 0.75rem 0.75rem;
 }
 
-/* Slice 8: her text while she writes it. Provisional: a faint opacity waver on the line only. */
+/* Her text while she writes it. Provisional: a faint opacity waver on the line only. */
 .mari-field-review--writing .mari-field-review__text {
   margin: 0;
   white-space: pre-wrap;
@@ -4834,7 +4834,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   }
 }
 
-/* Slice 72: a name in her answer that opens its record - a tiny face and a quiet underline, no card. */
+/* A name in her answer that opens its record - a tiny face and a quiet underline, no card. */
 .mari-ref {
   display: inline;
   padding: 0;
@@ -5239,7 +5239,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   padding: 0;
 }
 
-/* R11 (composer v5, docs/development/mockups/mari-v5 § Composer): Mari's composer is her own shell, not the
+/* Mari's composer is her own shell, not the
    regular chat input. Text first; the controls are quiet borderless 34px capsules (a 44px hit area on touch
    via ::after); one radius family: the shell, the shell minus its padding for anything square inside, and
    capsules. Neutral at rest; the primary colour is only the focus ring (and the semantic Plan mode/Fix chip).
@@ -5870,11 +5870,16 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 
 @media (max-width: 30rem) {
   .mari-workspace-composer-dock {
-    padding-bottom: max(0.65rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    padding-bottom: max(0.65rem, var(--mari-bottom-clearance));
+  }
+
+  /* In the sheet her panel already clears the system bar. The iPhone keeps its present look. */
+  html:not([data-mari-ios-webkit]) [data-mari-companion="sheet"] .mari-workspace-composer-dock {
+    padding-bottom: 0.65rem;
   }
 }
 
-/* M7: one X per facet. On touch the hit area grows past the drawn chip, like .mari-btn. */
+/* One X per facet. On touch the hit area grows past the drawn chip, like .mari-btn. */
 .mari-workspace-context-chip__remove {
   position: relative;
   display: inline-grid;
@@ -5921,7 +5926,7 @@ html[data-marinara-accent-animation] .mari-message-action {
   left: -0.3rem;
 }
 
-/* UX-16: the 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
+/* The 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
      0.375rem gap, so neighbours never overlap. */
 :root[data-marinara-touch-device="true"] .mari-message-action {
   position: relative;
@@ -6026,7 +6031,7 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   height: 1.0625rem;
 }
 
-/* Slice 4: Prof. Mari as a companion panel beside an open editor (desktop). A solid floating
+/* Prof. Mari as a companion panel beside an open editor (desktop). A solid floating
    panel fixed at the left, 12px below the editor header; never a layout column. Placement vars
    come from useMariCompanionPlacement. */
 [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="panel"] > .mari-companion-panel {
@@ -6094,7 +6099,7 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   inset-inline: 0;
   bottom: 0;
   height: 50dvh;
-  padding-bottom: var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom));
+  padding-bottom: var(--mari-bottom-clearance);
   border-radius: 1rem 1rem 0 0;
   box-shadow:
     0 0 0 1px var(--border),
@@ -6138,7 +6143,7 @@ html[data-mari-software-keyboard-open]
   display: none;
 }
 
-[data-mari-companion="sheet"] > .mari-companion-panel > header {
+[data-mari-companion="sheet"] > .mari-companion-panel > :is(header, .omnibar-settings-sheet) {
   padding-top: 0;
 }
 

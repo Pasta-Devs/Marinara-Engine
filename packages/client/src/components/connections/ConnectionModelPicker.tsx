@@ -1,6 +1,6 @@
 // Connection Model Picker — search, type, star and pick a connection's
 // model. Shared by the input-box Connections menu (desktop and phone),
-// Chat Settings → Connection (a pick applies to the chat only), the panel's
+// Chat settings → Connection (a pick applies to the chat only), the panel's
 // Add model and the setup flow (a pick saves a Model).
 import {
   Fragment,
@@ -19,7 +19,6 @@ import { toast } from "sonner";
 import {
   MODEL_LISTS,
   PROVIDERS,
-  catalogModelId,
   isChatProvider,
   parsePinnedModels,
   type APIProvider,
@@ -146,7 +145,6 @@ export function ConnectionModelPicker({
   onUnstar,
   addedIds,
   mainModelId,
-  preselect,
   only,
   builtInModels,
   offerDefault = true,
@@ -173,7 +171,7 @@ export function ConnectionModelPicker({
    * Without it (and without `onChoose`) a pick edits `connection` in place.
    */
   applyPick?: (connectionId: string, modelId: string) => Promise<void>;
-  /** Per-chat pick (decision 26): hands the model with its catalog limits to the host; nothing is saved. */
+  /** Per-chat pick: hands the model with its catalog limits to the host; nothing is saved. */
   onChoose?: (choice: ChatModelChoice) => Promise<void | false>;
   /** The Connection's name, shown in the header with `applyPick` or `onChoose`. */
   accountName?: string | null;
@@ -181,7 +179,7 @@ export function ConnectionModelPicker({
   /** Good first picks shown above Starred (Add connection, vendors with a known list). */
   recommended?: readonly PickerRow[];
   /**
-   * The big Add model screen (decision 30/32): a pick also stars the model and a star adds it; rows show their
+   * The big Add model screen: a pick also stars the model and a star adds it; rows show their
    * context size and group by upstream; the host's heading replaces the title row.
    */
   addMode?: boolean;
@@ -191,11 +189,6 @@ export function ConnectionModelPicker({
   addedIds?: readonly string[];
   /** The model that became the Main model, marked with a badge. */
   mainModelId?: string | null;
-  /**
-   * A model chosen before this screen (the Add window's model search): once the list loads, the one row with that
-   * id or catalog id is picked; with none or several the search shows them instead.
-   */
-  preselect?: string;
   /** Lists only the rows a job can use (the Add window's voice step lists speech models, its Decision tab decision models). */
   only?: (row: PickerRow) => boolean;
   /** Replaces the provider's built-in list (an image service such as NovelAI lists only its own models). */
@@ -426,7 +419,7 @@ export function ConnectionModelPicker({
   // The typed text can always be used as it is from its own row; Enter uses it only when nothing matches.
   const showTypedRow = !!typedId && (!exactId || (filtering && !inFilter(exactId)));
 
-  // Add mode: what is picked is starred, so it stays in the Connection (decision 30).
+  // Add mode: what is picked is starred, so it stays in the Connection.
   const starPicked = (row: PickerRow) => {
     if (!addMode || pinnedIds.includes(row.id)) return;
     setPinned.mutate(
@@ -486,7 +479,7 @@ export function ConnectionModelPicker({
     }
   };
 
-  // "Default": the Connection's Model with no model id, found or saved like any pick (decision 30), then chosen.
+  // "Default": the Connection's Model with no model id, found or saved like any pick, then chosen.
   const pickDefault = async () => {
     if (saving) return;
     const name = t("connections.loadedModel.name");
@@ -510,20 +503,7 @@ export function ConnectionModelPicker({
     }
   };
 
-  const preselected = useRef(false);
-  useEffect(() => {
-    if (!preselect || preselected.current || modelList.isLoading) return;
-    preselected.current = true;
-    const key = catalogModelId(preselect).toLowerCase();
-    const matches = options.filter((option) => catalogModelId(option.id).toLowerCase() === key);
-    const row = options.find((option) => option.id === preselect) ?? (matches.length === 1 ? matches[0] : undefined);
-    if (row) void pick(row);
-    else setSearch(key);
-    // Runs once, when the list is there; pick reads the latest state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preselect, modelList.isLoading, options]);
-
-  // The star (decision 30): a star saves the model; taking it off removes the saved Model unless something keeps it.
+  // The star: a star saves the model; taking it off removes the saved Model unless something keeps it.
   const toggleStar = (row: PickerRow, starred: boolean) => {
     // Add mode: a star is a pick, so the host counts it (and the first one can become Main).
     if (addMode && starred) return void pick(row, true);
@@ -736,7 +716,7 @@ export function ConnectionModelPicker({
         ) : (
           (providerName || showConnectionName) && (
             <span data-model-picker-provider className="min-w-0 truncate text-[0.6875rem] text-foreground/55">
-              {showConnectionName && connection.name && connection.name !== providerName
+              {showConnectionName && connection.name && connection.name.toLowerCase() !== providerName.toLowerCase()
                 ? t("connections.modelPicker.connectionAndProvider", {
                     connection: connection.name,
                     provider: providerName,

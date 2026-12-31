@@ -128,6 +128,7 @@ const present = buildGenerationInfoExtra({
 });
 assert.deepEqual(Object.keys(present), [
   "gameOutcomeNarrationFailed",
+  "gameBrokenTurn",
   GAME_MARKET_PLACE_EXTRA,
   "gameToolPlanning",
   "generationInfo",

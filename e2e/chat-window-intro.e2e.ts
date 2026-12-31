@@ -63,6 +63,10 @@ for (const [mode, theme] of [
       const dialog = page.getByRole("dialog", { name: TITLE, exact: true });
       await expect(dialog).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      // Each shows its own layout: a phone's windows are sheets behind Chat tools.
+      const recording = testInfo.project.name.includes("mobile")
+        ? { src: "/tutorials/chat-layout-phone.mp4", size: "390x844", seconds: 28.8 }
+        : { src: "/tutorials/chat-layout.mp4", size: "854x536", seconds: 33.5 };
       const video = dialog.locator("[data-chat-window-intro-video]");
       await expect(video).toBeVisible();
       // WebKit on Linux knows the video's size before its metadata, and its duration is NaN until then.
@@ -74,7 +78,7 @@ for (const [mode, theme] of [
               : "loading",
           ),
         )
-        .toBe("854x536");
+        .toBe(recording.size);
       const media = await video.evaluate((element: HTMLVideoElement) => ({
         src: new URL(element.currentSrc).pathname,
         duration: element.duration,
@@ -82,8 +86,8 @@ for (const [mode, theme] of [
         playsInline: element.playsInline,
         error: element.error?.message ?? null,
       }));
-      expect(media.src).toBe("/tutorials/chat-layout.mp4");
-      expect(media.duration).toBeCloseTo(33.5, 0);
+      expect(media.src).toBe(recording.src);
+      expect(media.duration).toBeCloseTo(recording.seconds, 0);
       expect(media.controls).toBe(true);
       expect(media.playsInline).toBe(true);
       expect(media.error).toBeNull();

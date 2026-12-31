@@ -1,12 +1,7 @@
-# ──────────────────────────────────────────────
-# Build & push lite container image to GHCR
-# ──────────────────────────────────────────────
-# Triggers:
 #   • Tag v*  → ghcr.io/pasta-devs/marinara-engine:2.0.0-lite + :lite (a pre-release tag: :2.0.0-beta.1-lite only)
 #   • Manual workflow_dispatch
 # NOT triggered on push to main — lite images are only published
 # alongside versioned releases.
-# ──────────────────────────────────────────────
 name: Build & Push Lite Container Image
 
 on:

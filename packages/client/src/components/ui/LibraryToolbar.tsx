@@ -35,6 +35,8 @@ interface LibraryRowButton {
   title?: string;
   icon: LucideIcon;
   onClick: () => void;
+  /** Why it can't be used here: greyed and announced as unavailable, but a click still reaches `onClick` to say so. */
+  disabledReason?: string;
 }
 
 type ImportAction = { label: string; title: string; disabledReason?: string; unified?: boolean; onClick: () => void };
@@ -92,6 +94,8 @@ interface LibraryToolbarProps {
 // and .mari-panel-gradient-button padding beat plain utilities.
 export const ACTION_BUTTON_LAYOUT = "min-w-0 flex-1 !shrink !px-2 text-xs";
 const FOLDER_BUTTON_LAYOUT = "flex-1 justify-start text-[0.6875rem]";
+/** Grey, as a button that can't be used here, though a click still says why. */
+const UNAVAILABLE_BUTTON = "cursor-not-allowed grayscale opacity-45";
 const SEGMENTED_BUTTON =
   "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.6875rem] leading-normal";
 
@@ -102,10 +106,14 @@ interface SegmentedButton {
   title?: string;
   icon?: LucideIcon;
   onClick: () => void;
+  /** See LibraryRowButton. */
+  disabledReason?: string;
   /** A tab or toggle button's selected state. */
   pressed?: boolean;
   /** Small attention dot next to the label (e.g. broken jobs on Connections' Jobs tab). */
   attention?: boolean;
+  /** `data-tour`: the name the introduction to AI roleplay finds the button by. */
+  tour?: string;
 }
 
 /** A compact cell's icon and the gap after it, in rem (the Presets panel's four tabs). */
@@ -263,39 +271,43 @@ export function SegmentedButtons({
       // The unlayered .mari-chrome-segmented rule beats grid-cols-* utilities.
       style={{ gridTemplateColumns: `repeat(${buttons.length}, minmax(0, 1fr))` }}
     >
-      {buttons.map(({ id, panelId, label, title, icon: Icon, onClick, pressed, attention }, index) => (
-        <button
-          key={id ?? label}
-          id={id}
-          type="button"
-          role={isTabs ? "tab" : undefined}
-          onClick={onClick}
-          onKeyDown={isTabs ? (event) => handleTabKeyDown(event, index) : undefined}
-          tabIndex={isTabs ? (pressed ? 0 : -1) : undefined}
-          // `!`: the unlayered .mari-chrome-segmented__button gap beats a plain gap utility.
-          className={cn(SEGMENTED_BUTTON, compact && "!gap-0.5 px-0.5")}
-          title={title ?? label}
-          aria-pressed={isTabs ? undefined : pressed}
-          aria-selected={isTabs ? Boolean(pressed) : undefined}
-          aria-controls={isTabs ? panelId : undefined}
-        >
-          {Icon && (!compact || iconsFit) ? (
-            <span className="shrink-0 leading-none">
-              <Icon size={compact ? `${COMPACT_ICON_REM}rem` : "0.875rem"} />
+      {buttons.map(
+        ({ id, panelId, label, title, icon: Icon, onClick, disabledReason, pressed, attention, tour }, index) => (
+          <button
+            key={id ?? label}
+            id={id}
+            type="button"
+            role={isTabs ? "tab" : undefined}
+            onClick={onClick}
+            onKeyDown={isTabs ? (event) => handleTabKeyDown(event, index) : undefined}
+            tabIndex={isTabs ? (pressed ? 0 : -1) : undefined}
+            // `!`: the unlayered .mari-chrome-segmented__button gap beats a plain gap utility.
+            className={cn(SEGMENTED_BUTTON, compact && "!gap-0.5 px-0.5", disabledReason && UNAVAILABLE_BUTTON)}
+            title={disabledReason ?? title ?? label}
+            aria-disabled={disabledReason ? true : undefined}
+            aria-pressed={isTabs ? undefined : pressed}
+            aria-selected={isTabs ? Boolean(pressed) : undefined}
+            aria-controls={isTabs ? panelId : undefined}
+            data-tour={tour}
+          >
+            {Icon && (!compact || iconsFit) ? (
+              <span className="shrink-0 leading-none">
+                <Icon size={compact ? `${COMPACT_ICON_REM}rem` : "0.875rem"} />
+              </span>
+            ) : null}
+            <span data-fit-label="" className="min-w-0 truncate pb-px leading-normal">
+              {label}
             </span>
-          ) : null}
-          <span data-fit-label="" className="min-w-0 truncate pb-px leading-normal">
-            {label}
-          </span>
-          {attention ? (
-            <span
-              aria-hidden="true"
-              data-segmented-attention=""
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--warning)]"
-            />
-          ) : null}
-        </button>
-      ))}
+            {attention ? (
+              <span
+                aria-hidden="true"
+                data-segmented-attention=""
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--warning)]"
+              />
+            ) : null}
+          </button>
+        ),
+      )}
     </div>
   );
 }
@@ -424,7 +436,10 @@ export function LibraryToolbar({
     <>
       {library &&
         (library.openLibrary ? (
-          <SegmentedButtons buttons={[library.download, library.openLibrary]} dataComponent={library.dataComponent} />
+          <SegmentedButtons
+            buttons={[{ ...library.download, tour: `download-${tone}` }, library.openLibrary]}
+            dataComponent={library.dataComponent}
+          />
         ) : (
           <Button
             onClick={library.download.onClick}
@@ -451,6 +466,7 @@ export function LibraryToolbar({
           className={`mari-panel-gradient-button mari-panel-gradient--${tone} ${ACTION_BUTTON_LAYOUT}`}
           aria-label={create.label}
           title={create.title}
+          data-tour={`add-${tone}`}
         >
           <ActionContent icon={Plus} label={actionLabels.add} showIcon={showIcons} />
         </button>
@@ -460,10 +476,11 @@ export function LibraryToolbar({
           onClick={() => importAction.onClick()}
           data-library-toolbar-secondary=""
           variant="primary"
-          className={cn(ACTION_BUTTON_LAYOUT, importBlocked && "cursor-not-allowed grayscale opacity-45")}
+          className={cn(ACTION_BUTTON_LAYOUT, importBlocked && UNAVAILABLE_BUTTON)}
           aria-label={importAction.label}
           aria-disabled={importBlocked || undefined}
           title={importAction.disabledReason ?? importAction.title}
+          data-tour={`import-${tone}`}
         >
           <ActionContent icon={isUnified ? ArrowUpDown : Download} label={actionLabels.import} showIcon={showIcons} />
         </Button>

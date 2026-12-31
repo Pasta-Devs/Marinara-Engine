@@ -1,6 +1,6 @@
 # Haptic Feedback Setup
 
-Haptic feedback lets an AI character send touch cues to a connected haptic device (an intimate toy) during a chat. This guide shows how to install the helper app, add the **Haptic Feedback** agent to a chat, connect to your device and adjust the touch settings.
+Haptic feedback lets an AI character send touch cues to a connected haptic device (an intimate toy) during a chat. This guide shows how to install the helper app, add the **Haptic feedback** agent to a chat, connect to your device and adjust the touch settings.
 
 Marinara Engine does not talk to the device directly. It sends commands to a free companion app, **Intiface Central**, which talks to your device. Intiface Central speaks **Buttplug.io**, an open standard many toys and apps support. Marinara connects to it over a network address. Haptic feedback is a chat agent (an AI helper you add to a chat). It works in Conversation, Roleplay and Game modes.
 
@@ -10,22 +10,20 @@ Marinara Engine does not talk to the device directly. It sends commands to a fre
 2. Open it and start its server with the server start button.
 3. Pair your device inside Intiface Central so the app can see it.
 
-Without Intiface Central running with its server started, Marinara cannot send touch cues. You also need the **Haptic Feedback** agent installed. See [Agents overview](../agents/agents-overview.md).
-
-> **Tip:** No toy yet? No worries, you can grab one now with a discount from [Lovense](https://www.lovense.com/r/dupchb)!
+Without Intiface Central running with its server started, Marinara cannot send touch cues. You also need the **Haptic feedback** agent installed. See [Agents overview](../agents/agents-overview.md).
 
 ## Add the Haptic Feedback agent
 
 1. Open a Conversation, Roleplay or Game chat.
 2. Open **Chat settings** and go to **Agents**.
-3. Add the **Haptic Feedback** agent. A **Haptic Feedback** card appears in the **Agents** list.
+3. Add the **Haptic feedback** agent. A **Haptic feedback** card appears in the **Agents** list.
 4. Turn on the **Haptic feedback** toggle at the top of the card.
 
-The toggle is off by default. Off, the description reads "Allow this agent to send touch cues during the chat." On, it reads "Touch cues are enabled for this chat." With it on, the AI sends hidden touch cues while it writes. They do not show as chat text. They go to every connected device.
+The toggle is off by default. When the toggle is off, the description reads "Allow this agent to send touch cues during the chat." When it is on, the description reads "Touch cues are enabled for this chat." With the toggle on, the AI sends hidden touch cues. The cues do not show as chat text. The agent picks the device for each cue. A cue that a character writes into a Conversation message goes to every connected device.
 
 ## Connect and scan
 
-When you open the card, Marinara tries to connect to Intiface Central using the saved address. The status row shows a green dot when connected and a red dot when not. Next to it is **Connect** when you are offline and **Disconnect** when connected.
+When you open the card, Marinara tries to connect to Intiface Central using the saved address. The status row reads **Connected** with the server address, or **Not connected**. Next to it is **Connect** when you are offline and **Disconnect** when connected.
 
 1. Click **Connect**. On success the row shows "Connected" with the server address.
 2. Click **Scan for devices** to search again. The button reads "Scanning..." while it runs.
@@ -60,7 +58,7 @@ ws://192.168.1.50:12345
 
 ## Touch sensitivity
 
-The card shows a **Touch sensitivity** control in every chat mode. It guides how readily the agent picks gentle or strong output. It is not a ceiling: every choice can use the full `0.0-1.0` intensity range when the action calls for it. Marinara validates every command against Intiface's physical range.
+The card shows a **Touch sensitivity** control in every chat mode. It sets how readily the agent picks gentle or strong output. It does not cap the intensity: every choice can use the full `0.0-1.0` intensity range when the action calls for it. Marinara validates every command against Intiface's physical range.
 
 | Choice | Feel |
 | --- | --- |
@@ -70,7 +68,7 @@ The card shows a **Touch sensitivity** control in every chat mode. It guides how
 
 ## Incidental contact
 
-The **Incidental contact** toggle ("Tiny taps for accidental brushes and bumps.") is off by default. Off, the AI ignores small accidental touches and sends cues only for deliberate or firm contact. Turn it on to get small taps for brushes and bumps too.
+The **Incidental contact** toggle ("Tiny taps for accidental brushes and bumps.") is off by default. When it is off, the AI ignores small accidental touches and sends cues only for deliberate or firm contact. Turn it on to get small taps for brushes and bumps too.
 
 ## Use it from another device
 
@@ -84,10 +82,10 @@ If the AI never triggers your device, check in order:
 
 1. Intiface Central is open and its server is started.
 2. Your device is paired and shows in the list after **Scan for devices**.
-3. The status dot is green and the **Haptic feedback** toggle is on.
+3. The status row reads **Connected** and the **Haptic feedback** toggle is on.
 4. If you are on a phone or remote device, see [Use it from another device](#use-it-from-another-device).
 
-When Intiface Central is not connected, or no device is attached, Marinara skips the cue quietly and shows no error in the chat.
+When Intiface Central is not connected, or no device is attached, Marinara skips the cue and shows no error in the chat.
 
 ## Related guides
 

@@ -8,6 +8,7 @@ import { isLorebookScopeActiveForChat } from "../../../lib/lorebook-scope";
 import {
   getChatActiveLorebookIds,
   getChatExcludedLorebookIds,
+  LOREBOOK_REASON_LABEL_KEYS,
   type ActiveLorebookView,
 } from "../../../lib/chat-lorebooks";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
@@ -208,7 +209,7 @@ export function LorebooksSection({
                               key={reason}
                               className="rounded-full bg-[var(--background)]/70 px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]"
                             >
-                              {reason}
+                              {localizeUi(LOREBOOK_REASON_LABEL_KEYS[reason])}
                             </span>
                           ))}
                         </>

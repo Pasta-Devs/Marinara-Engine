@@ -310,7 +310,7 @@ try {
         added: [{ id: "e1", name: "Q", layer: kit.layers[settlementsDepth]!.id, parentId: top.id, at: corner, ...add }],
       });
     assert.ok(bad({ layer: "galaxy" })[0]!.includes("no layer"));
-    assert.ok(bad({ parentId: city.id })[0]!.includes("one layer out"), "a parent at the wrong depth");
+    assert.ok(bad({ parentId: city.id })[0]!.includes("in the next layer out"), "a parent at the wrong depth");
     assert.ok(bad({ size: "megalopolis" })[0]!.includes("settlement size"));
     assert.ok(bad({ tags: ["nonsense"] })[0]!.includes("place tag"));
     assert.ok(issues({ people: [{ id: `${city.id}-999`, name: "Nobody" }] })[0]!.includes("No person"));
@@ -320,7 +320,7 @@ try {
         ...(at === 0 ? { parentId: "e1" } : {}),
       })),
     });
-    assert.ok(parentLater[0]!.includes("one layer out"), "a place's parent is added before it");
+    assert.ok(parentLater[0]!.includes("in the next layer out"), "a place's parent is added before it");
     assert.ok(
       issues({ addedPeople: [{ id: `${top.id}-e1`, placeId: top.id, name: "Ghost" }] })[0]!.includes("settlement"),
       "nobody lives in a province",

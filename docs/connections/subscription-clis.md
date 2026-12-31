@@ -10,7 +10,7 @@ The plan you need:
 
 ## Add a subscription connection
 
-Before you start, know that the CLI must be installed and signed in on the computer that runs the Marinara server. This is not the phone or browser you view Marinara on. If Marinara runs on another computer or in Docker, do steps 1 and 2 there. The `npm` commands need Node.js, which you have if you installed Marinara from source. See [Installation](../INSTALLATION.md).
+Before you start, know that the CLI must be installed and signed in on the computer that runs the Marinara server. This is not the phone or browser you view Marinara on. If Marinara runs on another computer or in Docker, do steps 1 and 2 there. In the desktop app, you can skip both steps for Claude: click **Sign in** in step 5 instead. The `npm` commands need Node.js, which you have if you installed Marinara from source. See [Installation](../INSTALLATION.md).
 
 1. Open a terminal on the computer that runs Marinara. A terminal is the window where you type commands. On Windows, open PowerShell. On macOS, open Terminal.
 2. Run the install command for your service, then run its sign-in command. The tool shows its own sign-in steps, usually a web page where you sign in.
@@ -30,7 +30,7 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 3. In Marinara, open **Library → Connections** and click **New connection**.
 4. On the **Text** tab, under **Subscriptions**, click your service. These services have the tag **Sign in**.
 5. The window says **Sign in first** and names the command. There is no key field. Click **Connect**. Marinara tests the login. **Connected** means it works.
-6. Pick a model from the list, then click **Done**. For Grok CLI you can also leave the model empty, which uses the CLI's own default (see [Grok CLI (Subscription)](#grok-cli-subscription)).
+6. Under **Found in … — use it for:**, tick **Main** to have the model Marinara found write your chat replies, then click **Done**. Or click **Skip** to keep the account without giving it a job. To add another model, click **⋯** on the account and choose **Add model**. For Grok CLI, the list there starts with **Default**, which uses the CLI's own default model (see [Grok CLI (Subscription)](#grok-cli-subscription)).
 
 Send a message in a chat to confirm. A reply means it works.
 
@@ -53,7 +53,7 @@ Marinara installed from source on a computer, or in Docker, includes its own cop
 - The download is about 190 MB and takes about 400 MB of disk space in the data folder.
 - It comes from the npm registry, through your [outbound proxy](../CONFIGURATION.md#outbound-http-proxy) if you set one. Marinara checks the file before it uses it.
 - Until then, the window where you add the account and **Provider tests** in the model editor say that Marinara will download Claude Code, and how large it is. During the download they show its progress. A message you send waits until the download is done.
-- You still sign in once with `claude login`, as in step 2 of adding the account.
+- You still sign in once: with the **Sign in** button in the window where you add the account, or with `claude login`, as in step 2 of adding the account. The button shows only in the desktop app's own window, not in a browser.
 
 If the download fails, the model editor shows what went wrong. Click **Try again**, or install Claude Code yourself with `npm i -g @anthropic-ai/claude-code` and test the account once more. Marinara uses that install unless `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` is `false`. To turn the download off, set `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` (see [Integrations and extras](../CONFIGURATION.md#integrations-and-extras)).
 
@@ -65,7 +65,7 @@ When it is off, Claude uses its own default for your account. See [Claude Code p
 
 ### Fast mode
 
-**Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for a faster model tier, but the app says current models no longer offer one, so turning it on does nothing useful and can add overhead. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.
+**Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for quicker replies from the same model. Not every model has a fast mode, and it can cost extra on top of your plan. The replies do not get better. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.
 
 ### Diagnose model routing
 
@@ -79,20 +79,20 @@ Use **Diagnose model routing** when you asked for a large model such as Opus but
 
 This service uses your ChatGPT account through the Codex CLI. Marinara reads the local Codex login file and refreshes the session when it can. Every request in a chat carries the same cache key, so the service can reuse the unchanged start of your prompt, which spends less of your plan.
 
-Unlike the Claude and Grok subscriptions, a ChatGPT login supports tool calls, so Professor Mari, custom tools and Game Mode's dice and tools work on it.
+Unlike the Claude and Grok subscriptions, a ChatGPT login supports tool calls, so Professor Mari, custom tools and Game mode's dice and tools work on it.
 
-To set how long Codex thinks before it answers, open **Edit model**, turn on **Use custom defaults for this model**, turn on the Send switch of **Reasoning Effort** and pick a level. It starts at **Default**, which keeps Codex's own level for the model. A chat can pick its own level in **Advanced parameters**. The level in a preset does not change it. A Codex model used as a fallback follows only its own level, and agents on the model use the model's level. The levels you see match the ones available for the model you chose.
+To set how long Codex thinks before it answers, open **Edit model**, turn on **Use custom defaults for this model**, turn on the Send switch of **Reasoning effort** and pick a level. It starts at **Default**, which keeps Codex's own level for the model. A chat can pick its own level in **Advanced parameters**. The level in a preset does not change it. A Codex model used as a fallback follows only its own level, and agents on the model use the model's level. The levels you see match the ones available for the model you chose.
 
 ## Grok CLI (Subscription)
 
 This service runs the Grok CLI on the Marinara computer. Two things differ from other services:
 
 - It does not stream. A reply appears all at once instead of word by word.
-- Its context window defaults to 32,000 tokens. Tokens are small pieces of text that models count. Large prompts can hit the CLI's own turn limit, so the default stays low. You can set a larger **Max Context Window** on the model.
+- Its context window defaults to 32,000 tokens. Tokens are small pieces of text that models count. Large prompts can hit the CLI's own turn limit, so the default stays low. You can set a larger **Max context window** on the model.
 
 In the model editor, **Use the Grok CLI default** leaves the model empty so the CLI picks its own. The editor names `grok-composer-2.5-fast` as usually the safest model for roleplay, because Marinara runs the CLI headless, with Grok's own tools, memory, web search, plans, and subagents turned off.
 
-Marinara also keeps out what the CLI would load from your home folder for coding work: Claude Code and Cursor rules, `CLAUDE.md` files, skills, hooks, and MCP servers. Your chat requests to xAI don't carry them, and each request is smaller. Token counts for Grok replies come from the CLI itself, including the tokens xAI read from its cache.
+Marinara also stops the CLI from loading the coding files and settings in your home folder: Claude Code and Cursor rules, `CLAUDE.md` files, skills, hooks, and MCP servers. Your chat requests to xAI don't carry them, and each request is smaller. Token counts for Grok replies come from the CLI itself, including the tokens xAI read from its cache.
 
 ## Plan usage
 

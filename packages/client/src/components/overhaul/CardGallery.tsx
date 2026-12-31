@@ -811,7 +811,7 @@ export function CardGallery({
       <p>{localizeUi(isCharacters ? "ui.overhaul.gallery.noCharactersYet" : "ui.overhaul.gallery.noPersonasYet")}</p>
       <div className="ov-gallery__start-actions">
         {onBrowse ? (
-          <button type="button" className="ov-btn ov-btn--primary" onClick={onBrowse}>
+          <button type="button" className="ov-btn ov-btn--primary" onClick={onBrowse} data-tour={`download-${kind}`}>
             <Globe size={14} aria-hidden="true" />
             {localizeUi(
               isCharacters ? "ui.overhaul.gallery.findCharactersOnline" : "ui.overhaul.gallery.findPersonasOnline",
@@ -873,7 +873,7 @@ export function CardGallery({
                 ) : null}
                 <th className="ov-table__lead" aria-hidden="true" />
                 <th className="ov-table__name">{localize(isCharacters ? "Character" : "Persona")}</th>
-                {isCharacters ? <th className="ov-table__desc">{localize("Creator's Notes")}</th> : null}
+                {isCharacters ? <th className="ov-table__desc">{localize("Creator's notes")}</th> : null}
                 <th className={cn("ov-cl__tags", !isCharacters && "ov-table__desc")}>{localize("Tags")}</th>
                 <th className="ov-table__num">{localize("Tokens")}</th>
                 <th>{localize("Updated")}</th>
@@ -979,14 +979,23 @@ export function CardGallery({
                 folders.create();
               }),
               selectHeadAction(localize("Select"), selection),
-              onBrowse ? browseHeadAction(localizeUi("ui.overhaul.text.browseOnline"), onBrowse) : null,
+              onBrowse
+                ? {
+                    ...browseHeadAction(localizeUi("ui.overhaul.text.browseOnline"), onBrowse),
+                    data: { "data-tour": `download-${kind}` },
+                  }
+                : null,
               importHeadAction(localize("Import"), onImport),
             ]}
-            primary={newHeadPrimary(
-              localize(kind === "characters" ? "New character" : "New persona"),
-              localize("New"),
-              onNew,
-            )}
+            primary={{
+              ...newHeadPrimary(
+                localize(kind === "characters" ? "New character" : "New persona"),
+                localize("New"),
+                onNew,
+              ),
+              // The introduction to AI roleplay points at it.
+              data: { "data-tour": `add-${kind}` },
+            }}
           />
           {mobile ? viewSwitch : null}
         </header>

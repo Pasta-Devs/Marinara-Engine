@@ -18,6 +18,7 @@ import { dataPath } from "../../platform/data-layout.js";
 import { findFileInfoSync, makeFolderSync, readFileBytes } from "../../platform/files.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { getSharp } from "../../utils/sharp.js";
+import { shortVector } from "../../utils/short-vector.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
 import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
@@ -132,7 +133,7 @@ function isPdf(filename: string): boolean {
   return filename.toLowerCase().endsWith(".pdf");
 }
 
-/** The file as UTF-8 text, a leading byte-order mark kept as Node's reading kept it. Throws when it is missing. */
+/** The file as UTF-8 text, a leading byte-order mark kept. Throws when it is missing. */
 async function readSourceText(filename: string): Promise<string> {
   const bytes = await sources.read(filename);
   if (!bytes) throw new Error(`Knowledge source ${filename} is missing`);
@@ -149,8 +150,11 @@ export async function removeFilePages(fileId: string): Promise<void> {
   }
 }
 
-/** Parsed indexes by file id, reused while the file on disk is unchanged (each search and status reads them). */
-const parsedIndexes = new Map<string, { stamp: string; index: PageIndex | null }>();
+// Bound both the number of small indexes and their combined size on disk. A larger file still works on demand.
+const MAX_CACHED_INDEXES = 64;
+const MAX_INDEX_BYTES = 16 * 1024 * 1024;
+// A null entry saves each status poll from reading an incompatible index again until the file changes.
+const parsedIndexes = new Map<string, { stamp: string; bytes: number; index: PageIndex | null }>();
 
 // Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
 // (platform-web/device-files.ts), and this would take that refusal for no index and make the file searchable again.
@@ -162,12 +166,25 @@ async function readIndex(fileId: string): Promise<PageIndex | null> {
     if (!info?.isFile) return null;
     const stamp = `${info.size}:${info.mtimeMs}`;
     const cached = parsedIndexes.get(fileId);
-    if (cached?.stamp === stamp) return cached.index;
-    const parsed = JSON.parse(
-      new TextDecoder("utf-8", { ignoreBOM: true }).decode(await readFileBytes(pageFiles.pathOf(path))),
-    ) as PageIndex;
+    if (cached?.stamp === stamp) {
+      parsedIndexes.delete(fileId);
+      parsedIndexes.set(fileId, cached);
+      return cached.index;
+    }
+    const bytes = await readFileBytes(pageFiles.pathOf(path));
+    const parsed = JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)) as PageIndex;
     const index = parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
-    parsedIndexes.set(fileId, { stamp, index });
+    parsedIndexes.delete(fileId);
+    if (bytes.byteLength <= MAX_INDEX_BYTES) {
+      let total = bytes.byteLength;
+      for (const entry of parsedIndexes.values()) total += entry.bytes;
+      for (const [id, entry] of parsedIndexes) {
+        if (total <= MAX_INDEX_BYTES && parsedIndexes.size < MAX_CACHED_INDEXES) break;
+        parsedIndexes.delete(id);
+        total -= entry.bytes;
+      }
+      parsedIndexes.set(fileId, { stamp, bytes: bytes.byteLength, index });
+    }
     return index;
   } catch {
     return null;
@@ -375,7 +392,7 @@ async function buildIndex(
         // of the prompt instead of sent whole. Throwing keeps no index, so the next turn tries again.
         if (!vector) throw new Error(`Could not embed ${isPdf(file.filename) ? "page" : "section"} ${entry.page}`);
       }
-      if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
+      if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector: shortVector(vector) });
       else if (withPictures) missingPages.push(entry.page);
       progress.set(`${file.id}:${embedder.space}`, { done: stored.length, total: pages.length });
       onProgress?.(stored.length, pages.length);

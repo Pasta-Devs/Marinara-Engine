@@ -118,16 +118,7 @@ assert.match(
   /savedUrl \?\? \(chat\.mode === "roleplay" \? useUIStore\.getState\(\)\.defaultRoleplayBackground : null\)/u,
   "new Roleplay chats must inherit the explicitly selected default background",
 );
-assert.match(
-  chatMessageSource,
-  /\[cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars\.length, mergedNameColors\.length\]/u,
-  "Narrator cycling must reset when active character IDs change without changing count",
-);
-assert.match(
-  chatMessageSource,
-  /const applyMergedCycleIndex = \(index: number\) => \{[\s\S]{0,1200}applyMergedCycleIndex\(0\);/u,
-  "Narrator cycling must immediately apply its reset index to avatar and name opacity",
-);
+// e2e/narrator-macro-avatars.e2e.ts swaps one character and checks that avatar, border and name reset before the next tick.
 assert.match(
   chatMessageSource,
   /const mergedNameColors = useMemo\(\(\) => mergedAvatars\.map\(\(avatar\) => avatar\.nameColor\)/u,

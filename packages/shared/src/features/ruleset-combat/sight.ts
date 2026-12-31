@@ -2,7 +2,7 @@
  * Who sees whom (Capability API 1.178; senses conditions and items give, and conditions that give
  * away the unseen, 1.180).
  *
- * Off a board everybody sees everybody, as before. On one, a viewer does not see somebody it has no
+ * Off a board everybody sees everybody. On one, a viewer does not see somebody it has no
  * line to (walls and solid ground), somebody standing in, behind or beyond an obscuring zone from
  * where it stands, or somebody a condition hides (5e's invisible), unless one of the viewer's senses
  * pierces that, within that sense's range. A viewer whose conditions take away its eyes (the

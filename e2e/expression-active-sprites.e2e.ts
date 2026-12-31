@@ -265,9 +265,9 @@ for (const presentation of ["classic", "visual-novel"] as const) {
       await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
       // Touch confirmation mounts asynchronously; an immediate visibility check can miss it.
       if (await page.evaluate(() => window.matchMedia("(pointer: coarse)").matches)) {
-        await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate Message", exact: true }));
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate message", exact: true }));
         await page
-          .getByRole("dialog", { name: "Regenerate Message", exact: true })
+          .getByRole("dialog", { name: "Regenerate message", exact: true })
           .getByRole("button", { name: "Regenerate", exact: true })
           .click();
       }
@@ -297,7 +297,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
         }))
         .toEqual({ swipe: 1, ids: [bob.id] });
       await waitForGeneration();
-      const returnToVisualNovel = page.getByRole("button", { name: "Return to Visual Novel" });
+      const returnToVisualNovel = page.getByRole("button", { name: "Return to Visual novel" });
       if (await returnToVisualNovel.isVisible()) await returnToVisualNovel.click();
 
       // A retry must persist its completed set too, including a valid empty result.

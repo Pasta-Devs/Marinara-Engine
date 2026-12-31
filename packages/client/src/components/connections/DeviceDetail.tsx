@@ -1,4 +1,4 @@
-// DeviceDetail — the "On this device" engines in the Connections panel (decisions 32 + 33): Local Model, Text to
+// DeviceDetail — the "On this device" engines in the Connections panel: Local Model, Text to
 // Speech and Speech to Text. A row in the list once set up, and a detail page with the same anatomy as a
 // Connection's: hero with state, labelled actions, one facts card, then the engine's own controls.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -27,7 +27,7 @@ import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useSmallModelsRun, useSmallModelsUnsupported } from "../../hooks/use-local-models";
 import { useLocalVoiceReachable, useTTSConfig } from "../../hooks/use-tts";
-import { GEMMA_RESTART_MESSAGE, sidecarDownloadPick, useSidecarStore } from "../../stores/sidecar.store";
+import { sidecarDownloadPick, useSidecarStore } from "../../stores/sidecar.store";
 import { useOverhaulLook } from "../../stores/overhaul.store";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -120,7 +120,8 @@ async function downloadSidecar(t: TFunction, ask = true): Promise<void> {
     });
     if (!confirmed) return;
   }
-  if (await sidecar.startDownload(pick.quantization)) toast.success(GEMMA_RESTART_MESSAGE);
+  if (await sidecar.startDownload(pick.quantization))
+    toast.success(t("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"));
 }
 
 export type EngineTone = "ok" | "warn" | "off" | "error";
@@ -535,7 +536,9 @@ function LocalModelDetail() {
     if (!confirmed) return;
     if (await startDownload(preview.quantization)) {
       setPreviewQuant(null);
-      toast.success(GEMMA_RESTART_MESSAGE);
+      toast.success(
+        localizeUi("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"),
+      );
     }
   };
 
@@ -703,9 +706,9 @@ function LocalModelDetail() {
             )}
           </button>
           <p className="px-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("connections.device.trackersUsingLocal", {
-              count: trackerLocalCount,
-              total: trackerAgents.length,
+            {localizeUi("connections.device.trackersUsingBuiltIn", {
+              using: trackerLocalCount,
+              count: trackerAgents.length,
             })}
           </p>
           <ToggleSetting

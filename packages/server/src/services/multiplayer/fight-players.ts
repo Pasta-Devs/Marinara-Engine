@@ -92,12 +92,10 @@ export function roomCharacterNames(
 }
 
 /**
- * The room players' characters who are away (a guest who played to level 3 comes back
- * to that same character, even after the host went on alone to level 10). A character bound to a room
- * player who isn't seated in the live room this Engine hosts (they left, were removed, or the room ended)
- * stays on its card with its level, gear and beasts, but sits out MRPG fights and earns nothing until
- * their player is back. The host's own character is never away, and a chat that never had a room has
- * nobody away. By lookup name.
+ * The room players' characters who are away. A character bound to a room player who isn't seated in the
+ * live room this Engine hosts (they left, were removed, or the room ended) stays on its card with its
+ * level, gear and beasts, but sits out MRPG fights and earns nothing until their player is back. The
+ * host's own character is never away, and a chat that never had a room has nobody away. By lookup name.
  */
 export function roomAwayCharacters(metadata: Record<string, unknown> | null | undefined): Set<string> {
   const away = new Set<string>();

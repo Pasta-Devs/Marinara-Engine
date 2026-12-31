@@ -1,4 +1,5 @@
 import {
+  type AvatarCrop,
   AVATAR_CARD_PREVIEW_WIDTH,
   AVATAR_ROW_PREVIEW_WIDTH,
   BACKGROUND_THUMBNAIL_WIDTH,
@@ -14,7 +15,13 @@ const AVATAR_FILE_PREFIX = "/api/avatars/file/";
  * character; 40 chat rows at 320 px kept an iPad decoding pictures on every sidebar open (Nov 14).
  * Other sources (data URLs, remote links) pass through.
  */
-export function avatarPreviewSrc<T extends string | null | undefined>(src: T, size: "card" | "icon" | "row"): T {
+export function avatarPreviewSrc<T extends string | null | undefined>(
+  src: T,
+  size: "card" | "icon" | "row",
+  crop?: AvatarCrop | null,
+): T {
+  // A small part of the picture, shown large, needs the original's pixels. A legacy zoom doesn't say which part.
+  if (crop && ("zoom" in crop || Math.min(crop.srcWidth, crop.srcHeight) < 0.5)) return src;
   if (!src || !src.startsWith(AVATAR_FILE_PREFIX) || /[?&]w=/.test(src)) return src;
   const width =
     size === "card"

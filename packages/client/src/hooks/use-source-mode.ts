@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SourceModeReply, SourceModeState } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { useAppIcon } from "../lib/app-icon";
 import { sourceModeKeys } from "../lib/query-keys";
+import { useAppChannel } from "./use-app-channel";
+import { useDesktopChannel } from "./use-desktop-channel";
 import { useServerIsDesktopApp } from "./use-update-channel";
 
 const PATH = "/source-mode";
@@ -49,8 +52,18 @@ export function useAskForSourceMode(
 export function useHiddenSettings(): ReadonlySet<string> {
   const serverIsDesktopApp = useServerIsDesktopApp();
   const hasSourceMode = useSourceMode() !== undefined;
+  // The desktop app has release channels of its own once its shell says so (DesktopChannelSettings).
+  const hasDesktopChannels = useDesktopChannel() !== undefined;
+  const hasAppIcon = useAppIcon() !== "";
+  // A copy of the Android app from Google Play has none (PhoneChannelSettings draws nothing for it).
+  const storeInstall = useAppChannel()?.reason === "store_install";
   return useMemo(
-    () => new Set([...(serverIsDesktopApp ? ["release-channel"] : []), ...(hasSourceMode ? [] : ["source-mode"])]),
-    [serverIsDesktopApp, hasSourceMode],
+    () =>
+      new Set([
+        ...((serverIsDesktopApp && !hasDesktopChannels) || storeInstall ? ["release-channel"] : []),
+        ...(hasSourceMode ? [] : ["source-mode"]),
+        ...(hasAppIcon ? [] : ["app-icon"]),
+      ]),
+    [serverIsDesktopApp, hasDesktopChannels, storeInstall, hasSourceMode, hasAppIcon],
   );
 }

@@ -39,11 +39,12 @@ export function ExpandedTextarea({
   readOnly = false,
   placeholder,
   surface = "default",
-  closeLabel = "Collapse",
+  closeLabel: closeLabelProp,
   footer,
   overlayStyle,
 }: ExpandedTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
+  const closeLabel = closeLabelProp ?? localizeUi("ui.ui.expandedtextarea.collapse");
   const tabHintId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isChatSurface = surface === "chat";
@@ -53,7 +54,6 @@ export function ExpandedTextarea({
   // outside it, and it never closed on Back.
   useDismiss(overlayRef, open, onClose, { outsideClick: false, back: false });
 
-  // Focus textarea when opened
   useEffect(() => {
     if (open) {
       requestAnimationFrame(() => textareaRef.current?.focus());
@@ -79,7 +79,7 @@ export function ExpandedTextarea({
             ...overlayStyle,
           }}
           className={cn(
-            "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-[var(--sidebar)] pr-(--mari-safe-area-inset-right) pl-(--mari-safe-area-inset-left) max-md:pt-[env(safe-area-inset-top)]",
+            "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-[var(--sidebar)] pr-(--mari-safe-area-inset-right) pl-(--mari-safe-area-inset-left) max-md:pt-[env(safe-area-inset-top)] pb-(--mari-bottom-clearance) [html[data-mari-software-keyboard-open]_&]:pb-0",
             isChatSurface && `text-[var(--marinara-chat-chrome-panel-text)] ${NEUTRAL_SURFACE_VARIABLES}`,
           )}
           initial={{ opacity: 0 }}
@@ -87,7 +87,6 @@ export function ExpandedTextarea({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
         >
-          {/* Header */}
           <div
             className={cn(
               "flex shrink-0 items-center justify-between",
@@ -97,7 +96,10 @@ export function ExpandedTextarea({
             <h2 className={isChatSurface ? NEUTRAL_PANEL_TITLE : "text-sm font-semibold"}>{title}</h2>
             <div className="flex items-center gap-2">
               <span className="text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
-                {value.length} {localizeUi("ui.noodle.noodlehome.characters")}
+                {localizeUi("ui.characters.descriptionsplitdialog.characters", {
+                  count: value.length,
+                  length: value.length,
+                })}
               </span>
               <button
                 onClick={onClose}

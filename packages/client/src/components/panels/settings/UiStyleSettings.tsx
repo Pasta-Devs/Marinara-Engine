@@ -116,7 +116,15 @@ export function UiStyleSettings() {
     setPickMode(true);
   };
   const handleResetAll = async () => {
-    if (!(await showConfirmDialog({ message: t("settings.appearance.uiStyles.resetAllConfirm") }))) return;
+    if (
+      !(await showConfirmDialog({
+        title: t("settings.controls.uiElementStyles.label"),
+        message: t("settings.appearance.uiStyles.resetAllConfirm"),
+        confirmLabel: t("settings.appearance.uiStyles.resetAll"),
+        tone: "destructive",
+      }))
+    )
+      return;
     resetAll();
     setSelectedTarget(null);
   };
@@ -129,7 +137,12 @@ export function UiStyleSettings() {
   const handleApplyPreset = async (preset: UiStylePreset) => {
     if (
       savedTargets.length > 0 &&
-      !(await showConfirmDialog({ message: t("settings.appearance.uiStyles.applyPresetConfirm") }))
+      !(await showConfirmDialog({
+        title: t("settings.controls.uiElementStyles.label"),
+        message: t("settings.appearance.uiStyles.applyPresetConfirm"),
+        confirmLabel: t("settings.appearance.uiStyles.applyPreset"),
+        tone: "destructive",
+      }))
     )
       return;
     applyPreset(preset.id);
@@ -137,7 +150,12 @@ export function UiStyleSettings() {
   };
   const handleDeletePreset = async (preset: UiStylePreset) => {
     if (
-      await showConfirmDialog({ message: t("settings.appearance.uiStyles.deletePresetConfirm", { name: preset.name }) })
+      await showConfirmDialog({
+        title: t("settings.controls.uiElementStyles.label"),
+        message: t("settings.appearance.uiStyles.deletePresetConfirm", { name: preset.name }),
+        confirmLabel: t("settings.appearance.uiStyles.deletePreset"),
+        tone: "destructive",
+      })
     ) {
       deletePreset(preset.id);
     }

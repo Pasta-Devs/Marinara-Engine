@@ -18,7 +18,7 @@ import { BOTTOM_SHEET_CLASS } from "../ui/neutral-surface-styles";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
-import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
+import { statusDotClass, statusLabelKey } from "../../lib/conversation-presence-status";
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { Avatar } from "../ui/Avatar";
@@ -126,7 +126,8 @@ export function AboutMeViewerModal({
           };
         })();
 
-  const displayName = displayNameProp || profile.displayName || profile.name || "Profile";
+  const displayName =
+    displayNameProp || profile.displayName || profile.name || localizeUi("chat.settingsProfile.label");
   const handle = profile.name && profile.name !== displayName ? profile.name : "";
 
   // Parse defensively: a freshly-fetched chat carries `metadata` as a JSON STRING
@@ -280,7 +281,7 @@ export function AboutMeViewerModal({
       onSelect={insertEmoji}
       customTab={{
         icon: "⭐",
-        label: "Custom emojis",
+        label: localizeUi("ui.noodle.media.customEmojis"),
         render: (query) => <CustomEmojiTab onInsert={insertEmoji} query={query} />,
         renderSearch: (query) => <CustomEmojiTab onInsert={insertEmoji} query={query} searchResultsOnly />,
       }}
@@ -330,7 +331,6 @@ export function AboutMeViewerModal({
               }
         }
       >
-        {/* Banner */}
         <div
           className="mari-about-me-banner h-14 w-full shrink-0 rounded-t-2xl"
           style={{ background: nameColor || "var(--accent)" }}
@@ -359,7 +359,7 @@ export function AboutMeViewerModal({
               />
               {kind === "character" && (
                 <span
-                  title={statusLabel(status)}
+                  title={localizeUi(statusLabelKey(status))}
                   className={cn(
                     "mari-about-me-status absolute bottom-0.5 right-0.5 h-4 w-4 rounded-full border-[3px] border-[var(--card)]",
                     statusDotClass(status),
@@ -382,13 +382,12 @@ export function AboutMeViewerModal({
             )}
             {kind === "character" && (
               <p className="mari-about-me-presence mt-0.5 text-[0.75rem] text-[var(--muted-foreground)]">
-                {statusLabel(status)}
+                {localizeUi(statusLabelKey(status))}
                 {activity ? localizeUi("ui.modals.aboutmeviewermodal.value1", { value1: activity }) : ""}
               </p>
             )}
           </div>
 
-          {/* About Me */}
           <div
             className={cn(
               "mari-about-me-box rounded-xl bg-[var(--secondary)]/50 p-3",
@@ -544,11 +543,11 @@ export function AboutMeViewerModal({
             )}
           </div>
           <p className="mt-2 shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("ui.modals.aboutmeviewermodal.defaultAboutMeIsEditedOnThe")}{" "}
-            {kind === "persona"
-              ? localizeUi("ui.modals.aboutmeviewermodal.persona")
-              : localizeUi("ui.noodle.noodlehome.character")}{" "}
-            {localizeUi("ui.modals.aboutmeviewermodal.cardAChatSpecificOverrideOnlyAppliesHere")}
+            {localizeUi(
+              kind === "persona"
+                ? "ui.modals.aboutmeviewermodal.defaultIsOnThePersonaCard"
+                : "ui.modals.aboutmeviewermodal.defaultIsOnTheCharacterCard",
+            )}
           </p>
         </div>
 

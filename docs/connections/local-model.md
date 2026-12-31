@@ -2,7 +2,7 @@
 
 **Sidecar** is the built-in model: a small AI model that Marinara downloads and runs on the computer Marinara runs on. It needs no API key and no online account, and nothing leaves that computer. When you open Marinara from a phone, Sidecar still runs on the computer, not on the phone.
 
-It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game Mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger connection. See [Connecting to an AI Provider](connecting-to-a-provider.md).
+It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger connection. See [Connecting to an AI Provider](connecting-to-a-provider.md).
 
 If **Sidecar** is missing from **On this device**, you have a "Lite" install, a slimmed-down build without the local runtime.
 
@@ -68,12 +68,12 @@ Click **Sidecar** under **On this device** after it is downloaded. Its page show
 | Control | What it does |
 | --- | --- |
 | **Use for tracker agents (roleplay)** | Keeps the model running for tracker agents. Off by default. |
-| **Use for game scene analysis** | Keeps it running for Game Mode scene effects such as backgrounds, music, and weather. On by default. |
+| **Use for game scene analysis** | Keeps it running for Game mode scene effects such as backgrounds, music, and weather. On by default. |
 | **Use the built-in model for all tracker agents** | Points every built-in tracker agent at this model. It does not turn the agents on. |
 
-If both switches are off, the model does not start on its own. It starts when you turn one on, or when a chat or job uses it. To give it other jobs, open **Jobs ›** on the Connections page (see [Choosing the model for each job](connecting-to-a-provider.md#choosing-the-model-for-each-job)). See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
+If both switches are off, the model does not start on its own. The model starts when you turn on either switch, or when a chat or job uses it. To give it other jobs, open **Jobs ›** on the Connections page (see [Choosing the model for each job](connecting-to-a-provider.md#choosing-the-model-for-each-job)). See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
 
-In Game Mode setup, **Scene effects model** can use Sidecar. See [Game Mode: Getting Started](../game/getting-started.md).
+In Game mode setup, **Scene effects model** can use Sidecar. See [Game Mode: Getting Started](../game/getting-started.md).
 
 ### Lorebook embeddings
 
@@ -81,7 +81,7 @@ Embeddings are numbers that let a lorebook search by meaning. To use Sidecar for
 
 ### Decision model
 
-You can also pick Sidecar as your Decision model. See [Decision Models](decision-models.md).
+You can also pick Sidecar as your decision model. See [Decision Models](decision-models.md).
 
 ### Chat model
 
@@ -89,7 +89,7 @@ To chat with Sidecar:
 
 1. Open a chat and click the model button in the chat input (the chip icon).
 2. In **Model for this chat**, pick **Sidecar (on device)**. It is at the bottom of the list, and shows once the model is downloaded.
-3. Send a message. A warning says the model is small, so replies can be slow, short, or low quality.
+3. Send a message. The model is small, so replies can be slow, short, or low quality.
 
 ## Runtime settings
 
@@ -124,14 +124,14 @@ To open them, click **Runtime settings** on the card's page, or click **Settings
 | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
 | **Native tool calls**       | On      | Lets the model use tools. Professor Mari and custom agents need it on.                                         |
 | **Max parallel agent jobs** | 2       | How many jobs run at once. 1 to 16.                                                                            |
-| **Pooling type**            | None    | How the model turns text into numbers for lorebook search. Choose **Mean** for lorebook embeddings.            |
+| **Embedding endpoint**      | None    | How the model turns text into numbers for lorebook search. Choose **Mean** for lorebook embeddings.            |
 | **Physical batch size**     | 512     | Text per lorebook embedding batch. 128 to 32768. Raise it when long entries fail. Gemma often works with 1024. |
 
 Some settings differ by system:
 
 - **Runtime target** on Windows and Linux (x64) offers Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only, and System llama-server. Other systems offer fewer choices.
-- On Apple Silicon, MLX chooses the accelerator for you. **Runtime target**, **GPU offload**, **KV cache type**, **Native tool calls**, **Pooling type**, and **Physical batch size** do not show.
-- **Max response tokens** does not limit Game Mode scene analysis, which has its own cap.
+- On Apple Silicon, MLX chooses the accelerator for you. **Runtime target** and **GPU offload** show only a note, and **KV cache type**, **Native tool calls**, **Embedding endpoint**, and **Physical batch size** do not show.
+- **Max response tokens** does not limit Game mode scene analysis, which has its own cap.
 - **Diagnostics** in **Expert** shows the runtime build, the detected graphics card, and the last launch command.
 
 ### Allow runtime installs
@@ -161,7 +161,7 @@ Before you start: install the **Calls** agent package in **Library → Agents**.
 
 Tiny is the best first choice for phones and older computers. Base is more accurate for messy speech but slower to start. Click **Delete Local Whisper** (the trash button) to remove the downloaded model. Uninstalling Calls removes it too.
 
-Your audio stays on your computer. Only the text goes to your chat model. To use it in a call, set the call's audio input to Local Whisper. See [Conversation Audio and Video Calls](../conversation/calls.md). If you turn on the **Speech to text** server instead, calls send your speech there. See [Use your own speech-to-text server](../conversation/calls.md#use-your-own-speech-to-text-server).
+Your audio stays on your computer. Only the text goes to your chat model. To use it in a call, set the call's audio input to Local Whisper. See [Conversation Audio and Video Calls](../conversation/calls.md). If you enter your own speech-to-text server in the **Dictation** job's settings instead, calls send your speech there. See [Use your own speech-to-text server](../conversation/calls.md#use-your-own-speech-to-text-server).
 
 ## Troubleshooting
 
@@ -171,7 +171,7 @@ Your audio stays on your computer. Only the text goes to your chat model. To use
 | **Local runtime failed to start.** The window shows the error and a log file path. The card shows **Local runtime unavailable**. | Click **Retry startup**. If that fails, click **Reinstall runtime**, or pick a different **Runtime target**. **Continue without local AI** turns off the helper switches and keeps Marinara working without the model. |
 | The runtime download reports a size or SHA-256 mismatch.                                                                         | Marinara discarded the file. Update Marinara and try again. If it still fails, do not open the file yourself. Report the runtime target and the error.                                                                 |
 | Lorebook search says the local model is not enabled.                                                                             | Turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis**, then vectorize again.                                                                                                                |
-| A Game Mode banner says **Local scene helper failed to start**.                                                                  | Click **Open Local AI Model** in the banner to retry, switch models, or turn off local scene analysis.                                                                                                                 |
+| A Game mode banner says **Local scene helper failed to start**.                                                                  | Click **Open Built-in model** in the banner to retry, switch models, or turn off local scene analysis.                                                                                                                 |
 
 For more help, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 

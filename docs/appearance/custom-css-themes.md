@@ -10,7 +10,7 @@ A theme is a block of CSS, the code web pages use for colors, fonts and spacing,
 
 ## Where to find themes
 
-Open **Library → Settings → Appearance** and click **CSS themes** in the row of sections. In the classic layout it is **Settings → Addons → Theme Library**.
+Open **Library → Settings → Appearance** and click **CSS themes** in the row of sections. In the classic layout it is **Settings → Addons → Theme library**.
 
 The section has:
 
@@ -158,7 +158,7 @@ You can change these separately:
 - **Font** and **Shape** follow the style (**Preset font**, **Preset shape**) until you pick another.
 - **Border & buttons color** changes outlines and button icons. Icons use the first color of a gradient.
 - **Background color** fills buttons, windows, expandable sections and editable fields.
-- **Text Color** changes widget text. Gradients appear on headings and labels, and editable fields use the first color.
+- **Text color** changes widget text. Gradients appear on headings and labels, and editable fields use the first color.
 
 Each color has a color picker for a solid color and a gradient option. **Reset color** beside a control follows the style's light or dark colors again. Decorative crests keep their original colors.
 
@@ -170,9 +170,9 @@ Three switches below the color pickers extend the style. Each starts off and wor
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Use widget font in chat**   | The widget font, for messages, input boxes and chat controls.                                                                                                                                                                                                                                                        |
 | **Use widget shape in chat**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
-| **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own Dialogue Highlight Color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
+| **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own dialogue highlight color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
 
-The history buttons (**Load More**, **Show older**) follow the switches like other chat controls. In Game Mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
+The history buttons (**Load more**, **Show older**) follow the switches like other chat controls. In Game mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
 
 A custom theme can still override the styles. The window and drawer variables in [Styling chat windows and drawers](#styling-chat-windows-and-drawers) take precedence over the style's colors. Use `--mari-window-font-family` for window lettering, `--mari-drawer-radius` for section corners, and `--mari-window-ornament: none` to hide the title ornament. To remove all style decoration, choose **Default** first.
 
@@ -184,7 +184,7 @@ The rest of this guide is reference material for people who write theme CSS by h
 
 Marinara has two ways to add custom CSS, and both can be active at once.
 
-- A custom theme repaints the whole app. It may override Marinara's core variables, use `!important` and use `position: fixed`.
+- A custom theme changes the look of the whole app. It may override Marinara's core variables, use `!important` and use `position: fixed`.
 - Card CSS is embedded in a character or persona card and turned on per chat. It is cleaned more strictly: it cannot override core variables, `!important` is stripped, and `position: fixed` becomes `position: absolute`. It styles chat messages, not the whole app. See the [Card CSS Theming Guide](card-css-theming.md).
 
 ## Size and name limits
@@ -193,7 +193,7 @@ A theme name can be up to 200 characters. The CSS can be up to 256 KiB, measured
 
 ## The CSS variable reference
 
-The theme editor has a collapsible **CSS Variable Reference**. Click it to see the most useful variables you can override. A theme changes the app by setting these variables in a `:root` block. The reference lists these variables:
+The theme editor has a collapsible **CSS variable reference**. Click it to see the most useful variables you can override. A theme changes the app by setting these variables in a `:root` block. The reference lists these variables:
 
 | Variable                       | What it controls          |
 | ------------------------------ | ------------------------- |
@@ -214,21 +214,21 @@ The theme editor has a collapsible **CSS Variable Reference**. Click it to see t
 
 A theme can set any CSS variable Marinara uses, not only these. Some effects have their own variables. For example, `--marinara-theme-accent-pulse: enabled` requests the accent pulse animation.
 
-## Which variable paints which surface
+## Which variable colors which part of the app
 
-Some variables paint more than their name in the table suggests, and Settings swaps two of them for another. If a change seems to do nothing, look the surface up here.
+Some variables color more than their names in the table suggest, and inside Settings two of them take the value of a third. If a change seems to do nothing, find the part of the app here.
 
-| Surface | Painted by |
+| Part of the app | Colored by |
 | --- | --- |
 | The sidebar, and a panel open beside it or floating in its own window (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | Editor pages (character, persona, preset, lorebook, connection and agent editors) | `--sidebar` in dark mode with the Default visual theme, otherwise `--background` |
 | Cards, the boxes inside editors, and the chat controls' panels and buttons | `--card` |
 | Menus: right-click menus, lists and pickers, the chat box's and Professor Mari's menus, pop-ups, hints and help bubbles | `--mari-menu-bg`. Unset, it falls back to `--mari-window-bg`, then to `--card` (see [Styling menus](#styling-menus)) |
 | The answer buttons of an incoming call, and a few other small buttons that lie over something else | `--popover` |
-| Chat Settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't repaint the windows; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
+| Chat settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't change the window color; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
 | The page behind everything | `--background` |
 
-**Inside Settings**, `--background` and `--secondary` are both set to `--sidebar`, so changing `--background` does nothing there. Settings' section cards are drawn at 55% of that color, so a see-through `--sidebar` shows through twice: at an opacity of 0.65, the cards end up at about 0.36.
+**Inside Settings**, `--background` and `--secondary` are both set to `--sidebar`, so changing `--background` does nothing there. Settings' section cards are drawn at 55% of that color's opacity, so a see-through `--sidebar` makes the cards even more see-through: at an opacity of 0.65, the cards end up at about 0.36.
 
 **For a see-through ("glass") theme**, keep `--background` opaque and make the surfaces on top of it translucent. A panel that floats over other content needs more opacity to stay readable than one that sits beside it. When panels are hard to read, raise the opacity of `--sidebar` first, then `--card`, then the `--mari-window-*` colors:
 
@@ -244,7 +244,7 @@ Some variables paint more than their name in the table suggests, and Settings sw
 
 On a computer, **Chat settings** opens as a movable window. Its collapsible sections are called **drawers**. A drawer can pop out into its own window, then minimize to a small movable button, called a **bubble**.
 
-Other chat tools use these windows and buttons too, including Game controls, Session, Volume, Game Assets, connected chats and package controls. On a phone, most windows open as full-width panels; Echo Chamber stays a compact window that you can move and resize. Tools moved out of Chat settings are listed in the movable **Chat tools** three-dot menu; tracker buttons stay separate.
+Other chat tools use these windows and buttons too, including Game controls, Session, Volume, Game assets, connected chats and package controls. On a phone, most windows open as full-width panels; Echo Chamber stays a compact window that you can move and resize. Tools moved out of Chat settings are listed in the movable **Chat tools** three-dot menu; tracker buttons stay separate.
 
 The classes, data attributes and variables below let a theme style these parts together. Your theme's rules override the defaults without `!important`.
 
@@ -278,7 +278,7 @@ The classes, data attributes and variables below let a theme style these parts t
 - `data-drawer` names a drawer, for example `chat-name`. Some names start with the chat mode, such as `roleplay-agents` or `conversation-agents`. Trackers use `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` and `agent-activity`.
 - `data-presentation` is `"window"` on a desktop window or `"sheet"` on a phone panel.
 - `data-pinned` and `data-locked` are `"true"` while the window is pinned or locked.
-- `data-window-control` names each title bar button: `"pin"`, `"lock"`, `"close"` or `"put-back"`. A pressed pin or lock button also has `aria-pressed="true"`.
+- `data-window-control` names each title bar button: `"pop-out"`, `"pin"`, `"lock"`, `"close"` or `"put-back"`. A pressed pin or lock button also has `aria-pressed="true"`.
 - `data-chat-settings-control` identifies Chat settings' extra title bar buttons: `"reset-view"`, `"favorite-layout"` and `"tracker-panel"`. The favorite pin has `aria-pressed="true"` and a filled icon when the current layout matches the saved favorite.
 - `data-edge` is `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` or `"sw"` on each resize handle.
 - An open drawer's toggle button inside `.mari-drawer__header` has `aria-expanded="true"`.
@@ -289,8 +289,8 @@ The classes, data attributes and variables below let a theme style these parts t
 - `data-dragging` is `"true"` on a drawer while its title is dragged, and `data-drop-target` is `"true"` on a window while a popped-out drawer is held over it, ready to go back.
 - A bubble has the `data-window` of its window and `data-minimized="true"`, for example `.mari-window-bubble[data-window="control:volume"]`. Control windows are named `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` and `control:beholder:<package>`. `data-dragging` is `"true"` on a bubble while it is dragged. A bubble that shows a live summary instead of its icon, such as a minimized World State tracker, has `data-banner="true"` and grows as wide as the summary.
 - A locked bubble has `data-locked="true"`, including the Chat settings button. It still opens its window, but cannot be moved until the window is unlocked. Use `.mari-window-bubble[data-locked="true"]` to give these buttons a distinct appearance.
-- On a phone, windows have `data-presentation="sheet"`, and so do their bubbles, which are slightly larger. The Tracker panel's bubble is `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- The Chat settings button is a bubble too: `.mari-window-bubble[data-chat-settings-button]`, with `data-open="true"` while Chat settings is open.
+- On a phone, windows have `data-presentation="sheet"`, and so do their bubbles, which are slightly larger. The tracker panel's bubble is `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
+- The Chat settings button is a bubble too: `.mari-window-bubble[data-chat-settings-button]`, with `data-open="true"` while Chat settings is open. With **Chat settings in the top bar** on, a phone shows it as a top bar button instead, which has the same two attributes but not the class.
 - A popped-out section shrinks to a bubble with `data-drawer-host` (the window it came from), and its window's **Put back** button is `[data-window-control="put-back"]`.
 
 ### Variables
@@ -357,18 +357,18 @@ For example, this makes every menu clearer than the windows, with a stronger blu
 }
 ```
 
-When **Tint menus with the accent color** is on in **Settings → Appearance**, a wash of the accent lies over your menu background. To use another color for it, set `--mari-menu-tint` on `:root`, for example `--mari-menu-tint: #7cc8ff;`. It takes one color, not a gradient, and it does nothing while the switch is off. Your color is used as you wrote it, so check that the gray text on it is still readable.
+When **Tint menus with the accent color** is on in **Settings → Appearance**, a see-through layer of the accent color covers your menu background. To use another color for it, set `--mari-menu-tint` on `:root`, for example `--mari-menu-tint: #7cc8ff;`. It takes one color, not a gradient, and it does nothing while the switch is off. Your color is used as you wrote it, so check that the gray text on it is still readable.
 
 - **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Use widget colors in chat** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
-- With **Use widget colors in chat** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
-- Where effects are reduced there is no blur, so a see-through menu background lies on the solid page color.
+- With **Use widget colors in chat** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables color messages and input boxes, not menus.
+- Where effects are reduced there is no blur, so a see-through menu background is shown over the solid page color.
 - The row under the pointer gets a faint shade of the menu's text color, so it fits any menu background. `--accent` doesn't change it.
-- A background set for **Menus and pop-ups** in the UI Editor replaces the whole menu background, the solid ones above and the accent tint included. A see-through color there makes **Model for this chat** see-through too.
-- On a phone, many menus open as a sheet from the bottom of the screen. They use the same variables, except that a sheet has its own rounding at the top. On iPhone and iPad most sheets have no blur, so a see-through menu background lies on the solid page color there too.
+- A background set for **Menus and pop-ups** in the UI editor replaces the whole menu background, the solid ones above and the accent tint included. A see-through color there makes **Model for this chat** see-through too.
+- On a phone, many menus open as a sheet from the bottom of the screen. They use the same variables, except that a sheet has its own rounding at the top. On iPhone and iPad most sheets have no blur, so a see-through menu background is shown over the solid page color there too.
 
 ## Styling floating panels
 
-On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections and Agents can float in their own window (see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). These windows are not chat windows, so the classes above don't reach them. A theme can use these:
+On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections and Agents can float in their own window (see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)). These windows are not chat windows, so the classes above don't reach them. A theme can use these:
 
 | Part | Class or attribute |
 | --- | --- |
@@ -377,7 +377,7 @@ On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connec
 | Its title bar | `.mari-snap-float__header` |
 | Where the window sits | `data-snap-float` on `.mari-snap-float`: `"free"` when placed anywhere, `"left"` or `"right"` when docked at a screen edge, `"max"` when it fills the screen |
 
-The window's background is `--sidebar`, so a theme that sets `--sidebar` already repaints it. Use the classes for borders, rounding, shadows or a blur behind the window. Your theme's rules override the defaults without `!important`:
+The window's background is `--sidebar`, so a theme that sets `--sidebar` already changes its background. Use the classes for borders, rounding, shadows or a blur behind the window. Your theme's rules override the defaults without `!important`:
 
 ```css
 .mari-snap-float__panel {
@@ -405,7 +405,7 @@ The three **Use widget … in chat** switches also let a custom theme use the wi
 | Conversation messages (font and colors only)                                                                                                                                              | `.mari-chat-style-conversation`              |
 | Unboxed Conversation message text                                                                                                                                                         | `.mari-chat-style-text`                      |
 | Chat controls, including Calls and Conversation group controls                                                                                                                            | `.mari-chat-style-control`                   |
-| History buttons: **Load More**, **Show older**, **Show newer**, **Latest**, and the Game logs' **Older**, **All** and **Show more older logs**. They also have `.mari-chat-style-control` | `.mari-chat-history-pager`                   |
+| History buttons: **Load more**, **Show older**, **Show newer**, **Latest**, and the Game logs' **Older**, **All** and **Show more older logs**. They also have `.mari-chat-style-control` | `.mari-chat-history-pager`                   |
 | A message made of HTML, such as an agent's styled card. Text colors set inside it are kept when **Use widget colors in chat** is on                                                             | `.mari-html-content`                         |
 
 | Variable                                                  | What it controls                            |

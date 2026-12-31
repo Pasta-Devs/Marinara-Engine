@@ -10,6 +10,7 @@ import { useAgentStore } from "../../stores/agent.store";
 import { selectSidebarShown, useUIStore } from "../../stores/ui.store";
 import type { EchoChamberSide } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { observeAddedElements } from "../../lib/observe-added-elements";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useChat } from "../../hooks/use-chats";
 import { useAgentConfigs } from "../../hooks/use-agents";
@@ -269,7 +270,6 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
 
     const previousChatId = echoLoadedChatId;
 
-    // Only clear + reset when switching to a *different* chat
     if (previousChatId !== null && previousChatId !== activeChatId) {
       clearEchoMessages();
     }
@@ -530,8 +530,11 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
     }
 
     scheduleUpdate();
-    discoveryObserver = new MutationObserver(() => scheduleUpdate());
-    discoveryObserver.observe(document.body, { childList: true, subtree: true });
+    discoveryObserver = observeAddedElements(
+      document.body,
+      `${ROLEPLAY_AREA_SELECTOR}, ${ROLEPLAY_TOP_ANCHOR_SELECTOR}, ${ROLEPLAY_TOP_RIGHT_CONTROLS_SELECTOR}, .rpg-hud, [data-component^="TrackerDataSidebarDesktop."]`,
+      scheduleUpdate,
+    );
     window.addEventListener("resize", scheduleUpdate);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
@@ -564,7 +567,7 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
   };
   const status = (
     <span aria-hidden="true" className="relative flex h-1.5 w-1.5 shrink-0">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60" />
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60 at-rest:animate-none" />
       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
     </span>
   );
@@ -687,7 +690,6 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
         </>
       }
     >
-      {/* Scrollable message area */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-1.5 scrollbar-thin">
         {visibleMessages.length === 0 ? (
           <p className="py-1.5 text-center text-[0.625rem] opacity-70">

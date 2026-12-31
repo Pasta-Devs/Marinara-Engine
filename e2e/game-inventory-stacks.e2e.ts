@@ -269,7 +269,7 @@ test("an inventory stack changes by any amount, splits into a chosen size and me
     await expect.poll(async () => (await savedInventory()).map((stack) => stack.quantity)).toEqual([350]);
 
     // Emptying a stack asks first, in the app's own confirmation: declined, the stack stays; accepted, it is gone.
-    const confirmation = page.getByRole("dialog", { name: "Confirm Action", exact: true });
+    const confirmation = page.getByRole("dialog", { name: "Remove item", exact: true });
     await slot("Apple x350").click();
     await amount.fill("0");
     await amount.press("Enter");
@@ -290,7 +290,7 @@ test("an inventory stack changes by any amount, splits into a chosen size and me
     await amount.fill("0");
     await amount.press("Enter");
     await waitForPickerWindow(confirmation);
-    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await confirmation.getByRole("button", { name: "Remove all", exact: true }).click();
     await expect(page.getByText("Inventory empty")).toBeVisible();
     await expect.poll(async () => (await savedInventory()).length).toBe(0);
     await expect(confirmation).toHaveCount(0);

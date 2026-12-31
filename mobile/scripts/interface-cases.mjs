@@ -172,9 +172,16 @@ export const TICKER = `window.qcTicker = (() => {
   };
 })(), true`;
 
+/** In an Engine's page, asked again until Home is there: a new install's language screen goes on in English. */
+export const PASS_LANGUAGE_SCREEN = `{
+  const screen = document.querySelector('[data-component="FirstStartLanguage"]');
+  const english = screen?.querySelector('input[value="en"]');
+  (english?.checked ? screen.querySelector("button") : english)?.click();
+}`;
+
 /**
  * In an Engine's page from its start: keeps every request's timing, and in `window.qcHome` when the client's Home was
- * drawn (its Home button and text are there, and two frames have gone by).
+ * drawn (its Home button and text are there, and two frames have gone by). A new install's language screen comes before.
  * @param {string} origin
  */
 export const homeWatch = (origin) => `(() => {
@@ -182,6 +189,7 @@ export const homeWatch = (origin) => `(() => {
   performance.setResourceTimingBufferSize(5000);
   window.qcHome = null;
   const look = () => {
+    ${PASS_LANGUAGE_SCREEN}
     const home = document.querySelector('[aria-label="Home"]');
     if (!home || (document.getElementById("root")?.innerText.trim().length ?? 0) <= 20) return setTimeout(look, 50);
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { window.qcHome = Date.now(); })));
@@ -238,6 +246,14 @@ export const click = (page, name) =>
       (control.getAttribute("aria-label") || control.innerText).trim().startsWith(${js(name)}));
     found?.click();
     return Boolean(found);
+  })()`);
+/** Answers No to the question that a new install gets after the tutorial, once it is there. @param {Page} page */
+export const answerNo = (page) =>
+  page.run(`(() => {
+    const buttons = [...document.querySelectorAll('[data-component="AiIntroduction.Question"] button')];
+    const no = buttons.find((one) => one.innerText.trim() === "No");
+    no?.click();
+    return Boolean(no);
   })()`);
 /**
  * Clicks one control after another. On the way to the menu it closes a panel that is open, which the client opens again
@@ -378,13 +394,64 @@ export async function avatar(page, character) {
 /** In the client: a picture goes up as a background, as a multipart form, and comes back as it was. @param {Page} page */
 export async function background(page) {
   await clickThrough(page, "More", "Settings", "Appearance", "Backgrounds", "Choose from library");
-  await pick(page, /^Import Backgrounds/u, "qc-form.png");
+  await pick(page, /^Import backgrounds/u, "qc-form.png");
   const back = await waitFor("the background in the library", async () => {
     const { json } = await api(page, "GET", "/api/backgrounds");
     return json.find((/** @type {{ url: string }} */ one) => one.url.includes("qc-form"))?.url;
   });
   return pictureAt(page, back);
 }
+
+/** The client's texts for the app's own notifications (packages/client/src/components/panels/settings). */
+export const NOTIFICATION_TEXTS = (() => {
+  const texts = JSON.parse(
+    readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  );
+  /** @param {string} key @returns {string} */
+  const text = (key) => {
+    assert.ok(texts[key], `the client's catalog has ${key}`);
+    return texts[key];
+  };
+  return {
+    on: text("settings.notifications.thisApp.generationEnabled"),
+    blocked: text("settings.notifications.thisApp.blocked"),
+  };
+})();
+/** The app's own switch for the replies a person asked for. */
+const REPLY_SWITCH = `document.querySelector("#settings-control-mobile-generation-notifications [role=switch]")`;
+/**
+ * Opens the client's settings at that switch. A page that has just loaded may open them again by itself, and their button
+ * in the menu then closes them.
+ * @param {Page} page
+ */
+export async function openReplySwitch(page) {
+  const panel = `document.querySelector("[data-component=RightPanel][aria-label=Settings]")`;
+  await waitFor("the client's settings", async () => {
+    if (await page.run(`Boolean(${panel}?.checkVisibility())`)) return true;
+    await click(page, "More");
+    await sleep(500);
+    await click(page, "Settings");
+    await sleep(1_000);
+    return page.run(`Boolean(${panel}?.checkVisibility())`);
+  });
+  await clickThrough(page, "General");
+  await waitFor("the switch for finished replies", () =>
+    page.run(`(() => {
+      if (${REPLY_SWITCH}?.checkVisibility()) return ${REPLY_SWITCH}.scrollIntoView({ block: "center" }), true;
+      document.querySelector("#settings-topic-notifications")?.click();
+      return false;
+    })()`),
+  );
+}
+/** What that switch and the app say, and the client's notice. @param {Page} page */
+export const replySwitch = (page) =>
+  page.run(`({
+    on: ${REPLY_SWITCH}.getAttribute("aria-checked") === "true",
+    permission: MarinaraAndroid.getNotificationPermission(),
+    notices: [...document.querySelectorAll("[data-sonner-toast]")].map((one) => one.innerText),
+  })`);
+/** @param {Page} page */
+export const tapReplySwitch = (page) => page.run(`${REPLY_SWITCH}.click(), true`);
 
 /** The client's message box. */
 export const MESSAGE_BOX = "document.querySelector('textarea.mari-chat-input-textarea')";

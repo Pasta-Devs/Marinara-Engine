@@ -189,7 +189,7 @@ export function RoleplayWhisper({
           readOnly={mutation.isPending}
           closeLabel={t("roleplay.commands.activity.cancel")}
           footer={
-            <div className="flex flex-wrap items-center justify-end gap-2 pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {error && (
                 <p role="alert" className="mr-auto text-sm">
                   {error}
@@ -263,6 +263,9 @@ export function RoleplayDiceRoll({
   ) : null;
 }
 
+/** A masked phrase is part of its sentence; every other command shows as a card between lines. */
+const isInlineMarker = (marker: string) => /mask-\d+-\d+\uE001$/u.test(marker);
+
 // The HTML has already passed ChatMessage's sanitizer. Insert only text-node
 // slots into that complete document, so an inline roll cannot break its tags.
 function RoleplayCommandHtml({ element, slots }: { element: ReactElement; slots: Map<string, ReactNode> }) {
@@ -287,7 +290,7 @@ function RoleplayCommandHtml({ element, slots }: { element: ReactElement; slots:
       for (const part of parts) {
         if (slots.has(part)) {
           const target = document.createElement("span");
-          target.style.display = "block";
+          target.style.display = isInlineMarker(part) ? "inline" : "block";
           fragment.append(target);
           next.push({ marker: part, element: target });
         } else fragment.append(document.createTextNode(part));
@@ -329,7 +332,8 @@ export function replaceRoleplayCommandMarkers(content: ReactNode, slots: Map<str
       // element, while portals own only the empty slots created inside it.
       return <RoleplayCommandHtml key={`${node.props.className}:${html}`} element={node} slots={slots} />;
     }
-    return node.props.children === undefined ? node : cloneElement(node, {}, visit(node.props.children));
+    if (node.props.children === undefined) return node;
+    return cloneElement(node, {}, visit(node.props.children));
   };
   const rendered = visit(content);
   return (
@@ -360,7 +364,7 @@ function CommandNotice({
 }) {
   const { t } = useTranslation();
   // A private tag that failed has lost its place in the message, so show why and the original text right away.
-  const [open, setOpen] = useState(!!item.error && (item.command.type === "whisper" || item.command.type === "notes"));
+  const [open, setOpen] = useState(!!item.error && ["whisper", "notes", "mask"].includes(item.command.type));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
@@ -438,6 +442,7 @@ function CommandNotice({
                               message: t("roleplay.commands.activity.deleteDescription"),
                               confirmLabel: t("roleplay.commands.activity.delete"),
                               cancelLabel: t("roleplay.commands.activity.cancel"),
+                              tone: "destructive",
                             })
                           )
                             await save({ ...item, deleted: true });
@@ -518,7 +523,7 @@ function CommandNotice({
           onChange={setDraft}
           closeLabel={t("roleplay.commands.activity.cancel")}
           footer={
-            <div className="flex flex-wrap items-center justify-end gap-2 pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {error && (
                 <p role="alert" className="mr-auto text-sm">
                   {error}

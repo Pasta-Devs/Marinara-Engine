@@ -157,7 +157,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   const panel = page.locator("#settings-panel-addons");
   const row = panel.getByRole("button", { name: /Step Back Fixture/ }).first();
   await row.click();
-  const back = panel.getByRole("button", { name: "Personal Extensions", exact: true });
+  const back = panel.getByRole("button", { name: "Personal extensions", exact: true });
   await expect(back).toBeVisible();
   // Scroll part-way into the editor: the pinned row is bounded by the editor, so the very bottom of the
   // panel (the Themes section below it) is out of its range.

@@ -41,6 +41,7 @@ export function MultiplayerHostControls({
       const confirmed = await showConfirmDialog({
         title,
         message,
+        confirmLabel: title,
         tone: value.type === "pass" ? "default" : "destructive",
       });
       if (!confirmed) return;
@@ -451,6 +452,7 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
     const confirmed = await showConfirmDialog({
       title: t(`multiplayer.host.${value.type}`),
       message: t(`multiplayer.host.${value.type}Confirm`),
+      confirmLabel: t(`multiplayer.host.${value.type}`),
       tone: value.type === "pass" ? "default" : "destructive",
     });
     if (confirmed) action.mutate(value);
@@ -484,9 +486,8 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
   );
 }
 
-/** A Game that could not reach its Game Master, said where the host plays (a 503
- *  left the host with Submit and Pass only, and a failed Start game with nothing on screen). An
- *  interrupted round is tried again with its actions as they were. */
+/** A Game that could not reach its Game Master, said where the host plays. An interrupted round is
+ *  tried again with its actions as they were. */
 export function MultiplayerGenerationFailed({ host }: { host: MultiplayerHostState }) {
   const { t } = useTranslation();
   const action = useMultiplayerMutation<unknown, MultiplayerHostAction>("/multiplayer/host/actions");

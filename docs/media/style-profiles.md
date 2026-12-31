@@ -1,4 +1,4 @@
-# Image style Profiles
+# Image Style Profiles
 
 A style profile is a reusable "house style" that shapes every image prompt before Marinara sends it to your image service. Use it to make avatars, portraits, selfies, backgrounds, illustrations and sprites look consistent. This guide shows how to pick, edit and test one.
 
@@ -51,7 +51,7 @@ You can edit a built-in profile in place, or use **Clone** to keep the original 
 2. Click **Clone**. Marinara makes a copy named after the original with "Custom" added and selects it for editing. Your default style stays the same.
 3. Change the **Name** field to something you will recognize.
 4. Pick a **Prompt grammar** (explained in the next section).
-5. Fill in **Style text** with a plain description of the look you want. When an AI writes the image prompt, as the Illustrator, selfies and Noodle do, it follows your Style text instead of copying it. Other images, such as avatars, may get the Style text added as written.
+5. Fill in **Style text** with a plain description of the look you want. When an AI writes the image prompt, as the Illustrator, selfies and Noodle do, it follows your Style text instead of copying it. For other images, such as avatars, Marinara may add your Style text to the prompt exactly as you wrote it.
 6. Add **Positive tags** (words to include) and **Negative tags** (words to avoid).
 7. Open the **Per-image tags** tab to add extra tags for each image kind (avatar, portrait, selfie, background, illustration, sprite).
 8. To make your clone the app-wide default, click **Make default**. A chat or image model with its own style profile keeps using that one.
@@ -68,12 +68,12 @@ Two buttons help you manage profiles:
 - **Hybrid**: a mix of sentences and tags. A safe general choice.
 - **Danbooru tags**: short comma-separated Danbooru-style tags. Best for anime SDXL checkpoints like Illustrious, Pony, and NovelAI.
 - **Tags**: short comma-separated keywords, without the Danbooru convention.
-- **Natural language**: plain sentences. Best for models that read prose, such as DALL-E and Z-Image Turbo models.
+- **Natural language**: plain sentences. Best for models that read prose, such as GPT Image and Z-Image Turbo models.
 - **Off**: keeps assembled prompt text in its original order, including repeated tags. Choose this when your image model needs exact tag sequences.
 
 ### Prompt grammar: Off
 
-Choose **Off** to disable grammar processing and prompt cleanup for any style profile. Marinara does not split or rewrite the supplied text, remove duplicates, reconcile gender tags, or move phrases such as `no watermark` into the negative prompt. Spaces, line breaks and punctuation inside each source stay as supplied.
+Choose **Off** to disable grammar processing and prompt cleanup for any style profile. Marinara does not split or rewrite the supplied text, remove duplicates, reconcile gender tags, or move phrases such as `no watermark` into the negative prompt. Marinara does not change the spaces, line breaks or punctuation inside each piece of source text.
 
 For example, this sequence keeps every participant marker next to its description:
 
@@ -87,15 +87,15 @@ With **Off**, Illustrator keeps your configured **Illustration** tags even when 
 
 You can select **Off** grammar on a profile that adds style tags. The built-in **Off** profile also leaves its style fields empty. Your saved profiles keep their existing grammar until you change it.
 
-## The Test bench
+## The test bench
 
-The **Test bench**, inside the Style Profiles editor, previews exactly what Marinara would send, with no real image made.
+The **Test bench**, inside the Style profiles editor, previews exactly what Marinara would send, with no real image made.
 
 1. Pick an **Image kind** (for example, portrait or background).
 2. Type a rough prompt into **Sample input**.
 3. Read the **Final positive prompt** and **Final negative prompt** boxes.
 
-The Test bench also shows a short note about cleanup. When it changes nothing, it says "No cleanup needed for this sample." When it edits your prompt, it says how many duplicate or misplaced fragments it cleaned.
+The Test bench also shows a short note about cleanup. If cleanup changes nothing, the note says "No cleanup needed for this sample." If cleanup edits your prompt, the note says how many duplicate or misplaced fragments were cleaned.
 
 ## How Marinara cleans the prompt
 
@@ -103,7 +103,7 @@ Before any image request leaves Marinara, it compiles your prompt with the activ
 
 - removes near-duplicate tags, such as a repeated quality tag;
 - moves simple negative phrases like "avoid text" or "no watermark" into the negative prompt;
-- keeps your own wording for background, illustration and selfie images, but distills your words to short visual tags it recognizes for portrait, avatar and sprite images; and
+- keeps your own wording, except for avatar images: there it keeps only short visual tags it recognizes, unless the grammar is **Natural language**; and
 - adds the profile's per-image tags for the kind of image being made.
 
 ## Before and after example
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 The Test bench then shows this **Final positive prompt**:
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 Three things happened:
 
 - "no watermark" moved out of the positive prompt and into the **Final negative prompt**. The cleanup note counts this change.
-- The profile added its own style tags, its portrait per-image tags, and its quality tags. The "masterpiece" in the result comes from the profile's own tags, not from your typed words.
-- Your typed words were distilled. For portrait images, the compiler keeps only fragments it recognizes as clear visual cues. "red-haired knight" is not one of them, so it was dropped.
+- The profile added its own quality and style tags, then its portrait per-image tags. The "masterpiece" in the result comes from the profile's own tags. Your two typed copies were removed as duplicates.
+- Your own words, "red-haired knight", stayed as you typed them.
 
-If your subject words disappear for a portrait, avatar, or sprite, try the **illustration** image kind instead. That kind keeps your own wording.
+If your subject words disappear for an avatar, try a profile with the **Natural language** grammar instead. That grammar keeps your own wording.
 
 ## Setting precedence: chat, connection, then global
 
@@ -146,11 +146,11 @@ Select **Change** to pick another profile from the same list as the chat's **Ima
 
 ## Images Professor Mari makes
 
-Professor Mari writes her image prompts herself, so her `mari images` command sends them to your image model exactly as she wrote them. No style profile, per-image tags or connection prompt prefix is added. Ask her to use your style and she adds `--style`, which applies the profile chosen above (the image model's own, then the global **Default style**), or `--style <name>` for a particular profile. She can list your profiles and read one in full before she picks.
+Professor Mari writes her image prompts herself, so her `mari images` command sends them to your image model exactly as she wrote them. No style profile, per-image tags or connection prompt prefix is added. If you ask her to use your style, she adds `--style`, which applies the image model's own profile, or the global **Default style** if the model has none. She can also use `--style <name>` to apply a particular profile. She can list your profiles and read one in full before she picks.
 
 Every image she makes records her original prompt, the profile used (if any) and the exact prompt sent, so she can show you what a style changed.
 
-On a NovelAI V4 or newer model she gives each character in the picture their own prompt, following the same rules as the Illustrator, so their looks don't mix. The size she asks for is kept even when the model's **Choose resolution from character count** setting is on; that setting only picks a size when she leaves it to the model.
+On a NovelAI V4 or newer model she gives each character in the picture their own prompt, following the same rules as the Illustrator, so their looks don't mix. Marinara keeps the size she asks for even when the model's **Choose resolution from character count** setting is on. That setting picks a size only when she does not ask for one.
 
 ## Related guides
 

@@ -5,13 +5,15 @@
  *   - Every line the Engine writes into a fight's adjustments is one of RULESET_FIGHT_NOTES, word for
  *     word: read off the code that writes them, so a sentence changed in one place and not the other
  *     fails here.
- *   - en.json holds each template as `game.combat.ruleset.note.<key>`, the same words.
+ *   - en.json holds each template as `game.combat.ruleset.note.<key>` (or its _one or _other form), the
+ *     same words.
  *   - A line reads back into its template and values, one said of an opponent ("Goblin: ...") too,
  *     and the screen shows the template's translation with the values as they were; a line that is
  *     no template, or one with no translation, is shown as written.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
   readRulesetFightNote,
@@ -30,7 +32,12 @@ const keys = Object.keys(RULESET_FIGHT_NOTES) as RulesetFightNoteKey[];
 
 // ── en.json holds the same words ──
 const en = JSON.parse(read("packages/client/src/localization/locales/en.json")) as Record<string, string>;
-for (const key of keys) assert.equal(en[`game.combat.ruleset.note.${key}`], RULESET_FIGHT_NOTES[key], key);
+// A line that counts something has a singular and a plural. The Engine writes one of the two.
+for (const key of keys) {
+  const base = `game.combat.ruleset.note.${key}`;
+  const words = [en[base], en[`${base}_one`], en[`${base}_other`]];
+  assert.ok(words.includes(RULESET_FIGHT_NOTES[key]), key);
+}
 assert.equal(en["game.combat.ruleset.note.of"], "{{name}}: {{line}}");
 
 // ── Each template reads back into itself, and into no other ──
@@ -117,7 +124,7 @@ const t = ((key: string, options: Record<string, unknown> = {}) => {
   return template.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]));
 }) as never;
 const goblin = (text: string) => (text === "Goblin" ? "Гоблин" : text === "Scimitar" ? "Скимитар" : text);
-assert.equal(rulesetFightNoteText("Brom is dead and stays out of the fight.", t), "Brom мёртв и не участвует в бою.");
+assert.equal(rulesetFightNoteText("Brom is dead and sits out the fight.", t), "Brom мёртв и не участвует в бою.");
 assert.equal(
   rulesetFightNoteText('Goblin: The save against "Scimitar" was lowered to 12.', t, goblin),
   "Гоблин: Спасбросок против «Скимитар» снижен до 12.",
@@ -131,6 +138,19 @@ assert.equal(
   rulesetFightNoteText("Something nobody wrote a template for.", t),
   "Something nobody wrote a template for.",
 );
+// The number a line counts decides its form (#12063), also when it is called `points`.
+{
+  const clientRequire = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+  const i18n = clientRequire("i18next").createInstance();
+  await i18n.init({ lng: "en", keySeparator: false, nsSeparator: false, resources: { en: { translation: en } } });
+  const shown = (key: RulesetFightNoteKey, params: Record<string, string | number>) =>
+    rulesetFightNoteText(rulesetFightNote(key, params), i18n.t);
+  assert.equal(shown("rowsKept", { count: 1, list: "Bonds" }), "Only the first row of Bonds was kept.");
+  assert.equal(shown("rowsKept", { count: 2, list: "Bonds" }), "Only the first 2 rows of Bonds were kept.");
+  assert.match(shown("points", { name: "Goblin", points: 1, actions: "Bite" }), / 1 point between turns /);
+  assert.match(shown("points", { name: "Goblin", points: 2, actions: "Bite" }), / 2 points between turns /);
+  assert.match(shown("damageTypesDropped", { count: 2, key: "resists" }), /^2 damage types .* were dropped/);
+}
 
 // ── A spend line counts what it spent in the pool's own words ("The
 //    Pale Master spends 1 1st-level slots") ──

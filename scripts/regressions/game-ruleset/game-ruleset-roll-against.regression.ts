@@ -282,10 +282,13 @@ try {
 
     const base = { turnNumber: 2, gameActiveState: "exploration" as const, partyNames: ["Ada"], playerName: "Ada" };
     const reminder = buildGmFormatReminder({ ...base, ruleset: coc });
-    assert.match(reminder, /rolls 1d100 and succeeds at or under the character's number from the sheet/);
     assert.match(
       reminder,
-      /Steps: Regular \(the number as it is\), Hard \(the number divided by 2\), Extreme \(the number divided by 5\)/,
+      /rolls 1d100, and the check succeeds when the roll is at or under the character's number from the sheet/,
+    );
+    assert.match(
+      reminder,
+      /Steps: Regular \(the number unchanged\), Hard \(the number divided by 2\), Extreme \(the number divided by 5\)/,
     );
     assert.match(reminder, /Critical failure: 100; 96 or more when the number is below 50\./);
     assert.match(reminder, /Extreme success \(at most the target divided by 5, success\)/);

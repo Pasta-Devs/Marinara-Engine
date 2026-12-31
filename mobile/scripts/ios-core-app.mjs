@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { FIRST_START_LAUNCH_ARGUMENTS } from "../../scripts/first-start-terms.mjs";
 
 const BUNDLE = "net.marinaraengine.app";
 const mobile = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -27,7 +28,7 @@ export const sh = (command, args, env = process.env) =>
   });
 
 /**
- * Starts the installed app with its test driver on `port`, and ends the one that runs. Now and then simctl starts nothing
+ * Starts the installed app with its test driver on `port`, past its very first screen, and ends the one that runs. Now and then simctl starts nothing
  * right after the app was ended while it wrote ("did not return a process handle", "No such process"), and does so the
  * next time. So that answer alone is tried again. Each failed try is printed, with what the simulator's log says about
  * the app: an app that started and ended by itself shows there.
@@ -37,7 +38,8 @@ export async function launchApp(device, port) {
   const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await sh("xcrun", ["simctl", "launch", "--terminate-running-process", device, BUNDLE], settings);
+      const app = [device, BUNDLE, ...FIRST_START_LAUNCH_ARGUMENTS];
+      return await sh("xcrun", ["simctl", "launch", "--terminate-running-process", ...app], settings);
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
       if (!text.includes("No such process")) throw error;

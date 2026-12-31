@@ -70,48 +70,49 @@ export function worldMapEditIssues(game: GameWorld, edits: WorldEdits): string[]
       continue;
     }
     const name = `${label} (${place.name})`;
-    if (place.rank !== undefined) issues.push(`${name}: a settlement's map is its town.`);
+    if (place.rank !== undefined)
+      issues.push(`${name}: a settlement cannot have its own map, because its town is its map.`);
     if (places.has(place.id)) issues.push(`${name}: ${place.name} has two maps.`);
     places.add(place.id);
     const { width, height, ground } = map;
     if (width > WORLD_MAP_MAX.width || height > WORLD_MAP_MAX.height)
       issues.push(`${name}: at most ${WORLD_MAP_MAX.width} by ${WORLD_MAP_MAX.height} cells.`);
     if (ground.length !== width * height) {
-      issues.push(`${name}: its ground has ${ground.length} cells; ${width} by ${height} is ${width * height}.`);
+      issues.push(`${name}: its ground has ${ground.length} cells, but ${width} by ${height} needs ${width * height}.`);
       continue;
     }
     const where = (x: number, y: number) => `column ${x + 1}, row ${y + 1}`;
     for (let x = 0; x < width; x++)
       for (const y of [0, height - 1])
         if (ground[y * width + x] !== "#") {
-          issues.push(`${name}: its edge is open at ${where(x, y)}; a map is walled all round.`);
+          issues.push(`${name}: its edge is open at ${where(x, y)}; a map must have walls all the way around.`);
           x = width;
           break;
         }
     for (let y = 0; y < height; y++)
       for (const x of [0, width - 1])
         if (ground[y * width + x] !== "#") {
-          issues.push(`${name}: its edge is open at ${where(x, y)}; a map is walled all round.`);
+          issues.push(`${name}: its edge is open at ${where(x, y)}; a map must have walls all the way around.`);
           y = height;
           break;
         }
     const inside = (cell: { x: number; y: number }) => cell.x < width && cell.y < height;
     if (!inside(map.entry) || ground[map.entry.y * width + map.entry.x] !== ".") {
-      issues.push(`${name}: the party steps in on a wall or liquid at ${where(map.entry.x, map.entry.y)}.`);
+      issues.push(`${name}: the party's entry point is on a wall or liquid at ${where(map.entry.x, map.entry.y)}.`);
       continue;
     }
     const reached = worldPlaceMapReach(map);
     let cut = 0;
     for (let cell = 0; cell < ground.length; cell++) if (ground[cell] === "." && !reached.has(cell)) cut++;
     if (cut)
-      issues.push(`${name}: ${cut} floor cell${cut === 1 ? "" : "s"} can't be reached from where the party steps in.`);
+      issues.push(`${name}: ${cut} floor cell${cut === 1 ? "" : "s"} can't be reached from the party's entry point.`);
     const used = new Set<number>();
     for (const prop of map.props ?? []) {
       const cell = prop.y * width + prop.x;
       if (!inside(prop) || ground[cell] !== ".")
         issues.push(`${name}: a prop at ${where(prop.x, prop.y)} is not on floor.`);
       else if (prop.x === map.entry.x && prop.y === map.entry.y)
-        issues.push(`${name}: a prop stands where the party steps in.`);
+        issues.push(`${name}: a prop is on the party's entry point.`);
       else if (used.has(cell)) issues.push(`${name}: two props share ${where(prop.x, prop.y)}.`);
       used.add(cell);
     }
@@ -126,11 +127,11 @@ export function worldMapEditIssues(game: GameWorld, edits: WorldEdits): string[]
       else if (spotCells.has(cell)) issues.push(`${name}: two spots share ${where(spot.x, spot.y)}.`);
       spotCells.add(cell);
       if (spot.from !== undefined && spot.to !== undefined && spot.from === spot.to)
-        issues.push(`${name}: the spot "${spot.name}" has no hours (from ${spot.from} to ${spot.to}).`);
+        issues.push(`${name}: the spot "${spot.name}" covers no hours (from ${spot.from} to ${spot.to}).`);
       for (const person of spot.people ?? []) {
         const home = person.replace(/-e?\d+$/, "");
         if (!worldCast(game, home).some((each) => each.id === person))
-          issues.push(`${name}: the spot "${spot.name}" names nobody "${person}".`);
+          issues.push(`${name}: the spot "${spot.name}" names "${person}", who does not exist.`);
       }
     }
   }
@@ -151,7 +152,7 @@ export function worldSiteEditIssues(game: GameWorld, edits: WorldEdits): string[
   for (const site of edits.sites ?? []) {
     const place = game.world.places.find((each) => each.id === site.place);
     if (!place) issues.push(`No place "${site.place}" to lock.`);
-    else if (place.rank !== undefined) issues.push(`${place.name} is a settlement: a town is never locked.`);
+    else if (place.rank !== undefined) issues.push(`${place.name} is a settlement, and towns cannot be locked.`);
     else if (seen.has(site.place)) issues.push(`${place.name} is locked twice.`);
     seen.add(site.place);
   }

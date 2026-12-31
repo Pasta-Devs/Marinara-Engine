@@ -201,7 +201,7 @@ export interface UseChatAgentsOptions {
 export type ChatAgents = ReturnType<typeof useChatAgents>;
 
 /**
- * Agents' state, effects and handlers for Chat Settings. The drawer calls it once, before its guarded close, and
+ * Agents' state, effects and handlers for Chat settings. The drawer calls it once, before its guarded close, and
  * draws both faces of Agents from the result.
  */
 export type WeatherArtPart = "picture" | "stencil" | "no-stencil";
@@ -469,7 +469,7 @@ export function useChatAgents({
   // these defaults are ever written back to the Music DJ settings.
   const customMusicSource = normalizeCustomMusicSource(musicDjSettings);
   const customMusicFolder = normalizeCustomMusicFolder(musicDjSettings.customMusicFolder);
-  // This chat's own Game Assets subfolder (#8916); empty uses the default above.
+  // This chat's own Game assets subfolder (#8916); empty uses the default above.
   const chatCustomMusicFolder = normalizeChatCustomMusicFolder(metadata.customMusicGameAssetsFolder);
   const defaultCustomMusicExternalFolder = normalizeCustomMusicExternalFolder(
     musicDjSettings.customMusicExternalFolder ?? musicDjSettings.localMusicExternalFolder,
@@ -674,11 +674,11 @@ export function useChatAgents({
   const toggleManualTrackerAgent = useCallback(
     (agentId: string) => {
       if (metadata.manualTrackers === true) {
-        // The removed Manual Trackers switch made every tracker manual. Keep the others manual and drop it,
-        // so from now on only the individual choices count.
-        // Also pin active trackers this list cannot show right now (uninstalled or turned off), and unknown ids,
-        // which may be trackers, plus every installed tracker not added yet, which the old switch also covered.
-        // Entries for non-trackers are ignored by the HUD and the server.
+        // The removed Manual Trackers switch made every tracker manual. Keep the others manual and drop it, so
+        // only the individual choices count from now on. The switch also covered trackers this list cannot show
+        // right now: active ones that are uninstalled or turned off, unknown ids (which may be trackers), and
+        // installed trackers not added yet. Pin those too; entries for non-trackers are ignored by the HUD and
+        // the server.
         const next: Record<string, boolean> = { ...manualTrackerAgentTypes };
         for (const id of Array.isArray(metadata.activeAgentIds) ? metadata.activeAgentIds : []) {
           if (typeof id !== "string") continue;
@@ -730,55 +730,55 @@ export function useChatAgents({
   );
   const lorebookKeeperAgentMeta = getAgentDisplayMeta("lorebook-keeper", {
     name: "Lorebook Keeper",
-    description: "Saves important story facts to the chat's lorebook as you play.",
+    description: localizeUi("ui.chat.builtInAgents.lorebookKeeper"),
   });
   const cardEvolutionAuditorAgentMeta = getAgentDisplayMeta("card-evolution-auditor", {
     name: "Card Evolution Auditor",
-    description: "Suggests character card updates when the story changes a character, for you to approve.",
+    description: localizeUi("ui.chat.builtInAgents.cardEvolutionAuditor"),
   });
   const proseGuardianAgentMeta = getAgentDisplayMeta("prose-guardian", {
     name: "Prose Guardian",
-    description: "Cleans up repetitive or unwanted writing habits in AI messages.",
+    description: localizeUi("ui.chat.builtInAgents.proseGuardian"),
   });
   const continuityAgentMeta = getAgentDisplayMeta("continuity", {
     name: "Continuity Checker",
-    description: "Fixes mistakes about places, time, and physical details in AI messages.",
+    description: localizeUi("ui.chat.builtInAgents.continuityChecker"),
   });
   const htmlAgentMeta = getAgentDisplayMeta("html", {
     name: "Immersive HTML",
-    description: "Adds HTML/CSS/JS visual effects to AI messages.",
+    description: localizeUi("ui.chat.builtInAgents.immersiveHtml"),
   });
   const directorAgentMeta = getAgentDisplayMeta("director", {
     name: "Narrative Director",
-    description: "Gives the story a push in a new direction when you ask for it.",
+    description: localizeUi("ui.chat.builtInAgents.narrativeDirector"),
   });
   const expressionAgentMeta = getAgentDisplayMeta("expression", {
     name: "Expression Engine",
-    description: "Changes character sprites to match how they feel.",
+    description: localizeUi("ui.chat.builtInAgents.expressionEngine"),
   });
   const illustratorAgentMeta = getAgentDisplayMeta("illustrator", {
     name: "Illustrator",
-    description: "Creates images and videos for your chats.",
+    description: localizeUi("ui.chat.builtInAgents.illustrator"),
   });
   const echoChamberAgentMeta = getAgentDisplayMeta("echo-chamber", {
     name: "Echo Chamber",
-    description: "Shows a live stream-style chat reacting to your roleplay.",
+    description: localizeUi("ui.chat.builtInAgents.echoChamber"),
   });
   const musicDjAgentMeta = getAgentDisplayMeta("spotify", {
     name: "Music DJ",
-    description: "Plays music that fits the mood of the story, from Spotify, YouTube, or your own Game Assets music.",
+    description: localizeUi("ui.chat.builtInAgents.musicDj"),
   });
   const knowledgeRetrievalAgentMeta = getAgentDisplayMeta("knowledge-retrieval", {
     name: "Knowledge Retrieval",
-    description: "Finds facts in your lorebooks and files that matter for the current scene.",
+    description: localizeUi("ui.chat.builtInAgents.knowledgeRetrieval"),
   });
   const knowledgeRouterAgentMeta = getAgentDisplayMeta("knowledge-router", {
     name: "Knowledge Router",
-    description: "Picks the lorebook entries that fit the scene and gives them to the AI.",
+    description: localizeUi("ui.chat.builtInAgents.knowledgeRouter"),
   });
   const hapticAgentMeta = getAgentDisplayMeta("haptic", {
     name: "Haptic Feedback",
-    description: "Controls connected intimate toys to match what happens in the story.",
+    description: localizeUi("ui.chat.builtInAgents.hapticFeedback"),
   });
 
   // Estimate the per-turn cost of the active agent loadout — feeds the readout
@@ -868,7 +868,7 @@ export function useChatAgents({
   // query — pageSize lives in that query's option closures (not its key), so a
   // second observer with pageSize 100 hijacks the transcript's queryFn and
   // getNextPageParam: refetches fetch 100 rows regardless of the user's
-  // messages-per-page and hasNextPage mis-evaluates, hiding "Load More". The
+  // messages-per-page and hasNextPage mis-evaluates, hiding "Load more". The
   // peek hook keys by limit and returns the same newest-N window.
   const secretPlotMessagesQuery = useChatMessagePeek(
     chat.id,
@@ -899,12 +899,12 @@ export function useChatAgents({
   const illustratorImagesPerGeneration = normalizeIllustratorImagesPerGeneration(
     metadata.illustratorImagesPerGeneration,
   );
-  // This chat's Run Interval, else the Agent Editor's (which is only the default for chats).
+  // This chat's Run interval, else the Agent Editor's (which is only the default for chats).
   const illustratorChatRunInterval = normalizeIllustratorRunInterval(metadata.illustratorRunInterval);
   // The agent's value may be saved as text ("0"); read it the way the server does.
   const illustratorRunInterval =
     illustratorChatRunInterval ?? normalizeIllustratorRunInterval(illustratorDefaults.runInterval) ?? 5;
-  // Videos made on their own: this chat's Video Run Interval, else the agent's, else the server default (5).
+  // Videos made on their own: this chat's Video run interval, else the agent's, else the server default (5).
   const illustratorChatVideoRunInterval = normalizeIllustratorRunInterval(metadata.illustratorVideoRunInterval);
   const illustratorVideoRunInterval =
     illustratorChatVideoRunInterval ?? normalizeIllustratorRunInterval(illustratorDefaults.videoRunInterval) ?? 5;
@@ -917,11 +917,8 @@ export function useChatAgents({
   const gameImageIncludeCharacterAppearance = metadata.gameImageIncludeCharacterAppearance !== false;
   const gameImageAutoGenerationEnabled = metadata.gameImageAutoGenerationEnabled !== false;
   const gameImageDynamicPromptEnabled = metadata.gameImageDynamicPromptEnabled === true;
-  const gameSceneVideosEnabled =
-    metadata.gameSceneVideosEnabled === true ||
-    (metadata.gameSceneVideosEnabled !== false &&
-      typeof metadata.gameVideoConnectionId === "string" &&
-      metadata.gameVideoConnectionId.trim().length > 0);
+  // New games save false; a game from before the switch has nothing saved and keeps its controls, as on the server.
+  const gameSceneVideosEnabled = metadata.gameSceneVideosEnabled !== false;
   const gameVideoPromptTemplates = useMemo(
     () => normalizeGameVideoPromptTemplates(metadata.gameVideoPromptTemplates),
     [metadata.gameVideoPromptTemplates],
@@ -956,7 +953,7 @@ export function useChatAgents({
     });
   }, [chat.id, illustratorUseAvatarReferences, updateMeta]);
   const resetIllustratorCharacterAppearance = useCallback(() => {
-    // Both halves of Attach Card Appearance: images back to the agent's default, videos back to off.
+    // Both halves of Attach card appearance: images back to the agent's default, videos back to off.
     updateMeta.mutate({
       id: chat.id,
       illustratorIncludeCharacterAppearance: null,
@@ -964,7 +961,7 @@ export function useChatAgents({
     });
   }, [chat.id, updateMeta]);
   const resetIllustratorAvatarReferences = useCallback(() => {
-    // Both halves of Send Avatar References: images back to the agent's default, videos back to off.
+    // Both halves of Send avatar references: images back to the agent's default, videos back to off.
     updateMeta.mutate({ id: chat.id, illustratorUseAvatarReferences: null, illustratorVideoUseAvatarReferences: null });
   }, [chat.id, updateMeta]);
   const toggleIllustratorAutoBackgrounds = useCallback(() => {
@@ -1454,7 +1451,7 @@ export function useChatAgents({
           return {
             id: subject.id,
             name: subject.persona.name,
-            subtitle: subject.persona.comment || "Persona",
+            subtitle: subject.persona.comment || localizeUi("chat.settingsProfile.builder.slot.persona"),
             avatarPath: subject.persona.avatarPath ?? null,
           };
         }
@@ -1465,7 +1462,7 @@ export function useChatAgents({
           avatarPath: subject.character.avatarPath ?? null,
         };
       }),
-    [chatSpriteSubjects, charName, charTitle],
+    [chatSpriteSubjects, charName, charTitle, localizeUi],
   );
   const spriteLayoutSubjects = useMemo(
     () => agentAddSpriteSubjects.filter((subject) => spriteCharacterIds.includes(subject.id)),
@@ -1772,8 +1769,11 @@ export function useChatAgents({
         await updateMeta.mutateAsync({ id: chat.id, activeAgentIds: rollbackIds }).catch(() => undefined);
       }
       await showAlertDialog({
-        title: isRemoving ? "Couldn't Remove Agent" : "Couldn't Add Agent",
-        message: error instanceof Error ? error.message : "The agent list could not be updated. Please try again.",
+        title: isRemoving
+          ? localizeUi("ui.chat.chatsettingsdrawer.couldNotRemoveAgent")
+          : localizeUi("ui.chat.chatsettingsdrawer.couldNotAddAgent"),
+        message:
+          error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.agentListUpdateFailed"),
       });
     } finally {
       if (isRemoving) removingAgentImageSettingsRef.current.delete(agentId);
@@ -1784,7 +1784,7 @@ export function useChatAgents({
     const warningMessage = agentId === "director" ? await getNarrativeDirectorRemovalWarning() : null;
     const ok = await showConfirmDialog({
       title: localizeUi("ui.chat.chatsettingsdrawer.removeValue1", { value1: agentName }),
-      message: warningMessage ?? `Are you sure you want to remove ${agentName} from this chat?`,
+      message: warningMessage ?? localizeUi("ui.chat.chatsettingsdrawer.removeAgentFromChat", { name: agentName }),
       confirmLabel: localizeUi("ui.chat.chatsettingsdrawer.removeAgent"),
       tone: "destructive",
     });
@@ -2140,8 +2140,8 @@ export function useChatAgents({
       }
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn’t Add Agent",
-        message: error instanceof Error ? error.message : "Failed to add the agent to this chat.",
+        title: localizeUi("ui.chat.chatsettingsdrawer.couldNotAddAgent"),
+        message: error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.agentAddFailed"),
       });
     } finally {
       setAddingAgentToChat(false);
@@ -2151,7 +2151,7 @@ export function useChatAgents({
   const ensureMusicDjAgent = useCallback(
     async (provider: MusicProvider) => {
       const builtInMeta = installedAgentManifests.find((entry) => entry.id === "spotify");
-      if (!builtInMeta) throw new Error("Music DJ agent metadata is missing.");
+      if (!builtInMeta) throw new Error(localizeUi("ui.chat.chatsettingsdrawer.musicDjMissing"));
       const config = agentConfigsByType.get("spotify") ?? null;
       const nextSettings: Record<string, unknown> = {
         ...mergeBuiltInAgentSettings("spotify", config?.settings),
@@ -2186,6 +2186,7 @@ export function useChatAgents({
       customMusicSource,
       installedAgentManifests,
       updateAgentConfig,
+      localizeUi,
     ],
   );
 
@@ -2204,12 +2205,24 @@ export function useChatAgents({
         }
       } catch (error) {
         await showAlertDialog({
-          title: "Couldn't Update Music DJ",
-          message: error instanceof Error ? error.message : "Music DJ provider could not be updated.",
+          title: localizeUi("ui.chat.chatsettingsdrawer.couldNotUpdateMusicDj"),
+          message:
+            error instanceof Error
+              ? error.message
+              : localizeUi("ui.chat.chatsettingsdrawer.musicDjProviderUpdateFailed"),
         });
       }
     },
-    [activeAgentIds, chat.id, ensureMusicDjAgent, gameMusicDjEnabled, isGame, setMusicPlayerSource, updateMeta],
+    [
+      activeAgentIds,
+      chat.id,
+      ensureMusicDjAgent,
+      gameMusicDjEnabled,
+      isGame,
+      setMusicPlayerSource,
+      updateMeta,
+      localizeUi,
+    ],
   );
 
   const updateCustomMusicLibrary = useCallback(
@@ -2220,7 +2233,7 @@ export function useChatAgents({
           return;
         }
         const config = agentConfigsByType.get("spotify") ?? null;
-        if (!config) throw new Error("Music DJ agent settings are missing.");
+        if (!config) throw new Error(localizeUi("ui.chat.chatsettingsdrawer.musicDjSettingsMissing"));
         const nextSettings = {
           ...mergeBuiltInAgentSettings("spotify", config.settings),
           ...patch,
@@ -2228,15 +2241,16 @@ export function useChatAgents({
         await updateAgentConfig.mutateAsync({ id: config.id, settings: nextSettings });
       } catch (error) {
         await showAlertDialog({
-          title: "Couldn't Update Music Folder",
-          message: error instanceof Error ? error.message : "The custom music folder could not be updated.",
+          title: localizeUi("ui.chat.chatsettingsdrawer.couldNotUpdateMusicFolder"),
+          message:
+            error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.musicFolderUpdateFailed"),
         });
       }
     },
-    [agentConfigsByType, chat.id, updateAgentConfig, updateMeta],
+    [agentConfigsByType, chat.id, updateAgentConfig, updateMeta, localizeUi],
   );
 
-  // The Game Assets subfolder of "All chats" or of this chat (#8916), each saved only to its own place.
+  // The Game assets subfolder of "All chats" or of this chat (#8916), each saved only to its own place.
   const saveCustomMusicFolder = (target: "chat" | "default", value: string) => {
     if (target === "chat") {
       // Stay on This chat: once its subfolder is cleared, the derived target would fall back to All chats.
@@ -2266,12 +2280,16 @@ export function useChatAgents({
   const selectCustomMusicExternalFolder = async (target: MusicDjFolderSource) => {
     try {
       const data = await api.post<{ success: boolean; path: string }>("/game-assets/pick-local-music-folder");
-      if (data.success !== true || !data.path) throw new Error("No folder selected.");
+      if (data.success !== true || !data.path)
+        throw new Error(localizeUi("ui.chat.chatsettingsdrawer.noMusicFolderSelected"));
       await saveCustomMusicExternalFolder(target, data.path);
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn't Select Music Folder",
-        message: error instanceof Error ? error.message : "The music folder could not be selected.",
+        title: localizeUi("ui.chat.chatsettingsdrawer.couldNotSelectMusicFolder"),
+        message:
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.chat.agentaddsetupfields.theMusicFolderCouldNotBeSelected"),
       });
     }
   };
@@ -2307,11 +2325,8 @@ export function useChatAgents({
       });
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn't Enable Music DJ",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Music DJ could not be enabled for this game. Check the setup and try again.",
+        title: localizeUi("ui.chat.chatsettingsdrawer.couldNotEnableMusicDj"),
+        message: error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.musicDjEnableFailed"),
       });
     }
   }, [
@@ -2322,6 +2337,7 @@ export function useChatAgents({
     musicPlayerSource,
     readLatestActiveAgentIds,
     updateMeta,
+    localizeUi,
   ]);
 
   const toggleGameLorebookKeeper = useCallback(() => {
@@ -2358,7 +2374,7 @@ export function useChatAgents({
     updateMeta,
   ]);
 
-  // Illustrator's Run Interval is a Roleplay chat setting; Game orders its illustrations by scenes instead.
+  // Illustrator's Run interval is a Roleplay chat setting; Game orders its illustrations by scenes instead.
   const agentAddIntervalMeta =
     agentAddPreview && !(agentAddPreview.agent.id === "illustrator" && !isRoleplayMode)
       ? getAgentRunIntervalMeta(agentAddPreview.agent.id, agentAddPreview.agent.builtIn)

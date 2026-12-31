@@ -20,12 +20,11 @@ import {
   encodeShardKey,
   FILE_BACKED_TABLES,
   fileNativeDBForStore,
-  ShardFilesNotReadyError,
   STORAGE_VERSION,
   type FileNativeDB,
-  type FileNativeStoreTestHooks,
-  type ShardFileRef,
 } from "../../../packages/server/src/db/file-backed-store.js";
+import { ShardFilesNotReadyError, type ShardFileRef } from "../../../packages/server/src/db/shard-file-wait.js";
+import { type FileNativeStoreTestHooks } from "../../../packages/server/src/db/file-table-store.js";
 import {
   advancedMemoryRecords,
   agentConfigs,

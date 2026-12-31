@@ -24,18 +24,20 @@ The buttons are icons. Their labels are below. Some appear only in certain situa
 | **Delete**                                                      | Deletes the message.                                                                                                                                                                                                                                                                                        |
 | **Translate** / **Hide translation**                            | Translates the message into your language, then hides the translation.                                                                                                                                                                                                                                      |
 | **Add reaction**                                                | Opens an emoji picker. Conversation only.                                                                                                                                                                                                                                                                   |
+| **Change speaker** | Group chats only. Gives an AI message to another character, or to the narrator in Roleplay. See [Change who said a message](#change-who-said-a-message). |
 | **Hide from AI** / **Unhide from AI**                           | Stops or resumes sending this message to the model. In a Roleplay group chat it reads **Choose who to hide this from** and opens a character chooser.                                                                                                                                                    |
 | **Bookmark, pin or note**                                       | Bookmarks the message, pins it so it stays in the prompt past the history limit (up to 10 per chat), or adds a **Private note**. The model never sees a note unless you turn on **Narrator sees the note**, which works in one-character chats and in group chats with individual replies. |
+| **Masks** | Roleplay only, while the **Masks** command is on. Shows the truth behind the message's masked phrases, so you can read, change or remove it. See [Hide a truth behind a phrase](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here**                                            | Copies the chat up to this message into a new branch. Not in scene chats.                                                                                                                                                                                                                                   |
 | **Clone from here**                                             | Copies a scene chat up to this message into a new Roleplay. Scene chats only.                                                                                                                                                                                                                               |
 | **Peek prompt**                                                 | Shows the exact prompt for this reply. Latest AI message only.                                                                                                                                                                                                                                              |
 | **Stored guidance**                                             | Shows the direction that steered this reply. Only for replies made with guidance or Impersonate.                                                                                                                                                                                                            |
 | **View model thoughts**                                         | Opens the model's hidden reasoning. Only if the model returned reasoning.                                                                                                                                                                                                                                   |
 | **Show original before rewrite** / **Show rewritten version**   | Switches between the original and rewritten text when an agent (a helper that runs alongside replies) rewrote the message.                                                                                                                                                                                  |
-| **Mark as new start**                                           | Roleplay only. Starts the model's memory of the chat at this message, when Advanced Memory (Marinara's long-term memory feature) is on. See [Advanced Memory](../agents/memory.md).                                                                                                                         |
-| **Pause speaking** / **Resume speaking** / **Restart speaking** | Controls spoken audio when Text to Speech (a voice reads messages aloud) is on and speaking.                                                                                                                                                                                                                |
+| **Mark as new start**                                           | Roleplay only. Starts the model's memory of the chat at this message, when advanced memory (Marinara's long-term memory feature) is on. See [Advanced Memory](../agents/memory.md).                                                                                                                         |
+| **Pause speaking** / **Resume speaking** / **Restart speaking** | Controls spoken audio when text to speech (a voice reads messages aloud) is on and speaking.                                                                                                                                                                                                                |
 
-More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/getting-started.md#your-private-notes).
+More: [Peek prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/commands.md#your-private-notes).
 
 ## Edit a message
 
@@ -50,11 +52,11 @@ More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../r
 Two settings in **Settings → Chatting → Editing & swipes** start an edit faster. Both are on by default.
 
 - **Up Arrow edits last message**: press <kbd>Up</kbd> while the input box is empty to edit the latest message, yours or the AI's. <kbd>Ctrl</kbd>+<kbd>Up</kbd> edits your own latest message instead. The cursor starts at the end of the text, and saving or cancelling puts you back in the input box.
-- **Double-click edits messages**: double-click or double-tap a Roleplay message.
+- **Double-click edits messages in Roleplay**: double-click or double-tap a Roleplay message.
 
 ## Delete a message
 
-1. Click **Delete** on the message. The **Delete message** dialog opens.
+1. Click **Delete** on the message. The **Delete message?** dialog opens.
 2. Choose one option.
 
 | Option                           | What it does                                                                               |
@@ -65,21 +67,19 @@ Two settings in **Settings → Chatting → Editing & swipes** start an edit fas
 | **Delete more**                  | Selects this message and every message below it and opens the selection bar.               |
 | **Cancel**                       | Closes the dialog.                                                                         |
 
-In the selection bar, click messages to add them. **Select all messages above** and **Select all messages below** extend the selection, **Unselect all** clears it, and **Delete selected** removes the rest. The bar shows how many are selected.
-
-System messages, such as a "joined the chat" line, delete with one click and no dialog.
+In the selection bar, click messages to add them. **Select all messages above** and **Select all messages below** extend the selection, **Unselect all** clears it, and **Delete selected** deletes the selected messages. The bar shows how many are selected.
 
 Deleted messages go to the chat's Trash. To bring one back, click **Undo** on the notice, or **Restore** it in the **Trash** tab of the chat's message search within 30 days.
 
 ## Swipes: alternate replies
 
-A swipe is one version of an AI reply. One message can hold several, so you can compare answers and keep the one you like. A swipe control appears once a message has two or more. It shows the active swipe and the total, such as "2/4".
+A swipe is one version of an AI reply. One message can hold several, so you can compare answers and keep the one you like. In Conversation and Roleplay, AI replies have a swipe control that shows the active swipe and the total, such as "2/4". To show it only once a message has two or more swipes, turn off **Always show swipe controls** in **Settings → Appearance**.
 
 - **Previous swipe** and **Next swipe** step through the swipes.
 - The number box jumps to a swipe. Type a number and press <kbd>Enter</kbd>. Its label is **Jump to swipe 1-N**.
 - On the newest swipe, the forward button becomes **Generate next swipe** and creates a new swipe.
 
-You cannot delete the last swipe. The app says "Cannot delete the last remaining swipe". Use **Delete this message** instead.
+You cannot delete the last swipe. The app says "Cannot delete the last remaining swipe". Use **Delete message** instead.
 
 ## Touch gestures
 
@@ -101,7 +101,7 @@ These three look alike and do different things.
 
 | Action                        | Result                                                                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app asks "Generate a new reply?" the first time only, as a computer never asks; after you pick **Generate** it doesn't ask again (turn the question back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & swipes**). With guidance armed, the button reads **Regenerate (guided)**. |
+| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app asks "Generate a new reply?" the first time only, as a computer never asks; after you pick **Generate** it doesn't ask again (turn the question back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & swipes**). When **Use drafts to guide replies** is on and the message box has text, the button reads **Regenerate (guided)**. |
 | **Continue** (or `/continue`) | More text on the same message, with no new swipe.                                                                                                                                 |
 | Empty **Send**                | A fresh reply.                                                                                                                                                                    |
 
@@ -129,11 +129,24 @@ Click **Hide from AI** to keep a message out of the prompt on later turns. The m
 
 In a Roleplay group chat, the item reads **Choose who to hide this from** (or **Change who this is hidden from** once it is hidden) and opens an avatar chooser. Pick the group avatar to hide the message from everyone, or pick one or more characters to hide it only from them. A crossed-eye marker on the message shows who cannot see it. In a one-character chat, the button hides or unhides directly.
 
-If you hide a message from one character, they still receive a whisper in it, but none of the rest. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/getting-started.md#whispers-and-secrets).
+If you hide a message from one character and the message contains a whisper to them, they still receive the whisper but not the rest of the message. Hiding from everyone removes the whispers too. See [Whispers and secrets](../roleplay/commands.md#whispers-and-secrets).
 
 To hide a range, use `/hide` and `/unhide`. See [Slash Commands](slash-commands.md). Message numbers start at 1 at the first message.
 
-When Advanced Memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/memory.md#deciding-who-sees-new-messages).
+When advanced memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/advanced-memory.md#deciding-who-sees-new-messages).
+
+## Change who said a message
+
+In a group chat, you can give an AI message to another speaker without deleting it.
+
+1. Open **⋯** (**More actions**) on the message and click **Change speaker**. On a computer, you can also right-click the message.
+2. Pick a character. In Roleplay, you can also pick **Narrator**.
+
+The message shows the new speaker, and later turns read it as theirs. Its text, swipes, reasoning and time stay the same.
+
+- Every swipe the message has now changes with it, also when different speakers wrote them. A swipe you generate later belongs to whoever writes it.
+- If the message was hidden from the character you pick, that character can read it again.
+- A **Grouped** Conversation message that names its speakers in the text has no **Change speaker** button. Edit the names in the text instead.
 
 ## Open a character's card from a message
 
@@ -148,4 +161,11 @@ These are in **Settings → Chatting → Message info**.
 | **Show message numbers**                | Off     | A number on each message, the same numbers `/goto`, `/hide` and `/unhide` use.                                                                                 |
 | **Show token usage on messages**        | Off     | Prompt and completion tokens for each AI reply (tokens are small pieces of text the model counts), plus cache hits and reply time when available.              |
 | **Show model name on messages**         | Off     | The model that wrote each reply.                                                                                                                               |
-| **Show "older messages not sent" note** | On      | A note under a reply, such as "1109 older messages not sent", when older messages did not fit in the prompt. Notes about a cut-off or empty reply always show. |
+| **Show when older messages were left out** | On      | A note under a reply, such as "1109 older messages not sent", when older messages did not fit in the prompt. Notes about a cut-off or empty reply always show. |
+
+## Related guides
+
+- [Sending and Streaming Messages](sending-and-streaming.md): send, stop and retry replies.
+- [Chat Branches](branches.md): **Branch from here** and the branch list.
+- [Guided Generation and Impersonate](guided-and-impersonate.md): guided regenerates and stored guidance.
+- [Slash Commands Reference](slash-commands.md): `/continue`, `/hide`, `/unhide` and `/goto`.

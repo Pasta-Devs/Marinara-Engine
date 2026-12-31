@@ -10,6 +10,7 @@ import {
   type MutableRefObject,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Eye, Maximize2, Pencil, X } from "lucide-react";
@@ -97,9 +98,11 @@ interface ExpandedMacroEditorProps {
   fontClassName: string;
   /** Grey in macro names after `{{`, Tab to accept. */
   macroCompletion: boolean;
+  /** Focused on close when the field that opened the editor is gone by then. */
+  restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-function ExpandedMacroEditor({
+export function ExpandedMacroEditor({
   open,
   title,
   value,
@@ -112,6 +115,7 @@ function ExpandedMacroEditor({
   formatOnChange,
   fontClassName,
   macroCompletion,
+  restoreFocusRef,
 }: ExpandedMacroEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const tabHintId = useId();
@@ -135,7 +139,11 @@ function ExpandedMacroEditor({
 
     setLocalValue(valueRef.current);
     const focusTimer = window.setTimeout(() => textareaRef.current?.focus(), 20);
-    return () => window.clearTimeout(focusTimer);
+    return () => {
+      window.clearTimeout(focusTimer);
+      // After the close has settled, so a field that ended its edit has its resting control back.
+      if (restoreFocusRef) window.setTimeout(() => restoreFocusRef.current?.focus(), 0);
+    };
     // textareaRef is a stable ref; only opening should initialize and focus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -197,7 +205,7 @@ function ExpandedMacroEditor({
         data-component="ExpandedMacroEditor"
         data-macro-modal="true"
         className={cn(
-          "fixed inset-0 z-(--mari-layer-omnibar) flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]",
+          "fixed inset-0 z-(--mari-layer-omnibar) flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-bottom-clearance),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]",
           EDITOR_MODAL_SURFACE_VARIABLES,
         )}
       >
@@ -402,7 +410,7 @@ function MacrosReferenceModal({ open, onClose }: MacrosReferenceModalProps) {
         data-component="MacroReference"
         data-macro-modal="true"
         className={cn(
-          "fixed inset-0 z-(--mari-layer-omnibar) flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]",
+          "fixed inset-0 z-(--mari-layer-omnibar) flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-bottom-clearance),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]",
           EDITOR_MODAL_SURFACE_VARIABLES,
         )}
       >
@@ -561,7 +569,7 @@ export function MacroTextarea({
 }: MacroTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
   const tabHintId = useId();
-  const title = titleProp ?? "Edit text";
+  const title = titleProp ?? localizeUi("ui.ui.macrotextarea.editText");
   const [expanded, setExpanded] = useState(false);
   const [showMacroRef, setShowMacroRef] = useState(false);
   const [showPreview, setShowPreview] = useState(false);

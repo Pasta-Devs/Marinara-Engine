@@ -21,6 +21,7 @@ import {
 import { isRecord } from "../../utils/large-json.js";
 import { embeddingVectorProblem } from "./embedding-vector.js";
 import { sanitizeApiError } from "./sanitize-api-error.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export { sanitizeApiError };
 
@@ -190,17 +191,25 @@ export async function withLlmInactivityTimeout<T>(
 /**
  * Drop-in replacement for `fetch()` that uses a custom undici dispatcher
  * with provider-oriented timeout settings. Use this for all outgoing LLM requests.
+ * On a phone it throws for a provider the person has not allowed, except for a request that is only a sign-in.
  */
-export function llmFetch(
+export async function llmFetch(
   url: string | URL,
-  init?: RequestInit & Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse">,
+  {
+    onlySignsIn,
+    ...init
+  }: RequestInit &
+    Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse"> & {
+      onlySignsIn?: boolean;
+    } = {},
 ): Promise<Response> {
-  const bufferResponse = init?.bufferResponse ?? false;
+  if (!onlySignsIn) requireProviderPermission(String(url));
+  const bufferResponse = init.bufferResponse ?? false;
   const requestScope = llmRequestTimeout.getStore();
   const requestTimeoutMs = requestScope?.timeoutMs;
   return safeFetch(url, {
-    ...(init ?? {}),
-    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init?.headers)),
+    ...init,
+    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init.headers)),
     policy: {
       allowLocal: isProviderLocalUrlsEnabled(),
       allowLoopback: true,
@@ -210,10 +219,10 @@ export function llmFetch(
     },
     maxResponseBytes: 50 * 1024 * 1024,
     agentOptions:
-      init?.agentOptions ??
+      init.agentOptions ??
       (requestTimeoutMs ? { bodyTimeout: requestTimeoutMs, headersTimeout: requestTimeoutMs } : llmAgentOptions()),
     bufferResponse,
-    decodeCompressedResponse: init?.decodeCompressedResponse ?? bufferResponse,
+    decodeCompressedResponse: init.decodeCompressedResponse ?? bufferResponse,
     onResponseData: requestScope?.onActivity,
   });
 }
@@ -245,11 +254,14 @@ export class ContextFitError extends Error {
 export class LLMHttpError extends Error {
   readonly status: number;
   readonly retryAfterMs?: number;
-  constructor(message: string, options: { status: number; retryAfterMs?: number }) {
+  /** The provider said the quota or balance is used up, so waiting a minute and asking again cannot help. */
+  readonly quotaExhausted?: boolean;
+  constructor(message: string, options: { status: number; retryAfterMs?: number; quotaExhausted?: boolean }) {
     super(message);
     this.name = "LLMHttpError";
     this.status = options.status;
     this.retryAfterMs = options.retryAfterMs;
+    this.quotaExhausted = options.quotaExhausted;
   }
 }
 
@@ -271,11 +283,61 @@ export function parseRetryAfterMs(headerValue: string | null | undefined): numbe
   return deltaMs > 0 ? deltaMs : 0;
 }
 
-/** Read the status + Retry-After off a Response and build a typed rate-limit-aware error. */
-export function llmHttpErrorFromResponse(message: string, response: Response): LLMHttpError {
+/**
+ * What OpenAI puts in `error.code` (or, for the first, `error.type`) of a 429 whose balance or spend limit is used up.
+ * Its error guide says retrying these does not restore access.
+ */
+const EXHAUSTED_QUOTA_CODES = new Set<unknown>([
+  "insufficient_quota",
+  "credit_balance_exhausted",
+  "organization_spend_limit_exceeded",
+  "project_spend_limit_exceeded",
+  "api_key_spend_limit_exceeded",
+  "organization_usage_limit_exceeded",
+]);
+
+/**
+ * True only when a 429's body plainly says the quota is used up for today or the account is empty. Everything else,
+ * per-minute limits and bodies we cannot read included, stays an ordinary rate limit that is worth waiting out.
+ */
+function saysQuotaExhausted(body: string): boolean {
+  try {
+    const parsed = JSON.parse(body);
+    // Google's OpenAI-compatible endpoint wraps the error in an array.
+    const error = (Array.isArray(parsed) ? parsed[0] : parsed)?.error;
+    if (EXHAUSTED_QUOTA_CODES.has(error?.code) || EXHAUSTED_QUOTA_CODES.has(error?.type)) return true;
+    if (error?.status !== "RESOURCE_EXHAUSTED") return false;
+    // Google sends a RetryInfo of a few seconds even with a used-up daily quota, so that is not read here. Its JSON
+    // leaves out a `quotaValue` of 0, which then shows only in the message ("limit: 0, model: ...").
+    if (/\blimit: 0(?![\d.])/u.test(String(error.message))) return true;
+    const details: Array<{ violations?: Array<{ quotaId?: unknown; quotaValue?: unknown }> }> = error.details ?? [];
+    return details
+      .flatMap((detail) => detail.violations ?? [])
+      .some(({ quotaId, quotaValue }) => /per-?day/iu.test(String(quotaId)) || String(quotaValue) === "0");
+  } catch {
+    return false;
+  }
+}
+
+/** The seconds to wait that AI Horde writes into the error body too (`metadata.retry_after`), in milliseconds. */
+function bodyRetryAfterMs(body: string): number | undefined {
+  try {
+    const seconds = JSON.parse(body)?.error?.metadata?.retry_after;
+    return typeof seconds === "number" && seconds >= 0 ? seconds * 1000 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Read the status + Retry-After off a Response and build a typed rate-limit-aware error. `body` is the whole error
+ * body, before it is shortened for the message.
+ */
+export function llmHttpErrorFromResponse(message: string, response: Response, body = ""): LLMHttpError {
   return new LLMHttpError(message, {
     status: response.status,
-    retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")),
+    retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")) ?? bodyRetryAfterMs(body),
+    quotaExhausted: response.status === 429 && saysQuotaExhausted(body),
   });
 }
 
@@ -503,6 +565,18 @@ export function measureContextBudget(messages: ChatMessage[], options: ContextFi
   return { maxContext, reservedTokens, maxTokens, inputBudget, estimatedTokens, fits: estimatedTokens <= inputBudget };
 }
 
+/** All that a request's prompt takes: its messages, its tools and its response format. */
+export function estimatePromptTokens(
+  messages: ChatMessage[],
+  options: Pick<ContextFitOptions, "tools" | "responseFormat">,
+): number {
+  return (
+    estimateMessagesTokens(messages) +
+    estimateToolDefinitionTokens(options.tools) +
+    (options.responseFormat ? estimateStructuredTokens(options.responseFormat) : 0)
+  );
+}
+
 function cloneMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((message) => ({
     ...message,
@@ -667,7 +741,7 @@ export function fitMessagesToContext(
     const budget = measureContextBudget(messages, { ...options, maxContext });
     if (!budget.fits) {
       throw new Error(
-        "Advanced Memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
+        "The complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
       );
     }
     return {
@@ -745,8 +819,8 @@ export function fitMessagesToContext(
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   const hasAnnotatedHistory = hasRemovableHistory;
   // The turn being answered is never dropped to fit. A block after the history (a depth-0 preset section, post-history
-  // instructions) used to make the newest user message look like removable history, so it was dropped first.
-  // Individual group scoping sends other characters' replies with the user role; those are not the person's turn.
+  // instructions) can make the newest user message look like removable history, which would drop it first. Individual
+  // group scoping sends other characters' replies with the user role; those are not the person's turn.
   let newestUserIndex = -1;
   for (let index = fittedMessages.length - 1; index >= 0; index--) {
     const message = fittedMessages[index]!;
@@ -1067,10 +1141,10 @@ export abstract class BaseLLMProvider {
         result.maxContext!,
       );
     }
-    // Dropping messages was reported; spending the reply budget on the prompt was not, so a user
-    // whose configured Max Tokens never reached the provider had nothing to go on (#6614).
-    // Single-shot prompts give that budget back by design, so only the floor — where the model can
-    // no longer write a reply — is worth a warning.
+    // Report spending the reply budget on the prompt as well: a user whose configured Max Tokens
+    // never reaches the provider has nothing else to go on (#6614). Single-shot prompts give that
+    // budget back by design, so only the floor — where the model can no longer write a reply — is
+    // worth a warning.
     const { requestedMaxTokens, maxTokens } = result;
     if (requestedMaxTokens === undefined || maxTokens === undefined || maxTokens >= requestedMaxTokens) return;
     const message =
@@ -1174,7 +1248,7 @@ export abstract class BaseLLMProvider {
     });
     if (!res.ok) {
       const body = await res.text();
-      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res, body);
     }
     const json = await res.json();
     return parseEmbeddingResponse(json);
@@ -1198,7 +1272,7 @@ export abstract class BaseLLMProvider {
     });
     if (!res.ok) {
       const body = await res.text();
-      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res, body);
     }
     return parseEmbeddingResponse(await res.json());
   }

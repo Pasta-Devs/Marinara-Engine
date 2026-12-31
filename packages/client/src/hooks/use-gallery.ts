@@ -12,6 +12,7 @@ import type { CustomTagPatch } from "../lib/custom-emoji";
 import { cardGalleryKeys } from "../lib/query-keys";
 import { getNextPageOffset, LIBRARY_PAGE_SIZE, type PaginatedList } from "../lib/list-pagination";
 import { gameStoryboardKeys } from "./use-game-storyboards";
+import { translate } from "../localization/i18n";
 
 export interface ChatImage {
   id: string;
@@ -160,9 +161,7 @@ export function useUploadGalleryImage(chatId: string) {
 
       if (successfulUploads.length !== uploads.length) {
         const failedCount = uploads.length - successfulUploads.length;
-        throw new Error(
-          failedCount === 1 ? "One gallery image failed to upload." : `${failedCount} gallery images failed to upload.`,
-        );
+        throw new Error(translate("ui.gallery.upload.failedCount", { count: failedCount }));
       }
 
       return successfulUploads.map((result) => result.value);

@@ -22,8 +22,13 @@ for text in MARINARA_DRIVER _killWebContentProcess "The test driver listens" /co
   grep -r -q -a "$text" "${reference[@]}" || fail "${reference[*]} lacks '$text', so this check proves nothing"
   if grep -r -l -a "$text" "$release"; then fail "The release build holds '$text'"; fi
 done
-for file in core/index.html core/web-core/{core-entry.js,modules.json} interface/{files/index.html,headers.json,modules.json}; do
+for file in core/index.html core/web-core/{core-entry.js,modules.json,shipped/docs/INSTALLATION.md} interface/{files/index.html,headers.json,modules.json}; do
   [ -f "$release/$file" ] || fail "The release build lacks $file, a part of the Engine on this phone"
+done
+for guide in android-app android-termux ios-pwa; do
+  if [ -e "$release/core/web-core/shipped/docs/installation/$guide.md" ]; then
+    fail "The release build has the guide $guide.md, which build-ios-core.mjs leaves out with --iphone"
+  fi
 done
 [ -f "$release/public/qr-decoder.js" ] || fail "The release build lacks public/qr-decoder.js, which the connect screen scans with"
 for key in CFBundleURLTypes CFBundleDocumentTypes NSUserActivityTypes; do
@@ -54,6 +59,10 @@ done
 while IFS= read -r package; do
   grep -F -x -q -- "$package" <<< "$entries" || fail "The third-party notices have no entry for $package"
 done <<< "$packages"
+# iOS encrypts for the app (SecretsPlugin.swift). @noble/hashes, which is in the bundle, only hashes.
+if ciphers=$(grep -E -x '@noble/ciphers|@stablelib/.*|aes-js|asmcrypto.js|crypto-js|libsodium.*|node-forge|openpgp|sjcl|tweetnacl' <<< "$packages"); then
+  fail "The release build holds code that encrypts, beside iOS's own: $ciphers"
+fi
 echo "The release build carries its third-party notices ($(grep -c . <<< "$entries") entries)."
 
 # Apple's required-reason list, as far as a program imports functions and classes of it: the category of the reason, and

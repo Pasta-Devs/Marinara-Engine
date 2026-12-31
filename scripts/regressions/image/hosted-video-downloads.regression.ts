@@ -13,7 +13,7 @@ const CDN = "https://cdn.example";
 const MP4 = Buffer.from("000000186674797069736f6d0000020069736f6d6d703432", "hex");
 const KEY_HEADERS = ["authorization", "x-api-key", "x-goog-api-key"];
 
-type Sent = { method: string; url: string; headers: Headers };
+type Sent = { method: string; url: string; headers: Headers; body: string };
 const sent: Sent[] = [];
 let replies = new Map<string, () => Response>();
 
@@ -23,7 +23,7 @@ dns.lookup = (async () => [{ address: "8.8.8.8", family: 4 }]) as typeof dns.loo
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = input instanceof Request ? input.url : String(input);
   const method = init?.method ?? "GET";
-  sent.push({ method, url, headers: new Headers(init?.headers) });
+  sent.push({ method, url, headers: new Headers(init?.headers), body: String(init?.body ?? "") });
   return replies.get(`${method} ${url}`)?.() ?? new Response("not found", { status: 404 });
 }) as typeof fetch;
 
@@ -48,6 +48,7 @@ const providers: Provider[] = [
     name: "Google Veo",
     service: "google_veo",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    model: "veo-3.1-generate-preview",
     api: (clipUrl) => ({
       "POST https://generativelanguage.googleapis.com/v1beta/models/veo-3.1-generate-preview:predictLongRunning": {
         name: "operations/fixture",
@@ -140,7 +141,9 @@ const cases: RegressionCase[] = [
         const clipUrl = `${CDN}/clips/fixture.mp4`;
         serve(provider, clipUrl, () => new Response(MP4));
         assert.equal((await generate(provider)).base64, MP4.toString("base64"), provider.name);
-        const calls = sent.filter((request) => request.url !== clipUrl && !request.url.endsWith(".json"));
+        const calls = sent.filter(
+          (request) => request.url !== clipUrl && !/\.json$|\/video-models\?/.test(request.url),
+        );
         assert.ok(calls.length > 0, `${provider.name} made API calls`);
         for (const call of calls) {
           const label = `${provider.name} ${call.method} ${call.url}`;
@@ -187,6 +190,115 @@ const cases: RegressionCase[] = [
         serve(provider, plainHttp, () => new Response(MP4));
         await assert.rejects(generate(provider));
         assert.ok(!sent.some((request) => request.url === plainHttp), `${provider.name} never fetches plain HTTP`);
+      }
+    },
+  },
+  {
+    name: "NanoGPT gets the next size up when its list has not got the chosen one",
+    async run() {
+      const nanoGpt = providers.find((provider) => provider.service === "nanogpt")!;
+      // A path of its own, so the list the cases above failed to read is not the one kept for it.
+      const root = "https://nano-gpt.com/listed/api";
+      const parameters = (resolution: object) => ({ supported_parameters: { parameters: { resolution } } });
+      const list = [
+        { id: "kling/v4.5-preview", ...parameters({ enum: ["480p", "1080p"] }) },
+        { id: "vidu/q3", ...parameters({ options: [{ value: "540p" }, { value: "720p" }] }) },
+        { id: "sizes-in-pixels", ...parameters({ enum: ["1280x720"] }) },
+      ];
+      for (const [model, chosen, expected] of [
+        ["kling/v4.5-preview", "720p", "1080p"],
+        ["kling/v4.5-preview", "480p", "480p"],
+        ["vidu/q3", "1080p", "720p"],
+        ["sizes-in-pixels", "768p", "720p"],
+        ["not-listed", "1080p", "1080p"],
+      ] as const) {
+        serve(nanoGpt, `${CDN}/clip.mp4`, () => new Response(MP4));
+        for (const [route, reply] of [...replies])
+          replies.set(route.replace("nano-gpt.com/api", "nano-gpt.com/listed/api"), reply);
+        replies.set(`GET ${root}/v1/video-models?detailed=true`, () => Response.json({ data: list }));
+        await generateVideo("nanogpt", root, KEY, "nanogpt", {
+          model,
+          prompt: "A banner moving in the wind",
+          durationSeconds: 5,
+          aspectRatio: "16:9",
+          resolution: chosen,
+        });
+        const start = sent.find((call) => call.method === "POST")!;
+        assert.equal((JSON.parse(start.body) as { resolution: string }).resolution, expected, `${model} ${chosen}`);
+      }
+    },
+  },
+  {
+    name: "Google video starts on Gemini Omni 1.2 Flash with its length and size, and fetches a clip left as a link",
+    async run() {
+      const google = "https://generativelanguage.googleapis.com/v1beta";
+      const video = (fields: object) => ({
+        steps: [{ type: "model_output", content: [{ type: "video", mime_type: "video/mp4", ...fields }] }],
+      });
+      const omni = (service: string, baseUrl: string, request: object = {}) =>
+        generateVideo(service, baseUrl, KEY, service, {
+          prompt: "A banner moving in the wind",
+          durationSeconds: 60,
+          aspectRatio: "9:16",
+          ...request,
+        });
+      const states = ["PROCESSING", "ACTIVE", "ACTIVE"];
+      replies = new Map<string, () => Response>([
+        [
+          `POST ${google}/interactions`,
+          () => Response.json(video({ uri: "https://other.example/v1beta/files/clip-1:download?alt=media" })),
+        ],
+        [`GET ${google}/files/clip-1`, () => Response.json({ state: states.shift() })],
+        [`GET ${google}/files/clip-1:download?alt=media`, () => new Response(MP4)],
+      ]);
+      // A connection saved for Veo without a model runs Omni too: Google serves no Veo model any more.
+      for (const service of ["gemini_omni", "google_veo"]) {
+        sent.length = 0;
+        assert.equal((await omni(service, google, { resolution: "1080p" })).base64, MP4.toString("base64"));
+        const body = JSON.parse(sent[0]!.body) as { model: string; response_format: object };
+        assert.equal(body.model, "gemini-omni-1.2-flash");
+        assert.deepEqual(body.response_format, {
+          type: "video",
+          aspect_ratio: "9:16",
+          duration: "15s",
+          resolution: "1080p",
+          delivery: "uri",
+        });
+        assert.ok(sent.every((call) => call.url.startsWith(google)));
+        assert.ok(sent.every((call) => call.headers.get("x-goog-api-key") === KEY));
+      }
+      replies = new Map([["GET https://unused", () => new Response()]]);
+      const proxy = "https://proxy.example/v1beta";
+      replies.set(`POST ${proxy}/interactions`, () => Response.json(video({ data: MP4.toString("base64") })));
+      sent.length = 0;
+      assert.equal((await omni("gemini_omni", proxy, { durationSeconds: 1 })).base64, MP4.toString("base64"));
+      assert.deepEqual((JSON.parse(sent[0]!.body) as { response_format: object }).response_format, {
+        type: "video",
+        aspect_ratio: "9:16",
+        duration: "3s",
+        resolution: "720p",
+      });
+    },
+  },
+  {
+    name: "a Google model that was switched off is named together with the one to choose",
+    async run() {
+      const gone = () => Response.json({ error: { message: "model is not found" } }, { status: 404 });
+      const google = "https://generativelanguage.googleapis.com/v1beta";
+      const proxy = "https://proxy.example/v1beta";
+      const request = { prompt: "x", durationSeconds: 8, aspectRatio: "16:9" as const };
+      for (const [service, model, path] of [
+        ["gemini_omni", "gemini-omni-flash-preview", "interactions"],
+        ["google_veo", "veo-3.1-fast-generate-preview", "models/veo-3.1-fast-generate-preview:predictLongRunning"],
+      ] as const) {
+        replies = new Map([
+          [`POST ${google}/${path}`, gone],
+          [`POST ${proxy}/${path}`, gone],
+        ]);
+        await assert.rejects(generateVideo(service, google, KEY, service, { ...request, model }), {
+          message: `Google switched off ${model}. Open this connection and choose gemini-omni-1.2-flash as its model.`,
+        });
+        await assert.rejects(generateVideo(service, proxy, KEY, service, { ...request, model }), /404: model is not/);
       }
     },
   },

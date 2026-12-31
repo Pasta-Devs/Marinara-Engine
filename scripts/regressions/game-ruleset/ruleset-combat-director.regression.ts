@@ -360,7 +360,7 @@ const emberParty = [
       enemies: [{ id: "lurker", name: "Thorn Lurker" }],
     });
     assert.ok(!without.rulesetFight!.encounter.combatants.some((one) => one.id === "tam"));
-    assert.ok(without.rulesetFight!.adjustments.includes("Tam has no ruleset sheet and stays out of the fight."));
+    assert.ok(without.rulesetFight!.adjustments.includes("Tam has no ruleset sheet and sits out the fight."));
   }
 
   // The pools a ruleset names for the turn are shown in its order, once each (1.375).
@@ -401,7 +401,7 @@ const emberParty = [
       enemies: [{ id: "moth", name: "Cinder Moth" }],
     });
     assert.ok(!without.rulesetFight!.encounter.combatants.some((one) => one.id === "wick"));
-    assert.ok(without.rulesetFight!.adjustments.includes("Wick has no ruleset sheet and stays out of the fight."));
+    assert.ok(without.rulesetFight!.adjustments.includes("Wick has no ruleset sheet and sits out the fight."));
   }
 }
 

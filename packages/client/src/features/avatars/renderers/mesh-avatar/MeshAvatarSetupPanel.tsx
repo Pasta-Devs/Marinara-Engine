@@ -1,4 +1,4 @@
-// Mesh avatar setup on the 2D Avatars agent page (lane: 2D): import a `.mavatar` and choose the look the
+// Mesh avatar setup on the 2D Avatars agent page: import a `.mavatar` and choose the look the
 // avatar shows for each feeling. The runtime itself is not loaded here; the stage loads it to draw.
 import { useState } from "react";
 import { Trash2, Upload } from "lucide-react";

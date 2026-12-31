@@ -22,7 +22,7 @@ import {
   buildCommittedTrackerStateContext,
   buildGameImageInstructionsBlock,
   buildIllustratorCharacterPromptInstructionBlock,
-  buildIllustratorImageStyleInstructionBlock,
+  buildIllustratorLookBlocks,
   buildLoreBlock,
   fallbackAgentOf,
   formatAgentReplyForPrompt,
@@ -45,6 +45,7 @@ import {
 import { measureContextBudget, type ChatMessage } from "../llm/base-provider.js";
 import { runWithFallbackAgents } from "./fallback-notification.js";
 import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-parameters.js";
+import { showRoleplayMasksIn } from "./roleplay-commands.js";
 import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image-prompt-instructions.js";
 import {
   readWriterReferenceNames,
@@ -84,9 +85,9 @@ export type ManualIllustratorPromptPlan = {
   reason: string;
   /** Raw NovelAI character captions; validated against characters at dispatch time. */
   characterPrompts: unknown[];
-  /** Generated Videos: the planner asked for a clip of this picture (Pictures and clips). */
+  /** Generated videos: the planner asked for a clip of this picture (Pictures and clips). */
   generateVideo?: boolean;
-  /** Generated Videos: how the clip moves, written to the video connection's instructions. */
+  /** Generated videos: how the clip moves, written to the video connection's instructions. */
   videoPrompt?: string;
 };
 
@@ -134,7 +135,7 @@ function normalizeAspectRatio(value: unknown): ManualIllustratorPromptPlan["aspe
 }
 
 export function parseManualIllustratorPromptPlan(value: unknown): ManualIllustratorPromptPlan | null {
-  const record = parseRecord(value);
+  const record = showRoleplayMasksIn(parseRecord(value));
   const prompt = trimmedStringOrEmpty(record.prompt ?? record.imagePrompt ?? record.description);
   if (!prompt) return null;
   const characters = record.characters ?? record.visibleCharacters;
@@ -280,24 +281,24 @@ export function buildManualIllustratorPromptMessages(args: {
   characterPromptInstruction?: string;
   imagePromptInstructions?: string;
   request?: string;
-  /** Generated Videos: the clip offer the Illustrator agent gets, so a manual illustration can become a clip too. */
+  /** Generated videos: the clip offer the Illustrator agent gets, so a manual illustration can become a clip too. */
   videoOffer?: Parameters<typeof formatOptionalVideoOffer>[0] | null;
-  /** The Illustrator agent's Context Sources; omitted means the built-in defaults. */
+  /** The Illustrator agent's Context sources; omitted means the built-in defaults. */
   contextSources?: CustomAgentContextSources;
-  /** The Illustrator's resolved Tracker Data sections; omitted means All sections. */
+  /** The Illustrator's resolved Tracker data sections; omitted means All sections. */
   trackerSections?: TrackerContextSections;
 }): ChatMessage[] {
   // Custom prompts may mix visual instructions with schemas or generation conditions.
   // Preserve them intact; the manual contract below overrides only when/how to return the prompt.
   const promptModeInstruction = args.selectedPromptTemplate?.trim();
   // Characters, persona, the current location, lorebook entries, summary and author notes follow
-  // the Illustrator's Context Sources, exactly as in an automatic Illustrator run (#8246, #8251, #9426).
+  // the Illustrator's Context sources, exactly as in an automatic Illustrator run (#8246, #8251, #9426).
   const contextSources = args.contextSources ?? getAgentContextSources({ settings: {} });
   const trackerSections = args.trackerSections ?? trackerSectionsForAgentTypes(["illustrator"]);
   const currentGameState = contextSources.trackerData
     ? buildCurrentGameStateJson(args.context.gameState, trackerSections)
     : null;
-  // Game Mode's image rules replace the style profile's block in a Game chat, as for the automatic Illustrator.
+  // Game mode's image rules replace the style profile's block in a Game chat, as for the automatic Illustrator.
   const gameImageStylePrompt = gameImageStylePromptFor(args.context);
   const reference = buildAgentReferenceSections(args.context, contextSources);
   // This turn's data goes after the history, before the reply, as for the automatic agents (#10162).
@@ -321,7 +322,7 @@ export function buildManualIllustratorPromptMessages(args: {
         ].join("\n")
       : "No selected Illustrator prompt mode supplied; use one coherent scene illustration.",
     MANUAL_ILLUSTRATION_SYSTEM_PROMPT,
-    gameImageStylePrompt ? "" : buildIllustratorImageStyleInstructionBlock(args.styleInstruction),
+    ...buildIllustratorLookBlocks(args.context, args.styleInstruction, gameImageStylePrompt),
     gameImageStylePrompt ? buildGameImageInstructionsBlock(gameImageStylePrompt) : "",
     buildLoreBlock(args.context, contextSources),
     buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
@@ -438,7 +439,7 @@ export async function writeManualIllustratorPromptPlan(args: {
     );
     if (!measureContextBudget(requestMessages, { maxContext, maxTokens }).fits) {
       throw new Error(
-        "Manual Illustrator request exceeds the connection context limit. Shorten the selected prompt, reduce the Illustrator context size or Context Sources, or increase the connection context limit.",
+        "Manual Illustrator request exceeds the connection context limit. Shorten the selected prompt, reduce the Illustrator context size or Context sources, or increase the connection context limit.",
       );
     }
     return {

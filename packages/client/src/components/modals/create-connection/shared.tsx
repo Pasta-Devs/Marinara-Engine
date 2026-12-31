@@ -6,6 +6,7 @@ import {
   GENERATIVE_AUDIO_SOURCES,
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
+  imageServiceEnd,
   NATIVE_DECISION_SOURCES,
   VIDEO_GENERATION_SOURCES,
   isChatProvider,
@@ -21,26 +22,39 @@ import { JOB } from "../../../lib/connection-jobs";
 import { localPresetOf } from "../../../lib/local-server-presets";
 import type { DeviceItem } from "../../../hooks/use-device-setup";
 
-/** "On this device" (decision 32): built-in parts set up with their own controls, listed here so people find them. */
+/** "On this device": built-in parts set up with their own controls, listed here so people find them. */
 export type DeviceService = "local_model" | "tts" | "stt";
 export type MediaServiceId = `media:${string}` | `audio:${string}` | `decision:${string}` | `music:${string}`;
 export type ServiceId = APIProvider | DeviceService | MediaServiceId | HostedServiceId | typeof DECISION_BUILTIN;
 /** The experimental built-in decision model: its tile under "Other" opens its own installer. */
 export const DECISION_BUILTIN = "decision_builtin";
 /**
- * Online OpenAI-compatible services, set up as a custom address with the service's own key: LinkAPI (Marinara's
- * sponsor) and the free volunteer networks AI Horde and BeaverNet. `anonymousKey` fills the key field of a service
- * that also answers without an account.
+ * Online OpenAI-compatible services, set up as a custom address with the service's own key: LinkAPI and the free
+ * volunteer networks AI Horde and BeaverNet. `anonymousKey` fills the key field of a service that also answers
+ * without an account.
  */
 export type HostedServiceId = "linkapi" | "aihorde" | "beavernet";
-export type HostedService = { name: string; baseUrl: string; keyUrl: string; anonymousKey?: string };
+export type HostedService = {
+  name: string;
+  baseUrl: string;
+  keyUrl: string;
+  anonymousKey?: string;
+  /** The service's own privacy policy, if it has one. */
+  privacyUrl?: string;
+};
 export const HOSTED_SERVICES: Record<HostedServiceId, HostedService> = {
-  linkapi: { name: "LinkAPI", baseUrl: "https://linkapi.ai/v1", keyUrl: "https://linkapi.ai/" },
+  linkapi: {
+    name: "LinkAPI",
+    baseUrl: "https://linkapi.ai/v1",
+    keyUrl: "https://linkapi.ai/",
+    privacyUrl: "https://linkapi.ai/privacy-policy",
+  },
   aihorde: {
     name: "AI Horde",
     baseUrl: "https://oai.aihorde.net/v1",
     keyUrl: "https://aihorde.net/register",
     anonymousKey: "0000000000",
+    privacyUrl: "https://aihorde.net/privacy",
   },
   beavernet: { name: "BeaverNet", baseUrl: "https://net.beaverai.org/v1", keyUrl: "https://net.beaverai.org/account" },
 };
@@ -60,6 +74,7 @@ export type MediaBackend = {
   description?: string;
   defaultBaseUrl: string;
   requiresApiKey: boolean;
+  privacyUrl?: string;
   image: boolean;
   video: boolean;
   /** A voice, decision or music source: its Model is an audio, decision or Music & Sound Effects row. */
@@ -75,6 +90,7 @@ export const JOB_BACKENDS: MediaBackend[] = [
     name: source.name,
     defaultBaseUrl: source.defaultBaseUrl,
     requiresApiKey: source.id === "elevenlabs",
+    privacyUrl: source.privacyUrl,
     image: false,
     video: false,
     job: "voice" as const,
@@ -96,6 +112,7 @@ export const JOB_BACKENDS: MediaBackend[] = [
     name: "TypeSafe",
     defaultBaseUrl: DECISION_SOURCE_BASE_URLS.typesafe,
     requiresApiKey: true,
+    privacyUrl: "https://typesafe.ai/legal/privacy-policy",
     image: false,
     video: false,
     job: "decision",
@@ -193,12 +210,16 @@ export const SPEECH_SOURCE: Partial<Record<APIProvider, string>> = {
   openai: "openai",
   xai: "xai",
   nanogpt: "openai",
+  openrouter: "openai",
+  mistral: "openai",
   custom: "openai",
 };
 /** Jobs a chat service's Connection also does with its key: decision (chat with log-probabilities) and voice. */
 export const jobKindsOf = (service: ServiceId): Kind[] => [
   ...(speaksOpenAIChat(service) || NATIVE_DECISION_SOURCE[service] ? (["decision"] as const) : []),
-  ...(SPEECH_SOURCE[service as APIProvider] ? (["voice"] as const) : []),
+  // OpenAI switches its voice models off on January 6, 2027, so its own tile no longer offers Voice. An OpenAI
+  // Connection at another server's address still does, from the pickers.
+  ...(SPEECH_SOURCE[service as APIProvider] && service !== "openai" ? (["voice"] as const) : []),
 ];
 export const kindsOf = (service: ServiceId): Kind[] => {
   const media = mediaBackendOf(service);
@@ -254,19 +275,30 @@ const ALL_SERVICE_GROUPS: ServiceGroupDefinition[] = [
     services: [
       ...(["xai", "mistral", "cohere", "deepseek", "zai", "arli", "beavernet"] as const),
       "google_vertex",
-      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend)).map((backend) => backend.id),
+      // An image service that ended, or is about to, stays in MEDIA_BACKENDS for the Connections that have it.
+      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend) && !imageServiceEnd(backend.source, "")).map(
+        (backend) => backend.id,
+      ),
       "tts",
       "stt",
       DECISION_BUILTIN,
     ],
   },
 ];
+/** What moves on a phone: LinkAPI stands at its letter in the A–Z list, not among the known names. */
+const PHONE_SERVICES: Partial<Record<ServiceGroupDefinition["id"], (services: ServiceId[]) => ServiceId[]>> = {
+  popular: (services) => services.filter((service) => service !== "linkapi"),
+  all: (services) => [...services, "linkapi"],
+};
 /**
  * The Add window's sections, in order. Known names first; "All providers" sorts A–Z. A phone has no program that could
  * sign a plan in (#11270).
  */
 export const SERVICE_GROUPS = RUNS_ON_PHONE
-  ? ALL_SERVICE_GROUPS.filter((group) => group.id !== "plan")
+  ? ALL_SERVICE_GROUPS.filter((group) => group.id !== "plan").map((group) => ({
+      ...group,
+      services: PHONE_SERVICES[group.id]?.(group.services) ?? group.services,
+    }))
   : ALL_SERVICE_GROUPS;
 /** Old names people still search for. */
 export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
@@ -403,7 +435,7 @@ export function failureReason(
   return "other";
 }
 
-/** The service tile: its white brand mark on the brand colour (decision 34c), else an icon or the initials. */
+/** The service tile: its white brand mark on the brand colour, else an icon or the initials. */
 export function ServiceTile({ service, baseUrl, name }: { service: ServiceId; baseUrl?: string; name?: string }) {
   const media = mediaBackendOf(service);
   // A custom address: its brand comes from the URL.

@@ -32,7 +32,7 @@ import type { TFunction } from "i18next";
 import { rulesetPoolGroupLabel } from "./ruleset-sheet-view";
 import { rulesetConditionName } from "./ruleset-condition-name";
 
-/** Moved to shared so a fight holds an invented creature to the same match the picker opens on. */
+/** Lives in shared so a fight holds an invented creature to the same match the picker opens on. */
 export { sheetFieldMatchTexts } from "@marinara-engine/shared";
 
 type Scalar = number | string | boolean;
@@ -290,16 +290,13 @@ function refreshableText(column: RulesetListColumn, value: unknown): string | nu
 }
 
 /**
- * The entry's value for a column the row does NOT carry at all, whatever the column's type.
+ * The entry's value for a column the row does NOT carry at all, whatever the column's type. The
+ * rule above protects the player's own state, and a column the row has never had is not that: when
+ * a ruleset ADDS a column (a weapon list that grows a reach), its existing rows get the value here
+ * instead of having to be deleted and picked again.
  *
- * The rule above exists because a number or a switch is where the player's own state lives and
- * overwriting it would throw away what they typed. A column the row has never had is not the
- * player's state: they have never seen it. A ruleset that ADDS a column (a weapon list that grows
- * a reach) could otherwise only reach an existing row by having the player delete it and pick it
- * again, which is a thing a package README should not have to say.
- *
- * Still held to what the column can hold, for the same reason as above: a refresh must never write
- * something the editor cannot then show.
+ * Still held to what the column can hold: a refresh must never write something the editor cannot
+ * then show.
  */
 function refreshableNewValue(column: RulesetListColumn, value: unknown): string | number | boolean | null {
   if (typeof value === "number") return column.type === "number" && Number.isFinite(value) ? value : null;

@@ -9,6 +9,7 @@ import type {
 import { logger } from "../../lib/logger.js";
 import {
   isBuildOutputPath,
+  isPackageStorePath,
   PUBLIC_NPM_REGISTRY,
   readOptionalText,
   readWorkspaceText,
@@ -26,6 +27,7 @@ import {
   BUILD_OUTPUT_WRITE_REFUSAL,
   exactVersionIsValid,
   filePreview,
+  PACKAGE_STORE_WRITE_REFUSAL,
   packageNameIsValid,
   publicApproval,
   type DependencyReviewRecord,
@@ -36,6 +38,7 @@ import {
 export {
   isBuildOutputPath,
   isMariDataFolderPath,
+  isPackageStorePath,
   isProtectedDataPath,
   workspacePathAccessPolicy,
 } from "../../platform/workspace-change-files.js";
@@ -49,6 +52,8 @@ export {
   INSTALLED_APP_FILE_REFUSAL,
   isPackageManagerMutationCommand,
   MARI_WRITABLE_DATA_FOLDERS,
+  PACKAGE_STORE_DIR_NAMES,
+  PACKAGE_STORE_WRITE_REFUSAL,
   SOURCE_MODE_CHECK_REFUSAL,
   SOURCE_MODE_DEPENDENCY_REFUSAL,
   SOURCE_MODE_FILE_REFUSAL,
@@ -145,6 +150,13 @@ export class WorkspaceChangeReviewService {
       isBuildOutputPath(realWorkspacePath(this.workspaceRoot), realTarget)
     ) {
       throw new Error(BUILD_OUTPUT_WRITE_REFUSAL);
+    }
+    // Nor can a file of an installed library.
+    if (
+      isPackageStorePath(this.workspaceRoot, absolutePath) ||
+      isPackageStorePath(realWorkspacePath(this.workspaceRoot), realTarget)
+    ) {
+      throw new Error(PACKAGE_STORE_WRITE_REFUSAL);
     }
     if (workspacePathAccessPolicy(this.workspaceRoot, absolutePath) !== "sensitive") {
       throw new Error("Only dependency, launcher, installer, and workflow files use the sensitive-change review.");

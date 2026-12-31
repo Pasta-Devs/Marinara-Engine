@@ -1,4 +1,4 @@
-// Guards the relevance-ranked <available_names> list (#4768 phase 3): the names
+// Guards the relevance-ranked <available_names> list (#4768): the names
 // Mari sees are ordered by semantic relevance to the current conversation (top-K),
 // not alphabetically — and it degrades to the alphabetical list when the embedder
 // is unavailable. Uses a real file-native DB + a deterministic stub embedder.

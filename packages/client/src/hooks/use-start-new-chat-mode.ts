@@ -10,13 +10,12 @@ import { revealChatSurface } from "../lib/state-navigation";
 import { CHAT_MODE_OPTIONS, type ChatLaunchMode } from "../components/chat/ChatModeSelectorModal";
 
 /**
- * The non-multiplayer half of `HomeNewChatLauncher`'s `selectMode`, pulled out
- * so the omnibar's "New conversation/roleplay/game" commands start the exact
- * same chat instead of a second copy of this logic. Returns a promise (via
- * `mutateAsync`, not `mutate`) so a caller that closes its own UI right after
- * — the omnibar does — can await it first: closing unmounts this hook's
- * `useCreateChat` instance, and a mutate-level `onSuccess` queued on a
- * mutation whose owning component has already unmounted never runs.
+ * The non-multiplayer half of `HomeNewChatLauncher`'s `selectMode`, shared so the omnibar's "New
+ * conversation/roleplay/game" commands start the exact same chat instead of a second copy of this
+ * logic. Returns a promise (via `mutateAsync`, not `mutate`) so a caller that closes its own UI
+ * right after — the omnibar does — can await it first: closing unmounts this hook's `useCreateChat`
+ * instance, and a mutate-level `onSuccess` queued on a mutation whose owning component has already
+ * unmounted never runs.
  */
 export function useStartNewChatMode() {
   const { t: localizeUi } = useUiTranslation();

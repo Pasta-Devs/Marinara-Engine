@@ -23,11 +23,6 @@ export function createModelListService(db: DB) {
   const storage = createConnectionsStorage(db);
   const appSettings = createAppSettingsStorage(db);
 
-  /**
-   * Each model gets its cost badge (left out when unknown), and the list the Connection's billing word. A proxy's
-   * `nanogpt/<id>` models take NanoGPT's plan facts, and models without a price one from the price catalog, once
-   * the user allowed outside reads.
-   */
   /** Whether a direct NanoGPT account has an active plan; null when unknown (other provider, no key, failed read). */
   const readPlanActive = (provider: string, accountId?: string | null): Promise<boolean | null> => {
     if (provider !== "nanogpt" || !accountId) return Promise.resolve(null);
@@ -46,6 +41,11 @@ export function createModelListService(db: DB) {
     });
   };
 
+  /**
+   * Each model gets its cost badge (left out when unknown), and the list the Connection's billing word. A proxy's
+   * `nanogpt/<id>` models take NanoGPT's plan facts, and models without a price one from the price catalog, once
+   * the user allowed outside reads.
+   */
   const withCosts = async <T extends { models: Array<Record<string, unknown>> }>(
     conn: Parameters<typeof connectionBilling>[0] & { accountId?: string | null },
     list: T,
@@ -74,7 +74,7 @@ export function createModelListService(db: DB) {
 
   // The background refresh uses the same fetch and save.
   const refreshCatalog = async (id: string): Promise<CatalogRefreshOutcome> => {
-    const conn = await storage.getWithKey(id);
+    const conn = await storage.getForKeyCheck(id);
     if (!conn) return { ok: false, error: "The connection is off, under review, or needs an API key." };
     const discovered = await discoverQuietly(conn);
     if (!discovered.ok) return discovered;

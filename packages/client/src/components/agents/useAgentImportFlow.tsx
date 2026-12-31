@@ -156,16 +156,16 @@ export function useAgentImportFlow({ toasts = false }: { toasts?: boolean } = {}
 
   const prepareAgentEntries = useCallback(
     (entries: FolderPackageImportEntry[], source: "file" | "folder", skippedFunctionCount = 0) => {
-      if (entries.length === 0) throw new Error("No agents found in file");
+      if (entries.length === 0) throw new Error(localizeUi("ui.panels.agentspanel.noAgentsInFile"));
 
       const agents = entries
         .map((entry) => normalizeAgentImportEntry(entry.raw, entry.resolveTextFile))
         .filter((agent): agent is NormalizedAgentImport => agent !== null);
-      if (agents.length === 0) throw new Error("No valid agents found in file");
+      if (agents.length === 0) throw new Error(localizeUi("ui.panels.agentspanel.noValidAgentsInFile"));
       setApprovedImportCapabilities({});
       setPendingAgentImport({ agents, source, skippedFunctionCount });
     },
-    [],
+    [localizeUi],
   );
 
   const handleApproveAgentImport = useCallback(async () => {

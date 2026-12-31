@@ -102,7 +102,9 @@ export function rulesetFightWorth(
  * The tiers a fight's opponents are brought to so the fight is worth no more than `allowed`: the one
  * that may move and is worth the most goes a rung down, and again, until it fits or none can move.
  * One `kept` (a bestiary creature, one that comes back) is counted and never moved; nothing goes
- * below the lowest rung. The tiers come back as they were when the fight already fits.
+ * below the lowest rung. The tiers come back as they were when the fight already fits. Where the ruleset
+ * has a `floor` (1.879), those that may move go up a rung at a time, the least of them first, until the
+ * fight is worth that share of `allowed`, never past it.
  */
 export function rulesetBudgetedTiers(
   definition: RulesetDefinition,
@@ -130,6 +132,25 @@ export function rulesetBudgetedTiers(
     if (pick < 0) break;
     tiers[pick] = scale[rung(tiers[pick]) - 1]!.id;
     after = rulesetFightWorth(definition, tiers, members, times);
+  }
+  const floor = (definition.combat?.threat?.budget?.floor ?? 0) * allowed;
+  for (const full = new Set<number>(); after < floor;) {
+    let pick = -1;
+    foes.forEach((foe, index) => {
+      const at = rung(tiers[index]);
+      if (foe.kept || full.has(index) || at < 0 || at >= scale.length - 1) return;
+      if (pick < 0 || at < rung(tiers[pick])) pick = index;
+    });
+    if (pick < 0) break;
+    const was = tiers[pick];
+    tiers[pick] = scale[rung(was) + 1]!.id;
+    const now = rulesetFightWorth(definition, tiers, members, times);
+    // One of equal worth is a step too (the rung still climbs), so a later, dearer rung is reached.
+    if (now <= allowed && now >= after) after = now;
+    else {
+      tiers[pick] = was;
+      full.add(pick);
+    }
   }
   return { tiers, worth: { before, after } };
 }
@@ -182,8 +203,7 @@ export function rulesetBudgetStandIns<
       keepAs(index);
       return;
     }
-    // Every one of the same kind is one group, swapped once (three Knights
-    // each swapped on their own, beside the other two as they were, made six Battle Priests).
+    // Every one of the same kind is one group, swapped once.
     const group = enemies.flatMap((other, at) =>
       at >= index && !handled.has(at) && !kept.has(other.id) && found[at]?.entry === own.entry ? [at] : [],
     );
@@ -199,8 +219,7 @@ export function rulesetBudgetStandIns<
       return;
     }
     // Nearest kin first: the words its name shares with the other's, the rarer in the bestiary the
-    // nearer (a Young Red Dragon's place went to a Young Black Dragon, not a
-    // red wyrmling), then the most worth that fits.
+    // nearer, then the most worth that fits.
     const words = (label: string) =>
       new Set(
         label
@@ -248,8 +267,8 @@ export function rulesetBudgetStandIns<
     }
     const lead = group.map((at) => enemies[at]!).find((one) => !!one.boss) ?? enemy;
     const { creature: _creature, tier: _tier, boss: _boss, ...rest } = lead;
-    // What its writer gave the one it stands in for is that one's, not the stand-in's (two Battle Priests came in for Knights and were saved with the Knights' Greatsword and
-    // Heavy Crossbow): its skills, its stat block, its strikes, its points and what it carried.
+    // What its writer gave the one it stands in for is that one's, not the stand-in's: its skills, its stat block, its
+    // strikes, its points and what it carried.
     const unit = { ...rest };
     for (const key of ["skills", "proposed", "attacks", "points", "adjust", "spellSlots", "carrying"])
       delete (unit as Record<string, unknown>)[key];
@@ -263,15 +282,15 @@ export function rulesetBudgetStandIns<
         id: at < group.length ? enemies[group[at]!]!.id : `${lead.id}-${at + 1}`,
         name: best.count === 1 && n === 1 ? label : `${label} ${n}`,
         creature: `${best.catalogId}/${best.entry.id}`,
-        // The first that comes in a boss's place is the fight's boss in its stead,
-        // with the boss's own mark: nobody else carries one at all, not even a false one (`boss: false` broke the saved fight).
+        // The first that comes in a boss's place is the fight's boss in its stead, with the boss's own mark. Nobody
+        // else carries the key at all: a saved fight cannot be read with `boss: false`.
         ...(at === 0 && lead.boss ? { boss: lead.boss } : {}),
       });
       outTiers.push(best.entry.creature!.tier);
     }
     const many = (count: number, what: string) => (count === 1 ? what : `${count} ${what}`);
     lines.push(
-      `${many(group.length, own.entry.label)} ${group.length === 1 ? "is" : "are"} far beyond this party (worth ${alone}, against its ${step} budget of ${allowed}), so lesser ones of ${group.length === 1 ? "its" : "their"} kind come instead: ${many(best.count, label)}. ${group.length === 1 ? `${enemy.name} stays` : `${group.map((at) => enemies[at]!.name).join(", ")} stay`} out of this fight, for the story to keep.`,
+      `${many(group.length, own.entry.label)} ${group.length === 1 ? "is" : "are"} far too strong for this party (worth ${alone}, against its ${step} budget of ${allowed}), so weaker creatures of ${group.length === 1 ? "its" : "their"} kind appear instead: ${many(best.count, label)}. ${group.length === 1 ? `${enemy.name} stays` : `${group.map((at) => enemies[at]!.name).join(", ")} stay`} out of this fight so the story can use ${group.length === 1 ? "it" : "them"} later.`,
     );
   });
   return { enemies: out, lines };

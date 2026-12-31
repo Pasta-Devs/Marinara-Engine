@@ -159,14 +159,17 @@ export function useKeepFocusedFieldAboveKeyboard(rootRef: RefObject<HTMLElement 
     let revealedHeight = Number.POSITIVE_INFINITY;
     let frame = 0;
     let settleFrame = 0;
+    const forget = () => {
+      revealedField = null;
+      revealedHeight = Number.POSITIVE_INFINITY;
+    };
 
     const handleViewportChange = (event: Event) => {
       const detail = (event as CustomEvent<ChatVisualViewportChangeDetail>).detail;
       const field = document.activeElement;
       const panel = rootRef.current;
       if (!detail?.keyboardOpen || !acceptsText(field) || !panel?.contains(field)) {
-        revealedField = null;
-        revealedHeight = Number.POSITIVE_INFINITY;
+        forget();
         return;
       }
       if (field === revealedField && detail.height >= revealedHeight) return;
@@ -186,9 +189,12 @@ export function useKeepFocusedFieldAboveKeyboard(rootRef: RefObject<HTMLElement 
     };
 
     window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, handleViewportChange);
+    // A turned phone lays everything out anew, with the keyboard still up.
+    window.addEventListener("orientationchange", forget);
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(settleFrame);
+      window.removeEventListener("orientationchange", forget);
       window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, handleViewportChange);
     };
   }, [rootRef]);

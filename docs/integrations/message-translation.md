@@ -66,9 +66,7 @@ Pick **AI (via connection)** to use one of your AI models. Three fields appear.
 - **Outgoing message prompt** and **Incoming response prompt**: the instructions the AI gets when it translates your messages and its own replies. Both start with a built-in default you can edit for this chat. `{{targetLanguage}}` becomes **Model language** or **My language**. After you change a prompt, **Restore** resets it. The default prompt is:
 
 ```text
-You are a translator. Translate the given text accurately into {{targetLanguage}},
-preserving formatting, markdown, and any special characters like *asterisks* for actions.
-Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
+You are a translator. Translate the given text accurately into {{targetLanguage}}, preserving formatting, markdown, and any special characters like *asterisks* for actions. Output ONLY the translated text, nothing else -- no explanations, no extra commentary.
 ```
 
 ## Turn on automatic translation
@@ -80,7 +78,7 @@ Four toggles sit below the service settings. All start off.
 - **Show draft translate button**: adds a **Translate draft** button beside **Send**, so you can review and edit the translation before sending. It is the manual alternative to **Translate my messages**.
 - **Show only translation**: shows a translated message's translation in place of the original, instead of both together.
 
-In Conversation you can always translate an unsent draft from the composer's smile button, then **Tools → Translate draft**, on desktop or mobile. You do not need either toggle. It uses this chat's input translation settings and replaces the draft for you to review. It does not send anything. A failed translation leaves the draft as it was.
+In Conversation you can always translate an unsent draft from the composer's smile button, then **Tools → Translate draft**, on desktop or mobile. You do not need either toggle. This menu item uses the chat's input translation settings and replaces the draft with the translation so that you can review it. It does not send anything. A failed translation leaves the draft as it was.
 
 ## Translator defaults for new chats
 

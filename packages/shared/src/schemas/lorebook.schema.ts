@@ -244,7 +244,7 @@ export const createLorebookEntrySchema = z.object({
     .number()
     .int()
     .refine((value) => value === 0 || value === 1 || value === 2 || value === 7, {
-      message: "Position must be Before, After, At Depth, or Outlet",
+      message: "Position must be Before, After, At depth, or Outlet",
     })
     .default(0),
   outletName: z.string().trim().max(200).default(""),

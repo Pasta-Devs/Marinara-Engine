@@ -10,11 +10,14 @@
 //                                   and client-modules.json
 //   node build-client.mjs ios       ios/App/App/interface/: files/, headers.json (InterfaceFiles.swift) and modules.json
 //
+// MARINARA_PHONE_CHANNEL and MARINARA_PHONE_BRANCH name the release channel the build follows (release-channels.json)
+// and its branch, for the client to show.
+//
 // `pnpm --dir mobile build`, `apk` and `build:ios` run it after the core's build.
 import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { markPhoneClient } from "./phone-client.mjs";
+import { isLeftOutPicture, markPhoneClient } from "./phone-client.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -46,6 +49,7 @@ if (!existsSync(join(dist, "index.html")) || !existsSync(modules)) {
  * - Vite's own notes on the build;
  * - multiplayer/, the page a computer serves to a room's guests, with its own copy of the client's pictures: a phone
  *   serves no room;
+ * - Dottore's pictures (isLeftOutPicture), which the marked client never asks for;
  * - the service worker: it is there for notifications, and Android's web view shows none. The client goes on without
  *   one, as it does in any browser that has none.
  */
@@ -54,11 +58,18 @@ const LEFT_OUT = /^(?:\.vite|multiplayer|sw\.js)$/u;
 rmSync(out, { recursive: true, force: true });
 cpSync(dist, out, {
   recursive: true,
-  filter: (from) =>
-    !LEFT_OUT.test(relative(dist, from).split(sep)[0] ?? "") && !from.endsWith(".br") && !from.endsWith(".gz"),
+  filter: (from) => {
+    const path = relative(dist, from).split(sep);
+    if (LEFT_OUT.test(path[0] ?? "") || isLeftOutPicture(path.join("/"))) return false;
+    return !from.endsWith(".br") && !from.endsWith(".gz");
+  },
 });
 copyFileSync(modules, modulesFile);
-writeFileSync(join(out, "index.html"), markPhoneClient(readFileSync(join(dist, "index.html"), "utf8")));
+// The release channel this build follows, when CI builds it for one (mobile-channel-bundles.yml, mobile-testflight.yml).
+const channel = process.env.MARINARA_PHONE_CHANNEL?.trim() || undefined;
+const branch = process.env.MARINARA_PHONE_BRANCH?.trim() || undefined;
+const page = markPhoneClient(readFileSync(join(dist, "index.html"), "utf8"), { app, channel, branch });
+writeFileSync(join(out, "index.html"), page);
 
 // Android's packager drops these names without a word (aapt's default ignore pattern), and the app would answer 404. The
 // iPhone's build refuses them too: the client is one.
@@ -82,6 +93,15 @@ const header = (name, value) => void (headers[name] = value);
 const { phoneSecurityHeadersHook } = await import(
   pathToFileURL(join(root, "packages/server/src/middleware/security-headers.ts")).href
 );
-phoneSecurityHeadersHook({}, { header, raw: { setHeader: header } }, () => {});
+// For the interface's page: an API answer gets a stricter policy (its split view shows the page in a frame of its own).
+phoneSecurityHeadersHook({ raw: { url: "/" } }, { header, raw: { setHeader: header } }, () => {});
+if (app === "android") {
+  // The frame around YouTube's player, which the app answers itself (InterfaceFiles.java). The iPhone app shows the
+  // player in a web view of its own (YouTubePlayer.swift).
+  const policy = headers["Content-Security-Policy"] ?? "";
+  const framed = policy.replace(/(?<=; frame-src [^;]*)(?=;)/u, " https://net.marinaraengine.app");
+  if (framed === policy) throw new Error("The Engine's content security policy has no frame-src for YouTube's player");
+  headers["Content-Security-Policy"] = framed;
+}
 writeFileSync(headersFile, `${JSON.stringify(headers, null, 2)}\n`);
 console.log(`The interface is in ${out}: ${files} files, ${(bytes / 1e6).toFixed(1)} MB`);

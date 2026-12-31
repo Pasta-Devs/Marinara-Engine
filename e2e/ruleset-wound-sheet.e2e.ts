@@ -79,7 +79,7 @@ for (const theme of ONE_THEME) {
         (await (await request.get(`/api/chats/${chat.id}/game-state`)).json())?.rulesetLive?.warden?.wounds?.harm;
       const sheet = page.locator("[data-wound-fixture]");
       const mark = sheet.getByRole("button", { name: "Mark", exact: true });
-      const clear = sheet.getByRole("button", { name: "Clear one", exact: true });
+      const clear = sheet.getByRole("button", { name: "Clear a mark", exact: true });
       await mount();
       await expect(clear).toBeDisabled();
       await mark.click();
@@ -198,7 +198,7 @@ test("Ruleset box track marks the box clicked, clears the highest, and refuses w
     const sheet = page.locator("[data-box-fixture]");
     const box = (n: number) => sheet.getByRole("button", { name: new RegExp(`^Box ${n}, `) });
     const mark = sheet.getByRole("button", { name: "Mark", exact: true });
-    const clear = sheet.getByRole("button", { name: "Clear one", exact: true });
+    const clear = sheet.getByRole("button", { name: "Clear a mark", exact: true });
     await expect(box(4)).toBeVisible();
     await expect(box(5)).toHaveCount(0);
 

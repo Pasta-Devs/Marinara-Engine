@@ -46,6 +46,7 @@ import {
 } from "../../stores/ui.store";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
+import { observeAddedElements } from "../../lib/observe-added-elements";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
 import { useChat, useChats, useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
@@ -58,14 +59,16 @@ import { usePageActivity } from "../../hooks/use-page-activity";
 import { useCapabilityAgentRegistry, useCapabilityClientModules } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { FeatureAgentDetailHost } from "../agents/FeatureAgentDetailHost";
-import { getCssBackgroundStyle } from "../../lib/css-colors";
+import { getCssBackgroundStyle, isOpaqueCssPaint } from "../../lib/css-colors";
 import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { deepActiveElement, isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { isIntroductionOpen } from "../../lib/ai-introduction-state";
 import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
+import { isInPhoneApp } from "../../lib/phone-app";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import {
   resolveTrackerPanelContentScale,
@@ -248,6 +251,9 @@ function takeDesktopSidebarBeforeTouch(): string | null {
   }
 }
 
+const AiIntroduction = lazy(() =>
+  import("../onboarding/AiIntroduction").then((module) => ({ default: module.AiIntroduction })),
+);
 const OnboardingTutorial = lazy(() =>
   import("../onboarding/OnboardingTutorial").then((module) => ({ default: module.OnboardingTutorial })),
 );
@@ -286,8 +292,7 @@ const TOP_BAR_SELECTOR = '[data-component="TopBar"]';
 const MOBILE_SHELL_PANEL_TOP_CLASS = "top-[calc(env(safe-area-inset-top)_+_var(--mari-topbar-height,3rem))]";
 // Phone sheets fill the width the shell has: a phone turned sideways keeps its camera insets clear.
 const MOBILE_SHELL_PANEL_X_CLASS = "left-(--mari-shell-inset-left) right-(--mari-shell-inset-right)";
-const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS =
-  "pb-[min(max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.5rem),3rem)]";
+const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS = "pb-[min(max(var(--mari-bottom-clearance),0.5rem),3.75rem)]";
 const CENTER_COMPACT_WIDTH = 768;
 const CENTER_COMPACT_HYSTERESIS = 80;
 const CENTER_COMPACT_SCAN_DEPTH = 6;
@@ -555,6 +560,8 @@ export function AppShell({
     // step by step, which moved the chat behind in 5-8 jumps.
     let keyboardDismissed = false;
     let dismissTimer = 0;
+    // Set once an iPhone or iPad is turned with its keyboard up, until no text field has the focus any more.
+    let turnedWhileTyping = false;
     const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || matchesMediaQuery("(any-pointer: coarse)");
     const isIosWebKit = isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
     // An iPhone Home Screen app: no browser toolbars, so the layout viewport is the whole screen the app may use.
@@ -562,6 +569,8 @@ export function AppShell({
       isIosWebKit &&
       (matchesMediaQuery("(display-mode: standalone)") ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
+    // That app and the iPhone app have the window to themselves. Safari's outerHeight has its toolbars in it.
+    const ownsIosWindow = isIosHomeScreenApp || (isIosWebKit && isInPhoneApp());
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
     // Safari zooms the whole page into any field whose text is under 16 px and leaves it zoomed (Nov 15: the
     // chat setup zoomed in on its Name field). Its text fields stop at 16 px instead (overhaul.css); the page no
@@ -617,6 +626,10 @@ export function AppShell({
         }
         previousLayoutHeight = currentLayoutHeight;
         largestViewportHeight = Math.max(largestViewportHeight, unzoomedHeight);
+        // The keyboard stays up through a turn, and iOS 27 leaves it out of innerHeight and clientHeight too. Only
+        // outerHeight, the whole window, still tells the keyboard from a lower screen.
+        turnedWhileTyping &&= isTypingTarget(deepActiveElement());
+        if (turnedWhileTyping) largestViewportHeight = window.outerHeight;
         const keyboardReported = supportsVirtualKeyboard && largestViewportHeight - unzoomedHeight >= 80;
         // Stays set until the keyboard is fully down, so its last steps do not move the app either.
         if (largestViewportHeight - unzoomedHeight < 2 || isTypingTarget(deepActiveElement())) {
@@ -689,6 +702,7 @@ export function AppShell({
     const refreshAfterOrientationChange = () => {
       orientationTimers.forEach((timer) => window.clearTimeout(timer));
       orientationTimers = [];
+      turnedWhileTyping ||= ownsIosWindow && root.hasAttribute("data-mari-software-keyboard-open");
       const resetViewportBaseline = () => {
         // A shorter landscape viewport is not necessarily a software keyboard.
         // Re-establish the baseline while browser chrome and safe areas settle.
@@ -902,6 +916,8 @@ export function AppShell({
   const trackerPanelBackgroundStyle = trackerPanelHasCustomBackground
     ? getCssBackgroundStyle(trackerPanelBackgroundColor)
     : undefined;
+  // A blur nobody can see: the GPU still worked it out again for every frame the scene under the panel changed.
+  const trackerPanelShowsScene = !isOpaqueCssPaint(trackerPanelBackgroundColor);
 
   // Use the same available-width decision as navigation and back dismissal.
   const [isMobile, setIsMobile] = useState(isMobileShellViewport);
@@ -1335,7 +1351,7 @@ export function AppShell({
   const debouncedCheckOverflow = useCallback(() => {
     if (overflowTimerRef.current) clearTimeout(overflowTimerRef.current);
     // Measured at the start of a frame, where the browser lays the page out anyway; a bare timer
-    // forced an extra full restyle between React's commits (each Chat settings open paid one).
+    // would force an extra full restyle between React's commits.
     overflowTimerRef.current = setTimeout(() => window.requestAnimationFrame(checkOverflow), 100);
   }, [checkOverflow]);
 
@@ -1373,6 +1389,8 @@ export function AppShell({
   const gameAssetsBrowserOpen = useUIStore((s) => s.gameAssetsBrowserOpen);
   const hasCompletedOnboarding = useUIStore((s) => s.hasCompletedOnboarding);
   const deviceWalkthroughDue = useDeviceWalkthroughDue();
+  // #11696: its code loads only for a new install that is asked, and while it runs.
+  const introductionOpen = useUIStore((s) => s.settingsSyncReady && isIntroductionOpen(s)) && overhaulEnabled;
   const activeChatId = useChatStore((s) => s.activeChatId);
   // Home remembers its tab for Back from an editor; opening a chat starts it over on the first tab, as leaving Home did.
   useEffect(() => {
@@ -2003,7 +2021,14 @@ export function AppShell({
   }, [trackerPanelDockToEdge]);
 
   useLayoutEffect(() => {
-    if (shellOverlayMode || trackerPanelVisible || !trackerPanelSurfaceAvailable) return;
+    if (
+      shellOverlayMode ||
+      trackerPanelVisible ||
+      !trackerPanelSurfaceAvailable ||
+      !trackerPanelEnabled ||
+      !trackerPanelOpen
+    )
+      return;
 
     let frame = 0;
     let discoveryObserver: MutationObserver | null = null;
@@ -2037,8 +2062,7 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, TRACKER_PANEL_TOGGLE_SELECTOR, scheduleUpdate);
     }
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
@@ -2058,6 +2082,8 @@ export function AppShell({
     shellOverlayMode,
     trackerPanelSurfaceAvailable,
     trackerPanelVisible,
+    trackerPanelEnabled,
+    trackerPanelOpen,
     updateTrackerPanelToggleAnchor,
   ]);
 
@@ -2099,8 +2125,11 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(
+        mainRef.current,
+        `${TOP_BAR_SELECTOR}, ${TRACKER_PANEL_ANCHOR_SELECTOR}`,
+        scheduleUpdate,
+      );
     }
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
@@ -2262,8 +2291,7 @@ export function AppShell({
     // measure, so a miss re-arms it; otherwise the panel would stay unmeasured and hidden (#7188).
     const discoverChatColumn = () => {
       if (discoveryObserver || !mainRef.current) return;
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, ROLEPLAY_CHAT_COLUMN_SELECTOR, scheduleUpdate);
     };
     function scheduleUpdate() {
       if (frame) window.cancelAnimationFrame(frame);
@@ -2431,7 +2459,8 @@ export function AppShell({
         aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
         data-tracker-docked={trackerPanelDocked ? "ultrawide" : undefined}
         className={cn(
-          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 backdrop-blur-2xl transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          trackerPanelShowsScene && "backdrop-blur-2xl",
           // Docked beside the chat it is part of the page, like the sidebar: a quiet line, no glow or shadow.
           trackerPanelDocked
             ? "rounded-xl border border-[var(--ov-line,var(--border))]"
@@ -2887,7 +2916,9 @@ export function AppShell({
                 aria-modal="true"
                 aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
                 className={cn(
-                  "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-xl",
+                  // contain: layout keeps the sheet the frame for fixed content in it, as its blur does when it has one.
+                  "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] [contain:layout]",
+                  trackerPanelShowsScene && "backdrop-blur-xl",
                   MOBILE_SHELL_PANEL_TOP_CLASS,
                   MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
                   MOBILE_SHELL_PANEL_X_CLASS,
@@ -3057,6 +3088,11 @@ export function AppShell({
       {!SPLIT_PANE && (!hasCompletedOnboarding || deviceWalkthroughDue) && (
         <Suspense fallback={null}>
           <OnboardingTutorial />
+        </Suspense>
+      )}
+      {introductionOpen && (
+        <Suspense fallback={null}>
+          <AiIntroduction />
         </Suspense>
       )}
       <GlobalOmnibar />

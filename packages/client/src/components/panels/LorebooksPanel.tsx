@@ -10,6 +10,7 @@ import { useState, useMemo, useCallback, useRef, type DragEvent, type ReactNode,
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
+import { browserUnavailable } from "../../lib/card-browser";
 import {
   Bot,
   Copy,
@@ -87,13 +88,13 @@ import { Button } from "../ui/Button";
 import { pickFiles } from "../../lib/pick-files";
 
 const CATEGORIES: Array<{ id: LorebookCategory | "all" | "active"; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "active", label: "Active" },
-  { id: "world", label: "World" },
-  { id: "character", label: "Character" },
-  { id: "npc", label: "NPC" },
-  { id: "spellbook", label: "Spellbook" },
-  { id: "uncategorized", label: "Other" },
+  { id: "all", label: "commandCenter.filters.all" },
+  { id: "active", label: "commandCenter.values.active" },
+  { id: "world", label: "ui.panels.lorebookspanel.categoryWorld" },
+  { id: "character", label: "ui.panels.lorebookspanel.categoryCharacter" },
+  { id: "npc", label: "ui.panels.lorebookspanel.categoryNpc" },
+  { id: "spellbook", label: "ui.panels.lorebookspanel.categorySpellbook" },
+  { id: "uncategorized", label: "ui.panels.lorebookspanel.categoryOther" },
 ];
 const PRIMARY_CATEGORIES = CATEGORIES.filter((category) => category.id === "all" || category.id === "active");
 const TAGGED_CATEGORIES = CATEGORIES.filter((category) => category.id !== "all" && category.id !== "active");
@@ -320,7 +321,6 @@ export function LorebooksPanel() {
     [sort, updateLorebook, setIncludedTagValues, setExcludedTagValues, localizeUi],
   );
 
-  // Filter by search
   const filtered = useMemo(() => {
     if (!lorebooks) return [];
     let list = lorebooks as LorebookListItem[];
@@ -517,12 +517,7 @@ export function LorebooksPanel() {
           saveStatus = await api.downloadPost("/lorebooks/export-bulk", { ids, format }, fallbackName);
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.lorebookspanel.exportedValue1LorebookValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.lorebookspanel.exportedLorebooks", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.failedToExportLorebooks"),
@@ -542,10 +537,7 @@ export function LorebooksPanel() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.lorebookspanel.deleteLorebooks"),
-        message: localizeUi("ui.panels.lorebookspanel.deleteValue1LorebookValue2AllEntriesInsideThemWill", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.lorebookspanel.deleteSelectedLorebooksQuestion", { count: ids.length }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -558,22 +550,12 @@ export function LorebooksPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.lorebookspanel.deletedValue1LorebookValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.lorebookspanel.deletedLorebooks", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedLorebookIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.lorebookspanel.failedToDeleteValue1LorebookValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.lorebookspanel.failedToDeleteLorebooks", { count: failedIds.length }));
       return;
     }
 
@@ -923,6 +905,7 @@ export function LorebooksPanel() {
             title: localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks"),
             icon: Bot,
             onClick: openLorebookBrowser,
+            disabledReason: browserUnavailable("lorebooks"),
           },
           openLibrary: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),
@@ -985,7 +968,6 @@ export function LorebooksPanel() {
         }}
       />
 
-      {/* Filters */}
       <div className="flex gap-1 md:hidden">
         <label htmlFor="lorebook-category-filter" className="sr-only">
           {localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
@@ -998,7 +980,7 @@ export function LorebooksPanel() {
             className="mari-chrome-field h-10 w-full min-w-0 truncate py-0 pl-3 pr-3 text-xs"
             title={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
             label={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
-            options={CATEGORIES.map((cat) => ({ value: cat.id, label: cat.label }))}
+            options={CATEGORIES.map((cat) => ({ value: cat.id, label: localizeUi(cat.label) }))}
           />
         </div>
         {allTags.length > 0 && (
@@ -1027,7 +1009,7 @@ export function LorebooksPanel() {
               selected={isActive}
               className="whitespace-nowrap text-[0.6875rem]"
             >
-              {cat.label}
+              {localizeUi(cat.label)}
             </Button>
           );
         })}
@@ -1057,7 +1039,7 @@ export function LorebooksPanel() {
               selected={isActive}
               className="cursor-pointer"
             >
-              {cat.label}
+              {localizeUi(cat.label)}
             </Button>
           );
         })}
@@ -1074,10 +1056,8 @@ export function LorebooksPanel() {
 
       <div className="flex flex-col gap-0.5">{lorebookFolderTree.roots.map(renderLorebookFolder)}</div>
 
-      {/* Loading */}
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
-      {/* Empty state */}
       {!isLoading && sorted.length === 0 && (
         <EmptyState
           icon={<BookOpen size="1.25rem" className="text-amber-400" />}
@@ -1463,7 +1443,7 @@ function LorebookRow({
               {lorebook.description ? localizeUi("ui.panels.lorebookrow.value1", { value1: lorebook.description }) : ""}
             </span>
           ) : (
-            lorebook.description || "No description"
+            lorebook.description || localizeUi("ui.panels.agentcard.noDescription")
           )}
         </div>
         <div

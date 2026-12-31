@@ -42,8 +42,9 @@
       FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC (no dialog): the Engine on this phone finishes a reply after the
       person has left the app (BackgroundWork.java). Android 14 and later want the second one, for the service's type.
       WAKE_LOCK (no dialog): the processor stays awake for that reply while the screen is off, an hour at most.
-      POST_NOTIFICATIONS (Android 13 and later): the app never asks for it, and the service runs without it. Without this
-      line nobody could switch the service's notification on in Android's settings.
+      POST_NOTIFICATIONS (Android 13 and later): for the notification that a reply is ready. The app asks when the person
+      turns one of the Engine's System Notifications switches on. The service runs without it, and shows its own
+      notification with it.
     -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -71,22 +72,125 @@
         android:theme="@style/AppTheme.NoActionBar"
         android:usesCleartextTraffic="true">
 
+        <!--
+          Android's web view sends Google usage statistics from people who share usage and diagnostics data on their
+          phone, unless the app says no. This stops only the statistics: when the web view crashes, it still sends Google
+          a crash report from those people.
+        -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask" />
 
+        <!--
+          The app in the launcher: one entry for each icon that the person can choose, and one of them on (AppIcon.java).
+          Android remembers by these names which one is on, also when the app is updated. So an entry stays here for good:
+          without it, a phone that has it on would have no way to start the app. The shortcut is Change server, after a long
+          press on the icon.
+        -->
+        <activity-alias
+            android:name=".icon.Default"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <!-- Long press on the app icon: Change server. -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariMidnight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_marimidnight"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariMarinara"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_marimarinara"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariPesto"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_maripesto"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariCarbonara"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_maricarbonara"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariBeetroot"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_maribeetroot"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariSquidInk"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_marisquidink"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <!-- Runs only while the Engine on this phone finishes a reply with the app off the screen (WorkService.java). -->
         <service

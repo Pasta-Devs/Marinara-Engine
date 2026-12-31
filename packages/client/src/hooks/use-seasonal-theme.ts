@@ -9,8 +9,8 @@ function startOfMinute() {
   return new Date(Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS);
 }
 
-// One clock for the whole app. Every caller used to run its own interval and re-render on its tick: one per turn of
-// Professor Mari's transcript, 42 with 40 turns open (#10139).
+// One clock for the whole app: an interval per caller would be one per turn of Professor Mari's transcript
+// (#10139).
 let minute = startOfMinute();
 const minuteListeners = new Set<() => void>();
 let minuteTimer: number | undefined;
@@ -49,7 +49,9 @@ function subscribeMinuteAndStore(listener: () => void) {
  * tick, so `select` returns a primitive or an object that is kept (a pack).
  */
 export function useUIStoreAtMinute<T>(select: (state: UIState, now: Date) => T): T {
-  return useSyncExternalStore(subscribeMinuteAndStore, () => select(useUIStore.getState(), minute));
+  const read = () => select(useUIStore.getState(), minute);
+  // The second read is for a screen drawn without a page, as the regressions do.
+  return useSyncExternalStore(subscribeMinuteAndStore, read, read);
 }
 
 export function useSeasonalTheme() {

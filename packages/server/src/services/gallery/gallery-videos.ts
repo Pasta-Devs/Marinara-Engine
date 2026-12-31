@@ -96,9 +96,9 @@ export class GallerySceneVideoRequestError extends Error {
 /**
  * The card's appearance text and its Image Appearance Override, kept apart (#7243).
  *
- * #7053 folded the override into the appearance, which left the prompt-builder with
- * the override alone — an unexplained token for a ComfyUI LoRA user — and no visual
- * context, so it discarded the token and invented a look.
+ * With the override folded into the appearance (#7053), the prompt-builder gets the override alone
+ * — an unexplained token for a ComfyUI LoRA user — and no visual context, so it discards the token
+ * and invents a look.
  */
 function getCharacterAppearance(data: Record<string, unknown>): {
   appearance: string;
@@ -312,10 +312,7 @@ export function createGalleryVideos(db: DB) {
     const fallbackDurationSeconds = videoRuntime.hasStoredDefaults
       ? videoRuntime.activeDefaults.durationSeconds
       : videoSettings.sceneVideoDurationSeconds;
-    const durationSeconds = Math.min(
-      videoRuntime.maxDurationSeconds,
-      Math.max(videoRuntime.minDurationSeconds, Math.trunc(input.durationSeconds ?? fallbackDurationSeconds)),
-    );
+    const durationSeconds = videoRuntime.fitDuration(input.durationSeconds ?? fallbackDurationSeconds);
     const aspectRatio = input.aspectRatio ?? videoRuntime.activeDefaults.aspectRatio;
     const messages = await chats.listMessages(input.chatId);
     const swipes = await chats.listSwipesByMessageIds(messages.map((message) => message.id));

@@ -52,7 +52,6 @@ export function GameNodeMap({
     [hoveredNodeId, onNodeClick],
   );
 
-  // Guard against empty nodes — no SVG to render
   if (nodes.length === 0) {
     return (
       <div className="flex items-center justify-center rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] p-4 text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
@@ -149,7 +148,6 @@ export function GameNodeMap({
             viewBox={`${visibleMinX} ${visibleMinY} ${visibleViewWidth} ${visibleViewHeight}`}
             className="block w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)]"
           >
-            {/* Edges */}
             {edges.map((edge) => {
               const fromNode = nodes.find((n) => n.id === edge.from);
               const toNode = nodes.find((n) => n.id === edge.to);
@@ -171,7 +169,6 @@ export function GameNodeMap({
               );
             })}
 
-            {/* Nodes */}
             {nodes.map((node) => {
               const isCurrent = node.id === currentNodeId;
               const isSelected = node.id === selectedNodeId;
@@ -223,7 +220,6 @@ export function GameNodeMap({
                     }
                     strokeWidth={(isCurrent ? 2.5 : isSelected ? 2 : 1) * visualScale}
                   />
-                  {/* Emoji */}
                   <text
                     x={nodeX}
                     y={nodeY}

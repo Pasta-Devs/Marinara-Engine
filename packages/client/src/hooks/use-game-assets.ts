@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { encodeAssetPath } from "../components/game-assets/encode-asset-path";
-import { HOST_DEVICE_FILE_MANAGER_MESSAGE, HostDeviceFileManagerError, isHostDeviceBrowser } from "../lib/host-device";
+import { hostDeviceFileManagerMessage, HostDeviceFileManagerError, isHostDeviceBrowser } from "../lib/host-device";
 import { toast } from "sonner";
 import { clearAssetMeaningMatches, setAssetMeaningMatchEnabled } from "../lib/asset-fuzzy-match";
 
@@ -13,7 +13,6 @@ export interface TreeNode {
   name: string;
   /** Relative path from game-assets root */
   path: string;
-  /** "folder" or "file" */
   type: "folder" | "file";
   /** Child nodes (folders only) */
   children?: TreeNode[];
@@ -88,10 +87,6 @@ export function useAssetMeaningMatch() {
   return { enabled: query.data === true, loaded: query.isSuccess, save };
 }
 
-/**
- * Fetch the full game-assets folder tree.
- * @returns TanStack Query result wrapping the root {@link TreeNode}
- */
 export function useGameAssetTree() {
   return useQuery({
     queryKey: gameAssetKeys.tree(),
@@ -183,7 +178,7 @@ export function useOpenGameAssetsFolder() {
   return useMutation({
     mutationFn: (subfolder?: string) => {
       if (!isHostDeviceBrowser()) {
-        toast.info(HOST_DEVICE_FILE_MANAGER_MESSAGE);
+        toast.info(hostDeviceFileManagerMessage());
         throw new HostDeviceFileManagerError();
       }
       return api.post("/game-assets/open-folder", { subfolder });
@@ -242,11 +237,7 @@ export function useUpdateFolderDescription() {
   });
 }
 
-/**
- * Fetch the text content of an editable file.
- * @param path - Relative file path
- * @returns TanStack Query result wrapping `{ content: string }`
- */
+/** Fetch the text content of an editable file. */
 export function useGameAssetFileContent(path: string) {
   return useQuery({
     queryKey: gameAssetKeys.content(path),
@@ -287,11 +278,7 @@ export function useSaveGameAssetFile() {
   });
 }
 
-/**
- * Fetch metadata (size, dimensions, format, dates) for a file.
- * @param path - Relative file path
- * @returns TanStack Query result wrapping file info object
- */
+/** Fetch metadata (size, dimensions, format, dates) for a file. */
 export function useGameAssetFileInfo(path: string) {
   return useQuery({
     queryKey: gameAssetKeys.info(path),

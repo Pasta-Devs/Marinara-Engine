@@ -543,5 +543,5 @@ test("A device that can't run the small models says so wherever one is offered",
     .click();
   await page.locator('[data-connections-row="device:emotions"]').filter({ visible: true }).click();
   const moods = page.getByRole("note").filter({ visible: true });
-  await expect(moods).toHaveText(`${cannotRun} Avatars read moods from common mood words instead.`);
+  await expect(moods).toHaveText(`${cannotRun} Avatars detect moods from common mood words instead.`);
 });

@@ -43,6 +43,7 @@ import {
   type PickedImageReference,
 } from "./ImageReferencePicker";
 import { sentImageReferences } from "../../lib/image-references";
+import type { CharacterSheetReference } from "./character-sheet-reference";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { GallerySheetCells, useGallerySheetCells, type GallerySheetCut } from "./GallerySheetCells";
 import type { GalleryImageUploadMetadata } from "../../lib/gallery-image-upload";
@@ -108,6 +109,8 @@ type AvatarGenerationModalProps = {
   defaultAppearance?: string;
   /** The draft's negative image tags (only when its image appearance is on); sent for an avatar, no field shown. */
   negativeTags?: string;
+  /** The card's character sheet, offered beside the avatar; with the card's own switch on it starts in its place. */
+  characterSheet?: CharacterSheetReference | null;
   defaultAvatarUrl?: string | null;
   neutralFullBodyReferenceUrl?: string | null;
   /** Whose gallery the References chooser offers first. */
@@ -136,6 +139,7 @@ type ImageConnectionOption = {
   imageService?: string | null;
   defaultForAgents?: boolean | string;
   defaultParameters?: unknown;
+  referencePicturesDrawnBy?: string | null;
 };
 
 function isDefaultImageConnection(connection: ImageConnectionOption): boolean {
@@ -174,6 +178,7 @@ export function AvatarGenerationModal({
   defaultAppearance,
   negativeTags,
   defaultAvatarUrl,
+  characterSheet = null,
   neutralFullBodyReferenceUrl,
   referenceGallery,
   onClose,
@@ -253,16 +258,22 @@ export function AvatarGenerationModal({
   }, [imageConnections, mode, open]);
   const effectiveConnectionId =
     connectionId ?? rememberedConnectionId ?? defaultImageConnectionId ?? imageConnections[0]?.id ?? null;
+  // The server hands a request with reference pictures to the connection the chosen one names for them.
+  const drawingConnection = useMemo(() => {
+    const chosen = imageConnections.find((row) => row.id === effectiveConnectionId);
+    const named = references.length > 0 ? chosen?.referencePicturesDrawnBy : null;
+    return (named && imageConnections.find((row) => row.id === named)) || chosen;
+  }, [effectiveConnectionId, imageConnections, references.length]);
   const isCharacterSheet = mode === "character-sheet";
   const isCover = mode === "cover";
   const isOutfit = mode === "outfit";
   const isBackground = mode === "background";
   const isStickerSheet = mode === "sticker-sheet" || mode === "emoji-sheet";
   const isWide = isCharacterSheet || isBackground;
-  const sheetDrawnEach = useMemo(() => {
-    const connection = imageConnections.find((row) => row.id === effectiveConnectionId);
-    return !!connection && rowUsesMediaSource(connection, "novelai");
-  }, [effectiveConnectionId, imageConnections]);
+  const sheetDrawnEach = useMemo(
+    () => !!drawingConnection && rowUsesMediaSource(drawingConnection, "novelai"),
+    [drawingConnection],
+  );
   const sheetNamesText = isStickerSheet ? (stickerNames[mode] ?? defaultSheetNames(mode, sheetDrawnEach)) : "";
   const sheetNames = useMemo(() => parseGallerySheetNames(sheetNamesText), [sheetNamesText]);
   const sheetGrid = gallerySheetGrid(sheetNames.length);
@@ -281,11 +292,12 @@ export function AvatarGenerationModal({
         : imagePortraitHeight;
   const sheetCells = useGallerySheetCells(mode === "emoji-sheet" ? "emoji" : "sticker");
   const referenceLimit = useImageReferencePictureLimit(open ? effectiveConnectionId : null);
-  const referenceModelName = imageConnections.find((connection) => connection.id === effectiveConnectionId)?.name;
-  const generationStyle = useGenerationStyle(
-    open,
-    imageConnections.find((connection) => connection.id === effectiveConnectionId)?.defaultParameters,
-  );
+  // The connection the limit is for: the one the chosen connection names for reference pictures, else itself.
+  const chosenConnection = imageConnections.find((connection) => connection.id === effectiveConnectionId);
+  const referenceModelName =
+    imageConnections.find((connection) => connection.id === chosenConnection?.referencePicturesDrawnBy)?.name ??
+    chosenConnection?.name;
+  const generationStyle = useGenerationStyle(open, drawingConnection?.defaultParameters);
   // On a computer the chooser takes the right column and the form stays beside it; touch screens get a page.
   const picturesAlwaysShown = useMatchMedia("(min-width: 1024px) and (pointer: fine)");
   const picturesVisible = chooserOpen || (open && picturesAlwaysShown);
@@ -296,7 +308,15 @@ export function AvatarGenerationModal({
     (forMode: string): PickedImageReference[] => {
       if (forMode === "background") return [];
       const starting: PickedImageReference[] = [];
-      if (defaultAvatarUrl) {
+      // The card's switch puts the character sheet in the avatar's place; not for a cover or the sheet itself.
+      if (characterSheet?.preferred && forMode !== "cover" && forMode !== "character-sheet") {
+        starting.push({
+          key: `gallery:${characterSheet.id}`,
+          url: characterSheet.url,
+          label: localizeUi("ui.ui.avatargenerationmodal.kindCharacterSheet"),
+          role: "likeness",
+        });
+      } else if (defaultAvatarUrl) {
         starting.push({
           key: "avatar",
           url: defaultAvatarUrl,
@@ -316,7 +336,7 @@ export function AvatarGenerationModal({
       }
       return starting;
     },
-    [defaultAvatarUrl, localizeUi, neutralFullBodyReferenceUrl],
+    [characterSheet, defaultAvatarUrl, localizeUi, neutralFullBodyReferenceUrl],
   );
   const changeReferences = useCallback((next: PickedImageReference[]) => {
     referencesTouchedRef.current = true;
@@ -512,6 +532,15 @@ export function AvatarGenerationModal({
     resolve?.(overrides);
   };
 
+  // The sheet shows the looks, so with it among the sent pictures the appearance may stay empty (#11975).
+  const sheetSent =
+    !!characterSheet &&
+    !isCover &&
+    !isBackground &&
+    !isCharacterSheet &&
+    sentImageReferences(references, referenceLimit).some((reference) => reference.url === characterSheet.url);
+  const nothingToDraw = fullPrompt ? !fullPrompt.prompt.trim() : !appearance.trim() && !sheetSent;
+
   const payloadName = entityName.trim() || (isCover ? "Lorebook" : "Character");
   const buildPayload = (
     referenceImages?: string[],
@@ -521,9 +550,12 @@ export function AvatarGenerationModal({
     connectionId: effectiveConnectionId,
     purpose: mode,
     name: payloadName,
-    // The server wants a description; a card with none (or a hand-written full prompt) still gets one. The
+    // Without the character sheet the server wants a description; a card with none (or a hand-written full prompt)
+    // still gets one. The
     // preview is built from the fields alone, so rebuilding never wraps the open full prompt inside itself.
-    appearance: appearance.trim() || (options.forPreview ? "" : fullPrompt?.prompt.trim()) || payloadName,
+    appearance:
+      appearance.trim() || (sheetSent ? "" : (options.forPreview ? "" : fullPrompt?.prompt.trim()) || payloadName),
+    ...(sheetSent ? { characterSheetReference: true } : {}),
     negativeTags: negativeTags?.trim() || undefined,
     referenceImages,
     // What each sent picture is for; sent with the preview too, so a full prompt opened for editing names them.
@@ -538,12 +570,24 @@ export function AvatarGenerationModal({
     promptOverrides,
   });
 
+  /** The pictures sent, read. Pictures past what the connection takes stay in the row, marked "Not sent". */
+  const readReferenceImages = async () => {
+    const sent = sentImageReferences(references, referenceLimit);
+    return sent.length
+      ? Promise.all(
+          sent.map((reference) =>
+            imageUrlToDataUrl(reference.url, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed")),
+          ),
+        )
+      : undefined;
+  };
+
   /** Build the prompt from the fields as it would be sent, and open it for editing. */
   const openFullPrompt = async () => {
     if (!effectiveConnectionId || fullPromptLoading) return;
     setFullPromptLoading(true);
     try {
-      // Reference pictures don't change the words, so the preview is built without them.
+      // The pictures' roles are enough for the preview: with them, the connection set for reference pictures writes it.
       const preview = await api.post<{ items: ImagePromptReviewItem[] }>(
         "/characters/avatar-generation/preview",
         buildPayload(undefined, undefined, { forPreview: true }),
@@ -560,7 +604,7 @@ export function AvatarGenerationModal({
 
   const handleGenerate = async () => {
     if (!effectiveConnectionId || generating) return;
-    if (fullPrompt ? !fullPrompt.prompt.trim() : !appearance.trim()) return;
+    if (nothingToDraw) return;
     if (isStickerSheet && sheetNames.length === 0) return;
     setGenerating(true);
     // The result column shows the wait (and Stop) in the picture's place, so nothing jumps when it arrives.
@@ -570,15 +614,7 @@ export function AvatarGenerationModal({
     generationControllerRef.current = controller;
     try {
       let promptOverrides: ImagePromptOverride[] | undefined;
-      // Pictures past what the connection takes stay in the row, marked "Not sent", and are not read.
-      const sent = sentImageReferences(references, referenceLimit);
-      const referenceImages = sent.length
-        ? await Promise.all(
-            sent.map((reference) =>
-              imageUrlToDataUrl(reference.url, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed")),
-            ),
-          )
-        : undefined;
+      const referenceImages = await readReferenceImages();
       const payload = buildPayload(referenceImages);
       if (fullPrompt) {
         // The user wrote the prompt themselves, so it goes as written, with no second review.
@@ -845,7 +881,7 @@ export function AvatarGenerationModal({
                 onClick={handleGenerate}
                 disabled={
                   !effectiveConnectionId ||
-                  (fullPrompt ? !fullPrompt.prompt.trim() : !appearance.trim()) ||
+                  nothingToDraw ||
                   (isStickerSheet && sheetNames.length === 0) ||
                   generating ||
                   saving
@@ -1117,6 +1153,11 @@ export function AvatarGenerationModal({
                   onAdd={picturesAlwaysShown ? undefined : openChooser}
                   modelName={referenceModelName}
                 />
+                {sheetSent && (
+                  <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] max-sm:text-[13px]">
+                    {localizeUi("ui.characterSheetReference.appearanceOptional")}
+                  </p>
+                )}
               </div>
 
               {picturesAlwaysShown && !(showResult && (generatedAvatar || generating)) ? (

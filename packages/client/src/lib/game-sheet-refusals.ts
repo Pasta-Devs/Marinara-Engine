@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Sheet commands the Engine refused in a turn, as one line for the narration
+// Sheet commands of a turn, as lines for the narration: the ones the Engine refused, and the wounds
 //
 // Its own module, so the Game surface reads it without loading the ruleset sheet and its editor
 // (GameRulesetSheet), which load only when a party sheet or character sheet shows (panel 4 #12).
@@ -64,4 +64,33 @@ export function describeRefusedSheetCommands(content: string, t: TFunction): str
     )
     .join(" ");
   return t("game.ruleset.sheet.refusal.summary", { list });
+}
+
+/** The wounds and healing the Engine put on the sheets in a turn told in the story, a line each, or null for none.
+ *  The numbers otherwise show only on the party's bars, so a fight told in words reads as if nobody was hurt. */
+export function describeSheetWounds(content: string, t: TFunction): string[] {
+  return readResolvedSheetCommandTags(content).flatMap(({ who, now, change, save }) => {
+    if (save && who)
+      return [t("game.ruleset.sheet.wound.dyingSave", { who, roll: save.roll, of: save.of, now: now ?? "" })];
+    if (!change || !who || change.amount === 0) return [];
+    const healed = change.op === "restore" || change.amount < 0;
+    // At the full, the command may have asked for more than was missing: no number is claimed.
+    const [value, full] = (now ?? "").match(/\d+/gu) ?? [];
+    const key = healed
+      ? change.op === "restore" && value !== undefined && value === full
+        ? "healedFull"
+        : "healed"
+      : change.from
+        ? "hurtBy"
+        : "hurt";
+    return [
+      t(`game.ruleset.sheet.wound.${key}`, {
+        who,
+        amount: `${Math.abs(change.amount)}${change.kind ? ` ${change.kind}` : ""}`,
+        from: change.from,
+        of: change.of,
+        now: now ?? "",
+      }),
+    ];
+  });
 }

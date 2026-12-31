@@ -90,6 +90,7 @@ function logAgentDebugToBrowserConsole(entry: AgentDebugEntry) {
   console.groupCollapsed(label);
   console.debug("Event", call);
   if (call.messages?.length) console.debug("Messages", call.messages);
+  if (call.thinking) console.debug("Thinking", call.thinking);
   if (call.response) console.debug("Response", call.response);
   if (call.batchedAgentTypes?.length) console.debug("Batched agents", call.batchedAgentTypes);
   if (call.tools?.length) console.debug("Tools", call.tools);
@@ -113,6 +114,18 @@ export interface AgentProgressEntry extends AgentTaskProgress {
   stopped?: boolean;
 }
 
+/** One agent call's thinking, from the server's agent_debug events, which come only while Debug mode is on. */
+export interface AgentThinkingEntry extends Pick<
+  AgentCallDebugEvent,
+  "agentId" | "agentName" | "batchedAgentTypes" | "lane" | "round"
+> {
+  chatId: string;
+  runId: string;
+  retry: boolean;
+  /** Empty when the call sent none. */
+  thinking: string;
+}
+
 /** What a package reports for one chat on the Agent activity icon: it is working, or it needs attention. */
 export interface PackageActivitySignal {
   busy: boolean;
@@ -134,6 +147,14 @@ export interface AgentRunRecord {
 interface AgentState {
   taskProgress: AgentProgressEntry[];
   updateTaskProgress: (chatId: string, runId: string, progress: AgentTaskProgress) => void;
+  agentThinking: AgentThinkingEntry[];
+  /** Goes up each time the thoughts are cleared, so a run that began before that can be told from a new one. */
+  thinkingClears: number;
+  /**
+   * Keeps the thinking of an answered agent call, or of one that failed after thinking. `clearsAtStart` is
+   * `thinkingClears` when the call's run began: a run from before the last clear adds nothing more.
+   */
+  addAgentThinking: (chatId: string, runId: string, call: AgentCallDebugEvent, clearsAtStart: number) => void;
   activeAgents: string[];
   lastResults: Map<string, AgentResult>;
   /** The latest finished agent runs, newest last, for Chat settings > Agents activity (QC panel 6 p11-06). */
@@ -237,10 +258,8 @@ interface AgentState {
   clearLocalMusic: () => void;
   enqueuePendingCardUpdate: (entry: PendingCardUpdate) => void;
   dismissPendingCardUpdate: (id: string) => void;
-  clearPendingCardUpdates: () => void;
   enqueuePendingAgentWriteApproval: (entry: PendingAgentWriteApproval) => void;
   dismissPendingAgentWriteApproval: (id: string) => void;
-  clearPendingAgentWriteApprovals: () => void;
   /** Merges a package's busy/alert signal for a chat; an entry with both false is removed. */
   setPackageActivity: (packageId: string, chatId: string, patch: { busy?: boolean; alert?: boolean }) => void;
   /** Clear chat-scoped Agent state, including Professor Mari's suggestions and guided plan, so they cannot leak into another chat. */
@@ -252,6 +271,7 @@ type AgentDataState = Pick<
   AgentState,
   | "activeAgents"
   | "taskProgress"
+  | "agentThinking"
   | "lastResults"
   | "recentRuns"
   | "isProcessing"
@@ -293,6 +313,7 @@ function createInitialAgentDataState(): AgentDataState {
     lastResults: new Map(),
     recentRuns: [],
     taskProgress: [],
+    agentThinking: [],
     isProcessing: false,
     processingChatIds: [],
     legacyProcessingChatIds: [],
@@ -329,6 +350,7 @@ function createInitialAgentDataState(): AgentDataState {
 
 export const useAgentStore = create<AgentState>((set, get) => ({
   ...createInitialAgentDataState(),
+  thinkingClears: 0,
 
   setActiveAgents: (agents) => set({ activeAgents: agents }),
   updateTaskProgress: (chatId, runId, progress) =>
@@ -351,6 +373,15 @@ export const useAgentStore = create<AgentState>((set, get) => ({
           : [...state.taskProgress, entry],
       };
     }),
+  // ponytail: held in memory only, so it is gone after a reload; a bounded field on the saved run would keep it.
+  addAgentThinking: (chatId, runId, call, clearsAtStart) => {
+    if (clearsAtStart !== get().thinkingClears) return;
+    if (call.stage !== "response" && call.stage !== "retry_response" && !call.thinking) return;
+    const { agentId, agentName, batchedAgentTypes, lane, round, thinking = "" } = call;
+    const retry = call.stage === "retry_response" || call.retry === true;
+    const entry = { agentId, agentName, batchedAgentTypes, lane, round, thinking, retry, chatId, runId };
+    set((s) => ({ agentThinking: [...s.agentThinking, entry].slice(-50) }));
+  },
   setProcessing: (processing, chatId = null) =>
     set((s) => {
       if (!chatId) {
@@ -392,11 +423,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       const processingChatIds = Array.from(
         new Set([...s.legacyProcessingChatIds, ...Object.keys(processingRunIdsByChat)]),
       );
+      const isCurrent = (entry: { chatId: string; runId: string }) =>
+        entry.chatId !== chatId || entry.runId === runId || runIds.has(entry.runId);
       return {
+        ...(newRun ? { agentThinking: s.agentThinking.filter(isCurrent) } : {}),
         taskProgress: newRun
-          ? s.taskProgress.filter(
-              (entry) => entry.chatId !== chatId || entry.runId === runId || runIds.has(entry.runId),
-            )
+          ? s.taskProgress.filter(isCurrent)
           : !processing
             ? s.taskProgress.map((entry) =>
                 entry.chatId === chatId &&
@@ -490,7 +522,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       thoughtBubbles: s.thoughtBubbles.filter((_, i) => i !== index),
     })),
 
-  clearThoughtBubbles: () => set({ thoughtBubbles: [] }),
+  clearThoughtBubbles: () =>
+    set((s) => ({ thoughtBubbles: [], agentThinking: [], thinkingClears: s.thinkingClears + 1 })),
 
   addEchoMessage: (characterName, reaction) =>
     set((s) => {
@@ -579,14 +612,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set((s) => ({ pendingCardUpdates: [...s.pendingCardUpdates, entry].slice(-20) })),
   dismissPendingCardUpdate: (id) =>
     set((s) => ({ pendingCardUpdates: s.pendingCardUpdates.filter((e) => e.id !== id) })),
-  clearPendingCardUpdates: () => set({ pendingCardUpdates: [] }),
   enqueuePendingAgentWriteApproval: (entry) =>
     set((s) => ({ pendingAgentWriteApprovals: [...s.pendingAgentWriteApprovals, entry].slice(-20) })),
   dismissPendingAgentWriteApproval: (id) =>
     set((s) => ({
       pendingAgentWriteApprovals: s.pendingAgentWriteApprovals.filter((entry) => entry.id !== id),
     })),
-  clearPendingAgentWriteApprovals: () => set({ pendingAgentWriteApprovals: [] }),
   setPackageActivity: (packageId, chatId, patch) =>
     set((s) => {
       const previous = s.packageActivity[chatId]?.[packageId];
@@ -602,8 +633,13 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }),
 
   // Package signals are keyed by chat and owned by their package, so a chat change leaves them.
-  resetForChatChange: () => set({ ...createInitialAgentDataState(), packageActivity: get().packageActivity }),
-  reset: () => set(createInitialAgentDataState()),
+  resetForChatChange: () =>
+    set((s) => ({
+      ...createInitialAgentDataState(),
+      packageActivity: s.packageActivity,
+      thinkingClears: s.thinkingClears + 1,
+    })),
+  reset: () => set((s) => ({ ...createInitialAgentDataState(), thinkingClears: s.thinkingClears + 1 })),
 }));
 
 /** How many of the chat's failed agents Agent activity has not shown yet: its icon's failure dot (#7322). */

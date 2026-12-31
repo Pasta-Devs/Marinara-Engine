@@ -1,5 +1,5 @@
 // On a phone a toast sits below the header rows under the top bar, so it never covers their controls
-// (the Chat Settings star, an editor's Save and Close, the chat's buttons). Desktop top toasts do the same.
+// (the Chat settings star, an editor's Save and Close, the chat's buttons). Desktop top toasts do the same.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { openChatSettings, openChatTool } from "./chat-settings-tools.js";
 import { clickTopbarChats, clickTopbarPanel } from "./topbar-navigation.js";
@@ -230,7 +230,7 @@ test.describe("phone toasts", () => {
       failOnStatusCode: true,
     });
     const { id: lorebookId } = (await lorebook.json()) as { id: string };
-    // Chat Name is popped out, so a phone lists it in the chat's tools as a drawer window.
+    // Chat name is popped out, so a phone lists it in the chat's tools as a drawer window.
     const chatId = await createChat(request, "conversation", [characterId], {
       windowLayout: { version: 1, windows: {}, detached: [CHAT_NAME_WINDOW] },
     });

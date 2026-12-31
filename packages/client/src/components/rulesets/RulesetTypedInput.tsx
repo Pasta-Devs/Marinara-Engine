@@ -82,8 +82,8 @@ export function TypedInput({
       ariaDescribedBy: describedBy,
       className: `${inputClass} text-center`,
     };
-    // A cell nobody filled in, with no default, shows empty rather than its lowest allowed number
-    // (an unrolled hit-point row read "1"), and stays empty until one is typed.
+    // A cell nobody filled in, with no default, shows empty rather than its lowest allowed number,
+    // and stays empty until one is typed.
     if (shown === undefined)
       return (
         <DraftNumberInput
@@ -165,10 +165,9 @@ export function TypedInput({
   return input;
 }
 
-/** A text field offering words to pick (1.796): a chip adds its word to what is written, and takes it
- *  out again. With a count to pick (1.797) it says how many, and offers no more once they are in
- *  (a ranger's favored enemies showed no count); typing is never
- *  refused. */
+/** A text field offering words to pick (1.796): a chip adds its word to what is written, and takes
+ *  it out again. With a count to pick (1.797) it says how many, and offers no more once they are in;
+ *  typing is never refused. */
 function SuggestedText({
   spec,
   value,

@@ -88,12 +88,10 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
       params.set("sort", sort);
     }
 
-    // Ascending sort direction
     if (asc === "true") {
       params.set("asc", "true");
     }
 
-    // Time period filter
     if (max_days_ago && max_days_ago !== "0") {
       params.set("max_days_ago", max_days_ago);
     }
@@ -103,7 +101,6 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
       params.set("special_mode", special_mode);
     }
 
-    // Author/username filter
     if (username) {
       params.set("username", username);
     }

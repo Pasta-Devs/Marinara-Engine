@@ -7,7 +7,7 @@
 // Agents that share the same provider+model are BATCHED into a
 // single LLM call to reduce total requests. Agents with different
 // connections are grouped separately and run in parallel.
-import type { AgentResult, AgentContext } from "@marinara-engine/shared";
+import { getCustomAgentResultCapability, type AgentResult, type AgentContext } from "@marinara-engine/shared";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
 import {
   executeAgent,
@@ -405,6 +405,17 @@ export async function runPreGenerationAgents(
       const text = typeof result.data === "string" ? result.data : ((result.data as any)?.text ?? "");
       const agentName = agents.find((agent) => agent.type === result.agentType)?.name;
       if (text) injections.push({ agentType: result.agentType, agentName, text });
+      continue;
+    }
+
+    // Only the text above leaves this phase: there is no reply yet whose snapshot a tracker result could go on (#11760).
+    if (getCustomAgentResultCapability(result.type) === "edit_trackers") {
+      logger.warn(
+        '[agent-pipeline] Dropped the %s result of "%s" (%s), a Pre-Generation agent: tracker results are saved for Parallel and Post-Processing agents only',
+        result.type,
+        agents.find((agent) => agent.id === result.agentId)?.name ?? result.agentType,
+        result.agentType,
+      );
     }
   }
 
@@ -443,9 +454,6 @@ export async function runParallelAgents(
  * Call `preGenerate` before generating, fire `runParallel` concurrently
  * with the main generation, then call `postGenerate` after the response is
  * complete, passing the final response text.
- *
- * Within each phase, agents that share the same provider+model are
- * batched into a single LLM call.
  */
 export function createAgentPipeline(
   agents: ResolvedAgent[],

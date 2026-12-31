@@ -277,7 +277,7 @@ export function resolveCapabilityReleaseNotesUrl(catalogUrl: string | null, side
 
 const RELEASE_NOTES_URL = resolveCapabilityReleaseNotesUrl(CATALOG_URL);
 const RELEASE_NOTES_TTL_MS = 5 * 60 * 1000;
-/** The Agent Organizer's store data: same sidecar rules, same lifetime as the notes. */
+/** The Agent organizer's store data: same sidecar rules, same lifetime as the notes. */
 const STORE_URL = resolveCapabilityReleaseNotesUrl(CATALOG_URL, "store.json");
 
 const PREVIEW_CATALOG_URL = resolvePreviewCatalogUrl();
@@ -435,10 +435,10 @@ let registryTurn: Promise<unknown> = Promise.resolve();
 
 /**
  * Runs one change to installed.json, its read and its write, once the changes asked for before it are done, so it
- * changes the list as they left it (#11466). Moving a version's folder into place, or deleting one, belongs to the same
- * turn as the list it goes by: a cleanup between the two deleted the files of a version that was about to be listed.
- * Nothing in a turn may wait for another turn, which waits for this one. Downloads, unpacking, checks of a package's
- * files and a package's own code stay outside, or every other change waits for them.
+ * changes the list as they left it (#11466). Moving a version's folder into place, or deleting one, belongs to the
+ * same turn as the list it goes by: a cleanup between the two would delete the files of a version that is about to be
+ * listed. Nothing in a turn may wait for another turn, which waits for this one. Downloads, unpacking, checks of a
+ * package's files and a package's own code stay outside, or every other change waits for them.
  */
 function inRegistryTurn<T>(change: () => Promise<T>): Promise<T> {
   const run = registryTurn.then(change);
@@ -1396,10 +1396,10 @@ async function installExperienceFile(
 
   const onManifest = async (raw: unknown) => {
     const read = readExperienceFileManifest(raw);
-    if (!read.ok) throw new ExperienceFileError(`This Experience file cannot be imported: ${read.issues.join("; ")}`);
+    if (!read.ok) throw new ExperienceFileError(`This experience file cannot be imported: ${read.issues.join("; ")}`);
     const next = read.manifest;
     if (options.expectedManifest && JSON.stringify(next) !== JSON.stringify(options.expectedManifest)) {
-      throw new ExperienceFileError("The Experience file's manifest does not match the catalog");
+      throw new ExperienceFileError("The experience file's manifest does not match the catalog");
     }
     const issue = getCapabilityApiCompatibilityIssue(next) ?? getCapabilityPackageInstallIssue(next);
     if (issue) throw new ExperienceFileError(issue);
@@ -1447,7 +1447,7 @@ async function installExperienceFile(
           const path = fileCheck(() => normalizeArchivePath(event.path));
           const declaration = declared.get(path);
           if (!declaration)
-            throw new ExperienceFileError(`The Experience file holds ${path}, which its manifest does not list`);
+            throw new ExperienceFileError(`The experience file holds ${path}, which its manifest does not list`);
           current = {
             path,
             declaration,
@@ -1486,10 +1486,10 @@ async function installExperienceFile(
       for (const event of reader.push(chunk)) await handle(event);
     }
     for (const event of reader.finish()) await handle(event);
-    if (!manifest) throw new ExperienceFileError("The Experience file has no manifest");
+    if (!manifest) throw new ExperienceFileError("The experience file has no manifest");
     const missing = [...declared.keys()].filter((path) => !written.has(path));
     if (missing.length) {
-      throw new ExperienceFileError(`The Experience file is missing ${missing.slice(0, 3).join(", ")}`);
+      throw new ExperienceFileError(`The experience file is missing ${missing.slice(0, 3).join(", ")}`);
     }
     // Each file is kept only as what it says it is, without its metadata; the installed manifest
     // records the bytes that are stored, so serving still verifies every file.
@@ -2032,14 +2032,13 @@ export const capabilityPackageManager = {
     if (!declaration) return null;
     const contentType = PACKAGE_ASSET_CONTENT_TYPES.get(extname(normalizedPath).toLowerCase());
     if (!contentType) return null;
-    // Every serve reads, hashes, and returns the verified bytes through the
-    // same realpath + lstat chain the client entrypoint uses — a stat-only
-    // fast path let a write between verification and the route's own read send
-    // bytes that were never hashed (review finding on #5092). 304 revalidation
-    // means bodies are rarely sent, so per-request hashing costs little.
-    // NOTE: an on-disk integrity failure below still THROWS (lifecycle
-    // regression pins it) — tampering must be loud, not a quiet 404. Only
-    // manifest-shape problems above degrade to "not servable".
+    // Every serve reads, hashes, and returns the verified bytes through the same realpath + lstat
+    // chain the client entrypoint uses — a stat-only fast path would let a write between
+    // verification and the route's own read send bytes that were never hashed (#5092). 304
+    // revalidation means bodies are rarely sent, so per-request hashing costs little.
+    // NOTE: an on-disk integrity failure below still THROWS (lifecycle regression pins it) —
+    // tampering must be loud, not a quiet 404. Only manifest-shape problems above degrade to "not
+    // servable".
     const verified = await readVerifiedInstalledPackageFile(servable, normalizedPath);
     return {
       installed: servable,
@@ -2075,8 +2074,7 @@ export const capabilityPackageManager = {
    *  The `chat-write` gate sits ahead of the read rather than in the caller so an unpermitted
    *  package's bytes are never loaded at all — and it is checked AFTER the declaration test so a
    *  package with no table stays silent while a package that ships one and forgot the permission is
-   *  told. This is the first place a declared capability permission is enforced anywhere in the
-   *  Engine; it widens what `chat-write` means for packages that already hold it (#5798). */
+   *  told. */
   async gmVerbTableSource(packageId: string): Promise<Buffer | null> {
     const installed = (await readRegistry()).packages.find((item) => item.id === packageId);
     if (!installed) return null;
@@ -2134,8 +2132,6 @@ export const capabilityPackageManager = {
     }
   },
 
-  /** An installed, ready Experience's map pack music as its manifest declares it (1.345), or null. Read
-   *  off the manifest only: what a turn needs to pick a track, without reading the pack's files. */
   /** An Experience's people file (1.346) alone, verified as its other map pack files are, for a turn to
    *  read without the whole pack; null when it ships none or is not installed and ready. */
   async mapPackPeople(packageId: string): Promise<{ version: string; data: Buffer; sha256: string } | null> {
@@ -2196,6 +2192,8 @@ export const capabilityPackageManager = {
     return out;
   },
 
+  /** An installed, ready Experience's map pack music as its manifest declares it (1.345), or null. Read
+   *  off the manifest only: what a turn needs to pick a track, without reading the pack's files. */
   async mapPackMusic(packageId: string): Promise<ExperienceMusic | null> {
     const installed = (await readRegistry()).packages.find((item) => item.id === packageId);
     if (!installed || !isInstalledCapabilityReady(installed)) return null;

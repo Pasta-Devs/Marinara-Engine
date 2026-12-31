@@ -1,3 +1,5 @@
+import type { PackedVector } from "../utils/packed-vector.js";
+
 export type FileColumn<TData = unknown, TNotNull extends boolean = boolean, THasDefault extends boolean = boolean> = {
   readonly kind: "file-column";
   key: string;
@@ -142,14 +144,14 @@ export function text<const TValues extends readonly string[] = readonly string[]
 
 /**
  * A text column holding a JSON-serialized float vector that the store may keep
- * in memory as a parsed Float64Array (#5592). On disk the value is a
+ * in memory as a parsed PackedVector (#5592). On disk the value is a
  * plain JSON string, identical to text(); only the resident representation
  * differs. Consumers must accept both shapes: unprojected selects return the
- * original string, projected selects return the packed Float64Array. Packed
+ * original string, projected selects return the packed vector. Packed
  * values are shared by reference and must never be mutated.
  */
-export function vectorText(name: string): FileColumn<string | Float64Array, false, false> {
-  return column<string | Float64Array>(name);
+export function vectorText(name: string): FileColumn<string | PackedVector, false, false> {
+  return column<string | PackedVector>(name);
 }
 
 export function integer(name: string): FileColumn<number, false, false> {

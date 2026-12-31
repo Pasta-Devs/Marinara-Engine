@@ -7,6 +7,8 @@ import { DraftTextarea } from "../../../components/ui/DraftTextarea";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { ChatSettingsSection, useChatSettingsBodyShown } from "../ChatSettingsSection";
 import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
+import { ProviderPermissionLines } from "../../../components/connections/ProviderPermission";
+import { translatorHosts } from "../../../lib/ai-provider-details";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 import { toast } from "sonner";
@@ -234,6 +236,14 @@ export function TranslationSection({ chatId, metadata, onMetadataChange }: Trans
             />
           </div>
         )}
+
+        <ProviderPermissionLines
+          owner={
+            provider === "ai"
+              ? { connectionId: (metadata.translationConnectionId as string | undefined) ?? "" }
+              : { hosts: translatorHosts(provider, metadata.translationDeeplxUrl as string | undefined) }
+          }
+        />
 
         <TranslationToggle
           enabled={metadata.autoTranslate === true}

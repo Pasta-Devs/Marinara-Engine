@@ -1,7 +1,6 @@
 export {
   parseSegmentInventoryUpdates,
   parseGmTags,
-  stripGmTags,
   escapeStandaloneGameNarrationAngleLines,
   hasVisibleGameNarrationText,
   resolveMessageWeatherAction,

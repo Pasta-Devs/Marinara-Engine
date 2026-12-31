@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Hooks: Synced Custom Themes
 // ──────────────────────────────────────────────
+import { translate } from "../localization/i18n";
 import { useCallback, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -288,7 +289,7 @@ export function useLegacyThemeMigration() {
         for (const legacyTheme of legacyThemes) {
           const legacyName = legacyTheme.name.trim();
           if (!legacyName) {
-            skippedThemes.push("(unnamed theme)");
+            skippedThemes.push(translate("themes.migration.unnamed"));
             console.warn("[Themes] Skipping legacy custom theme with an empty name during migration.", legacyTheme);
             continue;
           }
@@ -322,14 +323,12 @@ export function useLegacyThemeMigration() {
         clearLegacyCustomThemes();
         setHasMigratedCustomThemesToServer(true);
         if (skippedThemes.length > 0) {
-          toast.warning(
-            `Skipped ${skippedThemes.length} legacy custom theme${skippedThemes.length === 1 ? "" : "s"} during migration. Check the browser console for details.`,
-          );
+          toast.warning(translate("themes.migration.skipped", { count: skippedThemes.length }));
         }
         await qc.invalidateQueries({ queryKey: themeKeys.all });
       } catch (err) {
         console.warn("[Themes] Legacy custom theme migration failed; will retry on the next app start.", err);
-        toast.warning("Legacy theme migration paused. It will retry the next time Marinara starts.");
+        toast.warning(translate("themes.migration.paused"));
       } finally {
         inFlightRef.current = false;
       }

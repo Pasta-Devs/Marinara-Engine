@@ -105,8 +105,7 @@ export function useDraggablePanel(scopeId: string, panelId: string) {
 
 /**
  * A panel's open or folded state, kept per chat beside its position so a reload brings it back as
- * the player left it (the map re-opened over the fight board after every
- * reload). `fallback` is what it starts as before the player has chosen.
+ * the player left it. `fallback` is what it starts as before the player has chosen.
  */
 export function usePersistedPanelFlag(scopeId: string, flagId: string, fallback: boolean) {
   const key = storageKey(scopeId, flagId);
@@ -141,11 +140,11 @@ export function PanelLockButton({ locked, onToggle, onReset, size = 10, classNam
   const { t: localizeUi } = useUiTranslation();
   const title = onReset
     ? locked
-      ? "Unlock to move. Double-click or press R to reset position"
-      : "Lock in place. Double-click or press R to reset position"
+      ? localizeUi("ui.game.panellockbutton.unlockWithReset")
+      : localizeUi("ui.game.panellockbutton.lockWithReset")
     : locked
-      ? "Unlock to move"
-      : "Lock in place";
+      ? localizeUi("ui.game.panellockbutton.unlock")
+      : localizeUi("ui.game.panellockbutton.lock");
 
   return (
     <button

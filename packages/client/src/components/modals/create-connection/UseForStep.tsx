@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type MutableRefObject } from "react";
+import { useEffect, useId, useRef, useState, type MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -24,12 +24,17 @@ import { useDecisionOptions, useSelectDecisionModel } from "../../../hooks/use-d
 import { useJobModels } from "../../connections/ConnectionDefaults";
 import type { ConnectionRowData } from "../../connections/ConnectionRow";
 import { catalogMatchesKind, JOB, jobLabelKey, matchesKind, type JobKey } from "../../../lib/connection-jobs";
-import { isDecisionCatalogModel, type RemoteConnectionModel } from "../../../lib/connection-model-selection";
+import {
+  busiestVolunteerModel,
+  isDecisionCatalogModel,
+  type RemoteConnectionModel,
+} from "../../../lib/connection-model-selection";
 import { mediaRowFor } from "../../../lib/media-source";
 import { Select } from "../../ui/Select";
 import {
   errorText,
   inputClass,
+  isSelfHosted,
   isSpeechModel,
   kindsOf,
   NATIVE_DECISION_SOURCE,
@@ -60,6 +65,8 @@ type Use = {
   name?: string;
   rowId?: string;
   typed?: true;
+  /** Works without a model ID: a media server's workflow, or the model a chat server has loaded, decides. */
+  nameless?: boolean;
   options?: ModelOption[];
 };
 /**
@@ -74,8 +81,9 @@ const optionsOf = (models: readonly { id: string; name: string }[]): Pick<Use, "
 
 /**
  * What a new account can do, one row per model type it offers: a saved row of that type, else the
- * catalog's first fit (for text, the provider's recommended pick when the catalog has it). Asked for
- * Decision with no model that reports logprobs, it offers a text model and lets the test decide.
+ * catalog's first fit (for text, the provider's recommended pick when the catalog has it, or the model most AI Horde
+ * volunteers run). Asked for Decision with no model that reports logprobs, it offers a text model and lets the test
+ * decide.
  */
 export function usesOf(
   kinds: readonly UseKind[],
@@ -111,7 +119,8 @@ export function usesOf(
       : kind === "decision"
         ? logprobs
         : models.filter((model) => catalogMatchesKind(model.id, model, kind));
-    const best = (asText && fits.find((model) => recommended.includes(model.id))) || fits[0];
+    const best =
+      (asText && (fits.find((model) => recommended.includes(model.id)) ?? busiestVolunteerModel(fits))) || fits[0];
     if (!best && kind === "image" && SIGN_IN_IMAGE_MODEL[provider]) {
       const model = SIGN_IN_IMAGE_MODEL[provider]!;
       return [{ kind, job, model: model.id, name: model.name }];
@@ -185,7 +194,8 @@ export function UseForStep({
   const deleteRow = useDeleteConnection();
   const testRow = useTestConnection();
   const listId = useId();
-  const [ticked, setTicked] = useState<Set<JobKey> | null>(null);
+  /** Only the boxes the user changed; the others follow `isTicked`. */
+  const [ticked, setTicked] = useState<Partial<Record<JobKey, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState<Partial<Record<JobKey, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<JobKey, string>>>({});
@@ -193,7 +203,10 @@ export function UseForStep({
   const [chosen, setChosen] = useState<Partial<Record<JobKey, string>>>({});
   // The voice an OpenAI-compatible speech row speaks with; empty keeps the source's default (alloy).
   const [voiceName, setVoiceName] = useState("");
+  /** The empty row this Add flow made got a job, so it is no longer only a placeholder. */
+  const placeholderUsed = useRef(false);
   const account = accounts?.find((item) => item.id === target.accountId);
+  const backend = mediaBackendOf(service);
 
   const kinds = kindsOf(service).map((kind) => (kind === "voice" ? "audio" : kind)) as UseKind[];
   const offered = account
@@ -209,7 +222,13 @@ export function UseForStep({
   if (account && !catalog.isLoading)
     for (const kind of ["chat", "image", "video", "audio", "decision"] as const)
       if (typedRow(kind) && !offered.some((use) => use.kind === kind))
-        offered.push({ kind, job: JOB_OF[kind]!, model: (typed[JOB_OF[kind]!] ?? "").trim(), typed: true });
+        offered.push({
+          kind,
+          job: JOB_OF[kind]!,
+          model: (typed[JOB_OF[kind]!] ?? "").trim(),
+          typed: true,
+          nameless: kind === "chat" ? account.loadedModel : !!backend && isSelfHosted(backend),
+        });
   const uses = offered.map((use): Use => {
     const pick = chosen[use.job];
     const option = pick ? use.options?.find((candidate) => candidate.id === pick) : undefined;
@@ -237,17 +256,17 @@ export function UseForStep({
   };
   // Empty jobs and the asked-for job start ticked; a job that already has a model waits for the user. A row
   // waiting for a typed model ID ticks itself once something is typed, on the same terms: ticked and empty, it
-  // would set nothing, and typing an ID only to note it must not move a job that already has a model. Nothing
-  // ticks itself for a server that did not answer.
+  // would set nothing, and typing an ID only to note it must not move a job that already has a model. A media server
+  // that needs no model ID starts ticked without one. Nothing ticks itself for a server that did not answer.
   const isTicked = (use: Use) =>
-    ticked ? ticked.has(use.job) : !unanswered && (!use.typed || !!use.model) && (use.job === job || !currentOf(use));
-  const toggle = (use: Use) =>
-    setTicked(() => {
-      const next = new Set(uses.filter(isTicked).map((item) => item.job));
-      if (next.has(use.job)) next.delete(use.job);
-      else next.add(use.job);
-      return next;
-    });
+    ticked[use.job] ??
+    (!unanswered &&
+      (!use.typed || !!use.model || (use.kind !== "chat" && !!use.nameless)) &&
+      (use.job === job || !currentOf(use)));
+  const toggle = (use: Use) => {
+    setTicked({ ...ticked, [use.job]: !isTicked(use) });
+    setErrors({ ...errors, [use.job]: undefined });
+  };
 
   const rowFor = async (use: Use): Promise<string | undefined> => {
     if (use.rowId || !account) return use.rowId;
@@ -289,7 +308,6 @@ export function UseForStep({
           : decisionConnectionTestMessage(t, result).message,
       );
     }
-    const backend = mediaBackendOf(service);
     const id = await mediaRowFor(
       use.kind,
       account,
@@ -330,9 +348,9 @@ export function UseForStep({
     };
     let madeModel = false;
     for (const use of chosen) {
-      if (!use.model) continue;
       try {
         const id = await rowFor(use);
+        if (id && id === target.placeholderId) placeholderUsed.current = true;
         if (id && !use.rowId && id !== target.placeholderId) madeModel = true;
         const previous = currentOf(use);
         if (!id || id === previous) continue;
@@ -357,7 +375,7 @@ export function UseForStep({
     // The empty row this Add flow made only held the place: a picked model replaces it, so the account does not
     // list a "Default" beside the model it really uses (one count everywhere). Older empty rows stay.
     const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
-    if (madeModel && placeholder && !placeholder.model?.trim())
+    if (madeModel && placeholder && !placeholder.model?.trim() && !placeholderUsed.current)
       await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
     else await fillPlaceholder();
     setErrors(failures);
@@ -380,7 +398,12 @@ export function UseForStep({
       .mutateAsync({ id: placeholder.id, model: chatUse.model, name: chatUse.name || chatUse.model })
       .catch(() => undefined);
   };
-  const done = () => apply(uses.filter(isTicked), typedUnticked());
+  const done = async () => {
+    const missing = uses.filter((use) => isTicked(use) && !use.model && !use.nameless);
+    if (missing.length)
+      return setErrors(Object.fromEntries(missing.map((use) => [use.job, t("connections.add.modelMissing")])));
+    return apply(uses.filter(isTicked), typedUnticked());
+  };
   // With no Main yet, leaving still sets the account's chat model as Main: a tested account with no Main left
   // "Main: Not set · needs attention" behind, and the first chat had no model.
   const mainUse = uses.find((use) => use.job === "main" && !!use.model);
@@ -481,8 +504,12 @@ export function UseForStep({
                     <>
                       <input
                         value={typed[use.job] ?? ""}
-                        onChange={(event) => setTyped({ ...typed, [use.job]: event.target.value })}
+                        onChange={(event) => {
+                          setTyped({ ...typed, [use.job]: event.target.value });
+                          setErrors({ ...errors, [use.job]: undefined });
+                        }}
                         disabled={busy}
+                        aria-invalid={!!errors[use.job] || undefined}
                         aria-label={t("connections.add.modelIdLabel")}
                         placeholder={t("connections.add.modelIdLabel")}
                         // The server's own list, to pick from when its name does not say what the model does.
@@ -525,7 +552,11 @@ export function UseForStep({
                         {t("connections.add.nowUses", { model: labelOf(current, use) })}
                       </>
                     ) : use.typed && !use.model ? (
-                      t("connections.add.typeToUse")
+                      use.nameless ? (
+                        use.kind === "chat" && t("connections.loadedModel.subtitle")
+                      ) : (
+                        t("connections.add.typeToUse")
+                      )
                     ) : use.options ? null : (
                       t("connections.add.willUse", { model: use.name ?? use.model })
                     )}

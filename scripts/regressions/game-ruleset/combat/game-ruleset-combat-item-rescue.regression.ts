@@ -7,7 +7,6 @@ import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
-  readRulesetLive,
   rowsFromCatalogEntry,
   rulesetCombatant,
   rulesetCombatOptions,
@@ -196,14 +195,6 @@ const take = (state: RulesetEncounterState, label: string, actorId: string, targ
   const step = applyRulesetCombatChoice(definition, state, { actorId, optionId: option.id, targetIds }, roll);
   assert.equal(of(step.events, "refused").length, 0, JSON.stringify(of(step.events, "refused")));
   return step;
-};
-const counter = (state: RulesetEncounterState, id: string, key: string) => {
-  const one = who(state, id);
-  return readRulesetLive(definition, one.sheet!.build, one.sheet!.live).pools.find((pool) => pool.key === key)?.value;
-};
-const grapple = (state: RulesetEncounterState, ...rolls: number[]) => {
-  d20s = rolls;
-  return take(state, "Grapple", "hero", ["foe"]);
 };
 
 const ringItem = (charges: number, worn = true): RulesetSheetItem =>

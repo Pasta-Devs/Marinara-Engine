@@ -59,8 +59,12 @@ import { getSharp, withoutSharpError } from "../image/sharp-runtime.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings, type ImageGenerationSize } from "../image/image-generation-settings.js";
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
-import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../generation/media-connection-fallback.js";
 import { lookCopy, lookDataUrls } from "../professor-mari/mari-look-images.js";
+import { isMariFlagWord } from "../professor-mari/mari-argv.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -125,6 +129,7 @@ type ImageConnection = {
   imageService?: string | null;
   imageEndpointId?: string | null;
   comfyuiWorkflow?: string | null;
+  imageReferenceConnectionId?: string | null;
 } & Record<string, unknown>;
 
 type ImageCapability = {
@@ -203,7 +208,7 @@ function parseArgs(args: string[]): ParsedArgs {
   const flags = new Map<string, string | boolean>();
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i]!;
-    if (!arg.startsWith("--")) {
+    if (!isMariFlagWord(arg)) {
       positionals.push(arg);
       continue;
     }
@@ -214,7 +219,7 @@ function parseArgs(args: string[]): ParsedArgs {
     }
     const name = arg.slice(2);
     const next = args[i + 1];
-    if (next !== undefined && !next.startsWith("--") && !BOOLEAN_FLAGS.has(name)) {
+    if (next !== undefined && !isMariFlagWord(next) && !BOOLEAN_FLAGS.has(name)) {
       flags.set(name, next);
       i += 1;
     } else {
@@ -726,12 +731,13 @@ function capabilityForConnection(conn: ImageConnection): ImageCapability {
         );
       break;
     case "novelai":
-      canEdit = /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full))?$/i.test(model.trim());
+      canEdit = /^nai-diffusion-(?:4-5|5)(?:-(?:curated|full(?:-medium)?))?$/i.test(model.trim());
       editMode = canEdit ? "reference" : "none";
       if (!canEdit) notes.push("NovelAI precise reference images require a V4.5 or V5 model in Marinara.");
       break;
     case "xai":
-      notes.push("The current xAI adapter rejects reference images, so edits are not available through this path yet.");
+      canEdit = true;
+      editMode = "reference";
       break;
     case "pollinations":
     case "togetherai":
@@ -752,8 +758,11 @@ function capabilityForConnection(conn: ImageConnection): ImageCapability {
   };
 }
 
-function publicConnection(conn: ImageConnection) {
-  const capability = capabilityForConnection(conn);
+/** A connection as Mari sees it. `editor` draws its edits: itself, or the connection it names for reference pictures. */
+function publicConnection(conn: ImageConnection, editor: ImageConnection) {
+  const own = capabilityForConnection(conn);
+  const { canEdit, editMode, maskEditing, notes } = capabilityForConnection(editor);
+  const capability = { ...own, canEdit, editMode, maskEditing, notes };
   return {
     id: conn.id,
     name: conn.name,
@@ -765,6 +774,9 @@ function publicConnection(conn: ImageConnection) {
     imageService: conn.imageService || null,
     imageEndpointId: conn.imageEndpointId || null,
     capabilities: capability,
+    ...(editor.id !== conn.id
+      ? { editsDrawnBy: { id: editor.id, name: editor.name, model: editor.model || null } }
+      : {}),
     ...(nativeCaptionLimit(conn) > 0
       ? { characterPrompts: { native: true, maxEntries: nativeCaptionLimit(conn) } }
       : {}),
@@ -1341,18 +1353,30 @@ export class MariImagesService {
     return (await this.imageConnections()).find((conn) => conn.id === id) ?? connection;
   }
 
-  private async getConnection(selector: string | undefined, requireEdit: boolean): Promise<ImageConnection> {
+  /** The connection that draws an edit asked of `conn`: the one it names for reference pictures, if that can edit. */
+  private async editorOf(conn: ImageConnection): Promise<ImageConnection> {
+    const other = await resolveReferenceImageConnection(createConnectionsStorage(this.db), conn);
+    return capabilityForConnection(other).canEdit ? other : conn;
+  }
+
+  /** `exact` keeps an edit on the selected connection, for a picture whose record already names the one that drew it. */
+  private async getConnection(
+    selector: string | undefined,
+    requireEdit: boolean,
+    exact = false,
+  ): Promise<ImageConnection> {
+    const drawnBy = async (conn: ImageConnection) => (requireEdit && !exact ? this.editorOf(conn) : conn);
     const connections = await this.imageConnections();
     if (connections.length === 0)
       throw new Error("No image model is set up yet. Add one from the Connections sidebar first.");
 
     const normalized = selector?.trim();
-    const candidates = requireEdit ? connections.filter((conn) => capabilityForConnection(conn).canEdit) : connections;
     if (normalized && normalized !== "default") {
-      const selected = connections.find(
+      const named = connections.find(
         (conn) => conn.id === normalized || conn.name.toLowerCase() === normalized.toLowerCase(),
       );
-      if (!selected) throw new Error(`Image generation connection not found: ${normalized}`);
+      if (!named) throw new Error(`Image generation connection not found: ${normalized}`);
+      const selected = await drawnBy(named);
       const capability = capabilityForConnection(selected);
       if (requireEdit && !capability.canEdit) {
         throw new Error(
@@ -1364,9 +1388,13 @@ export class MariImagesService {
       return withKey;
     }
 
-    const defaultCandidate = candidates.find((conn) => asBoolean(conn.defaultForAgents)) ?? candidates[0];
+    const drawing = await Promise.all(
+      connections.map(async (conn) => ({ conn: await drawnBy(conn), isDefault: asBoolean(conn.defaultForAgents) })),
+    );
+    const candidates = drawing.filter(({ conn }) => !requireEdit || capabilityForConnection(conn).canEdit);
+    const defaultCandidate = (candidates.find(({ isDefault }) => isDefault) ?? candidates[0])?.conn;
     if (!defaultCandidate) {
-      const available = connections.map((conn) => publicConnection(conn));
+      const available = connections.map((conn) => publicConnection(conn, conn));
       throw new Error(
         `No edit-capable image_generation connection is configured. Available connections: ${JSON.stringify(available)}`,
       );
@@ -1392,12 +1420,12 @@ export class MariImagesService {
         mode: "read",
         command: context.command,
         output: {
-          ...publicConnection(selected),
+          ...publicConnection(selected, await this.editorOf(selected)),
           ...(limit > 0 ? { characterPromptRules: buildMariCharacterPromptRules(limit) } : {}),
         },
       };
     }
-    const connections = rows.map(publicConnection);
+    const connections = await Promise.all(rows.map(async (conn) => publicConnection(conn, await this.editorOf(conn))));
     // One copy of the rules, with the largest cap; each connection shows its own maxEntries.
     const captionLimit = Math.max(0, ...rows.map(nativeCaptionLimit));
     return {
@@ -1508,7 +1536,7 @@ export class MariImagesService {
         sourceImage: source
           ? { label: source.label, mimeType: source.mimeType, bytes: source.buffer.length, url: source.url ?? null }
           : null,
-        connection: publicConnection(connection),
+        connection: publicConnection(connection, connection),
         capability,
         kind,
         width: sent.width,
@@ -1531,13 +1559,18 @@ export class MariImagesService {
     operation: "generate" | "edit",
     context: ImageCommandContext,
     flags: Map<string, string | boolean>,
+    exactConnection = false,
   ): Promise<MariDbCommandResult> {
     const target = this.parseTarget(flags, false);
     const prompt = flagString(flags, "prompt")?.trim() ?? "";
     if (!prompt) throw new Error("Missing --prompt <text>");
     const count = imageCount(flags);
     const negativePrompt = flagString(flags, "negative", "negative-prompt") ?? "";
-    const connection = await this.getConnection(flagString(flags, "connection", "connection-id"), operation === "edit");
+    const connection = await this.getConnection(
+      flagString(flags, "connection", "connection-id"),
+      operation === "edit",
+      exactConnection,
+    );
     const capability = capabilityForConnection(connection);
     if (operation === "edit" && !capability.canEdit) {
       throw new Error(`No edit-capable image connection selected. ${capability.notes.join(" ")}`);
@@ -1759,6 +1792,7 @@ export class MariImagesService {
         isLegacyReferenceEdit ? "edit" : "generate",
         { command: "mari images regenerate (lightbox)", sessionId: "mari-image-lightbox" },
         flags,
+        true,
       );
       const asset = (result.output as { asset: MariImageAsset }).asset;
       return { previous, asset };
@@ -1770,6 +1804,7 @@ export class MariImagesService {
     const connection = await this.getConnection(
       input.connectionId?.trim() || previous.connectionId,
       !input.editMode && isLegacyReferenceEdit,
+      true,
     );
     const capability = capabilityForConnection(connection);
     const { entries: characterPrompts } = sanitizeMariCharacterPrompts(requestedCharacterPrompts, connection);

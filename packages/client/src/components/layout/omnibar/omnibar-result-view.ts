@@ -53,10 +53,9 @@ export function isRichResult(result: RankedOmnibarResult, preview = result.previ
 }
 
 /**
- * The second line of a result row, or null when there is nothing worth saying.
- * A bare fact value ("1") and the category name ("Settings" under a SETTINGS
- * header) both used to land here and read as filler, so neither is a fallback
- * any more — the row just goes single-line instead.
+ * The second line of a result row, or null when there is nothing worth saying. A bare fact value
+ * ("1") or the category name ("Settings" under a SETTINGS header) reads as filler, so neither is a
+ * fallback: the row goes single-line instead.
  */
 export function resultMetadata(result: RankedOmnibarResult, preview = result.preview?.()): string | null {
   // A choice row names its setting under it ("Dark" / Color scheme), unless that only repeats the title ("Theme" /

@@ -59,12 +59,17 @@ import {
 } from "../lib/panel-sort";
 import { DEFAULT_APP_LANGUAGE, type AppLanguage } from "../localization/locale-types";
 import { deferEditorLeave } from "../lib/editor-leave";
+import { readFirstStartLanguage, type FirstStartLanguage } from "../lib/first-start-language";
 import { OMNIBAR_ASIDE_DELAY_MS } from "../lib/omnibar-aside-text";
 import { stageLegacyFeatureModels } from "../lib/legacy-feature-models";
 import { markOmnibarOpenStart } from "../lib/omnibar-open-timing";
 import { readUIPersistence, UI_PERSISTENCE, UI_PERSISTENCE_HOST_COPY } from "../lib/ui-persistence";
+import type { IntroductionState } from "../lib/ai-introduction-state";
 import { addApprovedRemoteImageUrl, normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeChatWidgetFont } from "../lib/font-family";
+import { reducedEffectsByHand, type ReducedEffectsSetBy } from "../lib/hardware-acceleration";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
+import { explainBrowserUnavailable } from "../lib/card-browser";
 import {
   normalizeUiStyleOverride,
   normalizeUiStyleOverrides,
@@ -173,7 +178,8 @@ export type ChatWidgetPreset = "default" | "dottore" | "mari";
 export type ChatWidgetShape = "preset" | "rounded" | "square" | "cut-corner" | "arched";
 
 export function normalizeChatWidgetPreset(value: unknown): ChatWidgetPreset {
-  return value === "dottore" || value === "mari" ? value : "default";
+  // A phone's app has no Dottore style: a saved one shows the default.
+  return value === "mari" || (value === "dottore" && !RUNS_ON_PHONE) ? value : "default";
 }
 
 export function normalizeChatWidgetShape(value: unknown): ChatWidgetShape {
@@ -743,9 +749,9 @@ export function isMobileShellViewport(): boolean {
   // the media query. A sidebar width setting must never flip the whole app to the phone layout.
   if (isOverhaulLook()) return false;
   const { sidebarWidth, rightPanelWidth } = useUIStore.getState();
-  // Reserve twice the sidebar width plus room for the topbar controls, the room the old two docked sidebars
-  // needed, so the switch to the phone layout stays where it was. Checking capacity, not open panels, avoids
-  // layout flips while switching panels.
+  // Reserve twice the sidebar width plus room for the topbar controls. Twice is the room two docked sidebars
+  // needed; it stays so that the switch to the phone layout does not move. Checking capacity, not open panels,
+  // avoids layout flips while switching panels.
   return window.innerWidth < 2 * (rightPanelWidth || sidebarWidth) + 384;
 }
 
@@ -1083,6 +1089,7 @@ export interface UIState {
   reduceAmbientEffects: boolean;
   /** Accessibility › Reduce motion: transitions and animations everywhere; it turns ambient effects down too. */
   a11yReduceMotion: boolean;
+  reduceAmbientEffectsSetBy: ReducedEffectsSetBy;
   /** Dice rolls show as a short line of text instead of animated dice (Settings → Appearance → App). */
   diceRollsAsText: boolean;
   /** User restyling of curated interface regions (Settings → Appearance); persisted and synced. */
@@ -1443,8 +1450,9 @@ export interface UIState {
    * panel 8 O-02): Undo and the 30-day Recently deleted already protect it. Deleting for good always asks. Read it
    * through `softDeleteConfirmEnabled`, which ignores the old default (on) that every install stored.
    */
-  confirmBeforeDelete: boolean;
+
   /** Set once the person flips "Confirm before deleting" themselves; until then the stored value is the old default. */
+  confirmBeforeDelete: boolean;
   confirmBeforeDeleteChosen: boolean;
   /** When true, chat exports include saved thinking/reasoning metadata. */
   includeReasoningInExports: boolean;
@@ -1662,6 +1670,8 @@ export interface UIState {
 
   // Onboarding
   hasCompletedOnboarding: boolean;
+  /** Whether the language screen before the tour is still due (lib/first-start-language.ts). */
+  firstStartLanguage: FirstStartLanguage;
   /** Chat modes whose first-chat help overlay has already been dismissed. */
   chatHelpSeenModes: ChatModeShortcut[];
   /** Kinds of device (computer, tablet, phone) whose walkthrough was finished in any browser, so a new
@@ -1673,6 +1683,8 @@ export interface UIState {
   chatHelpButtonHidden: boolean;
   /** One-line tips that name a feature where it lives, once each (lib/feature-tips.ts). */
   featureTipsEnabled: boolean;
+  /** The introduction to AI roleplay (#11696). Read it with `readIntroduction`: a saved value can be damaged. */
+  aiIntroduction: IntroductionState | null;
 
   // Dismissals
   linkApiBannerDismissed: boolean;
@@ -2003,6 +2015,7 @@ export interface UIState {
   setAlwaysDisplayConversationSwipeMenu: (v: boolean) => void;
   setAlwaysDisplayRoleplaySwipeMenu: (v: boolean) => void;
   setConfirmTouchRegenerate: (v: boolean) => void;
+  setConfirmBeforeDelete: (v: boolean) => void;
   setConversationAvatarShape: (v: ConversationAvatarShape) => void;
   setPhoneChatAvatars: (v: PhoneChatAvatars) => void;
   setConversationBubbleWidthPercent: (v: number | null) => void;
@@ -2025,7 +2038,6 @@ export interface UIState {
   removeCustomQuickReply: (id: string) => void;
   setChatSettingsSectionExpanded: (id: string, open: boolean) => void;
   setUltrawidePanelHidden: (pageKey: string, hidden: boolean) => void;
-  setConfirmBeforeDelete: (v: boolean) => void;
   setIncludeReasoningInExports: (v: boolean) => void;
   setIncludePrivateNotesInExports: (v: boolean) => void;
   setMessagesPerPage: (n: number) => void;
@@ -2152,6 +2164,7 @@ export interface UIState {
   setHasMigratedCustomThemesToServer: (v: boolean) => void;
   clearLegacyCustomThemes: () => void;
   setHasCompletedOnboarding: (v: boolean) => void;
+  finishFirstStartLanguage: () => void;
   markChatHelpSeen: (mode: ChatModeShortcut) => void;
   /** This kind of device finished its walkthrough: in this browser and in the synced settings. */
   markWalkthroughDeviceSeen: (device: WalkthroughDevice) => void;
@@ -2463,6 +2476,7 @@ export function pickSyncedSettings(state: UIState) {
     a11yBackdropStrength: state.a11yBackdropStrength,
     reduceAmbientEffects: state.reduceAmbientEffects,
     a11yReduceMotion: state.a11yReduceMotion,
+    reduceAmbientEffectsSetBy: state.reduceAmbientEffectsSetBy,
     diceRollsAsText: state.diceRollsAsText,
     uiStyleOverrides: state.uiStyleOverrides,
     uiStylePresets: state.uiStylePresets,
@@ -2629,11 +2643,13 @@ export function pickSyncedSettings(state: UIState) {
     convoGradient: state.convoGradient,
     weatherEffects: state.weatherEffects,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
+    firstStartLanguage: state.firstStartLanguage,
     chatHelpSeenModes: state.chatHelpSeenModes,
     walkthroughDevicesSeen: state.walkthroughDevicesSeen,
     aiBasicsOfferAnswered: state.aiBasicsOfferAnswered,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
     featureTipsEnabled: state.featureTipsEnabled,
+    aiIntroduction: state.aiIntroduction,
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
@@ -2786,6 +2802,7 @@ export function pickPersistedUIState(state: UIState) {
     customCursorEnabled: state.customCursorEnabled,
     reduceAmbientEffects: state.reduceAmbientEffects,
     a11yReduceMotion: state.a11yReduceMotion,
+    reduceAmbientEffectsSetBy: state.reduceAmbientEffectsSetBy,
     diceRollsAsText: state.diceRollsAsText,
     uiStyleOverrides: state.uiStyleOverrides,
     uiStylePresets: state.uiStylePresets,
@@ -2967,11 +2984,13 @@ export function pickPersistedUIState(state: UIState) {
     activeCustomTheme: state.activeCustomTheme,
     customThemes: state.customThemes,
     hasCompletedOnboarding: state.hasCompletedOnboarding,
+    firstStartLanguage: state.firstStartLanguage,
     chatHelpSeenModes: state.chatHelpSeenModes,
     walkthroughDevicesSeen: state.walkthroughDevicesSeen,
     aiBasicsOfferAnswered: state.aiBasicsOfferAnswered,
     chatHelpButtonHidden: state.chatHelpButtonHidden,
     featureTipsEnabled: state.featureTipsEnabled,
+    aiIntroduction: state.aiIntroduction,
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
@@ -3119,6 +3138,7 @@ export const useUIStore = create<UIState>()(
         customCursorEnabled: true,
         reduceAmbientEffects: false,
         a11yReduceMotion: false,
+        reduceAmbientEffectsSetBy: null,
         diceRollsAsText: false,
         uiStyleOverrides: {},
         uiStylePresets: [],
@@ -3393,11 +3413,13 @@ export const useUIStore = create<UIState>()(
         customThemes: [],
         hasMigratedCustomThemesToServer: false,
         hasCompletedOnboarding: false,
+        firstStartLanguage: "unknown",
         chatHelpSeenModes: [],
         walkthroughDevicesSeen: [],
         aiBasicsOfferAnswered: false,
         chatHelpButtonHidden: false,
         featureTipsEnabled: true,
+        aiIntroduction: null,
         linkApiBannerDismissed: false,
         connectionsUpgradeNoteDismissed: false,
         connectionsCollapsed: [],
@@ -3701,7 +3723,7 @@ export const useUIStore = create<UIState>()(
         setAppAccentRgbMode: (enabled) => set({ appAccentRgbMode: enabled }),
         setTintMenus: (enabled) => set({ tintMenus: enabled }),
         setCustomCursorEnabled: (enabled) => set({ customCursorEnabled: enabled }),
-        setReduceAmbientEffects: (enabled) => set({ reduceAmbientEffects: enabled }),
+        setReduceAmbientEffects: (enabled) => set((state) => reducedEffectsByHand(state, enabled)),
         setA11yReduceMotion: (enabled) => set({ a11yReduceMotion: enabled }),
         setDiceRollsAsText: (enabled) => set({ diceRollsAsText: enabled }),
         setMariPanelSortMode: (mode) => set({ mariPanelSortMode: mode }),
@@ -3964,34 +3986,42 @@ export const useUIStore = create<UIState>()(
         setAgentCatalogPage: (agentCatalogInitialPackageId) => set({ agentCatalogInitialPackageId }),
         // ponytail: the kind is not part of the surface history, so the two browsers replace each other like two
         // editors of one kind do, and Back to a browser shows the kind opened last. Upgrade path: key it like cardLibraryKind.
-        openBotBrowser: () =>
+        openBotBrowser: () => {
+          if (RUNS_ON_PHONE) return explainBrowserUnavailable("cards");
           set((s) => ({
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "cards",
             ...getMobileDetailReturnState(s),
-          })),
-        openBotBrowserCard: (botBrowserCardLookup) =>
+          }));
+        },
+        openBotBrowserCard: (botBrowserCardLookup) => {
+          if (RUNS_ON_PHONE) return explainBrowserUnavailable("cards");
           set((s) => ({
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "cards",
             botBrowserCardLookup,
             ...getMobileDetailReturnState(s),
-          })),
+          }));
+        },
         // A lookup without a card id only switches the source (the browser opens a card only by its id).
-        openBotBrowserSource: (source) =>
+        openBotBrowserSource: (source) => {
+          if (RUNS_ON_PHONE) return explainBrowserUnavailable("cards");
           set((s) => ({
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "cards",
             botBrowserCardLookup: { source, id: "", name: "" },
             ...getMobileDetailReturnState(s),
-          })),
+          }));
+        },
         clearBotBrowserCardLookup: () => set({ botBrowserCardLookup: null }),
-        openLorebookBrowser: () =>
+        openLorebookBrowser: () => {
+          if (RUNS_ON_PHONE) return explainBrowserUnavailable("lorebooks");
           set((s) => ({
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "lorebooks",
             ...getMobileDetailReturnState(s),
-          })),
+          }));
+        },
         closeBotBrowser: () => set((s) => leaveMainSurface(s, { botBrowserOpen: false })),
         openGameAssetsBrowser: () =>
           set((s) => ({ ...enterMainSurface(s, { gameAssetsBrowserOpen: true }), ...getMobileDetailReturnState(s) })),
@@ -4360,6 +4390,8 @@ export const useUIStore = create<UIState>()(
           useModalSizesStore.getState().clearModalSizes();
           set({
             sidebarSide: "right" as SidebarSide,
+            sidebarWidth: SHARED_SIDEBAR_WIDTH_DEFAULT,
+            rightPanelWidth: SHARED_SIDEBAR_WIDTH_DEFAULT,
             trackerPanelEnabled: true,
             trackerPanelOpen: false,
             trackerPanelOpenByChatId: {},
@@ -4394,7 +4426,7 @@ export const useUIStore = create<UIState>()(
             appAccentRgbMode: false,
             tintMenus: false,
             customCursorEnabled: true,
-            reduceAmbientEffects: false,
+            ...reducedEffectsByHand(get(), false),
             a11yReduceMotion: false,
             diceRollsAsText: false,
             uiStyleOverrides: {},
@@ -4472,6 +4504,16 @@ export const useUIStore = create<UIState>()(
             visualTheme: "default" as VisualTheme,
             convoGradient: DEFAULT_CONVO_GRADIENT,
             weatherEffects: true,
+            // Both, as the switch does: a holiday turned off in its greeting also reads as off.
+            seasonalThemesDisabled: false,
+            seasonalThemeOffYears: {},
+            boldDialogue: true,
+            disableInlineNameGradients: false,
+            quoteFormat: "straight" as QuoteFormat,
+            convertLatexSymbols: true,
+            gameInstantTextReveal: false,
+            gameTextSpeed: 50,
+            gameAutoPlayDelay: 3000,
           });
         },
         setConvoNotificationSound: (v) => set({ convoNotificationSound: v }),
@@ -4552,7 +4594,10 @@ export const useUIStore = create<UIState>()(
         setImpersonateResult: (v) => set({ impersonateResult: v === "draft" ? "draft" : "post" }),
         setHasMigratedCustomThemesToServer: (v) => set({ hasMigratedCustomThemesToServer: v }),
         clearLegacyCustomThemes: () => set({ customThemes: [], activeCustomTheme: null }),
-        setHasCompletedOnboarding: (v) => set({ hasCompletedOnboarding: v }),
+        // A tour that has ended means the first start is over, also when its language screen never came.
+        setHasCompletedOnboarding: (v) =>
+          set({ hasCompletedOnboarding: v, ...(v && { firstStartLanguage: "done" as const }) }),
+        finishFirstStartLanguage: () => set({ firstStartLanguage: "done" }),
         markWalkthroughDeviceSeen: (device) => {
           markDeviceWalkthroughSeen(device);
           set((state) => {
@@ -5373,6 +5418,7 @@ export const useUIStore = create<UIState>()(
           a11yReduceMotion: a11yReduceMotionFromPersisted(persisted),
           mariWindowHeightRem: normalizeMariWindowHeightRem(persisted.mariWindowHeightRem),
           mariWindowWidthRem: normalizeMariWindowWidthRem(persisted.mariWindowWidthRem),
+          firstStartLanguage: readFirstStartLanguage(persistedState as object | null | undefined),
           characterPanelTagMode: persisted.characterPanelTagMode === "any" ? "any" : "all",
           lorebookPanelActiveTag: legacyLorebookTag,
           lorebookPanelIncludedTags:
@@ -5411,6 +5457,8 @@ export const useUIStore = create<UIState>()(
             persisted.conversationBackgroundImageOpacity,
           ),
           chatWidgetPreset: normalizeChatWidgetPreset(persisted.chatWidgetPreset),
+          // Left open by a version of the phone app that still had it.
+          ...(RUNS_ON_PHONE ? { botBrowserOpen: false } : {}),
           roleplayChatPosition: normalizeRoleplayChatPosition(persisted.roleplayChatPosition),
           sidebarSide: normalizeSidebarSide(persisted.sidebarSide),
           roleplayChatWidthPercent: normalizeRoleplayChatWidthPercent(persisted.roleplayChatWidthPercent),

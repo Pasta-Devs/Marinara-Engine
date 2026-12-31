@@ -93,7 +93,7 @@ test("shell panel focus returns to its opener and profile import is keyboard rea
   await expect.poll(() => panel.evaluate((element) => document.activeElement === element)).toBe(true);
 
   await page.getByRole("tab", { name: "Imports", exact: true }).click();
-  const importProfile = page.getByRole("button", { name: "Import Profile (JSON/ZIP)", exact: true });
+  const importProfile = page.getByRole("button", { name: "Import profile (JSON/ZIP)", exact: true });
   await expect(importProfile).toBeVisible();
   // Its file input exists only while the picker is open, so there is no hidden input to tab to.
   await expect(page.locator('input[type="file"][accept=".json,.zip,application/json,application/zip"]')).toHaveCount(0);

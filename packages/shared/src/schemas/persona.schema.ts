@@ -2,12 +2,13 @@ import { z } from "zod";
 import { wardrobeSchema } from "./wardrobe.schema.js";
 import { normalizeWardrobeItems } from "../utils/wardrobe.js";
 import { cardFieldAlternativesSchema } from "./card-field-alternative.schema.js";
-import { storedRulesetSheetsSchema } from "./ruleset.schema.js";
+import { storedRulesetSheetsSchema } from "./ruleset-storage.js";
 import { avatarCropSchema } from "./avatar-crop.schema.js";
 import { convoBehaviorInsertionStrategySchema } from "./character.schema.js";
 import { personaStatBarSchema, rpgStatsSchema } from "./persona-stats.schema.js";
 import { normalizeStatIcon, SUPPORTED_STAT_ICONS } from "../constants/stat-icons.js";
 import { normalizeAvatarCrop } from "../utils/avatar-crop.js";
+import { normalizeCharacterTrackerCustomFieldDefaults } from "../utils/custom-tracker-fields.js";
 import type { ConvoBehaviorConfig } from "../types/character.js";
 import type { PersonaStatsConfig, TrackerCardColorConfig } from "../types/persona.js";
 
@@ -277,6 +278,7 @@ const personaFields = {
   boxColor: personaLocalPaintSchema.optional(),
   trackerCardColors: trackerCardColorConfigSchema.optional(),
   personaStats: personaStatsSchema.nullable().optional(),
+  trackerCustomFieldDefaults: z.unknown().transform(normalizeCharacterTrackerCustomFieldDefaults).optional(),
   tags: z.array(z.string()).optional(),
   savedStatusOptions: z.array(z.string()).optional(),
   nameAliases: z.array(z.string()).optional(),

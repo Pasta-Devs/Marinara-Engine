@@ -90,6 +90,12 @@ export interface SheetCommandContext {
    *  whoever uses it. The Engine heals them with that use once the sheet commands are done, so a
    *  restore of their health beside it is not paid again. Absent, no item is known to heal. */
   itemHealsUser?: (item: string) => boolean;
+  /** How many failed dying saves the Engine itself has thrown by now for a character, by lookup name (a fight told in the
+   *  story). A command may mark that many, and no more. */
+  savesFailed?: Readonly<Record<string, number>>;
+  /** Commands the Engine itself wrote into the reply, for what its own dice gave: a pool that only a rest gives back to
+   *  the Game Master's word comes back by these. */
+  engineTags?: readonly string[];
   /** The game's clock as the reply's turn began, in minutes from its start: a rest of a kind taken
    *  with none of it passed since the last is refused. Absent where the game keeps none. */
   clock?: number;
@@ -108,6 +114,15 @@ export interface SheetCommandOutcome {
 const MAX_SHEET_COMMANDS = 40;
 /** The word that addresses the whole party at once. */
 const PARTY_TARGET = "party";
+
+/** Whether two commands for one rest both say how many dice are spent, or both which ability recovers something. */
+const clashes = (one: RulesetSheetOp, other: RulesetSheetOp): boolean =>
+  one.op === "rest" && other.op === "rest" && ((spendsDice(one) && spendsDice(other)) || (!!one.use && !!other.use));
+const spendsDice = (op: RulesetSheetOp): boolean =>
+  op.op === "rest" && (!!op.dice || Object.values(op.diceFrom ?? {}).some((count) => count > 0));
+/** Whether a rest says what its taker does with it: the dice they spend, or an ability that recovers on it. */
+const spendsOnRest = (op: RulesetSheetOp): boolean =>
+  op.op === "rest" && (!!op.dice || !!op.use || Object.values(op.diceFrom ?? {}).some((count) => count > 0));
 /** A party summary is capped again by the tag writer; this keeps the join itself bounded. */
 
 type TargetMatch =
@@ -196,11 +211,10 @@ export function applySheetCommandTags(
     const key = normalizeCharacterLookupName(who);
     if (key === PARTY_TARGET) {
       // One card per live-state key. Two cards under one name share one entry, so applying to both
-      // would charge that character twice for one command. The same tie rule as a named target:
-      // the player's own card stands for a name it shares, and any other shared name is left out
-      // because the game cannot tell whose sheet it would be.
-      // Nor anyone gone from the party or dead on their sheet (a party
-      // long rest put two fallen companions back on their feet, death saves cleared).
+      // would charge that character twice for one command. The same tie rule as a named target: the
+      // player's own card stands for a name it shares, and any other shared name is left out
+      // because the game cannot tell whose sheet it would be. Nor anyone gone from the party or
+      // dead on their sheet.
       const members = [...byName.entries()].flatMap(([groupKey, group]) =>
         (group.length === 1 || groupKey === playerKey) && !away.has(groupKey) && !deadOnSheet(group[0]!)
           ? [group[0]!]
@@ -209,8 +223,7 @@ export function applySheetCommandTags(
       return members.length > 0 ? { cards: members, who: PARTY_TARGET } : { refusal: "unknown-character" };
     }
     // A shorter name only one card answers to, or the name with a nickname written inside it, as a
-    // check's `who=` is read (a short rest for
-    // `who="Marigold "Mars" Thimblewick"` was refused as nobody).
+    // check's `who=` is read (`who="Marigold "Mars" Thimblewick"`).
     const shortKey = byName.has(key) ? key : uniqueCharacterKeyFor(byName.keys(), who);
     const group = byName.get(shortKey ?? key) ?? [];
     if (group.length === 0) return { refusal: "unknown-character" };
@@ -231,9 +244,8 @@ export function applySheetCommandTags(
   };
 
   // A use the Engine cannot price, because what it names is not on the sheet, still pays the pool it
-  // names, by `pool=` or as its name (Invisibility and Pass without
-  // Trace written with `pool="spell_slots_2"` were refused, so the spells cost nothing). One of it,
-  // never health, and never for a ritual, which pays none.
+  // names, by `pool=` or as its name. One of it, never health, and never for a ritual, which pays
+  // none.
   const payNamedPool = (
     card: SheetCommandCard,
     key: string,
@@ -270,8 +282,8 @@ export function applySheetCommandTags(
       if (plan.reason !== "unknown-entry") return { ok: false, reason: plan.reason } as const;
       const paid = payNamedPool(card, key, op);
       if (paid) return paid;
-      // Not on the sheet, but one it could prepare (a cleric's ritual Detect
-      // Magic, swapped in for Sanctuary in the story with no command, refused as nothing known).
+      // Not on the sheet, but one it could prepare (a cleric's ritual swapped in by the story with
+      // no command).
       const preparable = rulesetPreparableEntry(ctx.definition, card.build, ctx.catalogs ?? {}, op.name, card.builder);
       return preparable
         ? ({
@@ -328,7 +340,7 @@ export function applySheetCommandTags(
     if (kept) {
       const before = (state ?? live[key] ?? {}) as RulesetLiveState;
       state = { ...before, called: { ...before.called, [kept.entry]: kept.as } };
-      paid.push(`${kept.as || plan.label} called, and stays`);
+      paid.push(`${kept.as || plan.label} summoned, and it stays`);
     }
     // Kept on the sheet too (1.801), in place of any shape before it: they start every fight in it
     // until it ends, with the form's own health.
@@ -383,7 +395,7 @@ export function applySheetCommandTags(
           (one) => one.name.trim().toLowerCase() === wanted,
         )
       : undefined;
-    if (!rest || !offer) return { ...rested, now: `${rested.now}; ${op.use}: nothing it can give back now` };
+    if (!rest || !offer) return { ...rested, now: `${rested.now}; ${op.use}: nothing to recover right now` };
     const used = applyRulesetRestRecoveries(
       ctx.definition,
       card.build,
@@ -402,14 +414,26 @@ export function applySheetCommandTags(
   // one written after it is left to the rest (a sorcerer healed by his
   // Hit Dice and again by a 2d6+2 restore the Game Master wrote beside the short rest).
   const restHeals = new Map<string, Array<{ rest: string; pools: Set<string> }>>();
-  const applyTo = (card: SheetCommandCard, op: RulesetSheetOp): RulesetSheetOpResult => {
+  // The dice a character spends on a rest the reply first wrote for the whole party: both are one rest. ("party" rested,
+  // and each one's Hit Die was refused as a second rest.)
+  const restWhole = new Map<string, RulesetSheetOp>();
+  const restParts = new Map<string, Set<string>>();
+  const restJoined = new Set<string>();
+  const applyTo = (card: SheetCommandCard, said: RulesetSheetOp): RulesetSheetOpResult => {
     const key = normalizeCharacterLookupName(card.name);
+    const rest = said.op === "rest" ? restNamed(said.rest) : undefined;
+    const restKey = rest ? `${key}|${rest.id}` : "";
+    const parts = said.op === "rest" ? restParts.get(restKey) : undefined;
+    // (what was no part of it, dice said twice, is another rest)
+    if (rest && restJoined.has(restKey) && parts?.has(JSON.stringify(said)))
+      return { ok: true, live: (live[key] ?? {}) as RulesetLiveState, now: rest.label };
+    const joined = !!parts && parts.size > 1 && !restJoined.has(restKey);
+    const op = joined ? restWhole.get(restKey)! : said;
     try {
       // A prepare edits the build as an advance does, and is refused with it when the build cannot be saved.
       if ((op.op === "advance" || op.op === "prepare" || op.op === "unprepare") && ctx.advancementRefusal)
         return { ok: false, reason: ctx.advancementRefusal };
       if (op.op === "use") return useOn(card, key, op);
-      const rest = op.op === "rest" ? restNamed(op.rest) : undefined;
       if (rest && restedAlready(key, rest.id)) return { ok: false, reason: "rested-already" };
       // Dice spent on a rest (1.335) take the party's best extra die (Song of Rest), whoever has it.
       const given = op.op === "rest" && op.dice && !op.extra ? { ...op, ...partyExtra(op.rest) } : op;
@@ -426,6 +450,12 @@ export function applySheetCommandTags(
           : prepared;
       } else result = applyRulesetSheetOp(ctx.definition, card.build, live[key], given, ctx.roll, card.items);
       if (result.ok && op.op === "rest" && op.use) result = restEnds(card, op, result);
+      // Dice they do not have cost nobody the rest itself: each of the two is taken as it was written.
+      if (!result.ok && joined) {
+        restParts.delete(restKey);
+        return applyTo(card, said);
+      }
+      if (joined) restJoined.add(restKey);
       // When it was taken, for the next.
       if (result.ok && rest) {
         const taken = { ...(ctx.clock !== undefined ? { at: ctx.clock } : {}), fresh: true as const };
@@ -451,12 +481,9 @@ export function applySheetCommandTags(
     }
   };
 
-  // The dead are not healed, rested or shielded back to life by a plain command (a Game Master's restore of 1 hit point stood a dead hero up as the story went on).
-  // What raises the dead is a use of what does (a Revivify), which comes another way.
-  // Health by any name the command finds it by (pool="hit_points" restored a dead
-  // hero to 1 of 38), and a condition taken off (her Unconscious and Prone).
-  // Nor are their dying saves wiped (a "Death save failures" set to 0 brought Mara
-  // Thorne back dying in the next fight).
+  // The dead are not healed, rested or shielded back to life by a plain command, by any name it finds health by. What
+  // raises the dead is a use of what does (a Revivify), which comes another way. Nor is a condition taken off them, or
+  // their dying saves wiped.
   const dyingRule = ctx.definition.combat?.dying;
   const failures = dyingRule?.kind === "saves" ? dyingRule.failures : undefined;
   const failuresLabel = ctx.definition.sheet.live.tracks.find((track) => track.id === failures)?.label;
@@ -494,8 +521,8 @@ export function applySheetCommandTags(
         op.pool,
         card.items,
       ) === healthPoolOf);
-  // Nor are conditions put on them (laptop 0706 Party B: Restrained set on a dead Lyra): the dead are
-  // past them, and a revival that takes Unconscious or Prone off is the one change that reaches them.
+  // Nor are conditions put on them: the dead are past them, and a revival that takes Unconscious or
+  // Prone off is the one change that reaches them.
   const raisesDead = (card: SheetCommandCard, op: RulesetSheetOp) =>
     op.op === "rest" ||
     op.op === "condition" ||
@@ -511,13 +538,11 @@ export function applySheetCommandTags(
     return !!landed?.ok && landed.value <= 0;
   };
 
-  // The dying rule's counts outside a fight (a hero stabilised in the
-  // story stayed dying and rolled death saves again in the next fight, and the Game Master wrote two
-  // death save failures with no roll). Failures come from a roll or a blow, never a pen: one written
-  // up is refused, and a blow on somebody already at no health marks what a blow while down marks in
-  // a fight. Their successes written up to the full count is the story's stabilising, as a fight's
-  // is: both counts go back and they stay stable, which the next fight reads, until their health
-  // comes back or they are hurt again.
+  // The dying rule's counts outside a fight. Failures come from a roll or a blow, never a pen: one
+  // written up is refused, and a blow on somebody already at no health marks what a blow while down
+  // marks in a fight. Their successes written up to the full count is the story's stabilising, as a
+  // fight's is: both counts go back and they stay stable, which the next fight reads, until their
+  // health comes back or they are hurt again.
   const dying = ctx.definition.combat?.dying;
   const successes = dying?.kind === "saves" ? dying.successes : undefined;
   const successesLabel = ctx.definition.sheet.live.tracks.find((track) => track.id === successes)?.label;
@@ -551,7 +576,7 @@ export function applySheetCommandTags(
     if (op.op !== "track" || !wipesFailures(op) || !failures) return false;
     const now = trackOf(card, live[normalizeCharacterLookupName(card.name)], failures)?.value ?? 0;
     const to = op.to ?? now + (op.by ?? 0);
-    return to > now;
+    return to > now && to > (ctx.savesFailed?.[normalizeCharacterLookupName(card.name)] ?? 0);
   };
   /** What this reply has raised of each character's dying and wounded, and who was dead as it began. */
   const dyingTallies = new Map<string, RulesetDyingTally>();
@@ -650,8 +675,7 @@ export function applySheetCommandTags(
     return { ...result, live: state, now: [result.now, ...said].join("; ") };
   };
   // A reply that both clears a dead hero's dying saves and gives them health back raises them, as the
-  // story says (laptop 0706 Party B: a revival wrote "Death save failures" 0 and a restore of 1 hit
-  // point), whatever order it wrote them in. Either alone is refused.
+  // story says, whatever order it wrote them in. Either alone is refused.
   const revived = new Set<string>();
   // In the same pass: the rests each character takes in this reply, by rest id, whatever order the
   // reply writes them in, and whether it uses an ability on a sheet.
@@ -695,6 +719,17 @@ export function applySheetCommandTags(
           const result = dyingValue ? tries() : undefined;
           if (!result || (result.ok && (healthAt(card, result.live) ?? 0) > 0)) healed.add(key);
         }
+        if (rest && op.op === "rest") {
+          const restKey = `${key}|${rest.id}`;
+          const before = restWhole.get(restKey);
+          if (!before) {
+            restWhole.set(restKey, op);
+            restParts.set(restKey, new Set([JSON.stringify(op)]));
+          } else if ((spendsOnRest(before) || spendsOnRest(op)) && !clashes(before, op)) {
+            restWhole.set(restKey, { ...before, ...op });
+            restParts.get(restKey)!.add(JSON.stringify(op));
+          }
+        }
         if (rest && !restedAlready(key, rest.id))
           restsTaken.set(key, new Set([...(restsTaken.get(key) ?? []), rest.id]));
       }
@@ -703,9 +738,8 @@ export function applySheetCommandTags(
   }
 
   // The healing items each character uses in this reply, which the Engine heals them with after the
-  // sheet commands (one Potion of Healing healed twice, by its use and again by the
-  // Game Master's restore written beside it). Each such use stands for one restore of that character's
-  // health. Not where the reply also uses an ability on the sheet: that restore may be the ability's.
+  // sheet commands. Each such use stands for one restore of that character's health. Not where the
+  // reply also uses an ability on the sheet: that restore may be the ability's.
   const itemHeals = new Map<string, string[]>();
   if (ctx.itemHealsUser && !castsToo && healthPoolOf !== undefined) {
     for (const match of content.matchAll(createInventoryTagRegex())) {
@@ -742,6 +776,8 @@ export function applySheetCommandTags(
           who: named ?? parsed.who,
           raw: body,
           ...(numbered && parsed.badValue !== undefined ? { badValue: parsed.badValue } : {}),
+          ...(parsed.from ? { from: parsed.from } : {}),
+          ...(parsed.thrown !== undefined ? { thrown: parsed.thrown } : {}),
         },
         outcome,
       );
@@ -792,8 +828,7 @@ export function applySheetCommandTags(
     // The saved reply says which pool it was.
     parsed.op = op;
     // Damage or a spend whose `now` is what the sheet already reads was already paid: by the fight
-    // the reply follows, or a command before it. Paying it again would count it twice (a crossbow
-    // hit a fight already took, written again after the fight was left).
+    // the reply follows, or a command before it. Paying it again would count it twice.
     const paidAlready = (card: SheetCommandCard): RulesetSheetOpResult | null => {
       if (!parsed.claimed || (op.op !== "damage" && op.op !== "spend") || !("pool" in op)) return null;
       const reads = rulesetPoolNowText(
@@ -814,7 +849,7 @@ export function applySheetCommandTags(
     };
     // A restore the Engine already accounts for, or one only a rest or a feature's use may give.
     const restored = (card: SheetCommandCard): RulesetSheetOpResult | null => {
-      if (op.op !== "restore") return null;
+      if (op.op !== "restore" || ctx.engineTags?.includes(_match)) return null;
       const key = normalizeCharacterLookupName(card.name);
       // Health an item used in this reply heals: the item's use heals it, once.
       const items = itemHeals.get(key);
@@ -824,7 +859,7 @@ export function applySheetCommandTags(
         return {
           ok: true,
           live: (live[key] ?? {}) as RulesetLiveState,
-          now: `${reads ? `${reads}, ` : ""}left to the use of ${item}, which heals it`,
+          now: `${reads ? `${reads}, ` : ""}not applied here, because using ${item} already heals it`,
         };
       }
       // A pool a rest's dice healed in this reply: the rest healed it, once.
@@ -842,7 +877,7 @@ export function applySheetCommandTags(
         return {
           ok: true,
           live: (live[key] ?? {}) as RulesetLiveState,
-          now: `${reads ? `${reads}, ` : ""}left to the ${rest}, whose dice heal it`,
+          now: `${reads ? `${reads}, ` : ""}not applied here, because the ${rest}'s dice already heal it`,
         };
       }
       // A pool only a rest gives back (a cleric's spell slots restored beside a

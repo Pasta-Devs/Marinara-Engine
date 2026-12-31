@@ -4,21 +4,13 @@ Short answers to common questions about Marinara Engine. Each one links to the g
 
 ## How do I access Marinara Engine from my phone or another device?
 
-Marinara runs as a server on one computer, and you open it in a browser. The start scripts let other devices reach the server, but access control blocks them until you set a login (a username and password) on the host computer. Until then, a remote device only sees an **Access blocked** page.
+Marinara runs as a server on one computer, and you open it in a browser on the other device. Other devices stay blocked until the server can be reached and a login (a username and password) is set. Until then, a remote device sees an **Access blocked** page with a form for the one-time setup code from the server log. A device that connects straight over Tailscale by its IP address needs no login: see [Connect from anywhere with Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
-The desktop app answers only its own computer at first. Before the steps, follow [Let other devices connect](installation/desktop-app.md#let-other-devices-connect). On Android, you can use the [Android app](installation/android-app.md#connect-to-marinara-on-another-device) in place of the browser.
-
-1. Keep Marinara running on the host computer.
-2. In Marinara on the host computer, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it. If there are several addresses, pick the one for the network your other device uses. If it shows no address (in Docker, or when Marinara answers only the host computer), follow [Open Marinara on your phone](REMOTE_ACCESS.md#open-marinara-on-your-phone-same-wi-fi).
-3. On the other device, scan the QR code with the camera, or open the address in a browser, for example `http://192.168.1.42:7860`.
-4. Set a login. From the other device, open Marinara: the blocked page has a **Setup code** form. Find the one-time code in the server log on the host computer (in Docker, run `docker logs <container> 2>&1 | grep "setup code"`), then type it with a new username and password. Or, in a browser that is already signed in on the host, open **Settings → Advanced → Access**.
-5. Sign in. To add more devices without typing the password, use **Add a device** in **Settings → Advanced → Access**.
-
-The same computer (`127.0.0.1`) needs no password on ordinary desktop installs. A reverse proxy on the same computer counts as a remote visitor and needs the login. For all options, setup codes and Docker, see [Remote Access](REMOTE_ACCESS.md#option-1-login-recommended). For devices on different networks, use Tailscale: see [Connect from anywhere with Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). If you cannot connect, see [Troubleshooting](TROUBLESHOOTING.md).
+Once that is done, open **Settings → Advanced → Access** on the server computer. Under **Open on a phone or tablet**, scan the QR code with the other device, or type the address it shows. The desktop app and Docker need one extra step first. For all the steps, see [Access from a phone or tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). For devices on different networks, use [Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). If you cannot connect, see [App not loading on mobile / another device](TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
 ## Is there a mobile app for Marinara?
 
-Yes, for Android. The [Android app](installation/android-app.md) runs Marinara on the phone by itself, and it can also open a Marinara on another device.
+Yes. The [Android app](installation/android-app.md) and the [iPhone and iPad app](installation/iphone-app.md) run Marinara on the phone or tablet by itself, and they can also open a Marinara on another device. The iPhone and iPad app is in testing and will come to the App Store once Apple has approved it.
 
 On any phone or tablet, you can also open Marinara from another device in a browser. Most browsers offer **Add to Home Screen** or **Install App**, which saves it as a PWA (a website that opens like an app, with no browser bar). On iPhone and iPad, see the [iOS PWA Guide](installation/ios-pwa.md).
 
@@ -37,11 +29,11 @@ In the Termux APK, the launcher offers **Open in browser**, **Retry connection**
 
 ## Can I keep using the Windows installer, the start scripts or Termux?
 
-Yes, they still work in this release. A later release removes them. The desktop app takes the place of the Windows installer and the start scripts, and the Android app takes the place of Termux. To take your chats and characters with you, see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman and running from source with `pnpm start` stay.
+Yes, for now. A later release removes them. The desktop app takes the place of the Windows installer and the start scripts, and the Android app takes the place of Termux. To take your chats and characters with you, see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman and running from source with `pnpm start` stay.
 
 ## Can I play with other people?
 
-Yes. Optional multiplayer lets several people share one Conversation, Roleplay or Game. Everyone turns on the setting and then hosts or joins. Guests need no AI key. A password does not make an unknown host safe. Read [multiplayer setup, warnings and limits](CONFIGURATION.md#optional-multiplayer) before you turn it on.
+Yes. Optional multiplayer lets several people share one Conversation, Roleplay or Game. Everyone turns on the setting and then hosts or joins. Guests need no AI key. A password does not make an unknown host safe. Read [Multiplayer](settings/multiplayer.md) for the setup, warnings and limits before you turn it on.
 
 ## What are the three chat modes?
 
@@ -63,9 +55,9 @@ To get instant replies in one chat, turn **Schedules** off in that chat's **Chat
 
 ## Do I need an API key to use Marinara?
 
-Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one connection before you can start a chat. Open **Library → Connections**, click **New connection**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Yes, for most online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one connection before you can start a chat. Open **Library → Connections**, click **New connection**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
-Some options need no key. **AI Horde** works without an account: Marinara fills in its anonymous key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. **Sidecar**, the built-in model, runs on the computer Marinara runs on, but it is made for helper jobs, not for your chats. See [Sidecar Setup](connections/local-model.md).
+Some options need no key of your own. **AI Horde** is free and works without an account there. **AI Horde** works without an account: Marinara fills in its anonymous key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. **Sidecar**, the built-in model, runs on the computer Marinara runs on, but it is made for helper jobs, not for your chats. See [Sidecar Setup](connections/local-model.md).
 
 ## Which AI providers are supported?
 
@@ -87,13 +79,13 @@ Yes. Every API key is encrypted with AES-256 before it is saved. Connection and 
 
 ## What is a character card?
 
-A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character Editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
+A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
 
 ## What is a lorebook, and how do I use one with several characters?
 
-A lorebook is a set of world facts. Each entry joins the prompt only when its trigger words appear in the chat. You can:
+A lorebook is a set of world facts. Each entry is added to the prompt only when its trigger words appear in the chat. You can:
 
-1. Fill in **Linked Characters** or **Linked Personas** in the lorebook editor. It then works in any chat with them.
+1. Fill in **Linked characters** or **Linked personas** in the lorebook editor. It then works in any chat with them.
 2. Open **Chat settings → Lorebooks → Add lorebook** to attach it to one chat.
 3. Limit single entries to certain characters.
 
@@ -113,7 +105,7 @@ Usually the chat has no connection or model, the API key is wrong, or the connec
 
 ## Why doesn't my character remember earlier messages?
 
-Models read only so much text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, set **Memory** to **Advanced** in **Chat settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
+Models can read only a limited amount of text at once, so old messages drop out of long chats. Two tools help. **Memory recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, set **Memory** to **Advanced** in **Chat settings → Memory recall**. See [Memory and Summaries](agents/memory.md).
 
 ## How do I back up my data?
 
@@ -121,11 +113,11 @@ Open **Settings → Data → Backup & restore** and click **Download backup**. T
 
 ## How do extensions work, and can I import third-party code?
 
-Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Security**. When Marinara runs on your phone in the Android app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
+Only Professor Mari creates personal extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Security**. When Marinara runs on your phone or tablet in the Android app or the iPhone and iPad app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
 
 ## Where is my data stored?
 
-On the device that runs Marinara. The desktop app and the Android app have a data folder of their own. Other installs use the `data` folder of the install. Nothing is stored in the cloud. See [Where Your Data Is Stored](data/where-data-is-stored.md).
+On the device that runs Marinara. The desktop app and the phone apps have a data folder of their own. Other installs use the `data` folder of the install. Marinara stores nothing in the cloud. The backup that an iPhone or iPad makes of itself, also in iCloud, includes the app's data. See [Where Your Data Is Stored](data/where-data-is-stored.md).
 
 ## Will I lose my data when I update?
 
@@ -135,13 +127,13 @@ No. Updating keeps your characters, chats and settings. Make a backup first anyw
 
 Professor Mari is the built-in assistant on the Home screen. She explains the app and creates or edits characters, personas, lorebooks and presets when you ask. Each change shows a card with **Undo**. See [Professor Mari](home/professor-mari.md).
 
-## What is the Storyboard Agent, and how do I use it in Game Mode?
+## What is the Storyboard agent, and how do I use it in Game mode?
 
 It turns finished story text into images. Install **Storyboard** from **Library → Agents**, then turn it on in the chat. See the [Storyboard Agent Guide](game/storyboard.md).
 
 ## Can characters talk out loud in a call?
 
-Yes, in Conversation mode. You need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
+Yes, in Conversation mode. Install **Calls** from **Agents → Agent organizer**. You also need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
 
 ## Can Marinara generate images?
 
@@ -149,7 +141,7 @@ Yes. Add an image generation connection, such as **Pollinations** (no key needed
 
 ## How do I read the documentation inside the app?
 
-Click **Docs** in the top bar. On a phone, the Docs are at the bottom of the Library page (the stack button at the top right). In the classic layout, click **Documentation** in Home's bookmarks. In the Home FAQ, you can also click **Open Documentation**.
+Click **Docs** in the top bar. On a phone, the Docs are at the bottom of the Library page (the stack button at the top right). In the classic layout, click **Documentation** in Home's bookmarks. In the Home FAQ, you can also click **Open documentation**.
 
 - **Search all guides**, at the top of the Docs page, searches every guide and shows the matching line of each. In the guide you open, every hit is highlighted: press <kbd>Enter</kbd> or the arrows to step through them.
 - **On this page** lists the open guide's sections. Click one to jump there.
@@ -171,7 +163,7 @@ Holding a message opens its menu, so it doesn't select text. Use **Copy** in tha
 
 ## Where do I get help or report a bug?
 
-Start with [Troubleshooting](TROUBLESHOOTING.md). On Home, **Discord** opens the community chat and **Support** opens the project's support page. Report bugs and feature requests on the project's GitHub page.
+Start with [Troubleshooting](TROUBLESHOOTING.md). On Home, **Discord** opens the community chat and **Support** opens the project's support page. Report bugs and feature requests on the project's GitHub page. In the [Android app](installation/android-app.md#report-a-problem) and the [iPhone and iPad app](installation/iphone-app.md#report-a-problem), you can also report a problem without a GitHub account.
 
 ## Related guides
 

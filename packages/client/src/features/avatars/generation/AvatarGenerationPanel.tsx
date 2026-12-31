@@ -1,6 +1,6 @@
-// One-click generation on the 2D Avatars agent page (lane: generation)
+// One-click generation on the 2D Avatars agent page
 // PNGTuber blink/talk pictures and a mesh avatar from the owner's sprites, through /api/avatar-generation.
-// The base lane's setup mounts this through AVATAR_GENERATION_PANEL for the chosen character or persona.
+// The setup page mounts this through AVATAR_GENERATION_PANEL for the chosen character or persona.
 // Results stay in the browser until the user keeps them, so the owner's avatar does not change before that.
 // Faces without a background come from sprite generation (the sprite generator page, as in the character and
 // persona editors): it draws them from the avatar on a plain colour, removes it and saves them as sprites. A saved

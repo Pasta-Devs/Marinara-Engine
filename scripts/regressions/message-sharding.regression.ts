@@ -33,11 +33,10 @@ import {
   createFileNativeDB,
   encodeShardKey,
   FILE_BACKED_TABLES,
-  getFileTableShardStrategy,
-  SHARDED_TABLES,
   STORAGE_VERSION,
   StorageFormatTooNewError,
 } from "../../packages/server/src/db/file-backed-store.js";
+import { getFileTableShardStrategy, SHARDED_TABLES } from "../../packages/server/src/db/file-table-rows.js";
 import {
   appSettings,
   characterCardVersions,
@@ -53,6 +52,7 @@ import {
   spatialContextSnapshots,
 } from "../../packages/server/src/db/schema/index.js";
 import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
+import { shortVector } from "../../packages/server/src/utils/short-vector.js";
 
 function tempStorageDir() {
   const dir = mkdtempSync(join(tmpdir(), "marinara-shards-"));
@@ -1770,7 +1770,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   }
 }
 
-// ── #5592: memory_chunks embeddings pack to Float64Array off the V8 heap ──
+// ── #5592: memory_chunks embeddings pack to typed arrays off the V8 heap ──
 // On-disk bytes must stay identical (no STORAGE_VERSION bump): rows serialize
 // back to the exact original text, unprojected selects return the original
 // string, and only projected selects observe the packed vector.
@@ -1820,11 +1820,11 @@ for (const invalidExpectedCount of ["1", 1.5]) {
       .select({ embedding: memoryChunks.embedding })
       .from(memoryChunks)
       .where(eq(memoryChunks.id, "chunk-a"));
-    assert.ok(projected[0]!.embedding instanceof Float64Array, "projected selects hand back the packed vector");
+    assert.ok(projected[0]!.embedding instanceof Float32Array, "projected selects hand back the packed vector");
     assert.deepEqual(
-      Array.from(projected[0]!.embedding as Float64Array),
-      [0.125, -0.25, 0.0000001, 3],
-      "packed values are exact",
+      Array.from(projected[0]!.embedding as Float32Array),
+      [0.125, -0.25, 0.0000001, 3].map(Math.fround),
+      "packed values are the 32-bit floats the text stands for",
     );
 
     const vectorized = await db
@@ -1847,6 +1847,68 @@ for (const invalidExpectedCount of ["1", 1.5]) {
     );
   } finally {
     await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// A vector takes 4 bytes per number when its text comes back from 32-bit floats, and 8 bytes otherwise. Both ways of
+// writing 32-bit floats, all digits and the fewest, must reach the disk again as they were read.
+{
+  const dir = tempStorageDir();
+  const numbers = Array.from({ length: 64 }, (_, index) => Math.sin(index + 1) / 14);
+  const float32 = numbers.map(Math.fround);
+  const kept: Record<string, { text: string; kind: typeof Float32Array | typeof Float64Array }> = {
+    "all-digits": { text: JSON.stringify(float32), kind: Float32Array },
+    "fewest-digits": { text: JSON.stringify(shortVector(float32)), kind: Float32Array },
+    whole: { text: "[0,1,-1,0.5]", kind: Float32Array },
+    "64-bit": { text: JSON.stringify(numbers), kind: Float64Array },
+    // One number of the other kind, a number too large or too small for 32 bits, and one digit more than needed.
+    "mixed-digits": { text: JSON.stringify([float32[0], shortVector(float32)[1]]), kind: Float64Array },
+    "too-large": { text: "[0.5,1e+300]", kind: Float64Array },
+    "too-small": { text: "[0.5,1e-300]", kind: Float64Array },
+    "extra-digit": { text: "[0.1000000001,0.2]", kind: Float64Array },
+  };
+  const shard = join(dir, "tables", "memory_chunks", `${encodeShardKey("chat-a")}.json`);
+  try {
+    let db = await createFileNativeDB();
+    await db.insert(chats).values({ id: "chat-a", name: "A", mode: "conversation" });
+    await db.insert(memoryChunks).values(
+      Object.entries(kept).map(([id, { text }]) => ({
+        id,
+        chatId: "chat-a",
+        content: "chunked",
+        embedding: text,
+        messageCount: 1,
+        firstMessageAt: "2026-08-08T10:00:00.000Z",
+        lastMessageAt: "2026-08-08T10:00:00.000Z",
+        createdAt: "2026-08-08T10:00:00.000Z",
+      })),
+    );
+    await db._fileStore.close();
+    const saved = readFileSync(shard, "utf8");
+    for (const { text } of Object.values(kept)) assert.ok(saved.includes(JSON.stringify(text)));
+
+    db = await createFileNativeDB();
+    const packed = await db.select({ id: memoryChunks.id, embedding: memoryChunks.embedding }).from(memoryChunks);
+    const rows = await db.select().from(memoryChunks);
+    for (const [id, { text, kind }] of Object.entries(kept)) {
+      const vector = packed.find((row) => row.id === id)?.embedding;
+      assert.ok(vector instanceof kind, `${id} is held as ${kind.name}`);
+      assert.deepEqual(
+        Array.from(vector),
+        kind === Float32Array ? JSON.parse(text).map(Math.fround) : JSON.parse(text),
+        `${id} keeps its numbers`,
+      );
+      assert.equal(rows.find((row) => row.id === id)?.embedding, text, `${id} reads back as the text on disk`);
+    }
+    // A row written again takes the whole shard with it. The second write puts the first value back.
+    for (const messageCount of [2, 1]) {
+      await db.update(memoryChunks).set({ messageCount }).where(eq(memoryChunks.id, "whole"));
+      await db._fileStore.flush();
+    }
+    await db._fileStore.close();
+    assert.equal(readFileSync(shard, "utf8"), saved, "the shard written again holds the same bytes");
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }

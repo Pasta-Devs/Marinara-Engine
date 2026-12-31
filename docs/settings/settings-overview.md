@@ -44,13 +44,13 @@ Settings has ten tabs. On a tablet, **Touch gestures** sits at the end of **Gene
 | **Shortcuts** | **Keyboard shortcuts**, **Touch gestures**. See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md). |
 | **Appearance** | **Theme**, **CSS themes**, **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds**, **Chat buttons & windows**. See [Appearance Settings](../appearance/appearance-settings.md). |
 | **Conversation** | **Conversation layout**, **Schedules & time zone** (the time zone every character's schedule follows, and **Character schedules**), **Conversation background**. See [Schedules](../conversation/schedules.md). |
-| **Roleplay** | **Tracker panel**, **Roleplay messages**, **Avatars**, **Visual Novel** |
+| **Roleplay** | **Tracker panel**, **Roleplay messages**, **Avatars**, **Visual novel** |
 | **Game** | **Game text**, **Game art**, **Game assets**. See [Game Assets](../game/game-assets.md). |
-| **Media** | **Generation defaults**, **Image generation**, **Video generation**, **Prompt overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab shows only **Download Illustrator agent**: its other sections (generation defaults, the media queue, prompt overrides) appear once the agent is installed. Making pictures from a chat or a gallery works without it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
+| **Media** | **Generation defaults**, **Image generation**, **Video generation**, **Prompt overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab shows only **Download Illustrator agent**: its other sections (generation defaults, the media queue, prompt overrides) appear once the agent is installed. Making pictures from a chat or a gallery works without it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../media/prompt-overrides.md). |
 | **Data** | **SillyTavern import**, **Backup & restore**, **Recently deleted**, **Chat exports**, **Storage cleanup**, **Delete data**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Clearing or Resetting Your Data](../data/clearing-data.md). |
 | **Advanced** | **Updates**, **Server**, **Timeouts & retries**, **Custom request parameters**, **Lorebooks**, **Security**, **Access**, **Multiplayer**, **Troubleshooting**. See [The Advanced tab](#the-advanced-tab). |
 
-Personal and External Extensions are not in Settings. They have their own page, **Library → Extensions**. See [Personal Extensions](../extending/personal-extensions.md).
+Personal and External extensions are not in Settings. They have their own page, **Library → Extensions**. See [Personal Extensions](../extending/personal-extensions.md).
 
 ### In the classic layout
 
@@ -96,7 +96,7 @@ For **Documentation language**, English is built in. Choose another language and
 | **Walkthroughs** | **Replay the welcome tour**, replay this device's walkthrough, or **Reset chat tips**. See [The First-Time Tutorial](../home/tutorial.md). |
 | **Achievements** | Tracks achievements, shows unlock notices and the Achievements widget. See [Achievements](../home/achievements.md). Default: on. |
 | **Seasonal themes** | Marinara's seasonal looks turn on by themselves at their time of year. Turn it off to keep your own look. Default: on. |
-| **Music player** | Shows the compact Music Player. It needs the **Music DJ** agent from **Library → Agents**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
+| **Music player** | Shows the compact Music player. It needs the **Music DJ** agent from **Library → Agents**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
 
 **Show Android status bar** and **Open Android launcher** are in **Settings → Appearance → Layout**, and only in the Android app.
 
@@ -111,7 +111,9 @@ Marinara plays a built-in tone for notifications. To use your own sound:
 
 The sound plays on every device connected to this server. You can preview, replace or remove it. If the file cannot be read, Marinara plays the built-in tone. The file is part of backups and profile exports.
 
-**Background notifications** cover Conversation messages that characters send on their own. **Generation completion notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses where error messages and other notices appear, on computers, tablets and phones alike. **Bottom** (the default) shows them in the bottom-right corner on a computer or a tablet held sideways, and along the bottom edge on a phone or an upright tablet, always above the message box and a dialog's buttons. **Top** shows them at the top centre, just below the top bar and any page header, toolbar or chat buttons under it, so they don't cover those controls. When you move to another page, notices about the page you left go away.
+**Background notifications** cover Conversation messages that characters send on their own. **Generation completion notifications** cover replies you start yourself in Conversation, Roleplay and Game mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses where error messages and other notices appear, on computers, tablets and phones alike. **Bottom** (the default) shows them in the bottom-right corner on a computer or a tablet held sideways, and along the bottom edge on a phone or an upright tablet, always above the message box and a dialog's buttons. **Top** shows them at the top centre, just below the top bar and any page header, toolbar or chat buttons under it, so they don't cover those controls. When you move to another page, notices about the page you left go away.
+
+In the Marinara Engine app on your phone, both kinds are under **This app**. They appear only while the app is off your screen. The first time you turn one on, your phone asks whether the app may send you notifications.
 
 #### Get notifications on your phone while Marinara is closed
 
@@ -126,11 +128,11 @@ Before you start, install the ntfy app on your phone. You need to open Marinara 
 Two switches choose what notifies you:
 
 - **Messages characters send on their own**: Conversation messages characters write without you. The server also writes these while no device has Marinara open.
-- **Replies you started, when you closed Marinara before they finished**: a reply notifies only if you closed Marinara or left the page before it was saved. While Marinara is open, its own notifications cover it.
+- **Replies that finish after I close Marinara**: a reply notifies only if you closed Marinara or left the page before it was saved. While Marinara is open, its own notifications cover it.
 
 A notification says who wrote and "Open Marinara to read it." Turn on **Show a message preview** to send the start of the reply instead, up to 200 characters. Tapping a notification opens the chat at **Address to open**, which is the address you used when you turned the notifications on. Change it if your phone reaches Marinara at another address.
 
-> **Note:** With `ntfy.sh`, notification titles and previews pass through a public server, and anyone who knows the topic can read them. Click **New topic** if the topic leaked. To keep everything on your own machines, run your own ntfy server and enter its address in **ntfy server**. A server on your local network works.
+> **Note:** With `ntfy.sh`, notification titles and previews pass through a public server, and anyone who knows the topic can read them. Click **New topic** if someone else has learned the topic. To keep everything on your own machines, run your own ntfy server and enter its address in **ntfy server**. A server on your local network works.
 
 If the test fails, Marinara shows a message that says why. The most common cause is an **ntfy server** address your Marinara server cannot reach.
 
@@ -145,8 +147,8 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Add CYOA choices to the message box instead of sending them** | Message box | Puts a clicked choice in your message box so you can edit it first. |
 | **Quick replies** | Message box | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
 | **Speech-to-text microphone** | Message box | Shows a microphone button in chat inputs. |
-| **Show characters in Persona pickers** | Message box | Lists your characters in persona pickers so you can play as one. |
-| **Up Arrow edits last message** | Editing & swipes | Press Up Arrow on an empty input to edit the latest message (Ctrl+Up: your own latest message). |
+| **Show characters in persona pickers** | Message box | Lists your characters in persona pickers so you can play as one. |
+| **Up Arrow edits last message** | Editing & swipes | Press Up arrow on an empty input to edit the latest message (Ctrl+Up: your own latest message). |
 | **Double-click edits messages** | Editing & swipes | Double-click a Roleplay message to edit it. |
 | **Left/Right Arrow move between swipes** | Editing & swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
 | **Reroll past the newest swipe** | Editing & swipes | Makes a new reply when you swipe past the newest one. |
@@ -165,7 +167,7 @@ If the test fails, Marinara shows a message that says why. The most common cause
 - **Show all** and **Only ⋯** set every button at once. **Defaults** goes back to the starting set.
 - A preview message shows the result. Below it the buttons are grouped: **Top of the message** (free, nothing is sent to the AI, such as **Edit**, **Copy** and **Branch from here**) and **Under the message** (these ask the AI or a voice or translation service, so they can cost money, such as **Regenerate** and **Translate**).
 
-The **Responses** section has **Type out replies as they arrive (streaming)**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before Continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). **Thinking** has **Show thinking in messages** and **Don't collapse thinking**. For message actions, see [Message Actions](../chats/messages.md).
+The **Responses** section has **Type out replies as they arrive (streaming)**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before Continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). **Thinking** has **Show thinking in messages** and **Keep thinking expanded**. For message actions, see [Message Actions](../chats/messages.md).
 
 ### Text formatting
 
@@ -220,18 +222,19 @@ See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) a
 | Section | What it holds | Read more |
 | --- | --- | --- |
 | **Updates** | **Release channel**, **Check for updates** and **Refresh app** | [Upgrading Marinara Engine](../UPGRADING.md) |
+| **Engine in this app** | Which Engine the phone app opens: the one on the phone or one on another device. Phone apps only. | [Android App](../installation/android-app.md#switch-between-your-phone-and-another-device), [iPhone and iPad App](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
 | **Server** | **Restart server** | |
 | **Timeouts & retries** | How long to wait for slow backends, and **Retry failed provider calls** | [Server Configuration Reference](../CONFIGURATION.md) |
 | **Custom request parameters** | Reusable controls for provider-specific request fields | [Generation Parameters](../prompts/generation-parameters.md) |
-| **Lorebooks** | **Stable lorebook picks** and **Lorebook activation stats** | [Feature Switches](../configuration/features.md) |
-| **Security** | The admin secret, **Allow custom Agent imports**, **Allow third-party extension imports** and **Load images from other websites in messages** | [Remote Access](../REMOTE_ACCESS.md#the-admin-secret-and-privileged-actions) |
+| **Lorebooks** | **Stable lorebook picks** and **Lorebook and tool stats** | [Feature Switches](features.md) |
+| **Security** | The admin secret, **Allow custom agent imports**, **Allow third-party extension imports** and **Load images from other websites in messages** | [Remote Access](../REMOTE_ACCESS.md#the-admin-secret-and-privileged-actions) |
 | **Access** | The remote login, **Open on a phone or tablet** (the address and a QR code), **Add a device** and what this server lets in | [Remote Access](../REMOTE_ACCESS.md) |
 | **Multiplayer** | Playing one chat together across devices (work in progress) | [Server Configuration Reference](../CONFIGURATION.md) |
 | **Troubleshooting** | **Copy support diagnostics**, **Debug mode** (logs model payloads in the server console), **Open console** and **Show tap timings** | [Troubleshooting](../TROUBLESHOOTING.md#the-app-feels-slow-on-a-phone-or-tablet) |
 
 ## How settings sync across devices
 
-Marinara saves most settings on the server, so they follow you between browsers and devices.
+Marinara saves most settings on the server, so the same settings apply in every browser and device you use.
 
 1. You change a setting in **Settings**.
 2. About one second later, Marinara saves it to the server.

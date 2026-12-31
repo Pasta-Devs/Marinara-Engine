@@ -37,11 +37,22 @@ import {
   getRoleplayCommandNoticeDisplay,
   getRoleplayArtifacts,
   getRoleplayCommandContentOffset,
+  getRoleplayMaskDisplay,
+  isRoleplayCommandEnabled,
+  placeRoleplayMasks,
   type AvatarCrop,
   trimmedStringOrNull,
   escapeXmlAttribute,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
-import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
+import {
+  applyInlineMarkdown,
+  applyInlineMarkdownHTML,
+  mapRenderedText,
+  renderMarkdownBlocks,
+} from "../../lib/markdown";
 import { textFromTitle } from "../../lib/linked-chat-title";
 import { SystemMessage } from "./SystemMessage";
 import { createSpeakerPartSplitter, protectMarkdownCode } from "../../lib/markdown-code";
@@ -54,6 +65,7 @@ import {
   RoleplayDirectMessage,
   replaceRoleplayCommandMarkers,
 } from "./RoleplayCommandResults";
+import { RoleplayMaskPhrase, RoleplayMasksDialog } from "./RoleplayMasks";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import {
   buildInlineNameColorMap,
@@ -146,7 +158,8 @@ import {
   useContext,
   useLayoutEffect,
   useCallback,
-  cloneElement,
+  isValidElement,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -168,6 +181,7 @@ import {
   chatFontSizeCss,
 } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useAtRest, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
@@ -181,6 +195,7 @@ import {
   roleplaySoundCuePlaces,
   roleplayTTSSoundCues,
 } from "../../lib/roleplay-tts-sounds";
+import { isRoleplayWhisperToPersona, roleplayPersonaWhispers } from "../../lib/roleplay-tts-whispers";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
   buildTTSVoiceRequests,
@@ -228,10 +243,22 @@ import { useMessageButtons, type MessageButtonId } from "../overhaul/message-but
 import { useContinueMessage } from "../../stores/continue-message.store";
 import { TouchReplyBar } from "../overhaul/SwipeCountChip";
 import { SwipeJumpControl } from "./SwipeJumpControl";
+import { GreetingPicker } from "./GreetingPicker";
+import { useWrittenGreetings } from "../../hooks/use-greetings";
+import { useGreetingFilterStore } from "../../stores/greeting-filter.store";
+import { greetingBody, greetingTitleOf, splitGreetingHeader } from "../../lib/character-greetings";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { MessageThinkingModal } from "./MessageThinkingModal";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton } from "./MessageActionButton";
+import { ChangeSpeakerAction, ChangeSpeakerChooser } from "./ChangeSpeakerAction";
+import {
+  AIVisibilityAvatar,
+  AIVisibilityGroupAvatar,
+  buildAIVisibilityCharacters,
+  useMessageActionPopover,
+  type AIVisibilityCharacter,
+} from "./AIVisibilityAvatars";
 import { useContextMenu } from "../../hooks/use-context-menu";
 import {
   MessageMarkIndicators,
@@ -411,75 +438,12 @@ function isMessageQuickEditIgnoredTarget(target: EventTarget | null): boolean {
   );
 }
 
-type AIVisibilityCharacter = {
-  id: string;
-  name: string;
-  avatarUrl: string | null;
-  avatarCrop: AvatarCrop | null | undefined;
-  nameColor?: string;
-};
-
 type ToggleConversationStart = (
   messageId: string,
   sharedStart: boolean,
   conversationStartForCharacterIds: string[],
 ) => void;
 type ToggleHiddenFromAI = (messageId: string, hiddenFromAll: boolean, hiddenFromAICharacterIds?: string[]) => void;
-
-function AIVisibilityAvatar({ character, className }: { character: AIVisibilityCharacter; className: string }) {
-  return (
-    <Avatar
-      src={character.avatarUrl}
-      crop={character.avatarCrop}
-      className={cn("isolate bg-[var(--marinara-chat-chrome-panel-bg)]", className)}
-      fallbackFrameClassName="bg-[var(--marinara-chat-chrome-highlight-bg)]"
-      fallbackClassName="font-semibold text-[var(--marinara-chat-chrome-highlight-text)]"
-      fallback={avatarInitial(character.name)}
-    />
-  );
-}
-
-function AIVisibilityGroupAvatar({
-  characters,
-  className = "h-7 w-7",
-}: {
-  characters: AIVisibilityCharacter[];
-  className?: string;
-}) {
-  const visible = characters.slice(0, 2);
-  if (visible.length <= 1) {
-    const character = visible[0];
-    return character ? (
-      <AIVisibilityAvatar character={character} className={className} />
-    ) : (
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex items-center justify-center rounded-full bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]",
-          className,
-        )}
-      >
-        <User size="55%" />
-      </span>
-    );
-  }
-
-  return (
-    <span aria-hidden="true" className={cn("relative block", className)}>
-      {visible.map((character, index) => (
-        <span
-          key={character.id}
-          className={cn(
-            "absolute h-[72%] w-[72%] rounded-full ring-1 ring-[var(--marinara-chat-chrome-panel-bg)]",
-            index === 0 ? "left-0 top-0 z-10" : "bottom-0 right-0",
-          )}
-        >
-          <AIVisibilityAvatar character={character} className="h-full w-full" />
-        </span>
-      ))}
-    </span>
-  );
-}
 
 function AIVisibilityRecipientAvatars({
   characters,
@@ -521,23 +485,6 @@ function AIVisibilityRecipientAvatars({
       ))}
     </span>
   );
-}
-
-function useMessageActionMenu() {
-  const [open, setOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  // Escape hands focus back to the button; a click elsewhere keeps the focus it moved to.
-  const close = useCallback(() => {
-    setOpen(false);
-    const button = buttonRef.current;
-    const active = button?.ownerDocument.activeElement;
-    if (button && (!active || active === button.ownerDocument.body || active.closest("[data-component='Popover']"))) {
-      button.focus({ preventScroll: true });
-    }
-  }, []);
-
-  return { open, setOpen, buttonRef, close };
 }
 
 /** The avatars of a group Roleplay's "Choose who to hide this from" chooser. */
@@ -631,7 +578,7 @@ function HideFromAIAction({
   className?: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { open, setOpen, buttonRef, close } = useMessageActionMenu();
+  const { open, setOpen, buttonRef, close } = useMessageActionPopover();
   const isGroupChat = characters.length > 1;
   const hasRestriction = hiddenFromAll || hiddenCharacterIds.length > 0;
   // In a More menu: the menu closes, so the chooser opens in its place, on the ⋯ button (QC panel 8, V-04).
@@ -782,7 +729,7 @@ function ConversationStartAction({
   align?: "left" | "right";
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { open, setOpen, buttonRef, close } = useMessageActionMenu();
+  const { open, setOpen, buttonRef, close } = useMessageActionPopover();
   const isGroupChat = characters.length > 1;
   const hasStart = sharedStart || characterIds.length > 0;
   const openInMenu = useContext(OvMenuChooserContext);
@@ -926,14 +873,14 @@ function HiddenFromAIMessageButton({
   onExpand,
   isHiddenExpanded,
   recipientAvatars,
-  statusLabel = "Hidden from AI",
+  statusLabel,
 }: {
   roleplay?: boolean;
   canCollapse: boolean;
   onExpand: () => void;
   isHiddenExpanded: boolean;
   recipientAvatars?: ReactNode;
-  statusLabel?: string;
+  statusLabel: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const statusClassName = cn(
@@ -985,12 +932,12 @@ function HiddenFromAIMessageSummary({
   roleplay,
   onExpand,
   recipientAvatars,
-  statusLabel = "Hidden from AI",
+  statusLabel,
 }: {
   roleplay?: boolean;
   onExpand: () => void;
   recipientAvatars?: ReactNode;
-  statusLabel?: string;
+  statusLabel: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
@@ -1217,8 +1164,8 @@ interface ChatMessageProps {
   visualNovelMediaTarget?: HTMLElement | null;
   /** Whether the live Roleplay response has begun emitting visible output. */
   streamingOutputStarted?: boolean;
-  /** Frame-throttled live content that receives the same formatter as committed messages. */
-  streamingContent?: (renderText: (text: string) => ReactNode) => ReactNode;
+  /** Frame-throttled live content that receives the same formatter as committed messages, and the caret its text ends with. */
+  streamingContent?: (renderText: (text: string) => ReactNode, caret?: ReactNode) => ReactNode;
   onDelete?: (messageId: string) => void;
   onRegenerate?: (messageId: string) => void;
   onEdit?: (messageId: string, content: string) => void | Promise<void>;
@@ -1391,7 +1338,6 @@ function renderWithSpeakerTags(
       return <Fragment key={`n${index}`}>{renderLine(part.text, defaultDialogueColor)}</Fragment>;
     }
     const speakerColor = speakerTagColor(speakerColorMap, part.speaker);
-    // Render the dialogue content (without the tags) using the speaker's color
     return (
       <span key={`s${index}`}>{speakerColor ? renderLine(part.text, speakerColor, true) : renderLine(part.text)}</span>
     );
@@ -1457,7 +1403,6 @@ function highlightDialogue(
     }
   }
 
-  // No dialogue quotes found — just apply markdown and return.
   if (quotePairs.length === 0) {
     return applyInlineMarkdown(text, "m");
   }
@@ -1521,10 +1466,8 @@ const MD_IMAGE_HTML_RE = /!\[([^\]]*)\]\(((?:https?:\/\/[^)\s]+|card:\/\/[^)\s]+
  * Falls back to a sensible default if extraction fails.
  */
 function extractSolidColorFromGradient(gradientStr: string): string {
-  // Extract the inner gradient content
   const inner = gradientStr.replace(/^gradient\(\s*/i, "").replace(/\s*\)$/i, "");
 
-  // Collect ALL color values from the gradient string
   const colors: string[] = [];
 
   // Hex colors (#rgb, #rrggbb, #rrggbbaa)
@@ -1548,7 +1491,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
   // No parseable stop (for example `var(--x)` or `color-mix()`): keep the original value.
   if (colors.length === 0) return gradientStr;
 
-  // Convert any color string to {r, g, b}
   const toRgb = (color: string): { r: number; g: number; b: number } | null => {
     // Hex
     if (color.startsWith("#")) {
@@ -1609,8 +1551,7 @@ function extractSolidColorFromGradient(gradientStr: string): string {
       return null;
     }
 
-    // Named colors — use a canvas or a lookup table
-    // For simplicity, use the browser's color parser via a temporary element
+    // Named colors go through the canvas's color parser.
     if (typeof document !== "undefined") {
       const ctx = document.createElement("canvas").getContext("2d");
       if (ctx) {
@@ -1628,10 +1569,8 @@ function extractSolidColorFromGradient(gradientStr: string): string {
     return null;
   };
 
-  // Calculate perceived luminance: 0.299*R + 0.587*G + 0.114*B
   const luminance = (rgb: { r: number; g: number; b: number }) => 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
 
-  // Find the brightest color
   let bestColor = colors[0];
   let bestLuminance = -1;
 
@@ -1645,7 +1584,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
     }
   }
 
-  // Return the brightest color, normalized to hex if it was rgb/hsl
   const bestRgb = toRgb(bestColor);
   if (bestRgb) {
     return `#${bestRgb.r.toString(16).padStart(2, "0")}${bestRgb.g.toString(16).padStart(2, "0")}${bestRgb.b.toString(16).padStart(2, "0")}`;
@@ -1680,7 +1618,6 @@ function colorNamesSkippingQuotes(text: string, nameColorMap: Map<string, string
   let nextMatch: RegExpExecArray | null = nameRegex.exec(text);
 
   while (i < text.length) {
-    // Check for quote characters
     const char = text[i];
     if (!inQuotes) {
       const openIdx = openQuotes.indexOf(char);
@@ -1719,7 +1656,6 @@ function colorNamesSkippingQuotes(text: string, nameColorMap: Map<string, string
       }
       const match = nextMatch;
       if (match && match.index === i && match[0].length > 0) {
-        // Push any text before this match
         if (i > lastIndex) {
           result.push(text.slice(lastIndex, i));
         }
@@ -1775,18 +1711,9 @@ function colorNamesInNodes(
   const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length);
   const nameRegex = new RegExp(`\\b(${escaped.join("|")})\\b`, "gi");
 
-  const isCodeNode = (node: ReactNode): boolean => {
-    if (node && typeof node === "object" && "props" in node) {
-      const tagName = (node as React.ReactElement).type;
-      return tagName === "code" || tagName === "pre";
-    }
-    return false;
-  };
-
-  // Check if a node is a dialogue-colored context (skip names inside it)
-  const isColoredContext = (node: ReactNode): boolean => {
-    if (!node || typeof node !== "object" || !("props" in node)) return false;
-    const element = node as React.ReactElement;
+  // Names inside code and inside dialogue with a color of its own stay as they are.
+  const keepsItsText = (element: React.ReactElement): boolean => {
+    if (element.type === "code" || element.type === "pre") return true;
     const props = element.props as Record<string, unknown>;
     if ("data-spk" in props) return true;
     if (props.style && typeof props.style === "object") {
@@ -1850,29 +1777,7 @@ function colorNamesInNodes(
     return parts;
   };
 
-  const processNode = (node: ReactNode, idx: number): ReactNode => {
-    if (node === null || node === undefined || typeof node === "boolean") return node;
-    if (typeof node === "string") return processString(node, idx);
-    if (typeof node === "number") return node;
-    if (isCodeNode(node) || isColoredContext(node)) return node;
-
-    if (typeof node === "object" && "props" in node) {
-      const element = node as React.ReactElement;
-      const props = element.props as Record<string, unknown>;
-      if (props.children !== undefined) {
-        const children = Array.isArray(props.children)
-          ? props.children.map((c: ReactNode, i: number) => processNode(c, i))
-          : processNode(props.children as ReactNode, 0);
-        return cloneElement(element, {}, children);
-      }
-    }
-    return node;
-  };
-
-  if (Array.isArray(nodes)) {
-    return nodes.map((n, i) => processNode(n, i));
-  }
-  return processNode(nodes, 0);
+  return mapRenderedText(nodes, processString, keepsItsText);
 }
 
 /**
@@ -1957,7 +1862,6 @@ function renderContent(
     // Sanitize a CSS color value — only allow safe color formats
     const safeColor = (c: string) =>
       /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|rgba?\([\d,.\s%]+\)|hsla?\([\d,.\s%]+\))$/.test(c) ? c : "inherit";
-    // Helper: check if an offset is inside an HTML tag (attribute context)
     const insideTag = (text: string, offset: number) => {
       const before = text.slice(0, offset);
       return before.lastIndexOf("<") > before.lastIndexOf(">");
@@ -1993,7 +1897,6 @@ function renderContent(
     });
   })();
 
-  // Apply markdown-style bold/italic in HTML path
   const withMarkdown = applyInlineMarkdownHTML(withDialogue);
   const finalHtml = sanitizeChatHtml(code.restoreHtml(withMarkdown), { allowStyle: true, remoteImages });
   const scopedCss = scopeChatMessageCss(rawStyleBlocks, `.${htmlScopeClass}`, { remoteUrls: remoteImages.loadAll });
@@ -2028,19 +1931,7 @@ function highlightAnswersInNodes(nodes: ReactNode, values: readonly string[], te
     );
   };
 
-  const processNode = (node: ReactNode, idx: number): ReactNode => {
-    if (typeof node === "string") return processString(node, idx);
-    if (!node || typeof node !== "object" || !("props" in node)) return node;
-    const element = node as React.ReactElement;
-    const props = element.props as Record<string, unknown>;
-    if (props.children === undefined) return element;
-    const children = Array.isArray(props.children)
-      ? props.children.map((child: ReactNode, i: number) => processNode(child, i))
-      : processNode(props.children as ReactNode, 0);
-    return cloneElement(element, {}, children);
-  };
-
-  return Array.isArray(nodes) ? nodes.map((node, i) => processNode(node, i)) : processNode(nodes, 0);
+  return mapRenderedText(nodes, processString);
 }
 
 export function RoleplayMessagePreview({
@@ -2154,6 +2045,20 @@ function gradientNameColorStyle(color: string): React.CSSProperties {
 
 function NameColorText({ color, children }: { color?: string; children: ReactNode }) {
   return isGradientNameColor(color) ? <span style={gradientNameColorStyle(color)}>{children}</span> : <>{children}</>;
+}
+
+// Keep visibility and streaming subscriptions off the rows that never cycle.
+// A pause leaves the visible avatar and its click target on the same character.
+function NarratorCycle({ row, onTick }: { row: React.RefObject<Element | null>; onTick: () => void }) {
+  const paused = useAtRest();
+  const onScreen = useOnScreen(row, true);
+  const streaming = useChatStore((state) => state.isStreaming);
+  useEffect(() => {
+    if (paused || !onScreen || streaming) return;
+    const timer = window.setInterval(onTick, 2000);
+    return () => window.clearInterval(timer);
+  }, [paused, onScreen, streaming, onTick]);
+  return null;
 }
 
 export const ChatMessage = memo(function ChatMessage({
@@ -2369,12 +2274,12 @@ export const ChatMessage = memo(function ChatMessage({
           prompt: trimmedStringOrNull(prompt),
           createdAt: message.createdAt,
         }),
-        alt: "Image",
+        alt: t("connections.add.type.image"),
         pinEnabled: false,
         downloadEnabled: false,
       });
     },
-    [message.chatId, message.createdAt, message.id],
+    [message.chatId, message.createdAt, message.id, t],
   );
   const openAttachmentImageLightbox = useCallback(
     (attachment: MessageImageAttachmentLike, index: number) => {
@@ -2382,7 +2287,7 @@ export const ChatMessage = memo(function ChatMessage({
       if (!image) return;
       const alt =
         (trimmedStringOrNull(attachment.filename) ?? trimmedStringOrNull(attachment.name) ?? image.prompt) ||
-        "Gallery image";
+        t("ui.chat.chatgallery.galleryImage");
       setImageLightbox({
         image,
         alt,
@@ -2392,7 +2297,7 @@ export const ChatMessage = memo(function ChatMessage({
         ...(trimmedStringOrNull(attachment.galleryId) ? { regenerate: { messageId: message.id } } : {}),
       });
     },
-    [message],
+    [message, t],
   );
   const openStoryboardImageLightbox = useCallback(
     (frame: GameTurnStoryboardKeyframe) => {
@@ -2542,7 +2447,6 @@ export const ChatMessage = memo(function ChatMessage({
   const openMobileSheet = useCallback(() => setMobileSheetOpen(true), []);
   const longPress = useLongPress(openMobileSheet, overhaulMobile && isRoleplay && !multiSelectMode && !editing);
 
-  // Parse message extra for conversation start flag
   // The sender's avatar on a linked-chat card (#10825); the card keeps its icon when the character is unknown here.
   const linkedChatAvatar = useCallback(
     (characterId: string | null | undefined, name: string, className: string) => {
@@ -2663,7 +2567,6 @@ export const ChatMessage = memo(function ChatMessage({
     if (!generationReplay) setShowGenerationReplay(false);
   }, [generationReplay]);
 
-  // Remove an attachment from this message (keeps it in gallery)
   const qc = useQueryClient();
   const handleToggleProseGuardianVersion = useCallback(async () => {
     if (!hasRewriteVersions || !proseGuardianOriginalText || !proseGuardianRewrittenText || switchingRewriteVersion)
@@ -2731,6 +2634,7 @@ export const ChatMessage = memo(function ChatMessage({
     localizeUi,
   ]);
 
+  // Removes the attachment from this message; the gallery keeps it.
   const handleRemoveAttachment = useCallback(
     async (index: number) => {
       const current = (extra.attachments as any[]) ?? [];
@@ -2756,7 +2660,6 @@ export const ChatMessage = memo(function ChatMessage({
     [extra.attachments, message.chatId, message.id, qc],
   );
 
-  // Model name display
   const genInfo = !isUser && (showModelName || showTokenUsage) ? extra.generationInfo : null;
   const genLabel = useMemo(() => {
     if (!genInfo) return null;
@@ -2777,15 +2680,15 @@ export const ChatMessage = memo(function ChatMessage({
         );
       }
       if ((genInfo.tokensCachedPrompt ?? 0) > 0) {
-        parts.push(`cache hit ${formatNumber(genInfo.tokensCachedPrompt!)}`);
+        parts.push(t("ui.chat.chatmessage.cacheHit", { tokens: formatNumber(genInfo.tokensCachedPrompt!) }));
       }
       if ((genInfo.tokensCacheWritePrompt ?? 0) > 0) {
-        parts.push(`cache write ${formatNumber(genInfo.tokensCacheWritePrompt!)}`);
+        parts.push(t("ui.chat.chatmessage.cacheWrite", { tokens: formatNumber(genInfo.tokensCacheWritePrompt!) }));
       }
       if (genInfo.durationMs != null) parts.push(`${(genInfo.durationMs / 1000).toFixed(1)}s`);
     }
     return parts.length > 0 ? parts.join(" · ") : null;
-  }, [genInfo, showModelName, showTokenUsage, localizeUi]);
+  }, [genInfo, showModelName, showTokenUsage, localizeUi, t]);
   // Shown with the model name and token usage settings off too (#7697).
   const fallbackMarker = isUser ? null : <GenerationFallbackMarker fallback={extra.generationInfo?.fallback} />;
   // useLayoutEffect runs after DOM mutation but before browser paint — prevents visible scroll jump
@@ -2894,6 +2797,12 @@ export const ChatMessage = memo(function ChatMessage({
     () => getRoleplayCommandNoticeDisplay(parseChatMetadata(activeChatMetadata)),
     [activeChatMetadata],
   );
+  /** Null without the mask command: its phrases are plain text then, and no menu entry lists them. */
+  const maskDisplay = useMemo(() => {
+    const metadata = parseChatMetadata(activeChatMetadata);
+    return isRoleplay && isRoleplayCommandEnabled(metadata, "mask") ? getRoleplayMaskDisplay(metadata) : null;
+  }, [activeChatMetadata, isRoleplay]);
+  const [masksDialog, setMasksDialog] = useState<{ focusIndex: number | null } | null>(null);
   const scopedRegexMode = useMemo(() => parseChatMetadata(activeChatMetadata).scopedRegexMode, [activeChatMetadata]);
   // The chat's variables, so {{name}} in a message shows what the model reads. Memoized on the raw
   // metadata: a new object every render would rebuild every message's display text.
@@ -2916,21 +2825,10 @@ export const ChatMessage = memo(function ChatMessage({
     if (message.characterId) allowedIds.add(message.characterId);
     return new Map(Array.from(characterMap).filter(([id]) => allowedIds.has(id)));
   }, [characterMap, chatCharacterIds, message.characterId]);
-  const aiVisibilityCharacters = useMemo<AIVisibilityCharacter[]>(() => {
-    const result: AIVisibilityCharacter[] = [];
-    for (const id of chatCharacterIds ?? []) {
-      const character = characterMap?.get(id);
-      if (!character) continue;
-      result.push({
-        id,
-        name: character.name,
-        avatarUrl: character.avatarUrl,
-        avatarCrop: character.avatarCrop,
-        nameColor: character.nameColor,
-      });
-    }
-    return result;
-  }, [characterMap, chatCharacterIds]);
+  const aiVisibilityCharacters = useMemo(
+    () => buildAIVisibilityCharacters(chatCharacterIds, characterMap),
+    [characterMap, chatCharacterIds],
+  );
 
   // Resolve character info from characters that actually belong to this chat.
   const charInfo = message.characterId && scopedCharacterMap ? scopedCharacterMap.get(message.characterId) : null;
@@ -2972,10 +2870,11 @@ export const ChatMessage = memo(function ChatMessage({
   // to preserve the correct persona name/avatar even after switching personas.
   // Fall back to the current personaInfo prop for older messages without snapshots.
   const msgPersona = isUser && extra.personaSnapshot ? extra.personaSnapshot : null;
-  const userName = msgPersona ? (msgPersona.name ?? "You") : (personaInfo?.name ?? "You");
+  const userName =
+    (msgPersona ? msgPersona.name : personaInfo?.name) ?? localizeUi("chat.settings.branchGraphSpeakerYou");
   // {{user}} with no persona name shows what the prompt sends ("User"); the message header still says "You".
   const macroUserName = (msgPersona ? msgPersona.name : personaInfo?.name) || MACRO_USER_FALLBACK_NAME;
-  const charName = primaryCharInfo?.name ?? "Assistant";
+  const charName = primaryCharInfo?.name ?? t("chat.advancedMemory.speaker.assistant");
   const personaDescription = msgPersona ? msgPersona.description : personaInfo?.description;
   const personaPersonality = msgPersona ? msgPersona.personality : personaInfo?.personality;
   const personaBackstory = msgPersona ? msgPersona.backstory : personaInfo?.backstory;
@@ -3057,7 +2956,47 @@ export const ChatMessage = memo(function ChatMessage({
       scopedRegexMode,
     ],
   );
-  const displayContent = useMemo(() => formatDisplayContent(message.content), [formatDisplayContent, message.content]);
+  const firstRoleplayReply =
+    chatMode === "roleplay" && !isUser && messageOrderIndex === 0 && (message.swipeCount ?? 0) > 1;
+  const greetings = useWrittenGreetings(message.chatId, message.id, firstRoleplayReply);
+  // A new Roleplay's opening message, while nothing has been said yet: the greeting is still being chosen.
+  const choosingGreeting =
+    chatMode === "roleplay" &&
+    !isUser &&
+    !isStreaming &&
+    !multiSelectMode &&
+    messageOrderIndex === 0 &&
+    messageDepth === 0 &&
+    greetings.several;
+  const greetingMatches = useGreetingFilterStore((s) => s.filters[message.id]?.indices);
+  // A greeting's header line(s) show as one title; the tags belong to the filter, not the text.
+  // A generated reply is not a written greeting, so its text is shown as it is.
+  const writtenGreeting = greetings.several && !extra.generationInfo;
+  const greetingHeader = writtenGreeting ? splitGreetingHeader(message.content, greetings.tagged) : null;
+  const writtenTitle = writtenGreeting ? greetingTitleOf(message.content, greetings.tagged) : "";
+  // Where most greetings are named, an unnamed one still gets a heading like the rest.
+  const greetingTitle =
+    writtenTitle ||
+    (writtenGreeting && greetings.mostlyTitled
+      ? localizeUi("ui.chat.greetingpicker.untitled", { number: (message.activeSwipeIndex ?? 0) + 1 })
+      : "");
+  const shownContent = writtenTitle
+    ? greetingBody(message.content, greetings.tagged)
+    : greetingHeader?.tagText
+      ? message.content.slice(greetingHeader.tagText.length)
+      : message.content;
+  // Seeded like the body, so a {{random}} title does not change on every render.
+  const shownTitle = greetingTitle
+    ? resolveMessageMacros(greetingTitle, displayMacroContext, {
+        randomSeed: `${message.id}:${message.activeSwipeIndex ?? 0}`,
+      })
+    : "";
+  const greetingHeading = shownTitle ? (
+    <h3 className="mb-2 text-[1.3em] font-bold leading-snug text-balance" data-mari-part="greeting-title">
+      {shownTitle}
+    </h3>
+  ) : null;
+  const displayContent = useMemo(() => formatDisplayContent(shownContent), [formatDisplayContent, shownContent]);
 
   // TTS
   const { data: ttsConfig } = useTTSConfig();
@@ -3076,14 +3015,14 @@ export const ChatMessage = memo(function ChatMessage({
   );
   const ttsPersona = useMemo(() => resolveTTSMessagePersona(message, personaInfo), [message, personaInfo]);
   const mappedUserPersona = message.role === "user" && ttsConfig && getTTSPersonaVoice(ttsConfig, ttsPersona);
-  const ttsFallbackId =
-    message.role === "user" ? (mappedUserPersona ? ttsPersona?.id : undefined) : message.characterId;
+  const speakerId = messageSpeakerId(message);
+  const ttsFallbackId = message.role === "user" ? (mappedUserPersona ? ttsPersona?.id : undefined) : speakerId;
   const ttsSpeakerName = mappedUserPersona
     ? ttsPersona?.name
-    : message.role === "narrator"
-      ? "Narrator"
-      : message.characterId
-        ? characterMap?.get(message.characterId)?.name
+    : isNarratorMessage(message)
+      ? NARRATOR_SPEAKER_NAME
+      : speakerId
+        ? characterMap?.get(speakerId)?.name
         : undefined;
   // Same lookup as autoplay in ChatArea, so replaying a message uses the voice it autoplayed with.
   const resolveTTSCharacterId = useCallback(
@@ -3093,6 +3032,10 @@ export const ChatMessage = memo(function ChatMessage({
   const ambiguousTTSSpeaker = useCallback(
     (speaker?: string | null) => isTTSSpeakerAmbiguous(speaker, characterMap ?? [], ttsPersona),
     [characterMap, ttsPersona],
+  );
+  const personaWhispers = useMemo(
+    () => (isRoleplay ? roleplayPersonaWhispers(spokenContent, { role: message.role, extra }, personaInfo?.id) : []),
+    [extra, isRoleplay, message.role, personaInfo?.id, spokenContent],
   );
   const soundCuePlaces = useMemo(() => roleplaySoundCuePlaces(spokenContent, extra), [extra, spokenContent]);
   // The visual novel's paragraphs, the cuts at sound cues, then the cache keys Auto-play gives the same lines.
@@ -3124,6 +3067,7 @@ export const ChatMessage = memo(function ChatMessage({
         resolveTTSCharacterId,
         message.role === "user" && !mappedUserPersona ? undefined : ttsPersona,
         ambiguousTTSSpeaker,
+        personaWhispers,
       ),
     );
   }, [
@@ -3137,6 +3081,7 @@ export const ChatMessage = memo(function ChatMessage({
     ttsPersona,
     mappedUserPersona,
     message.role,
+    personaWhispers,
   ]);
   // With the Roleplay speaker extractor on, a reply is read the way Auto-play read it: split by the extractor, whose
   // kept answer brings back the clips Auto-play cached. Asking the extractor is a model call, so it waits for a tap.
@@ -3153,11 +3098,12 @@ export const ChatMessage = memo(function ChatMessage({
         resolveCharacterIdForSpeaker: resolveTTSCharacterId,
         persona: ttsPersona,
         isAmbiguousSpeaker: ambiguousTTSSpeaker,
+        whispers: personaWhispers,
         speakers: {
           chatName: getChatDisplayName(useChatStore.getState().activeChat),
           characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
           user: personaInfo?.name,
-          messageAuthor: message.characterId ? characterMap?.get(message.characterId)?.name : undefined,
+          messageAuthor: speakerId ? characterMap?.get(speakerId)?.name : undefined,
           debugMode: useUIStore.getState().debugMode,
         },
         cachedOnly,
@@ -3169,9 +3115,10 @@ export const ChatMessage = memo(function ChatMessage({
       characterMap,
       chatCharacterIds,
       keyTTSVoiceRequests,
-      message.characterId,
       personaInfo?.name,
+      personaWhispers,
       resolveTTSCharacterId,
+      speakerId,
       spokenContent,
       ttsConfig,
       ttsFallbackId,
@@ -3281,8 +3228,8 @@ export const ChatMessage = memo(function ChatMessage({
   // next Speak regenerates them instead of replaying audio synthesized by an
   // older provider or configuration. The speaker extractor's kept answer goes
   // too, so that Speak asks it again. Deliberately does NOT re-speak: awaiting
-  // a full speakSequence parked the spinner until the reply finished playing,
-  // and auto-playing audio the user never asked for.
+  // a full speakSequence would park the spinner until the reply finished playing,
+  // and auto-play audio the user never asked for.
   const handleClearCachedVoice = useCallback(() => {
     if (!hasTTSContent || clearingTTS) return;
     const liveState = ttsService.getState();
@@ -3330,9 +3277,15 @@ export const ChatMessage = memo(function ChatMessage({
     // Display regexes/macros can remove or merge source paragraphs. Match the
     // speech against the very same text that the VN renderer splits below.
     const mapped = withRoleplayTTSParagraphs(visualNovelSpeech.requests, displayContent, ttsConfig, false);
-    const index = mapped[visualNovelSpeech.chunkIndex]?.paragraphIndex;
-    if (index !== undefined) onVisualNovelSpeechParagraph(index);
-  }, [displayContent, message.id, onVisualNovelSpeechParagraph, ttsConfig, visualNovel, visualNovelSpeech]);
+    const request = mapped[visualNovelSpeech.chunkIndex];
+    // A whisper to the persona is read with the paragraph its card is in.
+    const whisper = request?.whisper && getRoleplayCommandActivity(extra)[request.whisper.index];
+    const index = whisper
+      ? splitRoleplayParagraphs(displayContent.slice(0, getRoleplayCommandContentOffset(displayContent, whisper) + 1))
+          .length - 1
+      : request?.paragraphIndex;
+    if (index !== undefined) onVisualNovelSpeechParagraph(Math.max(0, index));
+  }, [displayContent, extra, message.id, onVisualNovelSpeechParagraph, ttsConfig, visualNovel, visualNovelSpeech]);
 
   const displayName = isUser ? userName : charName;
   // An avatar's viewer offers the character's card (QC p3-20: a message's picture only zoomed, and editing the card
@@ -3457,7 +3410,6 @@ export const ChatMessage = memo(function ChatMessage({
       persona: personaInfo,
       colorCharacters: !!colorInlineNames,
       colorPersona: !!colorPersonaInlineNames,
-      // If gradients are disabled, extract the first solid color from gradient strings
       toColor: (color) =>
         disableInlineNameGradients && isGradientNameColor(color) ? extractSolidColorFromGradient(color) : color,
     });
@@ -3597,7 +3549,7 @@ export const ChatMessage = memo(function ChatMessage({
     referencedAvatarCharacters,
   ]);
   const mergedNameColors = useMemo(() => mergedAvatars.map((avatar) => avatar.nameColor), [mergedAvatars]);
-  // Cycle index for merged group avatars/names — driven by a ref + 2s setInterval to avoid re-renders
+  // Cycle index for merged group avatars/names, in a ref so that NarratorCycle's 2 s timer re-renders nothing.
   const cycleIndexRef = useRef(0);
   const chatContextActions = useChatContextMenuActions();
   // Right-click on the text opens the message's ⋯ menu at the pointer; only the desktop layout has that ⋯.
@@ -3759,62 +3711,55 @@ export const ChatMessage = memo(function ChatMessage({
         chatStyle
       />
     ) : null;
-  const cycleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mergedNameRef = useRef<HTMLSpanElement>(null);
-  const mergedAvatarRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const mergedAvatarTailRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const mergedAvatarBorderRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  type MergedLayer = "portrait" | "tail" | "border" | "name";
+  const mergedLayers = useRef<Partial<Record<MergedLayer, (HTMLElement | null)[]>>>({});
+  // A new frame or picture can mount while the timer is paused. Start it on the click target's character.
+  const mergedLayerRef = (layer: MergedLayer, index: number) => (element: HTMLElement | null) => {
+    (mergedLayers.current[layer] ??= [])[index] = element;
+    if (!element) return;
+    // Static Roleplay portraits sit side by side. The compact chat stack shows only the first.
+    const visible = cycleMergedNarratorAvatars ? index === cycleIndexRef.current : isRoleplay || index === 0;
+    element.style.opacity = visible ? "1" : "0";
+  };
 
-  useEffect(() => {
+  const applyMergedCycleIndex = useCallback((index: number, transition: "none" | "opacity") => {
+    cycleIndexRef.current = index;
+    for (const layer of Object.values(mergedLayers.current)) {
+      layer.forEach((element, i) => {
+        if (!element) return;
+        // Only timer ticks crossfade. A roster change may reuse the previous character's layers.
+        element.style.transitionProperty = transition;
+        element.style.opacity = i === index ? "1" : "0";
+      });
+    }
+  }, []);
+  useLayoutEffect(() => {
     cycleIndexRef.current = 0;
-    if (!isMergedGroup || !cycleMergedNarratorAvatars) return;
-    const applyMergedCycleIndex = (index: number) => {
-      // Update avatar opacity via DOM directly (no re-render)
-      mergedAvatarRefs.current.forEach((img, i) => {
-        if (img) img.style.opacity = i === index ? "1" : "0";
-      });
-      mergedAvatarTailRefs.current.forEach((img, i) => {
-        if (img) img.style.opacity = i === index ? "1" : "0";
-      });
-      mergedAvatarBorderRefs.current.forEach((border, i) => {
-        if (border) border.style.opacity = i === index ? "1" : "0";
-      });
-      // Update name color opacity via DOM directly
-      const nameEl = mergedNameRef.current;
-      if (nameEl) {
-        const spans = nameEl.querySelectorAll<HTMLSpanElement>("[data-cycle-name]");
-        spans.forEach((span, i) => {
-          span.style.opacity = i === index % mergedNameColors.length ? "1" : "0";
-        });
-      }
-    };
-    applyMergedCycleIndex(0);
-    const total = Math.max(mergedAvatars.length, mergedNameColors.length);
-    if (total <= 1) return;
-    cycleTimerRef.current = setInterval(() => {
-      cycleIndexRef.current = (cycleIndexRef.current + 1) % total;
-      applyMergedCycleIndex(cycleIndexRef.current);
-    }, 2000);
-    return () => {
-      if (cycleTimerRef.current) clearInterval(cycleTimerRef.current);
-    };
-  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, mergedNameColors.length]);
+    if (isMergedGroup && cycleMergedNarratorAvatars) applyMergedCycleIndex(0, "none");
+  }, [cycleMergedNarratorAvatars, isMergedGroup, mergedCycleKey, mergedAvatars.length, applyMergedCycleIndex]);
+  const advanceMergedAvatar = useCallback(() => {
+    applyMergedCycleIndex((cycleIndexRef.current + 1) % mergedAvatars.length, "opacity");
+  }, [applyMergedCycleIndex, mergedAvatars.length]);
 
   /** Render a stack of absolutely-positioned "Narrator" labels that crossfade via opacity. */
   const mergedNameElement = !isMergedGroup ? null : mergedNameColors.length === 0 ? (
     <NameColorText color={msgNameColor}>{localizeUi("ui.chat.chatmessage.narrator")}</NameColorText>
   ) : cycleMergedNarratorAvatars ? (
     <span ref={mergedNameRef} className="relative inline-block">
+      {mergedAvatars.length > 1 && (
+        <NarratorCycle row={visualNovel ? mergedNameRef : msgRef} onTick={advanceMergedAvatar} />
+      )}
       {/* Invisible sizer so the parent reserves the right width */}
       <span className="invisible">{localizeUi("ui.chat.chatmessage.narrator")}</span>
       {mergedNameColors.map((c, i) => (
         <span
           key={i}
+          ref={mergedLayerRef("name", i)}
           data-cycle-name
           className="absolute inset-0"
           style={{
             ...solidNameColorStyle(c),
-            opacity: i === 0 ? 1 : 0,
             transition: "opacity 1s ease",
           }}
         >
@@ -3826,7 +3771,6 @@ export const ChatMessage = memo(function ChatMessage({
     <NameColorText color={mergedNameColors[0]}>{localizeUi("ui.chat.chatmessage.narrator")}</NameColorText>
   );
 
-  // Render content with dialogue highlighting (or HTML rendering)
   // A Roleplay chat that plays by a ruleset saves the Engine's check records and sheet commands in the
   // reply: the checks become dice cards where they happened, and the commands are not shown.
   const rulesetRecords = useMemo(
@@ -3923,6 +3867,30 @@ export const ChatMessage = memo(function ChatMessage({
   }, [isRoleplay, isUser, visualNovel, extra.attachments]);
 
   const inlineRoleplayCommands = useMemo(() => {
+    const masks =
+      maskDisplay === "spoiler"
+        ? placeRoleplayMasks(
+            fullText,
+            // The text has its macros and display scripts applied, so a phrase with one is looked up the same way.
+            getRoleplayCommandActivity(extra).map((activity) =>
+              activity.command.type === "mask" && !fullText.includes(activity.command.show)
+                ? {
+                    ...activity,
+                    command: {
+                      ...activity.command,
+                      show: formatDisplayContent(activity.command.show) || activity.command.show,
+                    },
+                  }
+                : activity,
+            ),
+          ).filter(
+            // Not inside an HTML tag, where a phrase is part of an attribute.
+            ({ start }) => {
+              const before = fullText.slice(0, start);
+              return before.lastIndexOf("<") <= before.lastIndexOf(">");
+            },
+          )
+        : [];
     const commands = isRoleplay
       ? [
           ...(isUser ? [] : readRoleplayDiceRolls(fullText, extra).map((roll) => ({ ...roll, kind: "roll" as const }))),
@@ -3967,7 +3935,17 @@ export const ChatMessage = memo(function ChatMessage({
                 while (fullText[offset] === "\n" || fullText[offset] === "\r") offset++;
                 return { kind: "artifact" as const, index, html: artifact.html, offset };
               })),
-        ].sort((a, b) => a.offset - b.offset || a.index - b.index)
+          ...masks.map((mask) => ({ ...mask, kind: "mask" as const, offset: mask.start })),
+        ]
+          .map((command) => {
+            // A mask takes its phrase's place, so a card inside the phrase follows it.
+            const mask =
+              command.kind === "mask" ? null : masks.find((m) => command.offset > m.start && command.offset < m.end);
+            return mask ? { ...command, offset: mask.end } : command;
+          })
+          .sort(
+            (a, b) => a.offset - b.offset || Number(a.kind === "mask") - Number(b.kind === "mask") || a.index - b.index,
+          )
       : [];
     let paragraphStart = 0;
     let nextParagraphStart = Number.POSITIVE_INFINITY;
@@ -3984,7 +3962,17 @@ export const ChatMessage = memo(function ChatMessage({
         if (found >= 0) nextParagraphStart = found;
       }
     }
-    return commands
+    // A masked phrase is marked line by line, and in Visual Novel only where the shown paragraph holds it.
+    const lines = commands.flatMap((command) =>
+      command.kind !== "mask" || paragraphStart < 0
+        ? [command]
+        : [...fullText.slice(command.start, command.end).matchAll(/[^\r\n]+/gu)].flatMap(({ 0: line, index }) => {
+            const start = Math.max(command.start + index, paragraphStart);
+            const end = Math.min(command.start + index + line.length, paragraphStart + text.length);
+            return start < end ? [{ ...command, start, end, offset: start }] : [];
+          }),
+    );
+    return lines
       .filter(
         // The first paragraph also takes what sits before its trimmed text, such as a card at the top of the reply.
         (command) =>
@@ -3998,6 +3986,8 @@ export const ChatMessage = memo(function ChatMessage({
     isUser,
     fullText,
     extra,
+    formatDisplayContent,
+    maskDisplay,
     rulesetRecords,
     illustrationsByCommand,
     visualNovel,
@@ -4038,7 +4028,7 @@ export const ChatMessage = memo(function ChatMessage({
         >
           <ChatImagePreview
             src={att.url || att.data}
-            alt={att.filename || att.name || "image"}
+            alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
             className={cn(
               "max-w-full rounded-lg object-contain",
               vnTarget ? "max-h-full" : "max-h-[70vh] sm:max-h-[32rem]",
@@ -4061,11 +4051,11 @@ export const ChatMessage = memo(function ChatMessage({
         )}
       </div>
     ),
-    [openAttachmentImageLightbox, handleRemoveAttachment, localizeUi],
+    [openAttachmentImageLightbox, handleRemoveAttachment, localizeUi, t],
   );
 
   const renderInlineRoleplayCommand = useCallback(
-    (command: (typeof inlineRoleplayCommands)[number]) =>
+    (command: (typeof inlineRoleplayCommands)[number], maskChildren?: ReactNode) =>
       command.kind === "illustration" ? (
         <div
           key={`illustration-${message.id}-${message.activeSwipeIndex}-${command.index}`}
@@ -4105,10 +4095,16 @@ export const ChatMessage = memo(function ChatMessage({
           isStreaming={!!isStreaming}
           character={command.command.character}
           text={command.command.text}
-          knownToUser={
-            isUser || (command.recipient.kind === "persona" && command.recipient.id === (personaInfo?.id ?? "user"))
-          }
+          knownToUser={isUser || isRoleplayWhisperToPersona(command.recipient, personaInfo?.id)}
         />
+      ) : command.kind === "mask" ? (
+        <RoleplayMaskPhrase
+          key={`mask-${message.id}-${message.activeSwipeIndex}-${command.index}-${command.start}`}
+          mask={command}
+          onEdit={() => setMasksDialog({ focusIndex: command.index })}
+        >
+          {maskChildren}
+        </RoleplayMaskPhrase>
       ) : (
         <RoleplayDiceRoll
           key={`roll-${message.id}-${message.activeSwipeIndex}-${command.index}`}
@@ -4149,17 +4145,29 @@ export const ChatMessage = memo(function ChatMessage({
         ownDialogueColor,
         remoteImages,
       );
+    // A masked phrase reads as it does unmarked: its HTML goes the same way as the message's.
+    const renderPhrase = ({ index, start, end }: { index: number; start: number; end: number }) => {
+      const phrase = fullText.slice(start, end);
+      const node = HTML_TAG_RE.test(phrase) && renderPart(phrase);
+      const html = isValidElement<ComponentProps<"span">>(node) && node.props.dangerouslySetInnerHTML;
+      return html ? (
+        <span onClick={handleRemoteImageClick} dangerouslySetInnerHTML={html} />
+      ) : (
+        applyInlineMarkdown(phrase, `mask-${index}-${start}`)
+      );
+    };
     let markerPrefix = "\uE000";
     while (text.includes(markerPrefix)) markerPrefix = "\uE000" + markerPrefix;
     const slots = new Map<string, ReactNode>();
     let markedText = text;
     for (const command of inlineRoleplayCommands) {
-      const marker = `${markerPrefix}${command.kind}-${command.index}\uE001`;
-      slots.set(marker, renderInlineRoleplayCommand(command));
+      const marker = `${markerPrefix}${command.kind}-${command.index}-${command.offset}\uE001`;
+      slots.set(marker, renderInlineRoleplayCommand(command, command.kind === "mask" && renderPhrase(command)));
     }
     for (const roll of [...inlineRoleplayCommands].reverse()) {
-      const marker = `${markerPrefix}${roll.kind}-${roll.index}\uE001`;
-      markedText = markedText.slice(0, roll.offset) + marker + markedText.slice(roll.offset);
+      const marker = `${markerPrefix}${roll.kind}-${roll.index}-${roll.offset}\uE001`;
+      const end = roll.offset + (roll.kind === "mask" ? roll.end - roll.start : 0);
+      markedText = markedText.slice(0, roll.offset) + marker + markedText.slice(end);
     }
     const prose = replaceRoleplayCommandMarkers(renderPart(markedText), slots);
     return (
@@ -4174,6 +4182,7 @@ export const ChatMessage = memo(function ChatMessage({
     extra.replyTo,
     isUser,
     text,
+    fullText,
     dialogueColor,
     speakerColorMap,
     boldDialogue,
@@ -4293,7 +4302,9 @@ export const ChatMessage = memo(function ChatMessage({
   const renderedTranslationOnly = (
     <>
       {renderedTranslation}
-      {inlineRoleplayCommands.map(renderInlineRoleplayCommand)}
+      {inlineRoleplayCommands
+        .filter(({ kind }) => kind !== "mask")
+        .map((command) => renderInlineRoleplayCommand(command))}
     </>
   );
 
@@ -4375,12 +4386,7 @@ export const ChatMessage = memo(function ChatMessage({
     mergedAvatars.map((avatar, i) => (
       <span
         key={`border-${avatar.id}`}
-        ref={(el) => {
-          mergedAvatarBorderRefs.current[i] = el;
-          // Opacity lives in the DOM like the cycling avatars', so a border shown mid-cycle
-          // starts on the avatar in view.
-          if (el) el.style.opacity = !cycleMergedNarratorAvatars || i === cycleIndexRef.current ? "1" : "0";
-        }}
+        ref={mergedLayerRef("border", i)}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-700"
         style={getMergedAvatarBorderStyle(
@@ -4401,9 +4407,7 @@ export const ChatMessage = memo(function ChatMessage({
         {mergedAvatars.map((avatar, i) => (
           <img
             key={`tail-${avatar.id}`}
-            ref={(el) => {
-              mergedAvatarTailRefs.current[i] = el;
-            }}
+            ref={mergedLayerRef("tail", i)}
             src={avatar.url}
             alt=""
             aria-hidden="true"
@@ -4413,10 +4417,7 @@ export const ChatMessage = memo(function ChatMessage({
               "rpg-avatar-panel-tail-image h-full object-cover object-top transition-opacity duration-700",
               cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
             )}
-            style={{
-              opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-              ...panelMergedAvatarCropStyle(avatar),
-            }}
+            style={panelMergedAvatarCropStyle(avatar)}
           />
         ))}
       </div>
@@ -4441,10 +4442,10 @@ export const ChatMessage = memo(function ChatMessage({
     .filter((character) => hiddenFromAICharacterIds.includes(character.id))
     .map((character) => character.name);
   const hiddenFromAIStatusLabel = isHiddenFromAllAI
-    ? "Hidden from all characters"
+    ? t("ui.chat.aivisibilityrecipientavatars.hiddenFromAllCharacters")
     : hiddenFromAIRecipientNames.length > 0
-      ? `Hidden from ${hiddenFromAIRecipientNames.join(", ")}`
-      : "Hidden from selected characters";
+      ? t("ui.chat.chatmessage.hiddenFrom", { names: hiddenFromAIRecipientNames.join(", ") })
+      : t("ui.chat.chatmessage.hiddenFromSelectedCharacters");
   const hiddenFromAIRecipientAvatars = (
     <AIVisibilityRecipientAvatars
       characters={aiVisibilityCharacters}
@@ -4526,10 +4527,10 @@ export const ChatMessage = memo(function ChatMessage({
       >
         {isStreaming && streamingContent && showInlineThinking && !streamingOutputStarted ? null : isStreaming &&
           streamingContent ? (
-          <>
-            {streamingContent(renderStreamingText)}
-            <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-blue-400" />
-          </>
+          streamingContent(
+            renderStreamingText,
+            <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-blue-400" />,
+          )
         ) : isStreaming && !message.content ? (
           <PendingTypingDots className="mari-message-typing py-0.5" dotClassName="bg-blue-400/60" />
         ) : (
@@ -4539,7 +4540,7 @@ export const ChatMessage = memo(function ChatMessage({
             ) : null}
             {diceReplacesContent ? null : showTranslationOnly ? renderedTranslationOnly : renderedContent}
             {isStreaming && (
-              <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-blue-400" />
+              <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-blue-400" />
             )}
           </>
         )}
@@ -4674,6 +4675,20 @@ export const ChatMessage = memo(function ChatMessage({
     );
   const roleplayTtsControls = renderRoleplayTtsControls();
 
+  const canChangeSpeaker =
+    !isStreaming && (message.role === "assistant" || isNarrator) && aiVisibilityCharacters.length > 1;
+  const masksDialogNode = masksDialog && (
+    <RoleplayMasksDialog
+      key={masksDialog.focusIndex ?? "all"}
+      message={message}
+      extra={extra}
+      isStreaming={!!isStreaming}
+      cast={noteSharing}
+      focusIndex={masksDialog.focusIndex}
+      inline={!visualNovel && (overhaulActive || overhaulMobile)}
+      onClose={() => setMasksDialog(null)}
+    />
+  );
   // The ⋯ menu (and the hold menu) lists every action that is not already its own button on the message:
   // `onMessage` names the ones showing there right now, so they are not repeated (2026-11-20).
   const rpActionsRowWithout = (onMessage: ReadonlySet<MessageButtonId>, inSheet = false) => (
@@ -4754,6 +4769,22 @@ export const ChatMessage = memo(function ChatMessage({
           characters={aiVisibilityCharacters}
           onToggle={onToggleConversationStart}
           align={isUser ? "right" : "left"}
+        />
+      )}
+      {canChangeSpeaker && (
+        <ChangeSpeakerAction
+          message={message}
+          characters={aiVisibilityCharacters}
+          narrator={{ shown: isMergedGroup || isNarrator }}
+          align={isUser ? "right" : "left"}
+        />
+      )}
+      {/* In every message, so the entry doesn't tell which ones hold a mask. */}
+      {maskDisplay && (
+        <ActionBtn
+          icon={<VenetianMask size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => setMasksDialog({ focusIndex: null })}
+          title={t("roleplay.commands.mask.label")}
         />
       )}
       {onToggleHiddenFromAI && !onMessage.has("hide") && (
@@ -5145,7 +5176,6 @@ export const ChatMessage = memo(function ChatMessage({
 
   // Roleplay Mode — immersive narrative
   if (isRoleplay) {
-    // Narrator messages
     if (isNarrator) {
       return (
         <>
@@ -5280,6 +5310,7 @@ export const ChatMessage = memo(function ChatMessage({
             ) : null}
             <MessageTemplateSlot hook={messageHookProps.input} createdAt={message.createdAt} />
           </div>
+          {masksDialogNode}
           {imageLightbox && (
             <ChatImageLightbox
               image={imageLightbox.image}
@@ -5461,6 +5492,8 @@ export const ChatMessage = memo(function ChatMessage({
     ) : null;
     const rpMenuEmpty =
       !onToggleConversationStart &&
+      !canChangeSpeaker &&
+      !maskDisplay &&
       !(isLastAssistantMessage && !isUser) &&
       !generationReplay &&
       !hasRewriteVersions &&
@@ -5489,9 +5522,10 @@ export const ChatMessage = memo(function ChatMessage({
           who={`${shownSpeakerName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
           pinned={Boolean(isLastAssistantMessage && !isUser)}
           swipeIndex={message.activeSwipeIndex ?? 0}
-          swipeCount={swipeCount}
+          // While the greeting is being chosen, the greeting row under it holds the arrows.
+          swipeCount={choosingGreeting ? 1 : swipeCount}
           onSetSwipe={handleSetActiveSwipe}
-          onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+          onCreateSwipe={canCreateNextSwipe && !choosingGreeting ? () => onRegenerate?.(message.id) : undefined}
           copied={copied}
           onRegenerate={!isUser && onRegenerate ? () => onRegenerate(message.id) : undefined}
           onEdit={startEditing}
@@ -5502,7 +5536,7 @@ export const ChatMessage = memo(function ChatMessage({
           marksPanel={({ back, done }) => (
             <OvMessageMarksPanel message={message} noteSharing={noteSharing} onBack={back} onDone={done} />
           )}
-          chooserPanel={(kind) =>
+          chooserPanel={(kind, done) =>
             kind === "hide" && onToggleHiddenFromAI ? (
               <HideFromAIChooser
                 messageId={message.id}
@@ -5518,6 +5552,13 @@ export const ChatMessage = memo(function ChatMessage({
                 characterIds={conversationStartForCharacterIds}
                 characters={aiVisibilityCharacters}
                 onToggle={onToggleConversationStart}
+              />
+            ) : kind === "speaker" && canChangeSpeaker ? (
+              <ChangeSpeakerChooser
+                message={message}
+                characters={aiVisibilityCharacters}
+                narrator={{ shown: isMergedGroup || isNarrator }}
+                onDone={done}
               />
             ) : null
           }
@@ -5539,7 +5580,7 @@ export const ChatMessage = memo(function ChatMessage({
         <TouchReplyBar
           index={message.activeSwipeIndex ?? 0}
           count={swipeCount}
-          showSwipes={swipeCount > 1 || alwaysDisplaySwipeMenu}
+          showSwipes={!choosingGreeting && (swipeCount > 1 || alwaysDisplaySwipeMenu)}
           busy={isStreaming}
           onSetSwipe={handleSetActiveSwipe}
           onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
@@ -5613,7 +5654,6 @@ export const ChatMessage = memo(function ChatMessage({
           role="article"
           aria-label={localizeUi("chat.message.focusLabel", { name: shownSpeakerName })}
         >
-          {/* Multi-select checkbox */}
           {multiSelectMode && (
             <div className="mari-roleplay-selection-toggle flex items-start pt-2 flex-shrink-0">
               <button
@@ -5662,9 +5702,7 @@ export const ChatMessage = memo(function ChatMessage({
                   {mergedAvatars.map((avatar, i) => (
                     <img
                       key={avatar.url}
-                      ref={(el) => {
-                        mergedAvatarRefs.current[i] = el;
-                      }}
+                      ref={mergedLayerRef("portrait", i)}
                       src={avatar.url}
                       alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                       loading="lazy"
@@ -5673,10 +5711,7 @@ export const ChatMessage = memo(function ChatMessage({
                         "h-full object-cover transition-opacity duration-700",
                         cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
                       )}
-                      style={{
-                        opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-                        ...compactMergedAvatarCropStyle(avatar),
-                      }}
+                      style={compactMergedAvatarCropStyle(avatar)}
                     />
                   ))}
                   {mergedAvatarBorders}
@@ -5737,12 +5772,12 @@ export const ChatMessage = memo(function ChatMessage({
             <div className={cn("mari-roleplay-avatar-spacer flex-shrink-0", compactAvatarSpacerClass)} />
           )}
 
-          {/* Content */}
           <div
             className={cn(
               "mari-message-body mari-roleplay-message-body flex min-w-0 flex-col gap-0.5",
               overhaulActive && "ov-rpmsg relative",
               overhaulActive && isGrouped && "is-grouped",
+              choosingGreeting && "w-full max-sm:!max-w-full",
               isUser && "items-end",
               editing && "mari-roleplay-message-body--editing",
             )}
@@ -5791,7 +5826,6 @@ export const ChatMessage = memo(function ChatMessage({
               panel
             />
 
-            {/* Message bubble */}
             <div
               data-mari-part="bubble"
               data-context-menu-message-target
@@ -5855,9 +5889,7 @@ export const ChatMessage = memo(function ChatMessage({
                           {mergedAvatars.map((avatar, i) => (
                             <img
                               key={avatar.id}
-                              ref={(el) => {
-                                mergedAvatarRefs.current[i] = el;
-                              }}
+                              ref={mergedLayerRef("portrait", i)}
                               src={avatar.url}
                               alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                               loading="lazy"
@@ -5866,10 +5898,7 @@ export const ChatMessage = memo(function ChatMessage({
                                 "h-full object-cover object-top transition-opacity duration-700",
                                 cycleMergedNarratorAvatars ? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1",
                               )}
-                              style={{
-                                opacity: cycleMergedNarratorAvatars ? (i === 0 ? 1 : 0) : 1,
-                                ...panelMergedAvatarCropStyle(avatar),
-                              }}
+                              style={panelMergedAvatarCropStyle(avatar)}
                             />
                           ))}
                           {mergedAvatarBorders}
@@ -5944,6 +5973,7 @@ export const ChatMessage = memo(function ChatMessage({
                       />
                       {ovRpHead}
                       {rpGroupedHeading}
+                      {greetingHeading}
                       {roleplayBubbleContent}
                       {rpToolsAfterText}
                     </div>
@@ -5959,6 +5989,7 @@ export const ChatMessage = memo(function ChatMessage({
                   />
                   {ovRpHead}
                   {rpGroupedHeading}
+                  {greetingHeading}
                   {roleplayBubbleContent}
                   {rpToolsAfterText}
                 </div>
@@ -6019,21 +6050,40 @@ export const ChatMessage = memo(function ChatMessage({
                 className="invisible"
               />
             )}
-            {!overhaulActive && !overhaulMobile && showSwipeControls && (
-              <SwipeJumpControl
-                alwaysShow={alwaysDisplaySwipeMenu && !isUser}
-                messageId={message.id}
-                activeSwipeIndex={message.activeSwipeIndex}
-                swipeCount={swipeCount}
-                onSetActiveSwipe={handleSetActiveSwipe}
-                onCreateNextSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
-                picker={swipePicker}
-              />
-            )}
+            {(choosingGreeting || (!overhaulActive && !overhaulMobile)) &&
+              showSwipeControls &&
+              (() => {
+                const pager = (
+                  <SwipeJumpControl
+                    alwaysShow={alwaysDisplaySwipeMenu && !isUser}
+                    messageId={message.id}
+                    activeSwipeIndex={message.activeSwipeIndex}
+                    swipeCount={swipeCount}
+                    onSetActiveSwipe={handleSetActiveSwipe}
+                    onCreateNextSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+                    only={choosingGreeting ? greetingMatches : undefined}
+                    picker={swipePicker}
+                  />
+                );
+                return choosingGreeting ? (
+                  <GreetingPicker
+                    chatId={message.chatId}
+                    messageId={message.id}
+                    activeSwipeIndex={message.activeSwipeIndex}
+                    onSetActiveSwipe={handleSetActiveSwipe}
+                    fillRoom={!overhaulActive && !overhaulMobile}
+                  >
+                    {pager}
+                  </GreetingPicker>
+                ) : (
+                  pager
+                );
+              })()}
 
             {rpMediaAfterText && !hasVnMediaTarget ? null : touchReplyBar}
 
             <MessageMarkIndicators message={message} className="px-1" />
+            {masksDialogNode}
             <MessageTemplateSlot hook={messageHookProps.input} createdAt={message.createdAt} />
 
             {!isUser && replyCheckup && <div className="px-1">{replyCheckup}</div>}
@@ -6060,7 +6110,6 @@ export const ChatMessage = memo(function ChatMessage({
           </div>
         </div>
 
-        {/* Thinking modal */}
         {showThinking && showThinkingAction && (
           <MessageThinkingModal
             thinking={thinking}
@@ -6074,6 +6123,7 @@ export const ChatMessage = memo(function ChatMessage({
             open={showGenerationReplay}
             replay={generationReplay}
             message={message}
+            guideTargets={aiVisibilityCharacters}
             onClose={() => setShowGenerationReplay(false)}
           />
         )}
@@ -6137,15 +6187,13 @@ export const ChatMessage = memo(function ChatMessage({
                 {mergedAvatars.map((avatar, i) => (
                   <img
                     key={avatar.id}
-                    ref={(el) => {
-                      mergedAvatarRefs.current[i] = el;
-                    }}
+                    ref={mergedLayerRef("portrait", i)}
                     src={avatar.url}
                     alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                     loading="lazy"
                     decoding="async"
                     className="absolute inset-0 h-8 w-8 object-cover transition-opacity duration-700"
-                    style={{ opacity: i === 0 ? 1 : 0, ...getAvatarCropStyle(avatar.crop) }}
+                    style={getAvatarCropStyle(avatar.crop)}
                   />
                 ))}
               </button>
@@ -6208,7 +6256,6 @@ export const ChatMessage = memo(function ChatMessage({
             characters={aiVisibilityCharacters}
           />
 
-          {/* Bubble */}
           <div
             data-context-menu-message-target
             className={cn(
@@ -6250,10 +6297,10 @@ export const ChatMessage = memo(function ChatMessage({
                   style={messageTextStyle}
                 >
                   {isStreaming && streamingContent ? (
-                    <>
-                      {streamingContent(renderStreamingText)}
-                      <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-white/70" />
-                    </>
+                    streamingContent(
+                      renderStreamingText,
+                      <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-white/70" />,
+                    )
                   ) : isStreaming && !message.content ? (
                     <PendingTypingDots
                       className="mari-message-typing py-0.5"
@@ -6266,7 +6313,7 @@ export const ChatMessage = memo(function ChatMessage({
                       ) : null}
                       {diceReplacesContent ? null : showTranslationOnly ? renderedTranslationOnly : renderedContent}
                       {isStreaming && (
-                        <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-white/70" />
+                        <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-white/70" />
                       )}
                     </>
                   )}
@@ -6312,7 +6359,7 @@ export const ChatMessage = memo(function ChatMessage({
                     >
                       <ChatImagePreview
                         src={att.url || att.data}
-                        alt={att.filename || att.name || "image"}
+                        alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
                         className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                         loading="lazy"
                         decoding="async"
@@ -6372,7 +6419,6 @@ export const ChatMessage = memo(function ChatMessage({
             </div>
           )}
 
-          {/* Swipes */}
           {/* Reserve the pager row while streaming so the saved reply does not push the view. */}
           {isStreaming && (hasSwipes || canCreateNextSwipe) && (
             <SwipeJumpControl
@@ -6470,6 +6516,13 @@ export const ChatMessage = memo(function ChatMessage({
               latest={!!isLastAssistantMessage && !isUser}
             />
             <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
+            {canChangeSpeaker && (
+              <ChangeSpeakerAction
+                message={message}
+                characters={aiVisibilityCharacters}
+                align={isUser ? "right" : "left"}
+              />
+            )}
             {onToggleConversationStart && (
               <ConversationStartAction
                 messageId={message.id}
@@ -6596,7 +6649,6 @@ export const ChatMessage = memo(function ChatMessage({
         </div>
       </div>
 
-      {/* Thinking modal */}
       {showThinking && showThinkingAction && (
         <MessageThinkingModal
           thinking={thinking}
@@ -6610,9 +6662,11 @@ export const ChatMessage = memo(function ChatMessage({
           open={showGenerationReplay}
           replay={generationReplay}
           message={message}
+          guideTargets={aiVisibilityCharacters}
           onClose={() => setShowGenerationReplay(false)}
         />
       )}
+      {masksDialogNode}
 
       {imageLightbox && (
         <ChatImageLightbox
@@ -6644,7 +6698,7 @@ function MessageAudioMenu({
   anchorRef?: React.RefObject<HTMLElement | null>;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { open, setOpen, buttonRef, close } = useMessageActionMenu();
+  const { open, setOpen, buttonRef, close } = useMessageActionPopover();
   const contentRef = useRef<HTMLDivElement>(null);
   const label = localizeUi("ui.chat.chatmessage.voiceControls");
 

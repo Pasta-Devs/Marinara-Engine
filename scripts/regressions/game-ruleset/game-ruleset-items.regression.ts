@@ -19,7 +19,7 @@
  *   - The FORMAT is not shaped around one game system: both examples carry items, one a pool
  *     system with one coin and binding, the other a summed system with carrying and two families.
  *
- * Slice I2b-2 (#6795), the items a game's inventory reads (`rulesetItemBook`):
+ * The items a game's inventory reads (`rulesetItemBook`, #6795):
  *   - A name is one of the ruleset's items by its label, in any case; an item's id is its catalog
  *     and entry; `stack` is how many one stack holds; `freeform: "refuse"` refuses plain items.
  *   - What an item is reads in the ruleset's own words: category, rarity and tag labels, its stats
@@ -31,7 +31,7 @@
  *     says a name that is one of the ruleset's items becomes that item, only when the ruleset has an
  *     item catalog.
  *
- * Slice I2b-3 (#6801), wearing and carrying:
+ * Wearing and carrying (#6801):
  *   - The book gives each item its weight (its value of the carry stat), its slots and whether it
  *     binds (and is cursed), and the ruleset's slots; each character's carrying and binding limits
  *     are read off their own sheet, a character without one reading a blank sheet.
@@ -644,7 +644,7 @@ try {
     assert.equal(issue(49, inFile, paths, files), null);
   }
 
-  // ── Slice I2b-2: the items a game's inventory reads ──
+  // ── The items a game's inventory reads ──
   {
     const entriesOf = (definition: RulesetDefinition): Record<string, RulesetCatalogEntry[]> =>
       Object.fromEntries(
@@ -819,7 +819,7 @@ try {
       held,
       /PLAYER INVENTORY: Hand axe ×2 \[Weapon, Common, Thrown; Bulk 1, Damage 1d6, Rolls with brawn, Reach close; costs 4 marks; attack \(Action\): Brawn to hit, 1d6 \+ Brawn cut, reach 2 paces, range 10 to 20 paces\]; Rope/,
     );
-    assert.match(held, /an item named exactly as one of them becomes that item/);
+    assert.match(held, /an item named exactly like one of them becomes that item/);
     const party = buildGmFormatReminder({
       ...base,
       ruleset: ember,
@@ -850,7 +850,7 @@ try {
     assert.match(bare, /PLAYER INVENTORY: Hand axe$/m);
   }
 
-  // ── Slice I2b-3: wearing and carrying ──
+  // ── Wearing and carrying ──
   {
     const entriesOf = (definition: RulesetDefinition): Record<string, RulesetCatalogEntry[]> =>
       Object.fromEntries(
@@ -942,13 +942,13 @@ try {
     });
     assert.match(
       party,
-      /- Ada \(load 8 of 6, most 12, encumbered; Body 1 of 1, Hands 0 of 2\): Leather coat \(1 worn\)/,
+      /- Ada \(load 8 of 6, maximum 12, encumbered; Body 1 of 1, Hands 0 of 2\): Leather coat \(1 worn\)/,
     );
-    assert.match(party, /- Bram \(load 3 of 9, most 12; Body 0 of 1, Hands 2 of 2\): Hunting bow ×2 \(1 worn\)/);
-    assert.match(party, /an add with who left out goes to whoever can carry it/);
+    assert.match(party, /- Bram \(load 3 of 9, maximum 12; Body 0 of 1, Hands 2 of 2\): Hunting bow ×2 \(1 worn\)/);
+    assert.match(party, /an add with who left out goes to someone who can carry it/);
     assert.match(
       party,
-      /\[inventory: action="equip\|unequip" item="Name" who="Name"\] - when a character puts on, wields or readies one of the ruleset's items \(equip\) or takes it off or puts it away \(unequip\)\. It must be in who's own bag \(the player's when who is left out\); the Engine checks the slots shown beside each character/,
+      /\[inventory: action="equip\|unequip" item="Name" who="Name"\] - when a character puts on, wields or readies one of the ruleset's items \(equip\) or takes it off or puts it away \(unequip\)\. The item must be in the bag of the character named in who \(the player's bag when who is left out\)\. The Engine checks the slots shown beside each character/,
     );
     const alone = buildGmFormatReminder({
       ...base,
@@ -959,9 +959,9 @@ try {
     assert.match(alone, /PLAYER INVENTORY \(Bound 1 of 2\): Widow's ring \(1 worn, 1 bound\)/);
     assert.match(
       alone,
-      /action="equip\|unequip\|bind\|unbind" item="Name" who="Name"\] - when a character puts on, wields or readies one of the ruleset's items \(equip\) or takes it off or puts it away \(unequip\), or binds one \(Bound\) or unbinds it\. .* the Engine checks the slots and the binding limit shown/,
+      /action="equip\|unequip\|bind\|unbind" item="Name" who="Name"\] - when a character puts on, wields or readies one of the ruleset's items \(equip\) or takes it off or puts it away \(unequip\), or binds one of those items \(Bound\) or unbinds it\. .* The Engine checks the slots and the binding limit shown/,
     );
-    assert.doesNotMatch(alone, /whoever can carry it/, "no carry block, no carrying rule");
+    assert.doesNotMatch(alone, /someone who can carry it/, "no carry block, no carrying rule");
     const noWearing = buildGmFormatReminder({
       ...base,
       ruleset: parsedOrThrow(
@@ -997,7 +997,7 @@ try {
     });
     assert.match(
       bindingOnly,
-      /\[inventory: action="bind\|unbind" item="Name" who="Name"\] - when a character binds one of the ruleset's items \(Bound\) or unbinds it\. .* the Engine checks the binding limit shown/,
+      /\[inventory: action="bind\|unbind" item="Name" who="Name"\] - when a character binds one of the ruleset's items \(Bound\) or unbinds it\. .* The Engine checks the binding limit shown/,
     );
     assert.doesNotMatch(bindingOnly, /action="equip/);
   }

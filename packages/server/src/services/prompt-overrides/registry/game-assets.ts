@@ -24,6 +24,7 @@ export interface GameNpcPortraitCtx extends Record<string, string | number | und
 
 export const GAME_NPC_PORTRAIT: PromptOverrideKeyDef<GameNpcPortraitCtx> = {
   key: "game.npcPortrait",
+  label: "Game NPC portrait",
   description: "NPC portrait image prompt (in-game, when an NPC is introduced or recruited).",
   variables: [
     { name: "npcName", description: "Display name of the NPC.", example: "Lyra" },
@@ -330,7 +331,7 @@ export interface GameNarrationSummarizerCtx extends Record<string, string | numb
 export const GAME_NARRATION_SUMMARIZER: PromptOverrideKeyDef<GameNarrationSummarizerCtx> = {
   key: "game.narrationSummarizer",
   description:
-    "Game Mode narration summarizer instructions used before scene illustrations are turned into image prompts.",
+    "Game mode narration summarizer instructions used before scene illustrations are turned into image prompts.",
   variables: [
     {
       name: "gameContextBlock",
@@ -387,7 +388,7 @@ export interface GameImagePromptDirectorCtx extends Record<string, string | numb
 export const GAME_IMAGE_PROMPT_DIRECTOR: PromptOverrideKeyDef<GameImagePromptDirectorCtx> = {
   key: "game.imagePromptDirector",
   description:
-    "Game Mode Prompt Director instructions that rewrite generated NPC portrait, background, and scene illustration prompts before image generation.",
+    "Game mode prompt director instructions that rewrite generated NPC portrait, background, and scene illustration prompts before image generation.",
   variables: [
     { name: "kindLabel", description: "Human-readable asset kind.", example: "NPC portrait" },
     {
@@ -461,7 +462,7 @@ export interface GameVideoCtx extends Record<string, string | number | undefined
 export const GAME_VIDEO: PromptOverrideKeyDef<GameVideoCtx> = {
   key: "game.video",
   legacyKeys: ["game.omniVideo"],
-  description: "Game video prompt for animating a generated Game Mode or Gallery illustration.",
+  description: "Game video prompt for animating a generated Game mode or gallery illustration.",
   variables: [
     { name: "sceneTitle", description: "Short scene title or visual subject.", example: "Moonlit duel aftermath" },
     {

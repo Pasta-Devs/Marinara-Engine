@@ -2585,6 +2585,17 @@
   border-bottom: 1px solid color-mix(in srgb, var(--ov-line) 55%, transparent);
   border-radius: 0;
 }
+/* A note in a filled box of its own (the desktop app's update note, Source mode) is no row: it keeps the box's
+   padding and corners, or its text touches the box's edge. */
+[data-ov-settings-sections]
+  section[id^="settings-section-"]
+  > div:last-child
+  > .flex-col
+  > div.rounded-lg.ring-1.bg-\[var\(--secondary\)\] {
+  padding: 0.5rem 0.625rem;
+  border-bottom: 0;
+  border-radius: 0.5rem;
+}
 /* A row that holds a toggle with a note under it (Effects > Dynamic weather effects): the row pads it, so the
    toggle's own padding would push its label 4px right of the rows around it (QC Nov 28 p3-P7). */
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .flex-col > .p-1\.5 {
@@ -2711,6 +2722,26 @@
   }
   .ov-sheet__table th.w-28 {
     width: 3rem;
+  }
+  /* The bar's name needs the room; the swatch beside it already shows the color. */
+  .ov-sheet__table .ov-sheet__meter {
+    display: none;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) tr:not(.ov-sheet__options) > :is(th, td) {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) th.w-16 {
+    width: 3rem;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) th.w-28 {
+    width: 2.375rem;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) th {
+    letter-spacing: 0;
+  }
+  .ov-sheet__table table:has(.ov-sheet__meter) tr:not(.ov-sheet__options) > td input[type="number"] {
+    padding: 0.25rem 0.125rem !important;
   }
 }
 .ov-sheet__eyebrow {
@@ -2840,7 +2871,7 @@
 .ov-sheet__table tbody tr:last-child td {
   border-bottom: 0;
 }
-.ov-sheet__table td input:not([type="color"]) {
+.ov-sheet__table tr:not(.ov-sheet__options) > td input:not([type="color"]) {
   width: 100%;
   padding: 0.25rem;
   border: 1px solid transparent !important;
@@ -2851,16 +2882,20 @@
   outline: none;
   -moz-appearance: textfield;
 }
-.ov-sheet__table td input[type="number"] {
+.ov-sheet__table tr:not(.ov-sheet__options) > td input[type="number"] {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
-.ov-sheet__table td input:not([type="color"]):focus {
+.ov-sheet__table tr:not(.ov-sheet__options) > td input:not([type="color"]):focus {
   border-color: var(--ov-line) !important;
 }
 @media (hover: hover) {
-  .ov-sheet__table td input:not([type="color"]):hover {
+  .ov-sheet__table tr:not(.ov-sheet__options) > td input:not([type="color"]):hover {
     border-color: var(--ov-line) !important;
   }
+}
+/* A status bar's optional parts, open under its row: normal fields, not the table's flat ones. */
+.ov-sheet__table .ov-sheet__options > td {
+  padding: 0.5rem 0.75rem 0.875rem;
 }
 .ov-sheet__color {
   display: inline-flex;
@@ -3683,6 +3718,11 @@
 }
 .ov-docs .ov-docs__content .mari-md-table :is(th, td):first-child {
   min-width: 5rem;
+}
+/* A cell with just a code word keeps room for a short one ("staging", "ui/kolacheee"), which broke inside the
+   word. A long one (a server setting's name) still wraps, so the text beside it stays in view. */
+.ov-docs .ov-docs__content .mari-md-table td:has(> .mari-md-inline-code:only-child) {
+  min-width: 8rem;
 }
 /* A table wider than a phone's column scrolls sideways. The shadow at an edge shows there is more
    that way: the background covers sit at the scroll ends ("local") and slide away as it scrolls. */
@@ -18041,7 +18081,7 @@ input.ov-edhead__title:not(#ov-x) {
 /* The bar's box lines up with the form above: the same 44rem column less the same 1.5rem sides (p9-15). */
 .ov-setup__bar {
   flex-shrink: 0;
-  padding: 0.5rem 1.5rem max(0.75rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  padding: 0.5rem 1.5rem max(0.75rem, var(--mari-bottom-clearance));
 }
 .ov-setup__barin {
   display: flex;
@@ -18783,7 +18823,7 @@ input.ov-edhead__title:not(#ov-x) {
   }
   :root[data-overhaul] .ov-viewer__body {
     border-top: 1px solid var(--ov-line);
-    padding-bottom: var(--mari-safe-area-inset-bottom, 0px);
+    padding-bottom: var(--mari-bottom-clearance);
   }
 }
 /* A picture with nothing to show under it (an avatar, on a phone): the title row and the picture only. */
@@ -22385,6 +22425,26 @@ button.ov-conn-card__name:hover b {
   min-width: 0;
   min-height: 0;
   flex-direction: column;
+}
+/* A centred dock row on ultrawide (ultrawide-settings-home.css, V-82) leaves empty bands at its ends: the chat's
+   picture and the layers over it reach out under the whole row (WindowDock.tsx useDockRowBleed sets the bands), so
+   the wrappers between the chat cell and the picture stop clipping it and the row clips instead. The docked
+   columns stay over the picture. */
+.mari-dock-row[data-dock-bleed] > .mari-dock-column {
+  z-index: 1;
+}
+.mari-dock-row[data-dock-bleed] > .mari-dock-row__chat > .mari-app-background-paint,
+.mari-dock-row[data-dock-bleed]
+  > .mari-dock-row__chat
+  > .mari-app-background-paint
+  > :is([data-component="ChatArea.Roleplay"], [data-component="ChatArea.Conversation"]),
+.mari-dock-row[data-dock-bleed] [data-component="ChatArea.Conversation"] > div,
+.mari-dock-row[data-dock-bleed] [data-component="ChatArea.Conversation"] > div > .mari-chat-area {
+  overflow: visible;
+}
+.mari-dock-row[data-dock-bleed] [data-conversation-backdrop] {
+  left: calc(-1 * var(--mari-dock-bleed-left, 0px));
+  right: calc(-1 * var(--mari-dock-bleed-right, 0px));
 }
 .mari-dock-column {
   position: relative;

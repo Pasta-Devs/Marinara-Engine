@@ -12,6 +12,7 @@ import {
   desc,
   and,
   gt,
+  gte,
   lt,
   or,
   inArray,
@@ -22,6 +23,7 @@ import {
   stringIsNonBlank,
 } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
+import { compareValues } from "../../db/file-table-rows.js";
 import {
   chats,
   messages,
@@ -57,6 +59,7 @@ import { removeChatGameSceneVideos } from "../../platform/game-scene-video-files
 import {
   getRoleplayCommandActivity,
   reanchorRoleplayCommandActivity,
+  settleRoleplayMasks,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   normalizeTranslatorSettings,
   getChatWindowDefaultSettingsKey,
@@ -456,21 +459,21 @@ function mergeMetadataPatch(current: MetadataPatch, patch: MetadataPatch): Metad
 }
 
 // Per-chat write ordering (#5406)
-// A game-surface Experience keeps its save in two stores: the per-anchor
-// game_engine_state row (the authority, rewinds with the story) and a top-level chat-metadata
-// key it maintains as a boot cache (chat-global, never rewinds). Nothing let a client tell
-// "metadata is ahead because the last session degraded to metadata-only writes" from "the row
-// is behind because the player swiped back", so a degraded session's play was simply lost.
+// A game-surface Experience keeps its save in two stores: the per-anchor game_engine_state row (the
+// authority, rewinds with the story) and a top-level chat-metadata key it maintains as a boot cache
+// (chat-global, never rewinds). A client has to be able to tell "metadata is ahead because the last
+// session degraded to metadata-only writes" from "the row is behind because the player swiped
+// back", or a degraded session's play is lost.
 //
-// The fix is one counter both paths draw from: `chats.writeOrdinalCounter`. Every allocation
-// is a read-and-bump of that column performed INSIDE the per-chat metadata patch queue
-// (`withChatMetadataPatchQueue`), which is what makes the sequence monotonic even though the
-// two writers hold different locks — the experience-state route holds its own per-chat write
-// lock and then calls `allocateWriteOrdinal`, which takes the metadata queue on top. The lock
-// order is always experience-lock -> metadata-queue and never the reverse, so there is no
-// deadlock, and because every allocation funnels through the one queue no two writes can read
-// the same counter value. Crashing between an allocation and the write it stamps burns an
-// ordinal; the contract is strict ordering, not density, so gaps are fine.
+// Both paths draw from one counter: `chats.writeOrdinalCounter`. Every allocation is a
+// read-and-bump of that column performed INSIDE the per-chat metadata patch queue
+// (`withChatMetadataPatchQueue`), which is what makes the sequence monotonic even though the two
+// writers hold different locks — the experience-state route holds its own per-chat write lock and
+// then calls `allocateWriteOrdinal`, which takes the metadata queue on top. The lock order is
+// always experience-lock -> metadata-queue and never the reverse, so there is no deadlock, and
+// because every allocation funnels through the one queue no two writes can read the same counter
+// value. Crashing between an allocation and the write it stamps burns an ordinal; the contract is
+// strict ordering, not density, so gaps are fine.
 //
 // The counter is not trusted on its own, because a metadata blob (mirror included) can be MOVED
 // into a chat that never allocated those ordinals — branching, a game "Next Session" carry, a
@@ -497,12 +500,10 @@ function readOrdinalMirror(value: unknown): Map<string, number> {
  * The value this chat's next ordinal must beat: its counter, floored by every ordinal its
  * metadata mirror already carries.
  *
- * The mirror can legitimately sit ABOVE the counter, because a metadata blob can be *moved* into
- * a chat whose counter never handed those values out — a chat branch copying the source blob, a
- * game "Next Session" carrying the previous session's metadata, an imported or restored backup.
- * Allocating below a live stamp would make a brand-new write compare as older than a stale one
- * for the rest of that key's life, so BOTH allocators floor here rather than trusting the counter
- * alone.
+ * The mirror can sit ABOVE the counter, because a metadata blob can be *moved* into a chat whose
+ * counter never handed those values out (a branch, a session carry, a restored backup). Allocating
+ * below a live stamp would make a brand-new write compare as older than a stale one for the rest of
+ * that key's life, so BOTH allocators floor here rather than trusting the counter alone.
  */
 function writeOrdinalFloor(counter: unknown, metadata: MetadataPatch | null | undefined): number {
   let floor = typeof counter === "number" && Number.isSafeInteger(counter) && counter > 0 ? counter : 0;
@@ -523,11 +524,10 @@ function nextWriteOrdinal(counter: unknown, metadata?: MetadataPatch | null): nu
  * stringified twice on every patch (once for the pre-updater snapshot, once for the merged
  * value) purely to decide whether to move an ordinal.
  *
- * The trade that buys: an oversize value re-sent as a fresh but equal object is counted as a
- * write (harmless over-stamping), and an oversize value mutated in place is NOT seen (the same
- * blind spot the pre-fingerprint code had for every value). Ordering by metadata is a boot cache
- * for packages that keep their save small; a package that wants a multi-megabyte value ordered
- * should split the ordered part out.
+ * The trade that buys: an oversize value re-sent as a fresh but equal object is counted as a write
+ * (harmless over-stamping), and an oversize value mutated in place is NOT seen. Ordering by
+ * metadata is a boot cache for packages that keep their save small; a package that wants a
+ * multi-megabyte value ordered should split the ordered part out.
  */
 const ORDINAL_DIFF_MAX_CHARS = 32_768;
 
@@ -587,8 +587,8 @@ function fingerprintMetadata(current: MetadataPatch): Map<string, string | null>
  * they match).
  *
  * When either side is un-fingerprintable (oversize, or cyclic) the test degrades to reference
- * identity — the same answer the old `Object.is` fast path gave for those values, in-place blind
- * spot included. See {@link ORDINAL_DIFF_MAX_CHARS} for why that is the right trade.
+ * identity, in-place blind spot included. See {@link ORDINAL_DIFF_MAX_CHARS} for why that is the
+ * right trade.
  */
 function metadataValueChanged(beforeFingerprint: string | null, beforeValue: unknown, after: unknown): boolean {
   const afterFingerprint = fingerprintMetadataValue(after);
@@ -927,12 +927,9 @@ async function invalidateMemoryChunksFrom(db: DB, chatId: string, createdAt: str
 }
 
 /**
- * Count swipes per message id, scoped to the requested messages. The WHERE-less
- * scan this replaces existed because `inArray` used to cost O(ids) plus an array
- * allocation per scanned row (#3402); the store now resolves membership sets
- * once per condition, so the scoped form is O(totalSwipes + ids) — the store
- * still walks every swipe row, but nonmatching rows are no longer materialized
- * or handed back for JS-side filtering (#5592).
+ * Count swipes per message id, scoped to the requested messages. The store resolves the membership
+ * set once per condition (#3402), so this is O(totalSwipes + ids): it walks every swipe row, but
+ * nonmatching rows are not materialized or handed back (#5592).
  */
 async function countSwipesByMessageId(db: DB, ids: string[]): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
@@ -1518,11 +1515,10 @@ export function createChatsStorage(db: DB) {
   }
 
   /**
-   * `chatIds` scopes every messageId-keyed condition to the owning chats so
-   * the lazy store (#5592) loads only those chat units instead of
-   * leasing each game table whole. Callers pass the chatIds of the messages
-   * being removed (they read the rows first); omitting it keeps the old
-   * unscoped behavior.
+   * `chatIds` scopes every messageId-keyed condition to the owning chats so the lazy store (#5592)
+   * loads only those chat units instead of leasing each game table whole. Callers pass the chatIds
+   * of the messages being removed (they read the rows first); omitting it leaves the conditions
+   * unscoped.
    */
   async function deleteGameStateForMessages(messageIds: string[], chatIds?: string[]) {
     const ids = Array.from(new Set(messageIds.filter(Boolean)));
@@ -1569,10 +1565,8 @@ export function createChatsStorage(db: DB) {
   }
 
   /**
-   * Cascade message deletions into agent-authored lorebook entries (deleted
-   * chat messages used to leave agent-written lore live, still steering later
-   * generations — the deleted-turn "facts" kept being injected and the model
-   * argued with the user's corrections).
+   * Cascade message deletions into agent-authored lorebook entries, so the "facts" of a deleted
+   * turn don't go on steering later generations.
    *
    * Entries carry sourceMessageRefs ({ id, swipeIndex } of the turn their
    * CURRENT content was extracted from) and a depth-1 pre-write snapshot
@@ -2420,19 +2414,17 @@ export function createChatsStorage(db: DB) {
     /**
      * Whole-blob metadata replace, outside the patch queue and NOT write-ordinal stamped (#5406).
      *
-     * What makes that safe is scope, not innocence: most live callers pass
-     * `{ ...freshMeta, changedKey }` and genuinely do change a key, so "a verbatim rewrite is not
-     * a new value" is simply false here. A key written through this path keeps whatever ordinal
-     * it already had and therefore reads as OLDER than it is. That is tolerable only because
-     * every key a capability package can order against is reachable solely through the chat
+     * Most live callers pass `{ ...freshMeta, changedKey }`, so a key written through this path
+     * keeps whatever ordinal it already had and reads as OLDER than it is. That is tolerable only
+     * because every key a capability package can order against is reachable solely through the chat
      * metadata PATCH route, which goes through `patchMetadata`.
      *
      * The rule that follows: a key that becomes package-ordered must never be written here. Move
      * the write to `patchMetadata` rather than adding a caller on this path.
      *
      * The capability persistence host (`updateChatMetadata` / `updateChatActivity` in
-     * capability-persistence.service.ts) writes whole metadata blobs the same unstamped way and
-     * is in the same category — it carries the mirror through untouched rather than restamping.
+     * capability-persistence.service.ts) writes whole metadata blobs the same unstamped way and is
+     * in the same category: it carries the mirror through untouched rather than restamping.
      */
     async updateMetadata(id: string, metadata: Record<string, unknown>) {
       const room = currentRoomGeneration();
@@ -2471,9 +2463,8 @@ export function createChatsStorage(db: DB) {
      * Callers holding a different per-chat lock (the experience-state write lock) may call this
      * directly: the lock order is always their-lock -> metadata-queue, never the reverse.
      *
-     * The counter alone is not the floor: the metadata mirror can carry ordinals the counter
-     * never handed out (a blob moved in by a branch, a session carry, a restore), so this reads
-     * both and allocates above whichever is higher — see {@link writeOrdinalFloor}.
+     * The counter alone is not the floor: the metadata mirror can carry higher ordinals, see
+     * `writeOrdinalFloor`.
      */
     async allocateWriteOrdinal(id: string, opts: { metadataQueueHeld?: boolean } = {}): Promise<number | null> {
       const allocate = async () => {
@@ -2530,7 +2521,7 @@ export function createChatsStorage(db: DB) {
         metadataQueueHeld?: boolean;
         allowRoomKeys?: readonly RoomMetadataKey[];
         /** Synchronous side effects after a successful row write, while the metadata queue is still held. */
-        afterWrite?: (previous: MetadataPatch, saved: MetadataPatch) => void;
+        afterWrite?: (previous: MetadataPatch, saved: MetadataPatch, chatMode: string) => void;
         /**
          * Hand an updater `current` with the chat's summary entries (#10629), which the row no longer holds. An updater
          * that returns `summaryEntries` must set this: without it, it would rebuild them from an empty list.
@@ -2609,7 +2600,7 @@ export function createChatsStorage(db: DB) {
             })
             .where(eq(chats.id, id)),
         );
-        opts.afterWrite?.(current, merged);
+        opts.afterWrite?.(current, merged, existing.mode);
         return this.getById(id);
       };
       return opts.metadataQueueHeld ? applyPatch() : withChatMetadataPatchQueue(id, applyPatch);
@@ -2881,7 +2872,6 @@ export function createChatsStorage(db: DB) {
 
     /** Delete all chats in a group (all branches). */
     async removeGroup(groupId: string) {
-      // Find all chat IDs in this group, then clean up their data
       const groupChats = await db.select({ id: chats.id }).from(chats).where(eq(chats.groupId, groupId));
       for (const chat of groupChats) {
         await db.delete(agentRuns).where(eq(agentRuns.chatId, chat.id));
@@ -2980,13 +2970,14 @@ export function createChatsStorage(db: DB) {
         .orderBy(messages.createdAt, messages.id);
     },
 
-    async getMessageContents(ids: string[]): Promise<Map<string, string>> {
-      if (ids.length === 0) return new Map();
-      const rows = await db
-        .select({ id: messages.id, content: messages.content })
-        .from(messages)
-        .where(inArray(messages.id, ids));
-      return new Map(rows.map((row) => [row.id, row.content]));
+    async getMessageContents(ids: string[]) {
+      const rows = ids.length
+        ? await db
+            .select({ id: messages.id, content: messages.content, extra: messages.extra })
+            .from(messages)
+            .where(inArray(messages.id, ids))
+        : [];
+      return new Map(rows.map((row) => [row.id, row]));
     },
 
     /** Call while holding the edited question's patch queue. Only the confirmed replies may follow it. */
@@ -3068,8 +3059,12 @@ export function createChatsStorage(db: DB) {
       });
     },
 
-    /** Bounded message snapshots for surfaces that do not need cursors or swipe metadata. */
-    async listMessagePreviews(chatId: string, limit: number) {
+    /** The newest shown messages, without cursors or swipe metadata. With `wordlessAnchors`, also the hidden anchors
+     *  of Game turns that stopped while still thinking, so a room can say such a turn told nothing (their content is
+     *  never shown). Those anchors don't count toward `limit`: only the ones among the shown messages kept are
+     *  added. */
+    async listMessagePreviews(chatId: string, limit: number, options: { wordlessAnchors?: boolean } = {}) {
+      const max = Math.max(1, Math.floor(limit));
       const rows = await db
         .select()
         .from(messages)
@@ -3082,8 +3077,30 @@ export function createChatsStorage(db: DB) {
           ),
         )
         .orderBy(desc(messages.createdAt), desc(messages.id))
-        .limit(Math.max(1, Math.floor(limit)));
-      return rows.reverse();
+        .limit(max);
+      rows.reverse();
+      if (!options.wordlessAnchors) return rows;
+      // A full window starts at its oldest shown row; an anchor before it belongs to history that was cut.
+      const oldest = rows.length === max ? rows[0] : undefined;
+      const shown = new Set(rows.map((row) => row.id));
+      const anchors = (
+        await db
+          .select()
+          .from(messages)
+          .where(
+            and(
+              eq(messages.chatId, chatId),
+              ne(messages.role, "system"),
+              like(messages.extra, '%"gameBrokenTurn":"wordless"%'),
+              oldest ? gte(messages.createdAt, oldest.createdAt) : undefined,
+            ),
+          )
+          .orderBy(desc(messages.createdAt), desc(messages.id))
+          .limit(max)
+      ).filter((row) => !shown.has(row.id));
+      if (!anchors.length) return rows;
+      // The same order the query gives (createdAt, then id, both compared as the database compares them).
+      return [...rows, ...anchors].sort((a, b) => compareValues(a.createdAt, b.createdAt) || compareValues(a.id, b.id));
     },
 
     async getMessage(id: string) {
@@ -3500,8 +3517,11 @@ export function createChatsStorage(db: DB) {
         const existing = await this.getMessage(id);
         const prepare =
           existing && (existing.role === "user" || options.authored)
-            ? // Only a typed whisper needs the persona, so other edits skip its lookup.
-              await userRoleplayPreparer(existing.chatId, existing.role !== "user" && /\[whisper/iu.test(content))
+            ? // Only a typed whisper or mask needs the persona, so other edits skip its lookup.
+              await userRoleplayPreparer(
+                existing.chatId,
+                existing.role !== "user" && /\[(?:whisper|mask)/iu.test(content),
+              )
             : null;
         const prepared = prepare?.(content, existing?.extra);
         content = prepared?.content ?? content;
@@ -3523,16 +3543,17 @@ export function createChatsStorage(db: DB) {
             }
           }
           const activity = getRoleplayCommandActivity(extra);
-          if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))
-            return extra;
+          if (!existing || !activity.some((item) => item.contentOffset !== undefined)) return extra;
+          if (before === content && typedCount <= 0) return extra;
           const kept = activity.length - Math.max(0, typedCount);
-          return {
-            ...extra,
-            roleplayCommandActivity: [
-              ...reanchorRoleplayCommandActivity(before, content, activity.slice(0, kept)),
-              ...activity.slice(kept),
-            ],
-          };
+          const edited = [
+            ...(before === content
+              ? activity.slice(0, kept)
+              : reanchorRoleplayCommandActivity(before, content, activity.slice(0, kept))),
+            ...activity.slice(kept),
+          ];
+          // A person who removes a masked phrase removes its mask. A rewrite may bring the phrase back, so it doesn't.
+          return { ...extra, roleplayCommandActivity: prepared ? settleRoleplayMasks(content, edited) : edited };
         };
 
         // Conversation-mode prompt history prefers `conversationCommandContent` (the raw
@@ -3556,11 +3577,9 @@ export function createChatsStorage(db: DB) {
             ...(clearCommandContent ? { conversationCommandContent: null } : {}),
           });
         }
-        // One transaction around the messages row and its swipe mirror
-        // (#5600): the store defers flushes while a transaction is active, so
-        // a crash or badly timed flush can no longer persist the edit on the
-        // message while the active swipe still holds the pre-edit text — the
-        // tear that used to surface only in exports and branched chats.
+        // One transaction around the messages row and its swipe mirror (#5600): the store defers
+        // flushes while a transaction is active, so a crash or badly timed flush can't persist the
+        // edit on the message while the active swipe still holds the pre-edit text.
         return db.transaction(async () => {
           if (
             options.mariReplyIds &&
@@ -3688,7 +3707,49 @@ export function createChatsStorage(db: DB) {
       return opts.metadataQueueHeld ? apply() : withChatMetadataPatchQueue(owner.chatId, apply);
     },
 
-    /** Merge partial data into a message's extra JSON field. */
+    /**
+     * Change who said a saved reply (#11891): a character, or null for the Narrator. A message has one speaker, so every
+     * swipe it has follows, also one another speaker wrote; a swipe generated later belongs to whoever writes it. The
+     * Narrator is recorded beside `characterId`, which regeneration still needs, and a Merged reply's saved roster stays.
+     */
+    async setMessageSpeaker(id: string, speaker: { characterId: string; characterName: string } | null) {
+      const characterId = speaker?.characterId ?? null;
+      return withMessageExtraPatchQueue(id, async () => {
+        return db.transaction(async () => {
+          const msg = await readMessage(id);
+          if (!msg) return null;
+          const patchExtra = (value: unknown) => {
+            const extra = parseJsonRecord(value);
+            const hiddenFrom = extra.hiddenFromAICharacterIds;
+            return JSON.stringify({
+              ...extra,
+              speakerOverride: characterId ? "character" : "narrator",
+              // A character always reads their own words, so a message is never hidden from the one who now says it.
+              ...(characterId && Array.isArray(hiddenFrom)
+                ? { hiddenFromAICharacterIds: hiddenFrom.filter((hiddenId) => hiddenId !== characterId) }
+                : {}),
+              // Each version of a reply to a /dm keeps who its story card says answered.
+              ...(speaker && extra.roleplayDmReplyCard
+                ? { roleplayDmReplyCard: { ...parseJsonRecord(extra.roleplayDmReplyCard), ...speaker } }
+                : {}),
+            });
+          };
+          await db
+            .update(messages)
+            .set({ extra: patchExtra(msg.extra), ...(characterId ? { characterId, role: "assistant" } : {}) })
+            .where(eq(messages.id, id));
+          for (const swipe of await readSwipes(id)) {
+            await db
+              .update(messageSwipes)
+              .set({ extra: patchExtra(swipe.extra) })
+              .where(eq(messageSwipes.id, swipe.id));
+          }
+          await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
+          return this.getMessage(id);
+        });
+      });
+    },
+
     /**
      * Merges `partial` into the message's extra (and its active swipe's). A function builds the partial from the
      * extra as it is inside the message's patch queue, the one version selection also holds; null writes nothing.
@@ -4493,7 +4554,6 @@ export function createChatsStorage(db: DB) {
 
         // When silent, only insert the swipe row without switching the active index.
         if (!silent) {
-          // Set active swipe to the new one and reset message extra for the fresh swipe.
           await db
             .update(messages)
             .set({ activeSwipeIndex: nextIndex, content, extra: JSON.stringify(nextExtra) })
@@ -4795,7 +4855,6 @@ export function createChatsStorage(db: DB) {
       return id;
     },
 
-    /** Get all unconsumed influences targeting a chat. */
     async listPendingInfluences(targetChatId: string) {
       return db
         .select()
@@ -4924,14 +4983,12 @@ export function createChatsStorage(db: DB) {
         .orderBy(conversationNotes.createdAt, conversationNotes.id);
     },
 
-    /** Delete a single note by id, scoped to its target chat. */
     async deleteNoteForChat(targetChatId: string, id: string) {
       await db
         .delete(conversationNotes)
         .where(and(eq(conversationNotes.targetChatId, targetChatId), eq(conversationNotes.id, id)));
     },
 
-    /** Clear every note targeting a chat. */
     async clearNotes(targetChatId: string) {
       await db.delete(conversationNotes).where(eq(conversationNotes.targetChatId, targetChatId));
     },

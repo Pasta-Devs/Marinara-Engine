@@ -1,6 +1,5 @@
-// Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression
-// script can drive them with plain numbers. The look and feel is ported from the
-// approved prototype, which is not kept in the repository.
+// Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression script can drive
+// them with plain numbers.
 import { clamp } from "@marinara-engine/shared";
 
 /** Movement before the gesture decides whether it is a pull at all. */

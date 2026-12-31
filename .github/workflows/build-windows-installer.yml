@@ -3,7 +3,7 @@ name: Build Windows Installer
 # Compiles win/installer/installer.nsi and attaches Marinara-Engine-Installer-<version>.exe to the release.
 # Signing through SignPath (CONTRIBUTING.md § Signing the Windows installers):
 # - A tag push signs the installer with the release-signing policy when the repository variable
-#   SIGNPATH_RELEASE_SIGNING is true. Otherwise it attaches the unsigned installer, as before.
+#   SIGNPATH_RELEASE_SIGNING is true. Otherwise it attaches the unsigned installer.
 # - A manual run chooses with "signing". none: builds the release tag given in "tag" (or the tag the run starts from)
 #   and attaches the unsigned installer; it fails instead while SIGNPATH_RELEASE_SIGNING is true. test: builds the branch or tag the run starts from, signs it with SignPath's
 #   test certificate and only uploads it to the run. release: builds the tag the run starts from (Use workflow from,

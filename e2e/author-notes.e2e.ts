@@ -20,7 +20,7 @@ async function seedChat(request: APIRequestContext, name: string, connectionId: 
 
 async function openNotes(page: Page) {
   const drawer = await openChatSettingsTool(page, "author-notes");
-  const input = drawer.getByRole("textbox", { name: "Author's Notes", exact: true });
+  const input = drawer.getByRole("textbox", { name: "Author's notes", exact: true });
   await expect(input).toBeVisible();
   return input;
 }
@@ -53,7 +53,7 @@ async function prepare(page: Page, chatId: string) {
   await page.goto("/");
 }
 
-test("Author's Notes saves stay ordered, remain per chat, and finish before generation", async ({
+test("Author's notes saves stay ordered, remain per chat, and finish before generation", async ({
   page,
   request,
 }, testInfo) => {
@@ -111,7 +111,7 @@ test("Author's Notes saves stay ordered, remain per chat, and finish before gene
     // Give an incorrectly concurrent request time to reach the controlled route.
     await page.waitForTimeout(300);
     expect(saves, "A later note save must wait for the first request").toBe(1);
-    // Closing Chat Settings waits for the held save. On desktop the composer sits beside the window; the
+    // Closing Chat settings waits for the held save. On desktop the composer sits beside the window; the
     // phone sheet covers it, so there the test closes the sheet straight away.
     if (testInfo.project.name.includes("mobile")) {
       await page.evaluate(async () => {
@@ -163,7 +163,7 @@ test("Author's Notes saves stay ordered, remain per chat, and finish before gene
   }
 });
 
-test("Author's Notes preserves a newer draft when an earlier save fails @desktop-only", async ({
+test("Author's notes preserves a newer draft when an earlier save fails @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

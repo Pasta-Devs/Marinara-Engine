@@ -13,8 +13,9 @@ import type { ChatMessage } from "../llm/base-provider.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { NOVELAI_CHARACTER_PROMPT_RULES, sanitizeCharacterPrompts } from "./character-prompts.js";
+import { buildReferencePictureLine } from "./writer-reference-pictures.js";
 
-/** A writer failure the route sends as is: 400 when no Prompt Model can be found, 502 when the one found failed. */
+/** A writer failure the route sends as is: 400 when no Prompt model can be found, 502 when the one found failed. */
 export class ComposerPictureWriterError extends Error {
   constructor(
     readonly statusCode: 400 | 502,
@@ -38,10 +39,10 @@ export type ComposerPictureWriterResult = {
   characterPrompts: SceneIllustrationCharacterPrompt[];
 };
 
-const COMPOSER_PICTURE_WRITER_TIMEOUT_MESSAGE = "The Prompt Model request failed. Try again or check its connection.";
+const COMPOSER_PICTURE_WRITER_TIMEOUT_MESSAGE = "The prompt model request failed. Try again or check its connection.";
 
 /**
- * The composer's "write the prompt for me": turns the description into the image prompt with the chat's Prompt Model.
+ * The composer's "write the prompt for me": turns the description into the image prompt with the chat's Prompt model.
  * It reads only the description and the picked people, never the chat. Conversation has no Illustrator agent, so it
  * takes the chat's own connection (then the default one), as `/selfie` does.
  */
@@ -51,6 +52,8 @@ export async function writeComposerPicturePrompt(args: {
   metadata: Record<string, unknown>;
   description: string;
   people: ComposerPictureWriterPerson[];
+  /** The people above without looks whose picture the image model gets, so none are made up for them. */
+  picturedNames: string[];
   /** The chat's style profile text, handed over as guidance, not pasted into the prompt. */
   styleGuidance: string;
   artStyle?: string | null;
@@ -74,8 +77,8 @@ export async function writeComposerPicturePrompt(args: {
       chatConnectionId: args.chat.connectionId,
     });
   } catch (error) {
-    // Reading the settings failed: that is not the same as having no Prompt Model.
-    logger.warn(error, "[gallery/generate-image/writer] Prompt Model settings unreadable for chat %s", args.chat.id);
+    // Reading the settings failed: that is not the same as having no Prompt model.
+    logger.warn(error, "[gallery/generate-image/writer] Prompt model settings unreadable for chat %s", args.chat.id);
     throw new ComposerPictureWriterError(502, "Couldn't read the prompt model settings. Try again.");
   }
   let runtime;
@@ -88,10 +91,10 @@ export async function writeComposerPicturePrompt(args: {
       resolveBaseUrl,
     });
   } catch (error) {
-    logger.warn(error, "[gallery/generate-image/writer] Prompt Model unavailable for chat %s", args.chat.id);
+    logger.warn(error, "[gallery/generate-image/writer] Prompt model unavailable for chat %s", args.chat.id);
     throw new ComposerPictureWriterError(
       400,
-      "No prompt model to write the picture's prompt: choose a Prompt Model in this chat's settings, or set a default connection.",
+      "No prompt model to write the picture's prompt: choose a prompt model in this chat's settings, or set a default connection.",
     );
   }
 
@@ -119,6 +122,7 @@ export async function writeComposerPicturePrompt(args: {
             'Return only JSON in the format {"prompt":"…","negativePrompt":"…"}.',
           ]),
       "Use an empty string for a negative prompt that should be blank.",
+      ...(args.picturedNames.length > 0 ? [buildReferencePictureLine(args.picturedNames)] : []),
       ...styleLines,
     ].join("\n") + (args.styleGuidance ? formatImageStylePromptGuidance(args.styleGuidance) : ""),
     args.imagePromptInstructions,
@@ -166,15 +170,15 @@ export async function writeComposerPicturePrompt(args: {
     throw fail(COMPOSER_PICTURE_WRITER_TIMEOUT_MESSAGE);
   }
   if (result.finishReason === "length") {
-    throw fail("The Prompt Model reached its output limit. Increase the limit or shorten the description.");
+    throw fail("The prompt model reached its output limit. Increase the limit or shorten the description.");
   }
   const raw = (result.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>/i, "").trim();
   const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(raw)?.[1] ?? raw;
   const json = fenced.match(/\{[\s\S]*\}/)?.[0];
   const parsed = json ? tryParseJsonRecord(json) : null;
-  if (!parsed) throw fail("The Prompt Model did not return a valid JSON object. Try again.");
+  if (!parsed) throw fail("The prompt model did not return a valid JSON object. Try again.");
   const prompt = trimmedStringOrNull(parsed.prompt);
-  if (!prompt) throw fail("The Prompt Model returned no prompt. Try again.");
+  if (!prompt) throw fail("The prompt model returned no prompt. Try again.");
   const characterPrompts = captions
     ? sanitizeCharacterPrompts(
         parsed.characterPrompts,

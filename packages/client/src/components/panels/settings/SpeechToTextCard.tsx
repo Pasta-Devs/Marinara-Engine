@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, Globe, Key, PlugZap } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import { SPEECH_TO_TEXT_DEFAULT_MODEL, type SpeechToTextConfig } from "@marinara-engine/shared";
+import { defaultSpeechToTextModel, type SpeechToTextConfig } from "@marinara-engine/shared";
 import { useInstalledCapabilityPackages } from "../../../hooks/use-capability-packages";
 import {
   useSpeechToTextConfig,
@@ -167,6 +167,17 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         </span>
       </Field>
 
+      {/* An address kept with the server's own switch off, which older versions showed here (#12011). Nobody chose to
+          send their voice there since, so it stays off until they do. */}
+      {inDictation && draft.baseUrl.trim() && !draft.enabled && (
+        <div data-speech-to-text-off className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-[var(--foreground)]">{t("connections.speechToText.serverOff")}</p>
+          <Button onClick={() => change({ enabled: true })} size="small" className="text-xs">
+            {t("connections.speechToText.turnServerOn")}
+          </Button>
+        </div>
+      )}
+
       <Field
         label={t("connections.speechToText.apiKey")}
         help={inDictation ? undefined : t("connections.speechToText.apiKeyHelp")}
@@ -190,13 +201,13 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
 
       <Field
         label={t("connections.speechToText.model")}
-        help={inDictation ? undefined : t("connections.speechToText.modelHelp")}
+        help={inDictation ? undefined : t("connections.speechToText.modelDefaultHelp")}
       >
         <Input
           value={draft.model}
           onChange={(event) => change({ model: event.target.value })}
           className={cn(SETTINGS_CHROME_INPUT_CLASS, "font-mono")}
-          placeholder={SPEECH_TO_TEXT_DEFAULT_MODEL}
+          placeholder={defaultSpeechToTextModel(draft.baseUrl)}
           autoComplete="off"
           spellCheck={false}
         />

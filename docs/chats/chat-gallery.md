@@ -4,7 +4,7 @@ The **Gallery** holds a chat's pictures and videos: illustrations, selfies, pain
 
 A chat's Gallery belongs to that chat. Pictures you want to keep for a character, whatever chat they are in, go in the character's own Gallery. See [Character and Persona Galleries](../characters/galleries.md).
 
-## Images and Videos
+## Images and videos
 
 The **Gallery** has two tabs, **Images** and **Videos**. Each tab shows a count of how many items it holds. The **Videos** tab holds scene videos in Roleplay and Game chats, and video messages in Conversation chats.
 
@@ -14,9 +14,9 @@ At the top of the section, action buttons appear only when the matching feature 
 - **Selfie**: generates a character selfie in Conversation mode.
 - **Background**: paints and applies a background for the current scene. See [Backgrounds Made by Illustrator](../media/scene-backgrounds.md#paint-a-background-now).
 - **Video**: makes a scene video from the latest illustration. In Conversation mode, it sends a video message from a character instead; see [Video messages](../conversation/selfies.md#video-messages).
-- **Create storyboard**: generates keyframes for the latest Game Mode turn or completed Roleplay episode when Storyboard is active.
+- **Create storyboard**: generates keyframes for the latest Game mode turn or completed Roleplay episode when Storyboard is active.
 - **Browse Images**: opens a browser of saved images to insert.
-- **View storyboard**: opens the latest Game Mode storyboard.
+- **View storyboard**: opens the latest Game mode storyboard.
 
 Below the buttons is the **Upload images** dropzone. Drag images onto it to add your own pictures to this chat's Gallery.
 

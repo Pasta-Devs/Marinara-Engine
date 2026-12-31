@@ -181,7 +181,7 @@ const draw = (element: unknown, seed?: (client: InstanceType<typeof QueryClient>
     tone: "background",
     chosen: "generated-cabin--2.png",
   });
-  assert.deepEqual(agentRetryNotice(retry), { tone: "success", message: "Agent retry completed" });
+  assert.deepEqual(agentRetryNotice(retry), { tone: "success", message: "generation.agentRetry.done" });
   assert.equal(agentRetryNotice({ ...retry, agentResultCount: 0 })?.tone, "warning");
   assert.equal(agentRetryNotice({ ...retry, customLorebookBackfillEmpty: true }), null);
   assert.equal(en["ui.game.gamesurfacecomponent.backgroundGenerated"], "Background generated.");

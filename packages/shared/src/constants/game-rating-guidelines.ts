@@ -1,11 +1,11 @@
 /**
- * The rating guidelines a game's Game Master follows: the default text for each rating, and the
- * per-game override a player can write over it (`GameSetupConfig.ratingGuidelines`). Both the game
- * setup prompt and the GM prompt use the same text, so a game reads one set of rules from setup on.
+ * The rating guidelines a game's Game Master follows: the default text for each rating, and the per-game
+ * override a player can write over it (`GameSetupConfig.ratingGuidelines`). Both the game setup prompt
+ * and the GM prompt use the same text, so a game reads one set of rules from setup on.
  *
- * The NSFW text is the wording Game Mode had before the 2026-11-08 rewrite: the softer "write it as an
- * author of adult fiction" text only allowed sex and never moved toward it, so models such as GLM steered
- * away from NSFW in NSFW games. A player whose model declines it can edit the text per game.
+ * The NSFW text is firm on purpose: with a softer "write it as an author of adult fiction" text, which
+ * only allowed sex and never moved toward it, models such as GLM steered away from NSFW in NSFW games. A
+ * player whose model declines it can edit the text per game.
  */
 
 import {

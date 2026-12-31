@@ -8,7 +8,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-// Each one takes about 10 s or less on the slowest CI runner (macOS Intel).
+// Each one takes about 10 s or less on the slowest CI runner (macOS Intel); launcher-notice, which runs the start
+// scripts to the end, can take a few times that.
 const TIMEOUT_MS = 120_000;
 // A stopped script gets this long to run its own cleanup (it may have started processes in other groups).
 const STOP_GRACE_MS = 5_000;
@@ -19,6 +20,7 @@ const SCRIPTS = [
   "scripts/regressions/launcher/update.regression.mjs",
   "scripts/regressions/launcher/dev-launcher-process.regression.mjs",
   "scripts/regressions/launcher/format-guard.regression.mjs",
+  "scripts/regressions/launcher/launcher-notice.regression.mjs",
   "scripts/regressions/launcher/server-build.regression.mjs",
   "scripts/check-windows-installer-layout.mjs",
 ];

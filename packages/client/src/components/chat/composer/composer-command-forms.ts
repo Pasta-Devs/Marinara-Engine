@@ -4,6 +4,7 @@
 // and the composer runs that line as if typed. Each command reads names its own way (see buildComposerCommandLine),
 // so each line is built for its command; scripts/regressions/chat/composer-command-forms.regression.ts runs every
 // built line through the real command.
+import { messageSpeakerId, messageSpeakerOverride, normalizeGroupChatMode } from "@marinara-engine/shared";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
 import {
@@ -15,6 +16,8 @@ import {
   resolveAsCommandTarget,
   resolveGuidedCharacterTarget,
 } from "../../../lib/slash-commands";
+import { parseMessageExtraRecord } from "../../../lib/chat-message-extra";
+import { showsAsNarrator } from "../../../lib/message-speaker";
 import { parseSelfieCommandArgs, SELFIE_WITH_MAX } from "../../../lib/selfie-command-args";
 
 export type ComposerFormCommand =
@@ -162,7 +165,6 @@ const HTML_STARTERS: readonly ComposerFormStarter[] = ["map", "letter", "noticeB
   textKey: `${KEY}.html.starters.${id}.text`,
 }));
 
-// Hide and Unhide take a range, which they need; Hide can also keep the messages from one character only.
 const SCENE_FORM: ComposerFormSpec = {
   command: "scene",
   titleKey: "chat.input.menu.commands.scene.label",
@@ -175,6 +177,7 @@ const SCENE_FORM: ComposerFormSpec = {
   },
 };
 
+// Hide and Unhide take a range, which they need; in Roleplay they can also be for one character only.
 const HIDE_FORM: ComposerFormSpec = {
   command: "hide",
   titleKey: "chat.input.menu.commands.hide.label",
@@ -192,6 +195,12 @@ const UNHIDE_FORM: ComposerFormSpec = {
   titleKey: "chat.input.menu.commands.unhide.label",
   actionKey: `${KEY}.unhide.action`,
   range: { required: true, labelKey: `${KEY}.unhide.range`, hintKey: `${KEY}.unhide.rangeHint` },
+  who: {
+    labelKey: `${KEY}.unhide.who`,
+    hintKey: `${KEY}.unhide.whoHint`,
+    anyone: true,
+    anyoneKeys: { label: `${KEY}.unhide.everyone`, hint: `${KEY}.unhide.everyoneHint` },
+  },
 };
 const GOTO_FORM: ComposerFormSpec = {
   command: "goto",
@@ -236,7 +245,7 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       text: { labelKey: `${KEY}.remind.text`, placeholderKey: `${KEY}.remind.placeholder`, required: true },
     },
     hide: { ...HIDE_FORM, who: undefined },
-    unhide: UNHIDE_FORM,
+    unhide: { ...UNHIDE_FORM, who: undefined },
     goto: GOTO_FORM,
     scene: SCENE_FORM,
   },
@@ -434,8 +443,9 @@ function namedCharacterId(
 ): string | undefined {
   switch (command) {
     case "selfie": {
-      // As the sender, a quoted name may hold a comma or a quote mark; as one of the others it can't (see selfieErrors).
-      // A name with both closing quote types can't be delimited, and bare it would read as someone else's.
+      // As the sender, a quoted name may hold a comma or a quote mark; as one of the others it can't, and the form says
+      // so (selfieNameInWith). A name with both closing quote types can't be delimited, and bare it would read as
+      // someone else's.
       if (name.includes('"') && name.includes("”")) return undefined;
       const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
       return target.kind === "request" ? target.request.characterId : undefined;
@@ -461,7 +471,8 @@ function namedCharacterId(
       const read = resolveAsCommandTarget(`${quotedName(name)} and more`, characters);
       return read.message === "and more" ? (read.target?.id ?? undefined) : undefined;
     }
-    case "hide": {
+    case "hide":
+    case "unhide": {
       const read = parseTargetedHideArguments(`1 ${quotedName(name)}`, "roleplay", characters);
       return read.kind === "targeted" ? read.character.id : undefined;
     }
@@ -755,7 +766,47 @@ export function buildComposerCommandLine(
   }
 }
 
-/** A name in quote marks, as `/as` and `/hide` read one: `"` and `\\` inside are escaped. */
+/**
+ * Whether a reply in a Merged chat says nothing of who wrote it. The chat shows it under its character's name, but a
+ * Merged Conversation reply is saved the same way, so the command names nobody. An empty roster marks a character's own.
+ */
+function mayBeShared(extra: unknown): boolean {
+  return (
+    messageSpeakerOverride(extra) !== "character" &&
+    !Array.isArray(parseMessageExtraRecord(extra).mergedRosterCharacterIds)
+  );
+}
+
+/**
+ * The line that gives a reply's stored direction again: the one the Guide form builds. In a group it steers the
+ * character whose reply it is. It names no one for a reply the characters share (a Merged one is saved under the chat's
+ * first character) or for a character the command would not find now.
+ */
+export function storedGuidanceCommandLine(
+  direction: string,
+  reply: { role: string; characterId?: string | null; extra?: unknown } | null | undefined,
+  characters: readonly FormCharacter[],
+  chatMetadata: Record<string, unknown>,
+): string {
+  const { groupChatMode, inactiveCharacterIds: inactive } = chatMetadata;
+  const mode = normalizeGroupChatMode(groupChatMode);
+  const ofOneCharacter =
+    reply &&
+    characters.length > 1 &&
+    !showsAsNarrator(reply, mode, characters.length) &&
+    !(mode === "merged" && mayBeShared(reply.extra));
+  const spec = FORMS.roleplay.guided!;
+  const context: ComposerFormContext = {
+    mode: "roleplay",
+    // The composer's commands know the active characters only.
+    characters: characters.filter(({ id }) => !(Array.isArray(inactive) && inactive.includes(id))),
+    persona: null,
+  };
+  const who = ofOneCharacter ? messageSpeakerId(reply) : null;
+  return buildComposerCommandLine(spec, { ...initialComposerFormValues(spec, context), who, text: direction }, context);
+}
+
+/** A name in quote marks, as `/as`, `/hide` and `/unhide` read one: `"` and `\\` inside are escaped. */
 function quotedName(name: string): string {
   return `"${name.replace(/["\\]/gu, (char) => `\\${char}`)}"`;
 }
@@ -768,9 +819,11 @@ function selfieName(name: string): string {
 /**
  * Who `/guided respond as` steers, and the direction after it. It takes a quoted name only without quote marks
  * inside. A bare one is matched by its words, the longest name first, so a colon ends it: "D'Arcy: Smith waves" stays
- * D'Arcy's, even next to a D'Arcy Smith. The reader drops that colon from the direction.
+ * D'Arcy's, even next to a D'Arcy Smith. The reader drops that colon from the direction, and one more mark like it, so
+ * a direction that starts with its own (a list's dash) gets another in front.
  */
 function guidedTarget(name: string, text: string): string {
-  if (!/["']/u.test(name)) return [`"${name}"`, text].filter(Boolean).join(" ");
-  return text ? `${name}: ${text}` : name;
+  const direction = /^[:;,-]/u.test(text) ? `: ${text}` : text;
+  if (!/["']/u.test(name)) return [`"${name}"`, direction].filter(Boolean).join(" ");
+  return direction ? `${name}: ${direction}` : name;
 }

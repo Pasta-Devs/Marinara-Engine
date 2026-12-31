@@ -952,7 +952,6 @@ export function inferToolPresentation(tool: WorkspaceToolCall): ToolPresentation
   if (appDataAction && /app[ _-]?data/i.test(name)) {
     const actionTitles: Record<string, string> = {
       "chat.get": "Reading chat",
-      // Was the raw action, "Read chat diagnose".
       "chat.diagnose": "Checking the last reply",
       // #10220: was the raw action, "Reading chat effective".
       "chat.effective": translate("mari.workCard.step.chatEffective"),

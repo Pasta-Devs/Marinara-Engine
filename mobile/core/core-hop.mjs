@@ -30,7 +30,8 @@ import { serveCore } from "./relay-protocol.mjs";
  * @typedef {import("./relay-protocol.mjs").Resume} Resume
  * @typedef {import("./device-files.mjs").DeviceFileBackend} DeviceFileBackend
  * @typedef {{ resolve(hostname: string): Promise<unknown>, request(request: any): Promise<any> }} HostHttp
- * @typedef {{ settings: Record<string, string>, http: HostHttp, files: DeviceFileBackend }} HandOver
+ * @typedef {{ settings: Record<string, string>, http: HostHttp, files: DeviceFileBackend, secretsKey?: string }} HandOver
+ *   secretsKey: the iPhone's, for the app's encryption, which the worker calls itself (ios-secrets.mjs)
  * @typedef {{ message: string, name?: string, code?: unknown }} SentError
  * @typedef {{ postMessage(message: unknown, transfer?: Transferable[]): void, onmessage: ((event: MessageEvent) => void) | null, close(): void }} Channel
  * @typedef {object} WorkerLike the worker, as the page uses it
@@ -411,12 +412,12 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
   if (sockets) void sockets.then(openWorker);
   else openWorker();
   Promise.resolve(handOver).then(
-    ({ settings, http, files }) => {
+    ({ settings, http, files, secretsKey }) => {
       if (fallback) return;
       const filesChannel = new MessageChannel();
       const httpChannel = new MessageChannel();
       handedOver.push(answerFiles(filesChannel.port1, files), answerHttp(httpChannel.port1, http));
-      worker.postMessage({ t: "handOver", settings, files: filesChannel.port2, http: httpChannel.port2 }, [
+      worker.postMessage({ t: "handOver", settings, files: filesChannel.port2, http: httpChannel.port2, secretsKey }, [
         filesChannel.port2,
         httpChannel.port2,
       ]);
@@ -520,7 +521,12 @@ export function serveCoreWorker(scope, start) {
     } else if (data.t === "handOver") {
       if (data.error) refused(takeError(data.error));
       else
-        handedOver({ settings: data.settings, files: filesOverChannel(data.files), http: httpOverChannel(data.http) });
+        handedOver({
+          settings: data.settings,
+          files: filesOverChannel(data.files),
+          http: httpOverChannel(data.http),
+          secretsKey: data.secretsKey,
+        });
     } else if (data.t === "flush") {
       // Before the app's sockets have opened there is no core yet, and nothing to write.
       answer(data.id, async () => served?.flush(data.cause));

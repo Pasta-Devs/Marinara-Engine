@@ -4,7 +4,7 @@ Each chat has its own persona, the character card that stands for you. You can p
 
 Before you start: create a persona. See [Personas](personas.md).
 
-The choice applies to that chat only, so different chats can use different personas. Choose **None** to use no persona. The AI then calls you "User" and receives no persona details. This applies in Conversation, Roleplay and Game Mode.
+The choice applies to that chat only, so different chats can use different personas. Choose **None** to use no persona. The AI then calls you "User" and receives no persona details. This applies in Conversation, Roleplay and Game mode.
 
 ## Switch quickly in an open chat
 
@@ -17,7 +17,7 @@ Personas are grouped by folder. Those without a folder appear under **Ungrouped*
 
 On a phone, persona switching shares a menu with model switching. Tap the **Model and persona** button near the message box (it shows your persona's initial, or a person icon when none is set), then open the **Personas** tab. The **Models** tab is in the same menu.
 
-Switching in the middle of a chat does not rewrite earlier messages. Each message you already sent keeps the persona it was sent under.
+Switching in the middle of a chat does not rewrite earlier messages. Each message you already sent keeps the persona you used when you sent it.
 
 ## From Chat settings
 
@@ -30,15 +30,15 @@ To clear the persona, click the X next to it, or pick **None** in the picker.
 
 If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Player Setup](interactive-onboarding.md)).
 
-In Game Mode this section is framed as your in-game party but still uses the **Persona** label.
+In Game mode, you pick your persona in the **Party** section, together with your party's characters.
 
 ### Color your name in messages
 
-In a Roleplay chat, the **Persona** section has **Color persona name in text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color character names in text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (**Colors** tab) for this to show.
+In a Roleplay chat, the **Persona** section has **Color persona name in text**. It colors your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color character names in text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (in the **Colors** section of the persona editor) for this to show.
 
-### Send only your Public summary
+### Send only your public summary
 
-In a Roleplay chat, the **Persona** section also has **Send Public summary**. Turn it on to keep your persona's secrets from the characters: each reply then gets your persona's name and **Public summary** in place of its **Description**, **Personality**, **Backstory**, **Appearance**, **Scenario** and **Example Dialogue**. Your RPG attributes are still sent. It is off by default and set for each chat.
+In a Roleplay chat, the **Persona** section also has **Send public summary**. Turn it on to keep your persona's secrets from the characters: each reply then gets your persona's name and **Public summary** in place of its **Description**, **Personality**, **Backstory**, **Appearance**, **Scenario** and **Example dialogue**. Your RPG attributes are still sent. It is off by default and set for each chat.
 
 - A persona with an empty **Public summary** is sent in full.
 - Impersonate still reads your full persona, because the model writes as you there.
@@ -49,13 +49,13 @@ See [Card](personas.md#card) for what to write in **Public summary**.
 
 ## When you create a chat
 
-A new chat's setup page has a **Your persona** field. It uses the same searchable picker and a **None** option. On the **New Game** page it is under **Party**, and the chat keeps that choice.
+A new chat's setup page has a **Your persona** field. It uses the same searchable picker and a **None** option. On the **new game** page it is under **Party**, and the chat keeps that choice.
 
 In a Roleplay or Conversation chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Player Setup](interactive-onboarding.md).
 
 ## Play as a character
 
-To use a character card as your identity, turn on **Show characters in Persona pickers** under **Settings → Chatting → Message box**. The pickers then show a **Play as a character** group that lists your characters.
+To use a character card as your identity, turn on **Show characters in persona pickers** under **Settings → Chatting → Message box**. The pickers then show a **Play as a character** group that lists your characters.
 
 ## Related guides
 

@@ -9,6 +9,7 @@ import {
 } from "@marinara-engine/shared";
 import { ColorField } from "../ui/ColorPicker";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { translate } from "../../localization/i18n";
 
 export const DEFAULT_RPG_STATS: RPGStatsConfig = {
   enabled: false,
@@ -64,9 +65,9 @@ export interface CardRpgFieldsProps {
 function createNewRpgPool(existing: readonly RPGStatPool[]): RPGStatPool {
   const used = new Set(existing.map((pool) => pool.name.trim().toLowerCase()).filter(Boolean));
   let index = existing.length + 1;
-  let name = `Pool ${index}`;
+  let name = translate("ui.cards.cardrpgfields.poolNumber", { number: index });
   while (used.has(name.toLowerCase())) {
-    name = `Pool ${++index}`;
+    name = translate("ui.cards.cardrpgfields.poolNumber", { number: ++index });
   }
   return { name, value: 100, max: 100, color: "#a78bfa" };
 }
@@ -146,7 +147,6 @@ export function CardRpgFields({
 
   return (
     <>
-      {/* Pools */}
       <div className={poolsClassName}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">{labels.pools}</h3>
@@ -245,7 +245,6 @@ export function CardRpgFields({
         </div>
       </div>
 
-      {/* Attributes */}
       <div className={attributesClassName}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">{labels.attributes}</h3>

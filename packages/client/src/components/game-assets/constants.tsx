@@ -24,10 +24,10 @@ export const CATEGORY_ICONS: Record<string, ElementType> = {
  * description stored in `meta.json`.
  */
 export const DEFAULT_DESCRIPTIONS: Record<string, string> = {
-  "": "Game assets folder — music, sfx, ambient audio, sprites, and backgrounds",
-  music: "Background music for game states: exploration, dialogue, combat, travel/rest",
-  sfx: "Sound effects for UI, combat, and exploration events",
-  ambient: "Environmental background audio: nature, urban, interior",
-  sprites: "Character and object sprites for roleplay and game modes",
-  backgrounds: "Scene backgrounds for roleplay and game modes",
+  "": "ui.gameAssets.defaultDescriptions.root",
+  music: "ui.gameAssets.defaultDescriptions.music",
+  sfx: "ui.gameAssets.defaultDescriptions.sfx",
+  ambient: "ui.gameAssets.defaultDescriptions.ambient",
+  sprites: "ui.gameAssets.defaultDescriptions.sprites",
+  backgrounds: "ui.gameAssets.defaultDescriptions.backgrounds",
 };

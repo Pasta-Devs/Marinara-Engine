@@ -231,7 +231,7 @@ export function runEnemyPhase(state: TacticalCombatState): { state: TacticalComb
     if (!next.outcome) {
       next.round += 1;
       next.phase = "player";
-      events.push({ kind: "phase", text: `Player Phase — Round ${next.round}`, phase: "player" });
+      events.push({ kind: "phase", text: `Player phase — Round ${next.round}`, phase: "player" });
     }
   }
 
@@ -239,7 +239,7 @@ export function runEnemyPhase(state: TacticalCombatState): { state: TacticalComb
   return { state: next, events };
 }
 
-/** AI companions act after manual orders, or before an explicit End Turn. */
+/** AI companions act after manual orders, or before an explicit End turn. */
 export function runPartyAiPhase(
   state: TacticalCombatState,
   force = false,
@@ -311,7 +311,7 @@ export function applyTacticalTurn(state: TacticalCombatState, action: TacticalAc
   if (state.initiative) {
     const applied = applyAction(state, action);
     if (!applied.ok) return applied;
-    // A move alone leaves the turn open; anything else, or End Turn, closes it.
+    // A move alone leaves the turn open; anything else, or End turn, closes it.
     const current = applied.state.units.find((u) => u.id === ("unitId" in action ? action.unitId : undefined));
     if (current && action.type !== "move" && action.type !== "control") current.hasActed = true;
     const turns = runInitiativeTurns(applied.state);
@@ -329,7 +329,7 @@ export function applyTacticalTurn(state: TacticalCombatState, action: TacticalAc
     events.push(...party.events);
     if (!next.outcome && next.phase === "player" && aliveUnits(next, "party").every((u) => u.hasActed)) {
       next.phase = "enemy";
-      const phaseEvent: TacticalEvent = { kind: "phase", text: "Enemy Phase", phase: "enemy" };
+      const phaseEvent: TacticalEvent = { kind: "phase", text: "Enemy phase", phase: "enemy" };
       events.push(phaseEvent);
       appendLog(next, [phaseEvent]);
     }

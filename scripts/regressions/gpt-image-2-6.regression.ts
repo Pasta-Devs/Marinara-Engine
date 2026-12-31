@@ -630,6 +630,18 @@ try {
   assert.equal(response.json().image, `data:image/png;base64,${png}`, "without animation the avatar stays a still");
   assert.equal(json(takeOne()).output_format, "png");
   answers.set("avatar", "png");
+  // A connection can name another one for its pictures with references (#12129); only those go there.
+  const textOnly = await connectionFor("dall-e-3");
+  await connections.update(textOnly, { imageReferenceConnectionId: gif26 });
+  for (const [referenceImages, drawnBy, model] of [
+    [[`data:image/png;base64,${png}`], gif26, models[0]],
+    [[], textOnly, "dall-e-3"],
+  ] as const) {
+    response = await avatar({ connectionId: textOnly, referenceImages });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.deepEqual([response.json().model, response.json().generation.connectionId], [model, drawnBy]);
+    takeOne();
+  }
   response = await avatar({ connectionId: gif26, animation: {} });
   assert.equal(response.statusCode, 500, "a still answer to a GIF request is an error");
   assert.equal(response.json().error, IMAGE_ANIMATION_STILL_MESSAGE);

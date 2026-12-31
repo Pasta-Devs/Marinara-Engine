@@ -46,7 +46,7 @@ export function sameGameInventory(
   const key = (stacks: readonly GameInventoryStack[]) =>
     JSON.stringify(
       normalizeGameInventoryStacks(stacks).map(
-        ({ id, name, nickname, item, quantity, holder, equipped, bound, truly }) => [
+        ({ id, name, nickname, item, quantity, holder, equipped, bound, truly, charges, loaded, usesLeft }) => [
           id,
           name,
           nickname ?? null,
@@ -57,6 +57,10 @@ export function sameGameInventory(
           bound ?? false,
           // A fake found out is another inventory, though it shows the same until then.
           truly ?? null,
+          // And so is one with a charge or a shot less in it.
+          charges ?? null,
+          loaded ?? null,
+          Object.entries(usesLeft ?? {}).sort(([a], [b]) => a.localeCompare(b)),
         ],
       ),
     );

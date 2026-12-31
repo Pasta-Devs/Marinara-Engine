@@ -33,9 +33,9 @@ To bring a chat back, open **Archived chats**, click the row's ⋯ and choose **
 Before you start: add at least one connection in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click the tab for the mode you want.
-2. Click **New** at the top of the list. Its tooltip is **New Conversation**, **New Roleplay** or **New Game**, to match the tab. You can also start one from **Conversation**, **Roleplay** or **Game** on Home.
+2. Click **New** at the top of the list. Its tooltip is **New conversation**, **New roleplay** or **New game**, to match the tab. You can also start one from **Conversation**, **Roleplay** or **Game** on Home.
 
-Marinara creates the chat and opens its setup page in a new tab: one page with the main choices and **More options** for the rest. See [Conversation Mode: Getting Started](../conversation/getting-started.md), [Roleplay Mode: Getting Started](../roleplay/getting-started.md) and [Game Mode: Getting Started](../game/getting-started.md). Until you finish the setup, the chat stays out of the list. If you leave the setup and choose to keep it, it shows up as **Setup not finished**, so you can come back to it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. Once you pick its characters, it takes their names, such as **Luna** or **Luna, Sam**, whether you started it from Home, the Chats list or a character's page. If another chat already has that name, the new one is numbered: **Luna (2)**, **Luna (3)**. The mode isn't part of the name, because every list shows it beside the name. If you pinned a default chat setup for Conversation or Roleplay, Marinara applies it to the new chat. See [Chat Setups](settings-profiles.md).
+Marinara creates the chat and opens its setup page in a new tab: one page with the main choices and **More options** for the rest. See [Conversation Mode: Getting Started](../conversation/getting-started.md), [Roleplay Mode: Getting Started](../roleplay/getting-started.md) and [Game Mode: Getting Started](../game/getting-started.md). Until you finish the setup, the chat stays out of the list. If you leave the setup and choose to keep it, it shows up as **Setup not finished**, so you can come back to it. The chat starts with the name **New conversation**, **New roleplay** or **New game**. Once you pick its characters, it takes their names, such as **Luna** or **Luna, Sam**, whether you started it from Home, the Chats list or a character's page. If another chat already has that name, the new one is numbered: **Luna (2)**, **Luna (3)**. The mode isn't part of the name, because every list shows it beside the name. If you pinned a default chat setup for Conversation or Roleplay, Marinara applies it to the new chat. See [Chat Setups](settings-profiles.md).
 
 If it did not work: with no connection saved, the **New connection** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
@@ -70,8 +70,8 @@ The chat leaves the list at once, and a **Moved … to Recently deleted** messag
 
 If the chat has several branches, a dialog says how many and gives two choices:
 
-- **Delete This Branch Only** removes the branch you clicked.
-- **Delete All N branches** removes every branch in the group.
+- **Delete this branch only** removes the branch you clicked.
+- **Delete all N Branches** removes every branch in the group.
 
 To manage branches without deleting the chat, see [Chat Branches](branches.md).
 
@@ -97,7 +97,7 @@ Folders group chats inside one mode tab.
 | To do this                    | Do this                                                                                                                                                                                                                              |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Rename a folder               | Choose **Rename** in the folder row's ⋯ menu (or right-click the folder row), double-click or double-tap it, or focus it and press <kbd>F2</kbd>. An empty name is ignored.                                                          |
-| Delete a folder               | Choose **Delete folder** in the folder row's ⋯ menu, or right-click the folder row. A **Delete Folder** dialog appears when the folder holds chats. The chats move to the folder above it, or to the top level, and are not deleted. |
+| Delete a folder               | Choose **Delete folder** in the folder row's ⋯ menu, or right-click the folder row. A **Delete folder** dialog appears when the folder holds chats. The chats move to the folder above it, or to the top level, and are not deleted. |
 | Make a folder inside a folder | Choose **New subfolder** in the folder row's ⋯ menu. Folders nest up to six levels: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).                                                      |
 | Move a folder into another    | Choose **Move folder** in the folder row's ⋯ menu and pick where it goes, or drag it onto the other folder's name.                                                                                                                   |
 | Reorder folders               | Drag a folder up or down. The sort menu switches to **Custom**.                                                                                                                                                                      |
@@ -158,7 +158,7 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 
 ### Applying a chat setup to several chats
 
-On the Conversation and Roleplay tabs, **Chat setup** applies a [chat setup](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so Default leaves it on. To turn both off in many chats at once, save a chat setup with both off and apply that one.
+On the Conversation and Roleplay tabs, **Chat setup** applies a [chat setup](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so applying **Default** leaves it on. To turn both off in many chats at once, save a chat setup with both off and apply that one.
 
 1. Select the chats, then click **Chat setup**.
 2. Pick a chat setup from the list.

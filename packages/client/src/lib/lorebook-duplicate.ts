@@ -1,4 +1,5 @@
 import type { CreateLorebookInput, Lorebook, LorebookEntry, LorebookFolder } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 import { api } from "./api-client";
 
 function canonicalLinkedIds(ids: string[], legacyId: string | null) {
@@ -7,7 +8,7 @@ function canonicalLinkedIds(ids: string[], legacyId: string | null) {
 
 export function buildLorebookDuplicateInput(lorebook: Lorebook): CreateLorebookInput {
   return {
-    name: `${lorebook.name} (Copy)`,
+    name: `${lorebook.name} (copy)`,
     description: lorebook.description,
     category: lorebook.category,
     imagePath: lorebook.imagePath,
@@ -80,7 +81,7 @@ export async function duplicateLorebook(
       pendingFolders.splice(index, 1);
       createdInPass = true;
     }
-    if (!createdInPass) throw new Error("Could not copy lorebook folders");
+    if (!createdInPass) throw new Error(translate("ui.panels.lorebookspanel.couldNotCopyFolders"));
   }
 
   if (entries.length > 0) {

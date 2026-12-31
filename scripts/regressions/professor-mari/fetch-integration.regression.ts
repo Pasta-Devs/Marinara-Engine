@@ -1,4 +1,4 @@
-// End-to-end guard for the tiered [fetch:] wiring (#4768 phase 2): a real DB +
+// End-to-end guard for the tiered [fetch:] wiring (#4768): a real DB +
 // real stores + a deterministic stub embedder, driving handleProfessorMariCommand
 // so exact/ambiguous/miss fetches produce the right mariContext entry and
 // assistant action. mariContext is the durable slot #4768 relocated into the

@@ -56,6 +56,7 @@ import {
   startsSummaryCacheSegment,
 } from "./merger.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
+import type { ActiveEntriesRead } from "../storage/lorebooks.storage.js";
 import { injectAtDepth } from "../lorebook/prompt-injector.js";
 import { memoryRecallSlot, otherPublicFacesSlot, type PromptSlot } from "./prompt-slot.js";
 import {
@@ -257,6 +258,8 @@ export interface AssemblerInput {
   excludedLorebookSourceAgentIds?: string[];
   /** #9999: a regenerate's swipe override for every lorebook read (see SwipeOverride). */
   swipeOverride?: SwipeOverride;
+  /** The active entries this request has already read, for the lorebook scan. */
+  activeEntriesRead?: ActiveEntriesRead;
   /** When true, lorebook markers expand to empty content without scanning global or scoped lorebooks. */
   disableLorebooks?: boolean;
   /** Pre-computed embedding of chat context for semantic lorebook matching. */
@@ -808,6 +811,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     presetOutletNames,
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds ?? [],
     swipeOverride: input.swipeOverride,
+    activeEntriesRead: input.activeEntriesRead,
     disableLorebooks: input.disableLorebooks === true,
     chatEmbedding: input.chatEmbedding ?? null,
     semanticEmbeddingsByLorebookId: input.semanticEmbeddingsByLorebookId,
@@ -857,7 +861,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   const historySplit = planHistorySplit(sectionOrder, sectionMap, groupMap);
 
   // Phase 1: Resolve sections in preset order
-  // Separate ordered sections from depth-injected ones
   const orderedSections: ResolvedSection[] = [];
   const depthSections: ResolvedSection[] = [];
   let lorebookDepthEntriesCount = 0;
@@ -877,7 +880,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       continue;
     }
 
-    // Check if group is enabled
     if (section.groupId) {
       const group = groupMap.get(section.groupId);
       if (group && group.enabled !== "true") continue;
@@ -1386,7 +1388,6 @@ async function resolveSection(
   let summaryCacheSegment = false;
   const wrapperName = section.name;
 
-  // Handle marker sections
   if (section.isMarker === "true" && section.markerConfig) {
     const markerConfig = JSON.parse(section.markerConfig) as MarkerConfig;
     summaryCacheSegment =
@@ -1565,7 +1566,6 @@ function buildGroupMessages(
   group: { name: string },
   wrapFormat: WrapFormat,
 ): ChatMLMessage[] {
-  // Check if all sections share the same role
   const roles = new Set(sections.map((s) => s.role));
 
   if (roles.size === 1) {

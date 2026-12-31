@@ -68,7 +68,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       if (mobile) await page.getByRole("button", { name: "Close chats", exact: true }).click();
       const composer = page.locator("textarea[data-chat-composer]");
       const row = page.locator(`[data-message-id="${message.id}"]`);
-      const confirm = page.getByRole("dialog", { name: "Regenerate Message", exact: true });
+      const confirm = page.getByRole("dialog", { name: "Regenerate message", exact: true });
       const send =
         mode === "roleplay"
           ? page.locator("button.mari-chat-send-btn")

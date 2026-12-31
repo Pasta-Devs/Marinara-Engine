@@ -8,6 +8,8 @@ public protocol InterfaceHost: AnyObject {
     var origin: String { get }
     /// Where the interface's saved files go.
     var saves: InterfaceSaves? { get set }
+    /// YouTube's player, which the app shows over the interface.
+    var youTube: YouTubePlayer { get }
     /// Puts the interface's scheme and script into a web view's configuration, before the web view is made.
     func attach(to configuration: WKWebViewConfiguration)
     /// The web view is gone: what it was saving or reading stops, and another one may be attached.

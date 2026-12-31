@@ -250,7 +250,7 @@ assert.match(flowSource, /settings\.agentImports\.review\.functionsSkipped/);
 const routePath = fileURLToPath(new URL("../../../packages/server/src/routes/agents.routes.ts", import.meta.url));
 const routeSource = await readFile(routePath, "utf8");
 assert.match(routeSource, /getCustomAgentImportPolicy/);
-assert.match(routeSource, /requirePrivilegedAccess\(req, reply, \{ feature: "Custom Agent import" \}\)/);
+assert.match(routeSource, /requirePrivilegedAccess\(req, reply, \{ feature: "Custom agent import" \}\)/);
 assert.match(routeSource, /CUSTOM_AGENT_PERMISSIONS_EXPLICIT_SETTING\] = true/);
 
 const generationHookPath = fileURLToPath(new URL("../../../packages/client/src/hooks/use-generate.ts", import.meta.url));

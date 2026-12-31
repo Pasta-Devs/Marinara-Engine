@@ -1,7 +1,7 @@
 /**
- * `settings-registry.ts` control ids the omnibar can flip in place, mapped to the
- * client-store field that backs them. Kept beside `omnibar-settings.ts` rather
- * than inside it, since that file is documented to stay free of store imports.
+ * `settings-registry.ts` control ids the omnibar can flip in place, mapped to the client-store
+ * field that backs them. Beside `omnibar-settings.ts` rather than inside it, since that file stays
+ * free of store imports.
  *
  * Only client-store booleans are bound. Excluded on purpose: anything
  * server-backed (`automatic-backups`, `roleplay-vn-display`, which patches the
@@ -18,17 +18,11 @@
  * same setting as two rows. `omnibar-suggestions` is bound
  * here instead, and `toggleRows` must not hand-build rows for them.
  *
- * Also excluded on purpose, per the rule against anything that deletes,
- * spends money, or changes security: `confirm-before-delete`, `debug-mode`,
- * `include-private-notes-in-exports`, `include-reasoning-in-exports`, and
- * `image-prompt-review`. These navigate to Settings instead of flipping in
- * place.
- *
- * `omnibar-settings-toggle-bindings.regression.ts`-style coverage lives in
- * `scripts/regressions/command-center.regression.ts`: every id here must name
- * an actual `Toggle` control in `SETTINGS_SEARCHABLE_CONTROLS`.
+ * `scripts/regressions/command-center.regression.ts` checks that every id here names an actual
+ * `Toggle` control in `SETTINGS_SEARCHABLE_CONTROLS`.
  */
 import { useUIStore } from "../stores/ui.store";
+import { areSeasonalThemesOn } from "./seasonal-themes";
 import { QUICK_REPLIES_SETTINGS_CONTROL_ID } from "./settings-registry";
 import { setSillyTavernKeys, sillyTavernKeysOn } from "./sillytavern-keys";
 
@@ -63,7 +57,7 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
   },
   // "Seasonal themes": on is the stored "disabled" off.
   "disable-seasonal-themes": {
-    get: (state) => !state.seasonalThemesDisabled,
+    get: (state) => areSeasonalThemesOn(state),
     set: (value) => useUIStore.getState().setSeasonalThemesDisabled(!value),
   },
   "mini-mari": {

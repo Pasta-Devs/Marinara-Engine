@@ -49,7 +49,7 @@ export type ProfessorMariNavigationTarget =
     }
   | {
       kind: "window";
-      window: "discord" | "support" | "documentation" | "faq" | "widgets" | "tutorial" | "credits";
+      window: "discord" | "support" | "documentation" | "faq" | "widgets" | "tutorial" | "introduction" | "credits";
     }
   /** `entryId` opens a lorebook at that entry. */
   | { kind: "resource"; resource: ProfessorMariNavigationResourceKind; id: string; entryId?: string }

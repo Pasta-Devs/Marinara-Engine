@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, type LucideIcon } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { APP_VERSION } from "@marinara-engine/shared";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { readStoredText, writeStoredText } from "../../lib/stored-settings";
+import { videoPreview } from "../../lib/video-preview";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulActive } from "../../stores/overhaul.store";
 import { Modal } from "../ui/Modal";
@@ -13,22 +15,9 @@ const RELEASES_URL = "https://github.com/Pasta-Devs/Marinara-Engine/releases";
 /** Story sections about the classic layout's floating panels and full-width top bar, which the new layout doesn't have. */
 const CLASSIC_LAYOUT_STORY_IDS = new Set(["sidebars", "panel-places", "settings"]);
 
-type ReleaseHighlight = {
-  id: string;
-  label: ReleaseCopy;
-  title: ReleaseCopy;
-  description: ReleaseCopy;
-  icon: LucideIcon;
-  media?: Array<{
-    url: string;
-    alt: ReleaseCopy;
-  }>;
-};
-
 type ReleaseStorySection = {
   id: string;
   copyKey: string;
-  linkUrl?: string;
   media?: Array<{
     url: string;
     altKey: string;
@@ -40,11 +29,12 @@ type ReleaseAnnouncement = {
   headline: ReleaseCopy;
   intro?: ReleaseCopy;
   outro?: ReleaseCopy;
-  highlights: ReleaseHighlight[];
   story?: ReleaseStorySection[];
+  /** Its pictures are not in the phone's app (mobile/phone-client.mjs), which gets the short notice instead. */
+  notOnPhone?: boolean;
 };
 
-type ReleaseCopy = string | { key: string };
+type ReleaseCopy = { key: string };
 
 function localizedCopy(key: string): ReleaseCopy {
   return { key };
@@ -54,9 +44,9 @@ function localizedCopy(key: string): ReleaseCopy {
 // entry still get a one-time update notice and a link to their full release.
 const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
   "2.5.4": {
+    notOnPhone: true,
     headline: localizedCopy("ui.modals.whatsnewmodal.release254.headline"),
     intro: localizedCopy("ui.modals.whatsnewmodal.release254.intro"),
-    highlights: [],
     story: [
       {
         id: "departure",
@@ -289,87 +279,11 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
     ],
     outro: localizedCopy("ui.modals.whatsnewmodal.release254.outro"),
   },
-  "2.5.3": {
-    headline: localizedCopy("ui.modals.whatsnewmodal.release253.headline"),
-    intro: localizedCopy("ui.modals.whatsnewmodal.release253.intro"),
-    highlights: [],
-    story: [
-      {
-        id: "pictureEditing",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.pictureEditing",
-        media: [
-          {
-            url: "/releases/2.5.3/picture-edit.mp4",
-            altKey: "ui.modals.whatsnewmodal.release253.media.pictureEditing",
-            kind: "video",
-          },
-          {
-            url: "/releases/2.5.3/picture-versions.jpg",
-            altKey: "ui.modals.whatsnewmodal.release253.media.pictureEditing2",
-          },
-        ],
-      },
-      {
-        id: "lorebooks",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.lorebooks",
-        media: [
-          {
-            url: "/releases/2.5.3/lorebook-library.jpg",
-            altKey: "ui.modals.whatsnewmodal.release253.media.lorebooks",
-          },
-          {
-            url: "/releases/2.5.3/lorebook-sets.jpg",
-            altKey: "ui.modals.whatsnewmodal.release253.media.lorebooks2",
-          },
-        ],
-      },
-      {
-        id: "rulesets",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.rulesets",
-        media: [
-          {
-            url: "/releases/2.5.3/rulesets-builder.jpg",
-            altKey: "ui.modals.whatsnewmodal.release253.media.rulesets",
-          },
-          {
-            url: "/releases/2.5.3/rulesets-chat.jpg",
-            altKey: "ui.modals.whatsnewmodal.release253.media.rulesets2",
-          },
-        ],
-      },
-      {
-        id: "publicFace",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.publicFace",
-      },
-      {
-        id: "agents",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.agents",
-      },
-      {
-        id: "smallerThings",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.smallerThings",
-      },
-      {
-        id: "moreThings",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.moreThings",
-      },
-      {
-        id: "headsUp",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.headsUp",
-      },
-      {
-        id: "thanks",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.thanks",
-      },
-    ],
-    outro: localizedCopy("ui.modals.whatsnewmodal.release253.outro"),
-  },
 };
 
 const FALLBACK_ANNOUNCEMENT: ReleaseAnnouncement = {
-  headline: "Marinara Engine has been updated.",
-  intro: "Marinara Engine has been updated! Read the release notes for everything included in this version.",
-  highlights: [],
+  headline: localizedCopy("ui.modals.whatsnewmodal.fallback.headline"),
+  intro: localizedCopy("ui.modals.whatsnewmodal.fallback.intro"),
 };
 
 export function rememberAnnouncementWasShown() {
@@ -403,7 +317,8 @@ export function WhatsNewModal({
   const whatsNewRequested = useUIStore((state) => state.whatsNewRequested);
   const [open, setOpen] = useState(false);
   const overhaulActive = useOverhaulActive();
-  const releaseAnnouncement = RELEASE_ANNOUNCEMENTS[APP_VERSION] ?? FALLBACK_ANNOUNCEMENT;
+  const written = RELEASE_ANNOUNCEMENTS[APP_VERSION];
+  const releaseAnnouncement = written && !(RUNS_ON_PHONE && written.notOnPhone) ? written : FALLBACK_ANNOUNCEMENT;
   const announcement =
     overhaulActive && releaseAnnouncement.story
       ? {
@@ -412,7 +327,7 @@ export function WhatsNewModal({
         }
       : releaseAnnouncement;
   const releaseUrl = `${RELEASES_URL}/tag/v${encodeURIComponent(APP_VERSION)}`;
-  const releaseCopy = (copy: ReleaseCopy) => (typeof copy === "string" ? copy : localizeUi(copy.key));
+  const releaseCopy = (copy: ReleaseCopy) => localizeUi(copy.key);
 
   useEffect(() => {
     if (!presentationAllowed || !hasCompletedOnboarding) return;
@@ -487,26 +402,12 @@ export function WhatsNewModal({
               {announcement.story.map((section) => (
                 <section key={section.id} className="space-y-3">
                   <p data-release-copy className="text-sm leading-6 text-[var(--marinara-chat-chrome-panel-muted)]">
-                    {section.linkUrl ? (
-                      <a
-                        href={section.linkUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="break-all text-[var(--marinara-chat-chrome-accent)] underline decoration-current/40 underline-offset-2 hover:decoration-current"
-                      >
-                        {localizeUi(section.copyKey)}
-                      </a>
-                    ) : (
-                      <Trans
-                        i18nKey={section.copyKey}
-                        components={{
-                          strong: <strong className="font-semibold text-[var(--marinara-chat-chrome-panel-title)]" />,
-                          env: (
-                            <code className="rounded bg-[var(--marinara-chat-chrome-highlight-bg)] px-1 py-0.5 text-[0.8125rem] text-[var(--marinara-chat-chrome-highlight-text)]" />
-                          ),
-                        }}
-                      />
-                    )}
+                    <Trans
+                      i18nKey={section.copyKey}
+                      components={{
+                        strong: <strong className="font-semibold text-[var(--marinara-chat-chrome-panel-title)]" />,
+                      }}
+                    />
                   </p>
                   {section.media?.length ? (
                     <div className="grid grid-cols-1 gap-3" data-release-media-group={section.id}>
@@ -514,7 +415,7 @@ export function WhatsNewModal({
                         media.kind === "video" ? (
                           <video
                             key={media.url}
-                            src={media.url}
+                            {...videoPreview(media.url)}
                             aria-label={localizeUi(media.altKey)}
                             autoPlay
                             controls
@@ -540,50 +441,6 @@ export function WhatsNewModal({
                   ) : null}
                 </section>
               ))}
-            </div>
-          ) : null}
-
-          {announcement.highlights.length > 0 ? (
-            <div className="divide-y divide-[var(--marinara-chat-chrome-panel-divider)] border-y border-[var(--marinara-chat-chrome-panel-divider)]">
-              {announcement.highlights.map((highlight) => {
-                const HighlightIcon = highlight.icon;
-                return (
-                  <article key={highlight.id} className="py-4">
-                    <div className="flex gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]">
-                        <HighlightIcon size="1.25rem" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[var(--marinara-chat-chrome-accent)]">
-                          {releaseCopy(highlight.label)}
-                        </p>
-                        <h4 className="mt-1 text-base font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
-                          {releaseCopy(highlight.title)}
-                        </h4>
-                        <p className="mt-1 text-sm leading-5 text-[var(--marinara-chat-chrome-panel-muted)]">
-                          {releaseCopy(highlight.description)}
-                        </p>
-                      </div>
-                    </div>
-                    {highlight.media?.length ? (
-                      <div
-                        className={`mt-3 grid gap-3 ${highlight.media.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"}`}
-                      >
-                        {highlight.media.map((media) => (
-                          <img
-                            key={media.url}
-                            src={media.url}
-                            alt={releaseCopy(media.alt)}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="mx-auto max-h-64 w-auto max-w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--marinara-chat-chrome-highlight-bg)] object-contain shadow-sm"
-                          />
-                        ))}
-                      </div>
-                    ) : null}
-                  </article>
-                );
-              })}
             </div>
           ) : null}
 

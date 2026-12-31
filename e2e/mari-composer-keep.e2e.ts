@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";
@@ -469,8 +469,193 @@ test("the Ask row sends its question over what her open box held", async ({ page
     });
     const sent = bodies.join("\n");
     expect(sent).toContain("What can you do?");
-    // Decision 9: the Ask row's question takes the place of what you typed.
+    // The Ask row's question takes the place of what you typed.
     expect(sent).not.toContain("blbubbllblbl");
     await expect(composer(page)).toHaveValue("");
+  });
+});
+
+// #12035: her window opens on the thread it showed last and reloads it beside that. The reload's answer was made
+// before the question existed, so it used to take the question off the screen while she worked on it.
+test("a question sent while her chat reloads stays on screen, once", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The reload is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    await openApp(page);
+    await openMari(page);
+    const pane = mariPane(page);
+    const asked = (text: string) => pane.locator(".mari-transcript-stack").getByText(text, { exact: true });
+    const send = pane.getByRole("button", { name: "Send to Professor Mari" });
+    const replies = pane.getByText(/I can help with your characters/u);
+    await composer(page).fill("First question");
+    await send.click();
+    await expect(replies).toHaveCount(1);
+    await expect(pane.getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+    await closeMari(page);
+
+    // A row the reopened window doesn't have yet, so the test sees when the reload's answer is on screen.
+    const { id: chatId } = (await (await request.get("/api/chats/internal/professor-mari")).json()) as { id: string };
+    const added = await request.post(`/api/chats/${chatId}/messages`, {
+      data: { role: "user", content: "Asked on another device.", characterId: null },
+    });
+    expect(added.ok(), await added.text()).toBeTruthy();
+    let answerReload = () => {};
+    const reloadHeld = new Promise<void>((resolve) => (answerReload = resolve));
+    let askMari = () => {};
+    const askHeld = new Promise<void>((resolve) => (askMari = resolve));
+    let reloadAnswers = 0;
+    await page.route(
+      `**/api/chats/${chatId}/messages?limit=80`,
+      async (route) => {
+        const response = await route.fetch();
+        reloadAnswers += 1;
+        await reloadHeld;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    // She gets the question only after the reload's answer, so nothing else can bring it back.
+    await page.route(
+      "**/api/professor-mari/workspace/prompt",
+      async (route) => {
+        await askHeld;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+
+    await openMari(page);
+    await expect.poll(() => reloadAnswers).toBe(1);
+    await composer(page).fill("Second question");
+    await send.click();
+    await expect(asked("Second question")).toBeVisible();
+    answerReload();
+    await expect(asked("Asked on another device.")).toBeVisible();
+    await expect(asked("Second question")).toHaveCount(1);
+    await expect(asked("Second question")).toBeInViewport();
+    expect(
+      (await pane.locator(".mari-transcript-stack").innerText())
+        .split("\n")
+        .filter((line) => /^(First|Second) question$|^Asked/u.test(line)),
+    ).toEqual(["First question", "Asked on another device.", "Second question"]);
+
+    // The saved copy takes its place when she is done.
+    askMari();
+    await expect(replies).toHaveCount(2);
+    await expect(pane.getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+    await expect(asked("Second question")).toHaveCount(1);
+  });
+});
+
+// #12043: opened from a screen with its own conversation, her window first asks the server which one that is. A
+// question sent during that used to go to the conversation that was open before.
+test("a question sent while her window picks its conversation goes to the one it picks", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The choice is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    const threads = "/api/chats/internal/professor-mari";
+    const idOf = async (response: Promise<APIResponse>) => ((await (await response).json()) as { id: string }).id;
+    const add = (chatId: string, content: string) =>
+      request.post(`/api/chats/${chatId}/messages`, { data: { role: "user", content, characterId: null } });
+    const rows = async (chatId: string) =>
+      ((await (await request.get(`/api/chats/${chatId}/messages`)).json()) as { role: string; content: string }[])
+        .filter((message) => message.role === "user")
+        .map((message) => message.content);
+    const before = await idOf(request.get(threads));
+    // A row, or the restart below would take this empty conversation for the new one.
+    await add(before, "Asked in the conversation before");
+    const chatId = await idOf(request.post("/api/chats", { data: { name: "Screen", mode: "conversation" } }));
+    const own = await idOf(request.post(`${threads}/restart?contextKey=chat:${chatId}&contextLabel=Screen`));
+    await add(own, "Asked about this screen");
+    await request.post(`${threads}/chats/${before}/activate`);
+
+    await openApp(page);
+    await page.evaluate(async (id) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setActiveChatId(id);
+    }, chatId);
+    await expect(page.getByPlaceholder("Message...")).toBeVisible();
+    let answerList = () => {};
+    const listHeld = new Promise<void>((resolve) => (answerList = resolve));
+    await page.route(`**${threads}/chats`, async (route) => {
+      await listHeld;
+      await route.continue();
+    });
+    const sentTo: string[] = [];
+    page.on("request", (sent) => {
+      if (sent.url().endsWith("/api/professor-mari/workspace/prompt")) sentTo.push(sent.postDataJSON().chatId);
+    });
+
+    // Out of the chat's own message box, which keeps the shortcut to itself.
+    await page
+      .locator("main")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+j");
+    await composer(page).fill("Early question");
+    await composer(page).press("Control+Enter");
+    await expect(composer(page)).toHaveValue("");
+    // What you type while it waits stays yours: a second Enter sends it nowhere else.
+    await composer(page).fill("Next question");
+    await composer(page).press("Control+Enter");
+    await expect(composer(page)).toHaveValue("Next question");
+    expect(sentTo).toEqual([]);
+
+    answerList();
+    const pane = mariPane(page);
+    const asked = (text: string) => pane.locator(".mari-transcript-stack").getByText(text, { exact: true });
+    await expect(asked("Early question")).toBeInViewport();
+    await expect(pane.getByText(/I can help with your characters/u)).toHaveCount(1);
+    await expect(asked("Early question")).toHaveCount(1);
+    await expect(asked("Asked about this screen")).toHaveCount(1);
+    await expect(asked("Asked in the conversation before")).toHaveCount(0);
+    expect(sentTo).toEqual([own]);
+    expect(await rows(own)).toEqual(["Asked about this screen", "Early question"]);
+    expect(await rows(before)).toEqual(["Asked in the conversation before"]);
+    await request.delete(`/api/chats/${chatId}?force=true`);
+  });
+});
+
+// #12058: with no model for her in Settings, only her conversation knows which one she uses. The first question from
+// the search window opens her window and is sent at once, before that answer: it used to open the model menu instead.
+test("the first question from Search waits for the model picked in her window", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The door is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    let answerChat = () => {};
+    const chatHeld = new Promise<void>((resolve) => (answerChat = resolve));
+    await page.route(
+      (url) => url.pathname === "/api/chats/internal/professor-mari",
+      async (route) => {
+        await chatHeld;
+        await route.continue();
+      },
+    );
+    const sent: string[] = [];
+    page.on("request", (outgoing) => {
+      if (outgoing.url().endsWith("/api/professor-mari/workspace/prompt")) sent.push(outgoing.postDataJSON().message);
+    });
+    await openApp(page);
+    await page
+      .locator("main")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+k");
+    await omnibar(page).getByRole("searchbox", { name: "Search Marinara" }).fill("What can you do?");
+    await omnibar(page).locator('[data-result-id="ask-professor-mari"]').getByRole("button").first().click();
+    await expect(omnibar(page).getByText("Working on it")).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+    expect(sent).toEqual([]);
+
+    answerChat();
+    const pane = mariPane(page);
+    await expect(pane.getByText(/I can help with your characters/u)).toHaveCount(1);
+    await expect(pane.locator(".mari-user-request")).toHaveCount(1);
+    await expect(composer(page)).toHaveValue("");
+    await expect(pane.locator(".mari-workspace-composer__connection")).toHaveAttribute("aria-expanded", "false");
+    expect(sent).toEqual(["What can you do?"]);
   });
 });

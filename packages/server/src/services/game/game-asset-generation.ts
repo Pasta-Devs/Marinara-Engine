@@ -20,6 +20,7 @@ import { basename, extname, join } from "../../platform/host-path.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { generateImage, type ImageGenRequest, type ImageGenResult } from "../image/image-generation.js";
+import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { formatGeneratedImageForStorage } from "../image/generated-image-format.js";
 import { buildAssetManifest, GAME_ASSETS_DIR } from "./asset-manifest.service.js";
 import {
@@ -162,6 +163,23 @@ export function supportsSceneIllustrationStructuredCharacterPrompts(
     resolveSceneIllustrationImageBackend(req) === "novelai" &&
     supportsNovelAiCharacterPrompts({ baseUrl: req.imgBaseUrl, model: req.imgModel })
   );
+}
+
+/** A saved image connection as the request fields every game picture takes; its fallback is looked up apart. */
+export function gameImageRequestFields(connection: any) {
+  const imgModel: string = connection.model || "";
+  const imgSource: string = connection.imageGenerationSource || imgModel;
+  return {
+    imgSource,
+    imgModel,
+    imgBaseUrl: (connection.baseUrl || "https://image.pollinations.ai") as string,
+    imgApiKey: (connection.apiKey || "") as string,
+    imgService: (connection.imageService || imgSource) as string,
+    imgEndpointId: (connection.imageEndpointId || undefined) as string | undefined,
+    imgComfyWorkflow: (connection.comfyuiWorkflow || undefined) as string | undefined,
+    imgDefaults: resolveConnectionImageDefaults(connection),
+    imgQuality: resolveConnectionImageQuality(connection),
+  };
 }
 
 export function resolveSceneIllustrationReferenceImageLimit(
@@ -639,7 +657,6 @@ export interface NpcPortraitRequest {
   appearance: string;
   gender?: string | null;
   pronouns?: string | null;
-  /** Unified art style prompt for visual consistency. */
   artStyle?: string;
   /** Connection credentials — already resolved & decrypted. */
   imgSource?: string | null;
@@ -1005,7 +1022,6 @@ export interface BackgroundGenRequest {
   locationSlug: string;
   /** Scene description used as the image prompt. */
   sceneDescription: string;
-  /** The game's genre/setting/tone for style guidance. */
   genre?: string;
   setting?: string;
   /** The game's art family: a game with a setting kit files its backgrounds there. */
@@ -1015,7 +1031,6 @@ export interface BackgroundGenRequest {
   currentWeather?: string | null;
   currentTimeOfDay?: string | null;
   worldOverview?: string | null;
-  /** Unified art style prompt for visual consistency. */
   artStyle?: string;
   /** Chat-level image instructions appended after the Maps or background scene prompt. */
   imagePromptInstructions?: string | null;
@@ -1127,7 +1142,6 @@ export interface SceneIllustrationGenRequest {
   negativePromptOverride?: string;
   /** Receives the exact compiled prompt passed to the image provider. */
   onCompiledPrompt?: (compiled: CompiledGameImagePrompt) => void;
-  /** Selected provider-facing storyboard image prompt template. */
   storyboardImagePromptTemplateId?: string | null;
   /** Chat-local provider-facing storyboard image prompt templates. */
   storyboardImagePromptTemplates?: unknown;
@@ -1482,7 +1496,6 @@ export async function generateBackground(req: BackgroundGenRequest): Promise<str
 
   const tag = `backgrounds:${subcategory}:${slug}`;
 
-  // Skip if already generated
   if (!req.force && (await existingGeneratedBackgroundPath(targetDir, slug))) {
     return tag;
   }
@@ -1777,18 +1790,6 @@ async function chatBackgroundPaintedTime(
   const name = gallery ? basename(gallery.path) : baseFilename;
   const words = [basename(name, extname(name)), ...(readBackgroundMeta(CHAT_BACKGROUND_DIR)[baseFilename]?.tags ?? [])];
   return backgroundTimeOfDayFromWords(words) || "day";
-}
-
-/**
- * What the chat background should be for the story's weather now: keep it, switch to a picture
- * that already exists (the plain one or a weather version), or make the missing version.
- * Only pictures in the user's background library take part; anything else is kept as is.
- */
-export function planChatBackgroundWeather(
-  currentBackground: string | null | undefined,
-  weather: string | null | undefined,
-): Promise<ChatBackgroundWeatherPlan> {
-  return planChatBackgroundVersion(currentBackground, { weather });
 }
 
 /**

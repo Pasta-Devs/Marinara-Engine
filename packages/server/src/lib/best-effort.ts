@@ -36,21 +36,3 @@ export function logSuppressed(error: unknown, fields: SuppressedFields): void {
   }
   logRateLimited("warn", `${fields.event}:${fields.chatId ?? ""}:${fields.stage ?? ""}`, line, "Suppressed failure");
 }
-
-/** Resolves to `fallback` instead of rejecting, and logs the failure through logSuppressed. */
-export function orFallback<T, F>(promise: Promise<T>, fallback: F, fields: SuppressedFields): Promise<T | F> {
-  return promise.catch((error: unknown) => {
-    logSuppressed(error, fields);
-    return fallback;
-  });
-}
-
-/** Runs `work` and returns undefined instead of throwing; the failure is logged through logSuppressed. */
-export async function bestEffort<T>(fields: SuppressedFields, work: () => Promise<T>): Promise<T | undefined> {
-  try {
-    return await work();
-  } catch (error) {
-    logSuppressed(error, fields);
-    return undefined;
-  }
-}

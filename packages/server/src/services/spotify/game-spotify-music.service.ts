@@ -263,9 +263,8 @@ async function fetchSpotifyTrackIndex(
 
   while (offset < SPOTIFY_TRACK_INDEX_MAX_TRACKS) {
     const pageSize = Math.min(batchSize, SPOTIFY_TRACK_INDEX_MAX_TRACKS - offset);
-    // Use /playlists/{id}/items (the supported endpoint) rather than the deprecated
-    // /tracks variant. After Spotify's 2026-03 Web API migration, /tracks returns
-    // 403 for Development Mode apps and only the /items path works.
+    // Use /playlists/{id}/items because the deprecated /tracks endpoint returns
+    // 403 for Development Mode apps.
     const endpoint =
       sourceKey === "liked"
         ? `/me/tracks?${new URLSearchParams({ limit: String(pageSize), offset: String(offset) })}`
@@ -310,8 +309,7 @@ async function fetchSpotifyTrackIndex(
   return { ...entry, cacheStatus: "miss" };
 }
 
-/** Spotify capped GET /search at 10 results per request in February 2026
- *  (previously 50); larger candidate pools must paginate with `offset`.
+/** Spotify caps GET /search at 10 results per request. Larger candidate pools must paginate with `offset`.
  *  Passing the caller's pool size straight through 400'd deterministically
  *  for the artist and generic-search Music DJ sources, whose default is 50
  *  (#5163, Game-mode half). */

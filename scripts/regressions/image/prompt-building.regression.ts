@@ -56,7 +56,7 @@ import {
 } from "../../../packages/server/src/services/game/scene-asset-npcs.js";
 import type { PromptOverridesStorage } from "../../../packages/server/src/services/storage/prompt-overrides.storage.js";
 import {
-  listPromptOverrideKeys,
+  getPromptOverrideDef,
   loadPrompt,
   ROLEPLAY_GALLERY_VIDEO_DIRECTOR,
 } from "../../../packages/server/src/services/prompt-overrides/index.js";
@@ -443,7 +443,7 @@ const cases: RegressionCase[] = [
       // and /selfie use this same writer since #10507.
       assert.match(
         routeSource("services/generation/conversation-selfie-command-runtime.ts"),
-        /removeCopiedPromptGuidance\(\s*written\.prompt,\s*\[styleGuidance, resolveImagePromptWriterInstructions\(imgConnFull\), characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
+        /removeCopiedPromptGuidance\(\s*written\.prompt,\s*\[styleGuidance, resolveImagePromptWriterInstructions\(writerConnection\), characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, writerStyleProfileId\)\.promptMode \},/u,
       );
       assert.match(
         routeSource("services/generation/illustrator-background-generation.ts"),
@@ -714,7 +714,7 @@ const cases: RegressionCase[] = [
       assert.match(defaultDirectorPrompt, /camera movement/u);
       assert.match(defaultDirectorPrompt, /ambient audio/u);
       assert.match(defaultDirectorPrompt, /Do not repeat a static image description/u);
-      assert.equal(listPromptOverrideKeys().includes("roleplay.galleryVideoDirector"), true);
+      assert.ok(getPromptOverrideDef("roleplay.galleryVideoDirector"));
       const directorOverrideStorage = {
         async get(key: string) {
           if (key !== ROLEPLAY_GALLERY_VIDEO_DIRECTOR.key) return null;
@@ -1816,7 +1816,7 @@ const cases: RegressionCase[] = [
       assert.match(compilerSource, /resolveReviewedImagePromptSubmission/);
       assert.match(compilerSource, /promptOverride: input\.promptOverride/);
       assert.match(compilerSource, /negativePromptOverride: input\.negativePromptOverride/);
-      assert.equal(listPromptOverrideKeys().includes("maps.locationArtwork"), true);
+      assert.ok(getPromptOverrideDef("maps.locationArtwork"));
     },
   },
   {

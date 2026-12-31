@@ -266,7 +266,7 @@ for (const [preset, theme] of [
         await expect(sheet).toBeHidden();
       };
       // Game sections that open over the scene.
-      const logs = page.locator('[role="dialog"]').filter({ hasText: "Session Logs" }).locator(":scope > div");
+      const logs = page.locator('[role="dialog"]').filter({ hasText: "Session logs" }).locator(":scope > div");
       const inventory = page.getByRole("dialog", { name: "Inventory" }).locator(":scope > div");
       const sections: [Surface, Locator, () => Promise<void>, () => Promise<void>][] = [
         [

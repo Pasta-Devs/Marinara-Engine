@@ -248,7 +248,7 @@ export function ConnectionsPanel() {
     return () => observer.disconnect();
   }, []);
 
-  // Rows wait for their Undo while hidden (decision 30).
+  // Rows wait for their Undo while hidden.
   const connectionsList = useMemo(
     () => ((connections as ConnectionRowData[] | undefined) ?? []).filter((row) => !hiddenIds.has(row.id)),
     [connections, hiddenIds],
@@ -953,7 +953,7 @@ export function ConnectionsPanel() {
   const list = (
     <div className="flex flex-col gap-2">
       {loadFailed ? (
-        // ERR-1: a failed load never looks like an empty list.
+        // A failed load never looks like an empty list.
         <div className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3" role="alert">
           <div className="flex items-start gap-2.5">
             <CloudOff size="1rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
@@ -1017,6 +1017,7 @@ export function ConnectionsPanel() {
               <button
                 type="button"
                 onClick={() => openModal("create-connection")}
+                data-tour="all-connection-services"
                 className="flex min-h-9 items-center gap-1 text-[0.8125rem] font-medium text-[var(--foreground)] underline-offset-2 hover:underline max-md:min-h-11"
               >
                 {t("connections.list.allProviders")}

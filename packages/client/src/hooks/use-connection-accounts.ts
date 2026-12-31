@@ -1,6 +1,6 @@
 // React Query: Connection (account) hooks, the quick-switch pick and the global feature Models
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toastError } from "../lib/error-text";
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
@@ -14,6 +14,7 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
+import { noteMadeInIntroduction } from "../lib/ai-introduction";
 import { clearStagedFeatureModels, readStagedFeatureModels } from "../lib/legacy-feature-models";
 import { CONNECTION_SAVE_MUTATION_KEY, connectionKeys, useOutsideReads } from "./use-connections";
 
@@ -23,16 +24,18 @@ export const connectionAccountKeys = {
   catalog: (query: string, limit: number) => [...connectionAccountKeys.all, "catalog", query, limit] as const,
   featureModels: () => [...connectionKeys.all, "feature-models"] as const,
   balance: (id: string, upstream = "") => [...connectionAccountKeys.all, "balance", id, upstream] as const,
+  providerPermissions: () => [...connectionAccountKeys.all, "provider-permissions"] as const,
 };
 
 export const FEATURE_MODELS_PATH = `/app-settings/${FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY}`;
 
 export type CatalogSearchHit = { accountId: string; provider: string; model: string; name: string };
 
-export function useConnectionAccounts() {
+export function useConnectionAccounts(enabled = true) {
   return useQuery({
     queryKey: connectionAccountKeys.list(),
     queryFn: () => api.get<ConnectionAccountListItem[]>("/connection-accounts"),
+    enabled,
     staleTime: 5 * 60_000,
   });
 }
@@ -107,8 +110,11 @@ export function useCreateConnectionAccount() {
           audioGenerationSource?: GenerativeAudioSource;
         },
     ) => api.post<{ account: ConnectionAccountListItem; connectionId: string }>("/connection-accounts", input),
-    // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
-    onSuccess: () => void invalidate(),
+    onSuccess: (created) => {
+      noteMadeInIntroduction("connection", created.connectionId);
+      // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
+      void invalidate();
+    },
   });
 }
 
@@ -185,14 +191,20 @@ export function useCatalogSearch(query: string, limit = 30) {
   });
 }
 
-/** `enabled`: false while nothing on screen reads it (a collapsed Chat settings section). */
-export function useFeatureModels(enabled = true) {
-  return useQuery({
+/**
+ * The saved feature Models, for `useFeatureModels` and for callers that must wait until they have loaded.
+ * A function: `connectionKeys` is not there yet while this module loads (the two hook modules import each other).
+ */
+export const featureModelsQuery = () =>
+  queryOptions({
     queryKey: connectionAccountKeys.featureModels(),
     queryFn: () => api.get<FeatureModelConnections>(FEATURE_MODELS_PATH),
     staleTime: 5 * 60_000,
-    enabled,
   });
+
+/** `enabled`: false while nothing on screen reads it (a collapsed Chat settings section). */
+export function useFeatureModels(enabled = true) {
+  return useQuery({ ...featureModelsQuery(), enabled });
 }
 
 /** Sends only the changed fields; the server merges them, so concurrent edits of different fields both stay. */
@@ -236,7 +248,7 @@ export function useMigrateFeatureModels() {
   }, [server]);
 }
 
-/** Removes a saved Model's star (decision 30); `removable` says nothing else keeps the Model. */
+/** Removes a saved Model's star; `removable` says nothing else keeps the Model. */
 export function useUnstarModel() {
   const invalidate = useInvalidateConnections();
   return useMutation({

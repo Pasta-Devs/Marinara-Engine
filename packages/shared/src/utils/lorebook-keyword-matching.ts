@@ -9,6 +9,7 @@ import { isPatternSafe } from "./regex-safety.js";
 export type RegexExecutor = (regex: RegExp, text: string) => boolean;
 
 const defaultRegexExecutor: RegexExecutor = (regex, text) => regex.test(text);
+const defaultLowercase = (text: string) => text.toLocaleLowerCase();
 const unicodeWordCharacter = /[\p{L}\p{N}_]/u;
 
 export interface KeywordMatchOptions {
@@ -21,25 +22,30 @@ export interface KeywordMatchOptions {
    *  the matchWholeWords branch builds its regex from escaped-literal text and cannot
    *  ReDoS, so it skips the executor (and its per-call vm overhead). */
   regexExecutor?: RegexExecutor;
+  /** `text.toLocaleLowerCase()` for a caller that tests many keys against one text and keeps the answer. */
+  lowercase?: (text: string) => string;
+}
+
+function lowercaseHaystack(text: string, options: KeywordMatchOptions): string {
+  return options.caseSensitive ? text : (options.lowercase ?? defaultLowercase)(text);
 }
 
 function literalMatch(keyword: string, text: string, options: KeywordMatchOptions): boolean {
   const trimmedKeyword = keyword.trim();
   if (!trimmedKeyword) return false;
   const needle = options.caseSensitive ? trimmedKeyword : trimmedKeyword.toLocaleLowerCase();
-  const haystack = options.caseSensitive ? text : text.toLocaleLowerCase();
-  return haystack.includes(needle);
+  return lowercaseHaystack(text, options).includes(needle);
 }
 
 function readPreviousCodePoint(text: string, index: number): string {
   if (index <= 0) return "";
-  const before = text.slice(0, index);
-  return Array.from(before).pop() ?? "";
+  const pair = index > 1 ? text.codePointAt(index - 2)! : 0;
+  return pair > 0xffff ? String.fromCodePoint(pair) : text.charAt(index - 1);
 }
 
 function readNextCodePoint(text: string, index: number): string {
   if (index >= text.length) return "";
-  return Array.from(text.slice(index))[0] ?? "";
+  return String.fromCodePoint(text.codePointAt(index)!);
 }
 
 function isUnicodeWordCharacter(value: string): boolean {
@@ -67,7 +73,7 @@ export function testKeyword(keyword: string, text: string, options: KeywordMatch
 
     if (options.matchWholeWords) {
       const needle = options.caseSensitive ? trimmedKeyword : trimmedKeyword.toLocaleLowerCase();
-      const haystack = options.caseSensitive ? text : text.toLocaleLowerCase();
+      const haystack = lowercaseHaystack(text, options);
       const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = new RegExp(escaped, "gu");
       // No regexExecutor here — pattern is built from escaped-literal text, can't ReDoS.

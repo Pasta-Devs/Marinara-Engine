@@ -43,7 +43,6 @@ const {
   registerCapabilityLorebookClaims,
   collectCapabilityLorebookClaims,
   registerCapabilityLorebookProvider,
-  hasCapabilityLorebookProvider,
   hasCapabilityLorebookProviders,
   collectCapabilityLorebookContributions,
 } = await import("../../../packages/server/src/services/capability-packages/capability-lorebook-claims.service.js");
@@ -1177,7 +1176,6 @@ try {
 
   // A provider package whose prompt-context then fails: the scan already placed (or natively re-scanned) its books,
   // so the prompt-context fallback must not put them in a second time.
-  assert.equal(hasCapabilityLorebookProvider("placement"), true);
   const releasePlacementContext = registerCapabilityPromptContext("placement", () => {
     throw new Error("state lines crashed");
   });
@@ -1465,8 +1463,7 @@ try {
   assert.equal("edited" in (seerSaw.chatMeta ?? {}), false, "chat metadata is copied too");
   releaseProvider();
 
-  // The preset preview selects its provider claims once, for exclusion and dispatch alike: a provider that only
-  // appears afterwards is never run, and one released after selection hands its books back to the native scan.
+  // Dispatch uses the same claims that excluded books from the native scan.
   const previewScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
   const claimsOf = (packageId: string) => previewScope.claims.filter((claim) => claim.packageId === packageId);
   let lateCalls = 0;
@@ -1478,31 +1475,25 @@ try {
       return { entries: [{ lorebookId: plain.id, content: "late lore" }] };
     },
   });
-  const previewScan = (claims: typeof previewScope.claims, claimsAreProviders: boolean) =>
+  const previewScan = (claims: typeof previewScope.claims) =>
     processLorebooks(db, [{ role: "user", content: "court" }], null, {
       chatId,
       characterIds: [],
       activeLorebookIds: [],
       excludedLorebookIds: [...new Set(claims.flatMap((claim) => claim.lorebookIds))],
-      capabilityProvider: { ...previewScope.capabilityProvider!, claims, claimsAreProviders },
+      capabilityProvider: { ...previewScope.capabilityProvider!, claims },
     });
-  const unselected = await previewScan([], true);
+  const unselected = await previewScan([]);
   assert.equal(lateCalls, 0, "a provider registered after selection is not dispatched");
   assert.doesNotMatch(JSON.stringify(unselected), /late lore/);
   assert.ok(unselected.activatedEntryIds.includes(rain.id), "its book was never excluded from the native scan");
   releaseLateProvider();
   releaseSeer();
-  const releasedAfterSelection = await previewScan(claimsOf("seer"), true);
-  assert.ok(
-    releasedAfterSelection.activatedEntryIds.includes(rain.id),
-    "a provider released after selection hands back",
-  );
-  assert.deepEqual(releasedAfterSelection.providerCoveredLorebookIds ?? [], []);
-  const contributorOnly = await previewScan(claimsOf("seer"), false);
+  const contributorOnly = await previewScan(claimsOf("seer"));
   assert.equal(
     contributorOnly.activatedEntryIds.includes(rain.id),
     false,
-    "without the flag, a claim with no provider is a contributor's book and stays excluded",
+    "a claim with no provider is a contributor's book and stays excluded",
   );
   releaseSeerClaim();
   await lorebooks.update(manual.id, { enabled: false });

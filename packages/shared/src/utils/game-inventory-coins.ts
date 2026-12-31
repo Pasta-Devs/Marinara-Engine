@@ -21,6 +21,82 @@ export interface GameInventoryPayment {
   change: Array<{ name: string; count: number }>;
 }
 
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** The most of `big` (and the rest in `small`) that make `worth` exactly, or none: big * x + small * y = worth. */
+function twoCoins(worth: number, big: number, small: number): [number, number] | undefined {
+  const egcd = (a: bigint, b: bigint): [bigint, bigint, bigint] => {
+    if (b === 0n) return [a, 1n, 0n];
+    const [g, x, y] = egcd(b, a % b);
+    return [g, y, x - (a / b) * y];
+  };
+  const [g, inverse] = egcd(BigInt(big), BigInt(small));
+  if (BigInt(worth) % g !== 0n) return undefined;
+  const step = BigInt(small) / g;
+  // x = worth/g * inverse (mod step) is the smallest count of `big` whose remainder `small` makes.
+  const base = (((((BigInt(worth) / g) % step) * (inverse % step)) % step) + step) % step;
+  const most = BigInt(Math.floor(worth / big));
+  if (most < base) return undefined;
+  const count = most - ((most - base) % step);
+  return [Number(count), (worth - Number(count) * big) / small];
+}
+
+/**
+ * What `worth` (in the family's smallest coin) comes to in the family's biggest coins, largest first:
+ * "5 gold 2 silver 8 copper". Only the `usual` coins, those prices are written in, where they make it
+ * exactly, so a purse is never told in a coin nobody asked for (5e's platinum); else every coin.
+ */
+export function gameInventoryCoinsSaid(
+  worth: number,
+  family: readonly GameInventoryCoin[],
+  usual?: readonly string[],
+): string {
+  const total = Math.max(0, Math.round(worth));
+  // Largest coins first, as many as fit, and fewer of one where the coins after it can't make the rest
+  // exactly (coins 4, 3 and 1 with prices in 4 and 3: 6 is two 3s). Bounded, so an odd family can't hang the bag.
+  const split = (coins: readonly GameInventoryCoin[]) => {
+    const sorted = [...coins].filter((coin) => coin.value > 0).sort((a, b) => b.value - a.value);
+    let tries = 0;
+    const from = (index: number, left: number): number[] | undefined => {
+      if (left === 0) return sorted.slice(index).map(() => 0);
+      if (index >= sorted.length || ++tries > 10_000) return undefined;
+      // The last coin makes the rest or it doesn't: no count to try.
+      if (index === sorted.length - 1)
+        return left % sorted[index]!.value === 0 ? [left / sorted[index]!.value] : undefined;
+      // Two coins left: solved outright (the most of the bigger coin whose remainder the smaller one makes), so no
+      // count is tried one by one (coins 10003 and 10002 make 100040004 as 10002 of 10002).
+      if (index === sorted.length - 2) {
+        const counts = twoCoins(left, sorted[index]!.value, sorted[index + 1]!.value);
+        return counts;
+      }
+      // Only counts that leave a rest the coins after can divide are tried: the most such count, then every
+      // (their common divisor / its common divisor with this coin) fewer, so coins 40005, 40004 and 20002 make
+      // 800160008 as 20002 of 40004 without trying every count of 40005.
+      const value = sorted[index]!.value;
+      const after = sorted.slice(index + 1).reduce((g, coin) => gcd(g, coin.value), 0);
+      const first = twoCoins(left, value, after);
+      if (!first) return undefined;
+      const step = after / gcd(value, after);
+      for (let count = first[0]; count >= 0; count -= step) {
+        const rest = from(index + 1, left - count * value);
+        if (rest) return [count, ...rest];
+        if (tries > 10_000) return undefined;
+      }
+      return undefined;
+    };
+    const counts = from(0, total);
+    return counts
+      ?.map((count, index) => ({ count, coin: sorted[index]! }))
+      .filter(({ count }) => count > 0)
+      .map(({ count, coin }) => `${count} ${count === 1 && coin.one ? coin.one : coin.name}`);
+  };
+  const usualCoins = usual ? family.filter((coin) => usual.includes(coin.item)) : undefined;
+  const parts = (usualCoins?.length && split(usualCoins)) || split(family) || [];
+  if (parts.length) return parts.join(" ");
+  const smallest = [...family].sort((a, b) => a.value - b.value)[0];
+  return smallest ? `0 ${smallest.name}` : "0";
+}
+
 /** What one bag's coins of a family are worth, in the family's smallest coin. */
 export function gameInventoryCoinWorth(
   stacks: readonly GameInventoryStack[],
@@ -48,7 +124,8 @@ export function payGameInventoryCoins(
   holder: string | undefined,
   family: readonly GameInventoryCoin[],
   owed: number,
-  /** The coins change comes back in where they make it: those prices are written in (an inn's change came back in electrum, a coin no 5e price uses). */
+  /** The coins change comes back in where they make it: those prices are written in (not electrum, a coin no 5e price
+   *  uses). */
   changeIn?: readonly string[],
   newId?: () => string,
 ): ({ ok: true; stacks: GameInventoryStack[] } & GameInventoryPayment) | { ok: false; reason: "cannot-afford" } {
@@ -124,9 +201,9 @@ export function payGameInventoryCoins(
 }
 
 /**
- * Pay `owed` out of several bags in turn ("the party's coin" took it all
- * from one purse, or refused): out of the first alone where it can, else each bag's coins of `family`
- * in turn, the first first, until it is paid. Refused when all of them together are worth less.
+ * Pay `owed` out of several bags in turn: out of the first alone where it can, else each bag's coins
+ * of `family` in turn, the first first, until it is paid. Refused when all of them together are worth
+ * less.
  */
 export function payGameInventoryCoinsTogether(
   stacks: readonly GameInventoryStack[],

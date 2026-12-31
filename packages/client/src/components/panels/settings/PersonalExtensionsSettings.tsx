@@ -18,6 +18,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { translate } from "../../../localization/i18n";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
@@ -96,8 +97,8 @@ function shortHash(hash: string) {
 
 function sourceLabel(source: PersonalExtensionListItem["source"], t: TFunction) {
   if (source === "professor_mari") return "Professor Mari";
-  if (source === "profile_import") return "Profile import";
-  if (source === "legacy") return "Recovered legacy";
+  if (source === "profile_import") return t("ui.panels.extensionsettings.sourceProfileImport");
+  if (source === "legacy") return t("ui.panels.extensionsettings.sourceRecovered");
   return t("settings.externalExtensions.source");
 }
 
@@ -115,10 +116,11 @@ function extensionDraft(extension: PersonalExtensionListItem): EditorDraft {
 }
 
 function validateDraft(draft: EditorDraft) {
-  if (!draft.name.trim()) return "Name is required.";
-  if (draft.runtime === "server" && !draft.serverJs?.trim()) return "Server JavaScript is required.";
+  if (!draft.name.trim()) return translate("settings.customGenerationParameters.validation.nameRequired");
+  if (draft.runtime === "server" && !draft.serverJs?.trim())
+    return translate("ui.panels.extensionsettings.serverCodeRequired");
   if (draft.runtime === "client" && !draft.css?.trim() && !draft.js?.trim()) {
-    return "Add CSS or browser JavaScript.";
+    return translate("ui.panels.extensionsettings.browserCodeRequired");
   }
   return null;
 }
@@ -169,8 +171,9 @@ export function ExtensionRevisionHistorySettings() {
     const confirmRemoval = () =>
       showConfirmDialog({
         title: t("settings.extensions.revisionHistory.confirmTitle"),
-        message: t("settings.extensions.revisionHistory.confirmMessage", { limit }),
+        message: t("settings.extensions.revisionHistory.confirmMessage", { count: limit, limit }),
         confirmLabel: t("settings.extensions.revisionHistory.confirmLabel"),
+        tone: "destructive",
       });
     if (reducing && !(await confirmRemoval())) return;
     try {
@@ -304,6 +307,7 @@ export function PersonalExtensionEditorBody({
               <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.625rem]">
                 <Activity size="0.6875rem" aria-hidden="true" />
                 {t("settings.personalExtensions.traffic.summary", {
+                  count: currentTraffic.requests,
                   requests: currentTraffic.requests,
                   bytes: formatBytes(currentTraffic.bytes),
                   rate: currentTraffic.requestsLastMinute,
@@ -666,6 +670,7 @@ export function usePersonalExtensionActions(candidates: PersonalExtensionListIte
           value1: extension.name,
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+        tone: "destructive",
       });
       if (!confirmed) return false;
       try {
@@ -762,27 +767,22 @@ export function usePersonalExtensionActions(candidates: PersonalExtensionListIte
         }
         working = [saved, ...working.filter((candidate) => candidate.id !== saved.id)];
       }
-      if (installed === 0 && skipped === 0) throw new Error("No Personal Extensions were found.");
+      if (installed === 0 && skipped === 0) throw new Error(t("ui.panels.extensionsettings.noExtensionsFound"));
       if (installed > 0) {
-        toast.success(
-          localizeUi("ui.panels.extensionsettings.value1PersonalExtensionValue2SavedAsDisabledDrafts", {
-            value1: installed,
-            value2: installed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.extensionsettings.extensionsSavedAsDrafts", { count: installed }));
       }
       if (skipped > 0) {
         toast.warning(localizeUi("ui.panels.extensionsettings.invalidExtensionEntriesSkipped", { count: skipped }));
       }
     },
-    [candidates, installDraft, localizeUi],
+    [candidates, installDraft, localizeUi, t],
   );
 
   const importFile = useCallback(
     async (file: File) => {
       setImporting(true);
       try {
-        const fallbackName = normalizeImportedName(file.name) || "Personal Extension";
+        const fallbackName = normalizeImportedName(file.name) || t("ui.panels.extensionsettings.untitledExtension");
         if (isZipFile(file)) {
           const files = await readTextFilesFromZip(file);
           const entries = collectFolderPackageEntries(files, {
@@ -797,7 +797,7 @@ export function usePersonalExtensionActions(candidates: PersonalExtensionListIte
           await importEntries(personalExtensionEntriesFromJson(JSON.parse(await file.text()), file.name), fallbackName);
         } else {
           const entry = personalExtensionEntryFromSourceFile(file.name, await file.text());
-          if (!entry) throw new Error("Unsupported file type.");
+          if (!entry) throw new Error(t("ui.panels.extensionsettings.unsupportedFileType"));
           await importEntries([entry], fallbackName);
         }
       } catch (importError) {
@@ -811,7 +811,7 @@ export function usePersonalExtensionActions(candidates: PersonalExtensionListIte
         setImporting(false);
       }
     },
-    [importEntries, localizeUi],
+    [importEntries, localizeUi, t],
   );
 
   const importFolder = useCallback(
@@ -819,10 +819,10 @@ export function usePersonalExtensionActions(candidates: PersonalExtensionListIte
       setImporting(true);
       try {
         const textFiles = await readTextFilesFromFileList(files);
-        const firstPath = textFiles[0]?.path ?? "Personal Extension";
+        const firstPath = textFiles[0]?.path ?? t("ui.panels.extensionsettings.untitledExtension");
         const fallbackName = firstPath.includes("/")
           ? firstPath.slice(0, firstPath.indexOf("/"))
-          : "Personal Extension";
+          : t("ui.panels.extensionsettings.untitledExtension");
         const entries = collectFolderPackageEntries(textFiles, {
           rootFilenames: ["marinara-extensions.json", "marinara-extension.json", "marinara-personal-extensions.json"],
           collectionKeys: ["extensions", "personalExtensions"],
@@ -842,7 +842,7 @@ export function usePersonalExtensionActions(candidates: PersonalExtensionListIte
         setImporting(false);
       }
     },
-    [importEntries, localizeUi],
+    [importEntries, localizeUi, t],
   );
 
   return {
@@ -1124,12 +1124,12 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
                 const status = extension.enabled
                   ? extension.runtime === "server"
                     ? extension.serverStatus === "error"
-                      ? "Error"
-                      : "Running"
-                    : "Enabled"
+                      ? t("ui.panels.extensionsettings.statusError")
+                      : t("ui.panels.extensionsettings.statusRunning")
+                    : t("ui.panels.extensionsettings.statusEnabled")
                   : approved
-                    ? "Disabled"
-                    : "Needs approval";
+                    ? t("ui.panels.extensionsettings.statusDisabled")
+                    : t("ui.panels.extensionsettings.statusNeedsApproval");
                 const runtimeLabel =
                   extension.runtime === "server"
                     ? localizeUi("ui.panels.extensionsettings.server")

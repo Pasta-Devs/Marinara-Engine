@@ -1359,8 +1359,10 @@ export function BackgroundPicker({
 
               <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-[0.625rem] max-sm:!text-[13px] text-[var(--muted-foreground)]">
                 <span>
-                  {pickableBackgrounds.length} {localizeUi("ui.noodle.noodlehome.of")} {plainBackgroundCount}{" "}
-                  {localizeUi("ui.panels.backgroundpicker.backgrounds")}
+                  {localizeUi("ui.panels.backgroundpicker.shownBackgrounds", {
+                    shown: pickableBackgrounds.length,
+                    count: plainBackgroundCount,
+                  })}
                 </span>
                 {showRoleplayDefault && (
                   <SettingsButton

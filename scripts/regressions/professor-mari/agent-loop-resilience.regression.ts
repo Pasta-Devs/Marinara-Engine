@@ -147,7 +147,8 @@ try {
     assert.equal(mariMaxOutputTokens(connection({ maxTokensOverride: 65_536 })), MARI_MAX_OUTPUT_TOKENS);
     // Smaller limits are untouched.
     assert.equal(mariMaxOutputTokens(connection({ maxTokensOverride: 4_096 })), 4_096);
-    assert.equal(mariMaxOutputTokens(connection({})), 8_192);
+    assert.equal(mariMaxOutputTokens(connection({})), MARI_MAX_OUTPUT_TOKENS, "Kimi K3.1 Pro's own limit, capped");
+    assert.equal(mariMaxOutputTokens(connection({ model: "vendor/unlisted-model" })), 8_192);
 
     // Direct providers keep the limit the model allows: hidden reasoning shares it there.
     const argon = (fields: Record<string, unknown>) =>

@@ -83,7 +83,7 @@ async function requireConversationCallsForSpeech(reply: FastifyReply): Promise<b
   if (callsAvailable) return true;
   reply.status(409).send({
     error: "Calls is not installed",
-    message: "Install Calls from Agents before managing the Local Speech Model.",
+    message: "Install Calls from Agents before managing the Local speech model.",
   });
   return false;
 }

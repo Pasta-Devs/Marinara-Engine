@@ -9,6 +9,10 @@ import {
   parseIllustratorRetryTargets,
 } from "../../services/generation/illustrator-retry-targets.js";
 import { type ActiveAgentRun, createAgentRetryRunner } from "../../services/generation/agent-retry/run-agent-retry.js";
+import {
+  createTrackerBackfillRunner,
+  parseTrackerBackfillRequest,
+} from "../../services/generation/agent-retry/tracker-backfill.js";
 
 // Moved to services/generation/agent-retry; kept here for the routes that import it from this file.
 export type { ActiveAgentRun } from "../../services/generation/agent-retry/run-agent-retry.js";
@@ -51,6 +55,7 @@ export async function registerRetryAgentsRoute(
   activeAgentRuns: Map<string, Set<ActiveAgentRun>>,
 ) {
   const runAgentRetry = createAgentRetryRunner(app.db, activeCustomLorebookReadBehindRuns);
+  const runTrackerBackfill = createTrackerBackfillRunner(app.db, activeCustomLorebookReadBehindRuns);
 
   app.post<{
     Body: {
@@ -85,12 +90,10 @@ export async function registerRetryAgentsRoute(
       /** When set, scope history and game state to this assistant message (as at original generation), not the latest turn. */
       forMessageId?: string;
       /**
-       * Prose for Beholder to read instead of the chat's recent messages.
-       *
-       * The operator typing a correction — "her sword is broken" — rather than waiting
-       * for the story to say it. Runs through this route rather than a route of its own
-       * so it inherits connection resolution, the local model slot, prompt selection and
-       * the state merge, all of which would otherwise have to be duplicated.
+       * Prose for Beholder to read instead of the chat's recent messages: the operator typing a
+       * correction ("her sword is broken") rather than waiting for the story to say it. It runs
+       * through this route so it inherits connection resolution, the local model slot, prompt
+       * selection and the state merge.
        */
       beholderDirective?: string;
       musicPlayerSource?: MusicPlayerSource;
@@ -99,6 +102,8 @@ export async function registerRetryAgentsRoute(
       secretPlotRerollMode?: "full" | "turn_only";
       /** The player's direction for a Guided CYOA re-roll. */
       cyoaGuidance?: unknown;
+      /** Let these built-in trackers read the chat from old to new and save the state at its end (#11942). */
+      trackerBackfill?: unknown;
     };
   }>("/retry-agents", async (request, reply) => {
     const {
@@ -125,6 +130,7 @@ export async function registerRetryAgentsRoute(
       musicPlayerEnabled = true,
       secretPlotRerollMode,
       cyoaGuidance: rawCyoaGuidance,
+      trackerBackfill: rawTrackerBackfill,
     } = request.body;
     const illustratorPromptReviewOverride = rawIllustratorPromptReviewOverride
       ? parseIllustratorPromptReviewOverride(rawIllustratorPromptReviewOverride)
@@ -194,6 +200,13 @@ export async function registerRetryAgentsRoute(
     if (cyoaGuidance === null) {
       return reply.status(400).send({ error: "Invalid CYOA guidance" });
     }
+    const trackerBackfill = parseTrackerBackfillRequest(rawTrackerBackfill, agentTypes);
+    if (trackerBackfill === null || (trackerBackfill && (forMessageId || lorebookKeeperBackfill))) {
+      return reply.status(400).send({ error: "Invalid tracker backfill" });
+    }
+    const runRequest: typeof runAgentRetry = trackerBackfill
+      ? (options, run) => runTrackerBackfill(options, run, trackerBackfill)
+      : runAgentRetry;
 
     startSseReply(reply, { "X-Accel-Buffering": "no" });
 
@@ -227,7 +240,7 @@ export async function registerRetryAgentsRoute(
     reply.raw.on("close", onClientClose);
 
     try {
-      await runAgentRetry(
+      await runRequest(
         {
           chatId,
           agentTypes,

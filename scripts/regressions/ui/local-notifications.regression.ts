@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import {
   showLocalMessageNotification,
   showNativeMessageNotification,
@@ -139,3 +141,99 @@ try {
   }
 }
 console.info("Local notification focus and permission checks passed.");
+
+// The notification switches: a browser and the Termux APK see what they always did, and the phone apps (#11677) only the
+// app's own switches, without what only a browser's notifications need.
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server");
+// The client's own copy: the ES module, as its hooks import it.
+const { QueryClient, QueryClientProvider } =
+  await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+const page: { Notification?: unknown; MarinaraAndroid?: unknown } = {};
+const define = (name: string, value: unknown) =>
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+// The list that Search uses is made as the client starts: in the app, here.
+define("window", page);
+define("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 17) MarinaraEngineApp" });
+// Its own copy: the notifications above already loaded one, before there was an app.
+const { SETTINGS_SEARCHABLE_CONTROLS } =
+  (await import("../../../packages/client/src/lib/settings-registry.js?in-the-app")) as typeof import("../../../packages/client/src/lib/settings-registry.js");
+Reflect.deleteProperty(globalThis, "window");
+// tsx compiles the client's JSX to React.createElement here.
+define("React", React);
+// The Engine loads en.json by URL; under Node that is a file URL, read here.
+const networkFetch = globalThis.fetch;
+define("fetch", async (url: string | URL) => new Response(readFileSync(new URL(String(url)))));
+const { initializeLocalization } = await import("../../../packages/client/src/localization/i18n.js");
+await initializeLocalization("en");
+define("fetch", networkFetch);
+const { ConversationSoundSetting } =
+  await import("../../../packages/client/src/components/panels/settings/SettingControls.js");
+
+/** Every notification switch by its place and label, with those that cannot be turned on marked. */
+function switches(where: { userAgent: string; browser: boolean; bridge: string | null }) {
+  define("navigator", { userAgent: where.userAgent });
+  if (where.browser) page.Notification = { permission: "granted" };
+  else delete page.Notification;
+  page.MarinaraAndroid =
+    where.bridge === null ? undefined : { ...appBridge, getNotificationPermission: () => where.bridge };
+  define("window", page);
+  const html: string = renderToStaticMarkup(
+    React.createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      React.createElement(ConversationSoundSetting),
+    ),
+  );
+  Reflect.deleteProperty(globalThis, "window");
+  return html
+    .split(/(?=<[^>]+ id="settings-control-)/gu)
+    .slice(1)
+    .flatMap((row) => {
+      const id = /id="settings-control-([^"]+)"/u.exec(row)![1]!;
+      if (!/^(?:browser|mobile)-|^notifications-when-focused$/u.test(id)) return [];
+      // The last word sits beside the help button, in a label of its own.
+      const label = [...row.matchAll(/<label[^>]*>([^<>]*)<\/label>/gu)].map(([, words]) => words).join("");
+      const off = /<(?:button|input)[^>]*(?:role="switch"|type="checkbox")[^>]* disabled=""/u.test(row) ? ", off" : "";
+      return [`${id}: ${label}${off}`];
+    });
+}
+const appBridge = { requestNotificationPermission: () => {}, showNotification: () => {} };
+const FOCUSED = "notifications-when-focused: Show notifications when Marinara is focused";
+const browserSwitches = [
+  "browser-background-notifications: Browser",
+  "mobile-background-notifications: Mobile app",
+  "browser-generation-notifications: Browser",
+  "mobile-generation-notifications: Mobile app",
+  FOCUSED,
+];
+assert.deepEqual(
+  switches({ userAgent: "Mozilla/5.0 Chrome/150", browser: true, bridge: null }),
+  browserSwitches.map((name) => (name.startsWith("mobile") ? `${name}, off` : name)),
+  "a browser",
+);
+assert.deepEqual(
+  switches({ userAgent: "Mozilla/5.0 MarinaraEngine/Android", browser: false, bridge: "default" }),
+  browserSwitches,
+  "the Termux APK",
+);
+const appSwitches = ["mobile-background-notifications: This app", "mobile-generation-notifications: This app"];
+for (const phone of ["(iPhone; CPU iPhone OS 27_3 like Mac OS X)", "(Linux; Android 17)"]) {
+  const app = `Mozilla/5.0 ${phone} MarinaraEngineApp`;
+  assert.deepEqual(switches({ userAgent: app, browser: false, bridge: "default" }), appSwitches, phone);
+  assert.deepEqual(
+    switches({ userAgent: app, browser: false, bridge: null }),
+    appSwitches.map((name) => `${name}, off`),
+    "an app from before it had notifications",
+  );
+}
+const found = SETTINGS_SEARCHABLE_CONTROLS.filter(
+  ({ id }) => id.endsWith("-notifications") || id.endsWith("-when-focused"),
+);
+assert.deepEqual(
+  found.map(({ label }) => label),
+  ["Automatic reply notifications", "Push notifications"],
+  "Search in the app",
+);
+console.info("System notifications settings passed in a browser, the Termux APK and the phone apps.");

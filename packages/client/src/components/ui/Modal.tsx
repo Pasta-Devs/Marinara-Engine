@@ -506,7 +506,7 @@ export function Modal({
       className={`mari-modal${backdrop === "solid" ? " mari-modal--opaque" : ""} fixed inset-x-0 overflow-clip top-[var(--mari-visual-viewport-offset-top,0px)] h-[var(--mari-visual-viewport-height,100dvh)] ${layer === "app-dialog" ? "z-[calc(var(--mari-layer-omnibar)+3)]" : layer === "top" ? "z-[calc(var(--mari-layer-omnibar)+1)]" : overOmnibar || layer === "omnibar" ? "z-(--mari-layer-omnibar)" : layer === "picker" ? "z-(--mari-layer-picker)" : "z-(--mari-layer-dialog)"} flex items-center justify-center ${sheet ? "max-sm:items-end max-sm:p-0! max-sm:pt-[calc(env(safe-area-inset-top)+2.5rem)]!" : ""} ${dragThrough || modeless || animating === "exit" ? "pointer-events-none" : ""} ${modeless ? "pt-16! lg:pl-[var(--dialog-left)]! sm:pr-[var(--dialog-right)]!" : ""} ${
         mobileFullscreen
           ? "p-0 sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]"
-          : "p-3 max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]"
+          : "p-3 max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-[max(0.75rem,var(--mari-bottom-clearance))] sm:p-4 sm:pl-[max(1rem,var(--mari-safe-area-inset-left))] sm:pr-[max(1rem,var(--mari-safe-area-inset-right))]"
       }`}
       style={{
         ...(modeless
@@ -521,7 +521,6 @@ export function Modal({
       onTransitionEnd={handleAnimationEnd}
       {...(modeless ? {} : backdropDismiss)}
     >
-      {/* Backdrop */}
       {!modeless && (
         <div
           data-backdrop-dismiss-surface="true"
@@ -542,20 +541,19 @@ export function Modal({
         />
       )}
 
-      {/* Panel */}
       <div
         ref={panelRef}
         tabIndex={-1}
         className={`mari-modal-panel ${menu ? `mari-menu ${NEUTRAL_SURFACE_VARIABLES}` : NEUTRAL_PANEL_SHELL} relative flex w-full flex-col ${dragThrough || modeless ? "pointer-events-auto" : ""} ${modeless ? "max-h-[calc(var(--mari-visual-viewport-height,100dvh)-5rem)]!" : ""} ${width} max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)] sm:max-h-[min(calc(var(--mari-visual-viewport-height,100dvh)*0.9),52rem)]${
           mobileFullscreen
-            ? " max-sm:h-full max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]"
+            ? " max-sm:h-full max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-(--mari-bottom-clearance)"
             : ""
         } ${sheet ? PHONE_BOTTOM_SHEET_CLASS : ""} ${panelClassName ?? ""}`}
         data-modal-resizable={resizable ? "" : undefined}
         style={{
           ...panelStyle,
           // A resized dialog keeps its size, as far as the screen has room for it.
-          // A side it was never resized on follows its content, as before.
+          // A side it was never resized on follows its content.
           ...(size?.width ? { width: `min(${size.width}px, 100%)`, maxWidth: "none" } : {}),
           ...(size?.height ? { height: `min(${size.height}px, 100%)`, maxHeight: "100%" } : {}),
           // The shell's unlayered message-in keyframe would override this inline slide on phones.
@@ -589,7 +587,6 @@ export function Modal({
               {isWindowResizeCorner(edge) ? <WindowResizeGrip corner={edge} /> : null}
             </div>
           ))}
-        {/* Header */}
         {!hideHeader && (
           <div
             className={`shrink-0 flex items-center justify-between ${NEUTRAL_PANEL_HEADER} ${sheetHeader && !titleSlot ? "max-sm:relative max-sm:min-h-13 max-sm:justify-center max-sm:px-12" : ""}`}
@@ -613,7 +610,6 @@ export function Modal({
           </div>
         )}
 
-        {/* Content */}
         <div
           ref={contentRef}
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 ${NEUTRAL_PANEL_SCROLL_AREA} ${contentClassName ?? ""}`}

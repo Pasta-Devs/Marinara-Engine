@@ -6,6 +6,8 @@ type MergedRosterExtra = {
   mergedRosterCharacterIds?: unknown;
   expressionSpriteIds?: unknown;
   spriteExpressions?: unknown;
+  /** Set by "Change speaker" (packages/shared message-speaker.ts). */
+  speakerOverride?: unknown;
 };
 
 /**
@@ -50,8 +52,8 @@ export function resolveMergedAvatarRoster({
       : extra;
   const own = inChatOrder(mergedReplyRoster(source, chatCharacterIds));
   // ponytail: a reply with no per-character data at all (saved before #8762 without an expression result, a greeting
-  // or a message added through the API), or whose saved roster has all left the chat, shows the live roster as before
-  // #8762: it never revives an inactive member, but it grows and shrinks with the roster.
+  // or a message added through the API), or whose saved roster has all left the chat, shows the live roster: it never
+  // revives an inactive member, but it grows and shrinks with the roster.
   if (own.length === 0) return inChatOrder(live);
   const hasSavedRoster =
     Array.isArray(source.mergedRosterCharacterIds) &&
@@ -128,7 +130,7 @@ export function splitReplyLastParts(
  * (imported, added through the API, a greeting picked with "Choose a greeting", or saved before rosters existed)
  * that names its character stays that character's too, so adding a second character never rewrites the history as
  * "Narrator" (QC7 p6-03); only one whose expression result names another member was a merged scene. One with no
- * character follows the chat's current mode as before.
+ * character follows the chat's current mode as before. "Change speaker" wins over all of this.
  */
 export function isMergedNarratorReply({
   groupChatMode,
@@ -145,7 +147,11 @@ export function isMergedNarratorReply({
   extra: MergedRosterExtra;
   memberCount: number;
 }): boolean {
-  if (isUser || isGroupGreeting || memberCount < 2) return false;
+  if (isUser) return false;
+  // "Change speaker" decides whatever else is saved.
+  if (extra.speakerOverride === "narrator") return true;
+  if (extra.speakerOverride === "character") return false;
+  if (isGroupGreeting || memberCount < 2) return false;
   const roster = Array.isArray(extra.mergedRosterCharacterIds) ? extra.mergedRosterCharacterIds : null;
   if (roster && roster.some((id) => typeof id === "string")) return true;
   if (groupChatMode !== "merged") return false;

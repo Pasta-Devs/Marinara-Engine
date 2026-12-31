@@ -307,7 +307,7 @@ const fantasy = kits.find((kit) => kit.id === "high_fantasy")!;
   const seat = game.world.places.find((place) => place.name === game.brief.groups[0]!.seat)!;
   if (history.leaders["Group 0"]?.name) assert.ok(overview.includes(`led by ${history.leaders["Group 0"]!.name}`));
   const where = worldWhereYouAreText(game, { place: seat });
-  assert.ok(where.includes(`- Kept by ${history.keepers[seat.id]}`), where);
+  assert.ok(where.includes(`- Controlled by ${history.keepers[seat.id]}`), where);
   assert.ok(where.includes("- Its past: ") && where.includes("was founded"), where);
   const other = game.world.places.find((place) => place.rank !== undefined && place.id !== seat.id)!;
   const reply = applyWorldHistoryTags(
@@ -377,7 +377,7 @@ const fantasy = kits.find((kit) => kit.id === "high_fantasy")!;
       lore: ["a"],
     },
   ]);
-  assert.ok(merged.repairs.some((note) => /An event the lore reading wrote was not one/.test(note)));
+  assert.ok(merged.repairs.some((note) => /One event read from the lore was not a valid event/.test(note)));
   // The brief keeps the lore's events exactly, and drops the model's copy of one.
   const read = readWrittenWorldBrief(
     fantasy,
@@ -467,7 +467,7 @@ const fantasy = kits.find((kit) => kit.id === "high_fantasy")!;
     assert.ok(names.every(Boolean), `seed ${seed}: every head is named (${names.join(", ")})`);
     assert.equal(new Set(names).size, names.length, `seed ${seed}: ${names.join(", ")}`);
     assert.ok(
-      !history.events.some((event) => / chose a new head\.$/.test(event.text)),
+      !history.events.some((event) => / chose a new leader\.$/.test(event.text)),
       `seed ${seed}: no head goes unnamed`,
     );
   }

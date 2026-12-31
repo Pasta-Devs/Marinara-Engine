@@ -6,6 +6,7 @@ import { normalizeTextForMatch, splitGroupedSegmentDisplayLines } from "@marinar
 import { cn } from "../../lib/utils";
 import { nameColorStyle } from "../../lib/inline-name-colors";
 import { PendingTypingDots } from "./PendingTypingDots";
+import { RateLimitPause } from "./RateLimitPause";
 import {
   MESSAGE_SELECTION_CHECKBOX_CLASS,
   MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
@@ -83,7 +84,6 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
     <>
       {/* Inner row: avatar + body — swipes live outside so avatar never drifts */}
       <div className={cn("flex w-full min-w-0 max-w-full items-end gap-2", isUser ? "justify-end" : "justify-start")}>
-        {/* Multi-select checkbox */}
         {multiSelectMode && (
           <div className="flex items-center flex-shrink-0">
             <button
@@ -332,7 +332,11 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                       galleryIndex={galleryIndex}
                     />
                   )}
-                  <PendingTypingDots dotClassName="bg-[var(--muted-foreground)]/60" />
+                  <PendingTypingDots
+                    dotClassName="bg-[var(--muted-foreground)]/60"
+                    still={!!streamingBubbleDraftContent}
+                  />
+                  <RateLimitPause className="block text-xs text-[var(--muted-foreground)]" />
                 </div>
               ) : diceRollReplacesMessageContent(message.role, extra.diceRollResult) ? (
                 <DiceMessageContent diceRollResult={extra.diceRollResult} createdAt={message.createdAt} />

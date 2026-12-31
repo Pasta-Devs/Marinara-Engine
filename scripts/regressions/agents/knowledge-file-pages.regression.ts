@@ -5,7 +5,7 @@
 // send it whole, a failed embedding keeps no index and fails the search (so files go whole), and deleting the file
 // drops its pages.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ChatMessage, ChatOptions } from "../../../packages/server/src/services/llm/base-provider.js";
@@ -161,6 +161,62 @@ try {
         assert.equal(embeddedTexts.length, 0);
         await pages.indexFilePages({ ...pdf, size: 99 }, embedder);
         assert.equal(embeddedTexts.length, 2, "a new upload of the file is read again");
+      },
+    },
+    {
+      name: "a busy library evicts old page indexes and reloads them without embedding again",
+      run: async () => {
+        const embedder = await pages.resolveFilePageEmbedder(null as never, textSource);
+        const load = (id: string) => pages.indexFilePages({ ...notes, id }, embedder);
+        const saved = readFileSync(join(sourcesDir, ".pages", notes.id, "index.json"));
+        const files = Array.from({ length: 65 }, (_, i) => `book-${i}`);
+        for (const id of files) {
+          const folder = join(sourcesDir, ".pages", id);
+          mkdirSync(folder, { recursive: true });
+          writeFileSync(join(folder, "index.json"), saved);
+        }
+        embeddedTexts.length = 0;
+        const oldest = await load("book-0");
+        assert.ok(oldest);
+        const recent = await load("book-1");
+        for (const id of files.slice(2, 64)) await load(id);
+        assert.equal(await load("book-0"), oldest);
+        await load("book-64");
+        assert.equal(await load("book-0"), oldest);
+        const reloaded = await load("book-1");
+        assert.notEqual(reloaded, recent);
+        assert.deepEqual(reloaded, recent);
+        assert.equal(embeddedTexts.length, 0);
+      },
+    },
+    {
+      name: "an incompatible page index is remembered until its stamp changes or the library evicts it",
+      run: async () => {
+        const embedder = await pages.resolveFilePageEmbedder(null as never, textSource);
+        const status = async (id: string) => (await pages.filePageStatus({ ...notes, id }, embedder)).state;
+        const saved = readFileSync(join(sourcesDir, ".pages", notes.id, "index.json"), "utf8");
+        const obsolete = JSON.stringify({ ...JSON.parse(saved), version: 0 }).padEnd(saved.length);
+        const write = (id: string, text: string) => {
+          const folder = join(sourcesDir, ".pages", id);
+          mkdirSync(folder, { recursive: true });
+          const path = join(folder, "index.json");
+          writeFileSync(path, text);
+          utimesSync(path, 1_700_000_000, 1_700_000_000);
+        };
+
+        write("old", obsolete);
+        assert.equal(await status("old"), "none");
+        // Put valid bytes behind the same size and timestamp. A second disk read would report "ready".
+        write("old", saved);
+        assert.equal(await status("old"), "none", "a poll reuses the previous result");
+        for (let i = 0; i < 64; i++) {
+          const id = `obsolete-${i}`;
+          write(id, obsolete);
+          await status(id);
+        }
+        assert.equal(await status("old"), "ready", "incompatible indexes share the 64-entry limit");
+        write("obsolete-63", saved + "\n");
+        assert.equal(await status("obsolete-63"), "ready", "a different file size makes a repair visible immediately");
       },
     },
     {

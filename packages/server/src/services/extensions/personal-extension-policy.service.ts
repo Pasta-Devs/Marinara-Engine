@@ -50,7 +50,7 @@ export function canExecutePersonalExtension(
 export async function setExternalExtensionsEnabled(db: DB, enabled: boolean): Promise<PersonalExtensionPolicy> {
   if (enabled && !isExternalExtensionsEnvEnabled()) {
     refuseExternalExtensionsOnPhone();
-    throw new Error("External Extensions are locked. Set ENABLE_EXTERNAL_EXTENSIONS=true in .env first.");
+    throw new Error("External extensions are locked. Set ENABLE_EXTERNAL_EXTENSIONS=true in .env first.");
   }
   await createAppSettingsStorage(db).set(EXTERNAL_EXTENSIONS_SETTINGS_KEY, enabled ? "true" : "false");
   return getPersonalExtensionPolicy(db);

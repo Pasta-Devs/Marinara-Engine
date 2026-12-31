@@ -1,19 +1,30 @@
 name: iPhone TestFlight
 
 # Builds the iPhone and iPad app (mobile/ios/) for the App Store and uploads it to TestFlight for the team's own
-# testing. Nothing is submitted for review and the build is for internal testing only. A person starts it by hand:
-# Actions > iPhone TestFlight > Run workflow, from the branch to build. mobile/README.md ("Put it on your iPhone") says
-# what App Store Connect needs first and what each failure means.
+# testing. Only a manual run can prepare a build for App Review. It never submits one. A person starts it by hand:
+# Actions > iPhone TestFlight > Run workflow, from the branch to build. After merges into staging that change the app,
+# mobile-testflight-auto.yml starts it too. mobile/README.md ("Put it on your iPhone") says what App Store Connect needs
+# first and what each failure means.
 #
 # The App Store Connect API key reaches only the jobs that run in the app-store environment, and they run nothing but
 # Apple's tools and this checkout's scripts. The archive is built in a job of its own without the key, because that
 # job runs Capacitor's code. Apple signs the app when it is exported, with a distribution certificate it keeps (cloud
 # signing), so no certificate, profile or private key is stored in the repository or in a secret.
 #
+# A run on a branch that release-channels.json lists (staging, ui/kolacheee) is that release channel's build: the client
+# names the channel, and the build goes to the TestFlight group named as the channel's label, which only it gets
+# (mobile/README.md, "Release channels on the phones"). For an external group, the upload is not internal-only and
+# the build goes to Beta App Review. A run on any other branch or a tag is for no channel.
+#
 # On pull requests that change this workflow or the Xcode project, only the archive is built, with signing off. That
 # run is also what lets GitHub start this workflow by hand from a branch before it reaches the default branch.
 on:
   workflow_dispatch:
+    inputs:
+      app_review:
+        description: "Allow this upload to be selected for App Review or external testing"
+        type: boolean
+        default: false
   pull_request:
     branches: [staging, main]
     paths:
@@ -27,9 +38,12 @@ on:
 permissions:
   contents: read
 
-# One upload at a time, so build numbers reach Apple in order. A newer push to a pull request cancels its older run.
+# One upload at a time, so build numbers reach Apple in order, and every upload that waits keeps its place (GitHub allows
+# up to 100; without `max` a new one cancels the one that waits). A newer push to a pull request cancels its older run,
+# which GitHub refuses to combine with `max`: the run would fail before its first job.
 concurrency:
   group: mobile-testflight-${{ github.event_name == 'workflow_dispatch' && 'upload' || github.ref }}
+  queue: ${{ github.event_name == 'workflow_dispatch' && 'max' || 'single' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -49,6 +63,9 @@ jobs:
     environment: app-store
     outputs:
       app: ${{ steps.app.outputs.app }}
+      channel: ${{ steps.channel.outputs.channel }}
+      group: ${{ steps.channel.outputs.group }}
+      external: ${{ steps.group.outputs.external }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,12 +95,42 @@ jobs:
           API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
         run: node mobile/scripts/app-store-connect.mjs app "$BUNDLE_ID"
 
+      - name: Find the release channel the build follows
+        id: channel
+        run: |
+          found='{}'
+          if [ "$GITHUB_REF_TYPE" = branch ]; then
+            found=$(node mobile/build-channel-bundle.mjs channel-of "$GITHUB_REF_NAME")
+            found=${found:-'{}'}
+          fi
+          channel=$(jq -r '.id // empty' <<<"$found")
+          group=$(jq -r '.label // empty' <<<"$found")
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "group=$group" >> "$GITHUB_OUTPUT"
+          if [ -n "$channel" ]; then
+            echo "$GITHUB_REF_NAME is the $channel channel: its TestFlight group is \"$group\"." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$GITHUB_REF_NAME is no release channel's branch: the build goes to no channel's group."
+          fi
+
+      # Before anything is built: the group exists and gets only the builds it is given.
+      - name: Check the channel's TestFlight group
+        id: group
+        if: steps.channel.outputs.group != ''
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          APP: ${{ steps.app.outputs.app }}
+          GROUP: ${{ steps.channel.outputs.group }}
+        run: node mobile/scripts/app-store-connect.mjs group-kind "$APP" "$GROUP"
+
       - name: Remove the API key
         if: always()
         run: rm -rf "$RUNNER_TEMP/private_keys"
 
   # The Release archive with signing off, on the same runner image and Xcode as the Mobile App workflow's ios-simulator
-  # job. No secret reaches this job.
+  # jobs. No secret reaches this job.
   archive:
     name: release-archive
     needs: configuration
@@ -128,6 +175,9 @@ jobs:
           pnpm --filter @marinara-engine/client build
 
       - name: Copy the connect screen, the core and the interface into the iOS project
+        env:
+          MARINARA_PHONE_CHANNEL: ${{ needs.configuration.outputs.channel }}
+          MARINARA_PHONE_BRANCH: ${{ needs.configuration.outputs.channel != '' && github.ref_name || '' }}
         run: pnpm --dir mobile build:ios
 
       # The repository's build number (pnpm version:sync), then this workflow's run number and attempt: every upload
@@ -170,6 +220,18 @@ jobs:
           echo "The app in the archive, zipped as in an .ipa: $(stat -f %z "$RUNNER_TEMP/App.zip") bytes" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The export below signs with the entitlements that it finds in the archived app's signature, and an archive made with
+      # signing off has none. So the app gets a signature without a certificate here that carries them. What it holds has
+      # to be signed first.
+      - name: Give the archived app its entitlements
+        run: |
+          app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          for part in "$app"/Frameworks/*; do
+            [ ! -e "$part" ] || codesign --force --sign - "$part"
+          done
+          codesign --force --sign - --entitlements mobile/ios/App/App/App.entitlements "$app"
+          codesign -d --entitlements - --xml "$app" | grep -q com.apple.developer.declared-age-range
+
       # Zipped with ditto, which keeps the executables' permissions that the artifact would lose.
       - name: Zip the archive
         if: github.event_name == 'workflow_dispatch'
@@ -188,7 +250,7 @@ jobs:
   # uploads it.
   upload:
     name: sign-and-upload
-    needs: archive
+    needs: [configuration, archive]
     if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 45
@@ -222,10 +284,11 @@ jobs:
           printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
 
       # Automatic signing with the API key: Xcode makes or reuses the App Store profile and Apple signs with its own
-      # distribution certificate. The build number stays the one the archive has, and the build is for internal
-      # testing only, so it can reach neither external testers nor App Review.
+      # distribution certificate. Only an explicit choice on a manual run, or a channel whose TestFlight group is an
+      # external one, lifts the internal testing restriction.
       - name: Sign for the App Store
         env:
+          INTERNAL_ONLY: ${{ (inputs.app_review == true || needs.configuration.outputs.external == 'true') && 'NO' || 'YES' }}
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -238,7 +301,8 @@ jobs:
           plutil -insert teamID -string "$TEAM_ID" "$options"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
           plutil -insert uploadSymbols -bool YES "$options"
-          plutil -insert testFlightInternalTestingOnly -bool YES "$options"
+          plutil -insert testFlightInternalTestingOnly -bool "$INTERNAL_ONLY" "$options"
+          echo "Internal TestFlight only: $INTERNAL_ONLY" >> "$GITHUB_STEP_SUMMARY"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$options" \
             -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8" \
@@ -265,6 +329,8 @@ jobs:
           grep -q '^Authority=Apple Distribution: ' <<<"$signature" ||
             { echo "::error::The app is not signed with an Apple Distribution certificate"; exit 1; }
           echo "Signed with an Apple Distribution certificate of team $(grep '^TeamIdentifier=' <<<"$signature" | cut -d= -f2)"
+          codesign -d --entitlements - --xml "$app" | grep -q com.apple.developer.declared-age-range ||
+            { echo "::error::The signed app cannot ask Apple for an age range (App.entitlements)"; exit 1; }
           echo "IPA=$ipa" >> "$GITHUB_ENV"
 
       - name: Have Apple validate the app
@@ -324,6 +390,18 @@ jobs:
           VERSION: ${{ needs.archive.outputs.version }}
           BUILD: ${{ needs.archive.outputs.build }}
         run: node mobile/scripts/app-store-connect.mjs wait "$APP" "$VERSION" "$BUILD"
+
+      - name: Give the build to the channel's TestFlight group
+        if: needs.configuration.outputs.group != ''
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          APP: ${{ needs.configuration.outputs.app }}
+          VERSION: ${{ needs.archive.outputs.version }}
+          BUILD: ${{ needs.archive.outputs.build }}
+          GROUP: ${{ needs.configuration.outputs.group }}
+        run: node mobile/scripts/app-store-connect.mjs group "$APP" "$VERSION" "$BUILD" "$GROUP"
 
       - name: Remove the API key
         if: always()

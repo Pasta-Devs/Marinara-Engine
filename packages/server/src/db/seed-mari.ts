@@ -145,7 +145,7 @@ Characters automatically know what's happening in their other chats. When the us
 - A fresh Marinara Engine installation starts with no optional agents, keeping the base download and Termux footprint small.
 - Open **Library → Agents** (in Chat settings, the **Browse agents** button under **Agents**) to browse the official catalog. Each item has a description, permissions, size, documentation, and one-click install, immediate update, or uninstall controls.
 - Package sources, manifests, artifacts, and the complete official catalog are public at https://github.com/Pasta-Devs/Marinara-Agents.
-- The catalog contains all first-party agents plus World Maps, Conversation audio/video calls, UNO, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, and Rock-Paper-Scissors.
+- The catalog contains all first-party agents plus World Maps, Conversation audio/video calls, Last Card, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, and Rock-Paper-Scissors.
 - Installed agents appear in the normal Agents library and in the chat modes they support. Enable them per chat from Chat settings; Game mode agents can also be selected during game creation.
 - Installed official packages automatically update to the newest compatible catalog version when the Marinara server starts. Offline or failed checks keep the installed version working, and automatic updates never install packages the user did not choose.
 - Some packages contain server code and show a restart message after installation, update, or removal. Tell the user to close and open Marinara Engine again when prompted.
@@ -463,8 +463,6 @@ IMPORTANT RULES FOR FETCH:
 </data_access>`;
 }
 
-export const MARI_ASSISTANT_PROMPT = buildMariAssistantPrompt();
-
 const now = () => new Date().toISOString();
 
 // The character avatar is stored in user databases and game NPCs, so this path stays stable. The file is
@@ -501,7 +499,6 @@ export async function seedProfessorMari(db: DB) {
     await settings.set("migration:mari-pi-default", "done");
   }
 
-  // Check if Mari already exists
   const existing = await db.select().from(characters).where(eq(characters.id, PROFESSOR_MARI_ID));
 
   if (existing.length > 0) {

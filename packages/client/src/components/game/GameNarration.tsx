@@ -126,8 +126,11 @@ import {
 import { applyGameDiceMarkers, formatGameDiceModifier, formatGameDiceRolls } from "../../lib/game-dice-markers";
 import type { CharacterMap, PersonaInfo } from "../chat/chat-area.types";
 import { MESSAGE_SELECTION_SURFACE_CLASS } from "../chat/message-selection-styles";
+import { PendingTypingDots } from "../chat/PendingTypingDots";
+import { RateLimitPause } from "../chat/RateLimitPause";
 import { HISTORY_PAGER_BUTTON_CLASS } from "../chat/TranscriptWindowControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { fightRoundText, readGameFightRound } from "./fight-round-lines";
 import { formatNarration } from "./game-narration-format";
 import { createNarrationHtmlCache } from "./narration-html-cache";
 import { MessageMemo } from "./message-memo";
@@ -361,14 +364,16 @@ function GameGenerationStatus() {
   const elapsed = `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
 
   return (
-    <div className="mt-2 flex items-center gap-1 text-xs text-[var(--foreground)]/50">
-      <span className="animate-pulse">●</span>
+    <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--foreground)]/50">
+      <PendingTypingDots small dotClassName="bg-[var(--foreground)]" />
       <span>
-        {narrationSaved
-          ? localizeUi("ui.game.gamenarration.preparingScene")
-          : elapsedSeconds >= 60
-            ? localizeUi("ui.game.gamenarration.stillWaitingOnTheModel")
-            : localizeUi("ui.game.gamenarration.theGameMasterIsWritingTheNextSegment")}
+        <RateLimitPause>
+          {narrationSaved
+            ? localizeUi("ui.game.gamenarration.preparingScene")
+            : elapsedSeconds >= 60
+              ? localizeUi("ui.game.gamenarration.stillWaitingOnTheModel")
+              : localizeUi("ui.game.gamenarration.theGameMasterIsWritingTheNextSegment")}
+        </RateLimitPause>
       </span>
       {elapsedSeconds >= 15 && <span className="tabular-nums">· {elapsed}</span>}
     </div>
@@ -1093,6 +1098,28 @@ function readGameDicePlaceholderRecords(
   return Array.isArray(records) ? (records as GameDicePlaceholderRecord[]) : null;
 }
 
+const fightRoundId = (messageId: string) => `${messageId}-fight-round`;
+
+/** The rolls of a told fight's round, as one entry after the story of it. */
+function fightRoundSegments(
+  message: NarrationMessage,
+  localizeUi: (key: string, options?: Record<string, unknown>) => string,
+): NarrationSegment[] {
+  const round = readGameFightRound(parseMessageExtraRecord(message.extra));
+  return round
+    ? [
+        {
+          id: fightRoundId(message.id),
+          type: "system",
+          content: fightRoundText(round, localizeUi),
+          sourceMessageId: message.id,
+          sourceSegmentIndex: null,
+          sourceRole: message.role,
+        },
+      ]
+    : [];
+}
+
 /**
  * The one-request dice turn notice, as plain session-log lines.
  *
@@ -1182,7 +1209,7 @@ function formatSkillCheckLogContent(
       return {
         id: `${message.id}-skill-check-log-${index}`,
         type: "system",
-        content: `${skillCheck.skill} check (DC ${skillCheck.dc})`,
+        content: localizeUi("game.narration.skillCheckPending", { skill: skillCheck.skill, dc: skillCheck.dc }),
       };
     }
 
@@ -1280,6 +1307,9 @@ export function GameNarration({
   requestsCollapsedNarration = false,
 }: GameNarrationProps) {
   const { t: localizeUi } = useUiTranslation();
+  // The player's own lines are stored as "You" without a persona, and the voices match on that name.
+  const speakerLabel = (speaker: string | null | undefined) =>
+    speaker === "You" ? localizeUi("home.recentChats.you") : speaker || localizeUi("game.narration.badge.dialogue");
   useRenderTimer("game-narration"); // [#3104 diagnostic]
   const { translate, translations, translationSources, translating, config: translationConfig } = useTranslate();
   const { applyToAIOutput, usesDepthRange } = useApplyRegex();
@@ -1673,6 +1703,29 @@ export function GameNarration({
 
   const outcomeNarrationFailed =
     !!latestAssistant && parseMessageExtraRecord(latestAssistant.extra).gameOutcomeNarrationFailed === true;
+  // A newer turn saved without visible text (a command anchor) is the turn now in play: an older reply's notice, and
+  // its Regenerate, would point at a turn whose effects are already behind the newer one.
+  const newerHiddenTurn = useMemo(() => {
+    // With no visible reply yet (an opening turn that told nothing), any hidden turn is the newest one.
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i]!;
+      if (msg.id === latestAssistant?.id) return null;
+      if ((msg.role === "assistant" || msg.role === "narrator") && !isVisibleGameMessage(msg)) return msg;
+    }
+    return null;
+  }, [latestAssistant, messages]);
+  // That hidden turn keeps its own notice when it stopped while still thinking, so a reload still says it told nothing.
+  // Regenerate works on the newest visible reply, so this notice comes without it.
+  const hiddenWordlessTurn =
+    !!newerHiddenTurn && parseMessageExtraRecord(newerHiddenTurn.extra).gameBrokenTurn === "wordless";
+  const brokenTurn = hiddenWordlessTurn
+    ? "wordless"
+    : (latestAssistant &&
+        !outcomeNarrationFailed &&
+        !newerHiddenTurn &&
+        parseMessageExtraRecord(latestAssistant.extra).gameBrokenTurn) ||
+      null;
+  const retryBrokenTurn = hiddenWordlessTurn ? undefined : onRetryTurn;
   const lastAutoTranslation = useRef<{ id: string; source: string } | null>(null);
   const serverTranslation = useGenerationStatus(
     latestAssistant?.chatId ?? null,
@@ -1722,6 +1775,7 @@ export function GameNarration({
       source,
       latestAssistant.chatId,
       getGameTranslationSourceAliases(latestAssistant, segmentEdits, segmentDeletes),
+      { automatic: true },
     );
   }, [
     parsedActiveChatMetadata.autoTranslate,
@@ -2069,6 +2123,13 @@ export function GameNarration({
         editInfos.push({ messageId: latestAssistant.id, segmentIndex: si });
         sourceMessageIds.push(latestAssistant.id);
       }
+      for (const seg of fightRoundSegments(latestAssistant, localizeUi)) {
+        // (the story box shows only narration and speech)
+        result.push({ ...seg, type: "narration" });
+        origIndices.push(-1);
+        editInfos.push(null); // the Engine's own list
+        sourceMessageIds.push(latestAssistant.id);
+      }
     }
 
     // Append party dialogue lines from party-chat (separate call, still uses partyDialogue prop)
@@ -2234,6 +2295,7 @@ export function GameNarration({
     segmentEdits,
     segmentDeletes,
     sourceMessagesById,
+    localizeUi,
   ]);
 
   // Fast O(1) segment-id → index lookup, rebuilt only when `segments` changes.
@@ -2419,7 +2481,9 @@ export function GameNarration({
   const activeTranslationSource = activeSourceMessageId ? translationSources[activeSourceMessageId] : undefined;
   const activeIsTranslating = activeSourceMessageId ? !!translating[activeSourceMessageId] : false;
   const activeSourceSegmentIndex = active?.sourceSegmentIndex ?? 0;
-  const activeTranslatedSegmentText = activeSourceMessage
+  // (the list of a round's rolls is no part of the translated story)
+  const activeIsStory = !!activeSourceMessage && active?.id !== fightRoundId(activeSourceMessage.id);
+  const activeTranslatedSegmentText = activeIsStory
     ? getGameTranslatedSegmentText(
         activeSourceMessage,
         activeTranslatedText,
@@ -3106,6 +3170,7 @@ export function GameNarration({
         if (isDeletedSegment(segmentDeletes, msg.id, si)) continue;
         visibleSegs.push(withSegmentSource(segs[si]!, msg.id, si, msg.role));
       }
+      visibleSegs.push(...fightRoundSegments(msg, localizeUi));
       return prepareEntry(msg, visibleSegs);
     };
 
@@ -3179,6 +3244,9 @@ export function GameNarration({
           if (isDeletedSegment(segmentDeletes, msg.id, si)) continue;
           currentSegs.push(withSegmentSource(allSegs[si]!, msg.id, si, msg.role));
         }
+        // (once the story of it is read)
+        const roundAt = segments.findIndex(({ id }) => id === fightRoundId(msg.id));
+        if (roundAt >= 0 && roundAt <= activeIndex) currentSegs.push(...fightRoundSegments(msg, localizeUi));
         const entry = prepareEntry(msg, currentSegs);
         if (entry) entries.push(entry);
         continue;
@@ -4085,8 +4153,10 @@ export function GameNarration({
       clearInterval(interval);
       endAnimation();
     };
+    // visibleChars: a restore can bring back a half-typed line without changing the segment (scrolling back to the
+    // latest turn). Ticks don't change it, so typing never restarts itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, revealTextInstantly, gameTextSpeed, directionsActive, scenePreparing, logsOpen]); // visibleChars intentionally excluded — managed internally
+  }, [active, visibleChars, revealTextInstantly, gameTextSpeed, directionsActive, scenePreparing, logsOpen]);
 
   const { data: assetManifest } = useGameAssetManifest();
 
@@ -4577,7 +4647,7 @@ export function GameNarration({
   // allowed over the advance controls, so this is the only thing telling the player the
   // turn is not finished.
   const narrationFailed =
-    (outcomeNarrationFailed && !isStreaming && !scenePreparing) ||
+    ((outcomeNarrationFailed || !!brokenTurn) && !isStreaming && !scenePreparing) ||
     (!!sceneAnalysisFailed && !active) ||
     (!!generationFailed && !isStreaming && !scenePreparing && !sceneAnalysisFailed && !!onRetryGeneration) ||
     !!combatGenerationFailed;
@@ -5441,7 +5511,7 @@ export function GameNarration({
                   }
                 }
               >
-                {seg.speaker || "Dialogue"}
+                {speakerLabel(seg.speaker)}
               </span>
               {partyBadge}
               {voiceButton}
@@ -5557,7 +5627,7 @@ export function GameNarration({
   return (
     <div
       className={cn(
-        "relative flex min-h-0 flex-1 items-end px-3 pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] pt-[max(5rem,var(--game-top-float-reserve,0px))] md:pt-[max(6rem,var(--game-top-float-reserve,0px))] sm:px-6 md:pb-4",
+        "relative flex min-h-0 flex-1 items-end px-3 pb-[max(0.75rem,var(--mari-bottom-clearance))] pt-[max(5rem,var(--game-top-float-reserve,0px))] md:pt-[max(6rem,var(--game-top-float-reserve,0px))] sm:px-6 md:pb-4",
         passThrough && "pointer-events-none",
       )}
     >
@@ -5822,14 +5892,31 @@ export function GameNarration({
               </div>
             )}
 
-            {outcomeNarrationFailed && !isStreaming && !scenePreparing && (
+            {(outcomeNarrationFailed || !!brokenTurn) && !isStreaming && !scenePreparing && (
               <div
                 role="status"
                 className="flex flex-wrap items-center gap-2 py-3 text-sm text-[var(--muted-foreground)]"
               >
-                <span>{localizeUi("ui.game.gamenarration.outcomeNarrationFailed")}</span>
-                {onRetryTurn && (
-                  <button type="button" onClick={onRetryTurn} className={NARRATION_ACTION_BTN}>
+                <span>
+                  {/* A shared room's reply can't be regenerated, so its notice only says what went wrong. */}
+                  {localizeUi(
+                    brokenTurn === "wordless"
+                      ? retryBrokenTurn
+                        ? "ui.game.gamenarration.brokenTurnWordless"
+                        : "ui.game.gamenarration.brokenTurnWordlessRoom"
+                      : brokenTurn === "refusal"
+                        ? retryBrokenTurn
+                          ? "ui.game.gamenarration.brokenTurnRefusal"
+                          : "ui.game.gamenarration.brokenTurnRefusalRoom"
+                        : brokenTurn
+                          ? retryBrokenTurn
+                            ? "ui.game.gamenarration.brokenTurnCut"
+                            : "ui.game.gamenarration.brokenTurnCutRoom"
+                          : "ui.game.gamenarration.outcomeNarrationFailed",
+                  )}
+                </span>
+                {retryBrokenTurn && (
+                  <button type="button" onClick={retryBrokenTurn} className={NARRATION_ACTION_BTN}>
                     <RefreshCw size={12} />
                     {localizeUi("ui.game.gamenarration.retryOutcomeNarration")}
                   </button>
@@ -5851,11 +5938,16 @@ export function GameNarration({
               </div>
             )}
 
-            {!scenePreparing && !active && !isStreaming && !sceneAnalysisFailed && !outcomeNarrationFailed && (
-              <p className="text-sm text-[var(--muted-foreground)]">
-                {localizeUi("ui.game.gamenarration.sendAnActionToBeginTheScene")}
-              </p>
-            )}
+            {!scenePreparing &&
+              !active &&
+              !isStreaming &&
+              !sceneAnalysisFailed &&
+              !outcomeNarrationFailed &&
+              !brokenTurn && (
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  {localizeUi("ui.game.gamenarration.sendAnActionToBeginTheScene")}
+                </p>
+              )}
 
             {!scenePreparing && active && active.type === "dialogue" && (
               <>
@@ -5974,7 +6066,7 @@ export function GameNarration({
                                 ) ?? { color: "rgb(186 230 253)" }
                               }
                             >
-                              <span>{active.speaker || "Dialogue"}</span>
+                              <span>{speakerLabel(active.speaker)}</span>
                             </span>
                             {active.partyType && active.partyType !== "main" && (
                               <span
@@ -6273,14 +6365,19 @@ export function GameNarration({
                   </h3>
                   {logEntries.length > 0 && (
                     <p className="text-[0.65rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.game.gamenarration.showing")} {visibleLogEntries.length}{" "}
-                      {localizeUi("ui.noodle.noodlehome.of")} {logEntries.length}
+                      {localizeUi("ui.selection.showingOfTotal", {
+                        shown: visibleLogEntries.length,
+                        total: logEntries.length,
+                      })}
                       {sessionHistoryTokens > 0 && (
                         <span
                           title={localizeUi("ui.game.gamenarration.approximateTokensInTheCurrentSessionSLoadedChat")}
                         >
-                          {" | ~"}
-                          {formatTokenEstimate(sessionHistoryTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+                          {" | "}
+                          {localizeUi("ui.tokens.estimate", {
+                            count: sessionHistoryTokens,
+                            tokens: formatTokenEstimate(sessionHistoryTokens),
+                          })}
                         </span>
                       )}
                     </p>
@@ -6423,7 +6520,7 @@ export function GameNarration({
                           ? {
                               role: "button" as const,
                               tabIndex: 0,
-                              title: "Jump back to this segment",
+                              title: localizeUi("game.narration.jumpToSegment"),
                               onClick: (e: ReactMouseEvent<HTMLDivElement>) => {
                                 if (isInteractiveTarget(e.target)) return;
                                 performJump();
@@ -6883,7 +6980,7 @@ export function GameNarration({
                                       ) ?? { color: "rgb(186 230 253)" }
                                     }
                                   >
-                                    {seg.speaker || "Dialogue"}
+                                    {speakerLabel(seg.speaker)}
                                   </span>
                                   {partyBadge}
                                   {voiceButton}

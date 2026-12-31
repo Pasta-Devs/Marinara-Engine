@@ -5,14 +5,14 @@
 // tables with a live bar preview. Shows today's fields only; Game Mode stats
 // are being reworked in the app.
 // ──────────────────────────────────────────────
-import type { ReactNode } from "react";
-import { Plus, X } from "lucide-react";
+import { Fragment, type ReactNode } from "react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 type Attr = { name: string; value: number };
-type Meter = { name: string; value: number; max: number; color: string };
+type Meter = { name: string; value: number; max: number; color: string; min?: number };
 
 export function OvSwitch({ on, onChange, label }: { on: boolean; onChange: (next: boolean) => void; label: string }) {
   return (
@@ -37,8 +37,8 @@ function num(value: string, min: number) {
   return Number.isFinite(parsed) ? Math.max(min, parsed) : min;
 }
 
-function MeterBar({ value, max, color }: { value: number; max: number; color: string }) {
-  const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+function MeterBar({ value, min = 0, max, color }: { value: number; min?: number; max: number; color: string }) {
+  const pct = max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
   return (
     <span className="ov-meter" aria-hidden="true">
       <span style={{ width: `${pct}%`, background: color }} />
@@ -85,6 +85,9 @@ export function GameModeSheet({
   onAddBar,
   onRemoveBar,
   renderBarIcon,
+  openBars = [],
+  onToggleBarOptions,
+  renderBarOptions,
   renderPoolIcon,
   barsTools,
   barsNotice,
@@ -111,6 +114,10 @@ export function GameModeSheet({
   onAddBar?: () => void;
   onRemoveBar?: (index: number) => void;
   renderBarIcon?: (index: number) => ReactNode;
+  /** The bars whose optional parts are open under their row, by position. */
+  openBars?: number[];
+  onToggleBarOptions?: (index: number) => void;
+  renderBarOptions?: (index: number) => ReactNode;
   renderPoolIcon?: (index: number) => ReactNode;
   /** Beside the bars, such as the Fields / JSON switch. */
   barsTools?: ReactNode;
@@ -276,63 +283,95 @@ export function GameModeSheet({
                       <th className="w-16">{localize("Value")}</th>
                       <th className="w-16">{localize("Max")}</th>
                       <th className="w-28">{localize("Color")}</th>
-                      <th />
+                      <th className="ov-sheet__meter" />
+                      {renderBarOptions ? <th className="w-8" /> : null}
                       <th className="w-8" />
                     </tr>
                   </thead>
                   <tbody>
                     {bars.map((bar, index) => (
-                      <tr key={index}>
-                        {renderBarIcon ? <td>{renderBarIcon(index)}</td> : null}
-                        <td>
-                          <input
-                            value={bar.name}
-                            onChange={(event) => onBarChange(index, { name: event.target.value })}
-                            aria-label={localize("Bar")}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            value={bar.value}
-                            onChange={(event) => onBarChange(index, { value: num(event.target.value, 0) })}
-                            aria-label={localize("Value")}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            value={bar.max}
-                            onChange={(event) => onBarChange(index, { max: num(event.target.value, 1) })}
-                            aria-label={localize("Max")}
-                          />
-                        </td>
-                        <td>
-                          <label className="ov-sheet__color">
+                      <Fragment key={index}>
+                        <tr>
+                          {renderBarIcon ? <td>{renderBarIcon(index)}</td> : null}
+                          <td>
                             <input
-                              type="color"
-                              className="ov-swatch"
-                              value={bar.color}
-                              onChange={(event) => onBarChange(index, { color: event.target.value })}
-                              aria-label={localize("Color")}
+                              value={bar.name}
+                              onChange={(event) => onBarChange(index, { name: event.target.value })}
+                              aria-label={localize("Bar")}
                             />
-                            <code>{bar.color}</code>
-                          </label>
-                        </td>
-                        <td>
-                          <MeterBar value={bar.value} max={bar.max} color={bar.color} />
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="ov-sheet__x"
-                            onClick={() => onRemoveBar(index)}
-                            aria-label={localize("Remove")}
-                          >
-                            <X size={12} />
-                          </button>
-                        </td>
-                      </tr>
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              value={bar.value}
+                              onChange={(event) => onBarChange(index, { value: num(event.target.value, bar.min ?? 0) })}
+                              aria-label={localize("Value")}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              value={bar.max}
+                              onChange={(event) =>
+                                onBarChange(index, {
+                                  max: num(event.target.value, Math.max(1, Math.floor(bar.min ?? 0) + 1)),
+                                })
+                              }
+                              aria-label={localize("Max")}
+                            />
+                          </td>
+                          <td>
+                            <label className="ov-sheet__color">
+                              <input
+                                type="color"
+                                className="ov-swatch"
+                                value={bar.color}
+                                onChange={(event) => onBarChange(index, { color: event.target.value })}
+                                aria-label={localize("Color")}
+                              />
+                              <code>{bar.color}</code>
+                            </label>
+                          </td>
+                          <td className="ov-sheet__meter">
+                            <MeterBar value={bar.value} min={bar.min} max={bar.max} color={bar.color} />
+                          </td>
+                          {renderBarOptions ? (
+                            <td>
+                              <button
+                                type="button"
+                                className="ov-sheet__x"
+                                aria-expanded={openBars.includes(index)}
+                                onClick={() => onToggleBarOptions?.(index)}
+                                title={localizeUi("ui.personas.personastatstab.moreOptions")}
+                                aria-label={localizeUi("ui.chat.quickreplymenu.value1Value2", {
+                                  value1: localizeUi("ui.personas.personastatstab.moreOptions"),
+                                  value2: bar.name,
+                                })}
+                              >
+                                <ChevronDown
+                                  size={13}
+                                  className={cn("transition-transform", openBars.includes(index) && "rotate-180")}
+                                />
+                              </button>
+                            </td>
+                          ) : null}
+                          <td>
+                            <button
+                              type="button"
+                              className="ov-sheet__x"
+                              onClick={() => onRemoveBar(index)}
+                              aria-label={localize("Remove")}
+                            >
+                              <X size={12} />
+                            </button>
+                          </td>
+                        </tr>
+                        {renderBarOptions && openBars.includes(index) ? (
+                          <tr className="ov-sheet__options">
+                            <td colSpan={renderBarIcon ? 8 : 7}>{renderBarOptions(index)}</td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>
@@ -341,7 +380,7 @@ export function GameModeSheet({
                 <button type="button" className="ov-sheet__add" onClick={onAddBar}>
                   <Plus size={13} aria-hidden="true" /> {localize("Bar")}
                 </button>
-                <span>{localize("Game Mode stats are getting an overhaul. This shows today's fields.")}</span>
+                <span>{localize("Game mode stats are getting an overhaul. This shows today's fields.")}</span>
               </div>
             </>
           ) : (

@@ -38,7 +38,7 @@ import {
 } from "../../lib/character-schedule-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { useChat } from "../../hooks/use-chats";
-import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
+import { useCharacter, useScheduleCards, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
 import { parseClock } from "../../lib/conversation-presence-status";
 import { getChatCharacterIds } from "../../lib/chat-macros";
@@ -51,6 +51,7 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { scheduleDayName, scheduleStartDay } from "./schedule-start-day";
+import { translate } from "../../localization/i18n";
 
 type CharacterScheduleEditorModalProps = {
   open: boolean;
@@ -104,10 +105,10 @@ type RoutineSummaryResponse = { summary: string; generatedAt: string };
 type WeekDraftMode = "rewrite" | "adjust" | "vary" | "repair";
 
 const STATUS_OPTIONS: Array<{ value: ConversationPresenceStatus; label: string; className: string }> = [
-  { value: "online", label: "Online", className: "bg-[var(--mari-status-online)]" },
-  { value: "idle", label: "Away", className: "bg-[var(--mari-status-idle)]" },
-  { value: "dnd", label: "Busy", className: "bg-[var(--mari-status-dnd)]" },
-  { value: "offline", label: "Offline", className: "bg-[var(--mari-status-offline)]" },
+  { value: "online", label: "chat.presence.status.online", className: "bg-[var(--mari-status-online)]" },
+  { value: "idle", label: "chat.presence.status.away", className: "bg-[var(--mari-status-idle)]" },
+  { value: "dnd", label: "chat.presence.status.busy", className: "bg-[var(--mari-status-dnd)]" },
+  { value: "offline", label: "chat.presence.status.offline", className: "bg-[var(--mari-status-offline)]" },
 ];
 
 const STATUS_COLORS: Record<ConversationPresenceStatus, string> = {
@@ -118,45 +119,101 @@ const STATUS_COLORS: Record<ConversationPresenceStatus, string> = {
 };
 
 const STATUS_LABELS: Record<ConversationPresenceStatus, string> = {
-  online: "Online",
-  idle: "Away",
-  dnd: "Busy",
-  offline: "Offline",
+  online: "chat.presence.status.online",
+  idle: "chat.presence.status.away",
+  dnd: "chat.presence.status.busy",
+  offline: "chat.presence.status.offline",
 };
 
 const CHECK_IN_STYLES = [
-  { value: 10, label: "Rare", chip: "Rare talkativeness", hint: "Only occasional autonomous check-ins." },
-  { value: 30, label: "Quiet", chip: "Quiet talkativeness", hint: "Low-pressure check-ins." },
-  { value: 50, label: "Balanced", chip: "Balanced talkativeness", hint: "A moderate routine presence." },
-  { value: 70, label: "Social", chip: "Social talkativeness", hint: "More frequent check-ins when available." },
+  {
+    value: 10,
+    label: "ui.chat.characterscheduleeditormodal.checkInStyle.rare",
+    chip: "ui.chat.characterscheduleeditormodal.checkInStyle.rareChip",
+    hint: "ui.chat.characterscheduleeditormodal.checkInStyle.rareHint",
+  },
+  {
+    value: 30,
+    label: "ui.chat.characterscheduleeditormodal.checkInStyle.quiet",
+    chip: "ui.chat.characterscheduleeditormodal.checkInStyle.quietChip",
+    hint: "ui.chat.characterscheduleeditormodal.checkInStyle.quietHint",
+  },
+  {
+    value: 50,
+    label: "ui.chat.characterscheduleeditormodal.checkInStyle.balanced",
+    chip: "ui.chat.characterscheduleeditormodal.checkInStyle.balancedChip",
+    hint: "ui.chat.characterscheduleeditormodal.checkInStyle.balancedHint",
+  },
+  {
+    value: 70,
+    label: "ui.chat.characterscheduleeditormodal.checkInStyle.social",
+    chip: "ui.chat.characterscheduleeditormodal.checkInStyle.socialChip",
+    hint: "ui.chat.characterscheduleeditormodal.checkInStyle.socialHint",
+  },
   {
     value: 90,
-    label: "Very frequent",
-    chip: "Very frequent talkativeness",
-    hint: "Often initiates when the schedule allows.",
+    label: "ui.chat.characterscheduleeditormodal.checkInStyle.veryFrequent",
+    chip: "ui.chat.characterscheduleeditormodal.checkInStyle.veryFrequentChip",
+    hint: "ui.chat.characterscheduleeditormodal.checkInStyle.veryFrequentHint",
   },
 ] as const;
 
 const CHECK_IN_MOMENTS: Array<{ intent: ConversationMessageIntent; label: string; hint: string }> = [
-  { intent: "good_morning", label: "Morning", hint: "First check-ins after waking up." },
-  { intent: "good_night", label: "Goodnight", hint: "Messages before going offline for the night." },
-  { intent: "meal_break", label: "Meal breaks", hint: "Quick messages during meals or short breaks." },
-  { intent: "after_busy", label: "After busy", hint: "Messages after work, study, or focused blocks." },
-  { intent: "long_absence_check_in", label: "Long absence", hint: "Low-pressure check-ins after a long silence." },
+  {
+    intent: "good_morning",
+    label: "ui.chat.characterscheduleeditormodal.morning",
+    hint: "ui.chat.characterscheduleeditormodal.firstCheckInsAfterWakingUp",
+  },
+  {
+    intent: "good_night",
+    label: "ui.chat.characterscheduleeditormodal.goodnight",
+    hint: "ui.chat.characterscheduleeditormodal.messagesBeforeGoingOfflineForTheNight",
+  },
+  {
+    intent: "meal_break",
+    label: "ui.chat.characterscheduleeditormodal.mealBreaks",
+    hint: "ui.chat.characterscheduleeditormodal.quickMessagesDuringMealsOrShortBreaks",
+  },
+  {
+    intent: "after_busy",
+    label: "ui.chat.characterscheduleeditormodal.afterBusy",
+    hint: "ui.chat.characterscheduleeditormodal.messagesAfterWorkStudyOrFocusedBlocks",
+  },
+  {
+    intent: "long_absence_check_in",
+    label: "ui.chat.characterscheduleeditormodal.longAbsence",
+    hint: "ui.chat.characterscheduleeditormodal.lowPressureCheckInsAfterALongSilence",
+  },
 ];
 
 const WEEK_DRAFT_MODES: Array<{ value: WeekDraftMode; label: string; hint: string }> = [
-  { value: "rewrite", label: "Rewrite", hint: "Fresh full-week draft from the character and guidance." },
-  { value: "adjust", label: "Adjust", hint: "Preserve most of the routine while applying guidance." },
-  { value: "vary", label: "Vary", hint: "Make the week visibly different but still plausible." },
-  { value: "repair", label: "Repair", hint: "Fix coverage and obvious schedule problems with minimal changes." },
+  {
+    value: "rewrite",
+    label: "ui.chat.datablock.rewrite",
+    hint: "ui.chat.characterscheduleeditormodal.freshFullWeekDraftFromTheCharacterAnd",
+  },
+  {
+    value: "adjust",
+    label: "ui.noodle.noodlerpostcomposer.adjust",
+    hint: "ui.chat.characterscheduleeditormodal.preserveMostOfTheRoutineWhileApplyingGuidance",
+  },
+  {
+    value: "vary",
+    label: "ui.chat.characterscheduleeditormodal.vary",
+    hint: "ui.chat.characterscheduleeditormodal.makeTheWeekVisiblyDifferentButStillPlausible",
+  },
+  {
+    value: "repair",
+    label: "mari.context.capability.repair",
+    hint: "ui.chat.characterscheduleeditormodal.fixCoverageAndObviousScheduleProblemsWithMinimal",
+  },
 ];
 
 const WEEK_DRAFT_MODE_LABELS: Record<WeekDraftMode, string> = {
-  rewrite: "Rewrite",
-  adjust: "Adjust",
-  vary: "Vary",
-  repair: "Repair",
+  rewrite: "ui.chat.datablock.rewrite",
+  adjust: "ui.noodle.noodlerpostcomposer.adjust",
+  vary: "ui.chat.characterscheduleeditormodal.vary",
+  repair: "mari.context.capability.repair",
 };
 
 function cloneDays(schedule?: WeekSchedule): Record<string, ScheduleBlock[]> {
@@ -280,7 +337,7 @@ function blocksEqual(left: ScheduleBlock[], right: ScheduleBlock[]): boolean {
 }
 
 function getCheckInStyleLabel(value: number): string {
-  return getNearestCheckInStyle(value).chip;
+  return translate(getNearestCheckInStyle(value).chip);
 }
 
 function getNearestCheckInStyle(value: number): (typeof CHECK_IN_STYLES)[number] {
@@ -296,7 +353,7 @@ function getNearestCheckInStyleIndex(value: number): number {
 
 function getDailyCapLabel(value: string): string {
   const parsed = parseOptionalCap(value);
-  return parsed ? `Limit ${parsed}/day` : "";
+  return parsed ? translate("ui.chat.characterscheduleeditormodal.limitPerDay", { limit: parsed }) : "";
 }
 
 function ScheduleTimeline({ day, blocks }: { day: string; blocks: ScheduleBlock[] }) {
@@ -322,7 +379,7 @@ function ScheduleTimeline({ day, blocks }: { day: string; blocks: ScheduleBlock[
               }}
               title={localizeUi("ui.chat.scheduletimeline.value1Value2", {
                 value1: block.time,
-                value2: block.activity || STATUS_LABELS[segment.status],
+                value2: block.activity || localizeUi(STATUS_LABELS[segment.status]),
               })}
             />
           )),
@@ -430,11 +487,11 @@ export function CharacterScheduleEditorModal({
   const [repairDraft, setRepairDraft] = useState<{ text: string; day?: string } | null>(null);
   // Shared time: every pair seen from this character; null until edited.
   const [linksDraft, setLinksDraft] = useState<ConversationScheduleLink[] | null>(null);
-  const { data: characterRows } = useCharacters(open);
+  const { data: characterRows } = useScheduleCards(open);
   // The list holds the character library only; a cast member moved to personas still has its own card loaded here.
   const { data: editedRow } = useCharacter(open && characterId ? characterId : null);
   // Link owners filed as personas still shape this character's drafts (the server reads both libraries).
-  const { data: personaCardRows } = usePersonaCardRows(open);
+  const { data: personaCardRows } = useScheduleCards(open, "persona");
   const linkRoster = useMemo(() => {
     const roster = readScheduleLinkRoster(characterRows);
     for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
@@ -540,6 +597,7 @@ export function CharacterScheduleEditorModal({
             message: localizeUi("ui.chat.characterscheduleeditormodal.switchMessage"),
             confirmLabel: localizeUi("ui.chat.characterscheduleeditormodal.switchConfirm"),
             cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+            tone: "destructive",
           }))
         ) {
           return;
@@ -702,10 +760,10 @@ export function CharacterScheduleEditorModal({
   ).length;
   const momentsLabel =
     enabledMomentCount === CHECK_IN_MOMENTS.length
-      ? "Natural moments"
+      ? localizeUi("ui.chat.characterscheduleeditormodal.naturalMoments")
       : enabledMomentCount === 0
-        ? "Basic check-ins only"
-        : `${enabledMomentCount} moments on`;
+        ? localizeUi("ui.chat.characterscheduleeditormodal.basicCheckInsOnly")
+        : localizeUi("ui.chat.characterscheduleeditormodal.momentsOn", { count: enabledMomentCount });
 
   const validateDailyCap = (value = draft.autonomousDailyCapOverride) => {
     if (!value.trim() || parseOptionalCap(value) !== null) return true;
@@ -897,12 +955,17 @@ export function CharacterScheduleEditorModal({
         days: { ...current.days, [result.day]: result.blocks },
       }));
       if (blocksEqual(previousBlocks, result.blocks)) {
-        setDayGenerationStatus((current) => ({ ...current, [day]: "No visible changes returned" }));
-        toast.message("The model returned the same day. Try stronger guidance.");
+        setDayGenerationStatus((current) => ({
+          ...current,
+          [day]: localizeUi("ui.chat.characterscheduleeditormodal.noVisibleChangesReturned"),
+        }));
+        toast.message(localizeUi("ui.chat.characterscheduleeditormodal.theModelReturnedTheSameDayTryStronger"));
       } else {
         setDayGenerationStatus((current) => ({
           ...current,
-          [day]: specificGuidance ? `${day} guidance applied` : `${day} regenerated`,
+          [day]: specificGuidance
+            ? localizeUi("ui.chat.characterscheduleeditormodal.value1GuidanceApplied", { value1: day })
+            : localizeUi("ui.chat.characterscheduleeditormodal.value1Regenerated", { value1: day }),
         }));
         toast.success(
           specificGuidance
@@ -913,7 +976,10 @@ export function CharacterScheduleEditorModal({
     } catch (error) {
       if (controller.signal.aborted) return;
       preserveFailedOutput(error, day);
-      setDayGenerationStatus((current) => ({ ...current, [day]: `Failed to regenerate ${day}` }));
+      setDayGenerationStatus((current) => ({
+        ...current,
+        [day]: localizeUi("ui.chat.characterscheduleeditormodal.failedToRegenerateValue1", { value1: day }),
+      }));
       const message =
         error instanceof Error
           ? error.message
@@ -1080,7 +1146,7 @@ export function CharacterScheduleEditorModal({
               aria-expanded={isStatusMenuOpen}
               aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chooseValue1BlockStatusCurrentlyValue2", {
                 value1: day,
-                value2: STATUS_LABELS[status],
+                value2: localizeUi(STATUS_LABELS[status]),
               })}
               className={cn(
                 "inline-flex min-h-[2.125rem] shrink-0 items-center justify-center gap-1 border-r border-[var(--border)] px-2 text-[0.6875rem] font-medium transition-colors hover:bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]",
@@ -1103,7 +1169,7 @@ export function CharacterScheduleEditorModal({
             <input
               value={block.activity}
               onChange={(event) => updateBlock(day, index, { activity: event.target.value })}
-              placeholder={STATUS_LABELS[status]}
+              placeholder={localizeUi(STATUS_LABELS[status])}
               aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockActivity", {
                 value1: day,
               })}
@@ -1135,7 +1201,7 @@ export function CharacterScheduleEditorModal({
                       )}
                     >
                       <span className={cn("h-2 w-2 shrink-0 rounded-full", option.className)} />
-                      <span>{option.label}</span>
+                      <span>{localizeUi(option.label)}</span>
                     </button>
                   );
                 })}
@@ -1467,7 +1533,7 @@ export function CharacterScheduleEditorModal({
                   />
                   <div className="grid grid-cols-5 gap-1 text-center text-[0.5625rem] max-sm:text-[13px] leading-tight text-[var(--muted-foreground)]">
                     {CHECK_IN_STYLES.map((option) => (
-                      <span key={option.value}>{option.label}</span>
+                      <span key={option.value}>{localizeUi(option.label)}</span>
                     ))}
                   </div>
                 </div>
@@ -1510,7 +1576,7 @@ export function CharacterScheduleEditorModal({
                       <button
                         key={option.intent}
                         type="button"
-                        title={option.hint}
+                        title={localizeUi(option.hint)}
                         onClick={() => toggleCheckInMoment(option.intent)}
                         aria-pressed={enabled}
                         className={cn(
@@ -1521,7 +1587,7 @@ export function CharacterScheduleEditorModal({
                         )}
                       >
                         {enabled ? "✓ " : ""}
-                        {option.label}
+                        {localizeUi(option.label)}
                       </button>
                     );
                   })}
@@ -1637,7 +1703,7 @@ export function CharacterScheduleEditorModal({
               </span>
               {!weekGuideOpen && (
                 <span className="truncate rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                  {WEEK_DRAFT_MODE_LABELS[weekDraftMode]}
+                  {localizeUi(WEEK_DRAFT_MODE_LABELS[weekDraftMode])}
                   {generationGuidance.trim() ? localizeUi("ui.chat.characterscheduleeditormodal.guidanceSet") : ""}
                 </span>
               )}
@@ -1657,12 +1723,15 @@ export function CharacterScheduleEditorModal({
                     >
                       {WEEK_DRAFT_MODES.map((option) => (
                         <option key={option.value} value={option.value}>
-                          {option.label}
+                          {localizeUi(option.label)}
                         </option>
                       ))}
                     </select>
                     <p className="text-xs text-[var(--muted-foreground)]">
-                      {WEEK_DRAFT_MODES.find((option) => option.value === weekDraftMode)?.hint}
+                      {localizeUi(
+                        (WEEK_DRAFT_MODES.find((option) => option.value === weekDraftMode) ?? WEEK_DRAFT_MODES[0]!)
+                          .hint,
+                      )}
                     </p>
                   </>
                 ) : (
@@ -1682,8 +1751,10 @@ export function CharacterScheduleEditorModal({
                               : "bg-[var(--background)] text-[var(--muted-foreground)] ring-[var(--border)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
                           )}
                         >
-                          <span className="block font-semibold">{option.label}</span>
-                          <span className="mt-0.5 block text-[0.625rem] leading-4 opacity-80">{option.hint}</span>
+                          <span className="block font-semibold">{localizeUi(option.label)}</span>
+                          <span className="mt-0.5 block text-[0.625rem] leading-4 opacity-80">
+                            {localizeUi(option.hint)}
+                          </span>
                         </button>
                       );
                     })}
@@ -1730,7 +1801,8 @@ export function CharacterScheduleEditorModal({
                   className="inline-flex items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs max-sm:text-[13px] font-semibold ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isGeneratingWeek ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
-                  {WEEK_DRAFT_MODE_LABELS[weekDraftMode]} {localizeUi("ui.chat.characterscheduleeditormodal.week")}
+                  {localizeUi(WEEK_DRAFT_MODE_LABELS[weekDraftMode])}{" "}
+                  {localizeUi("ui.chat.characterscheduleeditormodal.week")}
                 </button>
               </div>
               {weekGenerationDay && (
@@ -2083,10 +2155,10 @@ function OvWeekCalendar({
                   }}
                   title={localizeUi("ui.chat.homeprofessormarichat.actingOnModeOutcomeValue1Value2", {
                     value1: block.time,
-                    value2: block.activity || STATUS_LABELS[status],
+                    value2: block.activity || localizeUi(STATUS_LABELS[status]),
                   })}
                 >
-                  <b>{block.activity || STATUS_LABELS[status]}</b>
+                  <b>{block.activity || localizeUi(STATUS_LABELS[status])}</b>
                   <span>{block.time}</span>
                 </div>
               ));
@@ -2255,7 +2327,7 @@ function OvDayCalendar({
           }}
         >
           {dayParts(days[shownDay] ?? []).map(({ block, index, status, start, end, part }) => {
-            const label = block.activity || STATUS_LABELS[status];
+            const label = block.activity || localizeUi(STATUS_LABELS[status]);
             return (
               <button
                 key={`${shownDay}-${index}-${part}`}
@@ -2276,7 +2348,7 @@ function OvDayCalendar({
               >
                 <b>{label}</b>
                 <span>
-                  {block.time} · {STATUS_LABELS[status]}
+                  {block.time} · {localizeUi(STATUS_LABELS[status])}
                 </span>
               </button>
             );

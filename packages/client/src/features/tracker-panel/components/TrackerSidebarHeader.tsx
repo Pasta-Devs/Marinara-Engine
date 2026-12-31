@@ -13,6 +13,7 @@ import {
   CircleHelp,
   ExternalLink,
   EyeOff,
+  IdCard,
   Lock,
   Pencil,
   Plus,
@@ -70,6 +71,7 @@ export function TrackerSidebarHeader({
   onToggleDetached,
   onClose,
   onOpenStateEditor,
+  cardSync,
   launchers,
   onEditingChange,
 }: {
@@ -86,6 +88,8 @@ export function TrackerSidebarHeader({
   onClose: () => void;
   /** Opens the State Editor on this chat's game state; the menu row is hidden without it. */
   onOpenStateEditor?: () => void;
+  /** Brings the cards' bars and fields into this chat; the menu row is hidden without it. */
+  cardSync?: { run: () => Promise<unknown>; busy: boolean } | null;
   /** Package buttons, such as the one that opens Quartermaster's dock. */
   launchers?: ReactNode;
   /** Told when edit mode opens or closes, so a slim panel can widen while it is open. */
@@ -373,6 +377,21 @@ export function TrackerSidebarHeader({
           >
             <ExternalLink size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
             {t(detached ? "ui.trackerPanel.header.dockBack" : "ui.trackerPanel.header.ownWindow")}
+          </button>
+        ) : null}
+        {cardSync ? (
+          <button
+            type="button"
+            className={cn(MENU_ROW, "aria-disabled:cursor-not-allowed aria-disabled:opacity-50")}
+            aria-disabled={cardSync.busy}
+            onClick={() => {
+              if (cardSync.busy) return;
+              setMenuOpen(false);
+              void cardSync.run();
+            }}
+          >
+            <IdCard size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
+            {t("ui.trackerPanel.cardSync.action")}
           </button>
         ) : null}
         {onOpenStateEditor ? (

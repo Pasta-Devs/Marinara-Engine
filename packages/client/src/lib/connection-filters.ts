@@ -5,6 +5,7 @@ import {
   isTrueFlag,
   supportsSubscriptionUsageWidget,
 } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 export type ConnectionProviderLike = {
   id?: string | null;
@@ -131,7 +132,7 @@ export function createLocalSidecarConnectionOption(modelDisplayName?: string | n
   const shown = builtInModelName(modelDisplayName);
   return {
     id: LOCAL_SIDECAR_CONNECTION_ID,
-    name: shown ? `Built-in model (${shown})` : "Built-in model",
+    name: shown ? translate("connections.builtIn.named", { model: shown }) : translate("connections.builtIn.unnamed"),
     model,
     provider: "local_sidecar",
     isLocalSidecar: true,

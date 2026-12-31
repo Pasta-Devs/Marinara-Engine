@@ -360,7 +360,7 @@
   --color-black: var(--mari-game-bg);
 }
 
-/* Inside a section each element paints its own color, now that the tints follow the style:
+/* Inside a section each element paints its own color:
    muted labels stay muted, buttons keep their contrast and party, enemy and element colors
    show. In the logs a fallback name or dialogue color set inline still follows the preset
    text, as on the other chat surfaces; a character's own color keeps its paint (#7296).

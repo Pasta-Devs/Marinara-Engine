@@ -31,32 +31,15 @@
   inherits: false;
 }
 
-/* World state & tracker widgets: equal flex sizing on mobile */
-@media (max-width: 767px) {
-  .world-widget {
-    min-width: 0 !important;
-    width: 0 !important;
-    max-width: none !important;
-    flex: 1 1 0% !important;
-    height: 2rem !important;
-  }
-  /* Nested wrappers inside composite widgets (e.g. tracker's "relative" div) */
-  .world-widget > div {
-    width: 100%;
-  }
-  /* Make the WIDGET button inside a wrapper fill its parent */
-  .world-widget > div > button {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-}
-
 /* ── Tailwind v4: Wire dark: variant to our data-theme attribute ── */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 /* ── touch: phones and tablets (main.tsx sets the attribute from the device, not the pointer). Use it for tap sizes:
    an iPad with a keyboard or trackpad reports a fine pointer, so [@media(pointer:coarse)] would give it mouse sizes.
    Keep the media query only for hover-reveal behaviour, which really is about the pointer. ── */
 @custom-variant touch (&:where(:root[data-marinara-touch-device="true"] *));
+
+/* ── at-rest: the window is hidden or not focused, or nobody touched the app for 30 seconds (App.tsx sets both flags) ── */
+@custom-variant at-rest (html:is([data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"]) &);
 
 /* ═══════════════════════════════════════════════
    Marinara Engine — Master Stylesheet
@@ -78,13 +61,10 @@
     8.  Glass / Frosted Panels ............ .glass, .glass-strong
     9.  Glow & Shadow Effects ............. .glow-primary, .glow-sm
    10.  UI Components ..................... badges, cards, stars, buttons
-   11.  Keyframe Animations ............... gradient borders, OS window, scanlines
+   11.  Keyframe Animations ............... gradient borders, scanlines
    12.  Chat Animations & Utilities ....... message-in, shimmer, grid, etc.
-   13.  Chat: Glimmer Theme ............... roleplay bubbles (Rivelle-inspired)
    14.  Chat: Conversation Mode ........... iMessage / texting bubbles
    15.  Chat: Roleplay Mode ............... immersive dark RPG
-   16.  Sprites & Game HUD ................ character sprites, stat bars
-   17.  Function Call Cards ............... tool-use result display
    18.  Responsive / Mobile ............... breakpoints + touch targets
    19.  SillyTavern Visual Theme .......... (separate file import)
    20.  Accessibility — Reduced Motion .... prefers-reduced-motion
@@ -101,7 +81,7 @@
    • Change the cursor color       → edit --marinara-custom-cursor-fill in §2 or disable it in Appearance
    • Disable the custom cursor     → Settings → Appearance → App Style
    • Disable glow / scanlines      → delete or comment out §9 + §11
-   • Tweak chat bubble look        → §13 (glimmer), §14 (texting), §15 (RPG)
+   • Tweak chat bubble look        → §14 (texting), §15 (RPG)
    • Add/change breakpoints        → §18
 
    VARIABLE ARCHITECTURE
@@ -656,16 +636,6 @@
   background: rgba(255, 255, 255, 0.9);
   border-color: rgba(0, 0, 0, 0.08);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-[data-theme="light"] .retro-glow-text {
-  text-shadow:
-    0 0 5px color-mix(in srgb, var(--marinara-chat-chrome-text) 25%, transparent),
-    0 0 10px color-mix(in srgb, var(--marinara-chat-chrome-text) 12%, transparent);
-}
-
-[data-theme="light"] .os-window-btn {
-  border-color: rgba(0, 0, 0, 0.15);
 }
 
 [data-theme="light"] .retro-scanlines::after {
@@ -1542,7 +1512,7 @@
       --marinara-chat-chrome-input-bg: color-mix(in srgb, currentColor 4%, transparent);
     }
     /* The row under the pointer is a shade of the menu's text, like a picker's selected row. The app's --accent is one
-       fixed color that Pulse and RGB Mode don't move, so it stayed purple on a menu of any other color. */
+       fixed color that Pulse and RGB Mode don't move, so it would not match a menu of any other color. */
     .mari-menu > * {
       --accent: color-mix(in srgb, var(--mari-menu-ink) 10%, transparent);
       --accent-foreground: var(--mari-menu-ink);
@@ -1711,8 +1681,8 @@
 }
 
 /* Row and card-heading buttons: no fill until hover or focus, so lists stay calm.
-   !important on purpose: theme and accent-mode rules kept outranking this and the
-   bubbles came back each time. scripts/regressions/ui/global-styles.regression.ts pins it. */
+   !important on purpose: theme and accent-mode rules outrank this without it.
+   scripts/regressions/ui/global-styles.regression.ts pins it. */
 .mari-chrome-control--quiet:not(:hover):not(:focus-visible):not([aria-expanded="true"]) {
   background: transparent !important;
   border-color: transparent !important;
@@ -2012,7 +1982,6 @@
    chrome (.mari-connection-scope below); connection blue stays on the primary action. A tint, no frame. */
 .mari-connection-empty {
   border-radius: 0.875rem;
-  /* Flat: one even tint, no gradient. */
   background: color-mix(in srgb, var(--marinara-chat-chrome-accent) 7%, var(--card));
 }
 .mari-connection-defaults-job {
@@ -2033,7 +2002,7 @@
   }
 }
 
-/* A bundled provider icon (decision 34c) drawn in the text colour; the size comes from the caller. */
+/* A bundled provider icon drawn in the text colour; the size comes from the caller. */
 .brand-mark {
   background-color: currentColor;
   -webkit-mask: var(--brand-mark) center / contain no-repeat;
@@ -2085,7 +2054,7 @@
   --mari-panel-gradient-text: #fff7fb;
 }
 
-/* Chats in the phone menu (TopBar overflowItems): brown, the maintainer's pick, apart from Lorebooks' amber. */
+/* Chats in the phone menu (TopBar overflowItems): brown, apart from Lorebooks' amber. */
 .mari-panel-gradient--chats {
   --mari-panel-gradient-start: #a0714f;
   --mari-panel-gradient-end: #7c4f32;
@@ -2162,6 +2131,8 @@
   );
   --marinara-chat-chrome-button-bg-hover: var(--marinara-chat-chrome-button-bg);
   --marinara-chat-chrome-button-bg-active: var(--marinara-chat-chrome-button-bg);
+  --marinara-chat-chrome-surface-bg-hover: var(--marinara-chat-chrome-button-bg);
+  --marinara-chat-chrome-surface-bg-active: var(--marinara-chat-chrome-button-bg);
   --marinara-chat-chrome-button-border: transparent;
   --marinara-chat-chrome-button-border-hover: transparent;
   --marinara-chat-chrome-button-border-active: transparent;
@@ -2266,7 +2237,6 @@
   color: color-mix(in srgb, var(--color-amber-500) 72%, var(--foreground) 28%);
 }
 
-/* Filter chip (the catalog's provider filter); selected = a soft blue tint, no outline. */
 /* Connection editor tabs (Model / Generation): one calm segmented control, not separate small pills. */
 .mari-connection-scope .mari-editor-navigation-tabs {
   gap: 2px;
@@ -2347,14 +2317,13 @@
 /*
  * The chip row wraps on desktop, but below 768px it flips to a single nowrap line with the
  * scrollbar hidden (see the max-width: 767px block further down) so it does not eat vertical
- * space next to the on-screen keyboard. Touch users swipe that line; a mouse user used to get
- * a chip sliced in half with no hint that more existed. MariSuggestionChips now translates a
- * mouse drag into scrollLeft and sets data-fade-left / data-fade-right from the live scroll
- * position, and the fade is applied as a mask rather than a solid gradient overlay: the row
- * renders over the chat background image, the floating Mari panel, and the conversation input
- * alike, so there is no single base color an overlay could blend into. Both stops stay 0 and
- * the mask rule below does not match at all while nothing is clipped, which leaves the
- * wrapping desktop layout untouched.
+ * space next to the on-screen keyboard. Touch users swipe that line; for a mouse,
+ * MariSuggestionChips translates a drag into scrollLeft and sets data-fade-left /
+ * data-fade-right from the live scroll position. The fade is a mask rather than a solid
+ * gradient overlay: the row renders over the chat background image, the floating Mari panel,
+ * and the conversation input alike, so there is no single base color an overlay could blend
+ * into. Both stops stay 0 and the mask rule below does not match at all while nothing is
+ * clipped, which leaves the wrapping desktop layout untouched.
  */
 .mari-suggestion-chips {
   --mari-suggestion-chips-fade: 1.5rem;
@@ -2485,7 +2454,7 @@
   .mari-suggestion-chips {
     flex-wrap: nowrap;
     overflow-x: auto;
-    /* G8: room for the focus ring, pulled back so the first chip starts on L0. */
+    /* Room for the focus ring, pulled back so the first chip starts on L0. */
     margin-inline-start: -0.125rem;
     padding-inline: 0.125rem 0.75rem;
     scroll-padding-inline: 0.125rem;
@@ -3676,7 +3645,7 @@ html[data-marinara-accent-animation] *::after {
 }
 
 /* Only .mari-editor-content scrolls. A hidden box can still be scrolled by focus or scrollIntoView (a phone's section
-   drawer row did it), which slid the whole form off screen; clip can't be scrolled. Hidden stays for browsers
+   drawer row does it), which slides the whole form off screen; clip can't be scrolled. Hidden stays for browsers
    without clip. */
 @supports (overflow: clip) {
   .mari-editor-body {
@@ -3824,7 +3793,7 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
 }
 
 /* The label truncates (overflow: hidden), so its line box must hold the whole glyph: the header's
-   `line-height: 1` for actions cut the descenders off "g" and "y". */
+   `line-height: 1` for actions would cut the descenders off "g" and "y". */
 .mari-editor-tab-label {
   line-height: normal;
 }
@@ -4785,18 +4754,6 @@ body {
   background: var(--marinara-editor-bg);
 }
 
-.mari-home-starfield {
-  --mari-home-star-core: color-mix(in srgb, var(--foreground) 70%, var(--marinara-app-accent-solid) 30%);
-  --mari-home-star-glow: color-mix(in srgb, var(--marinara-app-accent-solid) 48%, transparent);
-  --mari-home-star-halo: color-mix(in srgb, var(--foreground) 28%, transparent);
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: none;
-  overflow: hidden;
-}
-
 .home-viewport-fit-content {
   transform: scale(var(--mari-home-fit-scale, 1));
   transform-origin: top center;
@@ -4988,9 +4945,9 @@ html:not(.mari-home-widget-drag-active) .mari-home-feed-grid > .mari-home-empty-
 }
 
 /* The hover glow is a box-shadow behind the card that fades in with opacity. As a filter
-   drop-shadow() its color-mix() accent resolved to an oklab() color, which Chromium's compositor
-   leaves out while it runs the filter transition, so the whole shadow and its edges popped in
-   only after the card had finished lifting (#7032). */
+   drop-shadow() its color-mix() accent would resolve to an oklab() color, which Chromium's
+   compositor leaves out while it runs the filter transition, so the whole shadow and its edges
+   would pop in only after the card has finished lifting (#7032). */
 .mari-home-widget::before {
   content: "";
   pointer-events: none;
@@ -5003,8 +4960,8 @@ html:not(.mari-home-widget-drag-active) .mari-home-feed-grid > .mari-home-empty-
 }
 
 /* A module card's corner glow: a 10rem disc of 11% accent under a 64px blur, centred 2rem in from the card's right
-   edge and 1rem below its top. Drawn with a blur filter, the cards' glows made every paint of Home take seconds in
-   software WebKit at 3x, and the page stopped answering (#10105). These stops are that blurred disc's own falloff
+   edge and 1rem below its top. Drawn with a blur filter, the cards' glows make every paint of Home take seconds in
+   software WebKit at 3x, and the page stops answering (#10105). These stops are that blurred disc's own falloff
    every 2rem at the default Font Size, so the card looks the same for the cost of a fill. */
 .mari-home-module-glow {
   pointer-events: none;
@@ -5503,7 +5460,7 @@ html[data-marinara-effects-paused="true"] .mari-home-browser-star {
   opacity: 0.18;
 }
 
-/* Phones and tablets: the stars hold still. Twinkling kept the GPU drawing 60 frames a second on an idle Home. */
+/* Phones and tablets: the stars hold still. Twinkling keeps the GPU drawing 60 frames a second on an idle Home. */
 @media (hover: none) and (pointer: coarse) {
   .mari-home-browser-star {
     animation: none;
@@ -5527,7 +5484,7 @@ html[data-marinara-touch-device="true"] .y2k-star-lg {
 
 /* Home stays mounted under Professor Mari, editors and full panels. While it is covered
    (hooks/use-covered-surface-flag.ts), nothing on it animates: not the stars, the blink, the logo,
-   nor anything a theme adds. On phones these hidden loops kept a CPU core 40-60% busy. */
+   nor anything a theme adds. On phones these hidden loops keep a CPU core 40-60% busy. */
 html[data-marinara-home-covered="true"] [data-component="HomeBrowserHub.HomePage"],
 html[data-marinara-home-covered="true"] [data-component="HomeBrowserHub.HomePage"] *,
 html[data-marinara-home-covered="true"] [data-component="HomeBrowserHub.HomePage"] *::before,
@@ -5547,7 +5504,7 @@ html[data-marinara-home-covered="true"] .mari-home-browser-star {
 
 /* The app's own stars sit outside Home, so the rules above miss them. Under the omnibar as a modal (her window, or
    search; GlobalOmnibar sets the flag) they hold still: on a computer each twinkle under its dimmed, blurred backdrop
-   ran that full-screen blur again, a whole core in software rendering (#10139). */
+   runs that full-screen blur again, a whole core in software rendering (#10139). */
 html[data-marinara-omnibar-modal="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg) {
   animation-play-state: paused;
 }
@@ -5572,7 +5529,8 @@ html[data-marinara-reduced-effects="true"] .mari-home-discovery-card {
 
 /* The app's decorative loops hold their frame while nobody uses it: while the tab or window is inactive, and after
    30 seconds without input (data-marinara-idle-rest). App.tsx owns both flags; Home only consumes them. At rest Mari's
-   pixel scene still types while she works, because that shows she is busy. */
+   pixel scene still types while she works, because that shows she is busy. A seasonal theme's sky
+   (themes/seasonal-*.css) also holds still under Reduce ambient effects. */
 html[data-marinara-effects-paused="true"] .mari-home-professor-idle,
 html[data-marinara-effects-paused="true"] .mari-home-professor-blink,
 html[data-marinara-effects-paused="true"] .mari-professor-pixel-scene [data-part="sprite"],
@@ -5583,18 +5541,39 @@ html[data-marinara-idle-rest="true"] .mari-home-browser-star,
 html[data-marinara-idle-rest="true"] :is(.mari-home-professor-idle, .mari-home-professor-blink),
 html[data-marinara-idle-rest="true"] .mari-professor-pixel-scene[data-state="idle"] [data-part="sprite"],
 html[data-marinara-idle-rest="true"] .mari-professor-pixel-scene[data-state="idle"] [data-part="screen"] span,
-html[data-marinara-idle-rest="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg, .animate-float) {
+html[data-marinara-idle-rest="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg, .animate-float),
+html:is([data-marinara-reduced-effects="true"], [data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"])
+  .mari-seasonal-home__sky {
   animation-play-state: paused !important;
 }
 
+/* Roleplay and Game chats: the same rest. A loop written in the markup has the at-rest: variant beside it instead. */
+html:is([data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"])
+  :is(
+    [class*="game-expression-reaction"],
+    .game-map-fog,
+    .game-party-marker,
+    [class*="anim-text-"]:not(.anim-text-expand)
+  ) {
+  animation-play-state: paused !important;
+}
+
+/* Held where it is, a label could stop halfway through its text, and a glitching word or a falling tear at a moment that
+   hides it, so these go back to their still form. A tracker field scrolls only under the pointer or the keyboard focus, which counts
+   as use in a window without focus too: it stops only for the 30 seconds without input. */
+html:is([data-marinara-effects-paused="true"], [data-marinara-idle-rest="true"])
+  :is(.game-map-marquee-track, .anim-text-glitch, .game-expression-reaction__drop),
+html[data-marinara-idle-rest="true"] .roleplay-hud-scroll-track {
+  animation: none !important;
+}
+
 /* The animated logo is a GIF, which animation-play-state cannot hold, so a still of its first frame stands in. Left
-   running, it kept an idle Home drawing about 30 frames a second. */
+   running, it keeps an idle Home drawing about 30 frames a second. */
 html[data-marinara-effects-paused="true"] img[src="/logo-splash.gif"],
 html[data-marinara-idle-rest="true"] img[src="/logo-splash.gif"] {
   content: url("/logo-splash-still.webp");
 }
 
-html[data-marinara-reduced-effects="true"] .retro-card,
 html[data-marinara-reduced-effects="true"] .y2k-star,
 html[data-marinara-reduced-effects="true"] .y2k-star-md,
 html[data-marinara-reduced-effects="true"] .y2k-star-lg,
@@ -5604,22 +5583,19 @@ html[data-marinara-reduced-effects="true"] .mari-rgb-toggle-track,
 html[data-marinara-reduced-effects="true"] .bunny-glow,
 html[data-marinara-reduced-effects="true"] .gradient-border::before,
 html[data-marinara-reduced-effects="true"] .pastel-gradient,
-html[data-marinara-reduced-effects="true"] .retro-divider,
 html[data-marinara-reduced-effects="true"] .roleplay-hud-scroll-track,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__halo,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__symbol,
 html[data-marinara-reduced-effects="true"] .shimmer,
 html[data-marinara-reduced-effects="true"] .animate-ping,
 html[data-marinara-reduced-effects="true"] .animate-pulse,
+html[data-marinara-reduced-effects="true"] .mari-writing-caret,
 html[data-marinara-reduced-effects="true"] .animate-float,
 html[data-marinara-reduced-effects="true"] .animate-pulse-ring,
-html[data-marinara-reduced-effects="true"] .glimmer-streaming,
 html[data-marinara-reduced-effects="true"] .rpg-streaming::after,
 html[data-marinara-reduced-effects="true"] .game-map-fog,
 html[data-marinara-reduced-effects="true"] .game-map-marquee-track,
 html[data-marinara-reduced-effects="true"] .game-party-marker,
-html[data-marinara-reduced-effects="true"] .game-campfire,
-html[data-marinara-reduced-effects="true"] .game-combat-border,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__bubble,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__drop,
 html[data-marinara-reduced-effects="true"] [class^="anim-text-"],
@@ -5635,16 +5611,13 @@ html[data-marinara-reduced-effects="true"] .mari-workspace-glow-band::after {
 }
 
 html[data-marinara-reduced-effects="true"] .bunny-glow,
-html[data-marinara-reduced-effects="true"] .pulse-glow,
-html[data-marinara-reduced-effects="true"] .glimmer-streaming {
+html[data-marinara-reduced-effects="true"] .pulse-glow {
   box-shadow: none !important;
   filter: none !important;
 }
 
 html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"],
-html[data-marinara-reduced-effects="true"] .mari-menu,
-html[data-marinara-reduced-effects="true"] .retro-card,
-html[data-marinara-reduced-effects="true"] .os-window {
+html[data-marinara-reduced-effects="true"] .mari-menu {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -5755,7 +5728,6 @@ strong {
   font-weight: bolder;
 }
 
-/* Chat message narration text color */
 .mari-message-body,
 .mari-message-bubble {
   min-width: 0;
@@ -6602,26 +6574,25 @@ strong {
 }
 
 .mari-shell-panel-motion {
-  transform: translate3d(0, 0, 0);
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
   contain: paint;
 }
 
-.mari-shell-panel-enter-left {
-  transform: translate3d(0, 0, 0);
-}
-
-.mari-shell-panel-enter-right {
-  transform: translate3d(0, 0, 0);
-}
-
 .mari-shell-panel-exit-left {
-  transform: translate3d(-100%, 0, 0);
+  transform: translateX(-100%);
 }
 
 .mari-shell-panel-exit-right {
-  transform: translate3d(100%, 0, 0);
+  transform: translateX(100%);
+}
+
+/* #11698: the chat list keeps running in a closed sidebar and behind another panel, where the sign of a chat that is
+   being answered would turn out of sight for the whole reply: about 6% of a core without hardware acceleration.
+   AppShell marks what nobody can see there inert, and that holds its loops until it shows again. */
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *,
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::before,
+:is(.mari-shell-panel-slot, .mari-sidebar, .mari-right-panel)[inert] *::after {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6717,36 +6688,6 @@ strong {
 /* ─────────────────────────────────────────────
    10. UI COMPONENTS
    ───────────────────────────────────────────── */
-.retro-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03125rem;
-  color: #0a0a0a;
-  background: linear-gradient(90deg, var(--y2k-pink), var(--y2k-lavender));
-  border: 2px solid var(--y2k-purple);
-  border-radius: 1rem;
-}
-
-.retro-card {
-  backdrop-filter: blur(10px);
-  background: #141414b3;
-  border: 2px solid var(--rgb-red);
-  border-radius: 0.75rem;
-  padding: 20px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: all 0.2s;
-  animation: rgb-pulse-border 20s ease-in-out infinite;
-}
-
-.retro-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
 
 /* Opacity and scale only: both run on the compositor. A filter step here (it was a 0.5px blur, invisible on
    a 2-4px dot) made the browser restyle the page on every frame, the biggest idle cost on Home. */
@@ -6817,11 +6758,6 @@ strong {
 
 .pulse-glow {
   animation: pulse-glow 3s ease-in-out infinite;
-}
-
-.retro-glow-text {
-  color: var(--marinara-chat-chrome-text);
-  text-shadow: 0 0 8px color-mix(in srgb, var(--marinara-chat-chrome-text) 20%, transparent);
 }
 
 .mari-logo-gradient-text {
@@ -7055,131 +6991,6 @@ strong {
   background-position: 0;
   background-size: 400% 100%;
   animation: pastel-gradient-cycle 25s linear infinite;
-}
-
-@keyframes warm-color-cycle {
-  0% {
-    background-position: 0%;
-  }
-  50% {
-    background-position: 100%;
-  }
-  100% {
-    background-position: 0%;
-  }
-}
-
-@keyframes rgb-pulse-border {
-  0% {
-    border-color: var(--rgb-red);
-  }
-  12.5% {
-    border-color: var(--rgb-orange);
-  }
-  25% {
-    border-color: var(--rgb-yellow);
-  }
-  37.5% {
-    border-color: var(--rgb-green);
-  }
-  50% {
-    border-color: var(--rgb-cyan);
-  }
-  62.5% {
-    border-color: var(--rgb-blue);
-  }
-  75% {
-    border-color: var(--rgb-indigo);
-  }
-  87.5% {
-    border-color: var(--rgb-violet);
-  }
-  100% {
-    border-color: var(--rgb-red);
-  }
-}
-
-@keyframes retro-divider-cycle {
-  0% {
-    background-position: 0%;
-  }
-  100% {
-    background-position: 200%;
-  }
-}
-
-.retro-divider {
-  height: 0.125rem;
-  margin: var(--retro-divider-margin, 1rem 0);
-  border-radius: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--rgb-red),
-    var(--rgb-orange),
-    var(--rgb-yellow),
-    var(--rgb-green),
-    var(--rgb-cyan),
-    var(--rgb-blue),
-    var(--rgb-indigo),
-    var(--rgb-violet),
-    var(--rgb-red)
-  );
-  background-size: 200% 100%;
-  mask-image: linear-gradient(90deg, transparent, #000 10% 90%, transparent);
-  animation: retro-divider-cycle 8s linear infinite;
-}
-
-.os-window {
-  backdrop-filter: blur(10px);
-  background: var(--card);
-  border: 2px solid var(--y2k-purple);
-  border-radius: 0.75rem;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s;
-}
-
-.os-window:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-
-.os-title-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--y2k-lavender);
-  user-select: none;
-}
-
-.os-window-buttons {
-  display: flex;
-  gap: 0.375rem;
-}
-
-.os-window-btn {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.3);
-  transition: all 0.2s;
-}
-
-.os-window-btn.close {
-  background: var(--destructive);
-}
-.os-window-btn.minimize {
-  background: linear-gradient(135deg, #ffd88a, #ffe4a8);
-}
-.os-window-btn.maximize {
-  background: linear-gradient(135deg, #a8ff9d, #c4ffa8);
-}
-
-.os-window-btn:hover {
-  transform: scale(1.2);
-  box-shadow: 0 0 4px currentColor;
 }
 
 /* ─────────────────────────────────────────────
@@ -7624,16 +7435,62 @@ strong {
   animation: pulse-ring 2s ease-out infinite;
 }
 
+/* The caret after a reply that is being written. It blinks in steps, like any text caret, so it draws two frames a
+   second: a fade draws one per screen refresh for as long as the reply takes, beside a model that may need the chip. */
+@keyframes mari-writing-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.mari-writing-caret {
+  animation: mari-writing-caret 1s steps(1, end) infinite;
+}
+
+/* The three dots shown until a reply's first words (PendingTypingDots). Their resting look, 45, 65 and 85 percent,
+   moves along the row in three steps, so it draws two frames a second like the caret above (a smooth fade draws every
+   frame). It is the only motion a phone shows during the wait, so the lists that freeze loops there and while a reply
+   generates leave it out, and so does the idle rest: the wait can outlast 30 seconds without input.
+   :where() keeps a card's own .mari-typing-dots rules ahead. */
+@keyframes mari-waiting-dots {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  33.33% {
+    opacity: 0.85;
+  }
+  66.66% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(html:not([data-marinara-reduced-effects="true"], [data-marinara-effects-paused="true"]))
+    .mari-pending-typing-dots:where(:not([data-still]))
+    > span {
+    animation: mari-waiting-dots 1.5s step-end infinite;
+  }
+
+  .mari-pending-typing-dots > span:nth-child(2) {
+    animation-delay: -1s;
+  }
+
+  .mari-pending-typing-dots > span:nth-child(3) {
+    animation-delay: -0.5s;
+  }
+}
+
 /* Phones reserve continuous compositing for meaningful live content.
    Loading and progress animations remain active. */
 @media (hover: none) and (pointer: coarse) {
   .animate-ping,
   .animate-pulse,
+  .mari-writing-caret,
   .animate-float,
   .animate-pulse-ring,
   .pulse-glow,
   .bunny-glow,
-  .retro-card,
   .y2k-star,
   .y2k-star-md,
   .y2k-star-lg,
@@ -7734,106 +7591,6 @@ strong {
 }
 
 /* ─────────────────────────────────────────────
-   13. CHAT: GLIMMER THEME
-   ───────────────────────────────────────────── */
-.glimmer-avatar-ring {
-  position: relative;
-  border-radius: 50%;
-  padding: 0.125rem;
-  background: linear-gradient(135deg, var(--y2k-pink), var(--y2k-lavender), var(--y2k-purple));
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--y2k-pink) 25%, transparent),
-    0 4px 12px rgba(0, 0, 0, 0.15);
-  transition:
-    box-shadow 0.3s,
-    transform 0.3s;
-}
-
-.glimmer-avatar-ring:hover {
-  box-shadow:
-    0 0 20px color-mix(in srgb, var(--y2k-pink) 40%, transparent),
-    0 4px 16px rgba(0, 0, 0, 0.2);
-  transform: scale(1.05);
-}
-
-.glimmer-avatar-ring img {
-  display: block;
-  border-radius: 50%;
-  border: 2px solid var(--background);
-}
-
-.glimmer-name-gradient {
-  color: var(--marinara-chat-chrome-text);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--marinara-chat-chrome-text) 18%, transparent);
-}
-
-.glimmer-bubble {
-  position: relative;
-  backdrop-filter: blur(8px);
-  transition:
-    box-shadow 0.3s,
-    transform 0.2s;
-}
-
-.glimmer-bubble::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s;
-  box-shadow: 0 0 20px color-mix(in srgb, var(--y2k-pink) 15%, transparent);
-}
-
-.group:hover .glimmer-bubble::before {
-  opacity: 1;
-}
-
-.glimmer-bubble-char {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--card) 92%, var(--y2k-lavender)),
-    color-mix(in srgb, var(--card) 96%, var(--y2k-purple))
-  );
-  color: var(--card-foreground);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.08),
-    0 4px 16px rgba(0, 0, 0, 0.04);
-  border: 1px solid color-mix(in srgb, var(--y2k-purple) 15%, transparent);
-}
-
-.glimmer-bubble-user {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--y2k-pink) 85%, var(--y2k-purple)), var(--y2k-purple));
-  color: #fff;
-  box-shadow:
-    0 2px 8px color-mix(in srgb, var(--y2k-pink) 20%, transparent),
-    0 4px 16px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.glimmer-streaming {
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--y2k-pink) 35%, transparent),
-    0 2px 8px color-mix(in srgb, var(--y2k-pink) 20%, transparent);
-  animation: glimmer-pulse 2s ease-in-out infinite;
-}
-
-@keyframes glimmer-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--y2k-pink) 35%, transparent),
-      0 2px 8px color-mix(in srgb, var(--y2k-pink) 20%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--y2k-pink) 50%, transparent),
-      0 2px 16px color-mix(in srgb, var(--y2k-pink) 35%, transparent);
-  }
-}
-
-/* ─────────────────────────────────────────────
    14. CHAT: CONVERSATION MODE
    ───────────────────────────────────────────── */
 .texting-bubble {
@@ -7904,11 +7661,15 @@ strong {
 }
 .rpg-chat-area
   > :is(.mari-background[data-mari-part="backdrop"], [data-mari-part="weather"], .rpg-overlay, .rpg-vignette) {
-  left: calc(-1 * var(--tracker-panel-reflow-left, 0px));
-  right: calc(-1 * var(--tracker-panel-reflow-right, 0px));
+  /* Plus the empty bands of a centred dock row on ultrawide (--mari-dock-bleed-*, window-dock/WindowDock.tsx). */
+  left: calc(-1 * (var(--tracker-panel-reflow-left, 0px) + var(--mari-dock-bleed-left, 0px)));
+  right: calc(-1 * (var(--tracker-panel-reflow-right, 0px) + var(--mari-dock-bleed-right, 0px)));
   /* A picture or canvas with width: auto keeps its own size instead of stretching between left and right, and
      Tailwind's preflight caps pictures at max-width: 100%. */
-  width: calc(100% + var(--tracker-panel-reflow-left, 0px) + var(--tracker-panel-reflow-right, 0px));
+  width: calc(
+    100% + var(--tracker-panel-reflow-left, 0px) + var(--tracker-panel-reflow-right, 0px) +
+      var(--mari-dock-bleed-left, 0px) + var(--mari-dock-bleed-right, 0px)
+  );
   max-width: none;
 }
 
@@ -7995,7 +7756,7 @@ strong {
   width: min(100%, var(--mari-roleplay-message-column-width));
 }
 
-/* R14: Mari beside her newest reply stays on screen while it scrolls, like the scrollable avatars. */
+/* Mari beside her newest reply stays on screen while it scrolls, like the scrollable avatars. */
 [data-chat-mode="roleplay"] .mari-scrollable-roleplay-avatar,
 .mari-answer__sprite > * {
   position: sticky;
@@ -8350,125 +8111,6 @@ strong {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
-/* ─────────────────────────────────────────────
-   16. SPRITES & GAME HUD
-   ───────────────────────────────────────────── */
-.rpg-sprite-container {
-  position: absolute;
-  bottom: 0;
-  pointer-events: none;
-  z-index: 5;
-  transition:
-    opacity 0.5s ease,
-    transform 0.5s ease;
-}
-
-.rpg-sprite-container img {
-  max-height: 70vh;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
-}
-
-.rpg-sprite-left {
-  left: 2%;
-}
-.rpg-sprite-right {
-  right: 2%;
-}
-.rpg-sprite-center {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.rpg-sprite-enter {
-  opacity: 0;
-  transform: translateY(10px);
-}
-.rpg-sprite-active {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.game-stats-bar {
-  height: 0.375rem;
-  border-radius: 0.1875rem;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-
-.game-stats-bar-fill {
-  height: 100%;
-  border-radius: 0.1875rem;
-  transition: width 0.5s ease;
-}
-
-.game-stats-bar-hp {
-  background: linear-gradient(90deg, #ef4444, #f87171);
-}
-.game-stats-bar-mp {
-  background: linear-gradient(90deg, #3b82f6, #60a5fa);
-}
-.game-stats-bar-xp {
-  background: linear-gradient(90deg, #a855f7, #c084fc);
-}
-.game-stats-bar-stamina {
-  background: linear-gradient(90deg, #22c55e, #4ade80);
-}
-
-.game-inventory-item {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 0.375rem;
-  font-size: 0.6875rem;
-  transition: background 0.2s;
-}
-
-.game-inventory-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-/* ─────────────────────────────────────────────
-   17. FUNCTION CALL CARDS
-   ───────────────────────────────────────────── */
-.fn-call-card {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(168, 85, 247, 0.08) 100%);
-  border: 1px solid rgba(99, 102, 241, 0.2);
-  border-radius: 0.75rem;
-  padding: 0.75rem;
-  margin: 0.5rem 0;
-  font-size: 0.75rem;
-}
-
-.fn-call-card .fn-name {
-  font-weight: 600;
-  color: var(--marinara-chat-chrome-text);
-  font-family: monospace;
-}
-
-.fn-call-card .fn-args {
-  background: var(--secondary);
-  border-radius: 0.5rem;
-  padding: 0.5rem;
-  margin-top: 0.375rem;
-  font-family: monospace;
-  font-size: 0.6875rem;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-.fn-call-card .fn-result {
-  margin-top: 0.375rem;
-  padding: 0.5rem;
-  background: rgba(34, 197, 94, 0.08);
-  border: 1px solid rgba(34, 197, 94, 0.2);
-  border-radius: 0.5rem;
-  font-family: monospace;
-  font-size: 0.6875rem;
-}
-
 .mari-message {
   -webkit-tap-highlight-color: transparent;
 }
@@ -8476,12 +8118,6 @@ strong {
 /* ─────────────────────────────────────────────
    18. RESPONSIVE / MOBILE
    ───────────────────────────────────────────── */
-@media (max-width: 1023px) {
-  .right-panel-overlay {
-    width: 100% !important;
-    max-width: min(22.5rem, 100vw);
-  }
-}
 
 @media (max-width: 767px) {
   .mari-message-actions {
@@ -8518,6 +8154,21 @@ strong {
   .mari-gallery-generation-actions > div > button > span {
     @apply max-w-full whitespace-normal break-words;
   }
+}
+
+/* What a surface at the bottom of the screen keeps free: the system bar, then room above it. Add it to the
+   surface's bottom padding, or use it as the distance from the edge. Without a bar it is 0. */
+:root {
+  --mari-bottom-room: 0.75rem;
+  --mari-bottom-clearance: calc(
+    var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) +
+      min(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), var(--mari-bottom-room))
+  );
+}
+
+/* The iPhone's own inset already leaves room above the home indicator. */
+html[data-mari-ios-webkit] {
+  --mari-bottom-room: 0px;
 }
 
 /* The left and right safe areas: where the camera sits on a phone turned sideways. env() is read here
@@ -8642,10 +8293,20 @@ strong {
     min-height: 0;
   }
 
+  /* Override !fixed in its own layer. The pane below the top bar already ends at the keyboard,
+     so Preview follows it when WebKit pans, with no home indicator gap. */
+  @layer utilities {
+    html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-mobile-detail-sheet:has([data-card-editor]) {
+      position: absolute !important;
+      inset: 0;
+      padding-bottom: 0;
+    }
+  }
+
   /* Body-portalled chat menus otherwise stay in layout-viewport coordinates
      while iPhone pans the visual viewport for its keyboard. Keep the focused
      menu and its scroll shell inside the screen the user can actually see.
-     Full-screen editors stay out: shrinking one to its content scrolled its
+     Full-screen editors stay out: shrinking one to its content scrolls its
      header and Save button out of reach on Android (#7452). */
   html[data-mari-software-keyboard-open]
     body
@@ -8748,30 +8409,6 @@ strong {
 }
 
 @media (max-width: 767px) {
-  .app-sidebar-mobile {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 40;
-    width: 100% !important;
-    max-width: min(18.75rem, 85vw);
-  }
-
-  .app-sidebar-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 39;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(2px);
-  }
-
-  .app-right-panel-mobile {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 45;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-
   .mari-topbar {
     gap: 0.125rem;
     /* Inside the shell, which already keeps out of the side insets. */
@@ -8853,11 +8490,6 @@ strong {
   }
   .topbar-panel-buttons button {
     padding: 0.375rem !important;
-  }
-
-  .retro-badge {
-    padding: 0.125rem 0.375rem;
-    font-size: 0.5625rem;
   }
 
   .y2k-star,
@@ -8961,8 +8593,8 @@ strong {
   }
 
   .chat-input-container {
-    padding: 0.25em 2% max(0.5em, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom))) !important;
-    scroll-margin-bottom: max(4.5rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    padding: 0.25em 2% max(0.5em, var(--mari-bottom-clearance)) !important;
+    scroll-margin-bottom: max(4.5rem, var(--mari-bottom-clearance));
   }
   html[data-mari-software-keyboard-open] .chat-input-container {
     padding-top: 0 !important;
@@ -9031,10 +8663,6 @@ strong {
     height: clamp(14px, 4.4vw, 17px);
   }
 
-  .retro-badge {
-    display: none;
-  }
-
   .topbar-chat-info span.text-sm {
     max-width: min(7.5rem, 35vw);
     overflow: hidden;
@@ -9055,7 +8683,7 @@ strong {
   .mari-topbar-action {
     flex: 0 0 auto;
     width: 3.5rem !important;
-    /* UX-16: 2.6rem is 44 px at the 17 px root, the minimum touch target. */
+    /* 2.6rem is 44 px at the 17 px root, the minimum touch target. */
     height: 2.6rem !important;
     padding: 0 !important;
   }
@@ -9133,20 +8761,13 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   :where(
     .roleplay-hud-scroll-track,
     [class*="game-expression-reaction"],
-    .glimmer-streaming,
     .game-map-fog,
     .game-map-marquee-track,
     .game-party-marker,
-    .game-campfire,
-    .game-combat-border,
     [class*="anim-text-"]
   ),
 .mari-generation-render-paused .rpg-streaming::after {
   animation-play-state: paused !important;
-}
-
-.game-stats-bar-fill {
-  will-change: width;
 }
 
 .overflow-y-auto {
@@ -9157,26 +8778,11 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 /* ─────────────────────────────────────────────
    22. DISPLAY SIZE SCALING
    ───────────────────────────────────────────── */
-/* All sizes now use rem so they scale with the root font-size set by App.tsx. */
+/* All sizes use rem so they scale with the root font-size set by App.tsx. */
 
 /* ─────────────────────────────────────────────
    23. GAME MODE
    ───────────────────────────────────────────── */
-
-/* State transition fade */
-@keyframes game-state-fade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.game-state-enter {
-  animation: game-state-fade 0.3s ease-out;
-}
 
 /* Narration prose styling (parchment-like) */
 .game-narration-prose {
@@ -9239,82 +8845,8 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   animation: party-pulse 2s ease-in-out infinite;
 }
 
-/* Dialogue overlay entrance */
-@keyframes dialogue-slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.game-dialogue-enter {
-  animation: dialogue-slide-up 0.3s ease-out;
-}
-
-/* NPC tracker hover glow */
-.game-npc-item:hover {
-  background: var(--surface-hover);
-  transition: background 0.15s ease;
-}
-
-/* Game session banner gradient */
-.game-session-banner {
-  background: linear-gradient(to right, var(--surface), transparent);
-}
-
-/* Travel/rest ambient glow */
-@keyframes campfire-flicker {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  25% {
-    opacity: 0.8;
-  }
-  50% {
-    opacity: 0.5;
-  }
-  75% {
-    opacity: 0.7;
-  }
-}
-.game-campfire {
-  animation: campfire-flicker 2s ease-in-out infinite;
-}
-
-/* Combat state pulsing border */
-@keyframes combat-pulse {
-  0%,
-  100% {
-    border-color: rgba(239, 68, 68, 0.3);
-  }
-  50% {
-    border-color: rgba(239, 68, 68, 0.6);
-  }
-}
-.game-combat-border {
-  animation: combat-pulse 1.5s ease-in-out infinite;
-}
-
 /* Game mode responsive — mobile */
 @media (max-width: 768px) {
-  .game-party-sidebar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    max-height: 50vh;
-    border-radius: 1rem 1rem 0 0;
-    z-index: 50;
-    transform: translateY(100%);
-    transition: transform 0.3s ease;
-  }
-  .game-party-sidebar.expanded {
-    transform: translateY(0);
-  }
 }
 /* The phone map card's cap. Not from 720px: a tablet held upright shows the inline map widget there, and the
    cap cut its places and names off below the first row (phone panel p8-09). */
@@ -9956,26 +9488,6 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   }
 }
 
-@keyframes dirSlideDown {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes dirSlideUp {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-/* Legacy: dirSlideDown/dirSlideUp kept for non-letterbox uses */
-
 @keyframes dirShake {
   0%,
   100% {
@@ -10076,34 +9588,6 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 .home-professor-mari-chat[data-paused="true"] *::before,
 .home-professor-mari-chat[data-paused="true"] *::after {
   animation-play-state: paused !important;
-}
-
-.mari-conversation-call-mini {
-  bottom: max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem);
-  left: max(var(--mari-safe-area-inset-left), 0.75rem);
-  transition: bottom 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-:root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-  bottom: calc(
-    max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem) + min(32rem, calc(100vh - 5rem)) +
-      0.75rem
-  );
-}
-
-@supports (height: 100dvh) {
-  :root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-    bottom: calc(
-      max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem) + min(32rem, calc(100dvh - 5rem)) +
-        0.75rem
-    );
-  }
-}
-
-@media (max-width: 639px) {
-  :root[data-professor-mari-floating="true"] .mari-conversation-call-mini {
-    bottom: calc(max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem) + 4rem);
-  }
 }
 
 .mari-professor-pixel-scene::before {
@@ -10365,7 +9849,8 @@ html[data-marinara-reduced-effects="true"] .mari-window {
     padding: 0;
   }
 
-  .mari-topbar-left > * {
+  /* Not the YouTube video, which opens below the bar. */
+  .mari-topbar-left > :not([data-component="YouTubeVideoPanel"]) {
     max-height: var(--mari-topbar-height);
   }
 
@@ -10490,7 +9975,7 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   opacity: 0.5;
 }
 /* Rows keep their resting colour while a sprite folder drags. Plain CSS on purpose: Tailwind's group-has-*
-   puts :has() inside :is(), and Chromium then restyled the whole app on every DOM insertion. */
+   puts :has() inside :is(), and Chromium then restyles the whole app on every DOM insertion. */
 @media (hover: hover) {
   .group\/sprite-library:has([data-sprite-folder][data-drag-source="true"]) .mari-sprite-folder-row:hover {
     background-color: var(--sidebar);
@@ -10504,8 +9989,8 @@ html[data-marinara-reduced-effects="true"] .mari-window {
    its menus and overhanging controls unclipped. The last few rows are rendered in full because a
    row that mounts at the bottom (a finished reply) would otherwise render at its estimate first
    and jump the scroll. A row also renders in full until useChatRowsMeasured has seen its height:
-   rows above the opening position never rendered, and in Linux WebKit one that scrolled into view
-   left its estimate a frame later, under the reader's tap or a message jump (#9842). */
+   rows above the opening position have never rendered, and in Linux WebKit one that scrolls into view
+   leaves its estimate a frame later, under the reader's tap or a message jump (#9842). */
 [data-message-id] {
   content-visibility: auto;
   contain-intrinsic-size: auto 6rem;
@@ -10537,9 +10022,8 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
   max-height: none !important;
 }
 
-/* iPadOS/iOS pick a picture up for native drag and drop after a short press, which swallows the tap:
-   tapping a character or persona picture often did nothing while its name worked. Pictures inside
-   buttons and links never start a drag or a callout on touch screens. */
+/* iPadOS/iOS pick a picture up for native drag and drop after a short press, which swallows the tap.
+   Pictures inside buttons and links never start a drag or a callout on touch screens. */
 @media (hover: none) {
   :is(button, a, [role="button"]) img {
     -webkit-touch-callout: none;

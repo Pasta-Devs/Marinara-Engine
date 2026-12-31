@@ -51,10 +51,9 @@ const SAVE_BODY_LIMIT = TILE_PACK_IMAGE_FILE_MAX_BYTES + 16_384;
 /** A share file sent as text: its JSON escaping can make a byte up to six. */
 const IMPORT_BODY_LIMIT = TILE_PACK_IMAGE_FILE_MAX_BYTES * 6 + 16_384;
 
-/** The id a pack is filed by, under `local/`; none when that would be longer than an id can be (cutting
- *  it short could file two packs as one). */
 /** Where a saved pack is filed: under `local/` by its own name, whatever namespace it came with
- *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most. */
+ *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most.
+ *  Null when that would be longer than an id can be: cutting it short could file two packs as one. */
 export const localId = (id: string) => {
   const filed = `${LOCAL}${id.slice(id.indexOf("/") + 1)}`;
   return filed.length <= 80 ? filed : null;
@@ -155,7 +154,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
       const read = parseTilePack(await readTextFile(`${BUILT_IN_DIR}${family}.json`));
       if (!read.ok) {
         logger.error("[game/tile-packs] The built-in %s pack does not read: %s", family, read.issues.join("; "));
-        return reply.status(500).send({ error: "The built-in tile pack does not read." });
+        return reply.status(500).send({ error: "The built-in tile pack could not be read." });
       }
       return { pack: read.pack };
     },
@@ -184,7 +183,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
         (body as { tilePackVersion?: unknown } | null)?.tilePackVersion !== 2 &&
         JSON.stringify(body).length > TILE_PACK_MAX_BYTES
       )
-        return reply.status(413).send({ error: "The tile pack is larger than a drawn tile pack can be." });
+        return reply.status(413).send({ error: "The tile pack is larger than the size limit for a drawn tile pack." });
       const read = parseTilePack(body);
       if (!read.ok)
         return reply.status(400).send({ error: `The tile pack is not usable: ${read.issues.slice(0, 5).join("; ")}` });

@@ -14,7 +14,10 @@ import type { DB } from "../../db/connection.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
 import { npcAvatarSlug } from "../game/npc-avatar-utils.js";
-import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../generation/media-connection-fallback.js";
 import { resolveImagePromptWriterInstructions } from "../generation/image-prompt-instructions.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
@@ -161,8 +164,9 @@ export async function generateTrackerPortrait(args: {
   try {
     const savedBefore = args.uniqueFilename ? null : savedFileStamp(npcAvatars, portraitFile);
     const connections = createConnectionsStorage(args.db);
-    const connection = await connections.getWithKey(args.connectionId);
-    if (!connection) throw new Error("Image connection not found");
+    const chosen = await connections.getWithKey(args.connectionId);
+    if (!chosen) throw new Error("Image connection not found");
+    const connection = args.referenceImage ? await resolveReferenceImageConnection(connections, chosen) : chosen;
     const model = connection.model || "";
     const imageDefaults = resolveConnectionImageDefaults(connection);
     const imageSettings = await loadImageGenerationUserSettings(args.db);

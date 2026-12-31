@@ -491,10 +491,7 @@ export function MariReasoningPanel({
           </span>
         ) : seconds != null ? null : (
           <span className="rounded-md bg-[var(--background)]/70 px-1.5 py-0.5 text-[0.58rem] font-medium uppercase tracking-[0.12em] opacity-75">
-            {localizeUi("ui.chat.marireasoningpanel.value1LineValue2", {
-              value1: lineCount,
-              value2: lineCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            })}
+            {localizeUi("ui.chat.marireasoningpanel.lineCount", { count: lineCount })}
           </span>
         )}
         <ChevronRight

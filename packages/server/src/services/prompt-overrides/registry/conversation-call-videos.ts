@@ -108,7 +108,7 @@ function buildDefaultCustomClipPrompt(ctx: ConversationCallCustomVideoClipCtx) {
 function makeConversationCallVideoPrompt(seed: ClipPromptSeed): PromptOverrideKeyDef<ConversationCallVideoClipCtx> {
   return {
     key: `conversation.callVideo.${seed.kind}`,
-    description: `Conversation Call character video prompt for the ${seed.label} clip.`,
+    description: `Conversation call character video prompt for the ${seed.label} clip.`,
     variables: [
       { name: "characterName", description: "Character display name.", example: "Dottore" },
       { name: "clipLabel", description: "Human-readable clip type.", example: seed.label },
@@ -135,7 +135,7 @@ export const CONVERSATION_CALL_VIDEO_PROMPTS = CLIP_PROMPT_SEEDS.map(makeConvers
 
 export const CONVERSATION_CALL_CUSTOM_VIDEO_PROMPT: PromptOverrideKeyDef<ConversationCallCustomVideoClipCtx> = {
   key: "conversation.callVideo.custom",
-  description: "Conversation Call custom character video prompt for sparse user-requested clips.",
+  description: "Conversation call custom character video prompt for sparse user-requested clips.",
   variables: [
     { name: "characterName", description: "Character display name.", example: "Dottore" },
     { name: "clipLabel", description: "Short saved clip label.", example: "Mask off" },

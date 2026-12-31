@@ -79,6 +79,8 @@ import {
 } from "./documentation-tools.js";
 import { QUICK_ANSWER_SETTINGS_LABELS } from "./quick-answer-settings-labels.js";
 import {
+  isMariReviewVisibleInChat,
+  mariWorkspaceSessionId,
   GENERATION_PARAMETER_SEND_KEYS,
   findKnownModel,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -143,18 +145,16 @@ import type {
 import { isLocalAuthProvider, MARI_DRY_RUN_SENTINEL, modelReadsImages } from "@marinara-engine/shared";
 import { getMariDbService, isMariCodeHelpArgs, normalizeAppDataActionName } from "../mari-db/mari-db.service.js";
 import { describeReceived, noteArgument } from "../mari-db/tool-error.js";
-import { isMariReviewVisibleInChat } from "./mari-session.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
 import { hasDesktopShell } from "../../platform/desktop-shell.js";
 import { getHostCapabilities, type HostCapabilities } from "../../platform/host.js";
-import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
+import { MARI_WRITABLE_DATA_FOLDERS, PACKAGE_STORE_WRITE_REFUSAL } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
-import { mariWorkspaceSessionId } from "./mari-session.js";
 import { beginMariEditRun, endMariEditRun } from "../mari-db/mari-edit-runs.js";
 import {
   type ComposerReferenceReader,
@@ -1083,7 +1083,7 @@ function workspaceInstructions(agentCatalogBlock: string): string {
           : ""
       } Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.${
         hasDesktopShell()
-          ? ` A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready and that you go on once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`
+          ? ` A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready, and ask them to write to you once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`
           : ""
       }`;
   const programFileFamilies = sourceCheckout
@@ -1169,8 +1169,6 @@ export function buildMariSystemPrompt(
   return `${workspaceInstructions(agentCatalogBlock)}\n\n${singleSpeakerPrompt(mariPresetId)}`;
 }
 
-export const MARI_SYSTEM_PROMPT = buildMariSystemPrompt();
-
 /**
  * Mari's working rules for the workspace tools (app_data reference, authoring guides, memories). Shared by both runtimes;
  * only the JSON schema, field rules and examples around it belong to the classic protocol.
@@ -1196,7 +1194,7 @@ export function workspaceCommandKnowledgePrompt() {
 - Game Mode ruleset sheets (a character's or persona's sheet for an installed ruleset, under Stats > Ruleset sheets): read with \`persona.rulesetSheet.get\` or \`character.rulesetSheet.get\` (\`personaId\`/\`characterId\`; without \`rulesetId\` it lists the stored sheets and installed rulesets, with it the sheet's \`build\`, worked-out \`values\` and the \`layout\` of ids and bounds). Write with \`persona.rulesetSheet.update\` or \`character.rulesetSheet.update\` (\`rulesetId\`, \`patch\`, \`reason\`, \`apply\`). \`patch\` merges into the build by the ruleset's own ids: \`abilities\` {id: score}, \`skills\`/\`saves\` {id: tier id}, \`bonuses\` {id: number}, \`fields\` {id: value}, with \`null\` clearing a value back to its default; \`lists\` {listId: {update: [{index, cells}], remove: [index], add: [row]}} or {set: [rows]} to replace a list. A missing sheet starts blank. Calculated values and live state (current hit points, spent slots) are not written here. The server refuses any id or value the ruleset does not allow and lists every problem: fix them and resend.
 - Prompt presets: read skill \`builtin-presets\` with \`skill.get\` BEFORE you create a preset, change a section, group, marker or choice block, or explain what a preset sends to the prompt. \`preset.update\` with \`data.sections\` replaces \`sectionOrder\` unless you send the complete order.
 - Custom image agents are supported by the live runtime. Use \`data.resultType: "image_prompt"\`, enable \`settings.customCapabilities.trigger_image_generation\`, and have the agent return \`shouldGenerate\` plus \`prompt\`. Marker-triggered agents should also set \`settings.activationKeywords\`. Do not claim that only Illustrator can generate image prompts.
-- Home widgets: read skill \`builtin-home-widgets\` with \`skill.get\` before you create, edit or delete a custom Home card. A create is a dry run unless you send top-level \`apply:true\`, and it goes in the SAME response with \`awaitingAuthorization: true\` where the runtime has that field — no preview round. Agent-owned widgets belong to their agent: never touch them, never imitate one.
+- Home widgets: read skill \`builtin-home-widgets\` with \`skill.get\` before you create, edit or delete a custom Home card. A create needs top-level \`apply:true\`, and it goes in the SAME response with \`awaitingAuthorization: true\` where the runtime has that field — no preview round. Agent-owned widgets belong to their agent: never touch them, never imitate one.
 - Existing-data changes (every update and delete, \`*.moveToFolder\`, \`chat.updateMessage\` and \`theme.setActive\`) need top-level \`apply:true\`, and so does \`home_widget.create\`: sent without \`apply\` they are refused and save nothing; \`apply:false\` previews. Every other create writes by default; "requested" means the user told you to make that specific change, not a how-to question.
 - Field separation on a card: \`description\` is identity, \`personality\` behaviour and voice, \`backstory\` the substantive history, \`appearance\` the look — keep them distinct, and every field you send replaces that whole field.
 - Characters and personas: read skill \`builtin-characters\` with \`skill.get\` BEFORE you create or edit a card or persona field, write an About Me, set an avatar or move a folder. A new character is one \`character.create\` with the full card in \`data\`, never a name-only placeholder.
@@ -1303,7 +1301,7 @@ Examples:
 {"say":"I found the lorebook. I'll read its entries now.","commands":[{"name":"app_data","arguments":{"action":"lorebook.entries","lorebookId":"lorebook-id","limit":100}}],"stop":false}
 {"say":"I found the relevant entry. I'll read its complete body now.","commands":[{"name":"app_data","arguments":{"action":"lorebook.getEntry","entryId":"entry-id"}}],"stop":false}
 Informational request (answer with reads and words, make no change):
-{"say":"","commands":[{"name":"docs_read","arguments":{"path":"docs/lorebooks/entries.md","heading":"Entry types: Normal, Constant, Selective"}}],"stop":false}
+{"say":"","commands":[{"name":"docs_read","arguments":{"path":"docs/lorebooks/entries.md","heading":"Choose an entry type"}}],"stop":false}
 {"say":"To make an entry always active, set its type to Constant. It injects every turn with no keyword needed. Want me to set a specific entry to Constant for you, or would you rather do it yourself?","commands":[],"stop":true}
 How-to that names the change as its goal (answer with the method plus an offer, make NO change):
 {"say":"To change a character's appearance, open Gundorfson in the character editor and edit the Appearance field. I can also set it for you. Want me to set his appearance to 'willy funny little guy'?","commands":[],"stop":true}
@@ -1542,7 +1540,7 @@ export function compactMutationResult(
     // position zero of the command output.
     readBack: result.readBack,
     // validation rides up here for the same reason: the message tells her to read validation.notices, and a long
-    // preview used to cut them off when they sat after the summary.
+    // preview would cut them off after the summary.
     validation: result.validation,
     ...(isRecord(result.output) && result.output.questionCounts
       ? { questionCounts: result.output.questionCounts }
@@ -3193,7 +3191,18 @@ function bashEngineRegion(output: string): string {
   return markers.length > 0 ? output.slice(0, Math.min(...markers)) : output;
 }
 
+/** Opens the output of a shell line that left a manifest in a library folder; the line's own output follows. */
+export const LIBRARY_LEFTOVER_HEADER = `${PACKAGE_STORE_WRITE_REFUSAL}\n\nOther parts of the line may have run:\n`;
+
 export function isStagedSensitiveMutation(result: WorkspaceCommandResult): boolean {
+  // That line failed, but another file it changed can still wait for approval.
+  if (result.name === "bash" && !result.success && result.output.startsWith(LIBRARY_LEFTOVER_HEADER)) {
+    return isStagedSensitiveMutation({
+      ...result,
+      success: true,
+      output: result.output.slice(LIBRARY_LEFTOVER_HEADER.length),
+    });
+  }
   if (!result.success) return false;
   if ((result.name === "write" || result.name === "edit") && result.output.startsWith(STAGED_SENSITIVE_CHANGE_PREFIX)) {
     return true;
@@ -3284,18 +3293,14 @@ export function resolveWorkspaceMutationVerification(
   results: readonly WorkspaceCommandResult[],
   auditFrom = 0,
 ): WorkspaceMutationVerification {
-  // Debt semantics: every applied mutation that does not carry its own
-  // store-verified read-back adds a verification DEBT, and only a successful
-  // read-only command issued after it can clear that debt. A self-verified
-  // mutation is merely debt-free for itself - it must never retroactively
-  // pay off an earlier file/bash/mismatched mutation's debt (the review
-  // proved the previous single-boolean form did exactly that, which would
-  // have weakened the silent-persistence-failure guard).
-  // #5819/#5830: auditFrom scopes the judgment to results since the last
-  // audited claim (the caller's watermark), so one early success can no
-  // longer vouch for every later claim in the run. Mismatch tracking stays
-  // GLOBAL on purpose: a store-observed persistence failure anywhere in the
-  // run must shadow every later claim until its same-key verified retry.
+  // Debt semantics: every applied mutation that does not carry its own store-verified read-back
+  // adds a verification DEBT, and only a successful read-only command issued after it can clear
+  // that debt. A self-verified mutation is merely debt-free for itself - it must never
+  // retroactively pay off an earlier file/bash/mismatched mutation's debt. #5819/#5830: auditFrom
+  // scopes the judgment to results since the last audited claim (the caller's watermark), so one
+  // early success can't vouch for every later claim in the run. Mismatch tracking stays GLOBAL on
+  // purpose: a store-observed persistence failure anywhere in the run must shadow every later claim
+  // until its same-key verified retry.
   let mutationSeen = false;
   let stagedSeen = false;
   let unverifiedMutationSeen = false;
@@ -3846,8 +3851,8 @@ export class ProfessorMariWorkspaceService {
           latestUnderstoodRequest: this.latestUnderstoodRequest,
         };
       })()),
-      // #6842: a chat shows its own review cards, plus ones no chat owns - file and
-      // install reviews too, which used to show in every chat.
+      // #6842: a chat shows its own review cards, plus ones no chat owns - file and install reviews
+      // too.
       pendingApprovals: [
         ...(await getMariDbService(this.app.db).getPendingApprovals()),
         ...this.commands.workspaceChangeReviews.getPendingApprovals(),
@@ -5995,10 +6000,10 @@ export class ProfessorMariWorkspaceService {
     return fieldPrompt ? `${contextPrompt}\n\n${fieldPrompt}` : contextPrompt;
   }
 
-  // Skills are index-and-fetch like memories (#4851): a single 200k-char skill used to
-  // be injected in full on every round. Small ones stay inlined; the rest are fetched
-  // with app_data skill.get. Rendering lives in a pure, regression-tested helper.
-  // Also returns the skills, so #8391's active handbooks come from the same read.
+  // Skills are index-and-fetch like memories (#4851): a single skill can hold 200k characters.
+  // Small ones stay inlined; the rest are fetched with app_data skill.get. Rendering lives in a
+  // pure, regression-tested helper. Also returns the skills, so #8391's active handbooks come from
+  // the same read.
   private async buildSkillsPrompt(): Promise<{ prompt: string | null; skills: MariWorkspaceSkillDetail[] }> {
     try {
       const response = await getProfessorMariWorkspaceSkillsService().list();
@@ -6066,7 +6071,11 @@ export class ProfessorMariWorkspaceService {
     const root = this.commands.docsRoot;
     return {
       executeAction: (envelope) => db.executeAction(envelope),
-      readDoc: async (path) => formatDocumentationRead(await readCanonicalDocumentation(root, path, undefined, 16_000)),
+      // No "Not shown in full" hint here: it would spend the composer's reference budget.
+      readDoc: async (path) => {
+        const { laterHeadings: _hint, ...read } = await readCanonicalDocumentation(root, path, undefined, 16_000);
+        return formatDocumentationRead(read);
+      },
     };
   }
 
@@ -6090,19 +6099,15 @@ export class ProfessorMariWorkspaceService {
     const customParameters = isRecord(defaultParameters?.customParameters) ? defaultParameters.customParameters : {};
     const enabledParameters = normalizeGenerationParameterSendMap(defaultParameters?.enabledParameters);
     if (isLocalWorkspaceConnection(connection)) singleSystemMessageRuns.add(signal);
-    // LOCAL custom providers are included (#5721): a reasoning-capable model
-    // on a local OpenAI-compatible server otherwise does its substantive work
-    // - plans, questions for the user - inside hidden reasoning, and the
-    // visible JSON frame only alludes to it. Scoped to local inference
-    // endpoints deliberately: for generic custom providers the provider layer
-    // sends reasoning_effort:"none" UNGATED (no model catalog to consult), and
-    // a strict remote gateway (OpenAI/Azure/validating proxies) rejects the
-    // unknown parameter with a 400 - so remote custom connections keep the
-    // pre-#5721 behavior of sending nothing. Local servers (llama.cpp, vLLM,
-    // Ollama, LM Studio - the reported Unsloth case) also get
+    // LOCAL custom providers are included (#5721): a reasoning-capable model on a local OpenAI-compatible server
+    // otherwise does its substantive work (plans, questions for the user) inside hidden reasoning, and the visible
+    // JSON frame only alludes to it. Scoped to local inference endpoints deliberately: for generic custom
+    // providers the provider layer sends reasoning_effort:"none" UNGATED (no model catalog to consult), and a
+    // strict remote gateway (OpenAI/Azure/validating proxies) rejects the unknown parameter with a 400, so remote
+    // custom connections send nothing. Local servers (llama.cpp, vLLM, Ollama, LM Studio) also get
     // chat_template_kwargs.enable_thinking=false from the provider layer.
-    // Escape hatch for a local endpoint that still chokes: disable the
-    // reasoning-effort parameter on the connection (enabledParameters).
+    // Escape hatch for a local endpoint that still chokes: disable the reasoning-effort parameter on the
+    // connection (enabledParameters).
     // The pi runtime uses native tool calls, not a JSON frame, so reasoning follows the connection's own settings.
     const disableHiddenReasoning =
       runtime === "classic" &&
@@ -6309,6 +6314,8 @@ export class ProfessorMariWorkspaceService {
       if (id === LOCAL_SIDECAR_CONNECTION_ID) return this.buildLocalSidecarConnection();
       const row = await connections.getWithKey(id);
       if (row && isChatProvider(row.provider)) return row;
+      // On a phone, a Model that waits for the person's permission is asked about, not replaced.
+      if (!row && (await connections.unavailableReason(id))?.reason === "permission") return null;
       skipped ??= id;
     }
     const used = async <T extends WorkspaceConnection>(fallback: T, category: "main" | "agents"): Promise<T> => {
@@ -6337,7 +6344,7 @@ export class ProfessorMariWorkspaceService {
     category: "main" | "agents",
   ): Promise<void> {
     const unavailable = await connections.unavailableReason(skippedId);
-    if (!unavailable) return;
+    if (!unavailable || unavailable.reason === "permission") return;
     logger.warn("[professor-mari] Model %s is unavailable (%s); using %s", skippedId, unavailable.reason, fallback.id);
     try {
       await notifyGenerationFallback({

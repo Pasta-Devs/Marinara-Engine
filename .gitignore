@@ -24,10 +24,6 @@ dist/
 .env.local
 .env.production
 
-# Project pnpm config is tracked. The Termux launcher may append local platform
-# fixes to it on Android installs.
-!.npmrc
-
 # IDE
 .vscode/settings.json
 .idea/
@@ -64,7 +60,6 @@ release/
 release-artifacts/
 
 # Installer artifacts are published on GitHub Releases, not tracked in source
-installer/*.exe
 win/installer/*.exe
 
 # Local docker compose overrides (per-machine dev config)

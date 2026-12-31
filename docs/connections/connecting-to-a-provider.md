@@ -72,9 +72,9 @@ Leave these empty unless you need them. The name is the window's title on the ke
 
 Some services use a sign-in on your computer instead of a key. They show a **Sign in** tag and have no key field. See [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md). For a server on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md). After a failed test, **Continue anyway** appears. It saves the connection without a passing test.
 
-### Adding a Music & Sound Effects connection
+### Adding a music & sound effects connection
 
-A **Music & Sound Effects** connection composes music and sound effects for Game Mode, Roleplay's **Sound Cues** and agents such as Gacha Forge. It is separate from the speech connections that read messages aloud.
+A **Music & sound effects** connection composes music and sound effects for Game mode, Roleplay's **Sound cues** and agents such as Gacha Forge. It is separate from the speech connections that read messages aloud.
 
 1. In **Library → Connections**, click **New connection**, then the **Music** tab. The list shows **ElevenLabs**, **SunoAPI** and **Own music server**.
 2. Click your service.
@@ -82,7 +82,7 @@ A **Music & Sound Effects** connection composes music and sound effects for Game
 4. Click **Connect**. Marinara saves the connection without testing the key. Sound effects are on. Music is on for **ElevenLabs** and **Own music server**. SunoAPI music stays off until you add its callback URL in the next step. With **ElevenLabs**, the window closes and the connection is ready.
 5. With **SunoAPI** or **Own music server**, the connection's model editor opens. For SunoAPI, enter the **SunoAPI music callback URL** and turn on **Music generation**. For your own server, choose the **Generation API format** and enter the endpoint paths. Then save.
 
-Your first Music & Sound Effects connection becomes the default, which Game setup's **Use the default Music & Sound Effects connection** uses. To check the key, open the connection's model with **Edit model** and click **Generate test music**. Each test track can cost money with your service. For each service's details, see [Music & Sound Effects](providers-reference.md#music--sound-effects).
+Your first music & sound effects connection becomes the default, which Game setup's **Use the default music & sound effects connection** uses. To check the key, open the connection's model with **Edit model** and click **Generate test music**. Each test track can cost money with your service. For each service's details, see [Music & sound effects](providers-reference.md#music--sound-effects).
 
 ### Starting a chat with no connection
 
@@ -150,7 +150,7 @@ A new chat uses your **Main** model. To give one chat a different model, click t
 - **Search all connections or paste a model ID…** searches every connection. **Browse** opens one connection's full list.
 - **Same as Main** clears the chat's own pick. **Shuffle** picks a different model each time.
 
-A pick changes only that chat. A model you pick from a connection's full list (**All models**) is not added to your models: the chat just tries it. A note over the message box, on the device you picked it on, says **Trying** and the model, with **Star** (add it to your models), **Tune** (add it and open its settings) and **Undo**. The note goes away after the chat's next reply, or when you close it. After a pick of one of your own models, a message offers **Make it my Main model** and **Undo**. To stop it, turn off **Settings → Chatting → Message info → Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
+A pick changes only that chat. A model you pick from a connection's full list (**All models**) is not added to your models: the chat just tries it. A note over the message box, on the device you picked it on, says **Trying** and the model, with **Star** (add it to your models), **Tune** (add it and open its settings) and **Undo**. The note goes away after the chat's next reply, or when you close it. After a pick of one of your own models, a message offers **Make it my Main model** and **Undo**. To stop it, turn off **Settings → Chatting → Message info → Show model switch notice**. In Game mode the field is labeled **Game Master model**.
 
 ## Common errors
 
@@ -159,7 +159,7 @@ If a test or a message fails, check these first:
 - A wrong or expired key. Click **⋯** on the connection, choose **Replace key**, and paste the key again. A connection without a key shows **Needs a key**.
 - A connection that is off. It shows **Off**. Click **⋯**, choose **Edit connection** and turn on **Use this connection**.
 - A key from another service. Each service needs its own key.
-- A blocked **Address**. Empty uses the service's own address.
+- A blocked **Address**. Leave the field empty to use the service's own address.
 
 For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 

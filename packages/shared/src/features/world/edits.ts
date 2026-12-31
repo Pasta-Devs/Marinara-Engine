@@ -77,8 +77,8 @@ export const worldMapWordsSchema = z
   })
   .strict();
 export type WorldMapWords = z.infer<typeof worldMapWordsSchema>;
-const placeName = promptSafeText(60).refine((value) => value.trim().length > 0, "A name needs more than spaces");
-const personName = promptSafeText(40).refine((value) => value.trim().length > 0, "A name needs more than spaces");
+const placeName = promptSafeText(60).refine((value) => value.trim().length > 0, "A name cannot be blank");
+const personName = promptSafeText(40).refine((value) => value.trim().length > 0, "A name cannot be blank");
 const cell = z.object({ x: z.number().int().min(0).max(255), y: z.number().int().min(0).max(255) }).strict();
 
 export const worldEditsSchema = z
@@ -92,7 +92,7 @@ export const worldEditsSchema = z
     ground: z
       .string()
       .max(MAX_CELLS)
-      .regex(/^[.0-9a-z]*$/, "The painted ground is one of . 0-9 a-z per cell")
+      .regex(/^[.0-9a-z]*$/, "The painted ground must use one of . 0-9 a-z for each cell")
       .optional(),
     /** Compiled places renamed or moved. */
     places: z
@@ -104,7 +104,7 @@ export const worldEditsSchema = z
       .array(
         z
           .object({
-            id: z.string().regex(/^e\d{1,4}$/, "An added place's id is e and a number"),
+            id: z.string().regex(/^e\d{1,4}$/, "An added place's id must be e followed by a number"),
             name: placeName,
             layer: ref,
             parentId: placeId.optional(),
@@ -129,7 +129,10 @@ export const worldEditsSchema = z
           .object({
             id: z
               .string()
-              .regex(/^[a-z0-9]{1,16}-e\d{1,4}$/, "An added person's id is the place's id, -e and a number"),
+              .regex(
+                /^[a-z0-9]{1,16}-e\d{1,4}$/,
+                "An added person's id must be the place's id followed by -e and a number",
+              ),
             placeId,
             name: personName,
             role: promptSafeText(40).optional(),
@@ -161,7 +164,7 @@ export const worldEditsSchema = z
               )
               .max(WORLD_EDITS_MAX_PEOPLE)
               .optional(),
-            /** Buildings placed anywhere free (Phase 2), after the moves (a placed building's move is dropped):
+            /** Buildings placed anywhere free, after the moves (a placed building's move is dropped):
              *  its top-left cell, its size its own, and the side its door opens on (south by default). */
             place: z
               .array(
@@ -180,9 +183,9 @@ export const worldEditsSchema = z
               .string()
               // The biggest town, a city's 52 by 36 cells.
               .max(52 * 36)
-              .regex(/^[.sqotwfp~bh]*$/, "A town's painted ground is one of . s q o t w f p ~ b h per cell")
+              .regex(/^[.sqotwfp~bh]*$/, "A town's painted ground must use one of . s q o t w f p ~ b h for each cell")
               .optional(),
-            /** Decorations (Phase 2): a pack's props anywhere clear, drawn only. */
+            /** Decorations: a pack's props anywhere clear, drawn only. */
             deco: z
               .array(
                 z
@@ -219,7 +222,7 @@ export const worldEditsSchema = z
             ground: z
               .string()
               .max(64 * 64)
-              .regex(/^[#.dD]*$/, "Rooms drawn by hand are one of # . d D per cell")
+              .regex(/^[#.dD]*$/, "Hand-drawn rooms must use one of # . d D for each cell")
               .optional(),
             furniture: z
               .array(
@@ -243,14 +246,14 @@ export const worldEditsSchema = z
       .array(
         z
           .object({
-            id: z.string().regex(/^m\d{1,3}$/, "A map's id is m and a number"),
+            id: z.string().regex(/^m\d{1,3}$/, "A map's id must be m followed by a number"),
             place: placeId,
             /** The image pack the map is drawn from (a cave, crypt or station set), by its id; the game's own
              *  pack when none is named. */
             pack: z
               .string()
               .max(80)
-              .regex(/^[a-z0-9][a-z0-9_/-]*$/, "A pack's id is lowercase letters, digits, _ - and /")
+              .regex(/^[a-z0-9][a-z0-9_/-]*$/, "A pack's id must use only lowercase letters, digits, _ - and /")
               .optional(),
             /** Its own words for the Game Master (Capability API 1.357): what its floor, walls and liquid
              *  are, and each prop slot 0..7 (null for a slot left unsaid), so a map drawn from a pack of
@@ -262,7 +265,7 @@ export const worldEditsSchema = z
             ground: z
               .string()
               .max(WORLD_MAP_MAX.width * WORLD_MAP_MAX.height)
-              .regex(/^[#.~]*$/, "A map's ground is one of # . ~ per cell"),
+              .regex(/^[#.~]*$/, "A map's ground must use one of # . ~ for each cell"),
             /** Where the party steps in. */
             entry: cell,
             props: z
@@ -283,7 +286,7 @@ export const worldEditsSchema = z
               .array(
                 z
                   .object({
-                    id: z.string().regex(/^s\d{1,2}$/, "A spot's id is s and a number"),
+                    id: z.string().regex(/^s\d{1,2}$/, "A spot's id must be s followed by a number"),
                     x: z.number().int().min(0).max(255),
                     y: z.number().int().min(0).max(255),
                     name: personName,
@@ -407,7 +410,7 @@ export function checkWorldEdits(
     if (depth < 0) issues.push(`"${add.name}": no layer "${add.layer}" in this kit.`);
     else if (depth === 0 && add.parentId) issues.push(`"${add.name}": a place in the outermost layer has no parent.`);
     else if (depth > 0 && parent?.depth !== depth - 1) {
-      issues.push(`"${add.name}": its parent must be a place one layer out.`);
+      issues.push(`"${add.name}": its parent must be a place in the next layer out.`);
     }
     if (!inside(add.at)) issues.push(`"${add.name}" is off the map.`);
     if (add.size !== undefined && (depth !== settlementsDepth || !kit.sizes.some((size) => size.id === add.size))) {
@@ -449,14 +452,14 @@ export function checkWorldEdits(
     else if (place.depth < settlementsDepth)
       issues.push(`"${person.name}": people live in a settlement or in a place inside one.`);
     if (!person.id.startsWith(`${person.placeId}-e`))
-      issues.push(`"${person.name}": the id must start with its place's.`);
+      issues.push(`"${person.name}": the id must start with the place's id.`);
     if (peopleSeen.has(person.id)) issues.push(`Person "${person.id}" is added twice.`);
     peopleSeen.add(person.id);
   }
   const battlefieldsSeen = new Set<string>();
   for (const map of edits.battlefields ?? []) {
     if (!byId.has(map.place) && !added.has(map.place)) issues.push(`"${map.name}": no place "${map.place}".`);
-    if (battlefieldsSeen.has(map.id)) issues.push(`Battlefield "${map.id}" is given twice.`);
+    if (battlefieldsSeen.has(map.id)) issues.push(`Battlefield "${map.id}" is listed twice.`);
     battlefieldsSeen.add(map.id);
     for (const issue of worldBattlefieldIssues(map)) issues.push(`"${map.name}": ${issue}`);
   }

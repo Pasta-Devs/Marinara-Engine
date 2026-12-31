@@ -535,6 +535,45 @@ try {
       },
     },
 
+    {
+      // #11940: a persona's tracker fields travel with every copy of the card, and a broken part loses only itself.
+      name: "persona tracker fields survive export, import, duplicate and restore",
+      async run() {
+        const fields = [
+          { name: "Injuries", value: "None", trackingNote: "Only what still hurts." },
+          { name: "Oath", value: "" },
+        ];
+        const owner = await requestJson("POST", personas, {
+          name: "Tracked persona",
+          trackerCustomFieldDefaults: [
+            fields[0],
+            { name: " Oath ", trackingNote: 7 },
+            { value: "nameless" },
+            { name: "oath", value: "twice" },
+          ],
+        });
+        assert.deepEqual(owner.trackerCustomFieldDefaults, fields);
+        const url = `${personas}/${owner.id}`;
+        for (const format of ["native", "compatible"]) {
+          const exported = await requestJson("GET", `${url}/export?format=${format}`);
+          if (format === "compatible") {
+            assert.deepEqual(exported.trackerCustomFieldDefaults, fields, format);
+            continue;
+          }
+          const { id } = await requestJson("POST", "/api/import/marinara", exported);
+          assert.deepEqual((await getPersona(id)).trackerCustomFieldDefaults, fields, format);
+        }
+        const copy = await requestJson("POST", `${url}/duplicate`);
+        assert.deepEqual(copy.trackerCustomFieldDefaults, fields);
+
+        const cleared = await requestJson("PATCH", url, { trackerCustomFieldDefaults: [] });
+        assert.equal(Object.hasOwn(cleared, "trackerCustomFieldDefaults"), false);
+        const saved = (await requestJson("GET", `${url}/versions`)).find((version: Json) => !version.isCurrent);
+        const restored = await requestJson("POST", `${url}/versions/${saved.id}/restore`, {});
+        assert.deepEqual(restored.trackerCustomFieldDefaults, fields);
+      },
+    },
+
     // --- Group CRUD and the current serialized membership contract
     {
       name: "persona group defaults, membership, validation and missing ids",
@@ -674,7 +713,7 @@ try {
         assert.equal(existsSync(join(dataDir, "gallery", "personas", owner.id)), false);
         assert.equal(existsSync(modelDir), false);
         assert.equal(existsSync(avatar), false);
-        // The uploaded-video folder and its manifest go with the persona (#10015 pre-D4c).
+        // The uploaded-video folder and its manifest go with the persona (#10015).
         assert.equal(existsSync(videoFile), false);
         assert.equal(existsSync(videoDir), false);
         await assertGroup(await requestJson("GET", `${groups}/${group.id}`), "Delete party", "", [survivor.id]);

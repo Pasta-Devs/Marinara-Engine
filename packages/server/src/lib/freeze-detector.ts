@@ -1,16 +1,13 @@
 // Freeze detector (#5655)
-// When Android freezes a backgrounded Termux process (cached-app freezer,
-// vendor app-sleep), every timer simply stops and resumes later — an idle
-// server at the default log level records nothing, so support threads cannot
-// distinguish "host froze the server" from "server crashed" from "network
-// problem". This detector turns a freeze into positive, timestamped log
-// evidence: an unref'd tick measures its own lateness, and a tick arriving
-// far beyond its interval means the process stopped running — usually an OS
-// suspension (Android freezer, laptop sleep), though a severe app-internal
-// stall (a minutes-long synchronous flush under GC thrash, the #4730
-// pathology) reads the same way, which is why the warning hedges and points
-// at the memory figures. The same pattern already proved itself at watchdog
-// scale in the extension sandbox (shouldGrantSandboxResumeGrace).
+// When Android freezes a backgrounded Termux process (cached-app freezer, vendor app-sleep), every
+// timer simply stops and resumes later — an idle server at the default log level records nothing,
+// so support threads cannot distinguish "host froze the server" from "server crashed" from "network
+// problem". This detector turns a freeze into positive, timestamped log evidence: an unref'd tick
+// measures its own lateness, and a tick arriving far beyond its interval means the process stopped
+// running — usually an OS suspension (Android freezer, laptop sleep), though a severe app-internal
+// stall (a minutes-long synchronous flush under GC thrash, the #4730 pathology) reads the same way,
+// which is why the warning hedges and points at the memory figures. The extension sandbox's
+// watchdog uses the same pattern (shouldGrantSandboxResumeGrace).
 
 import { logger } from "./logger.js";
 

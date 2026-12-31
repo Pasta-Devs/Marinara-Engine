@@ -7,6 +7,8 @@ import {
   trimmedStringOrEmpty,
   type DecisionDebugReport,
   type MacroContext,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
@@ -61,6 +63,8 @@ export async function prepareDryRunDecisions(
     presetRecord: Record<string, unknown> | null;
     promptParts: Record<string, unknown> | null;
     activeChatSummary: string | null;
+    /** The status bar effects the prompt's tracker block will show, as written. */
+    personaStatEffects: readonly string[];
   },
 ) {
   const { chatId, chatMode, chatMeta, chatMessages, macroContext: promptMacroContext, promptParts } = args;
@@ -135,7 +139,9 @@ export async function prepareDryRunDecisions(
       messages: chatMessages.map((message: any) => ({
         role: message.role,
         name:
-          message.role === "user" ? args.personaName : (args.profilesById.get(message.characterId)?.name ?? "Narrator"),
+          message.role === "user"
+            ? args.personaName
+            : (args.profilesById.get(messageSpeakerId(message) ?? "")?.name ?? NARRATOR_SPEAKER_NAME),
         content: typeof message.content === "string" ? message.content : "",
       })),
       // Timers are read above, but test results never advance or save them.
@@ -169,6 +175,7 @@ export async function prepareDryRunDecisions(
           : []),
         // Resolved in the same macro pass as the prompt.
         chatMeta.authorNotes,
+        ...args.personaStatEffects,
         ...(chatMode === "game"
           ? gameGmPromptDecisionTexts(chatMeta, trimmedStringOrEmpty(args.presetRecord?.gamePrompt))
           : []),

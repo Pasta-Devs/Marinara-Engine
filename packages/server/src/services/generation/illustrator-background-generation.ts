@@ -27,6 +27,7 @@ import {
   type ChatBackgroundGenRequest,
 } from "../game/game-asset-generation.js";
 import { imageConnectionTakesReferencePicture } from "../image/image-generation.js";
+import { resolveWriterImageConnection } from "../image/writer-reference-pictures.js";
 import {
   buildIllustratorCharacterPromptInstruction,
   resolveNovelAiCharacterPromptLimit,
@@ -38,7 +39,7 @@ import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { appendImagePromptInstructions, resolveImagePromptWriterInstructions } from "./image-prompt-instructions.js";
-import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
+import { resolveImageConnectionFallback, resolveReferenceImageConnection } from "./media-connection-fallback.js";
 import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 const ROLEPLAY_BACKGROUND_MODES = new Set(["roleplay"]);
@@ -330,7 +331,15 @@ export async function resolveIllustratorPromptStyle(args: {
   const imageConnection =
     (configuredImageConnectionId ? await connections.getWithKey(configuredImageConnectionId) : null) ??
     (await connections.getDefaultForImageGeneration());
-  const imageDefaults = imageConnection ? resolveConnectionImageDefaults(imageConnection) : null;
+  const writesFor =
+    imageConnection &&
+    (await resolveWriterImageConnection({
+      connections,
+      imageConnection,
+      chatMeta: args.chatMetadata,
+      agentSettings: args.illustratorAgent.settings,
+    }));
+  const imageDefaults = writesFor ? resolveConnectionImageDefaults(writesFor) : null;
   const imageSettings = await loadImageGenerationUserSettings(args.db);
   const setupConfig = isRecord(args.chatMetadata.gameSetupConfig) ? args.chatMetadata.gameSetupConfig : {};
   return resolveIllustratorStyleProfile(
@@ -357,9 +366,17 @@ export async function resolveIllustratorCharacterPromptInstruction(args: {
     args.chatMetadata,
     args.illustratorAgent.settings.imageConnectionId,
   );
-  const imageConnection =
+  const chosen =
     (configuredImageConnectionId ? await args.connections.getWithKey(configuredImageConnectionId) : null) ??
     (await args.connections.getDefaultForImageGeneration());
+  const imageConnection =
+    chosen &&
+    (await resolveWriterImageConnection({
+      connections: args.connections,
+      imageConnection: chosen,
+      chatMeta: args.chatMetadata,
+      agentSettings: args.illustratorAgent.settings,
+    }));
   if (!imageConnection || !supportsNovelAiCharacterPrompts(imageConnection)) return { instruction: "", limit: 0 };
   const limit = resolveNovelAiCharacterPromptLimit(String(imageConnection.model ?? ""));
   return { instruction: buildIllustratorCharacterPromptInstruction(limit), limit };
@@ -423,14 +440,17 @@ async function resolveIllustratorImageConnection(
 async function prepareIllustratorSceneBackground(
   args: IllustratorSceneBackgroundArgs,
   planOverride?: IllustratorBackgroundPlan,
+  /** A weather or time of day version repaints a saved picture, so the connection for references draws it. */
+  repaints = false,
 ) {
   const connections = createConnectionsStorage(args.db);
-  const imageConnection = await resolveIllustratorImageConnection(
+  const chosen = await resolveIllustratorImageConnection(
     connections,
     args.illustratorAgent,
     args.chatMode,
     args.chatMetadata,
   );
+  const imageConnection = repaints ? await resolveReferenceImageConnection(connections, chosen) : chosen;
   const imageSettings = await loadImageGenerationUserSettings(args.db);
   const imageFallback = await resolveImageConnectionFallback(connections, imageConnection.id);
   const imageDefaults = resolveConnectionImageDefaults(imageConnection);
@@ -602,7 +622,7 @@ export async function generateIllustratorBackgroundWeatherVersion(
       .filter(Boolean)
       .join("; "),
   };
-  const { imageConnection, request } = await prepareIllustratorSceneBackground(args, plan);
+  const { imageConnection, request } = await prepareIllustratorSceneBackground(args, plan, true);
   if (
     !imageConnectionTakesReferencePicture({
       source: imageConnection.imageGenerationSource || imageConnection.model || "",

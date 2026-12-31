@@ -20,7 +20,7 @@ const FIELDS = [
   ["backstory", "Backstory"],
   ["appearance", "Appearance"],
   ["scenario", "Scenario"],
-  ["mes_example", "Example Dialogue"],
+  ["mes_example", "Example dialogue"],
 ] as const;
 type Field = (typeof FIELDS)[number][0];
 type Owner = "character" | "persona";
@@ -104,7 +104,7 @@ function alternative(editor: Locator, label: string, index: number) {
   return editor.getByRole("region", { name: `${label} alternative ${index}`, exact: true });
 }
 async function addAlternative(editor: Locator, owner: Owner, field: Field) {
-  await cardSection(editor, owner, field).getByRole("button", { name: "Add Alternative Field", exact: true }).click();
+  await cardSection(editor, owner, field).getByRole("button", { name: "Add alternative field", exact: true }).click();
 }
 async function openChats(section: Locator) {
   const disclosure = section.locator("details");
@@ -145,7 +145,7 @@ for (const owner of ["character", "persona"] as const) {
         bases.set(field, base);
         await editor.getByRole("textbox", { name: label, exact: true }).fill(base);
         await expect(
-          cardSection(editor, owner, field).getByRole("button", { name: "Add Alternative Field", exact: true }),
+          cardSection(editor, owner, field).getByRole("button", { name: "Add alternative field", exact: true }),
         ).toHaveAttribute(
           "title",
           "Copy this field into an alternative. Choose chats where it replaces the original after saving.",

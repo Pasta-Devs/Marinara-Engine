@@ -560,7 +560,7 @@ export async function importSTLorebook(
         ? `${options.namePrefix} — ${wi.name ?? "Lorebook"}`
         : (wi.name ??
           (options?.fallbackName ? nameFromFileName(options.fallbackName) : undefined) ??
-          "Imported Lorebook");
+          "Imported lorebook");
 
       const importTags = Array.isArray(wi.tags)
         ? [...new Set(wi.tags.filter((tag): tag is string => typeof tag === "string").map((tag) => tag.trim()))].filter(

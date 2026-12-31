@@ -78,19 +78,19 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
             title: localizeUi("ui.chat.stickerpicker.nameThisSticker"),
             message: localizeUi("ui.chat.stickerpicker.useItInMessagesAsStickerNameLowercaseLetters"),
             defaultValue: suggested,
-            placeholder: "e.g. wave",
+            placeholder: localizeUi("ui.chat.stickerpicker.namePlaceholder"),
             confirmLabel: localizeUi("ui.characters.metadatatab.add"),
             previewImageUrl: objectUrl,
           });
           if (raw == null) continue;
           const name = slugifyCustomName(raw);
           if (!name) {
-            setError("Enter a valid name (letters, numbers, or underscores).");
+            setError(localizeUi("ui.chat.customemojitab.enterAValidNameLettersNumbersOrUnderscores"));
             continue;
           }
           await upload.mutateAsync({ file, name, width, height });
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Failed to add sticker.");
+          setError(err instanceof Error ? err.message : localizeUi("ui.chat.stickerpicker.failedToAddSticker"));
         } finally {
           URL.revokeObjectURL(objectUrl);
         }
@@ -139,9 +139,9 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       const bundle = await api.post<unknown>("/custom-stickers/export", {});
       downloadJsonFile(bundle, "marinara-custom-stickers.json");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to export stickers.");
+      setError(err instanceof Error ? err.message : localizeUi("ui.chat.stickerpicker.failedToExportStickers"));
     }
-  }, []);
+  }, [localizeUi]);
 
   const handleImportFile = useCallback(
     async (picked: FileList) => {
@@ -152,10 +152,12 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
         const bundle = JSON.parse(await file.text());
         await importStickers.mutateAsync(bundle);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Couldn't import that file — is it a valid sticker set?");
+        setError(
+          err instanceof Error ? err.message : localizeUi("ui.chat.stickerpicker.couldntImportThatFileIsItAValid"),
+        );
       }
     },
-    [importStickers],
+    [importStickers, localizeUi],
   );
 
   if (!open) return null;
@@ -417,11 +419,11 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       side="top"
       align="end"
       gap={8}
-      // Below a modal (z 10000), as before.
+      // Below a modal (z 10000).
       zIndex="var(--mari-layer-popup)"
       initialFocusRef={searchRef}
       panelAttributes={{ "data-chat-floating-panel": true }}
-      // Without the shared fade-in, as before.
+      // Without the shared fade-in.
       className="flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden animate-none!"
     >
       {content}

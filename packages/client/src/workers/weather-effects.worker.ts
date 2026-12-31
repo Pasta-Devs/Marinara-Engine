@@ -1,3 +1,4 @@
+import { WEATHER_TARGET_FRAME_MS, weatherFrameSteps } from "../lib/weather-frame-clock";
 import {
   createWeatherParticle,
   drawWeatherCelestial,
@@ -9,6 +10,7 @@ import {
   populateWeatherParticles,
   STOCK_WEATHER_LOOK,
   weatherPopulation,
+  weatherPictureMoves,
   type WeatherBolt,
   type WeatherLook,
   type WeatherParticle,
@@ -35,10 +37,9 @@ type VisibilityMessage = { type: "visibility"; hidden: boolean };
  * and worker for each change of the game clock is what took WebKit down on a phone (p8-01).
  */
 type UpdateMessage = Pick<InitMessage, "config" | "look" | "showCelestial" | "scale"> & { type: "update" };
-type WeatherWorkerMessage = InitMessage | ResizeMessage | VisibilityMessage | UpdateMessage;
-
-const FRAME_MS = 1000 / 30;
-const BASE_FRAME_MS = 1000 / 60;
+/** The pace while a model on this device writes and needs the graphics chip more. */
+type RateMessage = { type: "rate"; frameMs: number };
+type WeatherWorkerMessage = InitMessage | ResizeMessage | VisibilityMessage | UpdateMessage | RateMessage;
 
 let canvas: OffscreenCanvas | null = null;
 let context: OffscreenCanvasRenderingContext2D | null = null;
@@ -50,6 +51,7 @@ let height = 1;
 let scale = 1;
 let particles: WeatherParticle[] = [];
 let hidden = false;
+let rateMs = WEATHER_TARGET_FRAME_MS;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let previousTime = 0;
 let frameCount = 0;
@@ -63,6 +65,11 @@ let measuredFrames = 0;
 const SLOW_SAMPLE_FRAMES = 30;
 /** Average draw time that counts as too slow for a 30 fps layer. */
 const SLOW_DRAW_MS = 12;
+
+/** The slower of the two: a stepped-down weather has its own pace too. */
+function frameMsNow() {
+  return Math.max(rateMs, config?.frameMs ?? 0);
+}
 
 function populationKeyOf(nextConfig: WeatherRenderConfig, nextLook: WeatherLook) {
   return JSON.stringify(weatherPopulation(nextConfig, nextLook));
@@ -94,9 +101,9 @@ function drawFrame(now: number, advanceSimulation = true) {
     return;
   }
 
-  const elapsed = previousTime === 0 ? FRAME_MS : Math.min(100, now - previousTime);
+  const elapsed = previousTime === 0 ? frameMsNow() : Math.min(100, now - previousTime);
   previousTime = now;
-  const frameScale = advanceSimulation ? Math.min(3, Math.max(0.5, elapsed / BASE_FRAME_MS)) : 0;
+  const frameScale = advanceSimulation ? weatherFrameSteps(elapsed, frameMsNow()) : 0;
   frameCount += frameScale;
   context.clearRect(0, 0, width, height);
 
@@ -157,20 +164,34 @@ function scheduleFrame() {
         slowDrawMs = 0;
         measuredFrames = 0;
       }
-      scheduleFrame();
+      scheduleNextFrame();
     } catch {
       timer = null;
       self.postMessage({ type: "render-error" });
     }
-  }, config?.frameMs ?? FRAME_MS);
+  }, frameMsNow());
+}
+
+/** A picture that does not move is not drawn again until it is resized, changes or comes back from a pause. */
+function scheduleNextFrame() {
+  if (config && weatherPictureMoves(config, showCelestial)) scheduleFrame();
+}
+
+/** Weather that stands still keeps its last drawing, which must not be the white of a flash. */
+function endFlash() {
+  if (lightningAlpha === 0) return;
+  lightningAlpha = 0;
+  drawFrame(performance.now(), false);
 }
 
 function setSuspended(suspended: boolean) {
+  if (suspended === hidden) return;
   hidden = suspended;
   previousTime = performance.now();
   if (hidden) {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+    endFlash();
     return;
   }
   scheduleFrame();
@@ -181,6 +202,11 @@ self.onmessage = (event: MessageEvent<WeatherWorkerMessage>) => {
   if (message.type === "init") {
     canvas = message.canvas;
     context = canvas.getContext("2d");
+    // A restart of the browser's graphics process empties the canvas, and weather that stands still has no next frame.
+    canvas.oncontextrestored = () => {
+      resizeSurface(width, height, scale);
+      drawFrame(performance.now(), false);
+    };
     config = message.config;
     look = message.look ?? STOCK_WEATHER_LOOK;
     showCelestial = message.showCelestial;
@@ -188,7 +214,7 @@ self.onmessage = (event: MessageEvent<WeatherWorkerMessage>) => {
     resizeSurface(message.width, message.height, message.scale);
     populateParticles();
     drawFrame(performance.now());
-    if (timer === null) scheduleFrame();
+    scheduleNextFrame();
   } else if (message.type === "update") {
     const nextLook = message.look ?? STOCK_WEATHER_LOOK;
     const repopulate = look !== nextLook || populationKeyOf(message.config, nextLook) !== populationKey;
@@ -207,11 +233,15 @@ self.onmessage = (event: MessageEvent<WeatherWorkerMessage>) => {
     slowDrawMs = 0;
     measuredFrames = 0;
     drawFrame(performance.now(), false);
+    // The weather before may have been a still picture, which has no next frame.
+    scheduleNextFrame();
   } else if (message.type === "resize") {
     resizeSurface(message.width, message.height, message.scale);
     // Resizing a canvas clears it. Repaint in the same worker task so the
     // browser never presents a blank weather layer between sidebar layouts.
     drawFrame(performance.now(), false);
+  } else if (message.type === "rate") {
+    rateMs = message.frameMs;
   } else {
     setSuspended(message.hidden);
   }

@@ -14,15 +14,14 @@ import type { NoulQuestion } from "./decision/system-one.client.js";
 /**
  * Time limits of the foreground recall passes (scenes, then their messages), each across all of its batches.
  * A pass gets its requests' expected time with half again as headroom: Open-Jev 2B, budgeted 350 ms a
- * statement, measured 5.9 s for 24, and 9B measured about what it is budgeted. Never under the 10 s every pass
- * had before (#7699).
+ * statement, measured 5.9 s for 24, and 9B measured about what it is budgeted. Never under 10 s (#7699).
  */
 export const MEMORY_DECISION_RECALL_TIMEOUT_MS = 10_000;
 /**
  * At most this per pass, and both passes together at most `MEMORY_DECISION_RECALL_TOTAL_MS`, since the reply
- * waits for them. 25 s lets Open-Jev 9B (800 ms a statement) judge 20 summaries with that headroom; 40 s keeps
- * the worst case of both passes at twice the 20 s they could take before, for each reply. A pass that cannot
- * fit its measured statements judges fewer, the best ranked first.
+ * waits for them. 25 s lets Open-Jev 9B (800 ms a statement) judge 20 summaries with that headroom; 40 s
+ * bounds the worst case of both passes for each reply. A pass that cannot fit its measured statements judges
+ * fewer, the best ranked first.
  */
 export const MEMORY_DECISION_RECALL_MAX_MS = 25_000;
 export const MEMORY_DECISION_RECALL_TOTAL_MS = 40_000;
@@ -249,7 +248,7 @@ export interface PresenceAsk {
   answers?: Map<string, number> | null;
 }
 
-export const presenceQuestionId = (messageId: string, characterId: string) => `presence:${messageId}:${characterId}`;
+export const presenceQuestionId = (messageId: string, characterId: string) => `presence-${messageId}-${characterId}`;
 
 /**
  * Is this character clearly unable to see or hear the message? One question per character and message.

@@ -10,6 +10,7 @@ import { AvatarImage } from "../characters/AvatarImage";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
+import { browserUnavailable } from "../../lib/card-browser";
 import {
   fetchAllPersonaPages,
   flattenPersonaPages,
@@ -512,7 +513,6 @@ export function PersonasPanel() {
         query,
       );
     });
-    // Filter by included/excluded tags
     if (includedTags.length > 0 || excludedTags.length > 0) {
       arr = arr.filter((p) => matchesTagFilter(p.tags, includedTags, excludedTags, tagMode));
     }
@@ -739,12 +739,7 @@ export function PersonasPanel() {
           );
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.personaspanel.exportedPersonas", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
@@ -775,22 +770,12 @@ export function PersonasPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.personaspanel.deletedValue1PersonaValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.personaspanel.deletedPersonas", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedPersonaIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.personaspanel.failedToDeleteValue1PersonaValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.personaspanel.failedToDeletePersonas", { count: failedIds.length }));
       return;
     }
 
@@ -997,7 +982,7 @@ export function PersonasPanel() {
                         {formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)}
                       </div>
                       <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                        {p.description || "No description"}
+                        {p.description || localizeUi("ui.panels.agentcard.noDescription")}
                       </div>
                     </div>
                     {!selectionMode && (
@@ -1038,6 +1023,7 @@ export function PersonasPanel() {
             title: localizeUi("ui.panels.resourceLibraryLauncher.downloadCards"),
             icon: Bot,
             onClick: openBotBrowser,
+            disabledReason: browserUnavailable("cards"),
           },
           openLibrary: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),
@@ -1128,10 +1114,7 @@ export function PersonasPanel() {
         />
       </LibraryToolbar>
 
-      <div className="flex flex-col gap-0.5">
-        {/* Folder rows */}
-        {groupTree.roots.map(renderFolder)}
-      </div>
+      <div className="flex flex-col gap-0.5">{groupTree.roots.map(renderFolder)}</div>
 
       {isLoading && <PanelListSkeleton rows={2} rowClassName="h-16 rounded-xl" />}
 
@@ -1286,7 +1269,6 @@ export function PersonasPanel() {
                 </button>
               )}
 
-              {/* Avatar */}
               <button
                 onClick={(e) => handleAvatarClick(e, persona.id)}
                 className="mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm group/avatar"
@@ -1338,11 +1320,10 @@ export function PersonasPanel() {
                   {formatEstimatedTokens(estimatePersonaTokens(persona), localizeUi)}
                 </div>
                 <div className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {persona.description || "No description"}
+                  {persona.description || localizeUi("ui.panels.agentcard.noDescription")}
                 </div>
               </div>
 
-              {/* Actions */}
               {!selectionMode && (
                 <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
                   <ChatResourceActionButton

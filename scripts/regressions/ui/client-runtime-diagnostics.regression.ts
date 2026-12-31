@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
+import { startDecorativeInterval } from "../../../packages/client/src/hooks/use-scene-pause.js";
 import {
+  describeRenderError,
   getClientRuntimeDiagnostics,
   recordClientError,
   recordClientReload,
@@ -35,6 +37,7 @@ const storage = {
 };
 const documentStub = Object.assign(new EventTarget(), {
   visibilityState: "visible",
+  documentElement: { dataset: {} as DOMStringMap },
   getElementById: () => ({ getBoundingClientRect: () => ({ height: 800, top: 0 }) }),
 });
 const navigations: string[] = [];
@@ -130,6 +133,50 @@ try {
     },
   });
   assert.doesNotThrow(() => recordClientError("render-error", hostileError));
+
+  // #11902: Firefox throws exceptions that are no Error and whose JSON is {}. The window and the report still name them
+  // and the component, and the report leaves out what a card's author or the user may have written.
+  const thrownBy = (thrown: object) => Object.setPrototypeOf({}, thrown) as object;
+  const firefoxStack =
+    "\nCreatorNotesHtml@https://private-host.test/assets/CreatorNotesHtml-abc123.js:1:77\ndiv@unknown:0:0\n";
+  const chromeStack = "\n    at xe (https://private-host.test/assets/BotBrowserView-abc123.js:2:9)\n    at div";
+  for (const { thrown, stack, shown, recorded } of [
+    {
+      thrown: thrownBy({ name: "NS_ERROR_NOT_AVAILABLE", message: "", result: 0x80040111 }),
+      stack: firefoxStack,
+      shown: "NS_ERROR_NOT_AVAILABLE\nat CreatorNotesHtml (CreatorNotesHtml-abc123.js:1:77)",
+      recorded: {
+        error: "NS_ERROR_NOT_AVAILABLE",
+        component: "CreatorNotesHtml",
+        asset: "CreatorNotesHtml-abc123.js:1:77",
+      },
+    },
+    {
+      thrown: new DOMException(privateText, "NotFoundError"),
+      stack: chromeStack,
+      shown: `${privateText} (8)\nat xe (BotBrowserView-abc123.js:2:9)`,
+      recorded: { error: "NotFoundError", code: 8, component: "xe", asset: "BotBrowserView-abc123.js:2:9" },
+    },
+    {
+      thrown: { name: privateText, code: privateText },
+      stack: null,
+      shown: `${privateText} (${privateText})`,
+      recorded: { error: "Object" },
+    },
+    {
+      thrown: Promise.resolve(),
+      stack: "\n    at Lazy",
+      shown: "Promise\nat Lazy",
+      recorded: { error: "Promise", component: "Lazy" },
+    },
+    { thrown: undefined, stack: undefined, shown: "Undefined", recorded: { error: "Undefined" } },
+    { thrown: privateText, stack: null, shown: privateText, recorded: { error: "String" } },
+  ]) {
+    assert.equal(describeRenderError(thrown, stack), shown);
+    recordClientError("render-error", thrown, stack);
+    const { at: _at, page: _page, build: _build, view: _view, ...event } = getClientRuntimeDiagnostics().events.at(-1)!;
+    assert.deepEqual(event, { kind: "render-error", ...recorded });
+  }
   recordClientRuntimeEvent("message-edited");
   recordClientRuntimeEvent("image-arrived");
   documentStub.visibilityState = "hidden";
@@ -236,6 +283,49 @@ try {
   mock.timers.tick(3_000);
   await settle();
   assert.equal(navigations.length, ++reloads);
+  mock.timers.reset();
+
+  // The party icon, tracker and flying sprites advance only while somebody uses the window.
+  mock.timers.enable({ apis: ["setInterval"] });
+  const visibility = (value: DocumentVisibilityState) => {
+    documentStub.visibilityState = value;
+    documentStub.dispatchEvent(new Event("visibilitychange"));
+  };
+  visibility("hidden");
+  let ticks = 0;
+  const stopCycling = startDecorativeInterval(() => ticks++, 180);
+  mock.timers.tick(360);
+  assert.equal(ticks, 0, "a hidden chat starts still");
+  visibility("visible");
+  windowStub.dispatchEvent(new Event("marinara:effects-paused"));
+  mock.timers.tick(180);
+  assert.equal(ticks, 1, "one clock runs in a visible window, however often it hears that nothing is paused");
+  visibility("hidden");
+  mock.timers.tick(360);
+  assert.equal(ticks, 1);
+  visibility("visible");
+  mock.timers.tick(180);
+  assert.equal(ticks, 2, "resume without catching up on hidden frames");
+  // App.tsx's two flags, each with the event it sends: the window lost the focus, and 30 seconds without input.
+  for (const [flag, event] of [
+    ["marinaraEffectsPaused", "marinara:effects-paused"],
+    ["marinaraIdleRest", "marinara:idle-rest"],
+  ] as const) {
+    const before: number = ticks;
+    documentStub.documentElement.dataset[flag] = "true";
+    windowStub.dispatchEvent(new Event(event));
+    mock.timers.tick(360);
+    assert.equal(ticks, before, `${flag} holds the frame`);
+    delete documentStub.documentElement.dataset[flag];
+    windowStub.dispatchEvent(new Event(event));
+    mock.timers.tick(180);
+    assert.equal(ticks, before + 1, `${flag} is over, so the loop goes on`);
+  }
+  stopCycling();
+  const last = ticks;
+  windowStub.dispatchEvent(new Event("marinara:idle-rest"));
+  mock.timers.tick(180);
+  assert.equal(ticks, last, "a closed chat stays stopped");
   mock.timers.reset();
 
   // Bounded history, malformed/oversized storage, and no inferred crash cause.

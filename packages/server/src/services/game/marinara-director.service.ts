@@ -26,6 +26,8 @@ import {
   marinaraSkillCost,
   marinaraSkillEffect,
   marinaraSkillEstimate,
+  marinaraOddsAgainst,
+  marinaraBasicAttack,
   marinaraStruck,
   marinaraTargetsFor,
   marinaraRuneNeedsChannel,
@@ -85,9 +87,8 @@ export interface MarinaraDirectorState {
   /** The fight's loot seed, so a stolen thing is the one the loot would have rolled. */
   lootSeed?: string;
   /**
-   * Why the Engine's AI picked each action, newest last: ALWAYS kept, whoever asked for the pick
-   * (the AI reasons log MUST be on for ALL playtesting, sims and balance runs; a
-   * harness can't forget it). The director also writes them to its log as "marinara:reasoning".
+   * Why the Engine's AI picked each action, newest last: always kept, whoever asked for the pick.
+   * The director also writes them to its log as "marinara:reasoning".
    */
   aiReasons?: Array<{ unitId: string; round: number; text: string }>;
   /** Lab and panel harnesses only: when set, every recorded event is copied here (who did what, with
@@ -95,7 +96,6 @@ export interface MarinaraDirectorState {
   eventTap?: MarinaraEvent[];
 }
 
-/** How many AI reasons a fight keeps. */
 export const MARINARA_AI_REASONS_KEPT = 600;
 
 /** Keeps one AI pick's reasons on the fight state. */
@@ -136,7 +136,6 @@ export function marinaraFighter(state: MarinaraDirectorState, id: string): Marin
   return state.fighters.find((f) => f.id === id);
 }
 
-/** The skills a fighter shows on its menu: every active it has, usable now or not. */
 /**
  * Casters' skills reach 3 tiles on a board (their basic attack stays at 2). With 2 they spent a third
  * to half of their turns guarding behind their own front line, out of reach.
@@ -150,6 +149,7 @@ function boardSkillType(kind: string, target: MarinaraEffect["target"]): CombatS
   return kind === "heal" || kind === "revive" ? "heal" : "buff";
 }
 
+/** The skills a fighter shows on its menu: every active it has, usable now or not. */
 export function marinaraCombatSkills(
   fighter: MarinaraFighter,
   all?: readonly MarinaraFighter[],
@@ -256,6 +256,9 @@ export function mirrorMarinaraUnits(state: MarinaraDirectorState, units: readonl
     // At least 1: the legacy turn check reads 0 Speed as immobilized; the timeline floors speed itself.
     unit.speed = Math.max(1, Math.round(fighter.stats.speed));
     unit.skills = marinaraCombatSkills(fighter, state.fighters, tactical);
+    // The party's basic attack as the director rolls it, for the target forecast.
+    if (fighter.side === "party")
+      unit.marinaraAttackOdds = marinaraOddsAgainst(fighter, marinaraBasicAttack(fighter), state.fighters, tactical);
     unit.statusEffects = fighter.statuses.map((s): CombatStatusEffect => ({
       name: s.status,
       modifier: 0,
@@ -288,6 +291,13 @@ function marinaraSkillLabel(id: string): string {
     .join(" ");
 }
 
+const BOSS_TURN_WORDS: Record<string, string> = {
+  quickens: "they become faster and fight recklessly, without guarding",
+  sheds: "their broken armour comes off, and they are much faster without it",
+  gathers: "they start charging an attack that hits everybody, so watch for it and guard",
+  shields: "they retreat behind a shield",
+};
+
 const STAT_WORDS: Record<string, string> = {
   strength: "Strength",
   magic: "Magic",
@@ -317,7 +327,7 @@ const STATUS_WORDS: Record<string, string> = {
   entangle: "is entangled (hit chance -15%)",
   crumble: "crumbles (Defense -15%)",
   soak: "is soaked (Resistance -15%)",
-  rend: "is rent (damage dealt -15%)",
+  rend: "is torn open (damage dealt -15%)",
   windswept: "is windswept (easier to hit)",
   sear: "is seared (damage taken +10%)",
 };
@@ -328,7 +338,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
   const target = nameOf(state, event.targetId);
   const skill = skillLabel(marinaraFighter(state, event.actorId), event.skillId);
   const using = skill ? ` with ${skill}` : "";
-  // The roll in words: a d100 roll lands when it is under the chance (Haiku panel: "(63 vs 34%)" had no legend).
+  // The roll in words: a d100 roll lands when it is under the chance.
   const roll = event.chance !== undefined ? ` (rolled ${event.roll}, needed under ${event.chance})` : "";
   const how =
     event.affinity === "weak"
@@ -338,9 +348,9 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
         : event.affinity === "immune"
           ? ", immune"
           : "";
-  // The rules a hit went through, said out loud (hidden rules made the back row "feel fake").
+  // The rules a hit went through, said out loud.
   const rules = [
-    event.halved ? "halved, melee into the back row" : "",
+    event.halved ? "halved for a melee attack on the back row" : "",
     event.shielded
       ? `a shield absorbed ${event.shielded}${event.shieldLeft ? `, ${event.shieldLeft} left` : ", now broken"}`
       : "",
@@ -387,7 +397,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
                           : note === "Adaptive Grip"
                             ? "armour's resistance ignored (Adaptive Grip)"
                             : note === "rune"
-                              ? `${event.type ?? "element"} lent by runes`
+                              ? `${event.type ?? "element"} added by runes`
                               : note,
     ),
   ]
@@ -396,8 +406,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     .join("");
   switch (event.kind) {
     case "hit":
-      // Sic: the beast is the one striking, so the line names it (testers couldn't
-      // tell Sic did anything).
+      // Sic: the beast is the one striking, so the line names it.
       if (event.skillId === "sic") {
         const beast = marinaraFighter(state, event.actorId)?.companion?.name;
         if (beast)
@@ -409,7 +418,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
         ? `${actor} fails to steal from ${target}${roll}.`
         : `${actor} misses ${target}${using}${event.notes?.includes("Light Feet") ? ", dodged thanks to Light Feet" : ""}${roll}.`;
     case "evade":
-      return `${target} slips away from ${actor}'s attack.`;
+      return `${target} dodges ${actor}'s attack.`;
     case "absorb":
       return `${target} absorbs ${actor}'s ${event.type ?? "attack"} and heals ${event.amount}.`;
     case "rider":
@@ -422,16 +431,16 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
           : `${actor} heals ${target}${using} for ${event.amount}${event.crit ? ", a blessed heal (Grace)" : ""}.`;
     case "status":
       return event.status === "confuse" && event.targetId && event.actorId !== event.targetId && skill === undefined
-        ? `${actor} lashes out in confusion at ${target}.`
+        ? `${actor} is confused and attacks ${target}.`
         : `${target} ${STATUS_WORDS[event.status ?? ""] ?? `is afflicted with ${event.status}`}${using ? ` (${skill})` : ""}.`;
     case "resist":
       return event.why === "immune"
-        ? `${target} is immune to ${skill ?? "it"}.`
+        ? `${target} is immune to ${skill ?? "the effect"}.`
         : event.why === "morale"
-          ? `${target} shrugs off ${skill ?? "it"}, steadied by morale.`
+          ? `${target} resists ${skill ?? "the effect"} thanks to high morale.`
           : event.why === "chance"
-            ? `${skill ?? "It"} fails to take hold on ${target}${roll}.`
-            : `${target} shrugs off ${skill ?? "it"}.`;
+            ? `${skill ?? "The effect"} has no effect on ${target}${roll}.`
+            : `${target} resists ${skill ?? "the effect"}.`;
     case "slowed":
       return `${actor}'s Slow Time slows ${target} (Speed -${event.amount}% until their next turn).`;
     case "tick":
@@ -439,7 +448,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     case "buff":
       return `${actor} uses ${skill ?? "a boon"}${event.targetId && event.targetId !== event.actorId ? ` on ${target}` : ""}${
         event.notes?.length
-          ? ` (${event.notes.map((note) => (note === "Encore" ? "Encore: a turn longer" : note === "Tempo" ? "Tempo: acts sooner" : note)).join("; ")})`
+          ? ` (${event.notes.map((note) => (note === "Encore" ? "Encore: lasts a turn longer" : note === "Tempo" ? "Tempo: acts sooner" : note)).join("; ")})`
           : ""
       }.`;
     case "debuff":
@@ -464,13 +473,15 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     case "revive":
       return `${actor} brings ${target} back${using} with ${event.amount} HP.`;
     case "counter":
-      return `${actor} strikes back at ${target}.`;
+      return `${actor} counterattacks ${target}.`;
     case "cover":
-      return event.skillId ? `${actor} covers ${target}.` : `${actor} steps in front of ${target} and takes the blow.`;
+      return event.skillId
+        ? `${actor} is now protecting ${target}.`
+        : `${actor} steps in front of ${target} and takes the hit.`;
     case "ward":
       return event.skillId
-        ? `${actor} swears to watch over ${target}.`
-        : `${actor} strikes at ${target} for threatening a ward.`;
+        ? `${actor} is now guarding ${target}.`
+        : `${actor} attacks ${target} for threatening a protected ally.`;
     case "taunt":
       return `${actor} challenges ${target}.`;
     case "provoke":
@@ -480,13 +491,13 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     case "defend":
       return `${actor} defends.`;
     case "charge":
-      return `${actor} readies ${skill ?? "a heavy blow"} at ${target}.`;
+      return `${actor} readies ${skill ?? "a heavy attack"} against ${target}.`;
     case "charge-lost":
       return event.status === "reach"
-        ? `${actor}'s ${skill ?? "readied blow"} goes off at empty ground: ${target} moved out of reach.`
+        ? `${actor}'s ${skill ?? "readied attack"} misses because ${target} moved out of reach.`
         : event.status === "area"
-          ? `${actor}'s ${skill ?? "readied blow"} goes off at empty ground: nobody is left where it was aimed.`
-          : `${actor}'s ${skill ?? "readied blow"} is lost (${event.status === "stun" ? "stunned" : "put to sleep"}).`;
+          ? `${actor}'s ${skill ?? "readied attack"} does not hit anyone because nobody is left in the targeted area.`
+          : `${actor}'s ${skill ?? "readied attack"} is cancelled because ${actor} was ${event.status === "stun" ? "stunned" : "put to sleep"}.`;
     case "extra-turn": {
       // A bonus-action skill leaves the user their action; anything else grants one more.
       const effect = event.skillId ? MARINARA_SKILL_EFFECTS[event.skillId] : undefined;
@@ -495,16 +506,18 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
         : `${actor} gains an extra action${skill ? ` (${skill})` : ""}.`;
     }
     case "command":
-      return `On ${actor}'s command${skill ? ` (${skill})` : ""}, ${target} acts at once.`;
+      return `On ${actor}'s command${skill ? ` (${skill})` : ""}, ${target} acts immediately.`;
+    case "boss-turn":
+      return `${actor} is badly hurt and changes how they fight: ${BOSS_TURN_WORDS[event.status ?? ""] ?? "their attacks now hit harder"}.`;
     case "last-stand":
       return `${actor} refuses to fall (Last Stand).`;
     case "passive":
       return event.skillId === "mana-tide"
         ? `${actor} regains ${event.amount} MP (Mana Tide).`
         : event.skillId === "hold-the-line"
-          ? `${actor} steps up first (Hold the Line).`
+          ? `${actor} acts first (Hold the Line).`
           : event.skillId === "sundering"
-            ? `${actor}'s blow lowers ${target}'s Defense (Sundering).`
+            ? `${actor}'s hit lowers ${target}'s Defense (Sundering).`
             : event.status === "bonus-spent"
               ? `${actor} already used this turn's bonus action, so ${skill ?? "it"} takes the action.`
               : `${actor}'s ${skill ?? "passive"} takes effect.`;
@@ -516,16 +529,16 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
       return `${actor} tames ${target}${roll}: it follows ${actor} now.`;
     case "steal":
       return event.status === "empty"
-        ? `${actor} finds nothing left on ${target}.`
+        ? `${actor} finds nothing left to steal from ${target}.`
         : event.item
           ? `${actor} steals ${/^[aeiou]/i.test(event.item) ? "an" : "a"} ${event.item} from ${target}${roll}.`
           : event.amount
             ? `${actor} steals ${event.amount} gold from ${target}${roll}.`
             : `${actor} steals from ${target}${roll}.`;
     case "decoy":
-      return `A decoy takes ${actor}'s blow meant for ${target}${event.amount ? ` (${event.amount} left)` : " (the last one)"}.`;
+      return `A decoy takes ${actor}'s hit that was aimed at ${target}${event.amount ? ` (${event.amount} left)` : " (the last one)"}.`;
     case "oath":
-      return `${actor} keeps standing on the oath.`;
+      return `${actor} stays standing because of the oath.`;
     case "siphon":
       return event.status
         ? `${actor} siphons ${target}'s ${event.status} boost.`
@@ -538,7 +551,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
       }.`;
     case "channel":
       return event.type === "arcane"
-        ? `${actor} lets their element go, back to raw magic.`
+        ? `${actor} stops channeling and returns to raw magic.`
         : `${actor} channels ${event.type}.`;
   }
 }
@@ -561,13 +574,16 @@ function rowNotices(state: MarinaraDirectorState, events: readonly MarinaraEvent
     told.add(`${unit.side}:${event.kind}`);
     const whose = unit.side === "party" ? "the party's" : "the foes'";
     if (event.kind === "down" && !front.length)
-      log(`Nobody stands in ${whose} front row now: its back row is the front.`, "marinara:row", unit.id);
+      log(
+        `${whose[0]!.toUpperCase()}${whose.slice(1)} front row is empty, so the back row now counts as the front row.`,
+        "marinara:row",
+        unit.id,
+      );
     else if (event.kind === "revive" && front.length === 1 && front[0]!.id === unit.id)
-      log(`${unit.name} is back in front: ${whose} back row is behind again.`, "marinara:row", unit.id);
+      log(`${unit.name} is back in the front row, so ${whose} back row is behind it again.`, "marinara:row", unit.id);
   }
 }
 
-/** Logs a step's events and credits who helped, for XP. */
 /** Steal: decides what was taken as it happens, so the log can name it. */
 function resolveSteal(state: MarinaraDirectorState, event: MarinaraEvent) {
   if (event.kind !== "steal" || event.status === "empty" || !state.place || !state.lootSeed) return;
@@ -638,6 +654,7 @@ export function marinaraBlow(
   };
 }
 
+/** Logs a step's events and credits who helped, for XP. */
 function record(state: MarinaraDirectorState, ctx: MarinaraFightContext, log: MarinaraLog, source?: string) {
   let grouped = 0;
   for (const [index, event] of ctx.events.entries()) {
@@ -737,15 +754,15 @@ function aimedAt(
   if (effect.target === "front-row") return pool.length ? [target] : "Invalid target.";
   if (!pool.includes(target)) {
     if (actor.tauntTurns > 0 && actor.tauntedBy && effect.target === "enemy")
-      return `${nameOf(state, actor.tauntedBy)} has challenged ${actor.name}: it must be the target.`;
+      return `${nameOf(state, actor.tauntedBy)} has challenged ${actor.name}, so ${actor.name} must target ${nameOf(state, actor.tauntedBy)}.`;
     // A provoker draws the blows (an attack on another foe came out as Defend).
     const provokers = pool.filter((one) => one.provoking > 0);
     if (effect.target === "enemy" && provokers.length && provokers.length === pool.length)
-      return `${provokers.map((one) => one.name).join(" or ")} draws ${actor.name}'s blows: strike ${provokers.length > 1 ? "one of them" : "it"} instead.`;
+      return `${provokers.map((one) => one.name).join(" or ")} is provoking ${actor.name}. Attack ${provokers.length > 1 ? "one of them" : provokers[0]!.name} instead.`;
     // Said, not a wasted turn (Tame on a whole beast came out as Defend).
     if (effect.kind === "tame")
       return target.tameable
-        ? `${target.name} is too strong to tame: only below ${Math.round(MARINARA_TAME.belowHp * 100)}% HP.`
+        ? `${target.name} is too strong to tame. You can only tame it below ${Math.round(MARINARA_TAME.belowHp * 100)}% HP.`
         : `${target.name} can't be tamed.`;
     return "Invalid target.";
   }
@@ -829,7 +846,7 @@ export function marinaraTacticalTurnStart(
   if (release && board) {
     // A telegraphed blow lands only where its target still is. A single-target one
     // misses a target that walked out of reach; an area one goes off at the tile it was aimed at and
-    // lands on every foe still standing in it (a Quake hit nobody once its mark moved).
+    // lands on every foe still standing in it.
     const area = marinaraChargeIsArea(actor, release.skillId);
     const aimed = marinaraFighter(state, release.targetId);
     const inArea = area
@@ -969,12 +986,12 @@ export function performMarinaraTacticalAction(
         const what = option.skill?.label ?? "attack";
         const why =
           actor.tauntTurns > 0 && actor.tauntedBy === aim.id
-            ? `${aim.name}'s challenge holds ${actor.name}`
+            ? `${aim.name}'s challenge forces ${actor.name} to attack them`
             : aim.provoking > 0
-              ? `${aim.name} provokes and draws it`
+              ? `${aim.name} is provoking and draws the attack`
               : `${picked.name} can't be reached from there`;
         log(
-          `${actor.name}'s ${what} goes to ${aim.name} instead of ${picked.name}: ${why}.`,
+          `${actor.name}'s ${what} targets ${aim.name} instead of ${picked.name}: ${why}.`,
           "marinara:redirect",
           actor.id,
         );
@@ -985,7 +1002,6 @@ export function performMarinaraTacticalAction(
   record(state, ctx, log, source);
 }
 
-/** An item the director resolved its own way changed HP: the fighters take the new numbers. */
 /** What an item does in a fighter's hands: Item Savant makes it work 50% better. */
 export function marinaraItemPower<T extends CombatItemEffect | undefined>(
   state: MarinaraDirectorState,
@@ -1009,6 +1025,7 @@ export function marinaraAfterItem(state: MarinaraDirectorState, unitId: string, 
   return true;
 }
 
+/** An item the director resolved its own way changed HP: the fighters take the new numbers. */
 export function absorbItemResult(state: MarinaraDirectorState, units: readonly Combatant[]): void {
   for (const unit of units) {
     const fighter = marinaraFighter(state, unit.id);
@@ -1068,8 +1085,7 @@ export function marinaraAiAction(
 /**
  * What the Engine's Marinara AI does on a board, standing at `from` (where the board AI would move
  * it): the same ranking as Classic, with foes narrowed to those in reach from there (a basic attack
- * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving (the generic board AI
- * played Marinara kits badly: Steal spam, buffs first, casters idle).
+ * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving.
  */
 export function marinaraBoardAiAction(
   state: MarinaraDirectorState,
@@ -1096,8 +1112,7 @@ export function marinaraBoardAiAction(
   aiRuns(actor);
   // Friends within the board's support range (2 tiles, a caster's 3); the user itself, a whole side and the
   // fallen (whom the board can't aim at; resolution finds them) anywhere.
-  // With the board's check, also sight and minimum range (2% of Tactical
-  // turns fell back on the board AI's own move, mostly marksmen aiming past cover or too close).
+  // With the board's check, also sight and minimum range.
   const reach = (option: MarinaraOption, target: MarinaraFighter) =>
     target.id === actor.id ||
     option.effect.target === "party" ||
@@ -1109,13 +1124,10 @@ export function marinaraBoardAiAction(
           (target.side === actor.side ? 2 : Math.max(attackRange, 2)))) &&
       (!fits || fits(option.id, target.id)));
   // A challenge or a provoker forces the pick only when it can be reached (the board's resolution,
-  // performMarinaraTacticalAction): one out of reach doesn't lock out the foes next to the unit
-  // (casters beside a foe defended for rounds while a distant Warding
-  // Stance foe was the only target they were offered).
+  // performMarinaraTacticalAction): one out of reach doesn't lock out the foes next to the unit.
   // Whether anything the unit can do lands on this foe from where it will stand. A lock on a foe it
   // can't strike (two tiles off a melee unit, past a wall or out of sight) leaves it nothing to do, and
-  // resolution lets the blow go to a foe in reach instead (0.19% of party turns were
-  // "nothing to strike" beside a foe while a Provoker stood just out of reach).
+  // resolution lets the blow go to a foe in reach instead.
   const options = marinaraUsable(actor, state.fighters).filter(
     (option) =>
       option.effect.target !== "self" &&
@@ -1208,9 +1220,9 @@ function marinaraChoiceLabel(state: MarinaraDirectorState, actor: MarinaraFighte
 }
 
 /**
- * Why the Engine's AI picked what it did (Debug log; a rule from the 5e playtests: every
- * playtest runs with the AI's reasons): the pick and its score, its two or three largest score parts
- * with their numbers, and the runner-up with its score. Read back from its own scoring, never a model.
+ * The debug log shows the AI's pick and score, its two or three largest scoring factors with their
+ * values, and the runner-up and its score. Read them directly from the Engine's scoring to avoid
+ * asking a model to explain the decision.
  */
 export function marinaraPickReasons(
   state: MarinaraDirectorState,

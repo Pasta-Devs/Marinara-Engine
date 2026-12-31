@@ -36,4 +36,7 @@ execFileSync(process.execPath, [join(root, "scripts/build-web-core.mjs"), "--out
   stdio: "inherit",
 });
 for (const [name, from] of Object.entries(PAGE)) copyFileSync(join(here, from), join(out, name));
+// The storage format of this core's data, which the app compares with a channel's bundle before it switches
+// (ChannelBundles.java).
+copyFileSync(join(root, "storage-format.json"), join(out, "storage-format.json"));
 console.log(`The core's page and bundle are in ${out}`);

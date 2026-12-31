@@ -19,15 +19,36 @@ What you see: the new chat opens, and you can write your first message.
 
 If you have no connection yet, Marinara opens the add-connection window first.
 
-Marinara does not include an online AI. Most people connect to an online service. You can also download **Sidecar**, the built-in model that runs on the computer Marinara runs on, with no API key. It suits light helper jobs such as trackers, not your chats. See [Sidecar Setup](../connections/local-model.md).
+Marinara does not include an online AI. Most people connect to an online service. You can also download **Sidecar**, the built-in model that runs on the computer Marinara runs on, with no API key. It is good for small helper jobs such as trackers, not for your chats. See [Sidecar Setup](../connections/local-model.md).
 
-The first time you open Marinara, a short guided tour starts. See [The First-Time Tutorial](tutorial.md). Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+The first time you open Marinara, it asks for your age and your language. A short guided tour starts after that. See [The First-Time Tutorial](tutorial.md). Its last card offers the [introduction to AI roleplay](tutorial.md#play-the-introduction-to-ai-roleplay), which helps you make your first character and chat. You can also start it later from **Things to try** on Home. Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
+
+### Confirm your age and accept the terms
+
+Marinara Engine is for adults only. Before anything else, it asks whether you are 18 or older and shows the terms of use. An install from before this screen asks after its update.
+
+1. Under **Are you 18 or older?**, click **Yes**. Marinara asks this once and never again on that install.
+2. Read the main points. The links open the full **Terms of use** and the **Privacy policy**.
+3. Click **Accept**. If the terms change later, Marinara may show them once more.
+
+The server keeps both answers, so your other browsers do not ask again, on any device. The app on each phone asks once for itself. On a server that several people use, one answer counts for all of them.
+
+**No** closes the desktop app and the Android app. A browser and an iPhone show **Marinara Engine is for adults only** instead, and you close the page or the app yourself. If you clicked **No** by mistake, close the browser tab or the app and open Marinara again.
+
+### Choose your language
+
+Then a new install shows the languages, each by its own name. If Marinara has your device's language, it is already selected.
+
+1. Pick a language.
+2. Click **Continue**. Every language except English is downloaded once, so this step needs an internet connection.
+
+If the download fails, click **Try again**, or click **Continue in English**. You can change the language later in **Settings → General → Language**.
 
 ## Finding your way around
 
 Marinara has two fixed places, and they stay put whatever theme you use:
 
-- **The top bar.** On the left, the Marinara logo, which takes you Home (it lights up when you point at it), and a tab for each chat, character or page you open. On the right, the **+** button (Search, or <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) finds or opens anything: a chat, a character, a regex script, a background, a setting, a guide, or a question for Professor Mari. After it, the pancake button 🥞 (**AIO**, short for All-in-one) shows the prompt a chat sends (see [AIO](../prompts/prompt-viewer.md)). Next come **Docs** for these guides, **Chat settings** while a chat is open, and **Library**, which opens the sidebar on its Library view. While the sidebar shows, the button is lit (on Chats too) and hides it when you press it again. To dock the sidebar on the left instead, see **Library side** in [Appearance settings](../appearance/appearance-settings.md); **Library** then moves to the left of the top bar, next to the logo.
+- **The top bar.** On the left, the Marinara logo, which takes you Home (it lights up when you point at it), and a tab for each chat, character or page you open. On the right, the **+** button (Search, or <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) finds or opens anything: a chat, a character, a regex script, a background, a setting, a guide, or a question for Professor Mari (see [Search](search.md)). After it, the pancake button 🥞 (**AIO**, short for All-in-one) shows the prompt a chat sends (see [AIO](../prompts/prompt-viewer.md)). Next come **Docs** for these guides, **Chat settings** while a chat is open, and **Library**, which opens the sidebar on its Library view. While the sidebar shows, the button is lit (on Chats too) and hides it when you press it again. To dock the sidebar on the left instead, see **Library side** in [Appearance settings](../appearance/appearance-settings.md); **Library** then moves to the left of the top bar, next to the logo.
 - **The sidebar** on the right, with a **Chats | Library** switch at its top. **Chats** lists your chats under the **Conversation**, **Roleplay** and **Game** tabs (see [Managing Your Chat List](../chats/managing-chats.md)). **Library** lists **Characters**, **Personas**, **Lorebooks**, **Presets**, **Chat setups**, **Regex scripts**, **Connections**, **Agents**, **Custom tools** and **Assets**, then **Settings** and **Extensions**. Pick one to open its page in the middle.
 
 While the Engine works on something you are not looking at, a **Working** chip appears in the top bar, left of **+** (on a phone, a round button with a number). Click it to see what runs and with which model:
@@ -41,7 +62,7 @@ While the Engine works on something you are not looking at, a **Working** chip a
 
 Pictures and videos have **Stop**, and picture reading has **Pause**. Rows about a chat have **Open**. Work that ends within two seconds never shows. The chip goes away when nothing runs.
 
-On a computer you can also show two pages side by side. See [Split view](tabs-and-drafts.md#split-view-two-pages-at-once).
+On a computer you can also show two pages side by side. See [split view](tabs-and-drafts.md#split-view-two-pages-at-once).
 
 On a phone or tablet, the logo at the top left takes you Home, and **Library** (the stack button) at the top right. Library slides the sidebar over the page on its Library view, and closes it when you tap it again, also from **Chats** (with **Library side** set to **Left**, the button sits next to the logo and the sidebar slides in from the left), with the same **Chats | Library** switch at its top; its Library view has **Settings**, **Docs** and **All tabs** at the bottom. Tap the title in the top bar to search, and the number button to see your open tabs. See [Tabs, Split View and Unsaved Changes](tabs-and-drafts.md) and [Touch gestures](../chats/messages.md#touch-gestures).
 
@@ -59,7 +80,7 @@ You pick a mode when you start a chat.
 
 - **Conversation**: a plain AI chat, styled like a messaging app. See [Conversation Mode: Getting Started](../conversation/getting-started.md).
 - **Roleplay**: a story with one or more characters. The app keeps track of the scene, such as place and time. See [Roleplay Mode: Getting Started](../roleplay/getting-started.md).
-- **Game**: a single-player game. The AI acts as the Game Master who tells the story. You get a group of companions (a party), dice rolls, maps and quests. See [Game Mode: Getting Started](../game/getting-started.md).
+- **Game**: a single-player game. The AI acts as the Game Master who narrates the story. You get a group of companions (a party), dice rolls, maps and quests. See [Game Mode: Getting Started](../game/getting-started.md).
 
 ## Home widgets
 
@@ -104,7 +125,7 @@ It starts with the **Core** trail, the first things a new user needs: add an AI 
 
 The widget follows **Feature tips** in **Settings > General > Confirmations & help**. With tips off, it shows the guide links. Progress is saved in this browser.
 
-### AI basics and Deep dives
+### AI basics and deep dives
 
 **See all** has two more tabs:
 

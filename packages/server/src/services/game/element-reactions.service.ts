@@ -19,7 +19,6 @@ export interface ReactionRule {
   trigger: string;
   /** Incoming element */
   appliedWith: string;
-  /** Resulting reaction name */
   reaction: string;
   /** Damage multiplier applied to the triggering hit */
   damageMultiplier: number;
@@ -35,7 +34,6 @@ export interface ElementPreset {
   reactions: ReactionRule[];
 }
 
-/** Element aura currently on a combatant */
 export interface ElementAura {
   element: string;
   /** Gauge units remaining (consumed on reaction) */
@@ -89,7 +87,6 @@ export function resolveElementApplication(
   // Read as the set's own elements, so "pyro" from one telling and "fire" from another are one element.
   const idOf = (word: string) => worldElementId(set, word) ?? word.trim().toLowerCase();
 
-  // No existing aura → apply as new aura
   if (!existingAura) {
     return {
       reaction: null,

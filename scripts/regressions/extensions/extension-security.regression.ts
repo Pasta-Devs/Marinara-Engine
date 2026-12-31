@@ -76,10 +76,10 @@ assert.match(
   localizationSource,
   /Ask Professor Mari to create an extension for you\. Nothing runs until you enable it and approve the exact code hash\./u,
 );
-assert.match(localizationSource, /read-only active chat and Character IDs\./u);
+assert.match(localizationSource, /read-only active chat and character IDs\./u);
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
-assert.match(localizationSource, /Read active Character cards/u);
-assert.match(localizationSource, /Read active Persona/u);
+assert.match(localizationSource, /Read active character cards/u);
+assert.match(localizationSource, /Read active persona/u);
 assert.match(localizationSource, /Full page access/u);
 assert.match(localizationSource, /call same-origin Marinara APIs with your current session/u);
 assert.match(clientSettingsSource, /mode="personal"/u);

@@ -191,6 +191,7 @@ try {
   const Fastify = requireServer("fastify") as typeof import("fastify").default;
   const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
   const { charactersRoutes } = await import("../../../packages/server/src/routes/characters.routes.js");
+  const { connectionsRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
   const { promptOverridesRoutes } = await import("../../../packages/server/src/routes/prompt-overrides.routes.js");
   const { createConnectionsStorage } =
     await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -199,6 +200,7 @@ try {
   const app = Fastify();
   app.decorate("db", db);
   await app.register(charactersRoutes, { prefix: "/api/characters" });
+  await app.register(connectionsRoutes, { prefix: "/api/connections" });
   await app.register(promptOverridesRoutes, { prefix: "/api/prompt-overrides" });
   closeApp = () => app.close();
 
@@ -325,6 +327,125 @@ try {
   const sheetReset = await app.inject({ method: "DELETE", url: "/api/prompt-overrides/characters.referenceSheet" });
   assert.equal(sheetReset.statusCode, 204);
   assert.equal(await previewPrompt("character-sheet"), sheetBefore, "reset brings back the built-in sheet prompt");
+
+  // #11975: a picture drawn from the card's character sheet needs no appearance, and the name never stands in for it.
+  const gptImage = await createConnectionsStorage(db).create({
+    name: "Takes pictures",
+    provider: "image_generation",
+    baseUrl: "http://127.0.0.1:9/v1",
+    model: "gpt-image-1",
+    imageService: "openai",
+    imageGenerationSource: "openai",
+    apiKey: "fixture",
+  });
+  const novelAi = await createConnectionsStorage(db).create({
+    name: "NovelAI",
+    provider: "image_generation",
+    baseUrl: "https://image.novelai.net",
+    model: "nai-diffusion-5-full",
+    imageService: "novelai",
+    imageGenerationSource: "novelai",
+    apiKey: "fixture",
+  });
+  const clipsFromText = await createConnectionsStorage(db).create({
+    name: "Clips from text",
+    provider: "video_generation",
+    baseUrl: "http://127.0.0.1:9",
+    model: "",
+    videoService: "comfyui",
+    videoGenerationSource: "comfyui",
+    comfyuiWorkflow: JSON.stringify({ 1: { class_type: "Text", inputs: { text: "%prompt%" } } }),
+    apiKey: "",
+  });
+  assert.ok(gptImage && novelAi && clipsFromText);
+  // The picture windows read from the connection list which connections would see the sheet.
+  const listed = (await app.inject({ method: "GET", url: "/api/connections" })).json() as Array<
+    Record<string, unknown>
+  >;
+  const takesPictures = (id: string) => listed.find((entry) => entry.id === id)?.takesReferencePictures;
+  assert.deepEqual([gptImage.id, novelAi.id, connection.id, clipsFromText.id].map(takesPictures), [
+    true,
+    true,
+    false,
+    false,
+  ]);
+  // One that names another connection for them says which one draws (#12129), unless that one can't.
+  const readBack = async (id: string) => {
+    const rows = (await app.inject({ method: "GET", url: "/api/connections" })).json() as Array<
+      Record<string, unknown>
+    >;
+    const row = rows.find((entry) => entry.id === id);
+    return [row?.takesReferencePictures, row?.takesReferencePicturesItself, row?.referencePicturesDrawnBy];
+  };
+  for (const [target, expected] of [
+    [` ${gptImage.id} `, [true, false, gptImage.id]],
+    [clipsFromText.id, [false, false, null]],
+    ["gone", [false, false, null]],
+    [null, [false, false, null]],
+  ] as const) {
+    const saved = await app.inject({
+      method: "PATCH",
+      url: `/api/connections/${connection.id}`,
+      payload: { imageReferenceConnectionId: target },
+    });
+    assert.equal(saved.statusCode, 200, saved.body);
+    assert.deepEqual(await readBack(connection.id), expected, `names ${target}`);
+  }
+  const fromSheet = (connectionId: string, purpose: string, extra: Record<string, unknown> = {}) =>
+    app.inject({
+      method: "POST",
+      url: "/api/characters/avatar-generation/preview",
+      payload: {
+        connectionId,
+        name: "Mira",
+        appearance: " ",
+        purpose,
+        styleProfileId: "realistic",
+        characterSheetReference: true,
+        ...(purpose === "sticker-sheet" || purpose === "emoji-sheet" ? { stickers: ["happy", "sad"] } : {}),
+        ...extra,
+      },
+    });
+  for (const purpose of ["avatar", "outfit", "sticker-sheet", "emoji-sheet"]) {
+    const withoutSheet = await fromSheet(gptImage.id, purpose, { characterSheetReference: undefined });
+    assert.equal(withoutSheet.statusCode, 400, `${purpose}: without the sheet the appearance is required`);
+    const pointed = await fromSheet(gptImage.id, purpose);
+    assert.equal(pointed.statusCode, 200, `${purpose}: ${pointed.body}`);
+    assert.match(pointed.json().items[0].prompt, /the character in the reference picture/u, purpose);
+    const bare = await fromSheet(novelAi.id, purpose);
+    assert.equal(bare.statusCode, 200, `${purpose}: ${bare.body}`);
+    assert.doesNotMatch(
+      bare.json().items[0].prompt,
+      /reference picture|appearance: ?\.|,\s*,/iu,
+      `${purpose}: NovelAI gets no words about the reference, and no hole where the appearance was`,
+    );
+    const unseen = await fromSheet(connection.id, purpose);
+    assert.equal(unseen.statusCode, 400, `${purpose}: DALL-E 3 never sees the sheet`);
+    assert.match(unseen.json().error, /can't take reference pictures/u);
+    for (const [referenceImages, reason] of [
+      [undefined, /appearance description is required/u],
+      [["not a picture?"], /sheet couldn't be read/u],
+    ] as const) {
+      const drawn = await app.inject({
+        method: "POST",
+        url: "/api/characters/avatar-generation",
+        payload: {
+          connectionId: gptImage.id,
+          name: "Mira",
+          purpose,
+          characterSheetReference: true,
+          stickers: ["happy"],
+          referenceImages,
+        },
+      });
+      assert.equal(drawn.statusCode, 400, `${purpose}: the sheet itself has to come along: ${drawn.body}`);
+      assert.match(drawn.body, reason);
+    }
+  }
+  for (const purpose of ["character-sheet", "background", "cover"]) {
+    const other = await fromSheet(gptImage.id, purpose);
+    assert.equal(other.statusCode, 400, `${purpose}: isn't drawn from the sheet`);
+  }
 
   const refused = await save("characters.referenceSheet", "   ");
   assert.equal(refused.statusCode, 400, "keys without allowEmpty still refuse a blank template");

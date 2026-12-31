@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { GAME_ASSET_FILE_URL_PREFIX, gameAssetFileUrl } from "./game-asset-urls";
+import type { PreviewWidth } from "./image-previews";
 
 const USER_BACKGROUND_URL_PREFIX = "/api/backgrounds/file/";
 const GAME_ASSET_BACKGROUND_META_PREFIX = "gameAsset:";
@@ -13,11 +14,11 @@ function safeDecode(value: string): string {
 }
 
 /**
- * `width` requests a downscaled copy for previews (sidebar rows, pickers). Only honoured for
- * uploaded backgrounds — the server ignores unknown widths and animated sources and returns
- * the original, so callers never need a fallback. Omit it wherever the image is shown large.
+ * `width` requests a downscaled copy for previews (sidebar rows, pickers). Honoured for uploaded
+ * backgrounds and game assets. The server answers with the original where it makes no preview
+ * (animated sources), so callers never need a fallback. Omit it wherever the image is shown large.
  */
-export function chatBackgroundMetadataToUrl(value: unknown, width?: number): string | null {
+export function chatBackgroundMetadataToUrl(value: unknown, width?: PreviewWidth): string | null {
   if (typeof value !== "string") return null;
   const background = value.trim();
   if (!background) return null;
@@ -25,14 +26,14 @@ export function chatBackgroundMetadataToUrl(value: unknown, width?: number): str
   const sized = (url: string) => (width ? `${url}?w=${width}` : url);
 
   if (background.startsWith(USER_BACKGROUND_URL_PREFIX)) return sized(background);
-  if (background.startsWith(GAME_ASSET_FILE_URL_PREFIX)) return background;
+  if (background.startsWith(GAME_ASSET_FILE_URL_PREFIX)) return sized(background);
   if (/^(https?:|data:|blob:)/i.test(background) || background.startsWith("/")) {
     return background;
   }
 
   if (background.startsWith(GAME_ASSET_BACKGROUND_META_PREFIX)) {
     const assetPath = background.slice(GAME_ASSET_BACKGROUND_META_PREFIX.length).replace(/^\/+/, "");
-    return gameAssetFileUrl(assetPath);
+    return gameAssetFileUrl(assetPath, width);
   }
 
   return sized(`${USER_BACKGROUND_URL_PREFIX}${encodeURIComponent(background)}`);
@@ -47,7 +48,7 @@ export function chatBackgroundUrlToMetadata(url: string | null): string | null {
   }
 
   if (url.startsWith(GAME_ASSET_FILE_URL_PREFIX)) {
-    const assetPath = safeDecode(url.slice(GAME_ASSET_FILE_URL_PREFIX.length)).replace(/^\/+/, "");
+    const assetPath = safeDecode(url.slice(GAME_ASSET_FILE_URL_PREFIX.length).split("?")[0] ?? "").replace(/^\/+/, "");
     return assetPath ? `${GAME_ASSET_BACKGROUND_META_PREFIX}${assetPath}` : null;
   }
 

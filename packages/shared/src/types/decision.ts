@@ -1,16 +1,13 @@
 /**
  * The decision model that answers agent activation questions.
  *
- * Two families answer the same question. System One backends (TypeSafe, OpenRouter,
- * a user-run Open-Jev server) speak the `/v1/systemone` wire format and live as stored
- * connection rows. Local slots reuse a model the user already runs and read the answer
- * out of the first token's log-probabilities, so a user who never wants a second model
- * or a paid API can still gate their agents.
+ * Two families answer the same question. System One backends (TypeSafe, OpenRouter, a user-run
+ * Open-Jev server) speak the `/v1/systemone` wire format and live as stored connection rows. Local
+ * slots reuse a model the user already runs and read the answer out of the first token's
+ * log-probabilities, so agents can be gated without a second model or a paid API.
  *
- * Local slots are pseudo-connections with no stored row, following `SIDECAR_CONNECTION_ID`.
- * Which one is selected is a single app setting rather than a flag on each slot's own
- * config, because the choice is exclusive across all of them and three booleans in three
- * files would drift.
+ * Local slots are pseudo-connections with no stored row, following `SIDECAR_CONNECTION_ID`. Which
+ * one is selected is one app setting, because the choice is exclusive across all of them.
  */
 import { DEFAULT_CUSTOM_AGENT_ACTIVATION_THRESHOLD } from "../constants/agent-activation.js";
 import { SIDECAR_CONNECTION_ID } from "./sidecar.js";

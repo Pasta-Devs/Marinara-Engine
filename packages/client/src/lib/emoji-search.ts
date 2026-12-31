@@ -537,7 +537,7 @@ function emojiSearchWords(emoji: string): string[] {
 
 /**
  * Every query word must prefix-match a word of the emoji's search text, so word
- * order does not matter ("face grinning") and "tick" no longer hits "chopsticks".
+ * order does not matter ("face grinning") and "tick" does not hit "chopsticks".
  * Pasting the emoji itself matches too.
  */
 export function matchesEmojiQuery(query: string, emoji: string): boolean {

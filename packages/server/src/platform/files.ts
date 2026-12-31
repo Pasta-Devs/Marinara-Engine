@@ -1,9 +1,8 @@
 // Plain file work for logic that needs a file or folder but nothing more (#10605): whether it exists, its text or
-// bytes, its first bytes, text added to its end, the entries in a folder, its size and time, whether it is a link,
-// free disk space, making a folder, copying, linking, renaming and removing a file or folder. Each function wraps one
-// Node call (readFileHead opens, reads and closes) and keeps its behaviour, so a call that threw before still
-// throws. Writes that need a temporary name and a rename, owner-only modes or link checks keep their own module in this
-// folder.
+// bytes, its first bytes, text added to its end, the entries in a folder, its size and time, whether it is a link, free
+// disk space, making a folder, copying, linking, renaming and removing a file or folder. Each function wraps one Node
+// call (readFileHead opens, reads and closes) and keeps its behaviour, so a call that throws there throws here. Writes
+// that need a temporary name and a rename, owner-only modes or link checks keep their own module in this folder.
 import {
   constants,
   existsSync,
@@ -13,7 +12,6 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
-  rmSync,
   statfsSync,
   statSync,
   unlinkSync,
@@ -217,11 +215,6 @@ export async function removeEmptyFolder(path: string): Promise<void> {
 /** Removes a file; a missing file is no error, a folder is one. */
 export async function removeFileIfPresent(path: string): Promise<void> {
   await rm(path, { force: true });
-}
-
-/** Removes a folder and everything in it; a missing folder is no error. */
-export function removeFolderSync(path: string): void {
-  rmSync(path, { recursive: true, force: true });
 }
 
 /** Removes a folder and everything in it; a missing folder is no error. */

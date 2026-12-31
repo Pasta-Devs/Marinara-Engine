@@ -28,7 +28,7 @@ Models read and write in tokens, small pieces of text. A token is about three qu
 
 A model can read only a limited number of tokens at once. That limit is its context window. Every reply, Marinara sends the model the instructions, the character card, your persona, any lore, and as much of the chat as fits. The reply has to fit in the same window, so Marinara keeps room for it.
 
-In a long chat the oldest messages no longer fit, so the model forgets them. Marinara can bring the important parts back with summaries and Memory Recall. See [Memory Recall and Chat Summaries](../agents/memory.md).
+In a long chat the oldest messages no longer fit, so the model forgets them. Marinara can bring the important parts back with summaries and memory recall. See [Memory Recall and Chat Summaries](../agents/memory.md).
 
 ## Different models for different jobs
 

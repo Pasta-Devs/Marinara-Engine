@@ -32,8 +32,10 @@ import { TrackerPanelIcon } from "../ui/TrackerPanelIcon";
 import { AgentActivitySection } from "../agents/AgentActivitySection";
 import { withAgentActivityStatus } from "../agents/AgentActivityIcon";
 import { TrackerLockProvider } from "../../features/tracker-panel/components/TrackerLockContext";
+import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 import { TrackerStateEditorButton } from "../../features/tracker-panel/components/TrackerStateEditorButton";
 import { TrackerWindowCharacters } from "../../features/tracker-panel/components/TrackerWindowCharacters";
+import { TrackerWindowWorld } from "../../features/tracker-panel/components/TrackerWindowWorld";
 import type { GameStateEditorSectionId } from "../../lib/state-editor/game-state-editor-source";
 import {
   partitionTrackerCapabilityPackages,
@@ -51,13 +53,7 @@ import { CHAT_CONTROL_WINDOW_IDS, ChatControlWindow } from "./ChatControlWindow"
 import { AgentsRunningDot } from "../agents/AgentsRunningDot";
 import { useWindowDockStore } from "../../stores/window-dock.store";
 import { dockByDefault, opensDocked } from "../ui/window-dock/dock-actions";
-import {
-  CombinedWorldPanel,
-  CustomTrackerPanel,
-  PersonaStatsPanel,
-  QuestsPanel,
-  RoleplayInventoryTrackerPanel,
-} from "./RoleplayHUDPanels";
+import { CustomTrackerPanel, PersonaStatsPanel, QuestsPanel, RoleplayInventoryTrackerPanel } from "./RoleplayHUDPanels";
 import {
   CharactersMiniature,
   CustomTrackerMiniature,
@@ -157,12 +153,13 @@ export function RoleplayTrackerWindow({
   const isAgentProcessing = useAgentStore((s) => s.processingChatIds.includes(props.chatId));
   const gameStateRefreshing = useGameStateStore((s) => s.isRefreshing);
   const busy = isAgentProcessing || props.isStreaming || gameStateRefreshing;
+  const { shownTrackerTypes } = useShownTrackers(props.chatId);
   // Beholder has its own window, so it alone does not need this one.
   const packages = partitionTrackerCapabilityPackages(
     selectRoleplayTrackerPackages(installedCapabilities, props.enabledAgentTypes),
   );
   const hasTrackers =
-    BUILT_IN_TRACKER_TYPES.some((type) => props.enabledAgentTypes.has(type)) ||
+    BUILT_IN_TRACKER_TYPES.some((type) => shownTrackerTypes.has(type)) ||
     packages.memoryNag.length + packages.other.length > 0;
 
   const showWindow = !phoneLayout && !trackerPanelSelected && hasTrackers;
@@ -332,6 +329,7 @@ function TrackerWindow({
   messages,
 }: RoleplayTrackerWindowProps) {
   const { t } = useTranslation();
+  const { shownTrackerTypes } = useShownTrackers(chatId);
   const tracker = useRoleplayTrackerState(chatId, enabledAgentTypes, "tracker-window");
   const trackerTemperatureUnit = useUIStore((s) => s.trackerTemperatureUnit);
   // Moving the chat changes the free gutter the default layout looks for.
@@ -340,6 +338,7 @@ function TrackerWindow({
   const gameStateRefreshing = useGameStateStore((s) => s.isRefreshing);
   const busy = isAgentProcessing || isStreaming || gameStateRefreshing;
   const { patchField, patchPlayerStats, editInventoryTracker } = tracker;
+  const currentGameState = useGameStateStore((s) => (s.current?.chatId === chatId ? s.current : null));
   const world = {
     location: tracker.location ?? "",
     date: tracker.date ?? "",
@@ -414,7 +413,7 @@ function TrackerWindow({
           data-trackers-scroll=""
           className={cn(NEUTRAL_PANEL_SCROLL_AREA, "@container min-h-0 flex-1 overflow-y-auto overscroll-contain")}
         >
-          {enabledAgentTypes.has("world-state") && (
+          {shownTrackerTypes.has("world-state") && (
             <TrackerDrawer
               id="tracker-world"
               chatId={chatId}
@@ -429,20 +428,10 @@ function TrackerWindow({
               banner={worldDisplay.hasWorldState && <WorldStateBanner world={world} display={worldDisplay} />}
             >
               {() => (
-                <CombinedWorldPanel
-                  {...world}
-                  onSaveLocation={(v) => patchField("location", v)}
-                  onSaveDate={(v) => patchField("date", v)}
-                  onSaveTime={(v) => patchField("time", v)}
-                  onSaveWeather={(v) => patchField("weather", v)}
-                  onSaveTemperature={(v) => patchField("temperature", v)}
-                  onUpdateWorldCustomFields={(fields) => patchField("worldCustomFields", fields)}
-                  weatherEmoji={worldDisplay.weatherEmoji}
-                  pinColor={worldDisplay.pinColor}
-                  dateColor={worldDisplay.dateDisplay.iconColor}
-                  timeColor={worldDisplay.timeColor}
-                  weatherColor={worldDisplay.weatherColor}
-                  tempColor={worldDisplay.tempColor}
+                <TrackerWindowWorld
+                  state={currentGameState}
+                  patchField={patchField}
+                  canRerun={enabledAgentTypes.has("world-state")}
                   onRerunSingleTracker={onRerunSingleTracker}
                   isTrackerRetryBusy={busy}
                 />
@@ -450,7 +439,7 @@ function TrackerWindow({
             </TrackerDrawer>
           )}
 
-          {enabledAgentTypes.has("persona-stats") && (
+          {shownTrackerTypes.has("persona-stats") && (
             <TrackerDrawer
               id="tracker-persona"
               chatId={chatId}
@@ -477,7 +466,7 @@ function TrackerWindow({
             </TrackerDrawer>
           )}
 
-          {enabledAgentTypes.has("character-tracker") && (
+          {shownTrackerTypes.has("character-tracker") && (
             <TrackerDrawer
               id="tracker-characters"
               chatId={chatId}
@@ -503,7 +492,7 @@ function TrackerWindow({
             </TrackerDrawer>
           )}
 
-          {enabledAgentTypes.has("quest") && (
+          {shownTrackerTypes.has("quest") && (
             <TrackerDrawer
               id="tracker-quests"
               chatId={chatId}
@@ -527,7 +516,7 @@ function TrackerWindow({
             </TrackerDrawer>
           )}
 
-          {enabledAgentTypes.has("inventory-tracker") && (
+          {shownTrackerTypes.has("inventory-tracker") && (
             <TrackerDrawer
               id="tracker-inventory"
               chatId={chatId}
@@ -559,7 +548,7 @@ function TrackerWindow({
             <PackageTrackerDrawer key={item.id} {...packageProps(item)} />
           ))}
 
-          {enabledAgentTypes.has("custom-tracker") && (
+          {shownTrackerTypes.has("custom-tracker") && (
             <TrackerDrawer
               id="tracker-custom"
               chatId={chatId}

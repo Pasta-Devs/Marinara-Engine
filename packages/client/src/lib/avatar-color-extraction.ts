@@ -1,3 +1,4 @@
+import { translate } from "../localization/i18n";
 export async function extractColorsFromImage(imgSrc: string): Promise<[string, string, string]> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
@@ -8,7 +9,7 @@ export async function extractColorsFromImage(imgSrc: string): Promise<[string, s
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext("2d");
-      if (!ctx) return reject(new Error("Canvas not available"));
+      if (!ctx) return reject(new Error(translate("editor.colors.extractFailed")));
 
       ctx.drawImage(img, 0, 0, size, size);
       const { data } = ctx.getImageData(0, 0, size, size);
@@ -26,7 +27,7 @@ export async function extractColorsFromImage(imgSrc: string): Promise<[string, s
         pixels.push([r, g, b]);
       }
 
-      if (pixels.length < 3) return reject(new Error("Not enough color data in the avatar"));
+      if (pixels.length < 3) return reject(new Error(translate("editor.colors.notEnoughColors")));
 
       const buckets = medianCut(pixels, 3);
       const colors = buckets.map((bucket) => {
@@ -58,7 +59,7 @@ export async function extractColorsFromImage(imgSrc: string): Promise<[string, s
 
       resolve([nameColor, dialogueColor, boxColor]);
     };
-    img.onerror = () => reject(new Error("Failed to load avatar image"));
+    img.onerror = () => reject(new Error(translate("editor.colors.avatarLoadFailed")));
     img.src = imgSrc;
   });
 }

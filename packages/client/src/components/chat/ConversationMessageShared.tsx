@@ -89,6 +89,13 @@ export function diceRollReplacesMessageContent(role: string, diceRollResult: unk
   return isDiceRollResult(diceRollResult) && role !== "assistant";
 }
 
+/** A piece of a reply that Classic Conversation reveals on its own. */
+export interface ConversationMessagePart {
+  text: string;
+  continuesParagraph?: boolean;
+  blankLinesBefore?: number;
+}
+
 /** Everything the layout sub-components (Bubble, Line, Grouped) need, pre-resolved by the shell. */
 export interface MessageRenderContext {
   // raw
@@ -118,7 +125,7 @@ export interface MessageRenderContext {
   // content
   quoteFormat: QuoteFormat;
   renderedContent: string;
-  renderedContentParts: string[] | null;
+  renderedContentParts: ConversationMessagePart[] | null;
   emojiMap: Map<string, string>;
   stickerMap: Map<string, string>;
   groupedSegments: GroupedSegment[] | null;
@@ -437,19 +444,16 @@ export function MessageContent({
       </RemoteImageGate>
     );
   }
-  const compacted = resolved.replace(/\n{3,}/g, "\n\n");
   const baseInline = mentionNames?.length
     ? (text: string, kp: string) => highlightMentions(applyInlineMarkdown(text, kp), mentionNames, kp)
     : applyInlineMarkdown;
   const renderInline = (text: string, kp: string) =>
     renderInlineWithCustomEmojis(text, kp, emojiMap ?? EMPTY_INLINE_EMOJI_MAP, baseInline);
   const renderTextBlock = (text: string, kp: string) => (
-    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline)}</Fragment>
+    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline, kp)}</Fragment>
   );
   return (
-    <>
-      {stickerMap ? renderWithStickerBlocks(compacted, stickerMap, renderTextBlock) : renderTextBlock(compacted, "sc")}
-    </>
+    <>{stickerMap ? renderWithStickerBlocks(resolved, stickerMap, renderTextBlock) : renderTextBlock(resolved, "sc")}</>
   );
 }
 
@@ -493,7 +497,6 @@ export function MsgAction({
   );
 }
 
-/** Edit textarea + save/cancel controls. */
 export function ConversationMessageEditForm({
   editRef,
   editValue,
@@ -605,7 +608,7 @@ export function ConversationMessageAttachments({
             >
               <ChatImagePreview
                 src={att.url || att.data}
-                alt={att.filename || att.name || "image"}
+                alt={att.filename || att.name || localizeUi("ui.ui.spritegenerationmodal.image")}
                 className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                 loading="lazy"
               />

@@ -107,11 +107,11 @@ async function mountWizard(page: Page, testInfo: TestInfo) {
   });
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
-  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   return wizard;
 }
 
-test("an Experience file is reviewed before import: its size, what it is made of, Import or Don't Import", async ({
+test("an Experience file is reviewed before import: its size, what it is made of, Import or Don't import", async ({
   page,
 }, testInfo) => {
   let installed: unknown[] = [];
@@ -138,7 +138,7 @@ test("an Experience file is reviewed before import: its size, what it is made of
   });
   const wizard = await mountWizard(page, testInfo);
   await wizard.getByRole("button", { name: "Show", exact: true }).first().click();
-  const openFile = wizard.getByRole("button", { name: "Import an Experience file", exact: true });
+  const openFile = wizard.getByRole("button", { name: "Import an experience file", exact: true });
 
   // Not an Experience file: said so, and nothing is sent.
   await chooseFiles(openFile, {
@@ -147,7 +147,7 @@ test("an Experience file is reviewed before import: its size, what it is made of
     buffer: Buffer.from("PK\u0003\u0004zip"),
   });
   await expect(
-    wizard.getByText(/^This file cannot be imported as an Experience: This is not an Experience file\./),
+    wizard.getByText(/^This file cannot be imported as an experience: This is not an experience file\./),
   ).toBeVisible();
 
   // The review: read from the file's start, before anything is sent.
@@ -156,10 +156,10 @@ test("an Experience file is reviewed before import: its size, what it is made of
     mimeType: "application/json",
     buffer: experienceFile,
   });
-  const dialog = page.getByRole("dialog", { name: "Import an Experience" });
+  const dialog = page.getByRole("dialog", { name: "Import an experience" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("The Held Autumn (file)", { exact: true })).toBeVisible();
-  await expect(dialog.getByText(/^An Experience file holds no code/)).toBeVisible();
+  await expect(dialog.getByText(/^An experience file holds no code/)).toBeVisible();
   const mb = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   await expect(dialog.getByTestId("experience-import-size")).toHaveText(mb(experienceFile.length));
   const total = files.reduce((sum, file) => sum + file.data.length, 0);
@@ -169,8 +169,8 @@ test("an Experience file is reviewed before import: its size, what it is made of
   await expect(dialog.getByTestId("experience-import-data")).toContainText(`${share(files[3]!.data.length)}%`);
   await page.screenshot({ path: testInfo.outputPath("experience-file-review.png") });
 
-  // Don't Import: the dialog closes and nothing was sent.
-  await dialog.getByRole("button", { name: "Don't Import", exact: true }).click();
+  // Don't import: the dialog closes and nothing was sent.
+  await dialog.getByRole("button", { name: "Don't import", exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(uploads).toEqual([]);
 
@@ -187,7 +187,7 @@ test("an Experience file is reviewed before import: its size, what it is made of
   if (uploads[0]!.body) expect(uploads[0]!.body.equals(experienceFile)).toBe(true);
   else expect(await page.evaluate(() => window.__experienceUploadSha256)).toBe(sha256(experienceFile));
   await expect(
-    wizard.getByText("Imported The Held Autumn (file). It is on for this game.", { exact: true }),
+    wizard.getByText("Imported The Held Autumn (file) and turned it on for this game.", { exact: true }),
   ).toBeVisible();
   await expect(wizard.getByRole("switch", { name: /The Held Autumn \(file\)/ })).toHaveAttribute(
     "aria-checked",
@@ -204,12 +204,12 @@ test("a refused import says why in the review and keeps it open", async ({ page 
   );
   const wizard = await mountWizard(page, testInfo);
   await wizard.getByRole("button", { name: "Show", exact: true }).first().click();
-  await chooseFiles(wizard.getByRole("button", { name: "Import an Experience file", exact: true }), {
+  await chooseFiles(wizard.getByRole("button", { name: "Import an experience file", exact: true }), {
     name: "the-held-autumn.experience.json",
     mimeType: "application/json",
     buffer: experienceFile,
   });
-  const dialog = page.getByRole("dialog", { name: "Import an Experience" });
+  const dialog = page.getByRole("dialog", { name: "Import an experience" });
   await dialog.getByRole("button", { name: "Import", exact: true }).click();
   await expect(dialog.getByRole("alert")).toHaveText("music/theme.ogg does not match its manifest's checksum");
   await expect(dialog).toBeVisible();

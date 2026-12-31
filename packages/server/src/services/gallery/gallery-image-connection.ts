@@ -1,11 +1,12 @@
 // Which image connection a chat gallery picture uses, what its model accepts, and the refusal the gallery services
 // throw for their routes to answer.
-import { resolveImageBackend } from "@marinara-engine/shared";
+import { resolveImageBackend, type ChatImageGenerationRecord } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { resolveNovelAiCharacterPromptLimit, supportsNovelAiCharacterPrompts } from "../image/character-prompts.js";
 import { resolveIllustratorImageConnectionId } from "../generation/illustrator-background-generation.js";
+import { resolveReferenceImageConnection } from "../generation/media-connection-fallback.js";
 import { logger } from "../../lib/logger.js";
 import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 import { resolveSelfieImageConnectionId, selfieFollowsImagesDefault } from "@marinara-engine/shared";
@@ -84,15 +85,34 @@ export function galleryCaptionLimitError(limit: number, count: number): string |
     : null;
 }
 
+/** What a regenerate knows about the picture it draws again: who drew it, and the reference pictures it sends. */
+export type RegeneratedPicture = Partial<Pick<ChatImageGenerationRecord, "connectionId" | "references">>;
+
+function sendsReferences(references: RegeneratedPicture["references"]): boolean {
+  return (
+    !!references &&
+    (references.characterIds.length > 0 ||
+      !!references.personaId ||
+      !!references.locationImageId ||
+      !!references.lorebookImagePaths?.length ||
+      !!references.wardrobeImagePaths?.length)
+  );
+}
+
+/**
+ * The connection that draws a picture again: the picked one, else the one that drew it, both as they are (#12129: the
+ * record already names the connection for pictures with references). Only without either is it chosen like a new
+ * picture's, so one that sends references goes to the connection the chat's names for them.
+ */
 export async function resolveRegenerationImageConnection(
   db: DB,
   connections: ReturnType<typeof createConnectionsStorage>,
   chatMode: string,
   metadata: Record<string, unknown>,
   selectedId: string | undefined,
-  recordedId: string | null | undefined,
+  picture: RegeneratedPicture | null | undefined,
 ) {
-  const preferredId = selectedId ?? recordedId;
+  const preferredId = selectedId ?? picture?.connectionId;
   const preferred = preferredId ? await connections.getWithKey(preferredId) : null;
   if (preferred?.provider === "image_generation") return preferred;
   if (selectedId) return null;
@@ -106,6 +126,11 @@ export async function resolveRegenerationImageConnection(
         ) || null
       : null;
   const conversation = conversationId ? await connections.getWithKey(conversationId) : null;
-  if (conversation?.provider === "image_generation") return conversation;
-  return (await resolveGalleryImageConnection(db, chatMode, metadata)).connection;
+  const inherited =
+    conversation?.provider === "image_generation"
+      ? conversation
+      : (await resolveGalleryImageConnection(db, chatMode, metadata)).connection;
+  return inherited && sendsReferences(picture?.references)
+    ? resolveReferenceImageConnection(connections, inherited)
+    : inherited;
 }

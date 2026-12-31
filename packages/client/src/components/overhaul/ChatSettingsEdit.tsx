@@ -39,7 +39,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 const MODE_LABELS: Record<string, string> = {
   roleplay: "Roleplay",
   conversation: "Conversation",
-  game: "Game Mode",
+  game: "Game mode",
 };
 
 const EMPTY_LAYOUT: OverhaulChatSettingsLayout = { order: [], hidden: [] };

@@ -16,7 +16,11 @@ import {
   backgroundVersionGroups,
 } from "../../../packages/client/src/lib/background-version-label.js";
 import { cycleTagFilter, matchesTagFilter } from "../../../packages/client/src/lib/tag-filter.js";
-import { getBackgroundBlurStyle } from "../../../packages/client/src/lib/backgrounds.js";
+import {
+  chatBackgroundMetadataToUrl,
+  chatBackgroundUrlToMetadata,
+  getBackgroundBlurStyle,
+} from "../../../packages/client/src/lib/backgrounds.js";
 
 const backgroundOrganization = normalizeBackgroundLibraryOrganization({
   folders: [
@@ -194,3 +198,17 @@ assert.deepEqual(getBackgroundBlurStyle(40), {
   "--mari-backdrop-blur": "blur(40px)",
   transform: "scale(1.08)",
 });
+
+// A small view asks for the server's preview, also of a game's background, and saving that address keeps the picture's
+// own name.
+for (const [background, preview] of [
+  ["moonlit garden.jpg", "/api/backgrounds/file/moonlit%20garden.jpg?w=320"],
+  ["gameAsset:backgrounds/castle hall.png", "/api/game-assets/file/backgrounds/castle%20hall.png?w=320"],
+  ["/api/game-assets/file/backgrounds/castle.png", "/api/game-assets/file/backgrounds/castle.png?w=320"],
+] as const) {
+  assert.equal(chatBackgroundMetadataToUrl(background, 320), preview);
+}
+assert.equal(
+  chatBackgroundUrlToMetadata("/api/game-assets/file/backgrounds/castle%20hall.png?w=320"),
+  "gameAsset:backgrounds/castle hall.png",
+);

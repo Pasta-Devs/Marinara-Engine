@@ -95,7 +95,7 @@ const { result, found } = await bundleWithSwitch(
     logLevel: "silent",
     plugins: [handOver],
   },
-  { root, mode: "build" },
+  { root },
 );
 assert.deepEqual(found.missing, []);
 const bundleText = result.outputFiles[0]!.text;

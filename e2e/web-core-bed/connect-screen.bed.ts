@@ -11,6 +11,7 @@
 // - The box's scanner, with a drawn code in the camera's place: it fits, asks for the camera with the tap and not before,
 //   connects to the address it reads, stays open over a code that holds something else, says why there is no picture,
 //   and stops the camera however it closes.
+// - An app that was never opened asks for the age and shows the terms first, and opens nothing before they are accepted.
 // It leaves a picture of every state in the run's results. The apps' own checks tap the same screen
 // (mobile/scripts/emulator-this-phone.mjs, mobile/ios/App/AppUITests/ThisPhoneTests.swift).
 import { mkdirSync, readFileSync } from "node:fs";
@@ -32,7 +33,8 @@ type Strings = Record<
   | "retry"
   | "back"
   | "openSettings"
-  | "connecting",
+  | "connecting"
+  | "privacy",
   string
 > & {
   phone: Record<
@@ -51,12 +53,20 @@ type Strings = Record<
   scan: Record<"label" | "hint" | "cancel" | "other", string> & { errors: Record<string, string> };
   errors: Record<string, string>;
   notices: Record<"title" | "back", string>;
+  first: Record<"title" | "agree" | "link" | "accept", string> & {
+    age: Record<"title" | "yes" | "no", string>;
+    points: Record<string, string>;
+    adultsOnly: Record<"title" | "closeApp", string>;
+  };
 };
 const { strings } = (await import(pathToFileURL(join(FOLDER, "strings.mjs")).href)) as { strings: Strings };
 /** What the app answers to state(): HostState in connect.mjs. */
 type HostState = {
   address: string;
   autoConnect: boolean;
+  /** The first screen's two answers. open() says a Yes and a later version than any where a state says nothing. */
+  adult?: boolean;
+  terms?: number;
   change?: boolean;
   error?: string;
   phone?: {
@@ -117,8 +127,8 @@ type Answer = Record<string, unknown>;
 type State = {
   /** What the app answers to state(). */
   state: HostState;
-  /** What it answers to the calls after that. A call without an answer is still being worked on. */
-  answers?: Record<string, Answer>;
+  /** What it answers to the calls after that: null with nothing, as on an iPhone. A call without one still runs. */
+  answers?: Record<string, Answer | null>;
   open?: (page: Page) => Promise<unknown>;
   /** Everything that shows, in the order of the page: the texts, and the names of the controls in brackets. */
   shows: string[];
@@ -142,7 +152,7 @@ const old = { app: "com.google.android.webview", installed: "109.0.5414.123", ne
 
 const start = `[${strings.phone.start}]`;
 const elsewhere = [strings.phone.elsewhere, `[${strings.phone.connect}]`];
-const notices = `[${strings.notices.title}]`;
+const foot = [`[${strings.privacy}]`, `[${strings.notices.title}]`];
 const back = `[${strings.back}]`;
 const hint = [strings.hint, `[${strings.hintLink}]`];
 const scanName = `[${strings.scan.label}]`;
@@ -165,11 +175,11 @@ const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/gu, (_, name: string) => values[name]!);
 
 const STATES: Record<string, State> = {
-  start: { state: fresh, shows: [strings.title, strings.tagline, start, ...elsewhere, notices] },
+  start: { state: fresh, shows: [strings.title, strings.tagline, start, ...elsewhere, ...foot] },
   starting: {
     state: fresh,
     open: press,
-    shows: [strings.title, strings.phone.starting, `[${strings.phone.startingButton}]`, notices],
+    shows: [strings.title, strings.phone.starting, `[${strings.phone.startingButton}]`, ...foot],
   },
   "starting-slow": {
     state: fresh,
@@ -177,7 +187,7 @@ const STATES: Record<string, State> = {
       await press(page);
       await page.clock.fastForward(20_000);
     },
-    shows: [strings.title, strings.phone.slow, `[${strings.retry}]`, ...elsewhere, notices],
+    shows: [strings.title, strings.phone.slow, `[${strings.retry}]`, ...elsewhere, ...foot],
   },
   "launch-this-phone": {
     state: { ...fresh, phone: { autoStart: true } },
@@ -191,8 +201,8 @@ const STATES: Record<string, State> = {
     state: { ...known, address: LONG_ADDRESS, autoConnect: true },
     shows: [strings.title, fill(strings.connecting, { address: LONG_ADDRESS })],
   },
-  box: { state: fresh, open: openBox, box: true, shows: [strings.title, ...box(), notices] },
-  "box-asked-to-change": { state: { ...known, change: true }, box: true, shows: [strings.title, ...box(), notices] },
+  box: { state: fresh, open: openBox, box: true, shows: [strings.title, ...box(), ...foot] },
+  "box-asked-to-change": { state: { ...known, change: true }, box: true, shows: [strings.title, ...box(), ...foot] },
   "box-connecting": {
     state: { ...known, change: true },
     open: connect,
@@ -200,13 +210,13 @@ const STATES: Record<string, State> = {
       strings.title,
       fill(strings.connecting, { address: ADDRESS }),
       ...box().map((one) => (one === `[${strings.connect}]` ? `[${strings.connect}]` : one)),
-      notices,
+      ...foot,
     ],
   },
   "box-without-this-phone": {
     state: { address: "", autoConnect: false },
     box: true,
-    shows: [strings.title, ...box().filter((one) => one !== back), notices],
+    shows: [strings.title, ...box().filter((one) => one !== back), ...foot],
   },
   "box-phone-too-old": {
     state: { ...known, phone: { ...phone, unsupported: old } },
@@ -215,7 +225,7 @@ const STATES: Record<string, State> = {
       strings.title,
       ...box().filter((one) => one !== back),
       `${fill(strings.phone.needsUpdate, { app: "Android System WebView", needed: "124" })} ${fill(strings.phone.installed, { installed: "109" })}`,
-      notices,
+      ...foot,
     ],
   },
   "box-ios-too-old": {
@@ -225,7 +235,7 @@ const STATES: Record<string, State> = {
       strings.title,
       ...box().filter((one) => one !== back),
       `${fill(strings.phone.needsSystem, { app: "iOS", needed: "17.4" })} ${fill(strings.phone.installed, { installed: "16.7.12" })}`,
-      notices,
+      ...foot,
     ],
   },
   ...Object.fromEntries(
@@ -241,7 +251,7 @@ const STATES: Record<string, State> = {
             ...(detail ? [fill(strings.phone.detail, { detail })] : []),
             `[${strings.retry}]`,
             ...elsewhere,
-            notices,
+            ...foot,
           ],
         },
       ]),
@@ -258,7 +268,7 @@ const STATES: Record<string, State> = {
         shows: [
           strings.title,
           ...box(fill(says, { status: "502" }), code === "nearby_devices" ? [`[${strings.openSettings}]`] : []),
-          notices,
+          ...foot,
         ],
       },
     ]),
@@ -284,7 +294,7 @@ const STATES: Record<string, State> = {
             code.startsWith("refused") ? [`[${strings.openSettings}]`] : [],
             strings.connect,
           ),
-          notices,
+          ...foot,
         ],
       } satisfies State,
     ]),
@@ -390,6 +400,8 @@ async function open(page: Page, state: State, size: string, text = 1) {
         nativePromise: (_plugin: string, method: string, options: unknown) => {
           page.calls.push([method, options]);
           const answer = method === "state" ? state : answers[method];
+          // Capacitor's answer on an iPhone when the app resolves with nothing.
+          if (answer === null) return Promise.resolve(undefined);
           return answer ? Promise.resolve(answer) : new Promise(() => {});
         },
       };
@@ -417,7 +429,7 @@ async function open(page: Page, state: State, size: string, text = 1) {
       });
     },
     {
-      state: state.state as HostState,
+      state: { adult: true, terms: 99, ...state.state } as HostState,
       answers: state.answers ?? {},
       covering: covers(size),
       noCamera: state.noCamera,
@@ -612,9 +624,22 @@ test("the box opens in the place of the start button, and Back closes it", async
 
 test("the box that the app opened leads back to the start button too", async ({ page }) => {
   await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await expect(page.locator("#address"), "a field has its value before the box shows").toBeVisible();
   await expect(page.locator("#address")).toHaveValue(ADDRESS);
   await expect(page.locator("#address"), "no keyboard without a tap").not.toBeFocused();
   await page.goBack();
+  await expect(page.locator("#start")).toBeFocused();
+  await expect(page.locator("form")).toBeHidden();
+});
+
+test("Change server over an open box leaves a box that Back still closes", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  // The app loads the page anew, in the entry of the open box.
+  for (let round = 1; round <= 2; round += 1) {
+    await expect(page.locator("#address")).toBeVisible();
+    await page.reload();
+  }
+  await page.getByRole("button", { name: strings.back }).click();
   await expect(page.locator("#start")).toBeFocused();
   await expect(page.locator("form")).toBeHidden();
 });
@@ -857,4 +882,149 @@ test("a camera that never gives a picture is given up", async ({ page }) => {
   await expect(scanner(page)).toBeVisible();
   await page.clock.fastForward(11_000);
   await expect(page.locator("#error")).toHaveText(strings.scan.errors.failed!);
+});
+
+// The very first screen
+
+const first = (page: Page) => page.locator("#first");
+/** An app that was never opened. It would open the Engine on this phone at once, so what it asks first shows. */
+const neverOpened: State = {
+  state: { ...fresh, adult: false, terms: 0, phone: { autoStart: true } },
+  answers: { confirmAdult: {}, acceptTerms: {} },
+  shows: [],
+};
+const titleOf = (page: Page, name: string) => first(page).getByRole("heading", { name, exact: true });
+const answer = (page: Page, name: string) => first(page).getByRole("button", { name, exact: true }).click();
+
+test("an app that was never opened asks for the age and shows the terms before it opens anything", async ({ page }) => {
+  await open(page, neverOpened, PHONE);
+  const { age, title, accept, link } = strings.first;
+  await expect(titleOf(page, age.title)).toBeFocused();
+  await expect(page.locator("main")).toBeHidden();
+  expect(await shown(page, "#first")).toEqual([age.title, `[${age.yes}]`, `[${age.no}]`]);
+
+  await answer(page, age.yes);
+  await expect(titleOf(page, title)).toBeFocused();
+  await expect(first(page).getByRole("link")).toHaveText([link, strings.privacy]);
+  expect(await calls(page), "the Yes is kept at once, and nothing opens").toEqual([
+    ["state", {}],
+    ["confirmAdult", {}],
+  ]);
+
+  await answer(page, accept);
+  await expect(page.getByRole("status")).toHaveText(strings.phone.starting);
+  await expect(first(page)).toBeHidden();
+  expect((await calls(page)).slice(2)).toEqual([
+    ["acceptTerms", { version: 1 }],
+    ["startOnPhone", {}],
+  ]);
+});
+
+test("after a Yes only the terms are asked for, at the next start and when a new version is due", async ({ page }) => {
+  // 0 is what an app says before the terms were accepted, and older than the version this screen has.
+  await open(page, { ...neverOpened, state: { ...neverOpened.state!, adult: true, terms: 0 } }, PHONE);
+  await expect(titleOf(page, strings.first.title)).toBeFocused();
+  await expect(first(page).getByRole("button")).toHaveText([strings.first.accept]);
+});
+
+test("a No asks the app to close, keeps nothing and leaves a last word without a button", async ({ page }) => {
+  // An iPhone's app has no way to close itself, and answers so.
+  await open(page, { ...neverOpened, answers: {} }, PHONE);
+  await answer(page, strings.first.age.no);
+  const { title, closeApp } = strings.first.adultsOnly;
+  for (const reloaded of [false, true]) {
+    if (reloaded) await page.reload();
+    await expect(titleOf(page, title)).toBeFocused();
+    expect(await shown(page, "#first")).toEqual([title, closeApp]);
+    if (!reloaded) {
+      expect(await calls(page)).toEqual([
+        ["state", {}],
+        ["leave", {}],
+      ]);
+    }
+  }
+  await expect(page.locator("main")).toBeHidden();
+});
+
+test("where the law has apps ask Apple for the age range, Apple's answer takes the question's place", async ({
+  browser,
+}) => {
+  const { age, title, adultsOnly } = strings.first;
+  for (const [ageRange, then, saves] of [
+    [{ adult: true }, title, true],
+    [{ adult: false }, adultsOnly.title, false],
+    // Not shared.
+    [null, age.title, false],
+  ] as const) {
+    const page = await browser.newPage();
+    const answers = { ...neverOpened.answers, ageRangeDue: { due: true }, ageRange };
+    await open(page, { ...neverOpened, platform: "ios", answers }, PHONE);
+    await expect(titleOf(page, then)).toBeFocused();
+    const made = (await calls(page)).map((call) => (call as string[])[0]);
+    expect(made.slice(0, 3)).toEqual(["state", "ageRangeDue", "ageRange"]);
+    expect(made.includes("confirmAdult")).toBe(saves);
+    await page.close();
+  }
+});
+
+test("the app asks by itself where no law has it ask Apple, and when iOS does not say so", async ({ browser }) => {
+  // Before iOS 26.2 the app answers with nothing. The last one never answers.
+  for (const due of [{ due: false }, null, undefined]) {
+    const page = await browser.newPage();
+    const answers = { ...neverOpened.answers, ...(due !== undefined && { ageRangeDue: due }) };
+    await open(page, { ...neverOpened, platform: "ios", answers }, PHONE);
+    await expect(titleOf(page, strings.first.age.title)).toBeFocused({ timeout: 10_000 });
+    expect((await calls(page)).map((call) => (call as string[])[0])).toEqual(["state", "ageRangeDue"]);
+    await page.close();
+  }
+});
+
+test("an answer that the app cannot save keeps nobody out", async ({ page }) => {
+  await open(page, neverOpened, PHONE);
+  await page.evaluate(() => {
+    const { Capacitor } = window as unknown as { Capacitor: { nativePromise: (...call: unknown[]) => unknown } };
+    const before = Capacitor.nativePromise;
+    Capacitor.nativePromise = (...call) =>
+      call[1] === "confirmAdult" || call[1] === "acceptTerms" ? Promise.reject(new Error("stand-in")) : before(...call);
+  });
+  await answer(page, strings.first.age.yes);
+  await answer(page, strings.first.accept);
+  await expect(page.getByRole("status")).toHaveText(strings.phone.starting);
+});
+
+test("the very first screen has everything in reach on every screen and with larger text", async ({ browser }) => {
+  for (const size of Object.keys(SCREENS)) {
+    for (const text of [1, 1.6]) {
+      const page = await browser.newPage();
+      await open(page, neverOpened, size, text);
+      const name = `${size}-first${text > 1 ? "-large-text" : ""}`;
+      /** What of it cannot be brought into view, and whether it moves sideways. */
+      const outOfReach = () =>
+        page.evaluate(() => {
+          const place = document.querySelector<HTMLElement>("#first")!;
+          const wrong: string[] = [];
+          if (place.scrollWidth > place.clientWidth) wrong.push(`it is ${place.scrollWidth} wide`);
+          for (const one of place.querySelectorAll<HTMLElement>("h1, p, li, button, a")) {
+            if (!one.getClientRects().length || !one.textContent!.trim()) continue;
+            one.scrollIntoView({ block: "nearest" });
+            const { top, bottom, left, right } = one.getBoundingClientRect();
+            const words = one.textContent!.slice(0, 30);
+            if (left < 0 || right > innerWidth + 0.5) wrong.push(`${words} is at ${left} to ${right}`);
+            if (bottom - top < innerHeight && (top < -0.5 || bottom > innerHeight + 0.5)) {
+              wrong.push(`${words} is at ${Math.round(top)} to ${Math.round(bottom)} of ${innerHeight}`);
+            }
+          }
+          place.scrollTop = 0;
+          return wrong;
+        });
+      await expect(titleOf(page, strings.first.age.title)).toBeFocused();
+      await page.screenshot({ path: pictures(`${name}-age`) });
+      expect.soft(await outOfReach(), `${name}: the question`).toEqual([]);
+      await answer(page, strings.first.age.yes);
+      await expect(titleOf(page, strings.first.title)).toBeFocused();
+      await page.screenshot({ path: pictures(`${name}-terms`) });
+      expect.soft(await outOfReach(), `${name}: the terms`).toEqual([]);
+      await page.close();
+    }
+  }
 });

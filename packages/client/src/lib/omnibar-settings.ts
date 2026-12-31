@@ -45,14 +45,8 @@ export function localizeOmnibarSettingDescription(
 let cachedDestinations: readonly OmnibarSettingsDestination[] | null = null;
 
 /**
- * Every settings destination the omnibar can reach, derived from
- * `settings-registry.ts` rather than restated here.
- *
- * This file used to hand-maintain its own list of 6 tabs and 25 controls beside
- * the registry's 32 sections and 99 controls. The two drifted: three of the 25
- * pointed at control ids that no longer existed, so choosing those rows opened
- * the tab and silently failed to scroll. Deriving removes the second list, and
- * `omnibar-settings.test.ts` fails if a row ever points at an unknown id.
+ * Every settings destination the omnibar can reach, derived from `settings-registry.ts` so there is no
+ * second list to drift from it.
  *
  * Strings are the registry's English. A control also carries its `en.json` keys; the caller translates
  * through `localizeOmnibarSettingTitle` / `localizeOmnibarSettingDescription`, which use the key when there

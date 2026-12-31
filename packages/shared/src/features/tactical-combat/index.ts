@@ -1,7 +1,6 @@
 // Tactical Combat — public API
-// Curated surface consumed by the server endpoints (Phase B) and the client
-// TacticalCombatUI (Phase C). Internal helpers used only by ai.ts stay in
-// engine.ts and are intentionally not re-exported here.
+// Used by the server endpoints and the client's TacticalCombatUI. Internal helpers used only by
+// ai.ts stay in engine.ts and are not re-exported here.
 
 export * from "./types.js";
 export * from "./board-outline.js";

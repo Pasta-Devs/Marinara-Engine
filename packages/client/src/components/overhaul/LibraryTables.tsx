@@ -1347,7 +1347,7 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
             extra={extra}
             id={book.id}
             name={book.name}
-            sub={`${localize(LOREBOOK_CATEGORY_LABEL[book.category] ?? book.category)} · ${book.entryCount ?? 0} ${localize("entries")}`}
+            sub={`${localize(LOREBOOK_CATEGORY_LABEL[book.category] ?? book.category)} · ${localizeUi("ui.overhaul.ultrawide.entryCount", { count: book.entryCount ?? 0 })}`}
             src={book.imagePath}
             crop={book.imageCrop}
             onOpen={() => openLorebookDetail(book.id)}
@@ -1624,7 +1624,7 @@ export function PresetsLanding() {
             extra={extra}
             id={preset.id}
             name={preset.name}
-            sub={`${orderCount(preset.sectionOrder)} ${localize("sections")}`}
+            sub={localizeUi("ui.overhaul.ultrawide.sectionCount", { count: orderCount(preset.sectionOrder) })}
             src={resolvePresetArtwork(preset)}
             onOpen={() => openPresetDetail(preset.id)}
           />
@@ -1689,7 +1689,9 @@ export function useRegexImport() {
         }
         base += entries.length;
       } catch (error) {
-        result.skipped.push(error instanceof Error ? error.message : localize("Failed to import regex scripts"));
+        result.skipped.push(
+          error instanceof Error ? error.message : localize("Couldn't import the regex scripts. Try again."),
+        );
       }
     }
     return results;
@@ -1870,7 +1872,7 @@ function useRegexFolderImport(allScripts: RegexScriptRow[], folders: KitFolders)
       if (parts.length) toast.success(parts.join(" · "));
       if (failed) toast.error(translate("ui.overhaul.text.couldntImportNumber", { number: failed }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localize("Failed to import regex scripts"));
+      toast.error(error instanceof Error ? error.message : localize("Couldn't import the regex scripts. Try again."));
     }
   };
 }

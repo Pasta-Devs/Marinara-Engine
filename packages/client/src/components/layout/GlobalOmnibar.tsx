@@ -37,7 +37,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useFeatureModels, useSetFeatureModels } from "../../hooks/use-connection-accounts";
 import { useStartNewChatMode } from "../../hooks/use-start-new-chat-mode";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
-import { HOME_FAQ_ITEMS, getFaqSearchText } from "../chat/HomeFaq";
+import { readHomeFaq } from "../../lib/home-faq";
 import { useDocsCommandSearchProvider } from "../../hooks/use-docs-command-search";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useQueryClient } from "@tanstack/react-query";
@@ -135,7 +135,6 @@ import { confirmEditorLeave } from "../../lib/editor-leave";
 import { captureMariFieldDraft, openEditorAtField } from "../../hooks/use-mari-editor-fields";
 import { isMariEditorKind } from "../../lib/mari-editor-fields";
 import { cn } from "../../lib/utils";
-import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { isOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
@@ -211,7 +210,7 @@ const RESULTS_LOADING_WAIT_MS = 1500;
 const EARLY_ENTER_MS = 1000;
 
 /**
- * K5's last flip, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
+ * The last settings change, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
  * as the toast. ponytail: one slot, cleared by either Undo; a flip made in the Settings panel itself
  * is not tracked here.
  */
@@ -220,7 +219,6 @@ let lastSettingFlip: { label: string; undo: () => void } | null = null;
 export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const appearance = useMariAppearancePack();
   const { t } = useTranslation();
-  const localize = useLocalizedUiText();
   const ui = useUIStore.getState;
   const inputRef = useRef<HTMLInputElement>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
@@ -518,6 +516,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const mariHasModel = !connections.data || languageConnections.length > 0 || localModelDownloaded;
   const directHitCount =
     messageResults.length + globalMessageResults.length + lorebookEntryResults.length + docs.results.length;
+  const faqItems = useMemo(() => readHomeFaq(t), [t]);
   const searchResults = useMemo<OmnibarResult[]>(
     () =>
       buildOmnibarSearchResults({
@@ -528,10 +527,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         deferredQuery,
         directHitCount,
         docsResults: docs.results,
-        faqItems: HOME_FAQ_ITEMS,
+        faqItems,
         frecencyEntries,
-        getFaqSearchText,
-        localize,
         mariHasModel,
         omnibarContext,
         t,
@@ -544,8 +541,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       deferredQuery,
       directHitCount,
       docs.results,
+      faqItems,
       frecencyEntries,
-      localize,
       mariHasModel,
       omnibarContext,
       t,
@@ -581,7 +578,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     [activeChatId, deferredQuery, omnibarContext.surface, slashAvailability],
   );
   const queryClient = useQueryClient();
-  // R2: the checkup of the open chat's newest message when it is a reply, from the cached page only.
+  // The checkup of the open chat's newest message when it is a reply, from the cached page only.
   const lastReplyFindings = useMemo(() => {
     if (!activeChat || activeChat.id !== activeChatId) return [];
     const newest = queryClient.getQueryData<{ pages: Message[][] }>(chatKeys.messages(activeChat.id))?.pages[0]?.at(-1);
@@ -849,7 +846,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               ...globalMessageResults,
               ...lorebookEntryResults,
               ...mariChatResults,
-              // UX-13: the Chat Settings rows for Max output tokens and Memory Recall, when the typed text names them.
+              // UX-13: the Chat settings rows for Max output tokens and Memory recall, when the typed text names them.
               // Their other names count too ("temperature", "peek"), so a typed sampler name lands on the
               // chat's own parameters before a lookalike setting elsewhere (user panel 2).
               ...typedChatToolResults(contextResults, deferredQuery),
@@ -1670,8 +1667,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         // The answer grew inside this row, so continuing carries it along. A streaming answer is not carried.
         escalateAside();
       } else {
-        // The row reads "Ask Mari: <your query>", so it sends. Enter always did;
-        // click used to open with the text unsent, which no title promised.
+        // The row reads "Ask Mari: <your query>", so a click sends, as Enter does.
         openProfessorMari(null, { submitDraft: true });
       }
       return;
@@ -2464,14 +2460,14 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
                   onClick={leaveDetail}
                   aria-label={
                     mariSurface
-                      ? t("commandCenter.backToFind", "Back to search")
+                      ? t("commandCenter.backToFind", "Back to Search")
                       : t("commandCenter.backToResults", "Back to results")
                   }
                   // M18: ⌘J goes back to the search from Mari, so the button says so (classic layout only:
                   // in the new layout ⌘J opens her full chat page instead).
                   title={
                     mariSurface && !overhaulLook
-                      ? t("commandCenter.keyboard.backToSearch", "Back to search ({{mod}}+J)", {
+                      ? t("commandCenter.keyboard.backToSearch", "Back to Search ({{mod}}+J)", {
                           mod: formatShortcutKey("Mod"),
                         })
                       : undefined
@@ -2663,7 +2659,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
             {mariSurface ? <OmnibarSettingsButton open={settingsOpen} onOpen={() => openSettings()} /> : null}
             {ovmFind ? (
               <button type="button" onClick={onClose} className="ovm-omni-cancel">
-                {localize("Cancel")}
+                {t("chat.delete.dialog.cancel")}
               </button>
             ) : (
               <button

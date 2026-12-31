@@ -11,7 +11,14 @@ import {
   type UpdateConnectionAccountInput,
 } from "@marinara-engine/shared";
 import { useAccessCheck, useCachedCatalogFacts, useConnections, useTestConnection } from "../../hooks/use-connections";
-import { accessCheckFields, CheckIcon, CheckLine, checkBorderClass, type FieldCheck } from "./AccessCheck";
+import {
+  accessCheckFields,
+  CheckIcon,
+  CheckLine,
+  checkBorderClass,
+  ImageServiceEndLine,
+  type FieldCheck,
+} from "./AccessCheck";
 import {
   useConnectionAccounts,
   useDeleteConnectionAccount,
@@ -42,6 +49,7 @@ import { ModelRow, ModelTile, menuAt, modelRoleLabels, type MenuAt } from "./Mod
 import { PICTURE_MENU_SELECTOR, PictureMenu } from "./PictureMenu";
 import { StateWord, type EngineTone } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { ConnectionUsageSection, SECTION_HEADING_CLASS } from "./ConnectionBalance";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { OvToggle } from "../overhaul/LoreEntryParts";
@@ -463,6 +471,12 @@ export function ConnectionAccountEditor({
         </p>
       ) : (
         <div className="flex flex-col gap-4">
+          {account.provider === "image_generation" && (
+            <ImageServiceEndLine
+              source={getConnectionIdentity(account, models).service ?? ""}
+              baseUrl={draft.baseUrl}
+            />
+          )}
           <SectionHeading className={`${SECTION_HEADING_CLASS} max-sm:text-[13px]`}>
             {t("connections.accounts.editor.access")}
           </SectionHeading>
@@ -542,6 +556,8 @@ export function ConnectionAccountEditor({
               </p>
             </div>
           )}
+
+          <ProviderPermissionLines owner={{ accountId }} />
 
           <section>
             <SectionHeading

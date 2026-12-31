@@ -281,7 +281,6 @@ export function processActivatedEntries(
   totalEntries: number;
   totalTokensEstimate: number;
 } {
-  // Apply budget
   // Legacy unnamed outlets have no injection target and must not count as included.
   const budgeted = applyTokenBudget(
     activatedEntries.filter(({ entry }) => entry.position !== 7 || Boolean(entry.outletName?.trim())),

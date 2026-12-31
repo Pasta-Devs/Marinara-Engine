@@ -178,26 +178,13 @@ export async function migrateTaskbarShortcuts(installDir: string): Promise<void>
   if (userProfile) {
     candidates.push(join(userProfile, "Desktop", "Marinara Engine.lnk"));
   }
-  // Test-only escape hatch — comma/semicolon-delimited extra .lnk paths to consider.
-  const extra = process.env.MARINARA_LAUNCHER_TEST_LNKS;
-  if (extra) {
-    for (const p of extra
-      .split(/[;,]/)
-      .map((s) => s.trim())
-      .filter(Boolean)) {
-      candidates.push(p);
-    }
-  }
 
-  // Icon source — sourced from win/installer/ subfolder which is always tracked
-  // in the repo. Earlier versions used a tracked copy at the repo root, but
-  // that collided with the untracked copy that the original installer wrote to
-  // $INSTDIR — blocking git pull for existing users. Sourcing from the
-  // subfolder avoids the path that the installer uses at the install root.
+  // The icon under win/installer/ is always tracked in the repo. A tracked copy
+  // at the install root would collide with the untracked one the original
+  // installer writes to $INSTDIR and block git pull for existing users.
   const iconPath = join(installDir, "win", "installer", "app-icon.ico");
-  // Older migrations targeted the icon at <installDir>/installer/app-icon.ico
-  // (before the win/ reorganization). Self-heal recognizes that path and
-  // repairs it to the new location.
+  // Older migrations pointed at <installDir>/installer/app-icon.ico (before the
+  // win/ reorganization). Self-heal repairs that path to the new location.
   const legacyIconPath = join(installDir, "installer", "app-icon.ico");
   const iconLocation = `${iconPath},0`;
   const argsLine = `${AUMID} "${startBat}" "${SHORTCUT_TITLE}"`;
@@ -214,9 +201,7 @@ export async function migrateTaskbarShortcuts(installDir: string): Promise<void>
 
     if (pathsEqual(currentTarget, launcherExe)) {
       // Already migrated. Self-heal the IconLocation if it points at a path
-      // that no longer exists OR at the legacy installer/ path that the
-      // win/ reorganization moved. Either way, repoint at the canonical
-      // win/installer/app-icon.ico.
+      // that no longer exists OR at the legacy installer/ path.
       const currentIcon = await readShortcutIconLocation(lnk);
       const currentIconPath = (currentIcon ?? "").replace(/,\d+$/, "");
       const isLegacyPath = currentIconPath ? pathsEqual(currentIconPath, legacyIconPath) : false;

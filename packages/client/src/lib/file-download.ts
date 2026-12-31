@@ -3,6 +3,7 @@ import { getAndroidBridgeToken } from "./android-bridge";
 import { RUNS_ON_PHONE } from "./build-flags";
 import { dataImageUrlToFile } from "./data-image-file";
 import { isIosWebKitBrowser } from "./generation-stream-policy";
+import { translate } from "../localization/i18n";
 
 type MarinaraAndroidFileBridge = {
   saveFile?: {
@@ -95,7 +96,7 @@ export function shouldUseIosImageShare(): boolean {
 async function readUrlBlob(url: string): Promise<Blob> {
   if (url.startsWith("data:")) return dataImageUrlToFile(url, "image");
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Download failed (${response.status})`);
+  if (!response.ok) throw new Error(translate("files.downloadFailedStatus", { status: response.status }));
   return await response.blob();
 }
 
@@ -140,6 +141,26 @@ export async function saveBlobToDevice(blob: Blob, filename: string): Promise<vo
 /** Fetch a same-origin media URL and save it through the active browser or Android shell. */
 export async function downloadUrlToDevice(url: string, filename: string): Promise<void> {
   await saveBlobToDevice(await readUrlBlob(url), filename);
+}
+
+let openingDownload = false;
+
+/**
+ * Whether a page load that is only a download has just begun. The page stays then, so an editor must not ask about its
+ * unsaved edits: a browser would show that question before the download, and the desktop app would drop the download
+ * without a word.
+ */
+export const isOpeningDownload = () => openingDownload;
+
+/**
+ * Give a file the Engine prepared to the browser's or the app's own download, by its link that works once, so the page
+ * never holds it. The Termux app's web view has no download of its own: there the bridge takes the file from the page.
+ */
+export async function savePreparedFile(url: string, filename: string): Promise<void> {
+  if (typeof getAndroidFileBridge()?.saveFile === "function") return downloadUrlToDevice(url, filename);
+  openingDownload = true;
+  window.setTimeout(() => (openingDownload = false), 1_000);
+  window.location.assign(url);
 }
 
 type SaveFilePickerWindow = Window &

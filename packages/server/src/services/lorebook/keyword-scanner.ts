@@ -532,7 +532,6 @@ export function scanForActivatedEntries(
     return baseText ? `${baseText}\n${pinnedScanText}` : pinnedScanText;
   };
 
-  // Build the text to scan from recent messages
   const messagesToScan = scanDepth > 0 ? messages.slice(-scanDepth) : messages;
   const combinedText = appendPinnedScanText(messagesToScan.map((m) => m.content).join("\n"));
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
@@ -547,7 +546,13 @@ export function scanForActivatedEntries(
     probabilityDecisions.set(entry.id, passes);
     return passes;
   };
+  // Many entries share a few texts in one scan, so each is put together once and lowercased once.
+  const scanTexts = new Map<string, string>();
   const getEntryScanText = (entry: LorebookEntry) => {
+    const extraMatchingText = getAdditionalMatchingText(entry, additionalMatchingSourceText);
+    const textKey = `${entry.scanDepth}\n${extraMatchingText}`;
+    const known = scanTexts.get(textKey);
+    if (known !== undefined) return known;
     // Per-entry scan depth:
     //   0    = explicit "scan all" (deliberate user choice) — scan full history
     //   > 0  = scan that many recent messages
@@ -563,8 +568,15 @@ export function scanForActivatedEntries(
                 .join("\n"),
             )
           : combinedText;
-    const extraMatchingText = getAdditionalMatchingText(entry, additionalMatchingSourceText);
-    return extraMatchingText ? `${baseEntryScanText}\n${extraMatchingText}` : baseEntryScanText;
+    const text = extraMatchingText ? `${baseEntryScanText}\n${extraMatchingText}` : baseEntryScanText;
+    scanTexts.set(textKey, text);
+    return text;
+  };
+  const lowercased = new Map<string, string>();
+  const lowercase = (text: string) => {
+    let lower = lowercased.get(text);
+    if (lower === undefined) lowercased.set(text, (lower = text.toLocaleLowerCase()));
+    return lower;
   };
 
   for (const entry of entries) {
@@ -612,6 +624,7 @@ export function scanForActivatedEntries(
       matchWholeWords: entry.matchWholeWords,
       caseSensitive: entry.caseSensitive,
       regexExecutor: vmRegexExecutor,
+      lowercase,
     };
 
     // A Trigger statement can activate the entry whenever its keywords do not: the
@@ -635,7 +648,6 @@ export function scanForActivatedEntries(
     const matchedCurrentContext =
       latestUserText.length > 0 ? testPrimaryKeys(entry.keys, latestUserText, matchOptions).matched : false;
 
-    // Test secondary keys (selective mode)
     if (entry.selective && entry.secondaryKeys.length > 0) {
       if (!testSecondaryKeys(entry.secondaryKeys, entryScanText, entry.selectiveLogic, matchOptions)) {
         tryDecisionTrigger();
@@ -716,6 +728,7 @@ export function scanForActivatedEntries(
           matchWholeWords: entry.matchWholeWords,
           caseSensitive: entry.caseSensitive,
           regexExecutor: vmRegexExecutor,
+          lowercase,
         };
         if (
           entry.selective &&

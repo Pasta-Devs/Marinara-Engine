@@ -35,6 +35,7 @@ import { useAgentStore } from "../../stores/agent.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MD_UP_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { translate } from "../../localization/i18n";
 
 async function loadTrackSource(path: string): Promise<{ url: string; objectUrl: boolean }> {
   if (!path.startsWith("local-music:")) {
@@ -51,7 +52,7 @@ async function loadTrackSource(path: string): Promise<{ url: string; objectUrl: 
         : typeof payload?.error === "string"
           ? payload.error
           : response.statusText;
-    throw new Error(detail || `Custom music could not be loaded (${response.status}).`);
+    throw new Error(detail || translate("ui.chat.localmusicplayer.couldNotLoad", { status: response.status }));
   }
 
   return { url: URL.createObjectURL(await response.blob()), objectUrl: true };
@@ -211,8 +212,10 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
   // Phones: the floating disc shows only while there is music (or an error) or while it is open (QC panel 2, #18).
   const widgetCollapsed = useUIStore((state) => state.spotifyMobileWidgetCollapsed);
   const showPlayer = active && (!mobile || hasPlayerContent || !widgetCollapsed);
-  const displayTitle = error ? error : (nowPlaying?.title ?? "Custom Music");
-  const displaySubtitle = error ? "Playback needs attention" : (nowPlaying?.mood ?? "Ready for Music DJ");
+  const displayTitle = error ? error : (nowPlaying?.title ?? localizeUi("ui.chat.localmusicplayer.customMusic"));
+  const displaySubtitle = error
+    ? localizeUi("ui.chat.localmusicplayer.playbackNeedsAttention")
+    : (nowPlaying?.mood ?? localizeUi("ui.chat.localmusicplayer.readyForMusicDj"));
   const volumeMuted = playerVolume <= 0;
   const VolumeIcon = volumeMuted ? VolumeX : Volume2;
   const stopPointer = (event: ReactPointerEvent<HTMLElement>) => event.stopPropagation();

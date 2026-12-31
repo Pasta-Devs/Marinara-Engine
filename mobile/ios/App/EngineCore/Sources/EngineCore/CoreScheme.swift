@@ -1,9 +1,9 @@
 import Foundation
 import WebKit
 
-/// A part of the app that answers the core's page: its files, later its HTTP and the relay. CorePage is made with the
-/// plugins it has. Each answers every address under its own name, marinara-core://app/<name>/<call>?<fields>, and only
-/// for the main frame of the core's page: CoreScheme checks that before a plugin hears of a request.
+/// A part of the app that answers the core's page: its files, its HTTP, its secrets and the relay. CorePage is made
+/// with the plugins it has. Each answers every address under its own name, marinara-core://app/<name>/<call>?<fields>,
+/// and only for the main frame of the core's page: CoreScheme checks that before a plugin hears of a request.
 public protocol CorePlugin: AnyObject {
     var name: String { get }
     /// Called on the main thread, which also draws the interface: a plugin does its work on a queue of its own and
@@ -11,11 +11,17 @@ public protocol CorePlugin: AnyObject {
     func answer(_ request: CoreRequest, _ reply: CoreReply)
     /// When it last had something in hand that breaks off if iOS stops the app; .distantFuture while it has. Main thread.
     var workedAt: Date { get }
+    /// Whether the core's worker calls it, not the page, with a key that opens no other plugin.
+    var answersWorker: Bool { get }
+    /// The page is about to load, and nothing of the core runs. On the main thread, which waits for it.
+    func pageLoads(note: (String) -> Void)
 }
 
 extension CorePlugin {
     /// A part whose calls are over in no time.
     public var workedAt: Date { .distantPast }
+    public var answersWorker: Bool { false }
+    public func pageLoads(note: (String) -> Void) {}
 }
 
 /// One call of the core's page.
@@ -156,14 +162,16 @@ public final class CoreReply: @unchecked Sendable {
 /// Inside the web view, a call reaches a plugin only with the key of the page's load. CorePage makes a new one for each
 /// load and hands it to that page's main frame alone, whose first script takes it (mobile/core/ios-app.mjs). WebKit does
 /// not tell a handler which frame a request came from, and a request that a frame of another origin sends without CORS
-/// names no origin, so the key is what tells the core's page from anything else inside it.
+/// names no origin, so the key is what tells the core's page from anything else inside it. The core's worker has another,
+/// for the one plugin that it calls itself (SecretsPlugin).
 final class CoreScheme: NSObject, WKURLSchemeHandler {
     static let name = "marinara-core"
     static let host = "app"
     static let keyHeader = "X-Marinara-Key"
 
-    /// The key of the page's current load; nil before the first.
+    /// The key of the page's current load, and its worker's; nil before the first.
     var key: String?
+    var workerKey: String?
 
     private let folder: URL
     /// index.html's content security policy, sent with each of the page's files: a worker takes the policy its own
@@ -193,7 +201,7 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
         else { return reply.send(404) }
         let names = address.percentEncodedPath.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         guard let first = names.first, let plugin = plugins[first] else { return sendFile(names, reply) }
-        guard let key, task.request.value(forHTTPHeaderField: Self.keyHeader) == key else {
+        guard let key = plugin.answersWorker ? workerKey : key, task.request.value(forHTTPHeaderField: Self.keyHeader) == key else {
             note("Refused a call from outside the core page's main frame")
             return reply.send(403)
         }

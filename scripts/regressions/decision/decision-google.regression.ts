@@ -15,7 +15,7 @@ import {
   type DecisionConnectionRow,
 } from "../../../packages/server/src/services/decision/decision-connection.js";
 import { askNoulQuestions } from "../../../packages/server/src/services/decision/system-one.client.js";
-import { normalizeModelsResponse } from "../../../packages/server/src/routes/connections.routes.js";
+import { normalizeModelsResponse } from "../../../packages/server/src/services/connections/model-catalog.js";
 
 const requests: Array<{ path: string; headers: IncomingHttpHeaders; body: Record<string, unknown> }> = [];
 const server = await startFakeProvider((req, res, raw) => {
@@ -161,6 +161,8 @@ try {
         outputTokenLimit: 1,
       },
       { name: "models/gemini-embedding-001", supportedGenerationMethods: ["embedContent"] },
+      // A music model behind the chat method.
+      { name: "models/lyria-4", displayName: "Lyria 4", supportedGenerationMethods: ["generateContent"] },
     ],
   });
   assert.deepEqual(

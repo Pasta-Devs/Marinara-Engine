@@ -3,19 +3,24 @@
 // Moved from routes/connections.routes.ts (#10605).
 import { connectionFailureMessage } from "./reachability.js";
 import {
+  acceptedReasoning,
+  answeringModelId,
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
+  MODEL_LISTS,
   PROVIDERS,
   VIDEO_DEFAULTS_STORAGE_KEY,
   chatRequestBaseUrl,
   createDefaultVideoGenerationProfile,
   decisionTestTimeoutMs,
+  imageServiceEnd,
+  imageServiceEndMessage,
   inferVideoSource,
   isGeminiArgonOrCarbonModel,
   supportsGeminiXhighThinking,
   isMistralAdjustableReasoningModel,
-  isMistralGlm53Model,
   isOpenAIGpt6Model,
   localAuthProviderBaseUrl,
   normalizeVideoGenerationProfile,
@@ -54,14 +59,13 @@ import type { ConnectionAccountRow } from "../storage/connection-accounts.storag
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
 import { normalizeVideoService } from "../video/video-generation.js";
 import { discoverQuietly, type KeyedConnection } from "./model-discovery.js";
+import { isProviderRefused } from "./provider-permission.js";
 import {
   DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL,
   DEFAULT_ATLAS_CLOUD_VIDEO_MODEL,
   DEFAULT_COMFYUI_VIDEO_BASE_URL,
   DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL,
-  DEFAULT_GEMINI_OMNI_VIDEO_MODEL,
   DEFAULT_GOOGLE_VEO_VIDEO_BASE_URL,
-  DEFAULT_GOOGLE_VEO_VIDEO_MODEL,
   DEFAULT_NANOGPT_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_MODEL,
@@ -120,9 +124,25 @@ function describeTestMessageTarget(provider: string, baseUrl: string, model: str
   return baseUrl;
 }
 
-/** These catalogs are public, so `/models` accepts any key; the key is checked on an endpoint that needs it. */
-export function buildKeyCheck(provider: string, baseUrl: string): { url: string; method: string } | null {
+/**
+ * OpenRouter's and NanoGPT's catalogs are public, so `/models` accepts any key; the key is checked on an endpoint that
+ * needs it. Vertex's catalog says nothing about the project, location and model of a reply and refuses API keys, so
+ * there the check counts the tokens of one word, which is free.
+ * https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/get-token-count
+ */
+export function buildKeyCheck(
+  provider: string,
+  baseUrl: string,
+  model?: string | null,
+): { url: string; method: string; body?: string } | null {
   const base = baseUrl.replace(/\/+$/, "");
+  if (provider === "google_vertex") {
+    return {
+      url: buildGoogleVertexModelUrl(base, model || MODEL_LISTS.google_vertex[0]!.id, "countTokens"),
+      method: "POST",
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "test" }] }] }),
+    };
+  }
   if (provider === "openrouter") return { url: `${base}/key`, method: "GET" };
   if (provider === "nanogpt") return { url: `${new URL(base).origin}/api/check-balance`, method: "POST" };
   return null;
@@ -138,6 +158,8 @@ async function providerKeyHeaders(providerId: string, apiKey: string): Promise<R
   if (provider?.usesAuthHeader) headers["Authorization"] = `Bearer ${apiKey}`;
   if (provider?.apiKeyHeader) headers[provider.apiKeyHeader] = apiKey;
   if (providerId === "google_vertex") Object.assign(headers, await googleAuthHeadersForVertex(apiKey));
+  // The endpoints `buildKeyCheck` asks.
+  if (providerId === "openrouter" || providerId === "nanogpt") headers["x-api-key"] = apiKey ?? "";
   if (providerId === "anthropic") headers["anthropic-version"] = "2023-06-01";
   return headers;
 }
@@ -318,10 +340,20 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const headers = await providerKeyHeaders(conn.provider, conn.apiKey);
 
     const imageSource = conn.provider === "image_generation" ? resolveImageGenerationSource(conn as any, baseUrl) : "";
+    // A service that ended still answers the key check below.
+    const serviceEnd = conn.provider === "image_generation" ? imageServiceEnd(imageSource, baseUrl) : null;
+    if (serviceEnd?.ended) {
+      return {
+        success: false,
+        message: imageServiceEndMessage(serviceEnd),
+        latencyMs: Date.now() - start,
+        modelName: null,
+      };
+    }
     if (conn.provider === "video_generation") {
       return {
         success: true,
-        message: "Video generation connection configured. Use Test Video to verify MP4 generation.",
+        message: "Video generation connection configured. Use Test video to verify MP4 generation.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -332,14 +364,14 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     if (conn.provider === "image_generation" && imageSource === "novelai") {
       return {
         success: true,
-        message: "NovelAI connection configured. Use 'Test Image' to verify generation works.",
+        message: "NovelAI connection configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
     } else if (conn.provider === "image_generation" && imageSource === "zai") {
       return {
         success: true,
-        message: "Z.AI connection configured. Use 'Test Image' to verify generation works.",
+        message: "Z.AI connection configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -348,7 +380,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       buildFalImageUrl(baseUrl, conn.model);
       return {
         success: true,
-        message: "fal.ai connection configured. Use Test Image to verify your key and generate an image using credits.",
+        message: "fal.ai connection configured. Use Test image to verify your key and generate an image using credits.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -358,7 +390,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       const detail = auth.planType ? ` (${auth.planType})` : "";
       return {
         success: true,
-        message: `ChatGPT login found via Codex auth${detail}. Use Test Image to generate one image with your ChatGPT plan.`,
+        message: `ChatGPT login found via Codex auth${detail}. Use Test image to generate one image with your ChatGPT plan.`,
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -390,12 +422,10 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       // RunPod: use Test Image to verify — no cheap endpoint test available
       return {
         success: true,
-        message: "RunPod endpoint configured. Use 'Test Image' to verify generation works.",
+        message: "RunPod endpoint configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
-    } else if (conn.provider === "google_vertex") {
-      testUrl = buildGoogleVertexModelUrl(baseUrl, conn.model, "models");
     } else {
       testUrl = buildConnectionTestCatalogUrl(
         baseUrl,
@@ -414,13 +444,13 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
               (imageSource === "comfyui" || imageSource === "swarmui" || imageSource === "automatic1111")
             ? { ...headers, ...localBackendDiscoveryHeaders(conn) }
             : headers;
-    debugLog("[connections/test] provider=%s model=%s catalogUrl=%s", conn.provider, conn.model ?? "", testUrl);
-    const keyCheck = buildKeyCheck(conn.provider, baseUrl);
-    const res = await safeFetch(keyCheck?.url ?? testUrl, {
+    const keyCheck = buildKeyCheck(conn.provider, baseUrl, conn.model);
+    if (keyCheck) testUrl = keyCheck.url;
+    debugLog("[connections/test] provider=%s model=%s url=%s", conn.provider, conn.model ?? "", testUrl);
+    const res = await safeFetch(testUrl, {
       method: keyCheck?.method,
-      headers: requestHeadersWithDefaultUserAgent(
-        keyCheck ? { ...testHeaders, "x-api-key": conn.apiKey ?? "" } : testHeaders,
-      ),
+      body: keyCheck?.body,
+      headers: requestHeadersWithDefaultUserAgent(testHeaders),
       policy: localUrlPolicyForProvider(conn.provider, imageSource),
       maxResponseBytes: 2 * 1024 * 1024,
       decodeCompressedResponse: true,
@@ -428,17 +458,14 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const latencyMs = Date.now() - start;
 
     if (res.ok) {
-      return { success: true, message: "Connection successful", latencyMs, modelName: conn.model };
+      const message = ["Connection successful", serviceEnd && imageServiceEndMessage(serviceEnd)]
+        .filter(Boolean)
+        .join(". ");
+      return { success: true, message, latencyMs, modelName: conn.model };
     } else {
       const body = await res.text();
       const detail = formatProviderErrorBody(body);
-      debugLog(
-        "[connections/test] provider=%s catalogUrl=%s returned %d: %s",
-        conn.provider,
-        testUrl,
-        res.status,
-        detail,
-      );
+      debugLog("[connections/test] provider=%s url=%s returned %d: %s", conn.provider, testUrl, res.status, detail);
       return {
         success: false,
         message: `API returned ${res.status}: ${detail}`,
@@ -482,6 +509,8 @@ export async function checkConnectionAccess(
   const useSavedKey = !!account && baseUrl.replace(/\/+$/, "") === savedUrl;
   const apiKey = typedKey || (account && useSavedKey ? decryptConnectionKey(account.apiKeyEncrypted ?? "") : "");
   if (!baseUrl) return { supported: true, reachable: false, keyOk: null, modelCount: null, status: null, error: null };
+  // Nothing goes to a provider the person said no to on a phone, so there is nothing to say about its address.
+  if (isProviderRefused(baseUrl)) return { supported: false };
 
   // ponytail: this only stops waiting; the fetch runs on until the OS gives up. Pass a signal into discovery if that matters.
   const timedOut = {
@@ -503,9 +532,14 @@ export async function checkConnectionAccess(
       treatAsLocalEndpoint: account?.treatAsLocalEndpoint ?? "false",
     } as Parameters<typeof discoverQuietly>[0]),
   ]);
-  if (!discovered.ok) {
+  // A provider that refuses its model list may still accept the key for replies (Vertex), so its key check decides.
+  const listRefused = !discovered.ok && (discovered.status === 401 || discovered.status === 403);
+  const keyCheck =
+    apiKey && (discovered.ok || listRefused)
+      ? buildKeyCheck(provider, normalizeConnectionTestBaseUrl(baseUrl, provider))
+      : null;
+  if (!discovered.ok && !keyCheck) {
     const status = discovered.status ?? null;
-    const rejected = status === 401 || status === 403;
     return {
       supported: true,
       // Any HTTP answer means the address is right; no answer means nothing listens there.
@@ -513,28 +547,25 @@ export async function checkConnectionAccess(
       blocked: discovered.blocked || undefined,
       blockedFlag: discovered.blocked ? discovered.blockedFlag : undefined,
       transient: discovered.transient || undefined,
-      keyOk: apiKey && rejected ? false : null,
+      keyOk: apiKey && listRefused ? false : null,
       modelCount: null,
       status,
       error: discovered.error,
     };
   }
 
-  // OpenRouter and NanoGPT list models for any key, so their key has its own check.
+  // OpenRouter, NanoGPT and Vertex have their own check for the key.
   // A model list only proves the key at the provider's own address; a proxy or custom server may ignore keys.
   const defaultUrl = (PROVIDERS[provider as keyof typeof PROVIDERS].defaultBaseUrl || "").replace(/\/+$/, "");
   let keyOk: boolean | null =
     apiKey && defaultUrl && chatRequestBaseUrl(provider, baseUrl) === defaultUrl ? true : null;
   let status: number | null = null;
-  const keyCheck = apiKey ? buildKeyCheck(provider, normalizeConnectionTestBaseUrl(baseUrl, provider)) : null;
   if (keyCheck) {
     try {
       const res = await safeFetch(keyCheck.url, {
         method: keyCheck.method,
-        headers: requestHeadersWithDefaultUserAgent({
-          ...(await providerKeyHeaders(provider, apiKey)),
-          "x-api-key": apiKey,
-        }),
+        body: keyCheck.body,
+        headers: requestHeadersWithDefaultUserAgent(await providerKeyHeaders(provider, apiKey)),
         policy: localUrlPolicyForProvider(provider, ""),
         maxResponseBytes: 256 * 1024,
         decodeCompressedResponse: true,
@@ -552,7 +583,7 @@ export async function checkConnectionAccess(
     supported: true,
     reachable: true,
     keyOk,
-    modelCount: discovered.models.length,
+    modelCount: discovered.ok && !discovered.builtIn ? discovered.models.length : null,
     status,
     error: keyOk === false ? `API returned ${status}` : null,
   };
@@ -706,7 +737,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
       : isXaiVideo
         ? DEFAULT_XAI_VIDEO_MODEL
         : isGoogleVeoVideo
-          ? DEFAULT_GOOGLE_VEO_VIDEO_MODEL
+          ? DEFAULT_GOOGLE_VIDEO_MODEL
           : isOpenRouterVideo
             ? DEFAULT_OPENROUTER_VIDEO_MODEL
             : isNanoGptVideo
@@ -717,7 +748,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                   ? DEFAULT_SEEDANCE_VIDEO_MODEL
                   : isComfyUiVideo
                     ? ""
-                    : DEFAULT_GEMINI_OMNI_VIDEO_MODEL);
+                    : DEFAULT_GOOGLE_VIDEO_MODEL);
   const activeDefaults = isXaiVideo
     ? defaults.xai
     : isGoogleVeoVideo
@@ -765,7 +796,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                   ? defaults.seedance.resolution
                   : isComfyUiVideo
                     ? defaults.comfyui.resolution
-                    : undefined,
+                    : defaults.geminiOmni.resolution,
       comfyWorkflow: conn.comfyuiWorkflow || undefined,
       comfyLoras: isComfyUiVideo ? defaults.comfyui.loras : [],
       customHeaders: decryptCustomHeaders(defaults.customHeaders),
@@ -893,8 +924,8 @@ export async function diagnoseClaudeSubscription(conn: KeyedConnection) {
 export const TEST_MESSAGE_TIMEOUT_MS = 120_000;
 
 /**
- * Sends "hi" to the connection's model. The test has a time limit, and `signal` (the page closing the request, as
- * Cancel does) stops it early: on a stuck model it used to spin with no limit and no way out.
+ * Sends "hi" to the connection's model. The test has a time limit, and `signal` (the page closing the request,
+ * as Cancel does) stops it early: a stuck model would otherwise spin with no limit and no way out.
  */
 export async function testChatMessage(
   conn: KeyedConnection,
@@ -946,10 +977,11 @@ export async function testChatMessage(
     const storedOptions = resolveStoredChatOptions(conn.defaultParameters, conn.provider, model);
     // These models can spend the entire 200-token test budget on thinking. Leave room for a visible reply.
     const reasoningTest =
+      acceptedReasoning(conn.provider, model)?.effortOff === false ||
       isGlm53MandatoryReasoningModel(model) ||
       isGeminiArgonOrCarbonModel(model) ||
       supportsGeminiXhighThinking(model) ||
-      (conn.provider === "mistral" && (isMistralAdjustableReasoningModel(model) || isMistralGlm53Model(model)));
+      (conn.provider === "mistral" && isMistralAdjustableReasoningModel(answeringModelId("mistral", model)));
     const maxTokens = resolveStoredMaxTokens(conn.defaultParameters, reasoningTest ? 1024 : 200);
     let fullResponse = "";
     generation = provider.chat([{ role: "user", content: "hi" }], {

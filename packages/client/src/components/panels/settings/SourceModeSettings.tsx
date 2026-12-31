@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Hammer } from "lucide-react";
 import { toast } from "sonner";
 import type { SourceModeState } from "@marinara-engine/shared";
@@ -9,7 +9,7 @@ import { HelpTooltip } from "../../ui/HelpTooltip";
 import { SETTINGS_HINT_CLASS, SettingsButton, ToggleSetting } from "./SettingControls";
 
 function stateKey({ on, running, work }: Extract<SourceModeState, { available: true }>) {
-  if (work) return work === "rebuilding" ? "rebuilding" : "turningOn";
+  if (work) return work === "turning-on" ? "turningOn" : work;
   if (!on) return "off";
   return running ? "on" : "builtIn";
 }
@@ -33,7 +33,7 @@ export function SourceModeSettings() {
     (error) => toastError(error, t("settings.sourceMode.failed")),
   );
   if (!state) return null;
-  const { on, work, folder, problem } = state;
+  const { on, work, folder, leftOut, problem } = state;
   const waits = ask.isPending || work !== null;
   return (
     <div className="flex flex-col gap-2">
@@ -56,7 +56,18 @@ export function SourceModeSettings() {
         </div>
         {folder && (
           <p>
-            {t("settings.sourceMode.folder")} <span className="select-text break-all">{folder}</span>
+            <Trans
+              i18nKey="settings.sourceMode.folderPath"
+              components={{ folder: <span className="select-text break-all">{folder}</span> }}
+            />
+          </p>
+        )}
+        {leftOut && (
+          <p>
+            <Trans
+              i18nKey="settings.sourceMode.leftOutPath"
+              components={{ folder: <span className="select-text break-all">{leftOut}</span> }}
+            />
           </p>
         )}
       </div>

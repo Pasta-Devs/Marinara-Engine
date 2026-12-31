@@ -171,8 +171,13 @@ export function formatImageStylePromptGuidance(styleText: string): string {
 const AUTO_STYLE_INSTRUCTION =
   DEFAULT_IMAGE_STYLE_PROFILES.find((profile) => profile.id === "auto")?.styleText.trim() ?? "";
 
+/** Whether a profile's Style text is that built-in sentence, so nobody chose a style in words. */
+export function isBuiltInAutoStyleText(styleText: string): boolean {
+  return styleText.trim() === AUTO_STYLE_INSTRUCTION;
+}
+
 function isBuiltInAutoStyleInstruction(profile: ImageStyleProfile): boolean {
-  return profile.baseStyle === "auto" && profile.styleText.trim() === AUTO_STYLE_INSTRUCTION;
+  return profile.baseStyle === "auto" && isBuiltInAutoStyleText(profile.styleText);
 }
 
 export function compileImagePrompt(input: CompileImagePromptInput): CompiledImagePrompt {

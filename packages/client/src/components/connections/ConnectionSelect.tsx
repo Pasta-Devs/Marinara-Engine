@@ -1,5 +1,5 @@
 // ConnectionSelect — picks a Model, grouped by Connection: a field (or a Settings label/value row) that opens
-// the searchable ConnectionPicker.
+// the searchable ModelPicker.
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { groupModelsByAccount, viaName, type ConnectionModelRow } from "../../lib/connection-groups";
 import { builtInNamed, isConnectionFlagTrue } from "../../lib/connection-filters";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
+import { defaultRowOf, FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
 import type { JobKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
@@ -56,7 +56,7 @@ export const inheritLabel = (
 
 /**
  * The Models one slot offers, grouped by Connection, with their states and the texts of "Default" and the
- * current value. ConnectionSelect and ConnectionPicker share it.
+ * current value. ConnectionSelect and ModelPicker share it.
  */
 /** A value that is not a saved Model (such as "random" or an on-device engine); the picker may show a line 2 and an icon. */
 export type ConnectionExtraOption = {
@@ -116,9 +116,7 @@ export function useConnectionChoices({
     const all = groupModelsByAccount(allRows, accounts ?? []);
     const groups = all.groups.map((group) => ({ ...group, rows: group.rows.filter(offered) }));
     const standalone = all.standalone.filter(offered);
-    // Each kind defaults through its job's flag: Main for chat, the agents flag for media.
-    const defaultFlag = FLAG_JOBS.find((job) => job.kind === kind)?.flag ?? "isDefault";
-    const resolved = rows.find((row) => isConnectionFlagTrue(row[defaultFlag])) ?? null;
+    const resolved = defaultRowOf(rows, kind);
     const resolvedAccount = resolved ? accountOf(resolved) : undefined;
     return { rows, groups, standalone, resolved, resolvedAccount, accountOf, accountIdOf };
   }, [accounts, kind, rawRows, rowFilter, value]);

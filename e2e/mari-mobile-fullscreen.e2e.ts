@@ -242,3 +242,30 @@ for (const theme of ["dark", "light"] as const) {
     }
   });
 }
+
+// #11900: the settings view covers the omnibar's header, which had the only padding for the status bar.
+test("Professor Mari's settings start below a phone's status bar", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("mobile"), "a desktop window has no status bar");
+  // No emulated phone has a safe area, and env() cannot be set, so the styles arrive with the height filled in.
+  await page.route("**/*.css*", async (route) => {
+    const response = await route.fetch();
+    const styles = (await response.text()).replaceAll("env(safe-area-inset-top)", "59px");
+    await route.fulfill({ response, body: styles });
+  });
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+  await expect(page.locator('[data-component="TopBar"]')).toBeVisible();
+  // As Engine Settings opens it.
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().openOmnibarSettings(null, true);
+  });
+  const back = page.getByRole("button", { name: "Back to Settings", exact: true });
+  await expect(back).toBeInViewport();
+  const top = () => back.evaluate((button) => button.getBoundingClientRect().top);
+  expect(await top()).toBeGreaterThanOrEqual(59);
+  const lastRow = page.locator(".omnibar-settings-sheet__card > :last-child");
+  await lastRow.evaluate((row) => row.scrollIntoView({ block: "end" }));
+  expect(await top(), "the row stays there while the settings scroll").toBeGreaterThanOrEqual(59);
+});

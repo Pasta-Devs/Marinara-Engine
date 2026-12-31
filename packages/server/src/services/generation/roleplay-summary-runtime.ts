@@ -10,6 +10,8 @@ import {
   resolveMacros,
   type ChatSummaryEntry,
   type MacroContext,
+  isNarratorMessage,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
@@ -76,10 +78,10 @@ function resolveLogSpeakerName(
     return "User";
   }
 
+  if (isNarratorMessage({ ...message, extra })) return NARRATOR_SPEAKER_NAME;
   const charName = message.characterId ? options?.characterNames?.get(message.characterId)?.trim() : "";
   if (charName) return charName;
 
-  if (message.role === "narrator") return "Narrator";
   if (message.role === "assistant") {
     const fallbackChar = options?.defaultCharacterName?.trim();
     return fallbackChar || "Assistant";
@@ -121,15 +123,6 @@ export function formatRoleplaySummaryChatLog(
       return `${visibilityPrefix}#${messageNumber} ${speaker}: ${content}`;
     })
     .join("\n\n");
-}
-
-/**
- * Unescape template-escaped double braces (`\{\{` / `\}\}`) into literal `{{` / `}}`.
- * Used exclusively by summary and combine prompts so authors can include literal
- * macro examples (such as `\{\{#if char == "Name"\}\}`) for the summary model to emit.
- */
-export function unescapeSummaryMacroBraces(text: string): string {
-  return text.replace(/\\\{\\\{/gu, "{{").replace(/\\\}\\\}/gu, "}}");
 }
 
 /**

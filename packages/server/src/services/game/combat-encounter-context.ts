@@ -6,7 +6,9 @@ import {
   normalizeRpgStatPools,
   omitCharacterTrackerFields,
   parseTrackerHiddenFields,
+  personaStatMin,
   type CharacterTrackerField,
+  type PersonaStatBar,
   type RPGStatsConfig,
 } from "@marinara-engine/shared";
 import type { createCharactersStorage } from "../storage/characters.storage.js";
@@ -26,7 +28,6 @@ function configuredHpMax(rpgStats: RPGStatsConfig | undefined): number | null {
   return Number.isFinite(max) && max > 0 ? max : null;
 }
 
-/** Build character context from the chat's character IDs. */
 export async function buildCharacterContext(
   chars: ReturnType<typeof createCharactersStorage>,
   characterIds: string[],
@@ -79,7 +80,7 @@ export function withStandIn(
   if (!standIn) return { personaName: identity.personaName, personaCtx: identity.personaCtx };
   return {
     personaName: standIn,
-    personaCtx: `Name: ${standIn}\nThe player has no persona of their own: they direct the whole party, which ${standIn} leads.`,
+    personaCtx: `Name: ${standIn}\nThe player has no persona of their own: they control the whole party, and ${standIn} leads it.`,
   };
 }
 
@@ -178,10 +179,11 @@ export async function buildPersonaContext(
   // authoritative for combat entry.
   if (personaStats?.enabled && Array.isArray(personaStats.bars) && personaStats.bars.length > 0) {
     const renderedBars: string[] = [];
-    for (const bar of personaStats.bars as Array<{ name: string; value: number; max: number }>) {
+    for (const bar of personaStats.bars as PersonaStatBar[]) {
       const max = Number(bar.max);
-      if (Number.isFinite(max) && max > 0) {
-        renderedBars.push(`- ${bar.name} max: ${max}\n`);
+      const min = personaStatMin(bar, max);
+      if (Number.isFinite(max) && max > min) {
+        renderedBars.push(`- ${bar.name} ${min !== 0 ? `min: ${min}, ` : ""}max: ${max}\n`);
       }
     }
     if (renderedBars.length > 0) {
@@ -200,7 +202,6 @@ export async function buildPersonaContext(
   return { personaName: persona.name, personaCtx: ctx, found: true };
 }
 
-/** Get the latest game state context string for the chat. */
 export async function buildGameStateContext(
   gsStorage: Pick<ReturnType<typeof createGameStateStorage>, "getLatest">,
   chatId: string,
@@ -284,7 +285,6 @@ export async function buildGameStateContext(
   return ctx;
 }
 
-/** Load spellbook entries and format them as context text. */
 export async function loadSpellbookContext(
   lbStorage: ReturnType<typeof createLorebooksStorage>,
   spellbookId: string | null | undefined,

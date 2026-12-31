@@ -23,6 +23,7 @@ import { isGameStateLoaded, loadGameStateOnce, useGameStateStore } from "../../s
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStatePatcher } from "../../hooks/use-game-state-patcher";
 import { useUIStore } from "../../stores/ui.store";
+import { startDecorativeInterval } from "../../hooks/use-scene-pause";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import {
   partitionTrackerCapabilityPackages,
@@ -41,6 +42,7 @@ import { TrackerLockProvider, useTrackerLockContext } from "../../features/track
 import { TrackerStateEditorButton } from "../../features/tracker-panel/components/TrackerStateEditorButton";
 import { TrackerDrawerToolsHost, TrackerLockInWindowHeader } from "./tracker-drawer-tools";
 import { buildInventoryTrackerEditPatch } from "../../features/tracker-panel/lib/inventory-tracker-edit";
+import { getStatPercent, getStatRange } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import { useTrackerFieldLockUpdater } from "../../features/tracker-panel/hooks/use-tracker-field-lock-updater";
 import type { GameStateEditorSectionId } from "../../lib/state-editor/game-state-editor-source";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
@@ -72,6 +74,7 @@ import type {
   InstalledCapabilityPackage,
 } from "@marinara-engine/shared";
 import {
+  findPersonaStatBar,
   isNamedTrackerRow,
   normalizeTrackerFieldLocksForState,
   normalizeTrackerHiddenFields,
@@ -79,7 +82,9 @@ import {
 } from "@marinara-engine/shared";
 import type { TrackerTemperatureUnit } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { usePersonaCardBars } from "../../features/tracker-panel/hooks/use-persona-card-bars";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
+import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
 
 const EMPTY_AGENT_TYPE_SET = new Set<string>();
 
@@ -268,13 +273,14 @@ export function RoleplayHUD({
     };
   }, [chatId, setGameState]);
 
-  const hasPersonaStatsTracker = enabledAgentTypes.has("persona-stats");
+  const { shownTrackerTypes } = useShownTrackers(chatId);
+  const hasPersonaStatsTracker = shownTrackerTypes.has("persona-stats");
   const hasPlayerTrackerSections =
     hasPersonaStatsTracker ||
-    enabledAgentTypes.has("character-tracker") ||
-    enabledAgentTypes.has("quest") ||
-    enabledAgentTypes.has("custom-tracker");
-  const hasInventoryTracker = enabledAgentTypes.has("inventory-tracker");
+    shownTrackerTypes.has("character-tracker") ||
+    shownTrackerTypes.has("quest") ||
+    shownTrackerTypes.has("custom-tracker");
+  const hasInventoryTracker = shownTrackerTypes.has("inventory-tracker");
   const hasMobilePlayerTrackerSections =
     hasPlayerTrackerSections || hasInventoryTracker || memoryNagTrackerPackages.length > 0;
   const mobileSheetsShown = !!mobileCompact && phoneLayout && showHudTrackerWidgets;
@@ -300,7 +306,7 @@ export function RoleplayHUD({
         trackerPortalHost &&
         createPortal(
           <>
-            {enabledAgentTypes.has("world-state") && (
+            {shownTrackerTypes.has("world-state") && (
               <CombinedWorldWidget
                 chatId={chatId}
                 location={location ?? ""}
@@ -324,12 +330,12 @@ export function RoleplayHUD({
             {hasMobilePlayerTrackerSections && (
               <CombinedPlayerWidget
                 showPersona={hasPersonaStatsTracker}
-                showCharacters={enabledAgentTypes.has("character-tracker")}
-                showQuests={enabledAgentTypes.has("quest")}
+                showCharacters={shownTrackerTypes.has("character-tracker")}
+                showQuests={shownTrackerTypes.has("quest")}
                 showInventory={hasInventoryTracker}
                 memoryNagPackageIds={memoryNagTrackerPackages.map((item) => item.id)}
                 chatId={chatId}
-                showCustomTracker={enabledAgentTypes.has("custom-tracker")}
+                showCustomTracker={shownTrackerTypes.has("custom-tracker")}
                 personaStats={personaStatBars}
                 onUpdatePersonaStats={(bars) => patchField("personaStats", bars)}
                 personaStatus={personaStatus}
@@ -379,7 +385,6 @@ export function RoleplayHUD({
               />
             ))}
 
-            {/* Manual tracker trigger button (mobile) */}
             {manualTrackers && onRetriggerTrackers && (
               <button
                 onClick={(e) => {
@@ -403,7 +408,6 @@ export function RoleplayHUD({
   );
 }
 
-/** Common mobile HUD button sizing – used by all four strip buttons */
 const HUD_ICON_BUTTON = getChatToolbarButtonClass({ compact: true });
 const MOBILE_HUD_BTN = cn(HUD_ICON_BUTTON, CHAT_TOOLBAR_MOBILE_OVERFLOW_HEIGHT_CLASS, "cursor-pointer select-none");
 
@@ -454,8 +458,7 @@ function DeferredHUDPanelFallback({ label }: { label: string }) {
   return <div className="px-3 py-4 text-center text-[0.625rem] text-[var(--muted-foreground)]/60">{label}</div>;
 }
 
-// Combined Player Widget — merges Persona, Chars,
-// Quests, and custom fields into a single expandable panel
+// Player: the phone widget with persona, characters, quests, inventory and custom fields
 
 function CombinedPlayerWidget({
   showPersona,
@@ -669,12 +672,13 @@ export const TRACKER_MINIATURE_TILE = cn(
 
 export function PersonaStatsMiniature({ bars }: { bars: CharacterStat[] }) {
   const { fieldsOn } = usePersonaStatsFieldSettings();
+  const cardBars = usePersonaCardBars();
   if (!fieldsOn.includes("stats") || bars.length === 0)
     return <BarChart3 size="0.875rem" className="max-md:h-3.5 max-md:w-3.5" />;
   return (
     <div className="flex w-6 max-md:w-8 flex-col justify-center gap-0.5 max-md:gap-px shrink-0">
       {bars.map((bar) => {
-        const pct = bar.max > 0 ? Math.min(100, (bar.value / bar.max) * 100) : 0;
+        const cardBar = findPersonaStatBar(cardBars, bar.name);
         return (
           <div
             key={bar.name}
@@ -683,8 +687,8 @@ export function PersonaStatsMiniature({ bars }: { bars: CharacterStat[] }) {
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
-                width: `${pct}%`,
-                backgroundColor: bar.color || "#a1a1aa",
+                width: `${getStatPercent(bar, cardBar)}%`,
+                backgroundColor: getStatRange(bar, cardBar)?.color || bar.color || "#a1a1aa",
               }}
             />
           </div>
@@ -703,14 +707,12 @@ export function CustomTrackerMiniature({ fields }: { fields: CustomTrackerField[
   const [cycleIdx, setCycleIdx] = useState(0);
   const [animKey, setAnimKey] = useState(0);
 
-  // Cycle through fields every 3 seconds
   useEffect(() => {
     if (reduceAmbientEffects || fields.length <= 1) return;
-    const timer = setInterval(() => {
+    return startDecorativeInterval(() => {
       setCycleIdx((prev) => (prev + 1) % fields.length);
       setAnimKey((k) => k + 1);
     }, 3000);
-    return () => clearInterval(timer);
   }, [fields.length, reduceAmbientEffects]);
 
   useEffect(() => {
@@ -754,8 +756,8 @@ export function QuestsMiniature({ quests }: { quests: QuestProgress[] }) {
   if (!currentObjective) return <Scroll size="0.875rem" className="max-md:h-3 max-md:w-3" />;
   return (
     <span className="widget-scroll-text w-full px-0.5 text-center text-[0.375rem] font-semibold leading-[1.15] max-md:text-[0.5rem]">
-      <span className="inline-flex animate-[widget-scroll_8s_linear_infinite] whitespace-nowrap">
-        <span className="px-3">{currentObjective.text}</span>
+      <span className="inline-flex animate-[widget-scroll_8s_linear_infinite] whitespace-nowrap at-rest:animate-none">
+        <span className="px-3 at-rest:pl-1">{currentObjective.text}</span>
         <span className="px-3" aria-hidden>
           {currentObjective.text}
         </span>
@@ -764,9 +766,7 @@ export function QuestsMiniature({ quests }: { quests: QuestProgress[] }) {
   );
 }
 
-// Uniform World-State Widgets
-
-// Combined World-State Widget (icon strip + popover, phones)
+// World State: the phone widget and its miniature
 
 interface WorldTrackerValues {
   location: string;
@@ -930,7 +930,6 @@ export function WorldStateMiniature({ display, full = false }: { display: WorldT
     <MapPin size="0.875rem" className="shrink-0 max-md:h-3.5 max-md:w-3.5" />
   ) : (
     <>
-      {/* Location pin */}
       <span
         className="inline-flex shrink-0"
         title={location ? t("ui.chat.worldstateminiature.location", { value: location }) : undefined}
@@ -938,7 +937,6 @@ export function WorldStateMiniature({ display, full = false }: { display: WorldT
         <MapPin size="0.9375rem" className="shrink-0 drop-shadow-sm" />
       </span>
 
-      {/* Mini calendar with day number */}
       <span
         className="inline-flex shrink-0"
         title={date ? t("ui.chat.worldstateminiature.date", { value: date }) : undefined}
@@ -960,7 +958,6 @@ export function WorldStateMiniature({ display, full = false }: { display: WorldT
         />
       </span>
 
-      {/* Weather emoji */}
       <span
         className={cn("text-sm leading-none shrink-0 drop-shadow-sm [text-shadow:0_0_8px_currentColor]", weatherColor)}
         title={weather ? t("ui.chat.worldstateminiature.weather", { value: weather }) : undefined}

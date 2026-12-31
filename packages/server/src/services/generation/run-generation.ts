@@ -1,5 +1,14 @@
 // One generation from the request to its last event (#10605): the chat's checks, the prompt, the agents, the reply
 // and the work after it. routes/generate.routes.ts registers the routes and passes in the registries it shares.
+import {
+  type FoeRoll,
+  narratedFoeDefense,
+  narratedFoesText,
+  type NarratedSave,
+  tellFoeRolls,
+} from "../game/narrated-foes.service.js";
+import { type ToldRound, writeToldRound } from "../game/narrated-round.service.js";
+import type { ToldFightAttacks } from "../game/ruleset-attack-check.service.js";
 import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import {
   characterDepthPeekBlocks,
@@ -18,16 +27,26 @@ import {
   normalizeVideoGenerationUserSettings,
   TTS_SETTINGS_KEY,
   isStockMarinaraUniversalPreset,
+  isNarratorMessage,
   mergedReplyRoster,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
   VIDEO_GENERATION_SETTINGS_KEY,
   type RulesetClocks,
   marinaraGameWorldKit,
+  marinaraStoryGearStacks,
+  marinaraStoryGearNames,
+  marinaraGamePartyTier,
+  marinaraGameUsesMrpgGear,
+  marinaraGameItemPlace,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type LocationBackgroundPin,
   backgroundTimeOfDay,
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
+  personaCustomFieldSeeds,
   resolvePersonaStatsFieldSettings,
+  resolveShownTrackers,
   utf8ByteLength,
   bytesToBase64,
   collectGameDmTurn,
@@ -53,15 +72,17 @@ import {
 } from "./lorebook-image-prompt.js";
 import {
   KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY,
+  IMAGE_MODEL_PICTURES_MEMORY_KEY,
   WRITER_REFERENCE_MEMORY_KEY,
   WRITER_REFERENCE_NAMES_MEMORY_KEY,
-  collectWriterReferencePictures,
+  collectIllustratorPictureMemory,
   imageConnectionTakesEntryPictures,
-  imageModelGetsReferencePictures,
+  illustratorReferencePictures,
   readWriterReferenceNames,
+  resolveWriterImageConnection,
   writerRejectsPictures,
   writerVisionKey,
-  type WriterReferencePayload,
+  writtenStyleApplies,
 } from "../image/writer-reference-pictures.js";
 import { withLorebookImageCompatibility } from "../llm/lorebook-image-provider.js";
 import {
@@ -212,6 +233,7 @@ import {
   DEFAULT_CONVERSATION_PROMPT,
   DEFAULT_GENERATION_PARAMS,
   extractLeadingThinkingBlocks,
+  unclosedThinking,
   formatSkillCheckResultSummary,
   unwrapConversationInstructions,
   findKnownModel,
@@ -332,6 +354,7 @@ import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
   getRoleplayCommandActivity,
+  settleRoleplayMasks,
   applyGameInventoryTags,
   rulesetCombatRoller,
   dropForgedStorySources,
@@ -445,7 +468,9 @@ import {
   type RulesetDefinition,
   type RulesetItemBook,
   type RulesetLiveStates,
+  type RulesetFightItemChange,
   type RulesetMaterialTaken,
+  applyRulesetFightItemChanges,
 } from "@marinara-engine/shared";
 import { isRoleplayRollEnabled, prepareRoleplayRoll, withRoleplayRollSchema } from "./roleplay-rolls.js";
 import {
@@ -464,7 +489,9 @@ import {
   roleplayAgentText,
   roleplayCommandKey,
   roleplayHiddenWhisperMessageIds,
+  dropCutRoleplayMasks,
   latestRoleplayUserInput,
+  resolveRoleplayMaskKnownBy,
   resolveRoleplayWhisperRecipient,
   resolveRoleplayNoteOwner,
   activeRoleplayNoteCharacters,
@@ -517,7 +544,7 @@ import {
   elapsedGameInventory,
 } from "../game/game-inventory.service.js";
 import { createCustomToolsStorage } from "../storage/custom-tools.storage.js";
-import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import { createLorebooksStorage, type ActiveEntriesRead } from "../storage/lorebooks.storage.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { createCustomEmojisStorage } from "../storage/custom-emojis.storage.js";
 import { createCustomStickersStorage } from "../storage/custom-stickers.storage.js";
@@ -537,6 +564,7 @@ import {
 import { resolveGalleryImagePath } from "../image/gallery-image-path.js";
 import { createPendingGalleryImages, generatedGalleryPictureDataUrl } from "../image/gallery-image-generation.js";
 import { reuseLibraryBackgroundByLooking } from "./background-reuse-by-looking.js";
+import { createPromptHistoryReader } from "./message-history.js";
 import { isSentSelfieAttachment } from "./prompt-attachments.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { gameTtsEmotionIndicatorsEnabled } from "../tts-emotion-guidance.js";
@@ -583,7 +611,7 @@ import {
   referencePictureRoom,
 } from "../image/reference-budget.js";
 import { persistGeneratedImageToEntityGalleries } from "../image/generated-image-entity-gallery.js";
-import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
+import { resolveImageConnectionFallback, resolveReferenceImageConnection } from "./media-connection-fallback.js";
 import {
   buildIllustratorImageAppearanceOverrides,
   buildIllustratorImageNegativeTags,
@@ -593,8 +621,7 @@ import {
   personaEntityId,
   readCharacterPrompts,
   readIllustratorImageAppearanceOverride,
-  resolveNovelAiCharacterPromptLimit,
-  supportsNovelAiCharacterPrompts,
+  writtenCaptionLimit,
 } from "../image/character-prompts.js";
 import { resolveCustomAgentStyleProfileId } from "./custom-agent-image-settings.js";
 import { buildSpotifyDjConstraints } from "../spotify/spotify-dj-constraints.js";
@@ -623,12 +650,14 @@ import {
 import { parsePresetParameters } from "../prompt/assembler.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { withLlmRequestTimeout, type ChatMessage, type ChatOptions, type LLMUsage } from "../llm/base-provider.js";
+import { MAX_RATE_LIMIT_RETRIES } from "../llm/rate-limit-aware-provider.js";
 import { executeToolCalls } from "../tools/tool-executor.js";
 import { createAgentPipeline, type ResolvedAgent, type AgentInjection } from "../agents/agent-pipeline.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import {
   buildAgentReferenceContextBlock,
+  agentTrackingNotes,
   effectiveAgentPromptTemplate,
   executeAgent,
   normalizeAgentContextSize,
@@ -637,7 +666,11 @@ import {
   resolveAgentResultType,
   type AgentExecConfig,
 } from "../agents/agent-executor.js";
-import { configuredPersonaPools } from "../agents/persona-stat-bars.js";
+import {
+  configuredPersonaPools,
+  configuredPersonaStatBars,
+  personaTrackingNotes,
+} from "../agents/persona-stat-bars.js";
 import { matchCustomAgentActivation } from "../../routes/generate/agent-activation.js";
 import { listCharacterSprites } from "../game/sprite.service.js";
 import {
@@ -727,6 +760,7 @@ import {
   type FilePageSource,
 } from "../knowledge/file-pages.js";
 import { messageReplySchema, PROFESSOR_MARI_ID, type GenerationParameterSendMap } from "@marinara-engine/shared";
+import { chatMemoriesAreRead } from "../chats/chat-memory-recall.js";
 import { chunkAndEmbedMessages } from "../memory-recall.js";
 import { isMemoryRecallVectorizerAvailable, resolveMemoryRecallEmbeddingSource } from "../memory-recall-embedding.js";
 import { postToDiscordWebhook } from "../discord-webhook.js";
@@ -737,7 +771,11 @@ import {
   recordLongTermMemoryPromptAccepted,
   type LongTermMemoryRecallReceipt,
 } from "./long-term-memory-runtime.js";
-import { resolveMemoryRecallPolicy, splitCachedLongTermMemory } from "../../routes/generate/memory-recall-policy.js";
+import {
+  isMemoryRecallOn,
+  resolveMemoryRecallPolicy,
+  splitCachedLongTermMemory,
+} from "../../routes/generate/memory-recall-policy.js";
 import {
   finalizeCapabilityAgentResults,
   prepareCapabilityAgentContexts,
@@ -789,6 +827,7 @@ import {
   resolveCharacterActivityUpdate,
   resolveBaseUrl,
   resolveGroupGenerationMode,
+  promptHistorySpeaker,
   resolveGroupIndividualHistorySpeaker,
   resolveRoleplaySummaryTail,
   resolveCharacterIdentityMap,
@@ -875,7 +914,7 @@ import {
   withImageCaptionFallback,
   resolvePromptAttachmentInputs,
   type ImageCaptioningRuntime,
-} from "../../routes/generate/image-captioning-runtime.js";
+} from "./image-captioning-runtime.js";
 import {
   emptyLorebookScanSnapshot,
   toLorebookScanSnapshot,
@@ -891,6 +930,7 @@ import {
   normalizeSpriteDisplayModes,
   validateSpriteExpressionEntries,
 } from "../../routes/generate/expression-agent-utils.js";
+import { ProviderPermissionError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import {
   buildHistoricalLorebookKeeperContext,
@@ -909,6 +949,7 @@ import type { ActiveAgentRun } from "./agent-retry/run-agent-retry.js";
 import { fingerprintChatSummary } from "../prompt/chat-summary-fingerprint.js";
 import {
   endGenerationOutput,
+  generationOutputError,
   generationOutputSettled,
   isSseReplyWritable,
   onGenerationOutputClose,
@@ -981,6 +1022,7 @@ import {
   supportsNativeToolCalls,
 } from "@marinara-engine/shared";
 import { planGameToolCalls } from "./game-tool-planning.js";
+import { gameBrokenTurn } from "../game/game-broken-turn.js";
 import { extractLeadingGmPlanning, stripStrayRuleLines } from "../game/gm-planning.js";
 import { countProfessorMariCommands, handleProfessorMariCommand } from "./professor-mari-command-runtime.js";
 import { handleTurnGameCommand } from "./turn-game-command-runtime.js";
@@ -1005,7 +1047,11 @@ import {
 } from "./conversation-selfie-command-runtime.js";
 import { handleGalleryPictureCommand, loadGalleryPictureOffers } from "./gallery-picture-command.js";
 import { startConversationVideoCommand } from "./conversation-video-runtime.js";
-import { createRoleplayClipTools, resolveIllustratorVideoOffer } from "../video/roleplay-illustrator-clips.js";
+import {
+  createRoleplayClipTools,
+  offeredClipSkipsPicture,
+  resolveIllustratorVideoOffer,
+} from "../video/roleplay-illustrator-clips.js";
 import {
   animateGalleryImage,
   generateRoleplayClip,
@@ -1090,6 +1136,7 @@ import {
   checkIssuedD20s,
   checkRecordsAsHistoryNotes,
   loadSkillCheckModifierContext,
+  type SkillCheckModifierContext,
   playerSubmittedD20Faces,
   submittedRoomTurn,
   resolveSkillCheckTagsInContent,
@@ -1123,7 +1170,12 @@ import {
   type GameDicePoolTarget,
 } from "../game/dice-pool.service.js";
 import { createGameDicePoolsStorage } from "../storage/game-dice-pools.storage.js";
-import type { GameDiceTurnNotice, GenerationFallbackNotice, GenerationInfo } from "@marinara-engine/shared";
+import type {
+  GameDiceTurnNotice,
+  GameFightRound,
+  GenerationFallbackNotice,
+  GenerationInfo,
+} from "@marinara-engine/shared";
 import { applyMapUpdateCommand, parseMapUpdateCommands, withActiveGameMapMeta } from "../game/map-position.service.js";
 import { applyAllSegmentEdits } from "../game/segment-edits.js";
 import type { CharacterData, ChatMetadata, GameMap, GameNpc, Lorebook, LorebookEntry } from "@marinara-engine/shared";
@@ -1210,7 +1262,12 @@ import {
   placeOtherPublicFacesBlock,
 } from "./character-prompt-context.js";
 import { injectSceneContextMessages, resolveSceneBusyCharacterIds } from "./scene-context-runtime.js";
-import { buildCommittedTrackerSections, injectCommittedTrackerContext } from "./committed-tracker-context.js";
+import {
+  buildCommittedTrackerSections,
+  injectCommittedTrackerContext,
+  personaStatEffectReader,
+  shownPersonaStatEffects,
+} from "./committed-tracker-context.js";
 import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
@@ -1280,17 +1337,35 @@ const SENT_SELFIE_MIME_TYPES: Record<string, string> = {
 /** A saved request body longer than this (pictures, a huge history) is left out; Peek prompt still shows its messages. */
 const MAX_CACHED_REQUEST_BODY_CHARS = 2_000_000;
 
+/** Why a chat's last generation failed, for a client whose stream broke off before it could say so (#11882). */
+export interface GenerationFailure {
+  /** The id the request came with, so a client never takes another turn's failure for its own. */
+  stopId: string;
+  /** The text of the stream's "error" event. */
+  message: string;
+}
+
+/** How long a failure is kept: as long as a client waits for a generation it lost sight of. */
+const GENERATION_FAILURE_KEPT_MS = 30 * 60_000;
+
 /** The registries a generation shares with the routes that report on it or stop it. */
 export interface GenerationRegistries {
   activeGenerations: Map<string, ActiveAgentRun>;
   activeAgentRuns: Map<string, Set<ActiveAgentRun>>;
   activeCustomLorebookReadBehindRuns: Set<string>;
   pendingTranslations: Map<string, number>;
+  lastFailures: Map<string, GenerationFailure>;
 }
 
 export function createGenerationRunner(
   db: DB,
-  { activeGenerations, activeAgentRuns, activeCustomLorebookReadBehindRuns, pendingTranslations }: GenerationRegistries,
+  {
+    activeGenerations,
+    activeAgentRuns,
+    activeCustomLorebookReadBehindRuns,
+    pendingTranslations,
+    lastFailures,
+  }: GenerationRegistries,
 ): GenerationRunner {
   const isDebug = logger.isLevelEnabled("debug");
 
@@ -1565,6 +1640,8 @@ export function createGenerationRunner(
         await sleep(100);
       }
     }
+    // #11942: no Stop ends the save of a tracker backfill, and the reply reads what it saves.
+    await Promise.allSettled([...(activeAgentRuns.get(input.chatId) ?? [])].map((run) => run.saving));
     if (activeGenerations.has(input.chatId)) {
       return rejectGenerationOutput(reply, 409, { error: "A generation is already in progress for this chat" });
     }
@@ -1591,6 +1668,7 @@ export function createGenerationRunner(
       stopId: input.stopId,
     };
     activeGenerations.set(input.chatId, activeGenerationRecord);
+    lastFailures.delete(input.chatId);
     const releaseActiveGeneration = () => {
       if (activeGenerations.get(input.chatId)?.abortController === abortController) {
         activeGenerations.delete(input.chatId);
@@ -1832,7 +1910,6 @@ export function createGenerationRunner(
       pendingUserDiscordMsg = discordWebhookUrl && input.userMessage ? input.userMessage : "";
     }
 
-    // Resolve connection
     const impersonateConnectionOverride = input.impersonate
       ? input.impersonateConnectionId ||
         (await readFeatureModelConnections(db).catch(releaseActiveGenerationAndRethrow)).impersonateConnectionId
@@ -1843,7 +1920,6 @@ export function createGenerationRunner(
     let runsChatModel = !impersonateConnectionOverride && fallbackConnectionId === chat.connectionId;
     let memoryRecallConnectionId = connId === "random" ? "random" : undefined;
 
-    // Random connection: pick one from the random pool
     if (connId === "random") {
       const pool = await connections.listRandomPool().catch(releaseActiveGenerationAndRethrow);
       if (!pool.length) {
@@ -1909,7 +1985,6 @@ export function createGenerationRunner(
       conn = applyChatModelOverride(conn, readChatModelOverride(chat));
     }
 
-    // Resolve base URL — fall back to provider default if empty
     const baseUrl = resolveBaseUrl(conn);
     if (!baseUrl) {
       releaseActiveGeneration();
@@ -2077,9 +2152,16 @@ export function createGenerationRunner(
       }
     };
 
-    // SSE progress helper: tells the client what phase we're in
     const sendProgress = (phase: string) => {
       sendSseEvent(reply, { type: "progress", data: { phase } });
+    };
+    // A pause of up to a minute, six times over, looks like a hang unless the chat says what it waits for (#11883).
+    const onRateLimitPause: ChatOptions["onRateLimitPause"] = ({ attempt, delayMs, reason }) => {
+      const phase = reason === "throttle" ? "throttled" : "rate_limited";
+      sendSseEvent(reply, {
+        type: "progress",
+        data: { phase, attempt, maxAttempts: MAX_RATE_LIMIT_RETRIES, delayMs },
+      });
     };
 
     const translationMessages = new Map<string, number>();
@@ -2113,6 +2195,8 @@ export function createGenerationRunner(
                 debugMode: requestDebug,
               });
             } catch (error) {
+              // On a phone it waits for the person's permission, without a line at each reply.
+              if (error instanceof ProviderPermissionError) continue;
               logger.warn(error, "[translate] Automatic translation failed for message %s", messageId);
             }
           }
@@ -2229,7 +2313,7 @@ export function createGenerationRunner(
               sendSseEvent(reply, { type: "advanced_memory_status", data: { chatId: input.chatId, job } }),
           });
           throw new Error(
-            "Advanced Memory: confirm the missing character knowledge ranges in Chat settings before generating.",
+            "Advanced memory: confirm the missing character knowledge ranges in Chat settings before generating.",
           );
         }
       }
@@ -2262,9 +2346,10 @@ export function createGenerationRunner(
       const preferLatestVisibleGameState = shouldPreferLatestVisibleGameState(input);
 
       // Conversation-start filter: find the latest "isConversationStart" marker
+      const { historyExtra, promptRow } = createPromptHistoryReader();
       let startIdx = 0;
       for (let i = operationMessages.length - 1; i >= 0; i--) {
-        const extra = parseExtra(operationMessages[i]!.extra);
+        const extra = historyExtra(operationMessages[i]!);
         if (extra.isConversationStart) {
           startIdx = i;
           break;
@@ -2272,7 +2357,7 @@ export function createGenerationRunner(
       }
       const scopedMessages = startIdx > 0 ? operationMessages.slice(startIdx) : operationMessages;
       let chatMessages = supportsHiddenFromAI
-        ? scopedMessages.filter((message: any) => !isMessageHiddenFromAI(message))
+        ? scopedMessages.filter((message: any) => !isMessageHiddenFromAI({ extra: historyExtra(message) }))
         : scopedMessages;
       let lorebookKeeperMessages = chatMessages;
       // Pictures and clips in the chat, for a built-in decision model that reads them.
@@ -2303,7 +2388,7 @@ export function createGenerationRunner(
           return;
         }
         if (regenMsg.role === "user") {
-          const attachments = normalizePromptAttachments(regenMsg.extra);
+          const attachments = normalizePromptAttachments(historyExtra(regenMsg));
           const attachmentInputs = await resolvePromptAttachmentInputs({
             content: typeof regenMsg.content === "string" ? regenMsg.content : "",
             attachments,
@@ -2315,7 +2400,7 @@ export function createGenerationRunner(
             try {
               await chats.updateMessageExtra(regenMsg.id, { attachments: attachmentInputs.updatedAttachments });
               regenMsg.extra = {
-                ...parseExtra(regenMsg.extra),
+                ...historyExtra(regenMsg),
                 attachments: attachmentInputs.updatedAttachments,
               };
             } catch (error) {
@@ -2665,7 +2750,7 @@ export function createGenerationRunner(
         for (let i = scopedMessages.length - 1; i >= 0; i--) {
           const message = scopedMessages[i]!;
           if (message.role !== "assistant" || message.id === input.regenerateMessageId) continue;
-          const extra = parseExtra(message.extra);
+          const extra = historyExtra(message);
           if (extra.hiddenFromAI === true && extra.commandOnly !== true) continue;
           if (
             extra.commandOnly === true &&
@@ -2749,12 +2834,28 @@ export function createGenerationRunner(
           .map((agent) => agent.type as string),
       );
       const chatActiveAgentIds = rawChatActiveAgentIds.filter((agentId) => !deletedBuiltInAgentTypes.has(agentId));
-      const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
-        agentsEnabled: chatEnableAgents,
+      // The prompt shows a tracker's data for a custom agent that stands in for it too (#11762). The agents' own
+      // context keeps going by the trackers that are on.
+      const shownTrackers = resolveShownTrackers({
+        chatMode,
         activeAgentIds: chatActiveAgentIds,
+        configuredAgents: configuredPromptAgents,
+        agentImportsEnabled: customAgentImportsEnabled,
         personaFieldSettings,
+      });
+      const livePromptPools = {
+        agentsEnabled: chatEnableAgents,
         characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
         readSnapshot: () => rawSelectedGameStateSnapshotPromise,
+      };
+      const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
+        ...livePromptPools,
+        ...shownTrackers,
+      });
+      const agentLivePools = await resolveLivePromptPools({
+        ...livePromptPools,
+        activeAgentIds: chatActiveAgentIds,
+        personaFieldSettings,
       });
       const agentPromptTemplateSelections = normalizeAgentPromptTemplateSelectionMap(chatMeta.agentPromptTemplateIds);
       const hasPerChatAgentList = chatActiveAgentIds.length > 0;
@@ -2837,7 +2938,7 @@ export function createGenerationRunner(
             (message: any) =>
               // A selfie of the user's persona is the user's message (#10507).
               (message.role === "assistant" || message.role === "user") &&
-              normalizePromptAttachments(message.extra)?.some(isSentSelfieAttachment),
+              normalizePromptAttachments(historyExtra(message))?.some(isSentSelfieAttachment),
           )
           .slice(-2)
           .map((message: any) => message.id),
@@ -2850,16 +2951,17 @@ export function createGenerationRunner(
         m: any,
         latestUserMessageId = initialLatestUserMessageId,
       ): Promise<GenerationPromptMessage> => {
-        const extra = parseExtra(m.extra);
+        const row = promptRow(m);
+        const { extra } = row;
         const personaSnapshotName = m.role === "user" ? readPersonaSnapshotName(extra) : null;
-        const attachments = normalizePromptAttachments(m.extra);
+        const attachments = normalizePromptAttachments(extra);
         const providerMetadata = pastReasoning.get(m.id);
 
         // Annotate assistant messages that have user-uploaded image attachments
         // so the model is aware it sent a photo in prior turns. Generated images
         // (type "image") stay invisible except the character's own selfies.
         const attachmentInputs = await resolvePromptAttachmentInputs({
-          content: conversationPromptHistoryContent(m, chatMode),
+          content: conversationPromptHistoryContent(row, chatMode),
           attachments,
           imageCaptioning: imageCaptioningRuntime,
           signal: generationSignal,
@@ -2897,15 +2999,15 @@ export function createGenerationRunner(
           );
         else if (m.role === "user")
           content = appendUserMediaNotes(content, updatedAttachments ?? attachments, personaSnapshotName);
-        const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(m);
-        const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(m);
+        const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(row);
+        const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(row);
 
         return {
           id: typeof m.id === "string" ? m.id : null,
           role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
           content,
           contextKind: "history" as const,
-          characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
+          ...promptHistorySpeaker({ role: m.role, characterId: m.characterId, extra }),
           ...(personaSnapshotName ? { personaSnapshotName } : {}),
           ...(hiddenFromAICharacterIds.length ? { hiddenFromAICharacterIds } : {}),
           ...(conversationStartForCharacterIds.length ? { conversationStartForCharacterIds } : {}),
@@ -3212,8 +3314,7 @@ export function createGenerationRunner(
                 message,
                 agentWhisperNames,
               ),
-              characterId:
-                typeof message.characterId === "string" && message.characterId ? message.characterId : undefined,
+              characterId: isNarratorMessage(message) ? null : message.characterId || undefined,
             })),
             mainResponse: null,
             gameState: null,
@@ -3454,12 +3555,11 @@ export function createGenerationRunner(
       const effectiveGroupResponseOrder = smartResponseRequested ? "smart" : savedGroupResponseOrder;
 
       // Professor Mari fetch follow-up loop
-      // After Mari executes a [fetch:], the fetched data is persisted to
-      // chatMeta.mariContext but only injected into the prompt at the START
-      // of a generation pass. Without a follow-up turn she goes silent
-      // ("snackbar without follow-up", #898). The loop re-runs the generation
-      // up to MAX_FOLLOW_UP_ITERATIONS additional times if a fetch fired in
-      // the previous pass, so Mari can speak to the data she just pulled.
+      // After Mari executes a [fetch:], the fetched data is persisted to chatMeta.mariContext but
+      // only injected into the prompt at the START of a generation pass. Without a follow-up turn
+      // she goes silent (#898). The loop re-runs the generation up to MAX_FOLLOW_UP_ITERATIONS
+      // additional times if a fetch fired in the previous pass, so Mari can speak to the data she
+      // just pulled.
       let runningMessagesForFollowUp: GenerationPromptMessage[] = [...mappedMessages];
       let followUpIteration = 0;
       const MAX_FOLLOW_UP_ITERATIONS = 2;
@@ -3533,8 +3633,7 @@ export function createGenerationRunner(
       // Package-declared GM verbs (#5798), resolved at most ONCE per turn and threaded to both the
       // prompt render and the post-save parse. Two resolutions could disagree — a package updated
       // mid-turn, a table that stops verifying — and the prompt would then advertise a verb the
-      // parser no longer matches, leaving a raw bracket tag in the player's prose. Hoisted out of
-      // the follow-up loop for the same reason: every pass of one turn shares one vocabulary.
+      // parser no longer matches, leaving a raw bracket tag in the player's prose.
       let gmVerbTable: ResolvedGmVerbTable | null = null;
       let gmVerbTableResolved = false;
       // The pinned ruleset follows the same rule: the resolution the reminder was rendered with is
@@ -3544,6 +3643,26 @@ export function createGenerationRunner(
       // fight and the inventory window do), so that card's own bag is the player's.
       let gameStandIn: string | undefined;
       let turnRulesetCatalogs: RulesetCatalogEntriesById | undefined;
+      // The defense of the foe a told fight is against, as the prompt lists it, for an attack that names none.
+      let toldFoeDefense: number | undefined;
+      // The dying saves the Engine threw for a told fight, which go on the sheets with the reply.
+      let narratedSaves: NarratedSave[] = [];
+      /** Whether the story was already in a fight it tells itself when this turn began. */
+      let toldFight = false;
+      /** What that fight's prompt said of the party's attacks, for the checks of the reply. */
+      let toldAttacks: ToldFightAttacks | undefined;
+      /** The hits its foes were thrown, which the wounds of the reply are shown with. */
+      let foeRolls: FoeRoll[] = [];
+      /** The round of a told fight as the Engine threw it for this reply. */
+      let toldRound: ToldRound | undefined;
+      /** What a told round left in the charges and magazines of what the party carries. */
+      let toldItems: RulesetFightItemChange[] = [];
+      const withToldFight = async (load: Promise<SkillCheckModifierContext>) => {
+        const context = await load;
+        if (context.ruleset && toldFoeDefense !== undefined) context.ruleset.foeDefense = toldFoeDefense;
+        if (context.ruleset && toldAttacks) context.ruleset.toldAttacks = toldAttacks;
+        return context;
+      };
       // The prompt and commands share one snapshot, including an older reply being continued.
       let turnStartSnapshotPromise: typeof selectedGameStateSnapshotPromise | null = null;
       const turnStartRulesetSnapshot = () => {
@@ -3720,7 +3839,7 @@ export function createGenerationRunner(
               embeddingStore: input.impersonateDraft ? undefined : { db, chatId: input.chatId },
             });
         const activeChatSummary = activeChatSummarySource.text;
-        // The summaries this reply got and why, for Active Context (#11136). Advanced Memory keeps the enabled ones
+        // The summaries this reply got and why, for Active context (#11136). Advanced Memory keeps the enabled ones
         // as its own constant summaries, so nothing is recorded under it.
         const chatSummaryScanSnapshot =
           chatMode === "roleplay" && !advancedMemoryEnabled ? { entries: activeChatSummarySource.picks } : null;
@@ -3747,6 +3866,7 @@ export function createGenerationRunner(
         const runtimeSectionEligibleAgentTypes = buildRuntimeAgentSectionEligibleTypes({
           enableAgents: chatEnableAgents,
           activeAgentIds: chatActiveAgentIds,
+          customAgentTrackers: shownTrackers.customAgentTrackers,
           chatMode,
           configuredAgents: pipelineConfiguredPromptAgents.map((agent) => ({
             type: agent.type,
@@ -3827,7 +3947,7 @@ export function createGenerationRunner(
             )
           : undefined;
         const sharedPromptForAgents = (promptMessages: GenerationPromptMessage[]) => {
-          // Agents never see the empty Others' Public Faces slot; each responder fills its own (#10253).
+          // Agents never see the empty Others' public faces slot; each responder fills its own (#10253).
           const messages = otherPublicFacesSlot.strip(promptMessages);
           return advancedAgentSourceIds
             ? filterPromptHistoryByMessageIds(
@@ -3873,6 +3993,13 @@ export function createGenerationRunner(
               ? (parsePresetParameters(resolvedPreset.parameters).reasoningEffort ?? null)
               : reasoningEffort,
         });
+        const personaStatBars = configuredPersonaStatBars(persona?.personaStats);
+        const personaStatEffects = shownPersonaStatEffects({
+          chatEnableAgents,
+          ...shownTrackers,
+          latestGameState: await selectedGameStateSnapshotPromise,
+          personaStatBars,
+        });
         const promptMacroContext = await buildPromptMacroContext({
           db,
           worldState: await selectedGameStateSnapshotPromise,
@@ -3907,9 +4034,11 @@ export function createGenerationRunner(
               agent.promptTemplate ?? "",
               JSON.stringify(agent.settings),
             ]),
+            ...personaTrackingNotes(persona),
             // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
             JSON.stringify(chatMeta),
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",
+            ...personaStatEffects,
           ],
           nameCharacterReferences: !(presetId && resolvedPreset && chatMode !== "conversation" && chatMode !== "game"),
           swipeOverride: loreSwipeOverride,
@@ -3981,9 +4110,9 @@ export function createGenerationRunner(
             name:
               message.role === "user"
                 ? personaName
-                : (historyMacroProfilesById.get(message.characterId)?.name ?? "Narrator"),
+                : (historyMacroProfilesById.get(messageSpeakerId(message) ?? "")?.name ?? NARRATOR_SPEAKER_NAME),
             content: typeof message.content === "string" ? message.content : "",
-            media: decisionMediaForMessage(message, decisionMediaContext),
+            media: decisionMediaForMessage({ extra: historyExtra(message) }, decisionMediaContext),
           }));
         // Sticky and cooldown (#6582): the chat's statement timers, moved on to this turn
         // once the turn is known below, and saved whenever they change.
@@ -4024,7 +4153,7 @@ export function createGenerationRunner(
             const backend = await getPromptDecisionBackend();
             if (!backend) {
               logger.debug(
-                "[decision] Chat %s has %d decision statements but no Decision model; they read as no",
+                "[decision] Chat %s has %d decision statements but no decision model; they read as no",
                 input.chatId,
                 plan.decisions.length,
               );
@@ -4061,15 +4190,20 @@ export function createGenerationRunner(
                 presets.listChoiceBlocksForPreset(presetId),
               ]).then(([sections, groups, choiceBlocks]) => ({ sections, groups, choiceBlocks, choices: chatChoices }))
             : undefined;
-        // Read once here and reused by the semantic lorebook check below.
-        const decisionActiveLorebookEntries = await lorebooksStore.listActiveEntries({
+        // Reuse the prompt's scoped entries until a lorebook write invalidates the read.
+        const activeEntriesRead: ActiveEntriesRead = {};
+        const lorebookScopeFilters = {
           chatId: input.chatId,
           characterIds: withIdentityLorebookScope(promptCharacterIds),
           personaId,
           activeLorebookIds: chatActiveLorebookIds,
           excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
           excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-        });
+        };
+        const decisionActiveLorebookEntries = await lorebooksStore.listActiveEntries(
+          lorebookScopeFilters,
+          activeEntriesRead,
+        );
         const promptDecisionTexts = collectTurnDecisionTexts({
           preset: decisionPresetParts,
           ctx: promptMacroContext,
@@ -4079,6 +4213,7 @@ export function createGenerationRunner(
             chatMeta.groupScenarioText,
             // Resolved in the same macro pass as the prompt.
             chatMeta.authorNotes,
+            ...personaStatEffects,
             // Conversation mode's system prompt replaces the preset sections: the chat's
             // own prompt when it has one, otherwise the preset's.
             ...(chatMode === "conversation"
@@ -4157,7 +4292,7 @@ export function createGenerationRunner(
         const sendPersonaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, {
           impersonate: input.impersonate === true || regenMsg?.role === "user",
         });
-        // #9425: each responder of an Individual Roleplay group chat sees the others' Public Faces. Character turns
+        // #9425: each responder of an Individual Roleplay group chat sees the others' Public faces. Character turns
         // only: impersonate and a regenerated user message write as the persona.
         const sendOtherPublicFaces =
           chatMode === "roleplay" &&
@@ -4241,11 +4376,11 @@ export function createGenerationRunner(
           if (regenerateUserSourceMessage) {
             regenerateUserSourceMessage = resolveHistoryMessageMacros([regenerateUserSourceMessage])[0] ?? null;
           }
-          const lorebookKeeperSources = lorebookKeeperMessages;
+          const lorebookKeeperSources = lorebookKeeperMessages.map(promptRow);
           lorebookKeeperMessages = resolveHistoryMessageMacros(
-            lorebookKeeperSources.map((message: any) => ({
+            lorebookKeeperMessages.map((message: any, index) => ({
               ...message,
-              content: conversationPromptHistoryContent(message, chatMode),
+              content: conversationPromptHistoryContent(lorebookKeeperSources[index]!, chatMode),
               characterId: typeof message.characterId === "string" && message.characterId ? message.characterId : null,
             })),
           ).map((message, index) => ({
@@ -4309,6 +4444,7 @@ export function createGenerationRunner(
             capabilityProvider: lorebookScopeExclusions.capabilityProvider,
             wrapFormat,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -4401,14 +4537,6 @@ export function createGenerationRunner(
         const knowledgeRouterExcludedLorebookEntryIds = new Set<string>();
         let knowledgeRouterActivationPassCompleted = false;
         try {
-          const lorebookScopeFilters = {
-            chatId: input.chatId,
-            characterIds: withIdentityLorebookScope(promptCharacterIds),
-            personaId,
-            activeLorebookIds: chatActiveLorebookIds,
-            excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-            excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-          };
           const activeEntries = decisionActiveLorebookEntries as LorebookEntry[];
           const hasVectorizedEntries = activeEntries.some(
             (entry) => Array.isArray(entry.embedding) && entry.embedding.length > 0,
@@ -4500,7 +4628,10 @@ export function createGenerationRunner(
             individualGroupTurns: deferGroupPromptRegex,
             cardTexts: promptCardTexts,
             // Injected below, after assembly.
-            sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
+            sharedReferenceSources: [
+              ...(typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : []),
+              ...personaStatEffects,
+            ],
             personaId,
             personaName,
             personaPhoneticName,
@@ -4535,6 +4666,7 @@ export function createGenerationRunner(
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
             capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             lorebookTokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -4961,10 +5093,10 @@ export function createGenerationRunner(
           });
 
           // Home Professor Mari: inject assistant knowledge & commands
-          // The instruction half (stablePrompt) rides the system message so it
-          // stays a static, cacheable prefix; the volatile half (name lists +
-          // fetched data) is injected as a tail user message below so a library
-          // change or a [fetch:] no longer invalidates that prefix (#4768).
+          // The instruction half (stablePrompt) rides the system message so it stays a static,
+          // cacheable prefix; the volatile half (name lists + fetched data) is injected as a tail
+          // user message below so a library change or a [fetch:] doesn't invalidate that prefix
+          // (#4768).
           let professorMariVolatileContext = "";
           if (isHomeProfessorMariAssistantChat) {
             const { stablePrompt, volatileContext } = await resolveProfessorMariPromptContext({
@@ -5199,6 +5331,7 @@ export function createGenerationRunner(
             capabilityProvider: lorebookScopeExclusions.capabilityProvider,
             wrapFormat,
             swipeOverride: loreSwipeOverride,
+            activeEntriesRead,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -5279,7 +5412,7 @@ export function createGenerationRunner(
           finalMessages,
           influenceMode:
             input.impersonate || input.continueMessageId ? "none" : input.regenerateMessageId ? "replay" : "queue",
-          replayExtra: regenMsg ? parseExtra(regenMsg.extra) : null,
+          replayExtra: regenMsg ? historyExtra(regenMsg) : null,
           personaName,
           characterName: characterNameLookup(chars),
           inRoom: !!roomPolicy,
@@ -5596,7 +5729,7 @@ export function createGenerationRunner(
           debugMode: input.debugMode,
           signal: agentSignal,
         });
-        // A Roleplay clip, automatic or asked for with [illustrate], starts only once the Video Run Interval has passed
+        // A Roleplay clip, automatic or asked for with [illustrate], starts only once the Video run interval has passed
         // (checked and recorded in one step, given back if the clip fails), and at most Videos per reply of them join
         // one reply. Null when it may not start.
         let roleplayClipLimit: Promise<number> | undefined;
@@ -5790,7 +5923,7 @@ export function createGenerationRunner(
         let canonicalGamePartyNames: string[] = [];
 
         // Roleplay played by a ruleset
-        // A Roleplay chat pinned to a ruleset from its Chat Settings runs the sheet, check and clock
+        // A Roleplay chat pinned to a ruleset from its Chat settings runs the sheet, check and clock
         // passes a game runs (they key off the pin and the cards, not the mode), and its narrator is
         // taught them in the prompt tail. Rooms keep their own command allowlist, so they are left out.
         const roleplayRulesetTurn =
@@ -5887,7 +6020,7 @@ export function createGenerationRunner(
         };
         // Auto-attach is the mode default, and a tool call costs a whole extra provider round,
         // which is the same cost the switch exists to remove, so the switch withdraws the default.
-        // What "Enable Tool Use" then does is honored as-is: an explicit user toggle outranks a
+        // What "Enable tool use" then does is honored as-is: an explicit user toggle outranks a
         // mode default, and this deliberately does not subtract a tool the user turned on.
         const gameDiceToolAutoAttached =
           !input.impersonate &&
@@ -5986,6 +6119,7 @@ export function createGenerationRunner(
                 capabilityProvider: lorebookScopeExclusions.capabilityProvider,
                 wrapFormat,
                 swipeOverride: loreSwipeOverride,
+                activeEntriesRead,
                 tokenBudget: resolveLorebookTokenBudget(chatMeta),
                 chatEmbedding: chatContextEmbedding,
                 semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -6466,6 +6600,30 @@ export function createGenerationRunner(
                 return max === undefined ? undefined : { now: Math.min(max, now), max };
               }
             : undefined;
+          // A question to the Game Master is no turn of the fight, and a reply that goes on has had its round.
+          if (
+            gmCtx.combatStyle === "narrated" &&
+            chatMeta.gameRuleset &&
+            addressMode !== "gm" &&
+            !input.continueMessageId
+          ) {
+            const told = await narratedFoesText(
+              db,
+              input.chatId,
+              chatMeta,
+              (await promptRepliesAll()).story,
+              parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive),
+              (await promptRepliesAll()).player ?? "",
+              input.regenerateMessageId,
+            );
+            gmCtx.foesLikely = told.text;
+            narratedSaves = told.saves ?? [];
+            toldFight = !!told.saves;
+            toldAttacks = told.attacks;
+            foeRolls = told.rolls ?? [];
+            toldRound = told.round;
+          }
+          toldFoeDefense = narratedFoeDefense(gmCtx.foesLikely);
           const gmReminderArgs: Parameters<typeof buildGmFormatReminder>[0] = {
             sceneState: buildGmSceneState(gmCtx),
             // A Claude model that thinks natively is not asked for a written <think> plan (#9092).
@@ -6476,6 +6634,7 @@ export function createGenerationRunner(
             turnNumber: gameTurnNumber,
             gameActiveState: gameActiveState as import("@marinara-engine/shared").GameActiveState,
             combatStyle: gmCtx.combatStyle,
+            ...(gmCtx.foesLikely ? { foesLikely: gmCtx.foesLikely } : {}),
             sessionNumber,
             gameTime,
             map: gameMap,
@@ -6495,8 +6654,7 @@ export function createGenerationRunner(
             addressMode,
             ...(gmCtx.dm ? { dm: gmCtx.dm, dmTurn: input.impersonate ? null : collectGameDmTurn(finalMessages) } : {}),
             playerDiceRollSubmitted,
-            // One-request dice (#6215). Off, the three fields below are inert and
-            // the reminder renders the bytes it renders today.
+            // One-request dice (#6215). Off, the three fields below are inert.
             oneRequestDice: oneRequestDiceTurn,
             skillModifiers: gameSkillModifierView,
             ...(promptKitItems ? { kitItems: promptKitItems.definition } : {}),
@@ -6554,26 +6712,28 @@ export function createGenerationRunner(
             dicePoolBlock,
             rollDiceToolAttached,
             // A package that brought its own inventory takes the built-in one out of the prompt.
-            // Dungeon, cave and station maps are the Overworld RPG's; Classic Game Mode never opens one.
+            // Dungeon, cave and station maps are the Overworld RPG's; Classic Game mode never opens one.
             overworld: gameStyleFromMetadata(chatMeta) === "overworld",
             mrpg:
               (chatMeta.gameSetupConfig as { marinaraClasses?: unknown } | undefined)?.marinaraClasses === true &&
               chatMeta.gameRuleset == null,
+            ...(marinaraGameUsesMrpgGear(chatMeta)
+              ? {
+                  mrpgGear: marinaraStoryGearNames(marinaraGamePartyTier(chatMeta), marinaraGameItemPlace(chatMeta)),
+                }
+              : {}),
             ...((chatMeta.gameSetupConfig as { marinaraClasses?: unknown } | undefined)?.marinaraClasses === true &&
             chatMeta.gameRuleset == null &&
             chatMeta.multiplayer
               ? { mrpgRoom: roomMrpgRoster(chatMeta as Record<string, unknown>) }
               : {}),
             experienceProvidedSystems: capabilityPromptContext.provides,
-            // A package that declares GM verbs gets one COMMANDS line each. No package declares a
-            // table today, so this renders nothing and the reminder is byte-identical.
+            // A package that declares GM verbs gets one COMMANDS line each.
             //
             // Gated on impersonate to match the scan below, which skips impersonated turns
             // (`chatMode === "game" && !input.impersonate`). An impersonated turn is the player
-            // writing, so nothing parses verbs back out of it, and the game surface renders
-            // user-role rows raw — a verb tag the model wrote would land in the player's own
-            // message as visible text. The built-in GM tags already teach-but-never-parse on
-            // these turns; the gate declines to widen that wart rather than matching it.
+            // writing, so nothing parses verbs back out of it, and a verb tag the model wrote would
+            // land in the player's own message as visible text.
             experienceGmVerbs:
               gmVerbTableForPrompt && !input.impersonate ? renderGmVerbInstructions(gmVerbTableForPrompt) : undefined,
             // One line per item with its total, so a stack the player split reads as one thing,
@@ -6710,10 +6870,7 @@ export function createGenerationRunner(
         }
 
         // Memory recall: semantic retrieval of relevant past conversation fragments
-        // Default: on for conversation mode and scene chats, off for roleplay (opt-in via chat settings)
-        const memoryRecallDefault = chatMode === "conversation" || isSceneChat;
-        const enableMemoryRecall =
-          chatMeta.enableMemoryRecall !== undefined ? chatMeta.enableMemoryRecall === true : memoryRecallDefault;
+        const enableMemoryRecall = isMemoryRecallOn(chatMode, chatMeta);
         const customAgentVectorAccessEnabled = resolvedAgents.some((agent) =>
           customAgentHasCapability(agent.settings, "access_vectors"),
         );
@@ -6841,7 +6998,7 @@ export function createGenerationRunner(
             wrapFormat,
           });
         }
-        // A preset's Memory Recall marker that recall did not fill (off, nothing recalled) leaves the prompt.
+        // A preset's Memory recall marker that recall did not fill (off, nothing recalled) leaves the prompt.
         finalMessages = stripMemoryRecallSlot(finalMessages);
 
         // Deferred relocation {{#if}} decode (#3448)
@@ -6977,7 +7134,7 @@ export function createGenerationRunner(
         // Prefer committed game state after a real user turn, but keep visible
         // uncommitted tracker edits authoritative for continue/impersonate flows.
         // Regenerate uses the previous assistant's tracker snapshot as the prompt baseline,
-        // with the Tracker Panel edits made on the regenerated reply laid over it.
+        // with the Tracker panel edits made on the regenerated reply laid over it.
         const latestGameState = await selectedGameStateSnapshotPromise;
         const baseGameStateSnapshot = latestGameState;
         const allowLatestGameStateFallback = !input.regenerateMessageId;
@@ -7004,12 +7161,13 @@ export function createGenerationRunner(
           return { ...baseGameStateSnapshot, presentCharacters: JSON.stringify(characters) };
         };
         // The row a regenerated swipe starts from: where the reply began, as the trackers were shown, with the
-        // user's Tracker Panel edits, also those made while the reply was written. The swipe before lends only
+        // user's Tracker panel edits, also those made while the reply was written. The swipe before lends only
         // its locks and hidden fields, with the values they hold; the rest belongs to the telling it replaces,
         // such as the NPCs that telling brought in (#9697).
         const personaFieldAgents = resolvedAgents
           .filter((agent) => resolveAgentResultType(agent) === "persona_stats_update")
           .map((agent) => resolvePersonaStatsFieldSettings(agent.settings));
+        const customFieldAgent = personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"));
         const regeneratedSwipeBase = async (messageId: string, swipeIndex: number, store = gameStateStore) => {
           const replaced =
             input.regenerateMessageId && messageId && swipeIndex > 0
@@ -7029,7 +7187,9 @@ export function createGenerationRunner(
             personaFieldAgents.some((settings) => settings.fieldsOn.includes("pools"))
               ? configuredPersonaPools(agentContext.persona?.rpgStats)
               : null,
-            personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"))?.customFields ?? null,
+            customFieldAgent
+              ? personaCustomFieldSeeds(customFieldAgent.customFields, agentContext.persona?.customFields)
+              : null,
           ) as typeof baseGameStateSnapshot;
         };
         // Build base agent context (without mainResponse — that comes after generation)
@@ -7056,8 +7216,8 @@ export function createGenerationRunner(
           })),
         );
 
-        // Batch-fetch committed game state snapshots for assistant messages in the agent context
-        const committedSnapshots = await gameStateStore.getCommittedForMessages(
+        // Batch-fetch the game state snapshots of the assistant messages in the agent context
+        const historySnapshots = await gameStateStore.getForMessages(
           input.chatId,
           agentSlice.filter((m: any) => m.role === "assistant"),
         );
@@ -7096,13 +7256,13 @@ export function createGenerationRunner(
           const resolved = resolvedAgentSlice[index];
           const speakerName =
             roomPolicy && m.role === "user"
-              ? readPersonaSnapshotName(m.extra)
+              ? readPersonaSnapshotName(historyExtra(m))
               : agentHistoryCharacterNamesById
                 ? resolveGroupIndividualHistorySpeaker(
                     {
                       role: m.role,
-                      characterId: m.characterId,
-                      personaSnapshotName: m.role === "user" ? readPersonaSnapshotName(m.extra) : null,
+                      ...promptHistorySpeaker(m),
+                      personaSnapshotName: m.role === "user" ? readPersonaSnapshotName(historyExtra(m)) : null,
                     },
                     { personaName, characterNamesById: agentHistoryCharacterNamesById },
                   )
@@ -7111,7 +7271,7 @@ export function createGenerationRunner(
             id: typeof m.id === "string" ? m.id : undefined,
             role: m.role as string,
             content: roleplayAgentText(resolved?.content ?? (m.content as string), m, agentWhisperNames),
-            characterId: m.characterId ?? undefined,
+            characterId: isNarratorMessage(m) ? null : (m.characterId ?? undefined),
             ...(speakerName ? { speakerName } : {}),
             ...(typeof m.createdAt === "string" ? { createdAt: m.createdAt } : {}),
           };
@@ -7125,7 +7285,7 @@ export function createGenerationRunner(
               m.id === visibleHistorySnapshot.messageId &&
               messageSwipeIndex === visibleHistorySnapshot.swipeIndex
                 ? visibleHistorySnapshot
-                : committedSnapshots.get(m.id as string);
+                : historySnapshots.get(m.id as string);
             if (snapRow) {
               msg.gameState = parseGameStateRow(snapRow as Record<string, unknown>);
             }
@@ -7241,6 +7401,7 @@ export function createGenerationRunner(
                   : {}),
                 scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                 publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
+                ...(persona.customFields?.length ? { customFields: persona.customFields } : {}),
                 ...(persona?.personaStats
                   ? (() => {
                       let pStats: any;
@@ -7266,7 +7427,6 @@ export function createGenerationRunner(
                           value: currentByName.has(bar.name) ? currentByName.get(bar.name) : bar.value,
                         }));
                       }
-                      // Only include enabled bars
                       if (pStats && !pStats.enabled) delete pStats.bars;
                       const result: Record<string, unknown> = { personaStats: pStats };
                       if (pStats?.rpgStats?.enabled) {
@@ -7325,8 +7485,8 @@ export function createGenerationRunner(
           chatMacroVariables: preGenerationVariables,
         });
         omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
-        agentContext.personaPoolsLive = personaPoolsLive;
-        agentContext.liveCharacterPoolKeys = liveCharacterPoolKeys;
+        agentContext.personaPoolsLive = agentLivePools.personaPoolsLive;
+        agentContext.liveCharacterPoolKeys = agentLivePools.liveCharacterPoolKeys;
         omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
 
         const latestBeholderState = await loadPriorBeholderState({
@@ -7342,12 +7502,12 @@ export function createGenerationRunner(
         // state a preset's Agent Data section shows, as of before this reply (#9658).
         agentContext.trackerMacroData = buildCommittedTrackerSections({
           chatEnableAgents,
-          activeAgentIds: chatActiveAgentIds,
+          ...shownTrackers,
           latestGameState,
           beholderState: latestBeholderState,
           wrapFormat,
           characterFieldsOff,
-          personaFieldSettings,
+          personaStatBars,
         });
 
         // Free keyword and cadence checks have already removed ineligible agents.
@@ -7362,7 +7522,10 @@ export function createGenerationRunner(
             // References only: nothing is read until a model that looks at pictures asks.
             const withMedia = messages.map((message) => ({
               ...message,
-              media: decisionMediaForMessage(message as { extra?: unknown }, decisionMediaContext),
+              media: decisionMediaForMessage(
+                { extra: historyExtra(message as { extra?: unknown }) },
+                decisionMediaContext,
+              ),
             }));
             // Agents whose question waits for a picture or clip that is not there: they do not run.
             const waiting = new Set<string>();
@@ -7427,8 +7590,10 @@ export function createGenerationRunner(
                 name:
                   message.role === "user"
                     ? personaName
-                    : (charInfo.find((character) => character.id === message.characterId)?.name ??
-                      (charInfo.length === 1 ? charInfo[0]!.name : "Narrator")),
+                    : isNarratorMessage(message)
+                      ? NARRATOR_SPEAKER_NAME
+                      : (charInfo.find((character) => character.id === message.characterId)?.name ??
+                        (charInfo.length === 1 ? charInfo[0]!.name : NARRATOR_SPEAKER_NAME)),
               })),
               maxStateTokens: backend.maxStateTokens,
               defaultThreshold: backend.calibration.defaultThreshold,
@@ -7605,7 +7770,6 @@ export function createGenerationRunner(
           }
         }
 
-        // Populate writable lorebook IDs for the lorebook-keeper agent
         if (resolvedAgents.some((a) => a.type === "lorebook-keeper")) {
           const { writableLorebookIds, writableLorebooks, targetLorebookId, targetLorebookName } =
             await resolveLorebookKeeperTarget({
@@ -7775,7 +7939,6 @@ export function createGenerationRunner(
               const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
               const files = listFolderSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
 
-              // Load metadata (tags)
               const meta = readBackgroundMeta(bgDir);
 
               library = files.map((f: string) => ({ filename: f, tags: meta[f]?.tags ?? [] }));
@@ -7855,7 +8018,6 @@ export function createGenerationRunner(
             const { hapticService } = await import("../haptic/buttplug-service.js");
             const hapticSettings = getChatHapticSettings(chatMeta);
             agentContext.memory._hapticSettings = formatHapticSettingsForPrompt(hapticSettings);
-            // Auto-connect to Intiface Central if not already connected
             if (!hapticService.connected) {
               try {
                 await hapticService.connect(getChatHapticIntifaceUrl(chatMeta));
@@ -8037,18 +8199,25 @@ export function createGenerationRunner(
         let knowledgeRouterKeywordScanEntries: LorebookEntry[] = [];
         if (knowledgeRouterAgent) {
           try {
-            const { sourceLorebookIds: rawSourceIds, source } = resolveKnowledgeSourceLorebookIds({
+            // Keeper can finish a write while the prompt is being built. Read the books and entries together.
+            const activeEntries = await lorebooksStore.listActiveEntries(lorebookScopeFilters, activeEntriesRead);
+            // Keeper links its books to the chat without pinning them. Other automatic sources stay out of Router.
+            const keeperIds = (activeEntriesRead.books ?? [])
+              .filter((book) => book.chatId === input.chatId && book.sourceAgentId === "lorebook-keeper")
+              .map((book) => book.id);
+            const { sourceLorebookIds, source } = resolveKnowledgeSourceLorebookIds({
               settings: knowledgeRouterAgent.settings,
-              chatActiveLorebookIds: chatActiveLorebookIds,
+              chatActiveLorebookIds: [...chatActiveLorebookIds, ...keeperIds],
             });
-            const sourceIds = await filterChatActiveLorebookSourceIdsForPrompt(rawSourceIds, source);
-            if (sourceIds.length > 0) {
-              // #9999: as the active swipes read it, like the prompt: an entry a swiped-away reply wrote is not a
-              // candidate, and one it rewrote reads as its earlier version.
-              const entries = (await lorebooksStore.withActiveSwipes(
-                await lorebooksStore.listEntriesByLorebooks(sourceIds),
-                loreSwipeOverride,
-              )) as LorebookEntry[];
+            if (sourceLorebookIds.length > 0) {
+              // The prompt read already applied chat exclusions, room access and disabled folders.
+              const sourceIds = new Set(sourceLorebookIds);
+              const candidates =
+                source === "manual"
+                  ? ((await lorebooksStore.listEntriesByLorebooks(sourceLorebookIds)) as LorebookEntry[])
+                  : (activeEntries as LorebookEntry[]).filter((entry) => sourceIds.has(entry.lorebookId));
+              // #9999: read the same swipe as the prompt, including the previous text of a rewritten entry.
+              const entries = await lorebooksStore.withActiveSwipes(candidates, loreSwipeOverride);
               // Honor per-chat entry state overrides — a user can disable an entry for
               // this chat without touching the global lorebook, and ephemeral entries
               // carry per-chat countdown state. Mirrors the projection the standard
@@ -8102,7 +8271,7 @@ export function createGenerationRunner(
           }
         }
 
-        // Tracker Data Injection
+        // Tracker data Injection
         // The Card Evolution Auditor proposes user-facing character-card edits,
         // so gate it by message cadence instead of auditing every turn.
         if (resolvedAgents.some((a) => a.type === "card-evolution-auditor")) {
@@ -8146,13 +8315,14 @@ export function createGenerationRunner(
         injectCommittedTrackerContext({
           messages: finalMessages,
           chatEnableAgents,
-          activeAgentIds: chatActiveAgentIds,
+          ...shownTrackers,
           latestGameState,
           beholderState: latestBeholderState,
           chatMetadata: chatMeta,
           wrapFormat,
           characterFieldsOff,
-          personaFieldSettings,
+          personaStatBars,
+          readPersonaStatEffect: personaStatEffectReader(resolvePersonaPromptMacros),
           presentRange: activeChatSummarySource.layout?.presentRange,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);
@@ -8434,7 +8604,7 @@ export function createGenerationRunner(
           getLorebookSourceMessageRefs,
           swipeOverride: loreSwipeOverride,
           emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
-          // Game Mode rolls its dice for real. This does not turn the chat's tool toggle on —
+          // Game mode rolls its dice for real. This does not turn the chat's tool toggle on —
           // only roll_dice is attached, and everything keyed on enableChatTools stays quiet.
           // Impersonation writes the player's own line rather than GM narration, so it is left
           // out: there is nothing for the GM to resolve and no turn for the card to belong to.
@@ -8533,22 +8703,26 @@ export function createGenerationRunner(
         // Writer reference pictures (experiment, V-102 Fallback A): when the image connection drops reference
         // pictures, the Illustrator's prompt writer sees them instead. [illustrate: characters="…"] names its cards
         // up front; an automatic run takes the active cast, since the writer is what decides who is in the scene.
-        const writerReferencePicturesFor = async (
+        // What the image model gets itself is named to the writer instead, so it leaves those looks out (#11992).
+        const illustratorPictureMemoryFor = async (
           agent: AgentExecConfig,
-          memory: Record<string, unknown>,
-          imageConnection: Parameters<typeof collectWriterReferencePictures>[0]["imageConnection"],
-        ): Promise<WriterReferencePayload | null> => {
+          context: AgentContext,
+          imageConnection: Parameters<typeof collectIllustratorPictureMemory>[0]["imageConnection"],
+        ): Promise<Record<string, unknown>> => {
           const writerConnection = agent.connectionId ? await connections.getById(agent.connectionId) : conn;
-          return collectWriterReferencePictures({
+          return collectIllustratorPictureMemory({
             agentSettings: agent.settings,
             chatMeta,
             imageConnection,
+            connections,
             writer: {
               visionKey: writerVisionKey(agent.connectionId, (agent as { model?: string }).model ?? ""),
               connectionId: agent.connectionId ?? connId ?? "",
               imageInput: (writerConnection as { imageInput?: string | null } | null)?.imageInput,
             },
-            namedCards: readWriterReferenceNames(memory),
+            namedCards: readWriterReferenceNames(context.memory),
+            mapsLocation: !!context.currentLocation,
+            describesClip: offeredClipSkipsPicture(context.memory._generatedVideos, chatMeta),
             cast: illustratorCast(),
             lorebookImageEntries: async () => lorebookPromptScanResult?.imageEntries,
             references: {
@@ -8585,11 +8759,20 @@ export function createGenerationRunner(
                 : "";
           let imageConnection = imageConnectionId ? await connections.getWithKey(imageConnectionId) : null;
           imageConnection ??= await connections.getDefaultForImageGeneration();
-          const imagePromptInstructions = resolveImagePromptWriterInstructions(imageConnection);
+          const writesFor =
+            imageConnection &&
+            (await resolveWriterImageConnection({
+              connections,
+              imageConnection,
+              chatMeta,
+              agentSettings: agent.settings,
+              usesChatSettings: agent.type === "illustrator",
+            }));
+          const imagePromptInstructions = resolveImagePromptWriterInstructions(writesFor);
           if (imagePromptInstructions) memory._imagePromptInstructions = imagePromptInstructions;
           // Offer the generateVideo/videoPrompt fields, guided by the video connection's instructions.
           delete memory._generatedVideos;
-          // Offered only once the Video Run Interval has passed, counted over the whole chat as the check before making
+          // Offered only once the Video run interval has passed, counted over the whole chat as the check before making
           // the clip is, not the trimmed context. Re-runs from a message are asked for, so they are not gated.
           const videoOffer = automaticVideoAllowed(
             allChatMessages.filter((message) => message.id !== input.regenerateMessageId),
@@ -8601,10 +8784,15 @@ export function createGenerationRunner(
             ? await resolveIllustratorVideoOffer(chatMode, chatMeta, connections)
             : null;
           if (videoOffer) memory._generatedVideos = videoOffer;
-          delete memory[WRITER_REFERENCE_MEMORY_KEY];
-          if (agent.type === "illustrator" && imageConnection) {
-            const writerReferences = await writerReferencePicturesFor(agent, memory, imageConnection);
-            if (writerReferences) memory[WRITER_REFERENCE_MEMORY_KEY] = writerReferences;
+          if (agent.type !== "illustrator" || !imageConnection) {
+            delete memory[WRITER_REFERENCE_MEMORY_KEY];
+            delete memory[IMAGE_MODEL_PICTURES_MEMORY_KEY];
+          } else if (!memory[WRITER_REFERENCE_MEMORY_KEY] && !memory[IMAGE_MODEL_PICTURES_MEMORY_KEY]) {
+            // A group resolves its first agent's context twice; the pictures are read once.
+            Object.assign(
+              memory,
+              await illustratorPictureMemoryFor(agent, { ...trackerContext, memory }, imageConnection),
+            );
           }
           return { ...trackerContext, memory };
         };
@@ -8630,7 +8818,11 @@ export function createGenerationRunner(
         for (const agent of pipelineAgents) {
           if (agent.phase === "post_processing") continue;
           const start = preReplyAgentDecisionTexts.length;
-          collectDecisionTexts([effectiveAgentPromptTemplate(agent), agent.settings], preReplyAgentDecisionTexts, 1);
+          collectDecisionTexts(
+            [effectiveAgentPromptTemplate(agent), agent.settings, agentTrackingNotes(agent.type, agentContext)],
+            preReplyAgentDecisionTexts,
+            1,
+          );
           if (start === preReplyAgentDecisionTexts.length) continue;
           const texts = preReplyAgentDecisionTexts.slice(start);
           preReplyAgentDecisionGroups.push(
@@ -8783,7 +8975,6 @@ export function createGenerationRunner(
             logger.debug("[timing] Narrative Director secret plot: %dms", Date.now() - _tSecretPlot);
           }
 
-          // Build the pre-gen promise
           const preGenPromise = hasPreGenAgents
             ? (async () => {
                 sendSseEvent(reply, { type: "agent_start", data: { phase: "pre_generation" } });
@@ -8882,6 +9073,17 @@ export function createGenerationRunner(
                         ? { activatedEntries: knowledgeRouterActivatedEntries }
                         : {}),
                       keywordScanEntries: knowledgeRouterKeywordScanEntries,
+                      // An activated entry can belong to an unused outlet or a position the preset omitted.
+                      // Check only Router's selections against the actual prompt, never against chat history.
+                      alreadyInPrompt: (entry) =>
+                        chatMode === "roleplay" &&
+                        entry.content.trim().length > 0 &&
+                        !!lorebookPromptScanResult?.activatedEntries.some(
+                          (active) => active.id === entry.id && active.content === entry.content,
+                        ) &&
+                        finalMessages.some(
+                          (message) => message.contextKind !== "history" && message.content.includes(entry.content),
+                        ),
                       scanMessages: toLorebookScanMessages(),
                       scanOptions: {
                         gameState: gameState as GameStateForScanning | null,
@@ -8913,7 +9115,6 @@ export function createGenerationRunner(
               })()
             : Promise.resolve(null);
 
-          // Run all three in parallel
           const [preGenResult, krResult, routerResult] = await Promise.all([preGenPromise, krPromise, krRouterPromise]);
           contextInjections = [...reviewedAgentInjections, ...preGenResult];
 
@@ -9112,9 +9313,8 @@ export function createGenerationRunner(
           //   - Pipeline agents (prose-guardian, etc.) inject at depth 0 as system context.
           //   - Separate-injection agents (director, knowledge-retrieval, knowledge-router) append
           //     to the last user message wrapped in their own tags.
-          // Without this split, KR/Router cached output would be replayed in the wrong prompt
-          // position with different wrapping than the original generation, subtly changing the
-          // model's behavior on regenerate/swipe.
+          // Without this split, cached KR/Router output would be replayed in another prompt
+          // position and wrapping than in the original generation.
           // Cached Long-term memory notes already sit in the conversation memories slot.
           const runtimeHandledCached = splitRuntimeHandledAgentInjections(
             finalMessages,
@@ -9264,7 +9464,7 @@ export function createGenerationRunner(
         let fullThinking = "";
         let providerThinking = "";
         // The provider thinking of the latest request only. A tool round's planning is not the
-        // final reply's, so only this may stand in for an empty Game Mode reply.
+        // final reply's, so only this may stand in for an empty Game mode reply.
         let replyThinking = "";
         let allResponses: string[] = [];
         // The scenes a game reply shows as written: a rewrite of the reply must keep them.
@@ -9327,7 +9527,8 @@ export function createGenerationRunner(
 
         const resolveMessageSpeakerName = (message: any): string => {
           if (message.role === "user") return personaName;
-          if (message.characterId) return charInfo.find((c) => c.id === message.characterId)?.name ?? "Character";
+          const speakerId = messageSpeakerId(message);
+          if (speakerId) return charInfo.find((c) => c.id === speakerId)?.name ?? "Character";
           return chatMode === "conversation" ? "another group member" : "the narrator";
         };
 
@@ -9352,7 +9553,7 @@ export function createGenerationRunner(
           const quotedMessage = reply?.success
             ? allChatMessages.find((message: any) => message.id === reply.data.messageId)
             : undefined;
-          const replyCharacterId = quotedMessage?.role === "assistant" ? quotedMessage.characterId : undefined;
+          const replyCharacterId = quotedMessage?.role === "assistant" ? messageSpeakerId(quotedMessage) : undefined;
 
           const candidates =
             assistantText !== undefined && chatMode === "conversation"
@@ -9419,19 +9620,19 @@ export function createGenerationRunner(
           return selected;
         };
 
-        const findLastSpeakerId = (): string | null =>
-          ([...chatMessages]
+        const findLastSpeakerId = (): string | null => {
+          const last = [...chatMessages]
             .reverse()
-            .find((message: any) => message.role === "assistant" && typeof message.characterId === "string")
-            ?.characterId as string | undefined) ?? null;
+            .find((message: any) => message.role === "assistant" && messageSpeakerId(message));
+          return last ? messageSpeakerId(last) : null;
+        };
 
         /**
          * Smart order answered by the Decision model, when the user turned that on.
          *
-         * Null means "ask the chat model as before": the switch is off, no decision
-         * model is chosen, it did not answer, or it is a reasoning model that would hold
-         * up the reply. The chat-model selector stays the floor, so this can only save a
-         * call, never lose a turn.
+         * Null means "ask the chat model": the switch is off, no decision model is chosen, it did
+         * not answer, or it is a reasoning model that would hold up the reply. The chat-model
+         * selector stays the floor, so this can only save a call, never lose a turn.
          */
         const selectSmartGroupRespondersByDecision = async (): Promise<string[] | null> => {
           try {
@@ -10021,11 +10222,12 @@ export function createGenerationRunner(
           // marked with who knows them, so they stay private again in Individual mode. Whispers still need Individual.
           const roleplayMergedNarrator = allCharacterIds.length > 1 && !usesIndividualGroupGeneration;
           const roleplayCallerId = roleplayPrivateAvailable && speaksOnlyTargetCharacter ? targetCharId : null;
+          const promptTimeline = chatMode === "roleplay" ? roleplayTimeline.map(promptRow) : roleplayTimeline;
           gameAwareMessagesForGen = filterPromptMessagesForCharacterAudience(
             gameAwareMessagesForGen,
             audienceCharacterIds,
             chatMode === "roleplay" && !input.impersonate
-              ? roleplayHiddenWhisperMessageIds(roleplayTimeline, roleplayCallerId)
+              ? roleplayHiddenWhisperMessageIds(promptTimeline, roleplayCallerId)
               : undefined,
           );
           if (
@@ -10106,7 +10308,7 @@ export function createGenerationRunner(
           // Each responder owns its injections; never mutate the shared prompt array.
           const targetScopedMessagesForGen = scopedMessagesForGen.map((message) => ({ ...message }));
           // #9425: added after scoping, which would strip blocks about the other characters. #10253: in the
-          // preset's Others' Public Faces slot when it has one; an empty block clears the slot.
+          // preset's Others' public faces slot when it has one; an empty block clears the slot.
           placeOtherPublicFacesBlock(
             targetScopedMessagesForGen,
             sendOtherPublicFaces && targetCharId
@@ -10274,18 +10476,14 @@ export function createGenerationRunner(
           const agentRoleplayPrompt =
             chatMode === "roleplay"
               ? toProviderMessages(
-                  roleplayAgentPrompt(
-                    sharedPromptForAgents(preparedMessagesForGen),
-                    roleplayTimeline,
-                    agentWhisperNames,
-                  ),
+                  roleplayAgentPrompt(sharedPromptForAgents(preparedMessagesForGen), promptTimeline, agentWhisperNames),
                 )
               : null;
           const roleplayWhisperContext =
             chatMode === "roleplay" &&
             appendRoleplayWhispers(
               preparedMessagesForGen,
-              roleplayTimeline,
+              promptTimeline,
               input.impersonate
                 ? { id: identity?.id ?? "user", kind: "persona" }
                 : roleplayCallerId
@@ -10294,6 +10492,7 @@ export function createGenerationRunner(
               charInfo.some((character) => character.id === chatMeta.roleplayCommandNarratorId)
                 ? (chatMeta.roleplayCommandNarratorId as string)
                 : null,
+              !input.impersonate && (allCharacterIds.length <= 1 || !usesIndividualGroupGeneration),
             );
           // A note the user shared with the replying character is private context, like a whisper.
           const roleplayNoteContext =
@@ -10301,7 +10500,7 @@ export function createGenerationRunner(
             !input.impersonate &&
             appendRoleplayMessageNotes(
               preparedMessagesForGen,
-              roleplayTimeline,
+              promptTimeline,
               roleplayCallerId ? { id: roleplayCallerId, kind: "character" } : null,
             );
           const latestRoleplayMessage = roleplayTimeline.at(-1);
@@ -10314,7 +10513,7 @@ export function createGenerationRunner(
             !(
               speaksOnlyTargetCharacter &&
               latestRoleplayMessage.role === "assistant" &&
-              latestRoleplayMessage.characterId === targetCharId
+              messageSpeakerId(latestRoleplayMessage) === targetCharId
             ) &&
             preparedMessagesForGen.some(
               (message) => message.contextKind === "history" && message.id === latestRoleplayMessage.id,
@@ -10349,7 +10548,7 @@ export function createGenerationRunner(
           const responderToolsAttached = toolsAttached && Boolean(responderToolDefs?.length);
           if (chatMode === "roleplay") appendLocalEndpointTools(preparedMessagesForGen, responderToolDefs);
           let roleplayPersonalContext = "";
-          // [video] is offered only while a clip may be made now: a video connection, and the Video Run Interval passed.
+          // [video] is offered only while a clip may be made now: a video connection, and the Video run interval passed.
           let roleplayVideoOffer: { instructions: string } | null = null;
           if (
             chatMode === "roleplay" &&
@@ -10378,7 +10577,7 @@ export function createGenerationRunner(
               name,
             }));
             roleplayPersonalContext = buildRoleplayPersonalContext({
-              messages: roleplayTimeline,
+              messages: promptTimeline,
               metadata: chatMeta,
               characters: personalCharacters,
               characterId: roleplayPrivateAvailable ? targetCharId : null,
@@ -10420,7 +10619,7 @@ export function createGenerationRunner(
               wrapFormat,
             );
           }
-          // The request ends on the Assistant Prefill, after everything this responder's prompt gained above.
+          // The request ends on the Assistant prefill, after everything this responder's prompt gained above.
           const prefillTurn = endPromptOnAssistantPrefill<GenerationPromptMessage>(
             preparedMessagesForGen,
             tailMessages.prefill &&
@@ -10539,7 +10738,7 @@ export function createGenerationRunner(
                 throw new ContextFitError(
                   followUp
                     ? "This tool follow-up or continuation exceeds the model's context window. Reduce the tool result or reply space."
-                    : "Advanced Memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
+                    : "Advanced memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
                 );
               finalPromptSent = messages;
               effectiveMaxTokensForSend = maxTokens;
@@ -10585,7 +10784,6 @@ export function createGenerationRunner(
             chatCompletionsReasoning = readChatCompletionsReasoningMetadata(metadata) ?? metadata;
           };
 
-          // Track timing and usage
           const genStartTime = Date.now();
           streamOutput.generationStartedAt = genStartTime;
           let usage: LLMUsage | undefined;
@@ -10741,6 +10939,7 @@ export function createGenerationRunner(
                 },
             onChatCompletionsReasoning: rememberChatCompletionsReasoning,
             onRequestBody: rememberRequestBody,
+            onRateLimitPause,
           };
 
           let narratorMessages = initialProviderMessages;
@@ -10817,6 +11016,7 @@ export function createGenerationRunner(
                         },
                     onChatCompletionsReasoning: rememberChatCompletionsReasoning,
                     onRequestBody: rememberRequestBody,
+                    onRateLimitPause,
                   };
                 },
                 streaming: input.streaming,
@@ -10832,7 +11032,7 @@ export function createGenerationRunner(
                 maxToolRounds,
                 initialMessages: initialProviderMessages,
                 assistantPrefillInjected: prefillTurn.endsOnPrefill,
-                // A Single User Message labels each turn, so the merged prefill carries its "[USER]" label.
+                // A Single user message labels each turn, so the merged prefill carries its "[USER]" label.
                 userPrefill:
                   prefillTurn.userPrefill &&
                   `${providerMessageParameters.singleUserMessage ? "[USER]\n" : ""}${prefillTurn.userPrefill}`,
@@ -10859,10 +11059,10 @@ export function createGenerationRunner(
                         }
                       : {}),
                     applyGameStateUpdate: async ({ type, value }) => {
-                      if (chatMode !== "game") throw new Error("Game-state writes are only available in Game Mode.");
+                      if (chatMode !== "game") throw new Error("Game-state writes are only available in Game mode.");
                       const field = type === "location_change" ? "location" : "time";
                       if (field === "location" && ownerSpatialProjection?.ownerMode === "game") {
-                        throw new Error("Location is controlled by Spatial Context. Use the game's movement controls.");
+                        throw new Error("Location is controlled by spatial context. Use the game's movement controls.");
                       }
                       if (!gameState) throw new Error("No game-state snapshot is available to update.");
                       const patch = applyTrackerFieldLocksToGameStatePatch({ [field]: value }, gameState);
@@ -10978,18 +11178,18 @@ export function createGenerationRunner(
 
           let contentReplaced = false;
           let gameOutcomeNarrationFailed = false;
+          let brokenTurn: ReturnType<typeof gameBrokenTurn> = null;
           let gameDiceTurnNotice: GameDiceTurnNotice | null = null;
+          let gameFightRound: GameFightRound | null = null;
           /** Live sheet state after any check in this turn bought something with a pool. Set by the
            *  check pass and read by the sheet-command pass, which is the order they happened in. */
           let checkSpendLive: RulesetLiveStates | null = null;
           /**
            * The live sheet state THIS TURN starts from, read once and shared by both passes.
            *
-           * The check pass spends before the dice are thrown and the sheet pass spends after, so
-           * they have to begin from the same balance or one turn would pay twice out of two
-           * different starting points. It is the row this turn follows, or a continuation's own
-           * row; reading "the newest stored row" instead is a different balance whenever the turn
-           * does not follow the newest one, which is what a regenerate and a swipe are.
+           * The check pass spends before the dice are thrown and the sheet pass after, so both
+           * begin from the same balance: the row this turn follows, or a continuation's own row.
+           * The newest stored row is a different balance for a regenerate or a swipe.
            */
           const turnStartRulesetLive = async () =>
             parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive);
@@ -11004,12 +11204,35 @@ export function createGenerationRunner(
             fullResponse = inlineThinking.content;
             contentReplaced = true;
           }
+          // A thinking block that never closed is a Game turn stopped while it still thought: no line of it is story.
+          let stoppedThinking = false;
+          if (chatMode === "game" && !input.impersonate) {
+            const open = unclosedThinking(fullResponse, customThinkingTags);
+            if (open !== null) {
+              stoppedThinking = true;
+              if (open) fullThinking = fullThinking ? `${fullThinking}\n\n${open}` : open;
+              fullResponse = "";
+              contentReplaced = true;
+            }
+          }
           // A Game Master (not the player's own impersonated line) that plans on the page instead ("Opening scene: ... / Plan: ...") keeps it out of the scene.
           if (chatMode === "game" && !input.impersonate && addressMode !== "gm") {
             const writtenPlan = extractLeadingGmPlanning(fullResponse);
             if (writtenPlan.planning) {
               fullThinking = fullThinking ? `${fullThinking}\n\n${writtenPlan.planning}` : writtenPlan.planning;
               fullResponse = writtenPlan.content;
+              contentReplaced = true;
+            }
+            brokenTurn = gameBrokenTurn(fullResponse, {
+              thinkingLifted: !!writtenPlan.planning,
+              finishReason,
+              toldFight,
+            });
+            // An authored introduction is given whole, and says nothing of why it stopped.
+            if (brokenTurn === "cut" && definedIntro?.mode === "defined") brokenTurn = null;
+            // The tag it stopped inside names nobody and does nothing, and hides the line it opens.
+            if (brokenTurn === "cut" && fullResponse.lastIndexOf("[") > fullResponse.lastIndexOf("]")) {
+              fullResponse = fullResponse.slice(0, fullResponse.lastIndexOf("[")).trimEnd();
               contentReplaced = true;
             }
           }
@@ -11123,6 +11346,12 @@ export function createGenerationRunner(
                 activity.whisperRecipient = recipient;
                 roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
               }
+              if (command.type === "mask") {
+                activity.maskKnownBy = resolveRoleplayMaskKnownBy(command, (name) =>
+                  resolveRoleplayWhisperRecipient(name, charInfo, { id: identity?.id ?? "user", name: personaName }),
+                );
+                roleplayInlinePrefixes.set(activity, parsed.content.slice(0, activity.contentOffset));
+              }
               if (command.type === "document") activity.documentStyle = Math.floor(Math.random() * 3);
               const requiredAgent =
                 command.type === "illustrate" || command.type === "video"
@@ -11184,12 +11413,17 @@ export function createGenerationRunner(
               contentReplaced = true;
             }
           }
-          // Game Mode promotes only the final reply's own provider thinking, never an earlier tool round's.
+          // Game mode promotes only the final reply's own provider thinking, never an earlier tool round's.
+          // Thinking that is plainly that ("**Assessing ...** I am ...") is no misplaced answer (company campaign, 12-23).
           const promotableThinking =
-            chatMode === "game" ? replyThinking.trim() : providerThinking.trim() || fullThinking.trim();
+            chatMode === "game"
+              ? stoppedThinking
+                ? ""
+                : extractLeadingGmPlanning(replyThinking.trim()).content.trim()
+              : providerThinking.trim() || fullThinking.trim();
           // Some OpenAI-compatible providers misplace the actual assistant text
           // in reasoning/thinking fields; thinkingOnlyReplyPromotable says when
-          // that recovery applies (never to a cut-off Game Mode reply).
+          // that recovery applies (never to a cut-off Game mode reply).
           const isGlmModel = conn.model.toLowerCase().includes("glm");
           const shouldPromoteThinkingOnlyResponse = thinkingOnlyReplyPromotable({
             chatMode,
@@ -11218,8 +11452,14 @@ export function createGenerationRunner(
               providerThinking = "";
               replyThinking = "";
               contentReplaced = true;
+              // The thinking now is the reply, and is read as one ("I'm an AI assistant ...").
+              if (chatMode === "game" && !input.impersonate && addressMode !== "gm")
+                brokenTurn = gameBrokenTurn(fullResponse, { thinkingLifted: false, finishReason });
             }
           }
+          // Whatever the turn's tools still add to it, nothing was told.
+          if (chatMode === "game" && !input.impersonate && addressMode !== "gm" && !fullResponse.trim())
+            brokenTurn = "wordless";
           if (chatMode === "game") {
             const canonicalResponse = canonicalizeGamePartySpeakerLabels(fullResponse, canonicalGamePartyNames);
             if (canonicalResponse !== fullResponse) {
@@ -11366,7 +11606,7 @@ export function createGenerationRunner(
           }
 
           // A defined intro was written, not cut off: it is kept whole.
-          const cleanedReply = cleanGeneratedReply(fullResponse, {
+          const cleanup = {
             chatId: input.chatId,
             chatMode,
             impersonate: input.impersonate,
@@ -11377,10 +11617,17 @@ export function createGenerationRunner(
             charInfo,
             trimIncompleteEnding:
               input.trimIncompleteModelOutput && !input.impersonate && definedIntro?.mode !== "defined",
-          });
+          };
+          const cleanedReply = cleanGeneratedReply(fullResponse, cleanup);
           if ("dropped" in cleanedReply) {
             sendSseEvent(reply, { type: "content_replace", data: "" });
             return null;
+          }
+          const hasMask = [...roleplayInlinePrefixes.keys()].some(({ command }) => command.type === "mask");
+          if (cleanedReply.trimmedEnding && hasMask) {
+            const whole = cleanGeneratedReply(fullResponse, { ...cleanup, trimIncompleteEnding: false });
+            if ("text" in whole)
+              dropCutRoleplayMasks(roleplayInlinePrefixes, fullResponse, whole.text, cleanedReply.text);
           }
           fullResponse = cleanedReply.text;
           if (cleanedReply.changed) contentReplaced = true;
@@ -11416,6 +11663,7 @@ export function createGenerationRunner(
                   chatId: input.chatId,
                   playerD20s,
                   roomD20s: roomTurn?.byName,
+                  loadModifierContext: () => withToldFight(loadSkillCheckModifierContext(db, input.chatId)),
                 })
               : null;
           if (gameChanceSession) {
@@ -11515,11 +11763,13 @@ export function createGenerationRunner(
             const dicePoolSession = await ensureGameDicePoolSession();
             const rolled = await resolveSkillCheckTagsInContent(fullResponse, {
               loadContext: async () =>
-                loadSkillCheckModifierContext(
-                  db,
-                  input.chatId,
-                  await turnStartRulesetLive(),
-                  input.regenerateMessageId,
+                withToldFight(
+                  loadSkillCheckModifierContext(
+                    db,
+                    input.chatId,
+                    await turnStartRulesetLive(),
+                    input.regenerateMessageId,
+                  ),
                 ),
               chatId: input.chatId,
               // A pushed roll (1.826) starts from the record in the reply before this one.
@@ -11529,7 +11779,11 @@ export function createGenerationRunner(
               },
               // What a branch arm rolled above stands: the tag pass does not roll it again.
               ...(gameChanceSession
-                ? { engineRecords: gameChanceSession.engineRecords, engineDice: gameChanceSession.engineDice }
+                ? {
+                    engineRecords: gameChanceSession.engineRecords,
+                    engineDice: gameChanceSession.engineDice,
+                    branchResults: gameChanceSession.branchResults,
+                  }
                 : {}),
               // Keyed on the pin being PRESENT, not on it resolving. A pin the install cannot
               // honour must still fail closed (the context refuses to load and the checks are
@@ -11728,6 +11982,8 @@ export function createGenerationRunner(
                 sendSseEvent(reply, { type: "game_outcome_narration_failed", data: { chatId: input.chatId } });
               }
               debugLog("[generate/game/raw] rewrite after rolls: %s", narration);
+              brokenTurn =
+                addressMode === "gm" ? null : gameBrokenTurn(narration, { thinkingLifted: false, finishReason });
               // What the draft spent to act at all, and what it traded, happen whatever the dice say,
               // even where the rewrite left them out or failed.
               narration = keepDraftCosts(
@@ -11750,6 +12006,19 @@ export function createGenerationRunner(
                 collectedGmVerbCalls = verbs.calls;
                 gmVerbRefusals = verbs.refusals;
                 fullResponse = verbs.content;
+              }
+              if (chatMode === "game") {
+                // The rewrite writes rolls of its own, as the draft did: a heal's dice in the story and on the sheet.
+                const session = gameChanceSession ?? createGameTurnChanceSession({ db, chatId: input.chatId });
+                const before = session.diceRolls.length;
+                const rewritten = await runGameTurnChancePass(
+                  fullResponse,
+                  session,
+                  resolveGameTurnPlaceholders,
+                  "placeholder",
+                );
+                fullResponse = rewritten.content;
+                toolDiceRollResults.push(...session.diceRolls.slice(before));
               }
               contentReplaced = true;
               durationMs = Date.now() - genStartTime;
@@ -11795,9 +12064,36 @@ export function createGenerationRunner(
               turnSheetContext = sheetContext;
               if (sheetContext) {
                 // What the places the party has been in did to it (1.362), applied with the reply's own.
-                const storySheet = fullResponse.trim() ? (await turnStory())?.turn.sheet : "";
+                const thrown = toldRound && fullResponse.trim() ? writeToldRound(toldRound, fullResponse) : undefined;
+                if (thrown) {
+                  fullResponse = thrown.content;
+                  toldItems = thrown.items;
+                  // Whoever a friend's healing got up first has no dying save to make: two failures stood on the sheet of
+                  // somebody who was already back in the fight.
+                  narratedSaves = narratedSaves.filter(({ name }) => !thrown.raised?.includes(name));
+                  gameFightRound = {
+                    ...thrown.shown,
+                    lines: [...narratedSaves.map(({ line }) => line), ...thrown.shown.lines],
+                  };
+                  sheetContext.engineTags = thrown.sheet.match(/\[sheet:[^\]]*\]/gu) ?? [];
+                  contentReplaced = true;
+                }
+                if (narratedSaves.length)
+                  sheetContext.savesFailed = Object.fromEntries(
+                    narratedSaves.map((save) => [normalizeCharacterLookupName(save.name), save.failures]),
+                  );
+                const storySheet = fullResponse.trim()
+                  ? [thrown?.sheet, (await turnStory())?.turn.sheet, ...narratedSaves.map((save) => save.sheet)]
+                      .filter(Boolean)
+                      .join(" ")
+                  : "";
                 if (storySheet) {
                   fullResponse = `${storySheet}\n\n${fullResponse}`;
+                  contentReplaced = true;
+                }
+                const withRolls = tellFoeRolls(fullResponse, foeRolls);
+                if (withRolls !== fullResponse) {
+                  fullResponse = withRolls;
                   contentReplaced = true;
                 }
                 rulesetSheetTurn = applyGameRulesetSheetTurn(
@@ -11823,6 +12119,7 @@ export function createGenerationRunner(
               }
             } catch (err) {
               // The reply is saved as the Game Master wrote it; the commands stay unapplied.
+              if (!rulesetSheetTurn) toldItems = [];
               logger.error(err, "[game/sheet] Could not load the sheet context for chat %s", input.chatId);
             }
           }
@@ -11876,6 +12173,8 @@ export function createGenerationRunner(
               rests: Array<{ who: string; rest: string }>;
               /** The priced materials the turn's casts used up (1.790), taken off what is carried. */
               materials: RulesetMaterialTaken[];
+              /** What a told fight's round left in the items it was fought with. */
+              items: RulesetFightItemChange[];
             };
             /** What a `[loot:]` rolls: the ruleset its tables are in, and the dice's seed. */
             loot?: { definition: RulesetDefinition; seed: number };
@@ -12073,7 +12372,12 @@ export function createGenerationRunner(
           if (
             chatMode === "game" &&
             !input.impersonate &&
-            (tellsInventory || retellsInventoryTurn || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0)
+            (tellsInventory ||
+              retellsInventoryTurn ||
+              ageRoomBag ||
+              turnRests.length > 0 ||
+              turnMaterials.length > 0 ||
+              toldItems.length > 0)
           ) {
             try {
               const party = inventoryParty;
@@ -12099,7 +12403,7 @@ export function createGenerationRunner(
                 typeof recap?.content === "string" ? recap.content : "",
               );
               const rules =
-                tellsInventory || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0
+                tellsInventory || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0 || toldItems.length > 0
                   ? await loadGameInventoryItemBook(
                       db,
                       { metadata: currentMeta, resolved: turnGameRuleset, playerName: personaName || null },
@@ -12134,6 +12438,7 @@ export function createGenerationRunner(
                       seed: rollDieSecurely(2 ** 31 - 1) - 1,
                       rests: turnRests,
                       materials: turnMaterials,
+                      items: toldItems,
                     }
                   : undefined;
               const loot =
@@ -12449,12 +12754,14 @@ export function createGenerationRunner(
             // cap; the fix is a setting, not a retry (#5963).
             const emptyResponseMessage = gmVerbRefusals.length
               ? gmVerbRefusals.join("\n")
-              : describeEmptyModelResponse({
-                  finishReason,
-                  usage,
-                  maxTokens: sentOutputBudget(effectiveMaxTokensForSend, conn.maxTokensOverride),
-                  hadThinking: providerThinking.trim().length > 0 || fullThinking.trim().length > 0,
-                });
+              : stoppedThinking && finishReason !== "length"
+                ? "The Game Master stopped while it was still thinking and told nothing of the scene. Try again."
+                : describeEmptyModelResponse({
+                    finishReason,
+                    usage,
+                    maxTokens: sentOutputBudget(effectiveMaxTokensForSend, conn.maxTokensOverride),
+                    hadThinking: providerThinking.trim().length > 0 || fullThinking.trim().length > 0,
+                  });
             logger.warn(
               {
                 chatId: input.chatId,
@@ -12504,6 +12811,7 @@ export function createGenerationRunner(
                   sceneRequest,
                   conversationCommandContent,
                   encryptedReasoningItems,
+                  gameBrokenTurn: chatMode === "game" && stoppedThinking ? "wordless" : null,
                 });
               const anchoredMsg = await saveRerollSwipe(
                 async () => {
@@ -12529,9 +12837,9 @@ export function createGenerationRunner(
                     { lorebookTimingChanges: anchorTimingChanges },
                   );
               }
-              // Active Context reads the latest reply, which this hidden anchor now is (#11136).
+              // Active context reads the latest reply, which this hidden anchor now is (#11136).
               const anchorSummaryScan = chatSummaryScanFor(targetCharId);
-              // Only Active Context reads it, so a failed write must not keep the anchor's commands from running.
+              // Only Active context reads it, so a failed write must not keep the anchor's commands from running.
               if (anchoredMsg?.id && anchorSummaryScan) {
                 await chats
                   .updateMessageExtraForSwipe(
@@ -12597,6 +12905,12 @@ export function createGenerationRunner(
                 conversationAssistantSaved = true;
               }
               await recordSavedAutonomousGeneration(targetCharId);
+              // The turn's state changes stand, but it stopped while still thinking and told nothing: say so.
+              if (chatMode === "game" && stoppedThinking)
+                sendSseEvent(reply, {
+                  type: "game_broken_turn",
+                  data: { chatId: input.chatId, kind: "wordless" },
+                });
               return {
                 savedMsg: anchoredMsg,
                 savedSwipeIndex:
@@ -12689,6 +13003,13 @@ export function createGenerationRunner(
                     acquired,
                   )
                 : { content: pending.requested, stacks: plan.start, journal: [] };
+              // A weapon, armour piece or accessory the story gave in an MRPG game becomes its MRPG item,
+              // keeping the story's name, so the Gear tab can equip it.
+              outcome.stacks = marinaraStoryGearStacks(outcome.stacks, acquired, metadata);
+              // What the round took out of an item, before a rest after the fight fills it up again. (One that has left the
+              // bag since has nothing to keep count of.)
+              for (const change of pending.uses?.items ?? [])
+                outcome.stacks = applyRulesetFightItemChanges(outcome.stacks, [change])?.stacks ?? outcome.stacks;
               // The turn's rests bring charges back on top of what its tags did, from the same start.
               if (pending.uses?.rests.length && pending.rules) {
                 outcome.stacks = gameInventoryRestRecharge(
@@ -12781,11 +13102,12 @@ export function createGenerationRunner(
             } else await saveTurnRulesetState(messageId, swipeIndex, tx);
             await saveTurnClock(store, messageId, swipeIndex, tx);
             // The recovery record captures both rows before later generation extras are written.
-            if (toolDiceRollResults.length || gameDiceTurnNotice) {
+            if (toolDiceRollResults.length || gameDiceTurnNotice || gameFightRound) {
               const updated = await store.updateMessageExtraForSwipe(messageId, swipeIndex, {
                 diceRollResults: toolDiceRollResults,
                 diceRollResult: null,
                 ...(gameDiceTurnNotice ? { gameDiceTurn: gameDiceTurnNotice } : {}),
+                ...(gameFightRound ? { gameFightRound } : {}),
               });
               if (!updated) throw new Error("Missing shared Game dice results.");
             }
@@ -13170,13 +13492,11 @@ export function createGenerationRunner(
           }
 
           // One-request dice: the pool row (#6215)
-          // Written in the same block as the message rather than through the game-state
-          // snapshot, because that snapshot is gated on a tracker agent result and with
-          // agents off no row is created at all. The REFILL is deliberately not applied
-          // here: the row carries the queue this turn was prompted with plus what it spent,
-          // and the next accepted turn derives the refill from the pair — which is what
-          // makes a swipe, a regenerate and a continuation of this same turn all face the
-          // same luck instead of a queue that moved on.
+          // Written in the same block as the message rather than through the game-state snapshot,
+          // because that snapshot is gated on a tracker agent result. The REFILL is deliberately
+          // not applied here: the row carries the queue this turn was prompted with plus what it
+          // spent, and the next accepted turn derives the refill from the pair, so a swipe, a
+          // regenerate and a continuation of this turn face the same luck.
           if (!roomGame && savedMsg?.id) await saveTurnDicePool(db, savedMsg.id, savedSwipeIndex ?? 0);
 
           if (
@@ -13242,6 +13562,7 @@ export function createGenerationRunner(
             const extraUpdate = buildGenerationInfoExtra({
               chatMode,
               gameOutcomeNarrationFailed,
+              gameBrokenTurn: brokenTurn,
               marketWorldPlace,
               gameToolPlan,
               gameToolConnection,
@@ -13336,6 +13657,9 @@ export function createGenerationRunner(
                       : placedContent.slice(Math.max(0, activity.contentOffset - 80), activity.contentOffset);
                 }
               }
+              // A mask is saved right where its phrase stands. One whose phrase cleanup took out is saved as removed.
+              for (const [index, settled] of settleRoleplayMasks(placedContent, roleplayActivity).entries())
+                Object.assign(roleplayActivity[index]!, settled);
               if (replyParts) {
                 const placed = placeRoleplayActivityInParts(replyParts, roleplayActivity, (item) => {
                   if (typeof item.contentOffset === "number") return item.contentOffset;
@@ -13437,18 +13761,16 @@ export function createGenerationRunner(
               extraUpdate.diceRollResults = [...retainedRolls, ...toolDiceRollResults];
               // Message-extra updates are shallow: clear a legacy card on every new swipe.
               extraUpdate.diceRollResult = null;
-              // A continuation writes into the same swipe through the same shallow merge,
-              // so writing only this segment's notice would replace the first segment's
-              // placeholder audit and notice lines instead of extending them — the inline
-              // breakdown on numbers the player already read would disappear, and so would
-              // the log lines for what could not be rolled. Folded rather than overwritten,
-              // exactly like the dice history above. A turn with nothing to record still
-              // writes nothing, so a clean transcript stores what it always stored.
+              // A continuation writes into the same swipe through a shallow merge, so this
+              // segment's notice is folded into the first segment's rather than replacing it, like
+              // the dice history above. A turn with nothing to record writes nothing.
               const mergedDiceTurn = mergeGameDiceTurnNotices(
                 input.continueMessageId ? previousExtra.gameDiceTurn : null,
                 gameDiceTurnNotice,
               );
               if (mergedDiceTurn || input.continueMessageId) extraUpdate.gameDiceTurn = mergedDiceTurn;
+              // (a new version of the reply never keeps the round of the one before)
+              if (gameFightRound || !input.continueMessageId) extraUpdate.gameFightRound = gameFightRound;
             } else if (chatMode === "roleplay" && !input.impersonate) {
               // Roleplay results stay behind their command disclosure.
               extraUpdate.diceRollResult = null;
@@ -13469,7 +13791,7 @@ export function createGenerationRunner(
             const requestBodyJson = sentRequestBody ? JSON.stringify(sentRequestBody) : "";
             extraUpdate.cachedRequestBody =
               requestBodyJson && requestBodyJson.length <= MAX_CACHED_REQUEST_BODY_CHARS ? sentRequestBody : null;
-            // Cache the lorebook scan that produced the prompt so Active Context
+            // Cache the lorebook scan that produced the prompt so Active context
             // reflects the last generation instead of a best-effort rescan.
             extraUpdate.lorebookScan = lorebookScanSnapshot;
             const replySummaryScan = chatSummaryScanFor(targetCharId);
@@ -13527,7 +13849,7 @@ export function createGenerationRunner(
                 "lorebookGenerationTriggers",
                 "referencedCharacterIds",
                 "mergedRosterCharacterIds",
-                // Active Context reads the latest reply; with the last part deleted, an earlier one is it (#11136).
+                // Active context reads the latest reply; with the last part deleted, an earlier one is it (#11136).
                 "chatSummaryScan",
               ]);
               // Every fallback-written part keeps its identity, without duplicating the turn's usage.
@@ -14461,7 +14783,7 @@ export function createGenerationRunner(
                 ? tail.illustratorReason
                 : trackerLocationChanged
                   ? `Tracker location changed from ${trackedLocationAtDecision || "an unspecified location"} to ${latestGameState?.location}.`
-                  : "The Decision model read that the latest message moves the scene to a new place.";
+                  : "The decision model read that the latest message moves the scene to a new place.";
               if (trackerLocationChanged && !tail.requestedBackground) {
                 logger.info(
                   '[illustrator-background] Tracker location changed from "%s" to "%s"; generating despite a false Illustrator background decision',
@@ -15147,7 +15469,7 @@ export function createGenerationRunner(
                 data: buildSummaryWriteApprovalProposal({
                   chatId: input.chatId,
                   agentType: null,
-                  agentName: "Automatic Summary",
+                  agentName: "Automatic summary",
                   text: newText,
                   payload: {
                     messageIds: selectedMessages.map((message: any) => message.id),
@@ -15328,7 +15650,11 @@ export function createGenerationRunner(
               ...pipelineAgents.filter((agent) => agent.phase === "post_processing"),
               ...activatedTextRewriteRunAgents,
               ...(lorebookKeeperAgent ? [lorebookKeeperAgent] : []),
-            ].map((agent) => [effectiveAgentPromptTemplate(agent), agent.settings]),
+            ].map((agent) => [
+              effectiveAgentPromptTemplate(agent),
+              agent.settings,
+              agentTrackingNotes(agent.type, agentContext),
+            ]),
           );
 
           const postAgentDecisions =
@@ -15531,7 +15857,6 @@ export function createGenerationRunner(
                 retryResults.push(failed);
               }
             }
-            // Replace original failed results with retry outcomes
             postResults = postResults.map((r) => {
               if (r.success) return r;
               const retried = retryResults.find((rr) => rr.agentType === r.agentType);
@@ -15751,7 +16076,7 @@ export function createGenerationRunner(
                         debugMode: input.debugMode,
                       });
                       // The clip is saved by now, so it counts as made: failing to add it to the reply only logs,
-                      // and the Video Run Interval counts from this reply either way.
+                      // and the Video run interval counts from this reply either way.
                       await videoRun.settle(true);
                       let attachedTo: string | null = null;
                       try {
@@ -15797,23 +16122,24 @@ export function createGenerationRunner(
               sourceRow && sourceSwipe
                 ? { ...sourceRow, content: sourceSwipe.content, extra: sourceSwipe.extra }
                 : sourceRow;
-            const sourceName = sourceMessage?.characterId
-              ? (await getGroupHistoryCharacterNamesById()).get(sourceMessage.characterId)
-              : undefined;
+            const sourceNarrated = !!sourceMessage && isNarratorMessage(sourceMessage);
+            const sourceSpeakerId = sourceMessage ? messageSpeakerId(sourceMessage) : null;
+            const sourceName = sourceNarrated
+              ? NARRATOR_SPEAKER_NAME
+              : sourceSpeakerId
+                ? (await getGroupHistoryCharacterNamesById()).get(sourceSpeakerId)
+                : undefined;
             const sourceText = sourceMessage
               ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames)
               : agentCompletedResponse;
-            const sourceSpeaker =
-              agentHistoryCharacterNamesById && sourceMessage?.characterId
-                ? agentHistoryCharacterNamesById.get(sourceMessage.characterId)
-                : undefined;
+            const sourceSpeaker = agentHistoryCharacterNamesById ? sourceName : undefined;
             const commandContext = pictureCommand
               ? // The writer sees the reply the command was written in, as the newest history message.
                 withCommandSourceReply(postAgentContext, {
                   id: request.messageId,
                   role: "assistant",
                   content: sourceText,
-                  ...(sourceMessage?.characterId ? { characterId: sourceMessage.characterId } : {}),
+                  ...(sourceNarrated ? { characterId: null } : sourceSpeakerId ? { characterId: sourceSpeakerId } : {}),
                   ...(sourceSpeaker ? { speakerName: sourceSpeaker } : {}),
                 })
               : postAgentContext;
@@ -15828,7 +16154,7 @@ export function createGenerationRunner(
             try {
               let result: AgentResult;
               if (pictureCommand) {
-                // Generated Videos offered this turn: Illustrator may turn a requested picture into a clip.
+                // Generated videos offered this turn: Illustrator may turn a requested picture into a clip.
                 const offeredVideo = context.memory._generatedVideos as
                   { instructions?: unknown; clipsOnly?: unknown } | undefined;
                 result = await runManualIllustratorRequest({
@@ -16026,6 +16352,7 @@ export function createGenerationRunner(
               db,
               personaStats: agentContext.persona?.personaStats,
               personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
+              personaCustomFields: agentContext.persona?.customFields,
               personaWardrobe: personaWardrobeOwner(agentContext.persona),
               canEditTrackers: (trackerResult) =>
                 customAgentCanApplyResult(trackerResult, resolvedAgents, builtInAgentTypes, "edit_trackers"),
@@ -16523,7 +16850,6 @@ export function createGenerationRunner(
               const storyboardSuppressesForeground =
                 !commandTarget && storyboardOwnsAutomaticForeground && result.agentType === "illustrator";
 
-              // Always log what the illustrator decided
               logger.debug(
                 `[illustrator] shouldGenerate=${shouldGenerate}, generateBackground=${requestedBackground}, reason="${(illData.reason as string) ?? "none"}", prompt="${imagePrompt.slice(0, 500) || "(empty)"}"${illData.parseError ? " [JSON PARSE ERROR — raw: " + ((illData.raw as string) ?? "").slice(0, 300) + "]" : ""}`,
               );
@@ -16665,7 +16991,7 @@ export function createGenerationRunner(
                     })(),
                   );
                 } else if (clipOnlyRefused && !commandTarget) {
-                  // Illustrator's own clip waits for the Video Run Interval; Clips only draws no picture meanwhile.
+                  // Illustrator's own clip waits for the Video run interval; Clips only draws no picture meanwhile.
                 } else if (imgConnFull) {
                   const resolvedImageConnection = imgConnFull;
                   sendSseEvent(reply, {
@@ -16681,13 +17007,89 @@ export function createGenerationRunner(
                     const pictureShows: Array<() => Promise<void>> = [];
                     const galleryImages = createPendingGalleryImages(input.chatId);
                     try {
-                      const imgConnFull = resolvedImageConnection;
                       const galleryStore = createGalleryStorage(db);
 
+                      // The reference pictures come first: a request that carries any is drawn by the connection this
+                      // one names for them (#12129), and everything below follows the connection that draws.
+                      const referenceConnection = await resolveReferenceImageConnection(
+                        connections,
+                        resolvedImageConnection,
+                      );
+                      // Collect optional character visual context. Prefer avatar
+                      // portraits for references, then fall back to full-body sprites.
+                      // Illustrate commands follow the same reference switch as automatic and manual
+                      // illustrations; naming characters only narrows whose references are sent.
+                      const {
+                        avatarReferencesOn,
+                        imageModelGetsReferences,
+                        include: includeReferences,
+                      } = illustratorReferencePictures({
+                        chatMeta,
+                        agentSettings: imagePromptAgent?.settings,
+                        imageConnection: referenceConnection,
+                        usesChatSettings: usesChatIllustratorSettings,
+                      });
+                      const spatialLocationReferenceImage = await resolveSpatialLocationReferenceImage({
+                        db,
+                        chatId: input.chatId,
+                        projection:
+                          postReplySpatialProjection?.ownerMode === "roleplay" ? postReplySpatialProjection : null,
+                      });
+                      let illustratorRefImages: string[] | undefined;
+                      let illustratorRefRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
+                      const referenceRoom = referencePictureRoom(resolveConnectionImageDefaults(referenceConnection));
+                      const referenceResolution = await resolveIllustratorCharacterReferences({
+                        charactersStore: chars,
+                        chatScope:
+                          requestChatMode === "roleplay"
+                            ? { chatId: input.chatId, characterIds: allCharacterIds, getById: chars.getById }
+                            : undefined,
+                        characterGallery,
+                        personaGallery,
+                        ...illustratorCast(),
+                        requestedNames: illCharacters.filter((name): name is string => typeof name === "string"),
+                        promptText: [
+                          currentUserInputContent() ?? "",
+                          imagePrompt,
+                          style,
+                          typeof illData.reason === "string" ? illData.reason : "",
+                          completedResponse,
+                        ].join("\n"),
+                        fallbackToChatCharacters: false,
+                        includeReferenceImages: includeReferences,
+                        includePersonaWhenMentionedInPrompt: false,
+                        includeWardrobeExtras: imageConnectionTakesEntryPictures(referenceConnection),
+                        // A reference budget picks among all of them (#10227); without one the location keeps a slot.
+                        maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
+                      });
+                      // Location, cast, then activated entries' pictures in what the cap leaves (#9698), where the
+                      // connection takes them; a NovelAI reference budget drops the least useful first (#10227).
+                      // "Reference pictures go to" shows, and holds back lorebook pictures, only with avatar references on.
+                      const references = await assembleReferencePictures({
+                        location: spatialLocationReferenceImage,
+                        cast: referenceResolution.referencePictures,
+                        readLorebook:
+                          (!avatarReferencesOn || imageModelGetsReferences) &&
+                          imageConnectionTakesEntryPictures(referenceConnection)
+                            ? async (room) =>
+                                lorebookPictures(
+                                  await readLorebookReferenceImages(lorebookPromptScanResult?.imageEntries, room),
+                                )
+                            : null,
+                        room: referenceRoom,
+                      });
+                      if (references.images.length > 0) {
+                        illustratorRefImages = references.images;
+                        illustratorRefRoles = references.roles;
+                      }
+
+                      const imgConnFull = references.images.length > 0 ? referenceConnection : resolvedImageConnection;
+                      // The writer ran before that was known and wrote for this one (resolveWriterImageConnection).
+                      const writerConnection =
+                        avatarReferencesOn && imageModelGetsReferences ? referenceConnection : resolvedImageConnection;
+
                       const imgModel = imgConnFull.model || "";
-                      const characterPromptLimit = supportsNovelAiCharacterPrompts(imgConnFull)
-                        ? resolveNovelAiCharacterPromptLimit(imgModel)
-                        : 0;
+                      const characterPromptLimit = writtenCaptionLimit(imgConnFull, writerConnection);
                       const illustratorCharacterPrompts = readCharacterPrompts(
                         illData,
                         illCharacters.filter((name): name is string => typeof name === "string"),
@@ -16738,17 +17140,19 @@ export function createGenerationRunner(
                         typeof agentContext.memory._illustratorImageStyleInstruction === "string"
                           ? agentContext.memory._illustratorImageStyleInstruction
                           : null,
-                        resolveImagePromptWriterInstructions(imgConnFull),
+                        resolveImagePromptWriterInstructions(writerConnection),
                       ];
                       // A style that was only the copied Style text is dropped; the prompt keeps the subject.
                       const promptMode = findImageStyleProfile(
                         imageSettings.styleProfiles,
                         styleProfileId || imageDefaults?.styleProfileId,
                       ).promptMode;
-                      const writerStyle = removeCopiedPromptGuidance(style, writerGuidance, {
-                        allowEmpty: true,
-                        promptMode,
-                      });
+                      // The writer's style was written for its connection's Style Profile; a drawing connection with
+                      // another one uses its own instead.
+                      const writerStyleApplies = writtenStyleApplies(styleProfileId, writerConnection, imgConnFull);
+                      const writerStyle = writerStyleApplies
+                        ? removeCopiedPromptGuidance(style, writerGuidance, { allowEmpty: true, promptMode })
+                        : "";
                       const writerPrompt = removeCopiedPromptGuidance(imagePrompt, writerGuidance, { promptMode });
                       const writerSources = buildIllustratorPromptSources({
                         generatedStyle: writerStyle,
@@ -16761,57 +17165,11 @@ export function createGenerationRunner(
 
                       logger.debug(`[illustrator] Starting image generation (${imgWidth}x${imgHeight})...`);
 
-                      // Collect optional character visual context. Prefer avatar
-                      // portraits for references, then fall back to full-body sprites.
-                      // Illustrate commands follow the same reference switch as automatic and manual
-                      // illustrations; naming characters only narrows whose references are sent.
-                      const avatarReferencesOn =
-                        usesChatIllustratorSettings && typeof chatMeta.illustratorUseAvatarReferences === "boolean"
-                          ? chatMeta.illustratorUseAvatarReferences
-                          : imagePromptAgent?.settings?.useAvatarReferences === true;
-                      // The image model gets none for "Prompt writer", or for "Automatic" when it cannot take them.
-                      const imageModelGetsReferences =
-                        !usesChatIllustratorSettings ||
-                        imageModelGetsReferencePictures(chatMeta, imagePromptAgent?.settings, imgConnFull);
-                      const useAvatarRefs = avatarReferencesOn && imageModelGetsReferences;
                       const includeCharacterAppearance =
                         usesChatIllustratorSettings &&
                         typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
                           ? chatMeta.illustratorIncludeCharacterAppearance
                           : imagePromptAgent?.settings?.includeCharacterAppearance === true;
-                      const spatialLocationReferenceImage = await resolveSpatialLocationReferenceImage({
-                        db,
-                        chatId: input.chatId,
-                        projection:
-                          postReplySpatialProjection?.ownerMode === "roleplay" ? postReplySpatialProjection : null,
-                      });
-                      let illustratorRefImages: string[] | undefined;
-                      let illustratorRefRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
-                      const referenceRoom = referencePictureRoom(imageDefaults);
-                      const referenceResolution = await resolveIllustratorCharacterReferences({
-                        charactersStore: chars,
-                        chatScope:
-                          requestChatMode === "roleplay"
-                            ? { chatId: input.chatId, characterIds: allCharacterIds, getById: chars.getById }
-                            : undefined,
-                        characterGallery,
-                        personaGallery,
-                        ...illustratorCast(),
-                        requestedNames: illCharacters.filter((name): name is string => typeof name === "string"),
-                        promptText: [
-                          currentUserInputContent() ?? "",
-                          imagePrompt,
-                          style,
-                          typeof illData.reason === "string" ? illData.reason : "",
-                          completedResponse,
-                        ].join("\n"),
-                        fallbackToChatCharacters: false,
-                        includeReferenceImages: useAvatarRefs,
-                        includePersonaWhenMentionedInPrompt: false,
-                        includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
-                        // A reference budget picks among all of them (#10227); without one the location keeps a slot.
-                        maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
-                      });
                       if (includeCharacterAppearance) {
                         const appearanceBlock = buildIllustratorAppearanceAppendix({
                           sources: [
@@ -16859,22 +17217,6 @@ export function createGenerationRunner(
                           logger.debug("[illustrator] Added appearance for characters without native captions");
                         }
                       }
-                      // Location, cast, then activated entries' pictures in what the cap leaves (#9698), where the
-                      // connection takes them; a NovelAI reference budget drops the least useful first (#10227).
-                      // "Reference pictures go to" shows, and holds back lorebook pictures, only with avatar references on.
-                      const references = await assembleReferencePictures({
-                        location: spatialLocationReferenceImage,
-                        cast: useAvatarRefs ? referenceResolution.referencePictures : [],
-                        readLorebook:
-                          (!avatarReferencesOn || imageModelGetsReferences) &&
-                          imageConnectionTakesEntryPictures(imgConnFull)
-                            ? async (room) =>
-                                lorebookPictures(
-                                  await readLorebookReferenceImages(lorebookPromptScanResult?.imageEntries, room),
-                                )
-                            : null,
-                        room: referenceRoom,
-                      });
                       if (references.cast.length > 0) {
                         if (references.castLine && !suppressReferencePromptLine)
                           fullPrompt += `\n\n${references.castLine}`;
@@ -16899,10 +17241,6 @@ export function createGenerationRunner(
                       if (referenceRoom !== null) {
                         logger.debug("[illustrator] NovelAI reference budget: %d picture(s) of room", referenceRoom);
                       }
-                      if (references.images.length > 0) {
-                        illustratorRefImages = references.images;
-                        illustratorRefRoles = references.roles;
-                      }
 
                       const compiledPrompt = compileImagePrompt({
                         kind: "illustration",
@@ -16912,7 +17250,9 @@ export function createGenerationRunner(
                         styleProfileId,
                         imageDefaults,
                         generatedStyle: writerSources.generatedStyle,
-                        omitProfileStyleText: typeof agentContext.memory._illustratorImageStyleInstruction === "string",
+                        omitProfileStyleText:
+                          writerStyleApplies &&
+                          typeof agentContext.memory._illustratorImageStyleInstruction === "string",
                         omitProfileSubjectTags: illustratorPromptTemplateOwnsComposition(
                           imagePromptAgent?.promptTemplate ?? "",
                           promptMode,
@@ -16935,6 +17275,7 @@ export function createGenerationRunner(
                             imageDefaults: imageFallback.imageDefaults,
                             generatedStyle: writerSources.generatedStyle,
                             omitProfileStyleText:
+                              writerStyleApplies &&
                               typeof agentContext.memory._illustratorImageStyleInstruction === "string",
                             omitProfileSubjectTags: illustratorPromptTemplateOwnsComposition(
                               imagePromptAgent?.promptTemplate ?? "",
@@ -17045,7 +17386,7 @@ export function createGenerationRunner(
                               ? (imageResult.effectiveNegativePrompt ?? providerAwareImageFallback.negativePrompt ?? "")
                               : finalNegativePrompt,
                             characterPrompts: illustratorCharacterPrompts,
-                            ...(useAvatarRefs
+                            ...(includeReferences
                               ? recordedReferenceIds(
                                   references,
                                   {
@@ -17053,6 +17394,7 @@ export function createGenerationRunner(
                                     personaId: referenceResolution.personaId,
                                   },
                                   referenceRoom,
+                                  includeReferences === "sheets",
                                 )
                               : { referenceCharacterIds: [], referencePersonaId: null }),
                             locationImageId: references.locationKept
@@ -17115,7 +17457,6 @@ export function createGenerationRunner(
                             }
                           }
 
-                          // Notify client
                           sendSseEvent(reply, {
                             type: "illustration",
                             data: {
@@ -17136,7 +17477,7 @@ export function createGenerationRunner(
                         (illData.reason as string)?.slice(0, 80) ?? imagePrompt.slice(0, 80),
                       );
 
-                      // Generated Videos: Illustrator chose to animate its picture, the chat makes clips only, or
+                      // Generated videos: Illustrator chose to animate its picture, the chat makes clips only, or
                       // the storyteller asked for a [video]. The clip joins the same message when it is ready.
                       const videoMode = normalizeIllustratorVideoMode(chatMeta.illustratorVideoMode);
                       const videoRequested = illData.videoRequested === true;
@@ -17507,7 +17848,7 @@ export function createGenerationRunner(
         }
 
         // No tracker may have written the regenerated swipe's row (manual trackers, a failed run).
-        // It then starts as the state this reply began from, so the user's Tracker Panel edits
+        // It then starts as the state this reply began from, so the user's Tracker panel edits
         // stay on screen and carry into the next message.
         if (
           input.regenerateMessageId &&
@@ -17659,7 +18000,7 @@ export function createGenerationRunner(
           };
           try {
             // Up to the Videos per reply setting (Settings, Generations, Video), one per character, once the Video
-            // Run Interval has passed. A group turn is one reply, so this is what lets several characters each send one.
+            // Run interval has passed. A group turn is one reply, so this is what lets several characters each send one.
             // ponytail: clips past the limit are dropped (logged). Upgrade path: a button on each reply whose clip was
             // skipped that makes it on request and attaches it to that reply.
             const automaticVideoAllowedNow = automaticVideoAllowed(
@@ -17746,7 +18087,7 @@ export function createGenerationRunner(
                     lorebookPromptScanResult
                   )?.imageEntries,
                   // From the chat's agent list, not `resolvedAgents`: a regenerate reuses the saved notes of an agent
-                  // that its Run Interval or activation keywords keep out of this run, but not of one taken out of
+                  // that its Run interval or activation keywords keep out of this run, but not of one taken out of
                   // the chat since.
                   agentNotes: buildConversationSelfieAgentNotes(
                     contextInjections,
@@ -17776,7 +18117,7 @@ export function createGenerationRunner(
                     "[commands] Skipped a video from %s: %s",
                     charInfo.find((character) => character.id === characterId)?.name ?? "a character",
                     !automaticVideoAllowedNow
-                      ? "the Video Run Interval has not passed"
+                      ? "the Video run interval has not passed"
                       : videosLeft > 0
                         ? "one video per character per reply"
                         : "the reply's video limit was reached",
@@ -17979,13 +18320,10 @@ export function createGenerationRunner(
           }
         }
 
-        // Trigger follow-up generation if Professor Mari's fetch landed
-        // Mari's fetched payload was persisted to chatMeta.mariContext by the
-        // fetch handler above, but mariContext is only read into the prompt at
-        // the start of a generation pass — without a follow-up turn Mari would
-        // go silent right after the fetch snackbar. Gating on the success flag
-        // (rather than just the presence of a parsed [fetch:]) avoids burning
-        // an extra pass when the fetch handler found nothing or threw.
+        // Trigger follow-up generation if Professor Mari's fetch landed. chatMeta.mariContext is
+        // only read into the prompt at the start of a generation pass, so without a follow-up turn
+        // Mari would go silent after the fetch. Gated on the success flag rather than on a parsed
+        // [fetch:], so a fetch that found nothing or threw costs no extra pass.
         if (
           mariFetchSucceededThisIteration &&
           chatMode === "conversation" &&
@@ -18036,7 +18374,7 @@ export function createGenerationRunner(
           continue;
         }
 
-        // Background: chunk & embed new messages for memory recall
+        // Background: chunk & embed new messages for memory recall, while something can read the chat's memories.
         // Runs once on the final iteration. Lives inside the
         // loop because charInfo is scoped here; only executes when we break.
         if (!recoveredAlreadyAppliedOwnerTurn) {
@@ -18086,6 +18424,7 @@ export function createGenerationRunner(
               {
                 embeddingSource: memoryRecallEmbeddingSource,
                 readBehindMessageCount: steppedLimitFloor(contextMessageLimit, historyDropStep),
+                isWanted: () => chatMemoriesAreRead(db, chats, input.chatId),
               },
             ).catch((err) => logger.error(err, "[memory-recall] Background chunking failed"));
           }
@@ -18150,7 +18489,7 @@ export function createGenerationRunner(
       releaseActiveGeneration();
 
       // Start the independent scene-background tail after tracker persistence,
-      // then keep the SSE stream open for visual jobs and Advanced Recall activity.
+      // then keep the SSE stream open for visual jobs and Advanced recall activity.
       if (chatMode === "game" && chatMeta.gameSequentialAgents === true) await pendingIllustration;
       if (pendingLocationPin) await pendingLocationPin();
       const pendingBackground = pendingIllustratorBackground ? pendingIllustratorBackground() : null;
@@ -18209,6 +18548,15 @@ export function createGenerationRunner(
       }
       stopSseKeepalive();
       detachCloseListener();
+      // Before the release: a client that finds the chat idle reads why in the same answer.
+      const failureMessage = generationOutputError(reply);
+      if (failureMessage && input.stopId) {
+        const failure: GenerationFailure = { stopId: input.stopId, message: failureMessage };
+        lastFailures.set(input.chatId, failure);
+        setTimeout(() => {
+          if (lastFailures.get(input.chatId) === failure) lastFailures.delete(input.chatId);
+        }, GENERATION_FAILURE_KEPT_MS).unref?.();
+      }
       releaseActiveGeneration();
       releaseActiveAgentRun();
       if (!clientDisconnected && isSseReplyWritable(reply)) {

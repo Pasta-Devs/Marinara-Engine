@@ -61,7 +61,6 @@ import {
   type PersonaFields as StoredPersonaFields,
 } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -123,6 +122,8 @@ export type PromptMacroMessage = {
   id?: string | null;
   content: string;
   characterId?: string | null;
+  /** Whom {{char}} means when the message is no character's own: a Narrator reply keeps the one it is saved under. */
+  macroCharacterId?: string | null;
 };
 
 export type PromptMacroActivityMessage = {
@@ -369,12 +370,6 @@ export async function memberCardSources(db: DB, memberIds: readonly string[], ch
     const texts = [...referencedCharacterSourceFields(data), ...Object.values(referencedCharacterProfile(data))];
     return texts.filter((text) => text.includes("{{")).map((text) => ({ text, readers: [id] }));
   });
-}
-
-export function extractPersonaReferenceIds(sources: readonly string[], excludeIds?: ReadonlySet<string>): string[] {
-  return [...collectReferenceMentions(sources, PERSONA_REFERENCE_ID_PATTERN).keys()]
-    .filter((id) => !excludeIds?.has(id))
-    .slice(0, MAX_REFERENCED_PERSONAS);
 }
 
 function referencedCharacterSourceFields(data: CharacterData): string[] {
@@ -1254,7 +1249,8 @@ function macroContextForMessage(
   macroCtx: MacroContext,
   profilesById?: ReadonlyMap<string, CharacterMacroProfile>,
 ): MacroContext {
-  const profile = message.characterId ? profilesById?.get(message.characterId) : undefined;
+  const characterId = message.characterId || message.macroCharacterId;
+  const profile = characterId ? profilesById?.get(characterId) : undefined;
   if (!profile) return macroCtx;
   return scopePromptMacroContextToCharacter(macroCtx, profile);
 }

@@ -358,21 +358,21 @@ test("host sheet drafts keep their original roster across guest edits and wait f
     roomId: "room_123456",
     expected: { gameCharacterCards: [{ class: "Scout " + revision }] },
   });
-  await button("Show Spoilers").click();
-  await button("Edit Spoilers").click();
-  await page.getByLabel("World Overview").fill("Host draft");
+  await button("Show spoilers").click();
+  await button("Edit spoilers").click();
+  await page.getByLabel("World overview").fill("Host draft");
   await poll(2);
-  await button("Hide Spoilers").click();
-  await button("Show Spoilers").click();
-  await button("Save Spoilers").click();
+  await button("Hide spoilers").click();
+  await button("Show spoilers").click();
+  await button("Save spoilers").click();
   await expect.poll(attempt).toMatchObject({
     revision: 2,
     base: base(1),
     value: { worldOverview: "Host draft", characterCards: [{ class: "Scout 1" }] },
   });
   await button("Cancel").click();
-  await button("Edit Spoilers").click();
-  await button("Save Spoilers").click();
+  await button("Edit spoilers").click();
+  await button("Save spoilers").click();
   await expect.poll(attempt).toMatchObject({ base: base(2), value: { characterCards: [{ class: "Scout 2" }] } });
 
   await button("Edit card").click();
@@ -561,10 +561,15 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
   page,
 }, info) => {
   let tlsAvailable = false;
+  let reviewGm = false;
+  let gmReads = 0;
+  let deletedReads = 0;
   const starts: string[] = [];
+  const npcReads: string[] = [];
   await page.route("**/api/**", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    if (/^\/api\/characters\/(?:party-)?npc:/.test(decodeURIComponent(path))) npcReads.push(path);
     if (path === "/api/multiplayer/status")
       return route.fulfill({ json: { available: true, enabled: true, hosting: false, joined: false, tlsAvailable } });
     if (path === "/api/chats/shared_chat_123")
@@ -573,10 +578,30 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
           id: "shared_chat_123",
           name: "Moonlit Harbor",
           mode: tlsAvailable ? "game" : "roleplay",
-          characterIds: [],
-          metadata: { multiplayerSetup: true, multiplayerSetupComplete: true },
+          characterIds: reviewGm ? ["deleted"] : [],
+          metadata: {
+            multiplayerSetup: true,
+            multiplayerSetupComplete: true,
+            ...(tlsAvailable
+              ? {
+                  gameSetupConfig: {
+                    partyCharacterIds: ["npc:harbor-guide", "party-npc:pilot"],
+                    gmMode: reviewGm ? "character" : "standalone",
+                    gmCharacterId: "gm",
+                  },
+                }
+              : {}),
+          },
         },
       });
+    if (path === "/api/characters/deleted") {
+      deletedReads++;
+      return route.fulfill({ status: 404, json: { error: "Character not found" } });
+    }
+    if (path === "/api/characters/gm") {
+      if (++gmReads === 1) return route.fulfill({ status: 503, json: { error: "Card unavailable" } });
+      return route.fulfill({ json: { id: "gm", data: { name: "Harbor Master", description: "Knows the harbor." } } });
+    }
     if (path === "/api/multiplayer/host") {
       starts.push(request.postDataJSON().publicOrigin);
       return route.fulfill({ status: 400, json: { error: "identity-conflict" } });
@@ -598,12 +623,27 @@ test("hosting explains how to set up room HTTPS and catches invalid addresses be
   tlsAvailable = true;
   await mountControls(page, info, "lobby");
   await expect(page.getByText("The Game Master narrates for the party.", { exact: false })).toBeVisible();
+  expect(npcReads).toEqual([]);
+  reviewGm = true;
+  await mountControls(page, info, "lobby");
+  await expect(page.getByRole("alert")).toContainText("Could not load the selected character details.");
   const address = page.getByLabel("Your multiplayer HTTPS address");
   const password = page.getByLabel("Room password (at least 12 characters)");
   await page.getByLabel("Your display name").fill("Mari");
   await page.getByLabel("Character name", { exact: true }).fill("Mira");
   await page.getByLabel("I reviewed the shared setup", { exact: false }).check();
   await password.fill("a room password");
+  await address.fill("https://room.example.org:7861");
+  await expect(start).toBeDisabled();
+  await page.getByRole("button", { name: "Retry loading character details" }).click();
+  await page.locator("summary", { hasText: "Harbor Master" }).click();
+  await expect(page.getByText("Knows the harbor.")).toBeVisible();
+  await expect(page.getByText("Character unavailable · AI", { exact: true })).toBeVisible();
+  expect(deletedReads).toBe(1);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(npcReads).toEqual([]);
+  expect(gmReads).toBe(2);
+  await expect(start).toBeEnabled();
   for (const invalid of [
     "http://room.example.org:7861",
     "https://room.example.org:7861/admin",
@@ -1110,10 +1150,9 @@ test("shared Game setup waits for characters before mounting the wizard", async 
   const charactersReady = new Promise<void>((resolve) => {
     releaseCharacters = resolve;
   });
-  // The character list answers in pages (#9114).
-  await page.route("**/api/characters?*", async (route) => {
+  await page.route("**/api/characters/catalog?*", async (route) => {
     await charactersReady;
-    const items = [{ id: "guide_123", data: JSON.stringify({ name: "Guide" }) }];
+    const items = [{ id: "guide_123", name: "Guide" }];
     return route.fulfill({ json: { items, limit: 100, offset: 0, hasMore: false } });
   });
   await page.route("**/GameSetupWizard.tsx*", (route) =>
@@ -1259,6 +1298,7 @@ test("host adds an existing library ID while guests only propose reviewed text, 
   page,
 }, info) => {
   await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true }));
+  let detailsUnavailable = true;
   const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
   await page.route("**/api/**", (route) => {
     const request = route.request();
@@ -1279,23 +1319,18 @@ test("host adds an existing library ID while guests only propose reviewed text, 
           },
         },
       });
-    if (path === "/api/characters")
+    if (path === "/api/characters/character_123" && detailsUnavailable)
+      return route.fulfill({ status: 503, json: { error: "Card unavailable" } });
+    if (path === "/api/characters/character_123")
       return route.fulfill({
         json: {
-          items: [
-            {
-              id: "character_123",
-              data: {
-                name: "Guide",
-                description: "Knows the harbor.",
-                creator_notes: "PRIVATE",
-                extensions: { script: "SECRET" },
-              },
-            },
-          ],
-          limit: 100,
-          offset: 0,
-          hasMore: false,
+          id: "character_123",
+          data: {
+            name: "Guide",
+            description: "Knows the harbor.",
+            creator_notes: "PRIVATE",
+            extensions: { script: "SECRET" },
+          },
         },
       });
     // The character picker lists the catalog's summary rows (#9259).
@@ -1317,6 +1352,11 @@ test("host adds an existing library ID while guests only propose reviewed text, 
   });
   await mountControls(page, info, "participant-host");
   await chooseCharacter(page, page.getByLabel("Choose a character from your library"), "Characters", "Guide");
+  await expect(page.getByRole("alert")).toContainText("Could not load the selected character details.");
+  await expect(page.getByRole("button", { name: "Add AI character", exact: true })).toBeDisabled();
+  detailsUnavailable = false;
+  await page.getByRole("button", { name: "Retry loading character details" }).click();
+  await expect(page.getByLabel("Character name", { exact: true }).last()).toHaveValue("Guide");
   await expect(page.getByLabel("Character name", { exact: true }).last()).not.toBeEditable();
   await page.getByRole("button", { name: "Add AI character", exact: true }).click();
   await expect
@@ -1897,7 +1937,7 @@ for (const outcome of ["victory", "defeat", "failed start"])
         expect(writes).not.toContain(`/api/chats/${chat.id}/metadata`);
       }
       if (outcome === "defeat") {
-        const play = page.getByRole("button", { name: "Play on", exact: true });
+        const play = page.getByRole("button", { name: "Keep playing", exact: true });
         await expect(play).toBeVisible();
         // The toast can outlive the room. Its callback must name only the original battle.
         snapshot.roomId = "room_harbor_2";
@@ -2141,7 +2181,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
     snapshot.game.state = "exploration";
     snapshot.revision++;
     await game.click();
-    await expect(page.getByRole("button", { name: "New Session", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New session", exact: true })).toBeVisible();
     const second = await request.post("/api/chats", {
       data: { name: "Moonlit Harbor — Session 2", mode: "game", characterIds: [] },
     });
@@ -2178,7 +2218,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
         if (room.chatId === next.id) await waiting;
         await route.fulfill({ json: room });
       });
-      await page.getByRole("button", { name: "New Session", exact: true }).click();
+      await page.getByRole("button", { name: "New session", exact: true }).click();
       try {
         await expect.poll(() => page.evaluate(() => localStorage.getItem("marinara-active-chat-id"))).toBe(next.id);
       } finally {

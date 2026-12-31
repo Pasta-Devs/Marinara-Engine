@@ -21,7 +21,6 @@ const BLACK_BACKGROUND_JPEG = Buffer.from(
   "base64",
 );
 
-/** Tag definitions for each bundled background. */
 const BACKGROUND_TAGS: Record<string, string[]> = {
   [BLACK_BACKGROUND_FILENAME]: ["black", "plain", "dark"],
   "ancient_library.jpg": ["interior", "library", "fantasy", "cozy"],
@@ -40,7 +39,6 @@ const BACKGROUND_TAGS: Record<string, string[]> = {
 };
 
 export async function seedDefaultBackgrounds(backgroundDir = BG_DIR) {
-  // Ensure data backgrounds directory exists
   if (!existsSync(backgroundDir)) {
     mkdirSync(backgroundDir, { recursive: true });
   }
@@ -66,7 +64,6 @@ export async function seedDefaultBackgrounds(backgroundDir = BG_DIR) {
     logger.warn("[seed] Default backgrounds assets not found — skipping");
   }
 
-  // Copy each background file
   let copied = installedBlackBackground ? 1 : 0;
   for (const filename of assetFiles) {
     const src = join(ASSETS_DIR, filename);

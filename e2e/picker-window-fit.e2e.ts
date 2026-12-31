@@ -1,5 +1,5 @@
 // #9468: the shared picker popover closes once its field scrolls out of view (it used to follow the field over the
-// Chat Settings header), hugs its rows instead of always standing 352 px wide, and lets a row's hint wrap to two
+// Chat settings header), hugs its rows instead of always standing 352 px wide, and lets a row's hint wrap to two
 // lines (the library sort's "Manual order" tip was cut off).
 import { expect, test, type Page } from "@playwright/test";
 import { prepareApp } from "./ui-state-fixture.js";
@@ -68,7 +68,7 @@ test("picker/popover hugs short rows and wraps a row's hint to two lines", async
   await mockUILanguagePacks(page);
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
-  // Settings opens on its topics (#10553); the language setting is under App Behavior.
+  // Settings opens on its topics (#10553); the language setting is under App behavior.
   await page.locator("#settings-topic-application").click();
   const language = page.locator("#settings-control-language-select");
   await language.click();

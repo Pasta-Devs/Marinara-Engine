@@ -94,9 +94,7 @@ export function GameWidgetsSection({ order, chat, metadata }: GameWidgetsSection
           onImport={(widgets) => setGameWidgetDrafts(normalizeGameHudWidgets(widgets))}
           disabled={updateGameWidgets.isPending}
           exportFilename={`${chat.name || "game"}-widgets`}
-          importSuccessMessage={(count) =>
-            `Imported ${count === 1 ? "1 widget" : `${count} widgets`}. Save widgets to apply them.`
-          }
+          importSuccessMessage={(count) => localizeUi("ui.chat.chatsettingsdrawer.widgetsImported", { count })}
         />
       </div>
     </ChatSettingsSection>

@@ -29,6 +29,8 @@ export type SelectProps<T extends string> = {
   value: T | null;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
+  /** Called as the list opens, for options that can change outside the app (the files of a folder). */
+  onOpen?: () => void;
   /** The field's visible label: names the field and titles the window. */
   label: string;
   /** Field text when nothing is picked ("Choose what to change…"). */
@@ -56,6 +58,7 @@ export function Select<T extends string>({
   value,
   options,
   onChange,
+  onOpen,
   label,
   placeholder,
   className,
@@ -69,6 +72,10 @@ export function Select<T extends string>({
 }: SelectProps<T>) {
   const { t } = useEngineTranslation();
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
+  const toggleList = () => {
+    if (!open) onOpen?.();
+    toggle();
+  };
   const selected = options.find((option) => option.value === value);
   // Re-picking the current option is no change, as with a native select.
   const pick = (next: T | undefined) => {
@@ -80,7 +87,7 @@ export function Select<T extends string>({
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       // Alt+Down opens the list, as on a native select.
-      if (event.altKey) toggle();
+      if (event.altKey) toggleList();
       else pick(stepSelectOption(options, value, event.key === "ArrowDown" ? 1 : -1));
     } else if (!event.altKey && event.key.length === 1 && event.key !== " ") {
       pick(typeAheadSelectOption(options, value, event.key));
@@ -109,7 +116,7 @@ export function Select<T extends string>({
         aria-expanded={open}
         data-value={value ?? ""}
         disabled={disabled}
-        onClick={toggle}
+        onClick={toggleList}
         onKeyDown={onKeyDown}
         className={cn(className, "flex items-center justify-between gap-2 text-left")}
       >

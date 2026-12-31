@@ -102,14 +102,12 @@ import {
   type AvatarGenerationBody,
 } from "../services/characters/avatar-generation.js";
 import {
-  generateCharacterSummary,
   generateConvoProfileText,
   runEditorGeneration,
-  type CharacterSummaryRequest,
   type ConvoProfileRequest,
   type EditorGenerationConnection,
 } from "../services/characters/card-text-generation.js";
-import { bulkEditCardTags, findDuplicateCards } from "../services/characters/card-library-maintenance.js";
+import { bulkEditCardTags } from "../services/characters/card-library-maintenance.js";
 import { embedLorebookInCard, importEmbeddedLorebook } from "../services/characters/embedded-lorebook.js";
 import {
   buildCardPngBuffer,
@@ -136,7 +134,7 @@ const bakeGreetingImagesSchema = z.object({
 });
 type UploadedMultipartFile = NonNullable<Awaited<ReturnType<FastifyRequest["file"]>>>;
 
-/** The service's answer, or its refusal sent with the status and body the route answered with before (#10605). */
+/** The service's answer, or its refusal sent with its status and body (#10605). */
 function answer<T>(reply: FastifyReply, result: T | CardRefusal) {
   return result instanceof CardRefusal ? reply.status(result.status).send(result.body) : result;
 }
@@ -178,7 +176,7 @@ function isRouteTrimSecondValue(value: unknown): value is number | null | undefi
 /** One door onto the card media routes: the card door (`/:id/...`) or the persona door (`/personas/:id/...`). */
 type CardDoor = {
   prefix: "" | "/personas";
-  /** "persona" on the persona door: a card in another library is "not found" there (today's getPersona guard). */
+  /** "persona" on the persona door: a card in another library is "not found" there. */
   library?: "persona";
   /** What the door passed where the twins differ only by "character" vs "persona". */
   kind: "character" | "persona";
@@ -221,9 +219,8 @@ export async function charactersRoutes(app: FastifyInstance) {
   }>("/", async (req, reply) => {
     const library = readLibraryQuery(req.query.library, reply);
     if (!library) return reply;
-    // #9114: every response is one bounded page. The unpaged branch returned the whole library as a single
-    // JSON string, and a 21k-card library passed V8's string ceiling, so the request failed with an
-    // invalid-length error before any bytes were written. Callers that want the library drain the pages.
+    // #9114: every response is one bounded page. The whole of a large library as a single JSON string
+    // passes V8's string ceiling. Callers that want the library drain the pages.
     return storage.listPage({
       library,
       includeBuiltIn: req.query.includeBuiltIn === "true",
@@ -277,6 +274,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     });
   });
 
+  app.get<{ Querystring: { library?: string } }>("/catalog/schedules", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
+    return catalog.scheduleCards(library);
+  });
+
   app.get<{ Querystring: { includeBuiltIn?: string; library?: string } }>("/catalog/tags", async (req, reply) => {
     const library = readLibraryQuery(req.query.library, reply);
     if (!library) return reply;
@@ -291,10 +294,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((id): id is string => typeof id === "string") : [];
     return storage.listSummariesByIds(ids);
   });
-
-  // Library maintenance: duplicate finder and bulk tag edits
-
-  app.get("/duplicates", async () => findDuplicateCards(app.db));
 
   app.post("/bulk-tags", async (req, reply) => answer(reply, await bulkEditCardTags(app.db, req.body, req.log)));
 
@@ -353,10 +352,6 @@ export async function charactersRoutes(app: FastifyInstance) {
       );
     });
   }
-
-  app.post<{ Params: { id: string }; Body: CharacterSummaryRequest }>("/:id/summary/generate", async (req, reply) =>
-    answer(reply, await generateCharacterSummary(app.db, req.params.id, req.body)),
-  );
 
   /** Generates an editable Conversation profile field from character-card data. */
   app.post<{ Params: { id: string }; Body: ConvoProfileRequest }>("/:id/convo-profile/generate", async (req, reply) =>

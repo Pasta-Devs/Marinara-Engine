@@ -180,7 +180,7 @@ export function matchesKind(row: Pick<ConnectionModelRow, "provider">, kind: Con
 }
 
 const MEDIA_NAME_PART =
-  /(^|[-_/.:])(image|dall-e|flux|stable-diffusion|ideogram|recraft|video|veo|sora|kling|runway|seedance|wan\d|tts|speech|voice|eleven|music|sound-effect|sfx|suno|embed\w*|whisper|transcri\w*|stt)(?=[-_/.:]|\d|$)/i;
+  /(^|[-_/.:])(image|nano-banana|dall-e|flux|stable-diffusion|ideogram|recraft|gemini-omni|video|veo|sora|kling|runway|seedance|wan\d|tts|speech|voice|eleven|music|sound-effect|sfx|suno|embed\w*|whisper|transcri\w*|stt)(?=[-_/.:]|\d|$)/i;
 
 /** A catalog model's generated media type. Explicit provider metadata takes precedence over its id. */
 export function catalogMatchesKind(
@@ -195,15 +195,17 @@ export function catalogMatchesKind(
     return facts?.outputModalities?.length
       ? !/embed/i.test(model) && facts.outputModalities.some((output) => output.toLowerCase() === "text")
       : !MEDIA_NAME_PART.test(model);
-  if (facts?.outputModalities?.length)
-    return facts.outputModalities.some(
-      (output) => output.toLowerCase() === kind || (kind === "audio" && output.toLowerCase() === "speech"),
-    );
+  if (facts?.outputModalities?.length) {
+    const outputs = facts.outputModalities.map((output) => output.toLowerCase());
+    // A model that also writes text, such as GPT Audio, speaks through the chat API, which Voice does not use.
+    if (kind === "audio") return !outputs.includes("text") && outputs.some((output) => /^(audio|speech)$/.test(output));
+    return outputs.includes(kind);
+  }
   // ponytail: names are only a fallback when the provider omits output modalities; a provider catalog with
   // structured model types is the upgrade path for ambiguous names and speech-to-text models.
   const id = model.toLowerCase();
-  if (kind === "image") return /image|dall-e|flux|stable-diffusion|ideogram|recraft/.test(id);
-  if (kind === "video") return /video|veo|sora|kling|runway|seedance|wan\d/.test(id);
+  if (kind === "image") return /image|nano-banana|dall-e|flux|stable-diffusion|ideogram|recraft/.test(id);
+  if (kind === "video") return /gemini-omni|video|veo|sora|kling|runway|seedance|wan\d/.test(id);
   return (
     /tts|speech|voice|eleven|music|sound-effect|sfx|suno/.test(id) && !/whisper|transcri|speech-to-text|stt/.test(id)
   );
@@ -215,6 +217,20 @@ export const FLAG_JOBS = JOBS.filter((job): job is FlagJob => !!job.fallback);
 /** The flag jobs a Connection can be set for, by its kind. */
 export const rowJobs = (row: Pick<ConnectionModelRow, "provider">) =>
   FLAG_JOBS.filter((job) => matchesKind(row, job.kind));
+
+/** The Model a kind defaults to, through its job's flag: Main for chat, the agents flag for media. */
+export function defaultRowOf<R extends Pick<ConnectionModelRow, "id" | "provider" | "isDefault" | "defaultForAgents">>(
+  rows: readonly R[],
+  kind: ConnectionPickerKind,
+): R | null {
+  const flag = FLAG_JOBS.find((job) => job.kind === kind)?.flag ?? "isDefault";
+  return rows.find((row) => matchesKind(row, kind) && isConnectionFlagTrue(row[flag])) ?? null;
+}
+
+/** Whether a chat can make scene videos: with its own video Model or the default one, as the server picks them. */
+export function hasVideoModel(ownId: unknown, rows: readonly ConnectionModelRow[]): boolean {
+  return (typeof ownId === "string" && ownId.trim().length > 0) || defaultRowOf(rows, "video") !== null;
+}
 
 /** The Add window's kind filter for a job, if it has one. */
 export const jobAddKind = (key: JobKey) => {

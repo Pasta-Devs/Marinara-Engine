@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// Roleplay messages paint the chat persona's names in its name color (#8688, slice C).
+// Roleplay messages paint the chat persona's names in its name color (#8688).
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const LOIS = { color: "#ef4444", rgb: "rgb(239, 68, 68)" };
 const CLARK = { color: "#3b82f6", rgb: "rgb(59, 130, 246)" };
@@ -68,7 +68,7 @@ test("Roleplay messages color the persona's names, and the persona switch turns 
     await expect(message).toBeVisible();
     const painted = (text: string) =>
       message.locator("span", { hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
-    // The switch is unset, so it follows Color Character Names in Text (on).
+    // The switch is unset, so it follows Color character names in text (on).
     for (const name of [clark, "Kal-El", "Mr. Kent"]) {
       await expect(painted(name).first(), name).toHaveCSS("color", CLARK.rgb);
     }

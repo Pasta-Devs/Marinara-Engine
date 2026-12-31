@@ -126,7 +126,7 @@ const streetCell = [...town.ground].findIndex(
 );
 const refusedPlace = (x: number, y: number, pattern: RegExp, label: string, building = home.id) =>
   has(worldTownEditIssues(game, layer([{ settlement: city.id, place: [{ building, x, y }] }])), pattern, label);
-refusedPlace(streetCell % width, Math.floor(streetCell / width), /stands on the street or square/, "on the street");
+refusedPlace(streetCell % width, Math.floor(streetCell / width), /is on the street or square/, "on the street");
 refusedPlace(0, freeLot.y, /reaches the town's edge/, "at the edge");
 const other = town.buildings.find((building) => building !== home && building.w === home.w)!;
 refusedPlace(other.x, other.y, /overlaps|before the door/, "on another building");
@@ -195,7 +195,7 @@ assert.deepEqual(worldTownEditIssues(game, decorated), [], "a decoration on open
 assert.deepEqual(worldTown(withEdits(game, decorated), city.id)!.deco, [decoAt], "it is in the town");
 has(
   worldTownEditIssues(game, layer([{ settlement: city.id, deco: [{ ...decoAt, x: home.x, y: home.y }] }])),
-  /on a building or before its door/,
+  /on a building or in front of its door/,
   "on a building",
 );
 has(
@@ -256,21 +256,25 @@ assert.equal(
 );
 const refusedMap = (change: Partial<typeof map>, pattern: RegExp, label: string, maps = [{ ...map, ...change }]) =>
   has(worldMapEditIssues(game, layer([], maps)), pattern, label);
-refusedMap({ place: city.id }, /a settlement's map is its town/, "on a settlement");
+refusedMap({ place: city.id }, /its town is its map/, "on a settlement");
 refusedMap({ place: "nowhere" }, /no place "nowhere"/, "on no place");
 refusedMap(
   { ground: ["########", "#......#", "#..~~...", "#......#", "#......#", "########"].join("") },
   /edge is open/,
   "open at the edge",
 );
-refusedMap({ entry: { x: 3, y: 2 } }, /steps in on a wall or liquid/, "entered in the pool");
+refusedMap({ entry: { x: 3, y: 2 } }, /entry point is on a wall or liquid/, "entered in the pool");
 refusedMap(
   { ground: ["########", "#..#...#", "#..#...#", "####...#", "#......#", "########"].join(""), entry: { x: 5, y: 4 } },
   /can't be reached/,
   "a walled-off corner",
 );
 refusedMap({ props: [{ tile: "dn_prop1", x: 0, y: 0 }] }, /not on floor/, "a prop in the wall");
-refusedMap({ spots: [{ ...map.spots[0]!, people: [`${spotPlace.id}-999`] }] }, /names nobody/, "a spot for nobody");
+refusedMap(
+  { spots: [{ ...map.spots[0]!, people: [`${spotPlace.id}-999`] }] },
+  /who does not exist/,
+  "a spot for nobody",
+);
 refusedMap({}, /has two maps/, "two maps of one place", [map, { ...map, id: "m2" }]);
 assert.ok(
   !worldEditsSchema.safeParse(layer([], [{ ...map, width: WORLD_MAP_MAX.width + 1 }])).success,
@@ -285,7 +289,7 @@ assert.equal(worldSiteLock(withEdits(game, locks), cave.id), "hidden");
 assert.equal(worldSiteLock(game, cave.id), null, "left to the game");
 has(
   worldTownEditIssues(game, { editsVersion: 3, sites: [{ place: city.id, lock: "sealed" }] }),
-  /a town is never locked/,
+  /towns cannot be locked/,
   "a settlement",
 );
 has(

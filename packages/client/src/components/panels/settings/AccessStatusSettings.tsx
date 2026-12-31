@@ -209,7 +209,7 @@ export function AdminAccessHeading() {
 }
 
 /**
- * Settings > Advanced > Admin Access: make or remove the admin secret in the
+ * Settings > Advanced > Server & Updates > Admin Access: make or remove the admin secret in the
  * app. The server only lets this computer or a holder of the current secret do
  * it. The server remembers admin access in this browser when it makes a secret.
  */

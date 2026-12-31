@@ -1,8 +1,7 @@
 import { Download, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useDownloadUILanguage, useUILanguages } from "../../../hooks/use-ui-languages";
-import { activateLocale } from "../../../localization/i18n";
+import { useSelectUILanguage } from "../../../hooks/use-ui-languages";
 import { APP_LANGUAGE_OPTIONS } from "../../../localization/locale-loader";
 import { useUIStore } from "../../../stores/ui.store";
 import { HelpTooltip } from "../../ui/HelpTooltip";
@@ -13,22 +12,10 @@ import { Spinner } from "../../ui/Spinner";
 export function UILanguageSetting({ anchorId }: { anchorId: string }) {
   const { t } = useTranslation();
   const language = useUIStore((state) => state.language);
-  const setLanguage = useUIStore((state) => state.setLanguage);
-  const status = useUILanguages();
-  const download = useDownloadUILanguage();
+  const { selectLanguage: select, status, downloading } = useSelectUILanguage();
 
-  const selectLanguage = async (selected: string, refresh = false) => {
-    try {
-      if (selected !== "en" && (refresh || !status.data?.installed.includes(selected))) {
-        await download.mutateAsync(selected);
-        setLanguage(await activateLocale(selected, true));
-      } else {
-        setLanguage(selected);
-      }
-    } catch {
-      toast.error(t("settings.application.language.downloadFailed"));
-    }
-  };
+  const selectLanguage = (selected: string, refresh = false) =>
+    select(selected, refresh).catch(() => toast.error(t("settings.application.language.downloadFailed")));
 
   return (
     <div id={anchorId} className="flex scroll-mt-3 flex-col gap-1">
@@ -41,22 +28,20 @@ export function UILanguageSetting({ anchorId }: { anchorId: string }) {
         label={t("settings.application.language.label")}
         value={language}
         onChange={(code) => void selectLanguage(code)}
-        disabled={status.isLoading || download.isPending}
+        disabled={status.isLoading || downloading}
         options={APP_LANGUAGE_OPTIONS.map((option) => ({ code: option.id, label: option.label }))}
       />
       <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("settings.application.language.fallback")}</p>
-      {(language !== "en" || download.isPending) && (
-        <SettingsButton onClick={() => void selectLanguage(language, true)} disabled={download.isPending}>
-          {download.isPending ? (
+      {(language !== "en" || downloading) && (
+        <SettingsButton onClick={() => void selectLanguage(language, true)} disabled={downloading}>
+          {downloading ? (
             <Spinner size="sm" />
           ) : status.data?.installed.includes(language) ? (
             <RefreshCw size="0.75rem" />
           ) : (
             <Download size="0.75rem" />
           )}
-          {t(
-            download.isPending ? "settings.application.language.downloading" : "settings.application.language.refresh",
-          )}
+          {t(downloading ? "settings.application.language.downloading" : "settings.application.language.refresh")}
         </SettingsButton>
       )}
     </div>

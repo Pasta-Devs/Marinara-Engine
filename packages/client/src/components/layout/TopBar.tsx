@@ -595,7 +595,6 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           );
         })}
 
-        {/* Settings */}
         <button
           onClick={() => handleRightPanelClick("settings")}
           data-tour="panel-settings"

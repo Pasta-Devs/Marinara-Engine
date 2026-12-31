@@ -276,8 +276,7 @@ export function createOmnibarKeyHandlers({
       activeResult.control?.type === "toggle" &&
       activeResult.target
     ) {
-      // Enter flips a bound toggle in place; Shift+Enter keeps the pre-K5
-      // path of navigating to the control's spot in Settings instead.
+      // Enter flips a bound toggle in place. Shift+Enter opens the control in Settings.
       event.preventDefault();
       void navigate(activeResult.target).then((ok) => {
         if (!ok) return;

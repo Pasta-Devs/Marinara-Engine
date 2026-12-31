@@ -111,7 +111,7 @@ Inline media never reaches the log whole. `debugJson` replaces each base64 paylo
 
 ## In-app console
 
-Settings → Advanced → **Open Console** shows recent server lines in the app, for installs whose terminal is out of reach (a NAS, a VPS, Docker, Termux).
+Settings → Advanced → **Open console** shows recent server lines in the app, for installs whose terminal is out of reach (a NAS, a VPS, Docker, Termux).
 
 - `lib/log-buffer.ts` keeps the last 1,500 lines in memory, at most about 4M characters, with each message and each field block cut at 16k characters. Nothing is written to disk, and a restart empties it.
 - `logger.ts` copies every serialized line into it through Pino's `hooks.streamWrite`, so the buffer holds what the terminal or log file got, at the same `LOG_LEVEL`. Lines that skip Pino, such as dotenv's `injected env` line or a child process's raw output, are not in it.

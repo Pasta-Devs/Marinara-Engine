@@ -100,6 +100,11 @@ try {
     card = await storedCard(id);
     assert.equal(card.extensions.imageNegativeTags, "lowres, extra fingers");
     assert.equal(card.extensions.backstory, "Raised on poetry and numbers.", "siblings survive");
+    // #11940: a persona's own tracker fields, with their tracking note.
+    const trackerCustomFieldDefaults = [{ name: "Injuries", value: "None", trackingNote: "Only what still hurts." }];
+    const tracked = await update(id, { extensions: { trackerCustomFieldDefaults } });
+    assert.equal(readBackOf(tracked), "verified");
+    assert.deepEqual((await storedCard(id)).extensions.trackerCustomFieldDefaults, trackerCustomFieldDefaults);
 
     // 5. The flat persona keys from before the card still land in it.
     const flat = await update(id, {

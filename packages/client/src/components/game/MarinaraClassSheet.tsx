@@ -1,6 +1,6 @@
-// A party member's Classic Marinara sheet, between fights (combat overhaul). Mockup "Sheet 2": the fight pools on top, then tabs for Status, Classes (both trees as
-// a ladder), Skills (the class's own and the four carried) and Gear. Growth rates stay hidden, as in
-// Fire Emblem; with Debug on, each stat shows its exact growth (class growth plus hidden aptitude).
+// A party member's Classic Marinara sheet, between fights: the fight pools on top, then tabs for Status, Classes (both
+// trees as a ladder), Skills (the class's own and the four carried) and Gear. Growth rates stay hidden, as in Fire
+// Emblem; with Debug on, each stat shows its exact growth (class growth plus hidden aptitude).
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -388,7 +388,7 @@ function ClassesTab({
 }) {
   const { t } = useTranslation();
   // The class picked on the ladder: its skills show below it, and a button takes it (a click never
-  // switches class at once; a test panel picked blind).
+  // switches class at once).
   const [picked, setPicked] = useState<string | null>(null);
   const trees = marinaraTrees(progression.primary, progression.temperament);
   const shown = marinaraClass(picked ?? progression.activeClass);
@@ -655,6 +655,15 @@ function GearTab({
   const archetype = marinaraClass(progression.activeClass)?.archetype ?? progression.primary;
   const tier = marinaraTierForLevel(progression.level);
   const standard = marinaraStandardEquipment(archetype, tier);
+  // A piece the party renamed shows that name after its MRPG name ("Hare Charm (Funny Necklace)"), so the
+  // player can tell which of their items it is, and a long name cut short never hides the MRPG one.
+  const gearName = (id: string) => {
+    const name = marinaraItemName(id, place);
+    const nicknames = owned.find((gear) => gear.id === id)?.nicknames ?? [];
+    return nicknames.length
+      ? t("game.combat.marinara.sheet.gearNickname", { nickname: nicknames.join(", "), name })
+      : name;
+  };
   const options = (slot: "weapon" | "armor" | "accessory", current: string | undefined) => {
     const ids = owned
       .filter((gear) => gear.slot === slot && marinaraCanEquip(progression.activeClass, gear.id, slot))
@@ -698,8 +707,8 @@ function GearTab({
             value: id,
             label:
               slot && marinaraBelowStandard(id, slot, archetype, tier, progression.stats.strength)
-                ? t("game.combat.marinara.sheet.gearBelowStandard", { name: marinaraItemName(id, place) })
-                : marinaraItemName(id, place),
+                ? t("game.combat.marinara.sheet.gearBelowStandard", { name: gearName(id) })
+                : gearName(id),
           })),
         ]}
       />
@@ -779,8 +788,7 @@ function ClassDetails({
   const row = progression.row ?? def.row ?? MARINARA_ARCHETYPE_ROWS[def.archetype];
   // What taking this class up would leave behind, said before the button is pressed.
   const leftBehind = current ? [] : marinaraSkillsLeftBehind(progression, def.id);
-  // A change that loses skills asks first, with the list (a line under the
-  // button went unread and testers still lost Element Mastery, Weaken and Wither).
+  // A change that loses skills asks first, with the list (a line under the button goes unread).
   const [confirming, setConfirming] = useState(false);
   const blockParams = def.from
     ? { parent: parent?.label ?? def.from, needed, level: progression.classLevels[def.from] ?? 0 }

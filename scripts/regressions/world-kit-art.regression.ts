@@ -330,7 +330,7 @@ try {
   // ── The model writing a kit is asked for its family ──
   assert.match(
     buildWorldKitWritingPrompt({ genre: "Steampunk", setting: "x", tone: "Adventure" }).system,
-    /"family" is where the setting's art and music live: one of fantasy, scifi, modern, wuxia, jazz_age, wasteland/,
+    /"family" names the set of art and music the setting uses: one of fantasy, scifi, modern, wuxia, jazz_age, wasteland/,
   );
 
   console.log("World kit art: each setting's own art, music and sounds, never another family's.");

@@ -18,6 +18,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
+import { browserUnavailable } from "../../lib/card-browser";
 import {
   fetchAllCharacterCatalog,
   useBulkEditCharacterTags,
@@ -324,7 +325,6 @@ export function CharactersPanel() {
   const [movingSelected, setMovingSelected] = useState(false);
   const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
 
-  // Parse character data and filter by search
   const parsedCharacters = useMemo(() => {
     if (!characters) return [];
     return characters.map(parseCharacterRow);
@@ -359,7 +359,6 @@ export function CharactersPanel() {
     } else if (favFilter === "non-favorites") {
       list = list.filter((c) => !c.parsed.extensions?.fav);
     }
-    // Filter by included/excluded tags (All/Any)
     if (includedTagValues.length > 0 || excludedTagValues.length > 0) {
       list = list.filter((c) => matchesTagFilter(getCharacterTags(c), includedTagValues, excludedTagValues, tagMode));
     }
@@ -394,7 +393,7 @@ export function CharactersPanel() {
         const ids = (await fetchAllCharacterCatalog()).filter((row) => row.tags.includes(tag)).map((row) => row.id);
         // With no ids the hook sends nothing but still refreshes the lists, so a stale tag drops out of them.
         const { failedIds } = await bulkEditTags.mutateAsync({ ids, remove: [tag] });
-        if (failedIds.length > 0) throw new Error("Some characters kept the tag");
+        if (failedIds.length > 0) throw new Error(t("ui.panels.characterspanel.someCharactersKeptTheTag"));
         if (ids.length === 0)
           toast.warning(localizeUi("ui.panels.characterspanel.noCharacterHasTagValue1", { value1: tag }));
         if (includedTags.has(tag)) {
@@ -418,6 +417,7 @@ export function CharactersPanel() {
       setCharacterPanelIncludedTags,
       setCharacterPanelExcludedTags,
       localizeUi,
+      t,
     ],
   );
 
@@ -829,12 +829,7 @@ export function CharactersPanel() {
           saveStatus = await api.downloadPost("/characters/export-bulk", { ids, format, includeSprites }, fallbackName);
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.characterspanel.exportedValue1CharacterValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.characterspanel.exportedCharacters", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.characterspanel.failedToExportCharacters"),
@@ -855,10 +850,7 @@ export function CharactersPanel() {
     try {
       const targetFolderId = await promptMoveToFolder({
         folders: parsedGroups,
-        message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.characterspanel.chooseFolderForCharacters", { count: ids.length }),
         noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
       });
       if (targetFolderId === undefined) return;
@@ -890,10 +882,7 @@ export function CharactersPanel() {
             try {
               const targetFolderId = await promptMoveToFolder({
                 folders: parsedGroups,
-                message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
-                  value1: 1,
-                  value2: "",
-                }),
+                message: localizeUi("ui.panels.characterspanel.chooseFolderForCharacters", { count: 1 }),
                 noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
                 onCreateFolder: async () => {
                   const folderName = await promptNewFolderName(localizeUi);
@@ -989,10 +978,7 @@ export function CharactersPanel() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.characterspanel.deleteCharacters"),
-        message: localizeUi("ui.panels.characterspanel.deleteValue1CharacterValue2", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.characterspanel.deleteSelectedCharactersQuestion", { count: ids.length }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -1005,22 +991,12 @@ export function CharactersPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.characterspanel.deletedValue1CharacterValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.characterspanel.deletedCharacters", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedCharacterIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.characterspanel.failedToDeleteValue1CharacterValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.characterspanel.failedToDeleteCharacters", { count: failedIds.length }));
       return;
     }
 
@@ -1419,6 +1395,7 @@ export function CharactersPanel() {
             title: localizeUi("ui.panels.resourceLibraryLauncher.downloadCards"),
             icon: Bot,
             onClick: openBotBrowser,
+            disabledReason: browserUnavailable("cards"),
           },
           openLibrary: {
             label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),
@@ -1531,16 +1508,14 @@ export function CharactersPanel() {
       {/* Characters Section Header */}
       <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
         <User size="0.6875rem" />
-        {localizeUi("ui.panels.characterspanel.characters")}
-        {filteredCharacters.length})
+        {localizeUi("navigation.topbar.characters")} ({filteredCharacters.length})
         {selectionMode && (
           <span className="text-[0.625rem] font-normal normal-case">
-            · {selectedCharacterIds.size} {localizeUi("ui.panels.npcdefaultvoicepool.selected")}
+            · {localizeUi("ui.selection.selectedCount", { count: selectedCharacterIds.size })}
           </span>
         )}
       </div>
 
-      {/* Character list */}
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
       {!isLoading && filteredCharacters.length === 0 && (
@@ -1584,7 +1559,7 @@ export function CharactersPanel() {
         className="min-h-8 shrink-0 rounded-xl transition-colors"
         renderRow={(index) => {
           const char = visibleRootCharacters[index]!;
-          const charName = char.parsed.name ?? "Unnamed";
+          const charName = char.parsed.name ?? t("ui.cardUpdate.unnamed");
           const charTitle = getCharacterTitle({ name: charName, comment: char.comment });
           const charTags = getCharacterTags(char);
           const charNameColor = (char.parsed.extensions?.nameColor as string) || undefined;
@@ -1705,7 +1680,6 @@ export function CharactersPanel() {
                 </button>
               )}
 
-              {/* Avatar */}
               <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm">
                 {avatarUrl ? (
                   <div className="absolute inset-0 overflow-hidden rounded-xl">
@@ -1798,7 +1772,6 @@ export function CharactersPanel() {
                 )}
               </div>
 
-              {/* Actions */}
               {!selectionMode && (
                 <div
                   data-character-row-actions

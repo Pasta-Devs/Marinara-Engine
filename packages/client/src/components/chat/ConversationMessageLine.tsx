@@ -3,6 +3,7 @@
 // ──────────────────────────────────────────────
 import { avatarInitial } from "../../lib/avatar-initial";
 import { MiniAvatar } from "./MiniAvatar";
+import { renderBlankLines } from "../../lib/markdown";
 import { cn } from "../../lib/utils";
 import { PendingTypingDots } from "./PendingTypingDots";
 import {
@@ -83,7 +84,6 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
 
   return (
     <>
-      {/* Multi-select checkbox */}
       {multiSelectMode && (
         <div className="flex items-center flex-shrink-0">
           <button
@@ -261,8 +261,9 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                       <div className="space-y-1.5">
                         {renderedContentParts.map((part, i) => (
                           <div key={i} className="animate-[fadeSlideIn_0.4s_ease-out]">
+                            {renderBlankLines(part.blankLinesBefore ?? 0, "compact")}
                             <MessageContent
-                              content={part}
+                              content={part.text}
                               mentionNames={mentionNames}
                               emojiMap={emojiMap}
                               stickerMap={stickerMap}
@@ -287,7 +288,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                   </>
                 )}
                 {isStreaming && (
-                  <span className="ml-0.5 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-[var(--foreground)]/50" />
+                  <span className="ml-0.5 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-[var(--foreground)]/50" />
                 )}
               </>
             )}

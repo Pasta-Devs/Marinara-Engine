@@ -127,7 +127,7 @@ try {
     const base = { hasSceneModel: true } as never as Parameters<typeof buildGmFormatReminder>[0];
     assert.match(
       buildGmFormatReminder({ ...base, ruleset: definition }),
-      /When a check is made for one of these, add for="\.\.\." to it: "climb", "swim"\./,
+      /When a check is made for one of these purposes, add for="\.\.\." to it: "climb", "swim"\./,
     );
     assert.doesNotMatch(
       buildGmFormatReminder({ ...base, ruleset: parsed(JSON.parse(fiveEText)) }),

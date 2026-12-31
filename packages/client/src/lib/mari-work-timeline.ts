@@ -26,7 +26,7 @@ export type WorkTimelineBlock<Tool> =
 /**
  * Mari's run in the order it happened: what she said, what she thought, and the steps she took
  * between. Back-to-back steps share one list. Status lines are internal bookkeeping (pacing,
- * deferrals) and stay out, as they did in the old work card.
+ * deferrals) and stay out.
  */
 export function buildWorkTimelineBlocks<Tool>(items: readonly WorkTimelineItem<Tool>[]): WorkTimelineBlock<Tool>[] {
   const blocks: WorkTimelineBlock<Tool>[] = [];
@@ -120,8 +120,8 @@ function addCaption(phase: { caption?: string }, words: string) {
  * A run as phases. Back-to-back steps of one kind (looking, changing, anything else) share a phase,
  * together with the thoughts and words that led up to them. What came before her first step stays as it
  * was (`intro`), and what came after her last step is her answer (`tail`), so neither moves when a phase
- * starts. Phases stay open while she runs and fold when the run ends (folding them earlier hid
- * every done mark); the last one is live until she starts answering.
+ * starts. Phases stay open while she runs and fold when the run ends (folding them earlier hides every
+ * done mark); the last one is live until she starts answering.
  */
 export function groupRunPhases<Tool>(
   items: readonly WorkTimelineItem<Tool>[],

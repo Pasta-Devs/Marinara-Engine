@@ -34,8 +34,17 @@ const ERROR_NAMES = [
   "SyntaxError",
   "URIError",
   "EvalError",
+  // What a thrown value is when it is no error and has no error's name.
+  "Object",
+  "Promise",
+  "String",
+  "Undefined",
+  "Null",
   "Unknown",
 ] as const;
+/** Names that only code gives: those of DOMExceptions and error classes, and Firefox's own exceptions. */
+const ERROR_NAME = /^(?:[A-Z][A-Za-z0-9]{0,60}(?:Error|Exception)|NS_ERROR_[A-Z0-9_]{1,60})$/;
+const COMPONENT = /^[\w$.]{1,60}$/;
 export type ClientReloadReason = (typeof RELOAD_REASONS)[number];
 type EventKind = (typeof EVENT_KINDS)[number];
 type RuntimeEvent = {
@@ -44,8 +53,10 @@ type RuntimeEvent = {
   build: string;
   kind: EventKind;
   reason?: ClientReloadReason;
-  error?: (typeof ERROR_NAMES)[number];
+  error?: string;
+  code?: number;
   reactCode?: number;
+  component?: string;
   asset?: string;
   view?: [number, number, number, number];
 };
@@ -74,6 +85,49 @@ function isOneOf<T extends string>(value: unknown, choices: readonly T[]): value
   return typeof value === "string" && choices.includes(value as T);
 }
 
+function isErrorName(value: unknown): value is string {
+  return isOneOf(value, ERROR_NAMES) || (typeof value === "string" && ERROR_NAME.test(value));
+}
+
+/**
+ * What a thrown value says about itself, and where React was (`componentStack`). The value need not be an Error: Firefox
+ * throws exceptions of its own that are not one, and their JSON is `{}`. Reading a property can throw too.
+ */
+function readError(error: unknown, componentStack?: string | null) {
+  const read = (get: () => unknown): unknown => {
+    try {
+      return get();
+    } catch {
+      return undefined;
+    }
+  };
+  const readText = (key: string) => {
+    const value = read(() => (error as Record<string, unknown>)[key]);
+    return typeof value === "string" ? value : "";
+  };
+  const findAsset = (stack: string) => stack.match(/\/assets\/([a-zA-Z0-9_-]{1,100}\.js:\d{1,8}:\d{1,8})(?:\D|$)/)?.[1];
+  const components = componentStack?.trim() ?? "";
+  return {
+    name: readText("name"),
+    type: String(read(() => Object.prototype.toString.call(error).slice("[object ".length, -1)) ?? "Unknown"),
+    message: typeof error === "string" ? error : readText("message"),
+    code: read(() => (error as { code?: unknown }).code),
+    // The first line is what failed. A production build shortens its name, but not the position of its code.
+    component: /^(?:at )?([\w$.]+)(?:@| \(|$)/.exec(components.split("\n", 1)[0]!)?.[1],
+    asset: findAsset(readText("stack")) ?? findAsset(components),
+  };
+}
+
+/** The text of the error window: what was thrown, and in which component. */
+export function describeRenderError(error: unknown, componentStack?: string | null): string {
+  const { name, type, message, code, component, asset } = readError(error, componentStack);
+  const isPlain = message && (error instanceof Error || typeof error === "string");
+  const what = isPlain ? message : [name || type, message].filter(Boolean).join(": ");
+  const codeText = code && /^(?:number|string)$/.test(typeof code) ? ` (${String(code)})` : "";
+  const place = component ? `\nat ${component}${asset ? ` (${asset})` : ""}` : "";
+  return `${what}${codeText}${place}`;
+}
+
 function parseEvent(value: unknown): RuntimeEvent | null {
   if (!value || typeof value !== "object") return null;
   const entry = value as Record<string, unknown>;
@@ -92,7 +146,10 @@ function parseEvent(value: unknown): RuntimeEvent | null {
   // Rebuild the object: never pass stored unknown fields through to the report.
   const result: RuntimeEvent = { at: entry.at, page: entry.page, build: entry.build, kind: entry.kind };
   if (isOneOf(entry.reason, RELOAD_REASONS)) result.reason = entry.reason;
-  if (isOneOf(entry.error, ERROR_NAMES)) result.error = entry.error;
+  if (isErrorName(entry.error)) result.error = entry.error;
+  if (typeof entry.code === "number" && Number.isInteger(entry.code) && Math.abs(entry.code) <= 0xffffffff)
+    result.code = entry.code;
+  if (typeof entry.component === "string" && COMPONENT.test(entry.component)) result.component = entry.component;
   if (
     typeof entry.reactCode === "number" &&
     Number.isInteger(entry.reactCode) &&
@@ -173,16 +230,17 @@ export function recordClientReload(reason: ClientReloadReason) {
 export function recordClientError(
   kind: "javascript-error" | "promise-error" | "render-error" | "chunk-error",
   error: unknown,
+  componentStack?: string | null,
 ) {
   if (unloading) return;
   try {
-    const nativeError = error instanceof Error ? error : null;
-    const name = nativeError?.name;
-    const reactCode = nativeError?.message.match(/Minified React error #(\d+)/)?.[1];
-    const asset = nativeError?.stack?.match(/\/assets\/([a-zA-Z0-9_-]{1,100}\.js:\d{1,8}:\d{1,8})(?:\D|$)/)?.[1];
+    const { name, type, message, code, component, asset } = readError(error, componentStack);
+    const reactCode = message.match(/Minified React error #(\d+)/)?.[1];
     const details = {
-      error: isOneOf(name, ERROR_NAMES) ? name : ("Unknown" as const),
+      error: [name, type].find(isErrorName) ?? "Unknown",
+      ...(typeof code === "number" && code ? { code } : {}),
       ...(reactCode ? { reactCode: Number(reactCode) } : {}),
+      ...(component ? { component } : {}),
       ...(asset ? { asset } : {}),
     };
     const signature = JSON.stringify([kind, details]);

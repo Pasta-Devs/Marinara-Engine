@@ -5,7 +5,7 @@ import { inventoryButton } from "./game-inventory-fixture.js";
 import { openGame, savedInventory, withImports } from "./game-ruleset-fight-fixture.js";
 
 /**
- * Honest and dishonest sellers (P1-7, Capability API 1.79), on real turns. The Game Master buys a
+ * Honest and dishonest sellers (Capability API 1.79), on real turns. The Game Master buys a
  * warming tonic from a fence whose stock is a fake one: the bag, the notification and the narration
  * show a warming tonic and never the bitter tonic it truly is, while the next prompt tells the Game
  * Master the truth. Sold to the honest chandler, it is seen through: the notification says what it
@@ -195,7 +195,7 @@ test("a fence's fake looks real in the bag until an honest buyer sees through it
 
       // Warned, the buyer chooses: a warming tonic, as far as the player can tell.
       const warned = await turn("I buy it anyway.", "The fence shrugs.", [/^You bought Warming tonic/]);
-      expect(warned).toContain("was not paid: someone else in the party noticed something off");
+      expect(warned).toContain("nothing was paid, because someone else in the party noticed something off");
       await expect
         .poll(async () =>
           (await savedInventory(request, chatId))
@@ -221,7 +221,7 @@ test("a fence's fake looks real in the bag until an honest buyer sees through it
         /^The buyer saw it was really Bitter tonic and paid 1 pennies\./,
       ]);
       expect(prompt).toContain("(FAKE: really Bitter tonic)");
-      expect(prompt).toContain("A line marked FAKE is not what the party thinks it is");
+      expect(prompt).toContain("An item marked FAKE is not what the party thinks it is");
       await expect
         .poll(
           async () => (await savedInventory(request, chatId)).filter((stack) => stack.item?.startsWith("kit/")).length,

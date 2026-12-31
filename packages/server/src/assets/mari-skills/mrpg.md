@@ -51,7 +51,7 @@ Skill levels are class levels. A skill marked **carry** was designed to be worth
 - Blade: Power Strike (L1, carry), Battle Rhythm (+15% all damage, L5, carry).
 - Duelist → Headsman: crits and finishing. Flurry, Riposte, Keen Edge (+10% crit, carry); Last Cut (+50% on foes below half HP, carry), Follow Through (a kill or crit grants another action).
 - Bloodsworn → Cleaver: berserker. Reckless Swing, Bloodrage, Bloodlust (heals 15% of damage, carry); Sweeping Ruin (hits all foes, carry), Unstoppable.
-- Pure: Weaponmaster → Paragon of Arms. Arsenal (hits the foe's weakest physical type, carry); Peerless (an extra action every third action, carry).
+- Pure: Weaponmaster → Paragon of Arms. Arsenal (hits the foe's weakest physical type, carry), Adaptive Grip; Thousand Edges, Peerless (an extra action every third action, carry).
 
 **Guard**: tanks who pull attacks and protect. Leans HP, Def.
 
@@ -79,7 +79,7 @@ Skill levels are class levels. A skill marked **carry** was designed to be worth
 - Channeler: Unravel (stacking Res cut), Channel Element (tree trait, bonus action), Resonance (+20% on elemental weaknesses, carry).
 - Elementalist → Stormcaller: Element Mastery (each element inflicts its ailment), Elemental Lance, Attunement (+15% in the channeled element, carry); Tempest (all foes, carry), Overcharge.
 - Rune Scholar → Runelord: Edge Runes (the party strikes in the user's element), Warding Runes (party takes 25% less elemental damage, carry); Grand Inscription (element + 20% party damage, carry), Living Runes.
-- Pure: Astral Adept → Starweaver. Greater Channel (adds light and dark), Starfall, Deep Well (+30% max MP, carry); Convergence, Mana Tide (5% MP a turn, carry).
+- Pure: Astral Adept → Starweaver. Greater Channel Element (adds light and dark), Starfall, Deep Well (+30% max MP, carry); Convergence, Mana Tide (5% MP a turn, carry).
 
 **Hexer**: curses, drains, ailments with dark magic. Leans Mag, Res.
 

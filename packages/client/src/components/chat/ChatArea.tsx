@@ -2,8 +2,10 @@ import { scrollBehavior } from "../../lib/reduced-motion";
 import { useMobileChatSettingsNav } from "../../features/chat-settings/mobile-nav";
 import { requestCloseChatSettings } from "../../lib/chat-settings-close";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useWrittenGreetings } from "../../hooks/use-greetings";
+import { useGreetingFilterStore } from "../../stores/greeting-filter.store";
 import { ChatContextQuickPickersProvider } from "./ChatContextQuickPickers";
-import { mergeCardsById } from "../../lib/chat-cards";
+import { gameCardIds, mergeCardsById } from "../../lib/chat-cards";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
 import {
   holdRoleplaySounds,
@@ -11,6 +13,7 @@ import {
   roleplaySoundCuePlaces,
   roleplayTTSSoundCues,
 } from "../../lib/roleplay-tts-sounds";
+import { roleplayPersonaWhispers } from "../../lib/roleplay-tts-whispers";
 import {
   Suspense,
   lazy,
@@ -44,7 +47,8 @@ import {
   useExportChat,
   chatKeys,
   loadOlderMessagesTo,
-  type ChatExportFormat } from "../../hooks/use-chats";
+  type ChatExportFormat,
+} from "../../hooks/use-chats";
 import { highlightJumpTarget, scrollingAncestorOf } from "../../lib/jump-highlight";
 import { useSavedMessageRegex } from "../../hooks/use-saved-message-regex";
 
@@ -53,6 +57,7 @@ import { useContinueMessageStore } from "../../stores/continue-message.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { useChatWindowLayout } from "../../hooks/use-chat-window-layout";
+import { connectionListQuery } from "../../hooks/use-connections";
 import { ChatSettingsBubble } from "./ChatSettingsBubble";
 import {
   isOverhaulMobile,
@@ -75,7 +80,7 @@ import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib
 import {
   characterKeys,
   spriteKeys,
-  useCharacters,
+  useCharacterListRows,
   usePersona,
   useUpdateCharacter,
   type SpriteInfo,
@@ -126,8 +131,14 @@ import {
   type ConversationScheduleLink,
   type SpriteSide,
   type WeekSchedule,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
+import type { ConnectionModelRow } from "../../lib/connection-groups";
+import { hasVideoModel } from "../../lib/connection-jobs";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
+import { showsAsNarrator } from "../../lib/message-speaker";
 import { useUIStore } from "../../stores/ui.store";
 import { useAgentStore, EMPTY_AGENT_TYPES } from "../../stores/agent.store";
 import { isBuiltInTrackerAgentType, resolveTrackerRerunTypes } from "../../lib/tracker-agents";
@@ -143,6 +154,7 @@ import {
   chatWardrobeAvatar,
   chatWardrobeSpriteLink,
   getChatTranslationConfig,
+  isGamePartyNpcId,
   parseCombatIconChoice,
   type ChatMode,
   type WardrobeAvatar,
@@ -508,7 +520,11 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
       nameAliases: extensions.nameAliases || undefined,
     };
   } catch {
-    return { library: char.library, name: "Unknown", avatarUrl: char.avatarPath ?? null };
+    return {
+      library: char.library,
+      name: "Unknown",
+      avatarUrl: char.avatarPath ?? null,
+    };
   }
 }
 
@@ -933,7 +949,6 @@ const LocalChatArea = memo(function LocalChatArea({
       lastTtsState = state;
     });
   }, [localizeUi]);
-  // Delete dialog & multi-select state
   const [deleteDialogMessageId, setDeleteDialogMessageId] = useState<string | null>(null);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [selectedMessageIds, setSelectedMessageIdsState] = useState<Set<string>>(new Set());
@@ -1210,12 +1225,12 @@ const LocalChatArea = memo(function LocalChatArea({
     });
     return map;
   }, [messageOffset, messages]);
-  const { data: gameLibraryCharacters } = useCharacters({
+  const { data: gameLibraryCharacters } = useCharacterListRows({
     enabled: !!chat?.id && chat.id === activeChatId && isGameChat,
     includeBuiltIn: true,
   });
   // Only the selected identity card is needed here, so fetch that one row
-  // instead of the whole character library. [PR #5583]
+  // instead of the whole character library. (#5583)
   const identityCharacterId = isGameChat ? null : (chat?.personaCharacterId ?? null);
   const identityCharacterQueries = useQueries({
     queries: (identityCharacterId ? [identityCharacterId] : []).map((id) => ({
@@ -1239,7 +1254,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const branchPendingRef = useRef(false);
   const { generate, retryAgents } = useGenerate();
   // A failed reply leaves a quiet "Failed · Retry" line under the user message that
-  // triggered it — conversation/roleplay only, derived from K1's lastAppError (no new storage).
+  // triggered it — conversation/roleplay only, derived from lastAppError (no new storage).
   // Dismissed on edit (see handleEdit/handleRoleplayEdit below) and on delete
   // (see handleDeleteConfirm below); also clears on the next successful reply
   // since lastAppError itself clears or moves on to a different action, and
@@ -1332,6 +1347,7 @@ const LocalChatArea = memo(function LocalChatArea({
       const detail = (event as CustomEvent<IllustratorPromptReviewRequest>).detail;
       if (!detail?.chatId || !detail.item || !detail.resultData) return;
       if (detail.chatId !== useChatStore.getState().activeChatId) return;
+      event.preventDefault(); // Tells the run that its review is taken.
       setIllustratorPromptReviewSubmitting(false);
       setIllustratorPromptReview(detail);
     };
@@ -1436,7 +1452,7 @@ const LocalChatArea = memo(function LocalChatArea({
           ...(promptTemplateId ? { agentPromptTemplateIds: { illustrator: promptTemplateId } } : {}),
           ...(prompt ? { illustratorRequest: prompt } : {}),
           ...castOptions,
-        }).then(() => undefined);
+        });
       }
       const resultData = { prompt, characters: [] };
       if (prompt && useUIStore.getState().reviewImagePromptsBeforeSend) {
@@ -1459,7 +1475,7 @@ const LocalChatArea = memo(function LocalChatArea({
         illustratorMessageRange: messageRange,
         ...(prompt ? { illustratorPromptReviewOverride: { prompt, subjectOnly: true, resultData } } : {}),
         ...castOptions,
-      }).then(() => undefined);
+      });
     },
     [activeChatId, localizeUi, retryAgents],
   );
@@ -1498,7 +1514,7 @@ const LocalChatArea = memo(function LocalChatArea({
     queries: chatCharIds.map((id) => ({
       queryKey: characterKeys.detail(id),
       queryFn: () => api.get<CharacterRow>(`/characters/${id}`),
-      enabled: !!chat?.id,
+      enabled: !!chat?.id && !isGamePartyNpcId(id),
       retry: false,
       staleTime: 5 * 60_000,
     })),
@@ -1525,25 +1541,18 @@ const LocalChatArea = memo(function LocalChatArea({
   // Build character lookup map from the active chat's characters only. Library
   // panels can load the whole catalog; the chat surface should not.
   const characterMapRef = useRef<CharacterMap>(new Map());
-  const gameCardIds = useMemo(() => {
-    if (!isGameChat) return [];
-    const metadata = parseChatMetadata(chat?.metadata);
-    const config = metadata.gameSetupConfig as { partyCharacterIds?: unknown; gmCharacterId?: unknown } | undefined;
-    const partyIds = metadata.gamePartyCharacterIds ?? config?.partyCharacterIds;
-    return Array.from(
-      new Set([
-        ...chatCharIds,
-        ...(Array.isArray(partyIds)
-          ? partyIds.filter((id): id is string => typeof id === "string" && !!id.trim())
-          : []),
-        ...(typeof config?.gmCharacterId === "string" ? [config.gmCharacterId] : []),
-      ]),
-    );
-  }, [chat?.metadata, chatCharIds, isGameChat]);
-  const gameChatCards = useCardsByIds(gameCardIds, !!chat?.id && chat.id === activeChatId && isGameChat);
+  // The active chat already reads its own cards. Only extra party members and the GM need another query.
+  const extraGameIds = useMemo(
+    () => (isGameChat ? gameCardIds(parseChatMetadata(chat?.metadata)).filter((id) => !chatCharIds.includes(id)) : []),
+    [chat?.metadata, chatCharIds, isGameChat],
+  );
+  const gameChatCards = useCardsByIds(extraGameIds, !!chat?.id && chat.id === activeChatId && isGameChat);
   const gameCards = useMemo(
-    () => mergeCardsById(gameLibraryCharacters as CharacterRow[] | undefined, gameChatCards),
-    [gameLibraryCharacters, gameChatCards],
+    () =>
+      isGameChat
+        ? mergeCardsById<CharacterRow>(chatCharacterRows, [...gameChatCards, ...(gameLibraryCharacters ?? [])])
+        : [],
+    [isGameChat, chatCharacterRows, gameLibraryCharacters, gameChatCards],
   );
   const personaCards = useCardsByIds(chatPersonaId ? [chatPersonaId] : []);
   const personaCard = personaCards[0];
@@ -2094,13 +2103,13 @@ const LocalChatArea = memo(function LocalChatArea({
   const handleGenerateRoleplaySceneVideo = useCallback(
     async (source?: { galleryImageId?: string }) => {
       if (!activeChatId || !chat || chatMode !== "roleplay") return;
-      if (roleplaySceneVideoGeneratingRef.current) return;
-      const sceneVideoConnectionId =
-        typeof chatMeta.sceneVideoConnectionId === "string" ? chatMeta.sceneVideoConnectionId.trim() : "";
-      if (!sceneVideoConnectionId) {
+      // A list that does not load leaves the answer to the server.
+      const connections = await queryClient.fetchQuery(connectionListQuery).catch(() => null);
+      if (connections && !hasVideoModel(chatMeta.sceneVideoConnectionId, connections as ConnectionModelRow[])) {
         toast.error(localizeUi("ui.chat.chatarea.chooseASceneVideoConnectionInChatSettingsFirst"));
         return;
       }
+      if (roleplaySceneVideoGeneratingRef.current) return;
 
       const galleryImageId = source?.galleryImageId?.trim();
       const payload: GenerateRoleplaySceneVideoPayload = {
@@ -2131,7 +2140,9 @@ const LocalChatArea = memo(function LocalChatArea({
               {
                 id: "gallery-scene-video",
                 kind: "video",
-                title: galleryImageId ? "Animate selected illustration" : "Animate latest illustration",
+                title: galleryImageId
+                  ? localizeUi("ui.chat.chatarea.animateSelectedIllustration")
+                  : localizeUi("ui.chat.chatarea.animateLatestIllustration"),
                 prompt: preview.prompt,
                 details: details.join(" | "),
                 maxLength: preview.maxPromptLength ?? undefined,
@@ -2230,7 +2241,7 @@ const LocalChatArea = memo(function LocalChatArea({
             ]);
             if (reviewOpened) closeRoleplayVideoPromptReview(null);
             const reviewedPrompt = overrides?.[0]?.prompt.trim();
-            if (!reviewedPrompt) return;
+            if (!reviewedPrompt) return false;
             payload.promptOverride = reviewedPrompt;
           }
         }
@@ -2244,9 +2255,13 @@ const LocalChatArea = memo(function LocalChatArea({
           // Still only: the retry must not make a clip of its own (Clips only, or Pictures and clips choosing one),
           // or this one action would pay for two.
           let drawnGalleryImageId: string | null = null;
+          let reviewing = false;
           const drawn = await retryAgents(activeChatId, ["illustrator"], {
             illustratorRetryTargets: ["illustration"],
             illustratorStillOnly: true,
+            onPromptReview: () => {
+              reviewing = true;
+            },
             onIllustration: (galleryImageId) => {
               drawnGalleryImageId ??= galleryImageId;
             },
@@ -2261,7 +2276,7 @@ const LocalChatArea = memo(function LocalChatArea({
               : {}),
           });
           if (drawn) await animateDrawnPicture(drawnGalleryImageId);
-          return;
+          return drawn || reviewing;
         }
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
         void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
@@ -2404,7 +2419,7 @@ const LocalChatArea = memo(function LocalChatArea({
           ? request.characterId
           : (chatCharIds.find((id) => characterMap.has(id)) ?? chatCharIds[0]);
       if (!request.persona && !targetCharacterId) {
-        throw new Error("Add a character to this conversation before generating a selfie.");
+        throw new Error(localizeUi("ui.chat.slash.selfie.noCharacters"));
       }
       // A group selfie: the others in it. A character sending is never one of them (your own selfie has no character
       // sender, so the fallback target stays a companion), and only characters of this chat count.
@@ -3120,7 +3135,7 @@ const LocalChatArea = memo(function LocalChatArea({
         const snapshotName = getPersonaSnapshotName(parseMessageExtraRecord(message.extra));
         return snapshotName || personaInfo?.name || localizeUi("ui.chat.messagemarks.you");
       }
-      if (message.role === "narrator") return localizeUi("ui.chat.chatmessage.narrator");
+      if (isNarratorMessage(message)) return localizeUi("ui.chat.chatmessage.narrator");
       if (message.role === "system") return localizeUi("ui.chat.messagemarks.system");
       return (
         (message.characterId && characterMap.get(message.characterId)?.name) ||
@@ -3413,7 +3428,7 @@ const LocalChatArea = memo(function LocalChatArea({
         ? ""
         : forkMessage.role === "user"
           ? localizeUi("chat.settings.branchGraphSpeakerYou")
-          : forkMessage.role === "narrator"
+          : isNarratorMessage(forkMessage)
             ? localizeUi("chat.settings.branchGraphSpeakerNarrator")
             : (forkMessage.characterId && characterMap.get(forkMessage.characterId)?.name) ||
               localizeUi("chat.settings.branchGraphSpeakerReply");
@@ -3436,7 +3451,7 @@ const LocalChatArea = memo(function LocalChatArea({
         branchPendingRef.current = false;
         return;
       }
-      const branchToastId = toast.loading("Creating branch...");
+      const branchToastId = toast.loading(localizeUi("ui.chat.chatarea.creatingBranch"));
       branchChat.mutate(
         { chatId, upToMessageId: messageId, branchName: enteredName.trim() || suggestedName },
         {
@@ -3545,13 +3560,12 @@ const LocalChatArea = memo(function LocalChatArea({
               ? error.message
               : error instanceof Error
                 ? error.message
-                : "Could not assemble the prompt preview.";
+                : localizeUi("ui.chat.chatarea.couldNotAssembleThePromptPreview");
           toast.error(message);
         },
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the fallback calls this same callback
-    [activeChatId, chatMeta.groupChatMode, checkMessage, handleReplyCheckupLink, messages, peekPrompt],
+    [activeChatId, chatMeta.groupChatMode, checkMessage, handleReplyCheckupLink, messages, peekPrompt, localizeUi],
   );
   // Stable for the memoized message rows: peekPrompt is a new object every render.
   const handlePeekPrompt = useStableCallback(handlePeekPromptLatest);
@@ -3737,15 +3751,41 @@ const LocalChatArea = memo(function LocalChatArea({
     Boolean(peekPromptData) ||
     encounterActive;
 
+  // While a new Roleplay's greeting is still being chosen, arrows and finger swipes page through it
+  // even with intuitive swipe navigation off. They never generate a reply from here.
+  const openingOnly =
+    isRoleplay &&
+    messages?.filter((entry) => entry.role !== "system").length === 1 &&
+    latestAssistantMessageForSwipes?.role === "assistant" &&
+    (latestAssistantMessageForSwipes.swipeCount ?? 1) > 1;
+  const openingGreetings = useWrittenGreetings(
+    activeChatId ?? "",
+    latestAssistantMessageForSwipes?.id ?? "",
+    openingOnly,
+  );
+  const choosingGreeting = openingOnly && openingGreetings.several;
+  const swipeKeysOn = intuitiveSwipeNavigation || choosingGreeting;
+
   const navigateLatestSwipe = useCallback(
     (direction: -1 | 1, fromTouch = false) => {
       const supportsMode = chatMode === "conversation" || isRoleplay;
-      if (!supportsMode || !(fromTouch ? touchSwipesOn : intuitiveSwipeNavigation) || intuitiveSwipeBlocked)
+      if (!supportsMode || !(fromTouch ? touchSwipesOn || choosingGreeting : swipeKeysOn) || intuitiveSwipeBlocked)
         return false;
       if (!activeChatId || isStreaming || !latestAssistantMessageForSwipes) return false;
 
       const swipeCount = latestAssistantMessageForSwipes.swipeCount ?? 1;
       const activeIndex = latestAssistantMessageForSwipes.activeSwipeIndex ?? 0;
+
+      // A tag filter on the greeting narrows what the arrows step through.
+      const only = choosingGreeting
+        ? useGreetingFilterStore.getState().filters[latestAssistantMessageForSwipes.id]?.indices
+        : undefined;
+      if (only?.includes(activeIndex)) {
+        const next = only[only.indexOf(activeIndex) + direction];
+        if (next === undefined) return false;
+        handleSetActiveSwipe(latestAssistantMessageForSwipes.id, next);
+        return true;
+      }
 
       if (direction < 0) {
         if (activeIndex <= 0) return false;
@@ -3758,6 +3798,7 @@ const LocalChatArea = memo(function LocalChatArea({
         return true;
       }
 
+      if (choosingGreeting) return false;
       // Touch screens in the new layout: swiping past the last reply makes a new one, but a new reply
       // costs money, so it asks first; an accidental swipe never spends anything.
       if (fromTouch && overhaulTouch) {
@@ -3773,6 +3814,8 @@ const LocalChatArea = memo(function LocalChatArea({
       touchSwipesOn,
       activeChatId,
       chatMode,
+      choosingGreeting,
+      swipeKeysOn,
       handleRegenerate,
       handleSetActiveSwipe,
       intuitiveSwipeBlocked,
@@ -3785,7 +3828,7 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   useEffect(() => {
-    if (!intuitiveSwipeNavigation || intuitiveSwipeBlocked) return;
+    if (!swipeKeysOn || intuitiveSwipeBlocked) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
@@ -3806,7 +3849,7 @@ const LocalChatArea = memo(function LocalChatArea({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [intuitiveSwipeBlocked, intuitiveSwipeNavigation, latestAssistantMessageForSwipes, navigateLatestSwipe]);
+  }, [intuitiveSwipeBlocked, swipeKeysOn, latestAssistantMessageForSwipes, navigateLatestSwipe]);
 
   // Up-Arrow recall of the most recent message (user OR assistant) — runs
   // independently of swipe nav so the shortcut works with that toggle off.
@@ -3901,7 +3944,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [activeChatId, chatMode]);
 
   useEffect(() => {
-    if (!touchSwipesOn || intuitiveSwipeBlocked) return;
+    if (!(touchSwipesOn || choosingGreeting) || intuitiveSwipeBlocked) return;
     // Phones in the new layout: only the latest reply reacts, and it follows the finger, so scrolling
     // back through history can never change a reply by accident.
     const latestOnly = overhaulTouch;
@@ -4007,6 +4050,7 @@ const LocalChatArea = memo(function LocalChatArea({
       window.removeEventListener("touchcancel", handleTouchCancel);
     };
   }, [
+    choosingGreeting,
     intuitiveSwipeBlocked,
     latestAssistantMessageForSwipes,
     latestReplyIsLastMessage,
@@ -4333,14 +4377,14 @@ const LocalChatArea = memo(function LocalChatArea({
           });
           const persona = resolveTTSMessagePersona(message, personaInfo);
           const ownUserMessage = message.role === "user";
+          const authorId = messageSpeakerId(message);
+          const messageAuthor = authorId ? characterMap.get(authorId)?.name : undefined;
           const fallbackSpeaker = ownUserMessage
             ? persona?.name || "User"
-            : message.role === "narrator"
-              ? "Narrator"
-              : message.characterId
-                ? characterMap.get(message.characterId)?.name
-                : undefined;
-          const fallbackId = ownUserMessage ? persona?.id : message.characterId;
+            : isNarratorMessage(message)
+              ? NARRATOR_SPEAKER_NAME
+              : messageAuthor;
+          const fallbackId = ownUserMessage ? persona?.id : authorId;
           // The Speak button (ChatMessage) builds them the same way, so it replays these clips from the cache.
           const { requests } = await buildMessageTTSVoiceRequests({
             text,
@@ -4350,13 +4394,14 @@ const LocalChatArea = memo(function LocalChatArea({
             resolveCharacterIdForSpeaker: (speaker) => findTTSCharacterIdBySpeakerName(speaker, characterMap, persona),
             persona,
             isAmbiguousSpeaker: (speaker) => isTTSSpeakerAmbiguous(speaker, characterMap, persona),
+            whispers: mode === "roleplay" ? roleplayPersonaWhispers(text, message, personaInfo?.id) : [],
             speakers:
               mode === "roleplay" && !ownUserMessage
                 ? {
                     chatName: getChatDisplayName(chat),
                     characters: characterNames,
                     user: personaInfo?.name,
-                    messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
+                    messageAuthor,
                     debugMode: useUIStore.getState().debugMode,
                   }
                 : null,
@@ -4679,9 +4724,9 @@ const LocalChatArea = memo(function LocalChatArea({
     const targetNumber = gotoRequest.messageNumber;
     if (totalMessageCount > 0 && targetNumber > totalMessageCount) {
       toast.error(
-        localizeUi("ui.chat.chatarea.messageValue1DoesnTExistThisChatHasValue2", {
-          value1: targetNumber,
-          value2: totalMessageCount,
+        localizeUi("ui.chat.chatarea.messageDoesNotExist", {
+          number: targetNumber,
+          count: totalMessageCount,
         }),
       );
       useChatStore.getState().clearGotoRequest();
@@ -4695,15 +4740,11 @@ const LocalChatArea = memo(function LocalChatArea({
         useChatStore.getState().clearGotoRequest();
         return;
       }
-      // The target message is in the loaded page, but the transcript only
-      // mounts a render window of it; the surface's own effect still needs a
-      // commit to widen that window to include the target — especially right
-      // after switching chats, where the node can take longer than a handful
-      // of frames to mount (measured ~860ms on a busy tab). A fixed 20-frame
-      // budget (~330ms) gave up before that and landed on the newest message
-      // instead of the hit even though it looked right in a quieter
-      // test run; retry on a wall-clock budget instead; this feeds both this
-      // door and the Search All Chats modal, which share `gotoRequest`.
+      // The target message is in the loaded page, but the transcript only mounts a render window of
+      // it, and the surface's own effect still needs a commit to widen that window to the target.
+      // Right after switching chats the node can take most of a second to mount, so retry on a
+      // wall-clock budget rather than a number of frames. Both this door and the Search All Chats
+      // modal use it: they share `gotoRequest`.
       let cancelled = false;
       let rafId = 0;
       const deadline = Date.now() + 3000;
@@ -4769,7 +4810,6 @@ const LocalChatArea = memo(function LocalChatArea({
     return <ChatOpeningState error={chatError} onRetry={refetchChatDetail} onBack={() => setActiveChatId(null)} />;
   }
 
-  // Empty state (no active chat)
   if (!activeChatId) {
     return (
       <>
@@ -4796,6 +4836,12 @@ const LocalChatArea = memo(function LocalChatArea({
     // it showed no header at all, so there was no telling when it was written (QC panel 2, p5-02).
     const gap = Date.parse(curr.createdAt) - Date.parse(prev.createdAt);
     if (Number.isFinite(gap) && gap > GROUP_BREAK_GAP_MS) return false;
+    // A Merged reply is saved under the first character, whose own next message starts a new group.
+    if (
+      showsAsNarrator(prev, groupChatMode, chatCharIds.length) !==
+      showsAsNarrator(curr, groupChatMode, chatCharIds.length)
+    )
+      return false;
     // Break grouping when persona changes between consecutive user messages
     if (prev.role === "user" && curr.role === "user") {
       const prevExtra = typeof prev.extra === "string" ? JSON.parse(prev.extra) : (prev.extra ?? {});
@@ -4838,7 +4884,9 @@ const LocalChatArea = memo(function LocalChatArea({
         open
         chatId={activeChatId}
         characterId={scheduleModalCharacterId}
-        characterName={characterMap.get(scheduleModalCharacterId)?.name ?? "Character"}
+        characterName={
+          characterMap.get(scheduleModalCharacterId)?.name ?? localizeUi("ui.chat.chatarea.characterFallback")
+        }
         characterAvatarUrl={characterMap.get(scheduleModalCharacterId)?.avatarUrl ?? null}
         characterAvatarCrop={characterMap.get(scheduleModalCharacterId)?.avatarCrop ?? null}
         schedule={(chatMeta.characterSchedules as Record<string, WeekSchedule> | undefined)?.[scheduleModalCharacterId]}
@@ -5184,7 +5232,7 @@ const LocalChatArea = memo(function LocalChatArea({
               onGenerateBackground={handleGenerateRoleplayBackground}
               // The Gallery's Video button makes a clip of the latest reply, like /video. The Gallery waits for it (its
               // busy state blocks a second click) and shows any error.
-              onGenerateVideo={() => handleRoleplayVideo()}
+              onGenerateVideo={async () => void (await handleRoleplayVideo())}
               onRoleplayVideo={handleRoleplayVideo}
               onAnimateImage={(image) => handleGenerateRoleplaySceneVideo({ galleryImageId: image.id })}
               onWizardFinish={handleWizardFinish}

@@ -4,7 +4,7 @@
 // One component for every surface (the Tracker window, the Tracker Panel and
 // Chat Settings). It needs only the chat id; the host draws the frame around it.
 import { useEffect, useMemo, useRef } from "react";
-import type { Message } from "@marinara-engine/shared";
+import { BUILT_IN_TRACKER_AGENT_TYPES, type Message } from "@marinara-engine/shared";
 import { useAgentConfigs, useCustomAgentRuns } from "../../hooks/use-agents";
 import { useAdvancedMemoryStatus } from "../../hooks/use-advanced-memory";
 import {
@@ -85,6 +85,11 @@ export function AgentActivitySection({
         enabledAgentTypes={runs.enabledAgentTypes}
         clearGameState={clearTrackers}
         onRetriggerTrackers={runs.rerunTrackers}
+        onBackfillTrackers={
+          BUILT_IN_TRACKER_AGENT_TYPES.some((type) => runs.enabledAgentTypes.has(type))
+            ? () => useUIStore.getState().openModal("tracker-backfill", { chatId })
+            : undefined
+        }
         onRetryFailedAgents={runs.retryFailedAgents}
         onStopAgents={stopAgents}
         failedAgentTypes={runs.failedAgentTypes}

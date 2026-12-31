@@ -33,7 +33,6 @@ const coreHelpers: Record<string, Module> = {
 await import(`${SERVER_SRC}platform-web/host-path.js`);
 
 const MODULES = [
-  "archive",
   "background-remover",
   "capability-native-dependencies.service",
   "capability-runtime-snapshots",
@@ -42,7 +41,6 @@ const MODULES = [
   "codex-auth-file",
   "compress-json",
   "desktop-shell",
-  "env-file-watcher",
   "ffmpeg-gif",
   "grok-cli",
   "import-folders",
@@ -56,7 +54,6 @@ const MODULES = [
   "server-restart",
   "session-postmortem",
   "shutdown-deadline",
-  "taskbar-shortcut-migration",
   "update-checkout",
   "workspace-change-files",
   "workspace-paths",
@@ -239,10 +236,6 @@ const EMPTY_SNAPSHOT = {
 };
 
 const CHECKS: Record<string, Record<string, Check>> = {
-  archive: {
-    extractArchive: acts(join(store.dir, "a.zip"), store.dir, { timeoutMs: 1 }),
-    extractNpmTarball: acts(join(store.dir, "a.tgz"), store.dir),
-  },
   "background-remover": {
     // node itself is on PATH, so the computer's version finds it.
     findExecutableOnPath: asks(null, "node"),
@@ -330,14 +323,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
     hasDesktopShell: asks(false),
     askDesktopShell: asks("not-available", "source-mode:state", undefined, 10_000),
     saidToDesktopShell: quiet("an id"),
-  },
-  "env-file-watcher": {
-    startEnvWatcher: (value) => {
-      const handle = value();
-      // Node's reload with no .env file and no keys loaded from one; null would claim the reload failed.
-      assert.deepEqual(handle.reloadNow(), { added: [], updated: [], removed: [], unchanged: [] });
-      assert.equal(handle.stop(), undefined);
-    },
   },
   "ffmpeg-gif": {
     resolveFfmpegCommand: acts(),
@@ -434,10 +419,36 @@ const CHECKS: Record<string, Record<string, Check>> = {
       { connectionDeadlineMs: 60_000, forceExitDeadlineMs: 60_000, exitCode: 3 },
     ),
   },
-  "taskbar-shortcut-migration": { migrateTaskbarShortcuts: quiet(store.dir) },
   "update-checkout": {
     UPDATE_REMOTE: repeated,
     UPDATE_CHANNELS: repeated,
+    // A phone follows no branch: the two built-in channels, and no list read from GitHub.
+    getUpdateChannels: async (value) =>
+      assert.deepEqual(
+        (value() as Array<{ id: string }>).map((channel) => channel.id),
+        ["stable", "staging"],
+      ),
+    refreshUpdateChannels: async (value) => {
+      const realFetch = globalThis.fetch;
+      let reads = 0;
+      globalThis.fetch = (async () => {
+        reads += 1;
+        throw new Error("no network in this regression");
+      }) as typeof fetch;
+      try {
+        assert.deepEqual(
+          ((await value()) as Array<{ id: string }>).map((channel) => channel.id),
+          ["stable", "staging"],
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+      assert.equal(reads, 0, "a phone reads no list of channels from GitHub");
+    },
+    findUpdateChannel: async (value) => {
+      assert.equal((value("staging") as { id: string } | null)?.id, "staging");
+      assert.equal(value("overhaul"), null);
+    },
     DEFAULT_PNPM_DESCRIPTOR: repeated,
     STALE_SOURCE_CLEAN_PATHS: repeated,
     // This regression runs in a git checkout, which the computer's version would read.
@@ -451,6 +462,10 @@ const CHECKS: Record<string, Record<string, Check>> = {
       assert.equal((await value(ROOT, "main")).id, "stable");
       assert.equal((await value(ROOT, null)).id, "stable");
     },
+    // A phone has no checkout, so nothing it followed can be dropped from the list.
+    isDelistedCheckout: asks(false, ROOT, "ui/kolacheee"),
+    // Nothing to remember, so the list may be refreshed.
+    rememberFollowedBranch: asks(true, ROOT),
     resolveGitRef: asks(null, ROOT, "HEAD"),
     getCommitsBehind: asks(null),
     checkTargetStorageFormat: asks(
@@ -458,6 +473,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
       ROOT,
       "HEAD",
     ),
+    targetSupportsLauncher: asks(null, ROOT, "HEAD", "start.sh"),
     getPinnedPnpmDescriptor: async (value) =>
       assert.equal(value(ROOT), web["update-checkout"]!.DEFAULT_PNPM_DESCRIPTOR),
     getPinnedPnpmVersion: async (value) =>
@@ -477,6 +493,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     isProtectedDataPath: acts(store.dir, join(store.dir, "storage")),
     isMariDataFolderPath: acts(store.dir, join(store.dir, "fonts")),
     isBuildOutputPath: acts(ROOT, join(ROOT, "packages", "server", "dist", "index.js")),
+    isPackageStorePath: acts(ROOT, join(ROOT, "node_modules", "left-pad", "index.js")),
     workspaceRelativePath: acts(ROOT, join(ROOT, "package.json")),
     realWriteTarget: acts(sentinels.workspaceFile),
     realWorkspacePath: acts(ROOT),
@@ -520,6 +537,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     workspacePolicyPaths: acts(ROOT),
     snapshotSensitiveWorkspaceFiles: acts(join(sentinels.workspaceFile, "..")),
     restoreReplacedStoreLinks: acts(EMPTY_SNAPSHOT),
+    quarantineByRename: acts(sentinels.workspaceFile),
     quarantineNewRootSecrets: acts(EMPTY_SNAPSHOT),
     detectUnreviewedSensitiveChanges: acts(join(sentinels.workspaceFile, ".."), EMPTY_SNAPSHOT),
     buildMacosWorkspaceShellProfile: acts(ROOT, {}, store.dir),

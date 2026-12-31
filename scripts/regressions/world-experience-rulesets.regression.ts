@@ -89,10 +89,10 @@ const refused = (patch: Record<string, unknown>, issue: RegExp) => {
   const result = applyExperienceRulesetOverlay(base, { ...overlay, ...patch } as ExperienceRulesetOverlay, false);
   assert.ok(!result.ok && result.issues.some((each) => issue.test(each)), JSON.stringify(result));
 };
-refused({ sheetConditions: [{ id: "blinded", label: "Blinded" }] }, /"blinded" is the ruleset's already/);
+refused({ sheetConditions: [{ id: "blinded", label: "Blinded" }] }, /"blinded" is already in the ruleset/);
 refused(
   { tracks: [{ id: "exhaustion", label: "Exhaustion", min: 0, max: 6 }] },
-  /"exhaustion" is the ruleset's already/,
+  /"exhaustion" is already in the ruleset/,
 );
 refused({ tracks: [{ id: "owing", label: "Owing" }] }, /./);
 
@@ -129,9 +129,9 @@ refused({ tracks: [{ id: "owing", label: "Owing" }] }, /./);
   assert.deepEqual(fight(definition), ground);
   assert.deepEqual(fight(base), { label: "The Held Autumn" });
 }
-refused({ creatures: [lurker] }, /"thorn-lurker" is taken already/);
+refused({ creatures: [lurker] }, /"thorn-lurker" is already taken/);
 refused({ catalogs: { spells_of_the_wheel: [] } }, /not a catalog of this ruleset/);
-refused({ creatureTags: [{ id: "unreaped", label: "Unreaped" }] }, /creatureTags: the ruleset has none/);
+refused({ creatureTags: [{ id: "unreaped", label: "Unreaped" }] }, /creatureTags: the ruleset has nothing there/);
 refused({ conditions: [{ condition: "owed_frost_held", effects: ["no-such-effect"] }] }, /./);
 
 // ── A catalog kept in a file ──
@@ -150,14 +150,14 @@ const onFile = (patch: Record<string, unknown>) =>
 assert.ok(onFile({}).ok, JSON.stringify(onFile({})));
 const takenOnFile = onFile({ creatures: [{ ...lurker, id: "barrow-cat" }] });
 assert.ok(
-  !takenOnFile.ok && /"barrow-cat" is taken already/.test(takenOnFile.issues.join()),
+  !takenOnFile.ok && /"barrow-cat" is already taken/.test(takenOnFile.issues.join()),
   JSON.stringify(takenOnFile),
 );
 assert.ok(onFile({ storyUses: [{ item: "creatures/barrow-cat", flag: "debts", add: -1 }] }).ok, "one of the file's");
 assert.ok(onFile({ storyUses: [{ item: "creatures/straw-man", flag: "debts", add: -1 }] }).ok, "one it adds");
 const noSuchOnFile = onFile({ storyUses: [{ item: "creatures/no-such-cat", flag: "debts", add: -1 }] });
 assert.ok(
-  !noSuchOnFile.ok && /"creatures\/no-such-cat" is no entry of its catalog/.test(noSuchOnFile.issues.join()),
+  !noSuchOnFile.ok && /"creatures\/no-such-cat" is not an entry in its catalog/.test(noSuchOnFile.issues.join()),
   JSON.stringify(noSuchOnFile),
 );
 const noSuchInline = applyExperienceRulesetOverlay(

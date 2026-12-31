@@ -135,7 +135,6 @@ const choose = (from: RulesetEncounterState, actorId: string, to?: { x: number; 
   assert.deepEqual(of(step.events, "refused"), []);
   return { option, ...step };
 };
-const sphereAt = (from: RulesetEncounterState) => rulesetCombatant(from, "wizard")!.zones![0]!.at;
 
 const sphere = (from: RulesetEncounterState) => rulesetCombatant(from, "wizard")!.zones![0]!;
 const castOption = rulesetCombatOptions(definition, state, "wizard").find((one) => one.label === "Sphere");

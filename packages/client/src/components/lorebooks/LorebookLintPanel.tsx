@@ -62,6 +62,7 @@ export function LorebookLintPanel({ entries, onJumpToEntry, defaultOpen = false 
         ? t("lorebook.editor.lint.namesAndMore", { names: related.slice(0, 3).join(", "), count: related.length - 3 })
         : related.join(", ");
     return t(`lorebook.editor.lint.code.${issue.code}`, {
+      count: issue.tokens ?? 0,
       key: issue.key ?? "",
       names,
       tokens: issue.tokens == null ? "" : formatNumber(issue.tokens),
@@ -128,7 +129,7 @@ export function LorebookLintPanel({ entries, onJumpToEntry, defaultOpen = false 
                 step={50}
                 value={maxTokensDraft}
                 onChange={(event) => {
-                  // Keep what is typed (clamping each keystroke made "2000" impossible to type);
+                  // Keep what is typed (clamping each keystroke makes "2000" impossible to type);
                   // the check uses the last valid value of at least 50.
                   setMaxTokensDraft(event.target.value);
                   const parsed = parseInt(event.target.value, 10);

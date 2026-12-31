@@ -11,7 +11,9 @@ import {
   INSTALLED_APP_FILE_REFUSAL,
   isBuildOutputPath,
   isMariDataFolderPath,
+  isPackageStorePath,
   isProtectedDataPath,
+  PACKAGE_STORE_WRITE_REFUSAL,
   SOURCE_MODE_FILE_REFUSAL,
   workspacePathAccessPolicy,
 } from "../services/professor-mari/workspace-change-review.service.js";
@@ -96,8 +98,9 @@ export function workspacePlaceOf(workspaceRoot: string, absolute: string): strin
  * land. `sensitiveTarget` is non-null when either the requested path or the
  * file the OS would actually write (through any symlink, dangling ones
  * included) is supply-chain sensitive - callers must stage that target for
- * approval instead of writing directly. Build output is refused unless the
- * caller only reads (`readOnly`). Exported for the regression lane.
+ * approval instead of writing directly. Build output and installed libraries
+ * are refused unless the caller only reads (`readOnly`). Exported for the
+ * regression lane.
  */
 export function workspaceMutationTargetForPath(
   workspaceRootInput: string,
@@ -206,6 +209,15 @@ export function workspaceMutationTargetForPath(
       )
     ) {
       throw new Error(DATA_DIR_WRITE_REFUSAL);
+    }
+    // Installed libraries too, by the same three paths: a link elsewhere can lead into them, and one of theirs out of
+    // them. A package.json there is refused here as well, before it can wait for approval.
+    if (
+      isPackageStorePath(workspaceRoot, absolute) ||
+      isPackageStorePath(canonicalRoot, canonicalTarget) ||
+      isPackageStorePath(canonicalRoot, effectiveTarget)
+    ) {
+      throw new Error(PACKAGE_STORE_WRITE_REFUSAL);
     }
   }
   if (

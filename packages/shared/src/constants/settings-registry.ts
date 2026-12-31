@@ -360,7 +360,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "personal-extensions",
     tab: "addons",
-    label: "Personal Extensions",
+    label: "Personal extensions",
     description: "Sandboxed extension drafts authored by Professor Mari.",
     aliases: ["extensions", "addons", "local code", "browser", "server", "professor mari"],
   },
@@ -419,7 +419,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Updates",
     description: "Version and update controls.",
-    aliases: ["update", "version", "refresh", "release"],
+    aliases: ["update", "version", "refresh", "release", "privacy policy"],
   },
   {
     id: "support-diagnostics",

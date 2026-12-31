@@ -1,6 +1,8 @@
 import { useCallback, useEffect } from "react";
+import { toast } from "sonner";
 import type { GameState, PlayerStats } from "@marinara-engine/shared";
 import { ApiError, api } from "../lib/api-client";
+import { translate } from "../localization/i18n";
 import { readStoredJson, removeStoredValue, writeStoredJson } from "../lib/stored-settings";
 import { useGameStateStore } from "../stores/game-state.store";
 import { isJsonRecord } from "@marinara-engine/shared";
@@ -433,21 +435,25 @@ function retainBeforeUnloadFlush() {
   };
 }
 
-export function patchGameStateField(chatId: string, field: GameStatePatchField, value: unknown) {
+/** Returns false when the trackers are updating: the edit is based on values that are about to be replaced. */
+export function patchGameStateField(chatId: string, field: GameStatePatchField, value: unknown): boolean {
   const store = useGameStateStore.getState();
-  if (store.isRefreshing) return;
+  if (store.isRefreshing) {
+    toast.info(translate("chat.trackers.editWhileUpdating"), { id: "tracker-edit-while-updating" });
+    return false;
+  }
   const prev = getCurrentGameStateForChat(chatId);
   const nextState = { ...(prev ?? createEmptyGameState(chatId)), [field]: value } as GameState;
   store.setGameState(nextState);
   queuePatch(chatId, field, value);
+  return true;
 }
 
 /**
  * Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return.
  */
 export function patchNpcPortrait(chatId: string, presentCharacters: unknown, name: string, avatarPath: string) {
-  if (useGameStateStore.getState().isRefreshing) return;
-  patchGameStateField(chatId, "presentCharacters", presentCharacters);
+  if (!patchGameStateField(chatId, "presentCharacters", presentCharacters)) return;
   queuePatch(chatId, "npcPortraitPicks", { [name]: avatarPath });
 }
 

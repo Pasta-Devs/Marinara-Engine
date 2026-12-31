@@ -1,3 +1,4 @@
+import { translate } from "../localization/i18n";
 // Utility: Parse SillyTavern PNG character cards
 // Extracts JSON from tEXt/iTXt chunks with key "chara" or "ccv3"
 // Supports V2 and V3 character card specs
@@ -40,7 +41,7 @@ async function inflateZlib(data: Uint8Array): Promise<Uint8Array> {
       totalLength += value.byteLength;
       if (totalLength > MAX_INFLATED_TEXT_BYTES) {
         await reader.cancel("PNG text metadata is too large");
-        throw new Error("PNG character metadata is too large");
+        throw new Error(translate("characters.import.png.metadataTooLarge"));
       }
       chunks.push(value);
     }
@@ -69,11 +70,10 @@ export async function parsePngCharacterCard(
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
 
-  // Verify PNG signature
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   for (let i = 0; i < 8; i++) {
     if (bytes[i] !== signature[i]) {
-      throw new Error("Not a valid PNG file");
+      throw new Error(translate("characters.import.png.notPng"));
     }
   }
 
@@ -174,7 +174,7 @@ export async function parsePngCharacterCard(
   // Prefer ccv3 (V3 full data) over chara (V2 / backward-compat)
   const json = found.get("ccv3") ?? found.get("chara");
   if (!json) {
-    throw new Error("No character data found in PNG — this doesn't appear to be a SillyTavern character card");
+    throw new Error(translate("characters.import.png.noCharacter"));
   }
 
   return { json, imageDataUrl: bytesToDataUrl(bytes, file.type || "image/png") };

@@ -2,9 +2,11 @@
 // Writes docs/extending/ruleset.schema.json from the shared zod schema, so a ruleset author's
 // editor can flag a misspelled key or a wrong type while they type. `--check` fails when the
 // committed file is stale. Needs the shared package built first (`pnpm build:shared`).
+// The JSON Schema is editor help, not the validator: the cross-reference checks (a skill naming an ability that exists)
+// only run in `parseRulesetDefinition`, which the import uses.
 //
-// The JSON Schema is editor help, not the validator: the cross-reference checks (a skill naming an
-// ability that exists) only run in `parseRulesetDefinition`, which the import uses.
+// Zod's refinements are not in the generated schema either, so the functions below state again, for the editor, what
+// JSON Schema can express of them. Each finds its nodes by their shape.
 import { readFile, writeFile } from "node:fs/promises";
 import {
   BUILT_IN_GAME_COMBAT_STYLES,
@@ -68,8 +70,7 @@ function requireAllocationBudget(node) {
   }
 }
 
-// A catalog carries its entries inline or names a package asset, never both. The zod schema says
-// so in a refinement, which a JSON Schema generator cannot see, so the editor is told here.
+// A catalog carries its entries inline or names a package asset, never both.
 function requireOneCatalogSource(node) {
   if (Array.isArray(node)) return node.forEach(requireOneCatalogSource);
   if (!node || typeof node !== "object") return;
@@ -79,9 +80,8 @@ function requireOneCatalogSource(node) {
   }
 }
 
-// An entry writes rows onto a sheet, is a creature or is an item: exactly one of the three. A
-// creature says what it does in its own actions and an item in its item block, so neither carries
-// `mechanics`. Refinements again, so the editor is told here. The node is found by its shape: `rows`
+// An entry writes rows onto a sheet, is a creature or is an item: exactly one of the three. A creature says what it
+// does in its own actions and an item in its item block, so neither carries `mechanics`. Found by its shape: `rows`
 // beside `creature` and `item`.
 function requireOneEntryContent(node) {
   if (Array.isArray(node)) return node.forEach(requireOneEntryContent);
@@ -109,8 +109,7 @@ function requireCatalogFeeds(node) {
   }
 }
 
-// How many columns of a row may be scaled is another refinement the generator cannot see. The node
-// is found by its shape (a map whose values carry `from`), so the editor counts what the Engine counts.
+// How many columns of a row may be scaled. Found by its shape: a map whose values carry `from`.
 function boundScaledColumns(node) {
   if (Array.isArray(node)) return node.forEach(boundScaledColumns);
   if (!node || typeof node !== "object") return;
@@ -125,8 +124,8 @@ function boundScaledColumns(node) {
   }
 }
 
-// A sheet migration's `setColumn` matches rows by 1 to 8 columns, a refinement too. Found by its shape:
-// `where` beside `list`, `column` and `to`.
+// A sheet migration's `setColumn` matches rows by 1 to 8 columns. Found by its shape: `where` beside `list`, `column`
+// and `to`.
 function boundSetColumnWhere(node) {
   if (Array.isArray(node)) return node.forEach(boundSetColumnWhere);
   if (!node || typeof node !== "object") return;
@@ -137,8 +136,7 @@ function boundSetColumnWhere(node) {
   properties.where.maxProperties = 8;
 }
 
-// A layer's `hide` compares a catalog filter exactly one way. That too is a refinement, so the
-// editor is told here. The node is found by its shape: `filter` beside the four comparisons.
+// A layer's `hide` compares a catalog filter exactly one way. Found by its shape: `filter` beside the four comparisons.
 function requireOneHideComparison(node) {
   if (Array.isArray(node)) return node.forEach(requireOneHideComparison);
   if (!node || typeof node !== "object") return;
@@ -149,8 +147,8 @@ function requireOneHideComparison(node) {
   }
 }
 
-// A condition's size change is at least one step, up or down (1.195), another refinement. Found by
-// its shape: an object of `steps` alone, from -5 to 5.
+// A condition's size change is at least one step, up or down (1.195). Found by its shape: an object of `steps` alone,
+// from -5 to 5.
 function refuseNoSizeStep(node) {
   if (Array.isArray(node)) return node.forEach(refuseNoSizeStep);
   if (!node || typeof node !== "object") return;
@@ -185,9 +183,8 @@ function readOnlyWithLiveTrack(node) {
   }
 }
 
-// An enum table is keyed on exactly one of an enum field or a live state, and names one to forty
-// values. Both are refinements, so the editor is told here. Found by its shape: `from` and `table`
-// beside the op that names it.
+// An enum table is keyed on exactly one of an enum field or a live state, and names one to forty values. Found by its
+// shape: `from` and `table` beside the op that names it.
 function enumTableShape(node) {
   if (Array.isArray(node)) return node.forEach(enumTableShape);
   if (!node || typeof node !== "object") return;
@@ -206,12 +203,11 @@ function enumTableShape(node) {
   properties.table.maxProperties = 40;
 }
 
-// What a contest's result does is at least one thing: it applies, ends, pushes (by `push`, `pushRead` or
-// both), stabilizes, or puts conditions on both sides (1.193), or deals damage (1.862). A refinement, so
-// the editor is told here. Found by its shape: the first three side by side with `both`, which an entry's
-// mechanics, an item's use and a creature's action never have. A contest is rolled against
-// a defender, a fixed difficulty (1.193), the target's own DC (1.862) or the dying's recovery DC (1.876),
-// exactly one: found by the first two side by side. A critical failure does something too.
+// What a contest's result does is at least one thing: it applies, ends, pushes (by `push`, `pushRead` or both),
+// stabilizes, or puts conditions on both sides (1.193), or deals damage (1.862). Found by its shape: the first three
+// side by side with `both`, which an entry's mechanics, an item's use and a creature's action never have. A contest is
+// rolled against a defender, a fixed difficulty (1.193), the target's own DC (1.862) or the dying's recovery DC
+// (1.876), exactly one: found by the first two side by side. A critical failure does something too.
 function contestDoesSomething(node) {
   if (Array.isArray(node)) return node.forEach(contestDoesSomething);
   if (!node || typeof node !== "object") return;
@@ -237,9 +233,9 @@ function contestDoesSomething(node) {
   ]);
 }
 
-// A rest step's `to` is a word only on a state, where it is "default" or one of the state's values;
-// on a pool or a track it is "max", "min" or a number. A state step is set, never moved by an amount.
-// Refinements again, so the editor is told here. Found by its shape: `state` beside `track` and `to`.
+// A rest step's `to` is a word only on a state, where it is "default" or one of the state's values; on a pool or a
+// track it is "max", "min" or a number. A state step is set, never moved by an amount. Found by its shape: `state`
+// beside `track` and `to`.
 function restStepTo(node) {
   if (Array.isArray(node)) return node.forEach(restStepTo);
   if (!node || typeof node !== "object") return;
@@ -288,8 +284,7 @@ function checkedCombatStyles(node) {
   }
 }
 
-// A condition that lasts until a save needs the save that ends it, or nothing would ever take it
-// off. That is a refinement too, so the editor is told here. The node is found by its shape.
+// A condition that lasts until a save needs the save that ends it, or nothing would ever take it off.
 function requireSaveEndsUntilSave(node) {
   if (Array.isArray(node)) return node.forEach(requireSaveEndsUntilSave);
   if (!node || typeof node !== "object") return;
@@ -300,9 +295,8 @@ function requireSaveEndsUntilSave(node) {
   }
 }
 
-// Only a reaction that waits for something ABOUT to happen may call it off: a moment that has
-// already happened cannot be undone. That is a refinement as well, so the editor is told here. The
-// node is found by its shape, which is the three keys a named moment carries and nothing else.
+// Only a reaction that waits for something ABOUT to happen may call it off: a moment that has already happened cannot
+// be undone. Found by its shape: the three keys a named moment carries and nothing else.
 function cancelOnlyWhenAimed(node) {
   if (Array.isArray(node)) return node.forEach(cancelOnlyWhenAimed);
   if (!node || typeof node !== "object") return;
@@ -340,10 +334,9 @@ function cancelOnlyWhenAimed(node) {
   }
 }
 
-// A condition's modifier changes its number by something: a flat amount that is not 0, dice (only on
-// a number that is rolled, and `minus` only with dice), `times` (only on speed), or a `mode` (only on
-// checks and saves). Its own `skills` narrow a change to checks and its own `saves` one to saves.
-// Refinements, so the editor is told here. The node is found by its shape: `to` beside `flat`, `dice`
+// A condition's modifier changes its number by something: a flat amount that is not 0, dice (only on a number that is
+// rolled, and `minus` only with dice), `times` (only on speed), or a `mode` (only on checks and saves). Its own
+// `skills` narrow a change to checks and its own `saves` one to saves. Found by its shape: `to` beside `flat`, `dice`
 // and `times`.
 function modifierSaysSomething(node) {
   if (Array.isArray(node)) return node.forEach(modifierSaysSomething);
@@ -378,10 +371,9 @@ function modifierSaysSomething(node) {
   ];
 }
 
-// `saves` on a condition or a level narrows the save effects and the modifiers to saves, so it needs
-// one of them beside it; and a level does something and never has an effect that needs a source or
-// ends by itself. Refinements, so the editor is told here. Found by shape: `saves` beside `effects`
-// and `modifiers`, with `track` beside them for a level.
+// `saves` on a condition or a level narrows the save effects and the modifiers to saves, so it needs one of them beside
+// it; and a level does something and never has an effect that needs a source or ends by itself. Found by its shape:
+// `saves` beside `effects` and `modifiers`, with `track` beside them for a level.
 function conditionSavesAndLevels(node) {
   if (Array.isArray(node)) return node.forEach(conditionSavesAndLevels);
   if (!node || typeof node !== "object") return;
@@ -436,8 +428,8 @@ function conditionSavesAndLevels(node) {
   });
 }
 
-// What an unmet requirement applies cannot change an ability, since what it asks may read one. A
-// refinement, so the editor is told here. Found by shape: `value` beside `atLeast` and `otherwise`.
+// What an unmet requirement applies cannot change an ability, since what it asks may read one. Found by its shape:
+// `value` beside `atLeast` and `otherwise`.
 function requirementChangesNoAbility(node) {
   if (Array.isArray(node)) return node.forEach(requirementChangesNoAbility);
   if (!node || typeof node !== "object") return;
@@ -447,9 +439,9 @@ function requirementChangesNoAbility(node) {
   properties.otherwise = { ...properties.otherwise, not: { required: ["abilities"] } };
 }
 
-// A creature's action: a sequence carries nothing of its own, one that lands on the creature itself
-// takes no other target, and a reaction is not also bought between turns. Refinements, so the editor
-// is told here. Found by shape: `sequence` beside `signature`, `reaction` and `self`.
+// A creature's action: a sequence carries nothing of its own, one that lands on the creature itself takes no other
+// target, and a reaction is not also bought between turns. Found by its shape: `sequence` beside `signature`,
+// `reaction` and `self`.
 const SEQUENCE_CARRIES_NOTHING = [
   "toHit",
   "autoHit",
@@ -497,10 +489,9 @@ function creatureActionShape(node) {
   ];
 }
 
-// A creature either carries a sheet in the ruleset's own terms, and then takes its health, defense,
-// initiative, speed, scores and saves from it and gives none of them here, or carries no sheet and
-// gives the three numbers a fight cannot do without, and at least one action. Zod refines that; the
-// editor is told here. The node is found by its shape: `sheet` beside `actions` and `tier`.
+// A creature either carries a sheet in the ruleset's own terms, and then takes its health, defense, initiative, speed,
+// scores and saves from it and gives none of them here, or carries no sheet and gives the three numbers a fight cannot
+// do without, and at least one action. Found by its shape: `sheet` beside `actions` and `tier`.
 const CREATURE_SHEET_REPLACES = [...RULESET_CREATURE_SHEET_REPLACES];
 const CREATURE_PLAIN_NEEDS = [...RULESET_CREATURE_PLAIN_NEEDS];
 function oneSourceForCreature(node) {
@@ -533,8 +524,7 @@ function oneSourceForCreature(node) {
   ];
 }
 
-// A creature action's damage, and every clause beside it, names dice, a flat amount, or both: an
-// empty one is refused by the Engine, and that too is a refinement. The node is found by its shape:
+// A creature action's damage, and every clause beside it, names dice, a flat amount, or both. Found by its shape:
 // `dice`, `flat` and `type`, and nothing but the keys a blow or a clause carries.
 const DAMAGE_KEYS = ["dice", "flat", "type", "plus", "save", "qualities", "alternatives", "targetIs", "when"];
 function requireDamageAmount(node) {
@@ -556,9 +546,8 @@ function requireDamageAmount(node) {
   }
 }
 
-// Everything a combat block measures in cells needs the block to say what a cell is worth. The
-// Engine refuses one without it, which is a cross-check the generator cannot see, so the editor is
-// told here. The node is found by its shape: `distance` beside `opportunity` and `attacks`.
+// Everything a combat block measures in cells needs the block to say what a cell is worth, or the Engine refuses it.
+// Found by its shape: `distance` beside `opportunity` and `attacks`.
 function requireDistanceForMeasured(node) {
   if (Array.isArray(node)) return node.forEach(requireDistanceForMeasured);
   if (!node || typeof node !== "object") return;
@@ -585,10 +574,9 @@ function requireDistanceForMeasured(node) {
   ];
 }
 
-// Each combat kind rolls with its own block and never the other's: `attack-vs-defense` says what an
-// attack rolls in `attackRoll`, and `dice-pool` throws the ruleset's own pools and says how damage and
-// soak are thrown in `pool`. Refinements, so the editor is told here. Found by its shape: `kind`
-// beside `attackRoll` and `pool`.
+// Each combat kind rolls with its own block and never the other's: `attack-vs-defense` says what an attack rolls in
+// `attackRoll`, and `dice-pool` throws the ruleset's own pools and says how damage and soak are thrown in `pool`. Found
+// by its shape: `kind` beside `attackRoll` and `pool`.
 function oneRollBlockPerKind(node) {
   if (Array.isArray(node)) return node.forEach(oneRollBlockPerKind);
   if (!node || typeof node !== "object") return;
@@ -665,9 +653,8 @@ function brokenSectionRules(node) {
 }
 
 /**
- * Rules a catalog entry's mechanics keep that the shape alone does not say: riders carry their
- * rider, free actions name no budget, and summons belong to attacks against enemies. Zod refuses
- * anything else at import; an author's editor should refuse it while typing.
+ * Rules a catalog entry's mechanics keep that the shape alone does not say: riders carry their rider, free actions name
+ * no budget, and summons belong to attacks against enemies.
  */
 function requireMechanicsPairs(node) {
   if (Array.isArray(node)) return node.forEach(requireMechanicsPairs);
@@ -692,9 +679,8 @@ function requireMechanicsPairs(node) {
   ];
 }
 
-// A track's `kinds` say what a mark may BE, so they need the `levels` a mark sits on, and the other
-// way round a track with levels needs kinds. That is a cross-check the generator cannot see, so the
-// editor is told here. The node is found by its shape: `levels` beside `kinds` and `min`.
+// A track's `kinds` say what a mark may BE, so they need the `levels` a mark sits on, and the other way round a track
+// with levels needs kinds. Found by its shape: `levels` beside `kinds` and `min`.
 function requireLevelsWithKinds(node) {
   if (Array.isArray(node)) return node.forEach(requireLevelsWithKinds);
   if (!node || typeof node !== "object") return;
@@ -723,11 +709,7 @@ function requireLevelsWithKinds(node) {
   ];
 }
 
-/**
- * A purchase on a check buys successes, dice or a throw again, so an entry that names none of them
- * buys nothing. Zod refuses that at import; the published schema has to say it too, or an author's
- * editor calls a useless entry valid.
- */
+/** A purchase on a check buys successes, dice or a throw again, so an entry that names none of them buys nothing. */
 function requireSpendBuysSomething(node) {
   if (Array.isArray(node)) return node.forEach(requireSpendBuysSomething);
   if (!node || typeof node !== "object") return;
@@ -742,10 +724,9 @@ function requireSpendBuysSomething(node) {
 }
 
 /**
- * And the other half of that: a charm's `check` throws dice again, adds dice, adds successes, moves
- * the target or moves a face rule, so one that says none of them spends a resource for nothing. Zod
- * refuses it at import; without this the editor calls the empty object valid. Found by its shape:
- * the four keys it has always had, and every one of the six counts toward "says something".
+ * A charm's `check` throws dice again, adds dice, adds successes, moves the target or moves a face rule, so one that
+ * says none of them spends a resource for nothing. Found by its shape: the four keys it has always had, and every one
+ * of the six counts toward "says something".
  */
 function requireCheckEffectDoesSomething(node) {
   if (Array.isArray(node)) return node.forEach(requireCheckEffectDoesSomething);
@@ -760,9 +741,8 @@ function requireCheckEffectDoesSomething(node) {
 }
 
 /**
- * A pool's `explode` or `double` names the face it fires on, the lowest face a check may move it
- * to, or both; an empty one says nothing. Zod refuses that at import. Found by its shape: exactly
- * `from` and `min`.
+ * A pool's `explode` or `double` names the face it fires on, the lowest face a check may move it to, or both; an empty
+ * one says nothing. Found by its shape: exactly `from` and `min`.
  */
 function requireFaceRuleSaysSomething(node) {
   if (Array.isArray(node)) return node.forEach(requireFaceRuleSaysSomething);
@@ -773,10 +753,7 @@ function requireFaceRuleSaysSomething(node) {
   requireAnyOf(node, ["from", "min"]);
 }
 
-/**
- * Only a pool counts successes, so only a `dice-pool` resolution may declare a `spend`. Zod refuses
- * it on a sum at import; the published schema must not offer it there.
- */
+/** Only a pool counts successes, so only a `dice-pool` resolution may declare a `spend`. */
 function spendOnlyOnAPool(node) {
   if (Array.isArray(node)) return node.forEach(spendOnlyOnAPool);
   if (!node || typeof node !== "object") return;
@@ -787,7 +764,7 @@ function spendOnlyOnAPool(node) {
   if (kind !== undefined && kind !== "dice-pool") delete properties.spend;
 }
 
-// Only a line may carry a width. The refinement cannot be generated, so the editor is told here.
+// Only a line may carry a width.
 function widthOnlyOnALine(node) {
   if (Array.isArray(node)) return node.forEach(widthOnlyOnALine);
   if (!node || typeof node !== "object") return;
@@ -799,7 +776,7 @@ function widthOnlyOnALine(node) {
   ];
 }
 
-// Step stamps and per-column spellcasting tables have bounded keys, which Zod refines at import.
+// Step stamps and per-column spellcasting tables have bounded keys.
 function boundSpellcastingRecords(node) {
   if (Array.isArray(node)) return node.forEach(boundSpellcastingRecords);
   if (!node || typeof node !== "object") return;
@@ -928,7 +905,6 @@ function shareRepeatedSubschemas(root) {
 }
 
 const schema = rulesetDefinitionSchema.toJSONSchema({ target: "draft-7", io: "input", reused: "inline" });
-// Zod refinements are not emitted, but JSON Schema can express unique clock sizes directly.
 schema.properties.clocks.properties.sizes.uniqueItems = true;
 schema.properties.party.anyOf = [
   { required: ["fields"], properties: { fields: { minItems: 1 } } },

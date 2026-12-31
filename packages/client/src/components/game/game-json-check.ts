@@ -1,5 +1,6 @@
 import { findMissingGameSetupFields } from "@marinara-engine/shared";
 import type { JsonRepairKind } from "../../lib/api-client";
+import { translate } from "../../localization/i18n";
 
 export function extractJsonCandidate(raw: string): string {
   let cleaned = raw
@@ -53,7 +54,10 @@ export function validateJson(raw: string, kind?: JsonRepairKind): JsonCheck {
   try {
     parsed = JSON.parse(extractJsonCandidate(straightenQuotes(raw)));
   } catch (error) {
-    return { valid: false, error: error instanceof Error ? error.message : "Invalid JSON" };
+    return {
+      valid: false,
+      error: error instanceof Error ? error.message : translate("ui.stateEditor.sections.invalid"),
+    };
   }
   if (kind === "game_setup") {
     const missing = findMissingGameSetupFields(parsed);

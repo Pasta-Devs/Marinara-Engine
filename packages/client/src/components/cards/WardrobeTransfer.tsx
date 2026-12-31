@@ -636,6 +636,7 @@ export function useWardrobeTransfer({ variant, entityId, entityName, items, onIm
               <AlertTriangle size="0.875rem" className="mt-0.5 shrink-0" aria-hidden />
               <span>
                 {t("ui.cards.wardrobe.transfer.capWarning", {
+                  count: projectedOverflow,
                   dropped: projectedOverflow,
                   max: WARDROBE_ITEMS_MAX,
                 })}

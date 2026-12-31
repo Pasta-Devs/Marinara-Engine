@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { MessagesSquare } from "lucide-react";
+import { Milestone, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
 import {
   BUILT_IN_AGENT_IDS,
@@ -44,6 +44,8 @@ interface GroupChatSectionProps {
    * drawer keys the section by chat, so the draft belongs to the chat it was typed in (#9967).
    */
   visible: boolean;
+  /** With one character, only a Roleplay chat's scenario override shows. */
+  isGroup: boolean;
   chat: Chat;
   metadata: Record<string, unknown>;
   isConversation: boolean;
@@ -58,6 +60,7 @@ export function GroupChatSection({
   sectionId,
   order,
   visible,
+  isGroup,
   chat,
   metadata,
   isConversation,
@@ -69,7 +72,7 @@ export function GroupChatSection({
 }: GroupChatSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
-  // Generation waits for queued saves, so the next reply uses the narration mode shown here (#6959).
+  // Generation waits for queued saves, so the next reply uses the narration mode and scenario shown here (#6959).
   const updateGroupChatModeMeta = useUpdateChatMetadata({ serialize: true });
   const hasDecisionModel = useHasDecisionModel();
   const characterTrackerEnabled =
@@ -86,7 +89,39 @@ export function GroupChatSection({
   };
   const [groupScenarioDraft, setGroupScenarioDraft] = useState((metadata.groupScenarioText as string) ?? "");
 
+  const saveScenario = () => {
+    if (groupScenarioDraft !== (metadata.groupScenarioText ?? "")) {
+      updateGroupChatModeMeta.mutate({ id: chat.id, groupScenarioText: groupScenarioDraft });
+    }
+  };
+  const scenarioBox = (
+    <MacroTextarea
+      title={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverride")}
+      ariaLabel={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverride")}
+      value={groupScenarioDraft}
+      onChange={setGroupScenarioDraft}
+      onBlur={saveScenario}
+      onExpandedClose={saveScenario}
+      placeholder={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverrideHint")}
+      rows={4}
+      className="mari-chrome-field min-h-[6rem] !rounded-md px-3 py-2 pr-8 text-xs leading-relaxed"
+    />
+  );
+
   if (!visible) return null;
+  // One character has no group to set up, only the scenario of this chat.
+  if (!isGroup)
+    return isRoleplayMode ? (
+      <ChatSettingsSection
+        id="roleplay-scenario-override"
+        style={{ order }}
+        label={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverride")}
+        icon={<Milestone size="0.875rem" />}
+        help={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverrideHint")}
+      >
+        {scenarioBox}
+      </ChatSettingsSection>
+    ) : null;
   return (
     <ChatSettingsSection
       id={sectionId}
@@ -186,7 +221,6 @@ export function GroupChatSection({
         </div>
       )}
 
-      {/* Individual mode: response order */}
       {groupChatMode === "individual" && (
         <div className="mt-2 space-y-2">
           <GroupChoiceRow
@@ -280,32 +314,12 @@ export function GroupChatSection({
         </div>
       )}
 
-      {/* Scenario Override */}
       {!isConversation && (
         <div className="mt-2 space-y-1.5">
           <label className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.scenarioOverride")}
           </label>
-          <MacroTextarea
-            title={localizeUi("ui.chat.chatsettingsdrawer.groupScenarioOverride")}
-            value={groupScenarioDraft}
-            onChange={setGroupScenarioDraft}
-            onBlur={() => {
-              if (groupScenarioDraft !== (metadata.groupScenarioText ?? "")) {
-                updateMeta.mutate({ id: chat.id, groupScenarioText: groupScenarioDraft });
-              }
-            }}
-            onExpandedClose={() => {
-              if (groupScenarioDraft !== (metadata.groupScenarioText ?? "")) {
-                updateMeta.mutate({ id: chat.id, groupScenarioText: groupScenarioDraft });
-              }
-            }}
-            placeholder={localizeUi(
-              "ui.chat.chatsettingsdrawer.replaceIndividualCharacterScenariosWithASharedScenarioFor",
-            )}
-            rows={4}
-            className="mari-chrome-field min-h-[6rem] !rounded-md px-3 py-2 pr-8 text-xs leading-relaxed"
-          />
+          {scenarioBox}
         </div>
       )}
     </ChatSettingsSection>

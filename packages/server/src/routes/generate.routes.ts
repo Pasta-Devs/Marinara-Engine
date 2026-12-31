@@ -5,6 +5,7 @@ import { registerSequentialGameTasks } from "../services/game/sequential-tasks.j
 import {
   createGenerationRunner,
   stopGeneration,
+  type GenerationFailure,
   type GenerationRunner,
 } from "../services/generation/run-generation.js";
 import { registerParameterPreviewRoute } from "./generate/parameter-preview-route.js";
@@ -19,6 +20,7 @@ export interface GenerateRouteOptions {
 
 export async function generateRoutes(app: FastifyInstance, options: GenerateRouteOptions = {}) {
   const pendingTranslations = new Map<string, number>();
+  const lastFailures = new Map<string, GenerationFailure>();
   registerSequentialGameTasks(app, ["/", "/retry-agents"]);
 
   type ActiveGeneration = ActiveAgentRun;
@@ -36,6 +38,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     activeAgentRuns,
     activeCustomLorebookReadBehindRuns,
     pendingTranslations,
+    lastFailures,
   });
 
   /**
@@ -57,12 +60,18 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
   /**
    * GET /api/generate/status/:chatId
    * Lets clients recover from passive mobile/browser stream disconnects by
-   * waiting until the server-side generation has finished saving.
+   * waiting until the server-side generation has finished saving. `failure`
+   * says why the chat's last generation failed (#11882); a client shows it
+   * only for its own `stopId`.
    */
-  app.get<{ Params: { chatId: string } }>("/status/:chatId", async (req) => ({
-    active: activeGenerations.has(req.params.chatId) || (activeAgentRuns.get(req.params.chatId)?.size ?? 0) > 0,
-    translating: pendingTranslations.has(req.params.chatId),
-  }));
+  app.get<{ Params: { chatId: string } }>("/status/:chatId", async (req) => {
+    const failure = lastFailures.get(req.params.chatId);
+    return {
+      active: activeGenerations.has(req.params.chatId) || (activeAgentRuns.get(req.params.chatId)?.size ?? 0) > 0,
+      translating: pendingTranslations.has(req.params.chatId),
+      ...(failure && { failure }),
+    };
+  });
 
   /**
    * POST /api/generate/skip-delay
@@ -85,13 +94,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
    * Explicitly abort an in-progress generation for a given chat. A `stopId` names the generation the Stop was pressed
    * for (#10955): a Stop that arrives after that one ended leaves the chat's next generation running. Without one, the
    * Stop stops whatever generation the chat runs. A `stopId` also finds a request still waiting its turn in the chat's
-   * Game queue, which is then answered as stopped instead of run.
+   * Game queue, which is then answered as stopped instead of run. `all: true` in place of a chat stops every chat's
+   * generation, for a caller that has no open chat, such as the Home Assistant integration's button (#12009).
    */
   app.post("/abort", async (req, reply) => {
-    const body = req.body as { chatId?: string; agentsOnly?: boolean; stopId?: unknown };
+    const body = req.body as { chatId?: string; all?: unknown; agentsOnly?: boolean; stopId?: unknown };
+    const registries = { activeGenerations, activeAgentRuns };
+    if (body?.all === true) {
+      const chatIds = new Set([...activeGenerations.keys(), ...activeAgentRuns.keys()]);
+      const stops = await Promise.all([...chatIds].map((chatId) => stopGeneration(registries, chatId, {})));
+      const count = stops.reduce((total, stop) => total + (stop.aborted ? stop.count : 0), 0);
+      return reply.send(count > 0 ? { aborted: true, count } : { aborted: false, reason: "No active generation" });
+    }
     const chatId = body?.chatId;
     if (!chatId) return reply.status(400).send({ error: "chatId is required" });
-    return reply.send(await stopGeneration({ activeGenerations, activeAgentRuns }, chatId, body));
+    return reply.send(await stopGeneration(registries, chatId, body));
   });
 
   await registerParameterPreviewRoute(app);

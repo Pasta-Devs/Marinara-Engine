@@ -40,7 +40,7 @@ interface TabsProps<T extends string> {
   idPrefix?: string;
   /** Pill only: cells per row; more items wrap. Defaults to one row. */
   columns?: number;
-  /** Pill only: the icon sits before the label on one line, as in the Download | Open Library row, not above it. */
+  /** Pill only: the icon sits before the label on one line, as in the Download row, not above it. */
   inlineIcons?: boolean;
   className?: string;
   tabClassName?: string;

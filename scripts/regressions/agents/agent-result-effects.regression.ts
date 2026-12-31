@@ -6,18 +6,25 @@ import { join } from "node:path";
 import {
   AGENT_RESULT_TYPE_VALUES,
   characterDataSchema,
+  characterCustomFieldTrackerLockKey,
+  characterStatTrackerLockKey,
   characterTrackerLockKey,
+  customTrackerLockKey,
   personaStatTrackerLockKey,
   personaPoolTrackerLockKey,
   personaOutfitTrackerLockKey,
   personaCustomFieldTrackerLockKey,
+  questObjectiveTrackerLockKey,
   readChatWardrobePick,
+  roleplayInventoryTrackerLockKey,
   setChatWardrobePick,
   wardrobePickKey,
+  worldCustomFieldTrackerLockKey,
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
   type CharacterTrackerField,
+  type InventoryTrackerGroup,
   type LorebookEntry,
 } from "../../../packages/shared/src/index.js";
 import type {
@@ -457,6 +464,181 @@ const presentCharactersOf = async (tracker: Awaited<ReturnType<typeof trackerCha
 const playerStatsOf = (snapshot: TrackerSnapshotRow) =>
   typeof snapshot.playerStats === "string" ? JSON.parse(snapshot.playerStats) : snapshot.playerStats;
 
+const customResult = (fields: unknown) => result({ type: "custom_tracker_update", data: { fields } });
+
+const worldFieldsOf = (snapshot: TrackerSnapshotRow) => {
+  const raw = snapshot.worldCustomFields as unknown;
+  return (typeof raw === "string" ? JSON.parse(raw) : raw) as Array<{ name: string; value: unknown }>;
+};
+
+/** One tracker group each: a row whose value is locked, and a whole list that writes its name with `spelling` (#11760). */
+function lockedRowCases() {
+  type LockedRowCase = {
+    group: string;
+    saved: Record<string, unknown>;
+    locks: Record<string, boolean>;
+    reply: (spelling: (name: string) => string) => Partial<AgentResult>;
+    rows: (snapshot: TrackerSnapshotRow) => unknown;
+    expected: unknown;
+    agentSettings?: Record<string, unknown>;
+  };
+  const parsed = (raw: unknown) => (typeof raw === "string" ? JSON.parse(raw) : raw);
+  const characters = (snapshot: TrackerSnapshotRow) =>
+    parsed(snapshot.presentCharacters) as Array<Record<string, unknown>>;
+  const coins = { name: "Gold Coins", value: "10" };
+  const energy = { name: "Energy", value: 40, max: 100, color: "#22c55e" };
+  const mp = { name: "MP", value: 50, max: 100, color: "#3b82f6" };
+  const mira = { characterId: "npc-mira", name: "Mira" };
+  const health = { name: "Health", value: 5, max: 10, color: "#ef4444" };
+  const quest = {
+    questEntryId: "Find the key",
+    name: "Find the key",
+    currentStage: 0,
+    completed: false,
+    objectives: [{ text: "Search the study", completed: false }],
+  };
+  const inventory = (
+    [
+      ["currencies", "inventoryTrackerCurrencies"],
+      ["equipped", "inventoryTrackerEquipped"],
+      ["inventory", "inventoryTrackerInventory"],
+    ] as Array<[InventoryTrackerGroup, string]>
+  ).map(([group, key]): LockedRowCase => {
+    const row = { name: "Gold Coins", qty: 10 };
+    return {
+      group: `inventory ${group}`,
+      saved: { playerStats: { [key]: [row] } },
+      locks: { [roleplayInventoryTrackerLockKey(group, row, "qty", 0)]: true },
+      reply: (spelling) => ({
+        type: "inventory_tracker_update",
+        data: { [group]: [{ name: spelling(row.name), qty: 99 }] },
+      }),
+      rows: (snapshot) => playerStatsOf(snapshot)[key],
+      expected: [row],
+    };
+  });
+  const others: LockedRowCase[] = [
+    {
+      group: "custom tracker field",
+      saved: { playerStats: { customTrackerFields: [coins] } },
+      locks: { [customTrackerLockKey(coins, "value", 0)]: true },
+      reply: (spelling) => ({
+        type: "custom_tracker_update",
+        data: { fields: [{ name: spelling(coins.name), value: "99" }] },
+      }),
+      rows: (snapshot) => playerStatsOf(snapshot).customTrackerFields,
+      expected: [coins],
+    },
+    {
+      group: "world custom field",
+      saved: { worldCustomFields: [{ ...coins, icon: "star" }] },
+      locks: { [worldCustomFieldTrackerLockKey(coins, "value", 0)]: true },
+      reply: (spelling) => ({
+        type: "game_state_update",
+        data: { worldCustomFields: [{ name: spelling(coins.name), value: "99" }] },
+      }),
+      rows: (snapshot) => worldFieldsOf(snapshot).map(({ name, value }) => ({ name, value })),
+      expected: [coins],
+    },
+    {
+      group: "persona stat bar",
+      saved: { personaStats: [energy] },
+      locks: { [personaStatTrackerLockKey(energy, "value", 0)]: true },
+      reply: (spelling) => ({
+        type: "persona_stats_update",
+        data: { stats: [{ name: spelling("Energy"), value: 99 }] },
+      }),
+      rows: (snapshot) => parsed(snapshot.personaStats),
+      expected: [energy],
+    },
+    {
+      group: "persona pool",
+      saved: { personaPools: [mp] },
+      locks: { [personaPoolTrackerLockKey(mp, "value", 0)]: true },
+      reply: (spelling) => ({ type: "persona_stats_update", data: { pools: [{ name: spelling("MP"), value: 99 }] } }),
+      rows: (snapshot) => parsed(snapshot.personaPools),
+      expected: [mp],
+      agentSettings: { personaFieldsOn: ["pools"] },
+    },
+    {
+      group: "persona custom field",
+      saved: { playerStats: { personaCustomFields: [coins] } },
+      locks: { [personaCustomFieldTrackerLockKey(coins, "value", 0)]: true },
+      reply: (spelling) => ({
+        type: "persona_stats_update",
+        data: { customFields: { updates: [{ name: spelling(coins.name), value: "99" }] } },
+      }),
+      rows: (snapshot) => playerStatsOf(snapshot).personaCustomFields,
+      expected: [coins],
+      agentSettings: { personaFieldsOn: ["customFields"], personaCustomFields: [coins.name] },
+    },
+    {
+      group: "character's mood",
+      saved: { presentCharacters: [{ ...mira, mood: "wary" }] },
+      locks: { [characterTrackerLockKey(mira, 0, "mood")]: true },
+      reply: (spelling) => ({
+        type: "character_tracker_update",
+        data: { presentCharacters: [{ name: spelling("Mira"), mood: "calm" }] },
+      }),
+      rows: (snapshot) => characters(snapshot).map(({ characterId, mood }) => ({ characterId, mood })),
+      expected: [{ characterId: "npc-mira", mood: "wary" }],
+    },
+    {
+      group: "character without an id",
+      saved: { presentCharacters: [{ name: "Mira", mood: "wary" }] },
+      locks: { [characterTrackerLockKey({ characterId: "", name: "Mira" }, 0, "mood")]: true },
+      reply: (spelling) => ({
+        type: "character_tracker_update",
+        data: { presentCharacters: [{ name: spelling("Mira"), mood: "calm" }] },
+      }),
+      rows: (snapshot) => characters(snapshot).map(({ name, mood }) => ({ name, mood })),
+      expected: [{ name: "Mira", mood: "wary" }],
+    },
+    {
+      group: "character's stat",
+      saved: { presentCharacters: [{ ...mira, stats: [health] }] },
+      locks: { [characterStatTrackerLockKey(mira, 0, health, "value", 0)]: true },
+      reply: (spelling) => ({
+        type: "character_tracker_update",
+        data: { presentCharacters: [{ ...mira, stats: [{ ...health, name: spelling("Health"), value: 9 }] }] },
+      }),
+      rows: (snapshot) => characters(snapshot)[0]!.stats,
+      expected: [health],
+    },
+    {
+      group: "character's custom field",
+      saved: { presentCharacters: [{ ...mira, customFields: { Goal: "Hide" } }] },
+      locks: { [characterCustomFieldTrackerLockKey(mira, 0, "Goal", "value")]: true },
+      reply: (spelling) => ({
+        type: "character_tracker_update",
+        data: { presentCharacters: [{ ...mira, customFields: { [spelling("Goal")]: "Fight" } }] },
+      }),
+      rows: (snapshot) => (characters(snapshot)[0]!.customFields as Record<string, string>).Goal,
+      expected: "Hide",
+    },
+    {
+      group: "quest objective",
+      saved: { playerStats: { activeQuests: [quest] } },
+      locks: { [questObjectiveTrackerLockKey(quest, 0, quest.objectives[0], "completed", 0)]: true },
+      reply: (spelling) => ({
+        type: "quest_update",
+        data: {
+          updates: [
+            {
+              questName: quest.name,
+              action: "update",
+              objectives: [{ text: spelling(quest.objectives[0]!.text), completed: true }],
+            },
+          ],
+        },
+      }),
+      rows: (snapshot) => playerStatsOf(snapshot).activeQuests[0].objectives,
+      expected: quest.objectives,
+    },
+  ];
+  return [...inventory, ...others];
+}
+
 try {
   await runNamedCases([
     {
@@ -592,6 +774,203 @@ try {
         assert.equal(patches.length, 3);
       },
     },
+    // #11760: the name is part of the lock's key, so a list that respells a locked row's name must not rename the row.
+    ...lockedRowCases().map(({ group, saved, locks, reply, rows, expected, agentSettings }) => ({
+      name: `a whole list that respells a locked name keeps the row and its lock: ${group} (#11760)`,
+      run: async () => {
+        const tracker = await trackerChat();
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { ...saved, fieldLocks: locks } as never);
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId, agentSettings });
+        deps.trackers.personaPools = [{ name: "MP", value: 50, max: 100, color: "#3b82f6" }];
+        // The second reply is the one that changed the value once the first had renamed the row.
+        for (const spelling of [(name: string) => ` ${name.toUpperCase()}  `, (name: string) => name.toLowerCase()]) {
+          await applyAgentResultEffect(result(reply(spelling)), deps);
+          assert.deepEqual(rows(await tracker.snapshot()), expected, spelling("Name"));
+        }
+      },
+    })),
+    {
+      name: "a list still renames a row that has no lock (#11760)",
+      run: async () => {
+        const tracker = await trackerChat();
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          playerStats: {
+            customTrackerFields: [{ name: "Coins", value: "10" }],
+            inventoryTrackerInventory: [{ name: "Rope" }],
+          },
+          fieldLocks: { [customTrackerLockKey({ name: "Mood" }, "value", 0)]: true },
+        } as never);
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId });
+        await applyAgentResultEffect(customResult([{ name: "COINS", value: "9" }]), deps);
+        await applyAgentResultEffect(
+          result({ type: "inventory_tracker_update", data: { inventory: [{ name: "ROPE", qty: 2 }] } }),
+          deps,
+        );
+        const stats = playerStatsOf(await tracker.snapshot());
+        assert.deepEqual(stats.customTrackerFields, [{ name: "COINS", value: "9" }]);
+        assert.deepEqual(stats.inventoryTrackerInventory, [{ name: "ROPE", qty: 2 }]);
+      },
+    },
+    {
+      name: "a reply sets a Custom Tracker row's name and value only, and never a lock (#11760)",
+      run: async () => {
+        const sent = [{ name: "Coins", value: "10", locked: true, icon: "coin", note: "extra" }];
+        for (const fields of [sent, { updates: sent }]) {
+          const tracker = await trackerChat();
+          const { deps } = fakeDeps({}, { chatId: tracker.chatId });
+          const saved = async () => playerStatsOf(await tracker.snapshot()).customTrackerFields;
+          await applyAgentResultEffect(customResult(fields), deps);
+          assert.deepEqual(await saved(), [{ name: "Coins", value: "10" }]);
+          await applyAgentResultEffect(customResult([{ name: "Coins", value: "11" }]), deps);
+          assert.deepEqual(await saved(), [{ name: "Coins", value: "11" }], "the reply locked nothing");
+          await applyAgentResultEffect(customResult({ removed: ["Coins"] }), deps);
+          assert.deepEqual(await saved(), []);
+        }
+      },
+    },
+    {
+      name: "a Custom Tracker row locked in older data stays locked, whatever a reply says about it (#11760)",
+      run: async () => {
+        const saved = [{ name: "Coins", value: "10", locked: true }];
+        for (const row of [
+          { name: "Coins", value: "99", locked: false },
+          { name: "coins", value: "99" },
+        ]) {
+          for (const fields of [[row], { updates: [row] }]) {
+            const tracker = await trackerChat();
+            await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+              playerStats: { customTrackerFields: saved },
+            } as never);
+            const { deps } = fakeDeps({}, { chatId: tracker.chatId });
+            for (const reply of [fields, fields, { removed: ["Coins"] }]) {
+              await applyAgentResultEffect(customResult(reply), deps);
+              assert.deepEqual(
+                playerStatsOf(await tracker.snapshot()).customTrackerFields,
+                saved,
+                JSON.stringify([row, reply]),
+              );
+            }
+          }
+        }
+      },
+    },
+    {
+      name: "a reply sets only the properties a tracked character has, in the row and its stats (#11760)",
+      run: async () => {
+        const row = {
+          name: "Mira",
+          emoji: "🦊",
+          mood: "wary",
+          appearance: "red cloak",
+          outfit: "boots",
+          thoughts: "Who is there?",
+          customFields: { Goal: "Hide" },
+          stats: [{ name: "HP", value: 8, max: 10, color: "#ef4444" }],
+        };
+        const noisy = {
+          ...row,
+          locked: true,
+          note: "extra",
+          stats: [{ ...row.stats[0], locked: true, unit: "points" }],
+        };
+        for (const presentCharacters of [[noisy], { updates: [noisy] }]) {
+          const tracker = await trackerChat();
+          const { deps } = fakeDeps({}, { chatId: tracker.chatId });
+          await applyAgentResultEffect(result({ type: "character_tracker_update", data: { presentCharacters } }), deps);
+          const [{ characterId, avatarPath: _avatarPath, ...saved }] = (await presentCharactersOf(tracker)) as [
+            Record<string, unknown>,
+          ];
+          assert.match(String(characterId), /^npc-/u);
+          assert.deepEqual(saved, row);
+        }
+      },
+    },
+    {
+      name: "a character row with neither a name nor an id is ignored (#11760)",
+      run: async () => {
+        const nameless = [
+          { mood: "sad" },
+          { name: "  ", characterId: "", mood: "sad" },
+          { name: null, outfit: "coat" },
+        ];
+        const malformed = ["someone", null, ["Mira"]];
+        const mira = { characterId: "npc-mira", name: "Mira", mood: "wary" };
+        const calm = { ...mira, mood: "calm" };
+        for (const [presentCharacters, expected] of [
+          [nameless, mira],
+          [{ updates: nameless }, mira],
+          [[...nameless, { name: "Mira", mood: "calm" }], calm],
+          [{ updates: [...nameless, { name: "Mira", mood: "calm" }] }, calm],
+          // One such row used to lose the whole reply.
+          [[...malformed, { name: "Mira", mood: "calm" }], calm],
+        ] as const) {
+          const tracker = await trackerChat();
+          await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { presentCharacters: [mira] } as never);
+          const { deps } = fakeDeps({}, { chatId: tracker.chatId });
+          await applyAgentResultEffect(result({ type: "character_tracker_update", data: { presentCharacters } }), deps);
+          assert.deepEqual(
+            (await presentCharactersOf(tracker)).map(({ characterId, name, mood }) => ({ characterId, name, mood })),
+            [expected],
+            JSON.stringify(presentCharacters),
+          );
+        }
+      },
+    },
+    {
+      name: "a bare number is saved as its text in every tracker row with a free-text value (#11762)",
+      run: async () => {
+        const sent = [
+          { name: "Coins", value: 10 },
+          { name: "Luck", value: 0.5 },
+          { name: "Debt", value: 0 },
+          { name: "Mood", value: "10.0" },
+        ];
+        const text = [
+          { name: "Coins", value: "10" },
+          { name: "Luck", value: "0.5" },
+          { name: "Debt", value: "0" },
+          { name: "Mood", value: "10.0" },
+        ];
+        for (const wrap of [(rows: unknown[]) => rows, (updates: unknown[]) => ({ updates })]) {
+          const tracker = await trackerChat();
+          const { deps } = fakeDeps(
+            {},
+            {
+              chatId: tracker.chatId,
+              agentSettings: { personaFieldsOn: ["customFields"], personaCustomFields: text.map(({ name }) => name) },
+            },
+          );
+          await applyAgentResultEffect(customResult(wrap(sent)), deps);
+          await applyAgentResultEffect(worldResult({ worldCustomFields: wrap(sent) }), deps);
+          await applyAgentResultEffect(
+            result({ type: "persona_stats_update", data: { customFields: { updates: sent } } }),
+            deps,
+          );
+          const customFields = Object.fromEntries(sent.map(({ name, value }) => [name, value]));
+          await applyAgentResultEffect(
+            result({
+              type: "character_tracker_update",
+              data: { presentCharacters: wrap([{ name: "Mira", customFields }]) },
+            }),
+            deps,
+          );
+          const snapshot = await tracker.snapshot();
+          const stats = playerStatsOf(snapshot);
+          assert.deepEqual(stats.customTrackerFields, text, "custom tracker");
+          assert.deepEqual(stats.personaCustomFields, text, "persona");
+          assert.deepEqual(
+            worldFieldsOf(snapshot).map(({ name, value }) => ({ name, value })),
+            text,
+            "world",
+          );
+          assert.deepEqual(
+            (await presentCharactersOf(tracker))[0]!.customFields,
+            Object.fromEntries(text.map(({ name, value }) => [name, value])),
+            "character",
+          );
+        }
+      },
+    },
     {
       name: "persona outfit is opt-in, trimmed, clearable, locked and silent on repeated values",
       run: async () => {
@@ -629,6 +1008,36 @@ try {
           assert.equal(playerStatsOf(await tracker.snapshot()).personaOutfit, "");
           assert.equal(playerStatsOf(await tracker.snapshot()).status, "Resting");
         }
+      },
+    },
+    {
+      // #11940: the active persona card's own fields join the agent's names on the first write.
+      name: "persona custom fields start with the persona card's fields too",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps(
+          {},
+          {
+            chatId: tracker.chatId,
+            agentSettings: { personaFieldsOn: ["customFields"], personaCustomFields: ["Reputation", "Goal"] },
+          },
+        );
+        deps.trackers.personaCustomFields = [
+          { name: "goal", value: "Leave town", trackingNote: "Never saved with the chat." },
+          { name: "Injuries", value: "None" },
+        ];
+        await applyAgentResultEffect(
+          result({
+            type: "persona_stats_update",
+            data: { customFields: { updates: [{ name: "Injuries", value: "A cut" }] } },
+          }),
+          deps,
+        );
+        assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, [
+          { name: "Reputation", value: "" },
+          { name: "Goal", value: "Leave town" },
+          { name: "Injuries", value: "A cut" },
+        ]);
       },
     },
     {
@@ -1471,6 +1880,30 @@ try {
         assert.deepEqual([slow.portraitCalls, second.portraitCalls], [["Mira"], []]);
         finishDrawing();
         await slow.backgroundSave;
+      },
+    },
+    {
+      name: "a tracker backfill's step draws no portrait and writes no journal (#11942)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const step = fakeDeps({ origin: "backfill" }, { chatId: tracker.chatId, portraitSettings: portraitsOn });
+        await applyAgentResultEffect(characterResult, step.deps);
+        assert.ok((await presentCharactersOf(tracker)).some((character) => character.name === "Mira"));
+        assert.deepEqual(step.portraitCalls, []);
+        assert.equal(await tracker.journal(), undefined);
+      },
+    },
+    {
+      name: "a tracker backfill's save draws its portraits once every result is in (#11942)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const strict = { afterAll: [] as Array<() => void> };
+        const save = fakeDeps({ origin: "retry", strict }, { chatId: tracker.chatId, portraitSettings: portraitsOn });
+        await applyAgentResultEffect(characterResult, save.deps);
+        assert.deepEqual(save.portraitCalls, []);
+        for (const start of strict.afterAll) start();
+        assert.deepEqual(save.portraitCalls, ["Mira"]);
+        await save.backgroundSave;
       },
     },
     {

@@ -148,7 +148,7 @@ export function AppDialogRenderer() {
                 data-tone={shown.tone}
                 className={toneClass(shown.tone)}
               >
-                {shown.confirmLabel ?? (shown.kind === "alert" ? "OK" : "Confirm")}
+                {shown.confirmLabel}
               </button>
             )}
           </div>
@@ -161,7 +161,7 @@ export function AppDialogRenderer() {
                 data-dialog-action="cancel"
                 onClick={dismissActiveDialog}
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
             </div>
           ) : null}
@@ -234,7 +234,7 @@ export function AppDialogRenderer() {
                 data-dialog-action="cancel"
                 className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
               <button
                 type="submit"
@@ -242,7 +242,7 @@ export function AppDialogRenderer() {
                 data-tone={shown.tone}
                 className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${confirmToneClass}`}
               >
-                {shown.confirmLabel ?? "Confirm"}
+                {shown.confirmLabel}
               </button>
             </div>
           </form>
@@ -265,7 +265,7 @@ export function AppDialogRenderer() {
                 data-autofocus
                 className={`rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] ${chatControlClass}`}
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
               <button
                 type="button"
@@ -274,7 +274,7 @@ export function AppDialogRenderer() {
                 data-tone={shown.tone}
                 className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${confirmToneClass} ${chatControlClass}`}
               >
-                {shown.confirmLabel ?? "Confirm"}
+                {shown.confirmLabel}
               </button>
             </div>
           </div>
@@ -289,7 +289,7 @@ export function AppDialogRenderer() {
               data-tone={shown.tone}
               className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${confirmToneClass}`}
             >
-              {shown.confirmLabel ?? "OK"}
+              {shown.confirmLabel}
             </button>
           </div>
         )}
@@ -307,7 +307,7 @@ export function AppDialogRenderer() {
                 data-dialog-action="cancel"
                 className="w-full rounded-lg px-3 py-2 sm:mr-auto sm:w-auto text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
             )}
             {[...shown.choices].reverse().map((choice, index) => {
@@ -399,7 +399,7 @@ export function AppDialogRenderer() {
               onClick={dismissActiveDialog}
               className="w-full rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
             >
-              {shown.cancelLabel ?? "Cancel"}
+              {shown.cancelLabel}
             </button>
           </div>
         )}

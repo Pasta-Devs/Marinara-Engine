@@ -28,9 +28,6 @@ function clampToolbarMenuX(left: number) {
   return Math.max(TOOLBAR_MENU_MARGIN, Math.min(left, window.innerWidth - TOOLBAR_MENU_WIDTH - TOOLBAR_MENU_MARGIN));
 }
 
-/**
- * Props for the Toolbar component.
- */
 export interface ToolbarProps {
   /** Breadcrumb segments starting with "Game assets" */
   breadcrumb: string[];
@@ -38,9 +35,7 @@ export interface ToolbarProps {
   search: string;
   /** Callback when search changes */
   onSearch: (v: string) => void;
-  /** Current view mode */
   viewMode: "grid" | "list";
-  /** Switch view mode */
   onViewMode: (v: "grid" | "list") => void;
   /** Trigger hidden file input click */
   onUploadClick: () => void;
@@ -55,11 +50,9 @@ export interface ToolbarProps {
   /** Open current folder in OS file manager */
   /** Left out where there is no file manager to open: the app on a phone's own core. */
   onOpenFolder?: () => void;
-  /** Navigate to a breadcrumb path */
   onBreadcrumbClick: (path: string) => void;
   /** Which list columns are visible */
   listColumns: { size: boolean; modified: boolean };
-  /** Toggle a list column */
   onToggleColumn: (col: "size" | "modified") => void;
   /** Optional close action when the browser is opened as an in-game overlay. */
   onClose?: () => void;
@@ -71,11 +64,7 @@ export interface ToolbarProps {
   };
 }
 
-/**
- * File browser toolbar: breadcrumb, search, view toggle, action buttons, dropdowns.
- *
- * @param props - See {@link ToolbarProps}
- */
+/** File browser toolbar: breadcrumb, search, view toggle, action buttons, dropdowns. */
 export function Toolbar({
   breadcrumb,
   search,
@@ -176,13 +165,15 @@ export function Toolbar({
               <span key={i} className="flex shrink-0 items-center gap-1">
                 {i > 0 && <ChevronRight size="0.75rem" className="text-[var(--muted-foreground)]" />}
                 {isLast ? (
-                  <span className="font-medium text-[var(--foreground)]">{part || "Game assets"}</span>
+                  <span className="font-medium text-[var(--foreground)]">
+                    {part || localizeUi("library.sections.gameAssets")}
+                  </span>
                 ) : (
                   <button
                     onClick={() => onBreadcrumbClick(pathUpToHere)}
                     className="text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
                   >
-                    {part || "Game assets"}
+                    {part || localizeUi("library.sections.gameAssets")}
                   </button>
                 )}
               </span>
@@ -204,7 +195,6 @@ export function Toolbar({
 
       {/* Actions row */}
       <div className="flex flex-wrap items-center gap-2">
-        {/* View mode */}
         <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
           <button
             onClick={() => onViewMode("grid")}

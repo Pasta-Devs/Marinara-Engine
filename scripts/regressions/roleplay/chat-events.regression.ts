@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const { roleplayEvents, roleplayRowEvent, formatChatEventLine, chatInfoLookup } =
   await import("../../../packages/server/src/services/conversation/chat-events.js");
-const { storyLinkOf, isStoryChatOf } = await import("../../../packages/server/src/services/conversation/story-link.js");
+const { storyLinkOf, storyChatIdOf } = await import("../../../packages/server/src/services/conversation/story-link.js");
 
 const chatRows: Record<string, { name: string; characterIds: string[] }> = {
   galchat: { name: "GalChat", characterIds: ["jessica", "mia"] },
@@ -174,8 +174,11 @@ const rows = [
     "a DM chat linked since belongs to its link",
   );
   assert.equal(storyLinkOf({ mode: "roleplay", connectedChatId: "c", metadata: {} }), null);
-  assert.equal(isStoryChatOf({ ...dm, metadata: { dmOriginChatId: "rp" } }, "rp"), true);
-  assert.equal(isStoryChatOf({ ...dm, metadata: { dmOriginChatId: "rp" } }, "rp2"), false);
+  assert.equal(
+    storyChatIdOf({ ...dm, metadata: { dmOriginChatId: "rp" } }),
+    "rp",
+    "a DM chat that recorded no character",
+  );
 }
 
 // --- The Connected Roleplay block a private DM chat gets: the story with Raven's texts, never empty of what happened.

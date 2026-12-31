@@ -4,7 +4,11 @@
 import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
-import { EXCLUDED_DOC_DIRS, isExcludedDevelopmentDoc } from "../services/professor-mari/documentation-text.js";
+import {
+  currentDocPath,
+  EXCLUDED_DOC_DIRS,
+  isExcludedDevelopmentDoc,
+} from "../services/professor-mari/documentation-text.js";
 
 const MAX_DOC_FILE_BYTES = 1024 * 1024;
 const MAX_DOC_CANDIDATES = 500;
@@ -126,7 +130,8 @@ function isPathWithin(parent: string, child: string) {
 }
 
 async function resolveCanonicalDocPath(workspaceRoot: string, requestedPath: string) {
-  const normalized = requestedPath.trim().replace(/^\.\//u, "").replace(/\\/gu, "/");
+  const cleaned = requestedPath.trim().replace(/^\.\//u, "").replace(/\\/gu, "/");
+  const normalized = cleaned.startsWith("docs/") ? `docs/${currentDocPath(cleaned.slice("docs/".length))}` : cleaned;
   if (normalized !== "README.md" && (!normalized.startsWith("docs/") || !normalized.toLowerCase().endsWith(".md"))) {
     throw new Error("docs_read path must be README.md or an English Markdown file under docs/");
   }

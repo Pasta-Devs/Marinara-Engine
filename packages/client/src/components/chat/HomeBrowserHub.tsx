@@ -2,7 +2,8 @@ import { announce } from "../../lib/live-announcer";
 import { useScrollEdgeFade } from "../../hooks/use-scroll-edge-fade";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isTouchDevice } from "../../lib/touch-device";
-import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { PHONE_BRANCH, PHONE_CHANNEL, RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import {
   Children,
   isValidElement,
@@ -79,6 +80,7 @@ import {
 } from "../../hooks/use-capability-packages";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { useUpdateChannel } from "../../hooks/use-update-channel";
+import { useDesktopChannel } from "../../hooks/use-desktop-channel";
 import { achievementKeys, trackAchievementEvent } from "../../hooks/use-achievements";
 import { api } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -122,6 +124,8 @@ import {
   type HomeWidgetId,
 } from "../../stores/home-widgets.store";
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
+import { HomeIntroductionReminder } from "./HomeIntroductionReminder";
+import { startIntroduction } from "../../lib/ai-introduction";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { ThingsToTryList, ThingsToTrySeeAll, ThingsToTryWidget } from "./HomeThingsToTry";
 import { fitHomeModesRow } from "./home-modes-fit";
@@ -1085,14 +1089,26 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       (c) => isChatProvider(c.provider) && !!c.model,
     );
   const installedChannel = useUpdateChannel();
-  const versionLabel = t(
-    installedChannel.data?.channel === "staging"
-      ? "home.browser.stagingVersion"
-      : installedChannel.data?.channel === "overhaul"
-        ? "home.browser.overhaulVersion"
-        : "home.browser.version",
-    { version: APP_VERSION },
-  );
+  // The desktop app's Engine can run a release channel's copy, which the install itself does not know of.
+  const desktopChannel = useDesktopChannel();
+  const desktopRunning = desktopChannel?.running ? desktopChannel.channel : null;
+  // A phone's page says which channel CI built it for (an Android bundle or a TestFlight build); its core is not asked.
+  const installedChannelId = desktopRunning?.id ?? (RUNS_ON_PHONE ? PHONE_CHANNEL : installedChannel.data?.channel);
+  // A channel other than the built-in two (release-channels.json) shows its own name: on a phone, its branch's.
+  const listedChannel =
+    installedChannelId && installedChannelId !== "stable" && installedChannelId !== "staging"
+      ? (desktopRunning ??
+        (RUNS_ON_PHONE
+          ? PHONE_BRANCH
+            ? { label: PHONE_BRANCH }
+            : undefined
+          : installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId)))
+      : undefined;
+  const versionLabel = listedChannel
+    ? t("home.browser.channelVersion", { version: APP_VERSION, channel: listedChannel.label })
+    : t(installedChannelId === "staging" ? "home.browser.stagingVersion" : "home.browser.version", {
+        version: APP_VERSION,
+      });
   const queryClient = useQueryClient();
   const homeWidgetCatalog = useHomeWidgetCatalog();
   const installed = useInstalledCapabilityPackages();
@@ -1258,6 +1274,17 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       description: t("home.learn.tutorialDescription"),
       action: () => useUIStore.getState().setHasCompletedOnboarding(false),
     },
+    // Its cards point at the new layout's Library and pages.
+    ...(overhaulActive
+      ? [
+          {
+            icon: "/home/tab-icons/tutorial.png",
+            title: t("onboarding.introduction.entry"),
+            description: t("onboarding.introduction.home.description"),
+            action: startIntroduction,
+          },
+        ]
+      : []),
     {
       icon: "/home/tab-icons/faq.png",
       title: t("home.learn.faqTitle"),
@@ -1266,7 +1293,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     },
   ];
   const learnShortcuts = (
-    <div className="mari-home-widget-shortcut-list grid h-full grid-rows-3 gap-1">
+    <div className="mari-home-widget-shortcut-list grid h-full auto-rows-fr gap-1">
       {learnLinks.map((item) => (
         <HomeWidgetShortcut
           key={item.title}
@@ -2048,9 +2075,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 </div>
               </div>
               {/* #5743: a SIBLING of the tab list, never a child - a tablist may
-                only contain tabs, and two independent reviews flagged the
-                nesting. In the phone shell (portrait or landscape) this is the
-                only way to the bookmarks, and only on the Home tab. */}
+only contain tabs, and two independent reviews flagged the
+nesting. In the phone shell (portrait or landscape) this is the
+only way to the bookmarks, and only on the Home tab. */}
               {mobileShell && activeTab === "home" ? (
                 <button
                   ref={mobileBookmarksTriggerRef}
@@ -2364,14 +2391,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.bookmarks.discord")}
                   </BrowserBookmark>
-                  <BrowserBookmark
-                    href="https://ko-fi.com/marinara_spaghetti"
-                    onClick={() => trackHomeAction("kofi_clicked")}
-                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                    tone="#ff6433"
-                  >
-                    {t("home.actions.support")}
-                  </BrowserBookmark>
+                  {RUNS_ON_PHONE ? null : (
+                    <BrowserBookmark
+                      href="https://ko-fi.com/marinara_spaghetti"
+                      onClick={() => trackHomeAction("kofi_clicked")}
+                      icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                      tone="#ff6433"
+                    >
+                      {t("home.actions.support")}
+                    </BrowserBookmark>
+                  )}
                   <BrowserBookmark
                     onClick={() => {
                       trackHomeAction("credits_viewed");
@@ -2406,6 +2435,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.faqTab")}
                   </BrowserBookmark>
+                  {canReportProblem() ? (
+                    <BrowserBookmark
+                      onClick={() => useUIStore.getState().openModal("report-problem")}
+                      icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                      tone={HOME_MODULE_ACCENTS.pink}
+                    >
+                      {t("reportProblem.title")}
+                    </BrowserBookmark>
+                  ) : null}
                   {achievementsEnabled ? (
                     <BrowserBookmark
                       onClick={() => setAchievementsOpen(true)}
@@ -2451,17 +2489,19 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.bookmarks.discord")}
                   </MobileBrowserBookmark>
-                  <MobileBrowserBookmark
-                    href="https://ko-fi.com/marinara_spaghetti"
-                    onClick={() => {
-                      setMobileBookmarksOpen(false);
-                      trackHomeAction("kofi_clicked");
-                    }}
-                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                    tone="#ff6433"
-                  >
-                    {t("home.actions.support")}
-                  </MobileBrowserBookmark>
+                  {RUNS_ON_PHONE ? null : (
+                    <MobileBrowserBookmark
+                      href="https://ko-fi.com/marinara_spaghetti"
+                      onClick={() => {
+                        setMobileBookmarksOpen(false);
+                        trackHomeAction("kofi_clicked");
+                      }}
+                      icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                      tone="#ff6433"
+                    >
+                      {t("home.actions.support")}
+                    </MobileBrowserBookmark>
+                  )}
                   <MobileBrowserBookmark
                     onClick={() => {
                       setMobileBookmarksOpen(false);
@@ -2503,6 +2543,18 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   >
                     {t("home.browser.faqTab")}
                   </MobileBrowserBookmark>
+                  {canReportProblem() ? (
+                    <MobileBrowserBookmark
+                      onClick={() => {
+                        setMobileBookmarksOpen(false);
+                        useUIStore.getState().openModal("report-problem");
+                      }}
+                      icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                      tone={HOME_MODULE_ACCENTS.pink}
+                    >
+                      {t("reportProblem.title")}
+                    </MobileBrowserBookmark>
+                  ) : null}
                   {achievementsEnabled ? (
                     <MobileBrowserBookmark
                       onClick={() => {
@@ -2622,7 +2674,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               data-component="HomeBrowserHub.HomePage"
             >
               <HomeStarfield />
-              <div className="relative z-[1] w-full p-[clamp(0.65rem,1vw,1.25rem)]">
+              <div className="relative z-[1] w-full p-[clamp(0.65rem,1vw,1.25rem)] pb-[calc(clamp(0.65rem,1vw,1.25rem)+var(--mari-bottom-clearance))]">
                 <section
                   ref={heroRef}
                   className="mari-home-hero relative flex min-w-0 flex-col items-center gap-2 px-[clamp(0.35rem,0.8vw,0.9rem)] pb-[clamp(0.7rem,1.1vw,1rem)] pt-[clamp(0.4rem,0.7vw,0.7rem)] text-center"
@@ -2658,7 +2710,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                     </p>
                   </div>
                   {/* New layout: the five hero buttons wrap as one group, never three on one row and two on
-                      the next (audit T14). The classic layout keeps its own structure (display: contents). */}
+the next (audit T14). The classic layout keeps its own structure (display: contents). */}
                   <div className={overhaulActive ? "ov-home-hero-buttons" : "contents"}>
                     <div
                       ref={homeModesRef}
@@ -2722,6 +2774,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             {t("home.connectModel.cta")}
                           </button>
                         )}
+                        <HomeIntroductionReminder />
                         {/* Where characters come from, for someone with none yet (new-user panel CA-1). */}
                         <button type="button" className="ov-btn" onClick={() => useUIStore.getState().openBotBrowser()}>
                           <Globe size={14} aria-hidden="true" />
@@ -2783,8 +2836,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           {/* At the widget's top edge like the other widgets' titles (theme-tokens.css). */}
                           <WindowTitle title={t("home.shortcuts.professorMari")} where="home-widget" />
                           {/* The card does not clip, so Mari can stand in its bottom padding (#7032). The text column
-                            clips instead, reaching into the card's vertical padding so a large UI font is cut at
-                            the card's padding edge, as before, rather than further in. */}
+clips instead, reaching into the card's vertical padding so a large UI font is cut at
+the card's padding edge, as before, rather than further in. */}
                           <div
                             className="relative z-[2] -my-(--mari-home-professor-pad) flex min-h-0 min-w-0 flex-col items-start justify-center overflow-y-clip py-(--mari-home-professor-pad)"
                             data-home-professor-content
@@ -2860,7 +2913,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             </div>
                           )}
                           {/* Slice 85: the navigator's idle portrait with its blink on top, scaled to 192 px tall
-                            and standing on the card's bottom border. */}
+and standing on the card's bottom border. */}
                           <MariHold heldSrc={mariPortraits.drag} onTap={openProfessor}>
                             <div
                               className="group/home-mari relative z-[1] -mb-(--mari-home-professor-pad) h-[192px] w-[128px] self-end"
@@ -2946,7 +2999,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           className="h-full"
                         >
                           {/* Text at the top, links pinned to the bottom, so a taller row (big theme text in the
-                            next card) leaves its space between them instead of under the links. */}
+next card) leaves its space between them instead of under the links. */}
                           <div className="flex h-full min-h-0 flex-col">
                             <div className="max-w-[68%]">
                               <p
@@ -3183,7 +3236,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           accent={HOME_MODULE_ACCENTS.accent}
                           className="h-full"
                         >
-                          <div className="mari-home-widget-shortcut-list grid h-full grid-rows-3 gap-1">
+                          <div
+                            className={cn(
+                              "mari-home-widget-shortcut-list grid h-full gap-1",
+                              RUNS_ON_PHONE ? "grid-rows-2" : "grid-rows-3",
+                            )}
+                          >
                             <HomeWidgetShortcut
                               href="https://discord.com/invite/KdAkTg94ME"
                               onClick={() => trackHomeAction("discord_clicked")}
@@ -3191,13 +3249,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               title={t("home.community.discordTitle")}
                               description={t("home.community.discordDescription")}
                             />
-                            <HomeWidgetShortcut
-                              href="https://ko-fi.com/marinara_spaghetti"
-                              onClick={() => trackHomeAction("kofi_clicked")}
-                              icon="/home/tab-icons/kofi.png"
-                              title={t("home.community.supportTitle")}
-                              description={t("home.community.supportDescription")}
-                            />
+                            {RUNS_ON_PHONE ? null : (
+                              <HomeWidgetShortcut
+                                href="https://ko-fi.com/marinara_spaghetti"
+                                onClick={() => trackHomeAction("kofi_clicked")}
+                                icon="/home/tab-icons/kofi.png"
+                                title={t("home.community.supportTitle")}
+                                description={t("home.community.supportDescription")}
+                              />
+                            )}
                             <HomeWidgetShortcut
                               onClick={() => {
                                 trackHomeAction("credits_viewed");
@@ -3334,7 +3394,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         title={t("home.browser.faqWindowTitle")}
         width="max-w-5xl"
       >
-        <HomeFaq headerless faqOnly expanded className="max-w-none" onAskMari={() => setFaqOpen(false)} />
+        <HomeFaq onAskMari={() => setFaqOpen(false)} />
       </Modal>
       <Modal
         open={thingsToTryOpen}

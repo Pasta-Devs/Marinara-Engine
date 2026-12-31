@@ -1,6 +1,6 @@
 # Android (Termux) Installation Guide
 
-> **Note:** For a new install, use the [Android app](android-app.md). It runs Marinara on the phone by itself, without Termux. To bring your chats and characters into it, see [Move your data over from Termux](android-app.md#move-your-data-over-from-termux). Termux still works in this release, and a later release removes this way.
+> **Note:** For a new install, use the [Android app](android-app.md). It runs Marinara on the phone by itself, without Termux. To bring your chats and characters into it, see [Move your data over from Termux](android-app.md#move-your-data-over-from-termux). A later release removes this way; see [Move an existing install into an app](../UPGRADING.md#move-an-existing-install-into-an-app).
 
 Run Marinara Engine on an Android phone or tablet inside Termux, a free app that gives your phone a small Linux system. You can set it up with the Termux APK, an app that does most of the steps, or by hand in Termux.
 
@@ -76,9 +76,9 @@ To stop the server, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in Termux.
 
 ## Update Marinara
 
-Each time you run `./start-termux.sh`, the launcher checks GitHub for a newer version and updates before it starts. To start without updating, add `--skip-update`. On a test branch, such as the UI overhaul playtest, the launcher follows that branch on GitHub. If the branch was rewritten there, your copy moves to the new version by itself, as long as you made no commits of your own. For more options and the APK update steps, see [Upgrading Marinara Engine](../UPGRADING.md#android-termux).
+Each time you run `./start-termux.sh`, the launcher checks GitHub for a newer version and updates before it starts. To start without updating, add `--skip-update`. On a test branch, such as **ui/kolacheee**, the launcher follows that branch on GitHub. If the branch was rewritten there, your copy moves to the new version by itself, as long as you made no commits of your own. For more options and the APK update steps, see [Upgrading Marinara Engine](../UPGRADING.md#android-termux).
 
-To try the UI overhaul playtest: in Marinara open **Settings → Advanced → Updates → Release channel → ui/kolacheee**, then **Switch to ui/kolacheee**. Or in Termux:
+To try **ui/kolacheee**, the version with a different layout and design: in Marinara open **Settings → Advanced → Updates → Release channel → ui/kolacheee**, then **Switch to ui/kolacheee**. Or in Termux:
 
 ```bash
 cd ~/Marinara-Engine
@@ -87,13 +87,13 @@ git checkout -B ui/kolacheee origin/ui/kolacheee
 ./start-termux.sh
 ```
 
-The Android app (APK) always returns to its release, so use the Termux install for the playtest.
+To go back, or to switch the Android app instead, see [Release channels](release-channels.md).
 
 The launcher also removes unused packages from its local pnpm cache during updates. This stops old releases from filling several gigabytes of storage. It does not touch your chats or settings.
 
 ## Open Marinara from another device
 
-The launcher lets other devices on your Wi-Fi reach Marinara, but it blocks them until you set a login. See the [FAQ](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) and [Remote Access](../REMOTE_ACCESS.md).
+The launcher lets other devices on your Wi-Fi reach Marinara, but it blocks them until you set a login. It prints the address for other devices after `LAN access:`. For the steps, see [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 If another device cannot sign in after an update, see [Locked out after updating](../REMOTE_ACCESS.md#locked-out-after-updating). In Termux, this command removes the app login and signs out every browser:
 

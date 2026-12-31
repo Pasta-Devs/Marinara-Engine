@@ -12,9 +12,9 @@ import { Select } from "../ui/Select";
  * the sort control too, so it stays in the eager chunk.
  */
 
-// #4868: client-side sort for the Skills/Memories panels. Deliberately keyed on name or
-// createdAt, never updatedAt, so saving or toggling a row does NOT reorder it (which used to
-// snap the open editor out of view). Persistent memories are pinned above the rest by the caller.
+// #4868: client-side sort for the Skills/Memories panels. Deliberately keyed on name or createdAt,
+// never updatedAt, so saving or toggling a row does NOT reorder it (which would snap the open
+// editor out of view). Persistent memories are pinned above the rest by the caller.
 export function compareMariPanelItems(
   a: { name: string; createdAt: string },
   b: { name: string; createdAt: string },

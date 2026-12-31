@@ -51,10 +51,10 @@ export function nodeProgram(): NodeProgram {
 
 /**
  * What the program reads to start, for an OS sandbox that grants nothing else. `files` are files and folders below
- * `root`. Node gets its install folder, as the sandboxes always gave it. Electron's program gets only what it loads:
- * on macOS the program file and the frameworks in Contents/Frameworks, elsewhere the files beside the program (its
- * libraries, ICU data and V8 snapshots). Neither gets the app's resources folder, which holds the Engine, nor
- * Electron's helper apps or locales.
+ * `root`. Node gets its install folder. Electron's program gets only what it loads: on macOS the program file and
+ * the frameworks in Contents/Frameworks, elsewhere the files beside the program (its libraries, ICU data and V8
+ * snapshots). Neither gets the app's resources folder, which holds the Engine, nor Electron's helper apps or
+ * locales.
  */
 export function nodeProgramFiles(program: NodeProgram): { root: string; files: string[] } {
   const { executable } = program;

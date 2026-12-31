@@ -1,26 +1,17 @@
-// Render-timing diagnostics — a fully opt-in performance troubleshooting tool.
-//
-// Originally added to pin issue #3104 (severe client freeze on chats using the
-// world-state / character-tracker agents), but kept as a permanent diagnostic
-// for future "the app froze / lagged" reports.
+// Render-timing diagnostics for "the app froze / lagged" reports (#3104).
 //
 // OFF BY DEFAULT — it is completely inert unless explicitly enabled:
 //   • Enable:  run `localStorage.mariPerfVerbose = "1"` in the console, reload.
 //   • Disable: run `localStorage.mariPerfVerbose = "0"` (or remove the key), reload.
 //
-// When disabled there are zero clock reads, zero warnings, no PerformanceObserver,
-// and no console output — so it can never be a source of overhead or lag itself.
-// When enabled it logs every render + long task (ones over SLOW_MS are tagged
-// "SLOW" so the culprit is easy to spot).
+// When disabled there are zero clock reads, zero warnings, no PerformanceObserver and no console
+// output. When enabled it logs every render + long task (ones over SLOW_MS are tagged "SLOW").
 //
 // Notes:
-// - The flag is read ONCE at module load; toggling it requires a reload (so the
-//   enabled/disabled state can never change mid-session, keeping React hook
-//   order stable).
-// - Uses `console.warn` (NOT `console.log`): production builds strip
-//   `console.log` via esbuild but keep `console.warn`/`console.error`, so this
-//   still surfaces in built installs (where the lag reports come from).
-// - Zero behavior change: it only measures and reports.
+// - The flag is read ONCE at module load, so the enabled/disabled state can never change
+//   mid-session (React hook order stays stable).
+// - Uses `console.warn` (NOT `console.log`): production builds strip `console.log` via esbuild
+//   but keep `console.warn`/`console.error`, so this still surfaces in built installs.
 import { useLayoutEffect, useRef } from "react";
 import { readStoredText } from "./stored-settings";
 

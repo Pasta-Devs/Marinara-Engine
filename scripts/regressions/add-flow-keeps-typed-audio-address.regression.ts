@@ -87,7 +87,7 @@ const created: Array<Record<string, unknown>> = [];
 const updated: Array<Record<string, unknown>> = [];
 const deleted: string[] = [];
 const rowFor = (
-  kind: "image" | "audio",
+  kind: "image" | "video" | "audio",
   account: { provider: string; baseUrl: string },
   model: string,
   knownSource?: string,
@@ -112,16 +112,38 @@ assert.equal(
   "http://127.0.0.1:1234/v1",
   "A Custom account's image Model gets the address before /chat/completions",
 );
+// OpenAI's own address stops speaking on January 6, 2027, so a voice found in another server's list speaks there.
 assert.equal(
   await rowFor("audio", { provider: "openai", baseUrl: "https://proxy.example/v1/chat/completions" }, "tts-1"),
-  "https://api.openai.com/v1",
-  "An OpenAI key's voice Model keeps OpenAI's speech address",
+  "https://proxy.example/v1",
+  "An OpenAI account at another address speaks at that address",
 );
+assert.ok(!kindsOf("openai").includes("voice"), "OpenAI itself is no longer offered for Voice");
+for (const service of ["openrouter", "mistral", "nanogpt", "xai"] as const)
+  assert.ok(kindsOf(service).includes("voice"), service);
 assert.equal(
   await rowFor("image", { provider: "image_generation", baseUrl: "http://gpu.lan:8188" }, "sdxl", "comfyui"),
   "http://gpu.lan:8188",
   "A server you run keeps its typed address",
 );
+
+// #12010: a media server runs without a model ID (its workflow decides). Its Video Model is then named after the
+// service, and Images uses the empty Model that Connect already made instead of a second one.
+const comfy = { provider: "image_generation", baseUrl: "http://gpu.lan:8188" };
+for (const [source, name] of [
+  ["comfyui", "ComfyUI"],
+  ["swarmui", "SwarmUI"],
+] as const) {
+  await rowFor("video", comfy, "", source);
+  assert.equal(created.at(-1)?.name, name, "the server refuses a Model without a name");
+  assert.equal(created.at(-1)?.model, "");
+  assert.equal(created.at(-1)?.videoGenerationSource, source);
+}
+const createdWithoutId = created.length;
+await rowFor("image", comfy, "", "comfyui", [
+  { id: "held", accountId: `account-${createdWithoutId}`, provider: "image_generation", imageService: "comfyui" },
+]);
+assert.equal(created.length, createdWithoutId, "the empty Images Model is used again");
 
 // #11356: NanoGPT's voice Model speaks at NanoGPT's address, not OpenAI's, and starts on its own model's first voice.
 const askedVoicesOf: string[] = [];
@@ -178,6 +200,20 @@ try {
     { id: "typed", audioVoice: "alloy" },
     { id: "listed", audioVoice: "af_bella" },
   ]);
+
+  // Some of OpenRouter's models have no voices to choose from: they are used as they are, without one.
+  voiceList = () => Response.json({ voices: [], voiceOptions: [], fromProvider: true });
+  const openRouter = { provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1" };
+  const [updatesBefore, deletedBefore] = [updated.length, deleted.length];
+  assert.equal(await rowFor("audio", openRouter, "fish-audio/s3-pro"), "https://openrouter.ai/api/v1");
+  assert.equal(created.at(-1)?.audioVoice, undefined);
+  assert.deepEqual([updated.length, deleted.length], [updatesBefore, deletedBefore]);
+  const openRouterVoice = { ...openRouter, id: "row", audioSource: "openai", model: "a/tts", audioVoice: "voice_1" };
+  assert.equal(
+    await voiceForEditedModel({ saved: openRouterVoice, edited: { ...openRouterVoice, model: "fish-audio/s3-pro" } }),
+    null,
+    "a voice of the old model does not go to one without voices",
+  );
 
   // The editor of a saved NanoGPT voice Model saves a voice its new model has (#11364).
   const nanoVoice = {

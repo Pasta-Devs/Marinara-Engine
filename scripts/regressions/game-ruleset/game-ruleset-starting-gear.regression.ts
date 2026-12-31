@@ -1,5 +1,5 @@
 /**
- * Starting gear (P1-6, Capability API 1.78): gear a character may take into their bag at the start,
+ * Starting gear (Capability API 1.78): gear a character may take into their bag at the start,
  * never on its own.
  *
  *   - The schema: lines of the ruleset's items, coins, one of a list, or a plain item; choices of

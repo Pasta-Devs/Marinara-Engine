@@ -4,6 +4,7 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "composite": true,
+    "removeComments": true,
     "lib": ["ES2022"],
     "rewriteRelativeImportExtensions": true
   },

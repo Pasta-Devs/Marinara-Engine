@@ -27,6 +27,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
+import { clickPastFirstStart, FIRST_START_STORAGE } from "../first-start-terms.mjs";
 
 const DRIVER = `http://127.0.0.1:${process.env.WEBKIT_QC_DRIVER_PORT ?? 4444}`;
 const PROXY_PORT = Number(process.env.WEBKIT_QC_PROXY_PORT ?? 7899);
@@ -34,7 +35,7 @@ const PROXY = `http://127.0.0.1:${PROXY_PORT}`;
 const STATE = process.env.WEBKIT_QC_DIR ?? "/tmp/webkit-qc";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
-/** CSS-pixel viewports of the devices kolache tests on (iPhone 13 mini, iPad mini 6). */
+/** CSS-pixel viewports of an iPhone 13 mini and an iPad mini 6. */
 export const DEVICES = {
   phone: { width: 375, height: 812 },
   tablet: { width: 744, height: 1133 },
@@ -251,7 +252,7 @@ export async function wd(method, path, body, driver = DRIVER) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Open the app as "phone" or "tablet" in WebKit, with Show tap timings on. */
-/** keepIntro: leave the first-run tour and "What's New?" up (by default they are closed, which the server remembers). */
+/** keepIntro: leave the first-run tour and "What's new?" up (by default they are closed, which the server remembers). */
 export async function openDevice(
   device,
   { appUrl = "http://localhost:7860", size, path = "/", keepIntro = false } = {},
@@ -293,6 +294,8 @@ export async function openDevice(
   const base = PROXY;
   await wd("POST", `${s}/url`, { url: `${base}/?webkit_qc=${device}` });
   await run("localStorage.setItem('marinara-tap-timings', '1')");
+  // Past "Are you 18 or older?" and the terms of use.
+  await run(`Object.assign(localStorage, ${JSON.stringify(FIRST_START_STORAGE)})`);
   await wd("POST", `${s}/url`, { url: base + path });
 
   const page = makePage({ sessionId, device });
@@ -313,19 +316,21 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
     sessionId,
     device,
     run,
-    /** Wait until the app has drawn something and the tap timings box is up. */
+    /** Wait until the app has drawn something and the tap timings box is up. A new install's first screen is answered, and its language screen goes on in English. */
     async ready(timeoutMs = 30000) {
       const end = Date.now() + timeoutMs;
       while (Date.now() < end) {
         const ok = await run(
-          "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
+          `(${clickPastFirstStart})(); ` +
+            "const screen = document.querySelector('[data-component=\"FirstStartLanguage\"]'); const english = screen?.querySelector('input[value=\"en\"]'); (english?.checked ? screen.querySelector('button') : english)?.click(); " +
+            "return document.readyState === 'complete' && !!document.querySelector('[data-component=\"TapTimings\"]') && (document.getElementById('root')?.innerText.trim().length ?? 0) > 20",
         ).catch(() => false);
         if (ok) return;
         await sleep(250);
       }
       throw new Error("App didn't finish loading (no tap timings box). Is the server running?");
     },
-    /** Close the first-run tour and "What's New?" (the server remembers). A script click adds no tap timings row. */
+    /** Close the first-run tour, the question after it, "What's new?" and a holiday's greeting (the server remembers). A script click adds no tap timings row. */
     async closeIntro() {
       // The tutorial, the chat tip and the AI basics offer can appear a moment late (after settings sync).
       const skipped = () =>
@@ -333,7 +338,7 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
           const skip = [...document.querySelectorAll("button")].find(
             (b) =>
               b.offsetParent &&
-              (/^(Skip Tutorial|Got it|I know this, skip)$/.test(b.textContent.trim()) ||
+              (/^(Skip tutorial|Got it|Keep it|I know this, skip|No)$/.test(b.textContent.trim()) ||
                 // The tour card's own Skip (one word on every step).
                 (b.textContent.trim() === "Skip" && b.closest('[data-component="OnboardingTutorial.Card"]'))),
           );

@@ -670,7 +670,7 @@ const sword = (state: RulesetEncounterState) => menu(state).find((option) => opt
     fiveE.combat!.threat!.tiers[0]!.id,
   );
   assert.equal(clamped.block.actions[0]!.budget, "action");
-  assert.ok(clamped.adjusted.some((line) => /only a condition fills/.test(line)));
+  assert.ok(clamped.adjusted.some((line) => /only a condition provides/.test(line)));
 }
 
 // ── The schema ──

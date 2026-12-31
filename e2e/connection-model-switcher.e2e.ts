@@ -1,15 +1,16 @@
 // #7098: the input-box Connections menu shows the chosen connection's models. Lists are saved on the
 // connection, so reopening (even after a reload) does not ask the provider again; Refresh does. Models
-// can be starred, typed by ID, and changed from Chat Settings → Connection too.
-// Connections redesign (decisions 25/26): a catalog pick in the menu applies to this chat only and saves no Model;
+// can be starred, typed by ID, and changed from Chat settings → Connection too.
+// Connections redesign: a catalog pick in the menu applies to this chat only and saves no Model;
 // it never edits a saved Model. The toast offers Undo and "Make it my Main model"; Recent lists this chat's last
-// two choices; the star saves a model and keeps it on top (decision 27); "Use default" follows the Main model again.
-// Chat Settings → Connection works the same way.
+// two choices; the star saves a model and keeps it on top; "Use default" follows the Main model again.
+// Chat settings → Connection works the same way.
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
+import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import {
   chatSettingsModelChooser,
   closeChatSettings,
@@ -183,9 +184,9 @@ const isPhone = (testInfo: TestInfo) => testInfo.project.name.includes("mobile")
 
 async function openMenu(page: Page, testInfo: TestInfo): Promise<Locator> {
   const phone = isPhone(testInfo);
-  await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
+  await page.getByRole("button", { name: phone ? "Quick switcher" : /^Model:/, exact: phone }).click();
   const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
-  await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }).or(menu).first());
+  await waitForPickerWindow(page.getByRole("dialog", { name: "Quick switcher", exact: true }).or(menu).first());
   await expect(menu).toBeVisible();
   return menu;
 }
@@ -377,13 +378,11 @@ test("Main's settings turn off the message after a chat's model pick (#10474)", 
     await capture(page, testInfo, "main-settings-pick-message-off");
 
     // The page comes back with the panel closed; the switch stays off.
-    await page.addInitScript(() => {
-      const key = Object.keys(localStorage).find((name) => localStorage.getItem(name)?.includes('"rightPanelOpen"'));
-      if (!key) return;
-      const saved = JSON.parse(localStorage.getItem(key)!);
-      if (saved?.state) saved.state.rightPanelOpen = false;
-      localStorage.setItem(key, JSON.stringify(saved));
-    });
+    await page.addInitScript((name) => {
+      const saved = JSON.parse(localStorage.getItem(name)!);
+      saved.state.rightPanelOpen = false;
+      localStorage.setItem(name, JSON.stringify(saved));
+    }, UI_PERSISTENCE.name);
     await page.goto("/");
     await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
     const picker = await openModels(page, testInfo, account);
@@ -443,7 +442,7 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await expect(modelRow(picker, "all", "vendor/alpha")).toHaveAttribute("aria-current", "true");
     await expect(picker).not.toContainText("Applies to this chat");
     await expect(
-      page.getByRole("dialog", { name: isPhone(testInfo) ? "Quick Switcher" : "Model for this chat", exact: true }),
+      page.getByRole("dialog", { name: isPhone(testInfo) ? "Quick switcher" : "Model for this chat", exact: true }),
     ).toBeVisible();
     // One saved list per Connection (Main and Other each load theirs once, for the cost facts); nothing re-asks later.
     expect(provider.state.calls).toBe(2);
@@ -685,7 +684,7 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
     const callsBeforeSettings = provider.state.calls;
 
-    // Chat Settings → Connection has the same picker, and a pick there applies to this chat only too.
+    // Chat settings → Connection has the same picker, and a pick there applies to this chat only too.
     const settings = await openChatSettings(page);
     // The first-run tips take a third of the window; the list can only fit once they are dismissed.
     const hideTips = settings.getByRole("button", { name: "Hide these tips for this chat" });
@@ -723,7 +722,7 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
       await expect.poll(async () => (await chooserWindow.boundingBox())?.height).toBeGreaterThan(750);
       await page.setViewportSize(phoneSize);
     } else {
-      // The opened list is scrolled into view inside Chat Settings (it can start near the window's bottom edge).
+      // The opened list is scrolled into view inside Chat settings (it can start near the window's bottom edge).
       await expect
         .poll(async () => {
           const [sheet, list] = [await settings.boundingBox(), await settingsPicker.boundingBox()];
@@ -944,7 +943,7 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
     await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const section = page
       .locator(".mari-chat-settings-drawer")
       .locator('[data-chat-settings-section="conversation-automatic-summarization"]');
@@ -999,7 +998,7 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
       });
     });
     await page.reload();
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     if ((await sectionToggle.getAttribute("aria-expanded")) === "false") await sectionToggle.click();
     await field.scrollIntoViewIfNeeded();
     await expect(field).toContainText("Built-in model");

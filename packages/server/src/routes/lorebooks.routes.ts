@@ -617,12 +617,6 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     }));
   });
 
-  // Active entries (for prompt injection)
-
-  app.get("/active/entries", async () => {
-    return storage.listActiveEntries();
-  });
-
   // Fill in {{include::...}} in a message the user is sending (#7607)
   // Only the includes: the client then fills in every other macro, the included entry's too, so a
   // {{random}} in the entry is rolled once and stored. Comments go first, as in resolveMacros.
@@ -634,8 +628,6 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     const includes = await loadLorebookIncludesFor(app.db, chatId, [text]);
     return { text: includes ? expandLorebookIncludes(stripMacroComments(text), includes) : text };
   });
-
-  // Scan chat for activated entries
 
   app.get<{ Params: { chatId: string } }>("/scan/:chatId", async (req) => scanChatLorebooks(app.db, req.params.chatId));
 

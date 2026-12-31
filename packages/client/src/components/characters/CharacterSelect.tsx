@@ -8,7 +8,7 @@ import { avatarInitial } from "../../lib/avatar-initial";
 import { ChevronDown, ChevronRight, FileUp, Globe, MessageCircleQuestion, Plus } from "lucide-react";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import type { Persona } from "@marinara-engine/shared";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
@@ -162,7 +162,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
         : [];
 
   const { data: rawPersonas } = usePersonas(isPersona && variant !== "controlled");
-  const { data: rawCharacters } = useCharacters(variant !== "controlled");
+  const { data: rawCharacters } = useCharacterListRows({ enabled: variant !== "controlled" });
   const items = useMemo(() => {
     const personas = (rawPersonas ?? []) as Persona[];
     const characters = (rawCharacters ?? []) as CharacterIdentityChoice[];
@@ -395,7 +395,12 @@ export function CharacterSelect(props: CharacterSelectProps) {
             // Several picks have no single click that ends them: a Done row closes the list (QC panel 2, D4; on a
             // phone there is no outside to tap).
             <div className="ov-picker-done">
-              <button type="button" className="ov-btn ov-btn--primary" onClick={close}>
+              <button
+                data-tour="character-select-done"
+                type="button"
+                className="ov-btn ov-btn--primary"
+                onClick={close}
+              >
                 {t("ui.characterselect.done")}
               </button>
             </div>

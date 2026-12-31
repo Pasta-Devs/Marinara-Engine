@@ -30,7 +30,7 @@
         <include domain="file" path="engine/data" />
     </device-transfer>
 
-    <!-- To an iPhone, from Android 16 QPR2: nothing. The iPhone app has no data folder to put it in yet. -->
+    <!-- To an iPhone, from Android 16 QPR2: nothing. The iPhone app does not take a data folder from another phone. -->
     <cross-platform-transfer platform="ios">
         <exclude domain="root" path="." />
         <exclude domain="file" path="." />

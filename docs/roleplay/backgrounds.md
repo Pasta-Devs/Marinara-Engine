@@ -13,7 +13,7 @@ Image generation is not required for any of this. Without an image model, you pi
 | A place to always look the same | A pinned place | [Pin a background to a place](#pin-a-background-to-a-place) |
 | A character's room in every chat they are in | A gallery background | [Backgrounds that follow a character](#backgrounds-that-follow-a-character) |
 | New pictures painted for new places, weather and time of day | The **Illustrator** agent | [Backgrounds Made by Illustrator](../media/scene-backgrounds.md) |
-| To upload, tag and sort your pictures, or blur them | The Background Library | [Background Library](../appearance/chat-backgrounds.md) |
+| To upload, tag and sort your pictures, or blur them | The background library | [Background Library](../appearance/chat-backgrounds.md) |
 
 When the story arrives somewhere, Marinara decides in this order: a pin for that place in this chat, then a gallery background that names the place, then the Background agent's pick. Pins and gallery places switch the picture on their own only when Marinara knows where the story is: from the **World State** agent's location, or from **World Maps**. Without either, the Background agent still sees gallery backgrounds by their places. Illustrator paints a new picture only when none of these fits. Whichever picture wins, its weather or time of day version is shown when the library has one for the story's weather and time.
 
@@ -23,6 +23,28 @@ When the story arrives somewhere, Marinara decides in this order: a pin for that
 2. Click a **Recent** picture, or click **Browse library** and pick a picture.
 
 It changes only that chat. To go back to the default, click the X (**Clear selection**) on the preview. The picker at the end of **Settings → Appearance → Backgrounds** does the same for the chat that is open. No pictures yet? See [Import a background](../appearance/chat-backgrounds.md#import-a-background).
+
+## How weather and time change the picture
+
+The story's weather and time of day can change the scene in three ways. They work together, and you can use any of them alone.
+
+| What changes | What you see | Turn it on |
+| --- | --- | --- |
+| Moving weather | Rain, snow, fog, petals, stars or a moon drawn over the background | **Dynamic weather effects** in **Settings → Appearance → Effects** (on by default) |
+| The picture itself | The same place repainted in the rain, in the snow, at dawn or at night | **Weather versions of backgrounds** and **Time of day versions of backgrounds** on the Illustrator card, or [make one yourself](#make-a-weather-or-time-of-day-version-yourself) |
+| The theme | The theme's own colors for the backdrop and the weather | A theme that styles weather. See [Weather in Your Theme](../appearance/theme-weather.md) |
+
+The weather and time come from the **World State** agent, or from **World Maps** in a chat that uses it for the place. A version that is already in your library is shown for free. It needs no agent run of its own and no new picture.
+
+### Set the weather yourself
+
+You don't need an agent to make it rain:
+
+1. Open **Chat settings → Background** in a Roleplay chat.
+2. Pick a kind under **Weather effect**, such as **Rain**, **Thunderstorm**, **Snow**, **Fog**, **Falling blossoms** or **Aurora**. The weather starts at once.
+3. To stop it, pick **None**.
+
+If the **World State** agent is on, it replaces your choice when the story's weather changes. To keep yours, lock the **Weather** value: see [Lock mode](hud-and-trackers.md#lock-mode).
 
 ## Make a weather or time of day version yourself
 
@@ -62,23 +84,23 @@ If it did not work: with only one or two backgrounds, the agent keeps picking th
 
 ## Pin a background to a place
 
-Use this when a place should always look the same: John's bedroom always shows `john-bedroom`, and your own bedroom always shows `my-bedroom`. When the story arrives at a pinned place, its picture shows, whatever the Background agent would have picked.
+Use this when a place should always look the same: John's bedroom always shows `john-bedroom`, and your own bedroom always shows `my-bedroom`. When the story arrives at a pinned place, Marinara shows that place's picture, even if the Background agent would have picked another.
 
 1. Open **Chat settings** (top right), and open **Background**.
 2. Under **Pinned places**, click **Add place**.
 3. Click the empty picture and choose the background. Type the place the way the story writes it, such as `John's bedroom`.
 4. Optional: under it, add other names the story might use, separated by commas, such as `John's room, the master bedroom`.
 
-Quicker: while the story is in a place and the right picture is showing, click **Pin this picture to "John's bedroom"**.
+A quicker way: while the story is in a place and the right picture is showing, click **Pin this picture to "John's bedroom"**.
 
 Pins need to know where the story is, so they use the **World State** agent's location (or World Maps). The bottom of the list shows **Story is at** and the place, and **Here** marks the pin in use.
 
 ### How places are matched
 
-- The most specific name wins. `John's bedroom` and `{{user}}'s bedroom` never mix, and a plain `bedroom` pin fills in only for bedrooms nobody pinned.
-- A word or two in between still counts: "John's guest bedroom" matches `John's bedroom`, unless another pin names that place exactly. It never reaches across a comma or another owner, so "John's house, Mara's bedroom" is not John's.
+- The most specific name wins. `John's bedroom` and `{{user}}'s bedroom` never mix, and a plain `bedroom` pin applies only to bedrooms that have no pin of their own.
+- A name still matches with a word or two in between: "John's guest bedroom" matches `John's bedroom`, unless another pin names that place exactly. It never reaches across a comma or another owner, so "John's house, Mara's bedroom" is not John's.
 - `{{user}}` is your persona's name and `{{char}}` any character in the chat, so `{{user}}'s bedroom` matches "Alyssa's bedroom".
-- "My" and "our" belong to whoever wrote the message. When John's reply says the story is in "my bedroom", that is John's bedroom; "your bedroom" in his reply is yours. In your own message, "your bedroom" is the character's when the chat has only one.
+- "My" and "our" refer to whoever wrote the message. When John's reply says the story is in "my bedroom", that is John's bedroom; "your bedroom" in his reply means your bedroom. In your own message, "your bedroom" means the character's bedroom when the chat has only one character.
 - Case, accents and apostrophes don't matter. Names match whole words: `John` never matches "Johnson".
 - With **World Maps**, pick the place from the **World Maps place** list instead. A pinned building also covers its rooms that have no pin of their own.
 
@@ -107,9 +129,9 @@ A background Illustrator painted in one chat can become a character's for good:
 1. Open **Chat settings → Gallery** in the chat.
 2. On the picture, click the person button (**Add to a character's or persona's gallery**) and pick who it belongs to.
 
-Its background label and places come along. The picture isn't copied, and it stays in their gallery when the chat is deleted. Exporting a character as **Marinara Native** keeps these labels.
+Its background label and places come along. The picture isn't copied, and it stays in their gallery when the chat is deleted. Exporting a character as **Marinara native** keeps these labels.
 
-Gallery backgrounds get weather versions too. The rain or snow version is saved in your Background Library as `gallery-…--wx-rain.png`.
+Gallery backgrounds get weather versions too. The rain or snow version is saved in your background library as `gallery-…--wx-rain.png`.
 
 ## Related guides
 

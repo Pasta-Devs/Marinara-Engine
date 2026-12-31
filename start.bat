@@ -147,6 +147,7 @@ set "CURRENT_BRANCH="
 for /f "tokens=*" %%i in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%i"
 set "TARGET_BRANCH=main"
 if /I "!CURRENT_BRANCH!"=="staging" set "TARGET_BRANCH=staging"
+if not "!CURRENT_BRANCH!"=="" call :listed_branch
 if "!CURRENT_BRANCH!"=="" (
     git fetch origin "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/staging:refs/remotes/origin/staging" --quiet >nul 2>&1
     git merge-base --is-ancestor HEAD origin/staging >nul 2>&1
@@ -194,19 +195,23 @@ if /I "!OLD_HEAD!"=="!TARGET_HEAD!" (
     echo  [OK] Already up to date
     goto :skip_update
 )
-:: Never auto-move onto a build whose storage format predates the data on
-:: disk - it would silently show empty chat history (#4708). Checked BEFORE
-:: the snapshot: a blocked target stays blocked on every launch, and
-:: re-copying the whole data directory each time serves nothing. Exit 2 is a
-:: real format block; any other failure means the check itself could not run.
-:: Both skip the update (fail-safe) with distinguishable messages.
+:: Never move onto a build that cannot run here. Exit 3: it has no start.bat
+:: any more. Exit 2: its storage format predates the data on disk (#4708).
+:: Exit 1: the check itself could not run. It runs BEFORE the snapshot, or every
+:: blocked launch would copy the data directory. Edits here keep the byte
+:: count: see :start_server.
+set "MARINARA_LAUNCHER=start.bat"
 node scripts\protect-launcher-data.mjs check-target "!TARGET_HEAD!"
+if !errorlevel!==3 (
+    set "NOTICE_ARGS=--retired"
+    goto :skip_update
+)
 if errorlevel 2 (
     echo  [WARN] Skipping auto-update: the target version is older than your data format.
     goto :skip_update
 )
 if errorlevel 1 (
-    echo  [WARN] Skipping auto-update: could not verify the target's storage format.
+    echo  [WARN] Skipping auto-update: could not verify the update target.
     goto :skip_update
 )
 node scripts\protect-launcher-data.mjs snapshot
@@ -218,8 +223,8 @@ set "DATA_SNAPSHOT_READY=1"
 :: Drop known-safe untracked files that older installer versions placed in
 :: $INSTDIR but are now also tracked in the repo. Without this, git merge
 :: --ff-only refuses to overwrite them and the auto-update silently fails.
-:: The repo copies are byte-identical to what the installer wrote, so this
-:: is non-destructive — git restores them as tracked files after the merge.
+:: The repo copies match what the installer wrote, so this is safe: git
+:: restores them intact.
 if exist "app-icon.ico" (
     git ls-files --error-unmatch "app-icon.ico" >nul 2>&1
     if errorlevel 1 del /q "app-icon.ico" >nul 2>&1
@@ -237,8 +242,8 @@ if errorlevel 1 set "DIRTY=1"
 set "UNTRACKED="
 for /f "tokens=*" %%i in ('git ls-files --others --exclude-standard 2^>nul') do if not defined UNTRACKED set "UNTRACKED=1"
 if defined UNTRACKED set "DIRTY=1"
-:: A leftover we could not delete would be captured by "stash push -u" and
-:: restored afterwards, making the broken tree permanent -- so a failed cleanup
+:: A leftover we couldn't delete would be captured by "stash push -u" and
+:: restored afterwards, making the broken tree permanent, so a failed cleanup
 :: blocks the stash and, with it, the update.
 if "!CLEAN_FAILED!"=="1" (
     echo  [WARN] Could not clear stale files under packages\*\src.
@@ -252,7 +257,7 @@ set "UPDATED_TO_TARGET=0"
 set "ALLOW_DETACHED_FALLBACK=0"
 if /I "!CURRENT_BRANCH!"=="main" set "ALLOW_DETACHED_FALLBACK=1"
 if /I "!CURRENT_BRANCH!"=="master" set "ALLOW_DETACHED_FALLBACK=1"
-if /I "!CURRENT_BRANCH!"=="staging" set "ALLOW_DETACHED_FALLBACK=1"
+if /I "!CURRENT_BRANCH!"=="!TARGET_BRANCH!" set "ALLOW_DETACHED_FALLBACK=1"
 set "UPDATE_LOG=%TEMP%\marinara-update-!RANDOM!-!RANDOM!.log"
 if exist "!UPDATE_LOG!" del /q "!UPDATE_LOG!" >nul 2>&1
 if "!STASH_FAILED!"=="1" (
@@ -356,7 +361,6 @@ if errorlevel 1 echo  [ERROR] Failed to install dependencies. & pause & exit /b 
 
 :skip_install
 
-:skip_env
 :: Optional AI sprite background remover
 if defined BACKGROUNDREMOVER_AUTO_INSTALL (
     if /I "%BACKGROUNDREMOVER_AUTO_INSTALL%"=="1" goto install_bgremover
@@ -400,8 +404,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:: Database migrations are handled automatically at server startup by runMigrations()
-
 call :check_launch_port
 if errorlevel 2 goto :existing_server
 if errorlevel 1 (
@@ -421,6 +423,12 @@ if defined AUTO_OPEN_BROWSER_ENABLED (
 exit /b 0
 
 :start_server
+:: The app replaces this way of installing (#11682). A run that updated from an
+:: older start.bat reads this file from here down, so the name is set again.
+:: cmd finds its place by byte position: "if not UPDATED_TO_TARGET" must start
+:: at byte 9811, where every start.bat since 2.4.4 goes on after the update.
+set "MARINARA_LAUNCHER=start.bat"
+node scripts\launcher-notice.mjs !NOTICE_ARGS!
 
 echo.
 echo  ==========================================
@@ -452,6 +460,15 @@ if not "%SERVER_EXIT%"=="0" (
     pause
 )
 goto :eof
+
+:listed_branch
+:: A branch that release-channels.json lists follows itself; any other gets main.
+:: The name goes in the environment, never in the command's text: a branch can
+:: hold " and &, which cmd would run as a command there.
+set "MARINARA_CURRENT_BRANCH=!CURRENT_BRANCH!"
+for /f "delims=" %%i in ('node scripts\launcher-channel.mjs 2^>nul') do set "TARGET_BRANCH=%%i"
+set "MARINARA_CURRENT_BRANCH="
+exit /b 0
 
 :run_pnpm
 if /I "%PNPM_RUNNER%"=="corepack" (

@@ -1,8 +1,7 @@
 // Hardware / gesture back → dismiss the topmost overlay
 //
-// The app has no URL router, so nothing ever creates a history entry and the
-// Android WebView's `canGoBack()` is permanently false: every back press falls
-// through to backgrounding the app, even with a panel or editor open.
+// The app has no URL router, so the Android WebView's `canGoBack()` is permanently false and every
+// back press would put the app in the background, even with a panel or editor open.
 //
 // This module keeps ONE history entry per dismissable layer on screen. A back
 // press pops one entry, we close the topmost layer, and the entries left match

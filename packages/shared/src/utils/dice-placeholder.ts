@@ -3,30 +3,18 @@
 // The Game Master writes a number it never sees: "the axe bites deep for
 // [[roll: 2d6+3]] damage". After the turn is written, the engine rolls each
 // placeholder, substitutes the total into the saved narration, and records the roll.
-// The model committed the sentence before a die existed, so there is nothing for it
-// to steer and nothing to pre-throw.
 //
-// Two things in here are load-bearing and neither is obvious.
+// 1. THE SCAN IS AN OPENER WALK, NOT A BOUNDED REGEX. A bounded pattern misses malformed spans
+//    (`[[roll: 2d6]`, or a body past the cap), and the unknown-tag strippers then half-eat them:
+//    "for [[roll: 2d6+3]] damage" becomes "for [] damage". So every opener produces a BOUNDED
+//    span, and every span is replaced: with a number when the body reads, and with a short visible
+//    notice when it does not. Never with an invented number.
 //
-// 1. THE SCAN IS AN OPENER WALK, NOT A BOUNDED REGEX. A bounded regex cannot see the
-//    malformed spans the contract promises to replace, and a span that is never
-//    matched cannot be replaced with anything. Measured against a bounded pattern:
-//    `[[roll: 1d6+<70 nines>]]` does not match at all, `[[roll: 2d6]` does not match
-//    at all, and `[[roll: 2d6 [x]]]` matches short and leaves a stray `]` in the
-//    prose. A survivor is then half-eaten rather than left visible: the shipped
-//    unknown-tag strippers turn "for [[roll: 2d6+3]] damage" into "for [] damage".
-//    So every opener produces a BOUNDED span, and every bounded span is replaced —
-//    with a number when the body reads, and with a short visible notice when it does
-//    not. Never with an invented number.
+// 2. THE ROLLER IS INJECTED. This package must stay free of `node:crypto`, the engine rolls with
+//    `crypto.randomInt`, and a regression needs a scripted die.
 //
-// 2. THE ROLLER IS INJECTED. This package must stay free of `node:crypto`, and the
-//    engine rolls a placeholder with `crypto.randomInt` rather than `Math.random()`.
-//    Same dependency-injection shape `resolveGameDiceRequests` already uses for its
-//    own roller, for the same reason: a lane needs a scripted die.
-//
-// The 64-character cap is a REJECTION REASON inside the pass, not a matching
-// precondition. That distinction is the whole difference between a contract that
-// holds and one that only looks like it does.
+// The 64-character cap is a REJECTION REASON inside the pass, not a matching precondition: a
+// longer body still gets its notice.
 
 import { clampParsedDiceToLimits, parseDiceNotation, type ParsedDiceNotation } from "./dice-notation.js";
 
@@ -166,17 +154,14 @@ export function hasRollPlaceholder(content: string): boolean {
 /**
  * Bound one span, starting just past its opener.
  *
- *   1. The first `]]` before the next line break closes it. A placeholder never spans
- *      a line.
- *   2. Any run of `]` straight after that is swallowed too, so `[[roll: 2d6 [x]]]` is
- *      consumed whole and leaves no stray bracket in the prose.
+ *   1. The first `]]` before the next line break closes it. A placeholder never spans a line.
+ *   2. Any run of `]` straight after that is swallowed too, so `[[roll: 2d6 [x]]]` leaves no stray
+ *      bracket in the prose.
  *   3. With no `]]` before the line break, the span ends at the line break or at
  *      `PLACEHOLDER_BODY_MAX` characters past the opener, whichever comes first.
  *
- * The cost of rule 3 is stated rather than hidden: an unterminated opener can take a
- * few words of that line's prose with it, bounded by the line end or the cap. That is
- * the price of never leaving a raw span in saved content, it is only reachable when
- * the model wrote a malformed tag, and the raw span is logged verbatim.
+ * By rule 3 an unterminated opener can take a few words of that line's prose with it: the price of
+ * never leaving a raw span in saved content. The raw span is logged verbatim.
  */
 /**
  * The two positions a bound depends on, remembered across openers. Both only ever move
@@ -283,15 +268,12 @@ function readSignedTerms(tail: string): Array<{ sign: "+" | "-"; value: string }
 }
 
 /**
- * Read one placeholder body.
+ * Read one placeholder body: one NdM term with an optional flat modifier (the shared dice grammar),
+ * then at most one flat number and at most one sheet name, in either order: `2d6+3`, `1d8+STR`,
+ * `2d6+3+STR` and `2d6+STR+3` are all legal.
  *
- * One NdM term with an optional flat modifier — exactly the shared dice grammar — then
- * at most one flat number and at most one sheet name, in either order:
- * `2d6+3`, `1d8+STR`, `2d6+3+STR` and `2d6+STR+3` are all legal.
- *
- * Two different dice in one placeholder (`1d8+1d6`) is not supported, and is refused
- * here rather than given a second grammar: the whole point of the shared notation
- * module is that this codebase has one. The model writes two placeholders.
+ * Two different dice in one placeholder (`1d8+1d6`) are refused rather than given a second grammar;
+ * the model writes two placeholders.
  */
 export function parseRollPlaceholderBody(body: string): ParsedRollPlaceholderBody | null {
   const trimmed = body.trim();
@@ -338,6 +320,19 @@ function signedModifier(modifier: number): string {
 /** The text just before a placeholder written as a sheet command's amount: `[sheet: ... amount="`. */
 const SHEET_AMOUNT_BEFORE_PLACEHOLDER = /\[sheet:[^\]\n]*\bamount\s*=\s*["']?\s*$/i;
 
+/** Whom the sheet command around a placeholder is for, without case. */
+function sheetCommandWho(content: string, at: number): string {
+  const start = content.lastIndexOf("[sheet:", at);
+  const end = content.indexOf("]]", at);
+  const close = content.indexOf("]", end < 0 ? at : end + 2);
+  return (
+    /\bwho\s*=\s*"([^"\n]*)"/i
+      .exec(content.slice(start, close < 0 ? undefined : close))?.[1]
+      ?.trim()
+      .toLowerCase() ?? ""
+  );
+}
+
 /**
  * Roll every readable placeholder and replace every unreadable one.
  *
@@ -359,21 +354,34 @@ export function resolveRollPlaceholders(content: string, deps: RollPlaceholderDe
 
   let result = "";
   let cursor = 0;
-  // A sheet command's amount that repeats a roll the narration already showed is that same roll: the
-  // player reads one number, so the sheet takes the same one. Each narrated roll pairs with one amount.
+  // A sheet command's amount that repeats a roll the narration already showed is that same roll, and so is
+  // narration that repeats the amount of a command before it: the player reads one number, so the sheet takes
+  // the same one. Each narrated roll pairs with one amount.
   const narrated: Array<{ key: string; text: string }> = [];
-  for (const span of spans) {
+  const commanded: Array<{ key: string; text: string; who?: string }> = [];
+  const keyOf = (body: string) => body.toLowerCase().replace(/\s+/g, "");
+  const isSheetAmount = (start: number) =>
+    SHEET_AMOUNT_BEFORE_PLACEHOLDER.test(content.slice(content.lastIndexOf("\n", start) + 1, start));
+  // The story of one character's roll before that character's own command is not the roll of the command before it.
+  const tellsOfNext = (at: number, before: string | undefined) => {
+    const span = spans[at]!;
+    const next = spans[at + 1];
+    if (!next || keyOf(next.body) !== keyOf(span.body) || !isSheetAmount(next.start)) return false;
+    const who = sheetCommandWho(content, next.start);
+    const told = content.slice(spans[at - 1]?.end ?? 0, span.start).toLowerCase();
+    return !!who && who !== before && told.includes(who);
+  };
+  for (const [at, span] of spans.entries()) {
     result += content.slice(cursor, span.start);
     cursor = span.end;
 
-    const key = span.body.toLowerCase().replace(/\s+/g, "");
-    const inSheetAmount = SHEET_AMOUNT_BEFORE_PLACEHOLDER.test(
-      content.slice(content.lastIndexOf("\n", span.start) + 1, span.start),
-    );
-    if (inSheetAmount && !span.refusal) {
-      const pairIndex = narrated.map((entry) => entry.key).lastIndexOf(key);
-      if (pairIndex >= 0) {
-        result += narrated.splice(pairIndex, 1)[0]!.text;
+    const key = keyOf(span.body);
+    const inSheetAmount = isSheetAmount(span.start);
+    if (!span.refusal) {
+      const pairs = inSheetAmount ? narrated : commanded;
+      const pairIndex = pairs.map((entry) => entry.key).lastIndexOf(key);
+      if (pairIndex >= 0 && (inSheetAmount || !tellsOfNext(at, commanded[pairIndex]!.who))) {
+        result += pairs.splice(pairIndex, 1)[0]!.text;
         continue;
       }
     }
@@ -434,7 +442,8 @@ export function resolveRollPlaceholders(content: string, deps: RollPlaceholderDe
       index: result.length,
     });
     result += text;
-    if (!inSheetAmount) narrated.push({ key, text });
+    if (inSheetAmount) commanded.push({ key, text, who: sheetCommandWho(content, span.start) });
+    else narrated.push({ key, text });
   }
   result += content.slice(cursor);
   return { content: result, changed: true, records, refusals, clamps };

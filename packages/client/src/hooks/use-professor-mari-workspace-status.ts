@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { hashKey, useQuery, type QueryClient } from "@tanstack/react-query";
 import type { MariWorkspaceStatus } from "@marinara-engine/shared";
 import { api, ApiError, requestTimeoutSignal } from "../lib/api-client";
 
@@ -44,4 +44,46 @@ export function useProfessorMariWorkspaceStatus(options?: { intervalMs?: number 
     },
     retry: false,
   });
+}
+
+// The shared query asks every 5 seconds while her window is open, so these are about 15 seconds and a minute.
+const ANSWERS_PER_CHAT_READ = 3;
+const ANSWERS_PER_CHAT_READ_AT_REST = 12;
+
+/**
+ * Keeps her open window current without a timer of its own. It shows her status for one chat (its permissions mode, its
+ * queue and its own reviews), which the shared query leaves out, so `readChat` runs when that query brings news. While
+ * she works, and after a failed read, it runs on every third answer instead. At rest it runs once a minute, for a mode
+ * or queue changed in another window.
+ */
+export function followProfessorMariWorkspaceStatus(queryClient: QueryClient, readChat: () => Promise<unknown>) {
+  const { all: queryKey } = professorMariWorkspaceStatusKeys;
+  const queryHash = hashKey(queryKey);
+  let last = queryClient.getQueryData<MariWorkspaceStatus>(queryKey);
+  let answers = 0;
+  let failed = false;
+  const read = async () => {
+    answers = 0;
+    try {
+      await readChat();
+      failed = false;
+      // A refusal stopped the shared query, and this answer shows that the browser has access now.
+      if (queryClient.getQueryState(queryKey)?.status === "error") void queryClient.invalidateQueries({ queryKey });
+    } catch (error) {
+      failed = true;
+      throw error;
+    }
+  };
+  const stop = queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success" || event.query.queryHash !== queryHash) return;
+    // An answer that reads the same keeps the object it had.
+    const status = event.query.state.data as MariWorkspaceStatus;
+    const stillWorking = status.active && last?.active === true;
+    const news = status !== last && !stillWorking;
+    last = status;
+    answers += 1;
+    const due = answers >= (stillWorking || failed ? ANSWERS_PER_CHAT_READ : ANSWERS_PER_CHAT_READ_AT_REST);
+    if (news || due) read().catch(() => undefined);
+  });
+  return { read, stop };
 }

@@ -17,7 +17,7 @@
     color 0.15s ease;
 }
 
-/* UX-16: drawn at 28px, hit at 44px on touch. */
+/* Drawn at 28px, hit at 44px on touch. */
 @media (pointer: coarse) {
   .omnibar-settings-menu__trigger {
     position: relative;
@@ -47,6 +47,8 @@
 .omnibar-settings-sheet {
   position: absolute;
   inset: 0;
+  /* The view covers the omnibar's header, which holds the status bar's height. */
+  padding-top: env(safe-area-inset-top);
   /* Above everything the panel stacks, the header sprite included. */
   z-index: 100;
   /* --card is translucent; laid over the opaque background so the list never shows through. */
@@ -56,7 +58,7 @@
 .omnibar-settings-sheet__card {
   height: 100%;
   overflow-y: auto;
-  padding: 0 0.75rem 0.75rem;
+  padding: 0 0.75rem max(0.75rem, var(--mari-bottom-clearance));
 }
 
 .omnibar-settings-sheet__header {
@@ -107,7 +109,7 @@
   line-height: 1.35;
 }
 
-/* Q2: Search, Quick answers, Professor Mari, Around the app, Appearance. Each section is a small heading over one
+/* Search, Quick answers, Professor Mari, Around the app, Appearance. Each section is a small heading over one
    direction A hairline group (`.mari-edit`, like Mari's side panels), rows split by a divider. */
 .omnibar-settings-section {
   margin-top: 0.75rem;
@@ -217,7 +219,7 @@
   text-transform: uppercase;
 }
 
-/* Q2: appearance packs as a grid of cards. Each card is a label around a visually hidden native
+/* Appearance packs as a grid of cards. Each card is a label around a visually hidden native
    radio, so the card shows the radio's focus and checked state; the check badge means colour is
    never the only sign of the selection. */
 .omnibar-settings-packs {
@@ -285,7 +287,7 @@
   width: min(12rem, 106cqw);
 }
 
-/* R12: a locked pack is quiet, not hidden: a lock where the preview goes and its play-time progress.
+/* A locked pack is quiet, not hidden: a lock where the preview goes and its play-time progress.
    No art of a locked pack loads. */
 .omnibar-settings-pack[data-locked] {
   cursor: default;
@@ -402,6 +404,7 @@
    that window's sliders, and the window resizes behind it as the slider moves. Blur brings the full sheet back. */
 .omnibar-settings-sheet[data-sizing] {
   inset: auto;
+  padding-top: 0;
   bottom: 1rem;
   left: 50%;
   width: min(32rem, calc(100% - 2rem));

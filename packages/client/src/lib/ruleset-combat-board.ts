@@ -1,18 +1,14 @@
 // What a positioned ruleset fight's board shows, with no React in it.
 //
-// The server sends the whole board: the terrain, where everybody stands, which cells the walk may
-// end on and what each one costs, who a path would be struck at by, who an option may be pointed
-// at, and which cells a shape may be aimed at with everybody each aim would catch. Nothing here
-// measures a distance, decides who may be hit or works out whether a step is legal: it reads the
-// view, indexes it by cell, and hands a component one row per square.
+// The server sends the whole board: the terrain, where everybody stands, where the walk may end and
+// what it costs, who may be pointed at, and which cells a shape may be aimed at with everybody each
+// aim would catch. Nothing here measures a distance or decides who may be hit: it reads the view,
+// indexes it by cell, and hands a component one row per square.
 //
-// The one number this file turns into another is the ruleset's own: a count of cells becomes the
-// ruleset's own distance by its own `perCell`, so the screen says "20 ft" or "8 paces" rather than
-// a cell count nobody at the table would recognise.
-//
-// The one shape it draws is an aimed area's template, with the Engine's own pure shape function: the
-// view sends the shape in cells so the template can be drawn before the cast, and who it would catch
-// still comes from the server's own aim entries.
+// A count of cells becomes the ruleset's own distance by its own `perCell`, so the screen says "20
+// ft" or "8 paces". An aimed area's template is drawn here, with the Engine's own pure shape
+// function, so it shows before the cast; who it would catch still comes from the server's aim
+// entries.
 import type {
   DirectedRulesetCombatant,
   DirectedRulesetOption,
@@ -187,7 +183,7 @@ export function rulesetSelfAim(view: DirectedRulesetView, option: DirectedRulese
  *  (Sculpt Spells, Careful Spell) is left out of a shape no aim of which catches anybody of that
  *  side. An option aimed at targets rather than a square keeps them all. One that gives it another
  *  target (Twinned) needs somebody more to aim at, and one that stretches its range (Distant)
- *  somebody beyond its reach (every spell asked about Metamagic). */
+ *  somebody beyond its reach. */
 export function rulesetUsefulAlters(
   view: DirectedRulesetView,
   option: DirectedRulesetOption,
@@ -246,7 +242,7 @@ export function rulesetBoardCells(view: DirectedRulesetView, step: RulesetMenuSt
   for (const combatant of view.combatants) {
     if (typeof combatant.x !== "number" || typeof combatant.y !== "number") continue;
     // Sent away (1.236): not on the board at all. One that gave itself up stays where it did, a
-    // prisoner beside its captor (re-test 14).
+    // prisoner beside its captor.
     if (combatant.away && !combatant.surrendered) continue;
     // Every cell they fill (1.194). A creature still up is drawn over one down, and one down over a
     // body, so whoever walks onto a fallen creature's square stays on the board.

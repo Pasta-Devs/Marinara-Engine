@@ -2,6 +2,7 @@ import type { CharacterGroup } from "@marinara-engine/shared";
 
 export type CharacterIdentityChoice = {
   id: string;
+  hasOnboarding?: boolean;
   data: string | Record<string, unknown>;
   avatarPath?: string | null;
   comment?: string | null;

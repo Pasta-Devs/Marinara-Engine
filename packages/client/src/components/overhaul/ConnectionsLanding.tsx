@@ -795,7 +795,7 @@ export function ConnectionsLanding() {
             </span>
           ) : context ? (
             <span className="ov-conn__dim ov-conn-row__ctx">
-              {context} {localize("context")}
+              {t("connections.device.runtime.context", { value: context })}
             </span>
           ) : null}
           <button
