@@ -111,7 +111,7 @@ try {
   assert.doesNotMatch(fixes.cut_off, /preset/u, "generation ignores a preset's token limit, so it is no fix");
   assert.match(
     fixes.history_trimmed,
-    /Advanced Parameters/u,
+    /Advanced parameters/u,
     "a finding without its own write points to Chat Settings",
   );
   // Item 3: on-screen words only, so Mari has no internal key to repeat.
