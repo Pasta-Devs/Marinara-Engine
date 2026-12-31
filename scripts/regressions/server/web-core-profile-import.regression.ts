@@ -214,7 +214,9 @@ let nodeApp: App | undefined;
 
 async function startNode(): Promise<App> {
   const app = await buildApp();
-  await app.ready();
+  // Packages load once the server listens.
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  await capabilityModuleRuntime.waitForPackages(null);
   nodeApp = app;
   return app;
 }
