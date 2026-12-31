@@ -5496,15 +5496,22 @@ strong {
   border-radius: 0.5rem;
 }
 /* The browser draws an open pop-up above the whole app. A message has no `!important`, so whatever the author wrote, there is
-   always a strip beside the pop-up to press, which closes it. What does not fit is cut off at its edge. */
+   always a strip beside the pop-up to press, which closes it. What does not fit is cut off at its edge. A message can change
+   the app's variables inside itself: at worst it loses the strip below this way, never those above and at the sides. */
 [data-message-html] [popover]:popover-open {
   position: fixed !important;
-  inset: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+  top: calc(1rem + env(safe-area-inset-top, 0px)) !important;
+  right: 1rem !important;
+  bottom: calc(1rem + max(0px, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)))) !important;
+  left: 1rem !important;
   box-sizing: border-box !important;
   min-width: 0 !important;
   max-width: calc(100% - 2rem) !important;
   min-height: 0 !important;
-  max-height: calc(100% - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  max-height: calc(
+    100% - 2rem - env(safe-area-inset-top, 0px) -
+      max(0px, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)))
+  ) !important;
   margin: auto !important;
   offset: none !important;
   position-area: none !important;
@@ -5514,6 +5521,10 @@ strong {
   scale: none !important;
   zoom: 1 !important;
   contain: paint !important;
+}
+/* A closed pop-up goes at once. A transition of `overlay` would keep it above the app, without the rules above. */
+[data-message-html] [popover] {
+  transition-behavior: normal !important;
 }
 /* A phone turned sideways has its camera at one of these sides. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {

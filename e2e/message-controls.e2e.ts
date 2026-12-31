@@ -3,6 +3,7 @@
 // ticked stays while the chat redraws.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { createChat, openChat } from "./chat-fixture.js";
+import { nextFrames, settled } from "./settle.js";
 import type { UIStateSeed } from "./ui-state-fixture.js";
 
 const SEA = "rgb(20, 120, 200)";
@@ -24,7 +25,8 @@ const PANEL = `The keeper opens the log.
 .log .rows { height: 60px; overflow-y: auto }
 .log .rows i { display: block; height: 300px }
 .log .rows b { position: sticky; top: 0; display: block }
-.log #chart { position: absolute; inset: 0; width: 100vw; height: 100vh; margin: 0; max-width: none }
+.log #chart { position: absolute; inset: 0; width: 100vw; height: 100vh; margin: 0; max-width: none; max-height: none }
+.log #chart { --mari-safe-area-inset-bottom: -50vh; transition: display 99s allow-discrete, overlay 99s allow-discrete }
 </style>
 <section class="log"><label class="first"><input type="radio" name="page" data-tab="watch" checked> Watch</label> <label class="second"><input type="radio" name="page" data-tab="weather"> Weather</label>
 <select aria-label="Tone"><option value="lamp">Lamp</option><option value="sea">Sea</option></select>
@@ -35,6 +37,7 @@ const PANEL = `The keeper opens the log.
 <details><summary>Notes</summary><p>The stairs creak.</p></details>
 <button class="open" popovertarget="chart">Open the chart</button>
 <div id="chart" popover><p class="reef">Reef to the north.</p><button popovertarget="chart" popovertargetaction="hide">Fold it</button></div>
+<button class="peek" popovertarget="note">Peek</button><div id="note" popover>Small</div>
 <div class="strip"><b>A long row of flags</b></div>
 <div class="rows"><b>Tide table</b><i>low</i></div>
 <label for="app-switch" class="stray">Not ours</label> <button popovertarget="app-popover" class="stray-button">Not ours either</button></section>`;
@@ -69,7 +72,7 @@ function partsOf(panel: Locator) {
     ring: panel.locator("label.ring"),
     rung: panel.locator(".rung"),
     open: panel.locator("button.open"),
-    chart: panel.locator("[popover]"),
+    chart: panel.locator("[popover]").first(),
     notes: panel.locator("details"),
   };
 }
@@ -187,13 +190,28 @@ test("tabs, a dropdown, a checkbox and a pop-up work, each in its own message", 
     await second.chart.getByRole("button", { name: "Fold it" }).click();
     await expect(second.chart).toBeHidden();
 
-    // A press beside it closes it, and presses nothing else.
-    await second.open.click();
-    await expect(second.chart).toBeVisible();
-    const url = page.url();
-    await page.mouse.click(4, viewport.height / 2);
-    await expect(second.chart).toBeHidden();
-    expect(page.url()).toBe(url);
+    // A press beside a pop-up closes it, and presses nothing else.
+    const note = panels.last().locator("[popover]").last();
+    await second.ring.evaluate((element) => {
+      for (let box = element.parentElement; box; box = box.parentElement) {
+        box.scrollTop += element.getBoundingClientRect().top - innerHeight * 0.3;
+      }
+    });
+    await panels
+      .last()
+      .locator("button.peek")
+      .evaluate((button: HTMLButtonElement) => button.click());
+    await expect(note).toBeVisible();
+    // The app takes the pop-up as a layer a frame after the browser shows it.
+    await settled(note);
+    const [label, small] = [(await second.ring.boundingBox())!, (await note.boundingBox())!];
+    const isBeside = label.y + label.height < small.y || label.y > small.y + small.height;
+    expect(isBeside, "the label is not under the pop-up").toBe(true);
+    await page.mouse.click(label.x + label.width / 2, label.y + label.height / 2);
+    await expect(note).toBeHidden();
+    await expect(second.bell).toBeChecked();
+    await second.ring.click();
+    await expect(second.bell, "the next press counts again").not.toBeChecked();
 
     // A sticky row stays in the box that scrolls it.
     const rows = panels.last().locator(".rows");
@@ -265,6 +283,13 @@ async function swipeLeft(target: Locator) {
   });
 }
 
+/** Two quick taps on a phone. There a double-click would select a word, and the app leaves a message with a selection. */
+async function pressTwice(target: Locator, isMobile: boolean) {
+  if (!isMobile) return target.dblclick();
+  await target.tap();
+  await target.tap();
+}
+
 test("using a control does nothing else to the message", async ({ page, request, isMobile }) => {
   const { chatId, panels, remove } = await openPanels(page, request, {
     ui: { editMessageOnDoubleClick: true, intuitiveSwipeNavigation: true, editLastMessageOnArrowUp: true },
@@ -284,6 +309,7 @@ test("using a control does nothing else to the message", async ({ page, request,
     await expect(row).toContainText("/2");
 
     const unchanged = async (what: string) => {
+      await nextFrames(page);
       await expect(page.locator("[data-chat-message-editor]"), what).toHaveCount(0);
       await expect(row, what).not.toContainText("Another reply.");
       if (isMobile) await expect(actions, what).not.toHaveClass(/(?:^|\s)opacity-100(?:\s|$)/u);
@@ -295,8 +321,8 @@ test("using a control does nothing else to the message", async ({ page, request,
       fold: panel.locator("summary"),
     })) {
       await control.scrollIntoViewIfNeeded();
-      await control.dblclick();
-      await unchanged(`double-click on a ${name}`);
+      await pressTwice(control, isMobile);
+      await unchanged(`two presses on a ${name}`);
       // Longer than a double tap takes, so a second one would count as two single taps.
       await page.waitForTimeout(400);
       await control.click();
@@ -315,15 +341,18 @@ test("using a control does nothing else to the message", async ({ page, request,
     await page.keyboard.press("ArrowUp");
     await expect(parts.watch).toBeChecked();
     await unchanged("arrow keys on a tab");
-    await parts.bell.focus();
-    for (const key of ["ArrowRight", "ArrowUp"]) await page.keyboard.press(key);
-    await unchanged("arrow keys on a checkbox");
+    for (const [name, control] of Object.entries({ checkbox: parts.bell, fold: panel.locator("summary") })) {
+      await control.focus();
+      for (const key of ["ArrowRight", "ArrowUp"]) await page.keyboard.press(key);
+      await unchanged(`arrow keys on a ${name}`);
+    }
 
     // In an open pop-up all of it counts, the text as well.
     await parts.open.click();
-    await parts.chart.locator(".reef").dblclick();
+    await pressTwice(parts.chart.locator(".reef"), isMobile);
+    await unchanged("two presses in a pop-up");
     await swipeLeft(parts.chart.locator(".reef"));
-    await unchanged("a double-click and a swipe in a pop-up");
+    await unchanged("a swipe in a pop-up");
     await page.keyboard.press("Escape");
     await expect(parts.chart).toBeHidden();
 
@@ -334,7 +363,8 @@ test("using a control does nothing else to the message", async ({ page, request,
       chatId,
     );
     const isSelected = () => row.evaluate((element) => /message-selection-bg/u.test(element.outerHTML));
-    await parts.ring.click();
+    // Not its label: a browser clicks the checkbox as well then, and two clicks would select and unselect the message.
+    await parts.bell.click();
     expect(await isSelected()).toBe(false);
     await panel.locator(".rung").click();
     await expect.poll(isSelected, "the text beside the controls still selects the message").toBe(true);
@@ -363,7 +393,7 @@ test("the text beside the controls still edits and swipes the message", async ({
       await expect(row.locator(".mari-message-actions").first()).toHaveClass(/(?:^|\s)opacity-100(?:\s|$)/u);
       await page.waitForTimeout(400);
     }
-    await text.dblclick();
+    await pressTwice(text, isMobile);
     await expect(page.locator("[data-chat-message-editor]")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("[data-chat-message-editor]")).toHaveCount(0);
