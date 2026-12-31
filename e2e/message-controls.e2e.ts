@@ -45,12 +45,17 @@ const PANEL = `The keeper opens the log.
 async function openPanels(
   page: Page,
   request: APIRequestContext,
-  { count = 1, content = PANEL, ui = {} }: { count?: number; content?: string; ui?: UIStateSeed } = {},
+  {
+    count = 1,
+    content = PANEL,
+    ui = {},
+    metadata = {},
+  }: { count?: number; content?: string; ui?: UIStateSeed; metadata?: Record<string, unknown> } = {},
 ) {
   const { id } = await createChat(request, {
     name: "Message controls",
     mode: "roleplay",
-    metadata: { enableAgents: false, roleplayDisplayStyle: "classic" },
+    metadata: { enableAgents: false, roleplayDisplayStyle: "classic", ...metadata },
     messages: Array.from({ length: count }, () => ({ role: "assistant", content })),
   });
   await openChat(page, id, ui);
@@ -459,6 +464,125 @@ test("what the reader ticked stays when the chat redraws, and is not saved", asy
     await expect(parts.watch, "nothing of it is saved").toBeChecked();
     await expect(parts.bell).not.toBeChecked();
     await expect(parts.tone).toHaveValue("lamp");
+  } finally {
+    await remove();
+  }
+});
+
+test("another reply with the same HTML starts as it is written", async ({ page, request }) => {
+  const { chatId, panels, remove } = await openPanels(page, request, { ui: { intuitiveSwipeNavigation: true } });
+  try {
+    const parts = partsOf(panels.first());
+    const messageId = await page.locator("[data-message-id]").filter({ has: panels }).getAttribute("data-message-id");
+    const swipe = await request.post(`/api/chats/${chatId}/messages/${messageId}/swipes`, {
+      data: { content: PANEL.replace(LAMP, SEA), silent: true },
+    });
+    expect(swipe.ok()).toBeTruthy();
+    await page.reload();
+    await expect(parts.lamp).toHaveCSS("color", LAMP);
+    await parts.ring.click();
+    await parts.weatherTab.click();
+    await expect(parts.bell).toBeChecked();
+    await swipeLeft(parts.rung);
+    await expect(parts.lamp, "only the style sheet of this reply differs").toHaveCSS("color", SEA);
+    await expect(parts.bell).not.toBeChecked();
+    await expect(parts.watch).toBeChecked();
+  } finally {
+    await remove();
+  }
+});
+
+test("a pop-up that the author shows all the time still opens at its place, and stays open", async ({
+  page,
+  request,
+}) => {
+  const content = `The keeper points at the wall.
+<style>
+.wall { display: block; position: absolute; inset: 0; min-width: 100vw; min-height: 100vh; max-width: none; max-height: none; margin: 0; transition: all 99s linear }
+</style>
+<p>"Up there," he says.</p><button popovertarget="wall">Look</button><details id="wall" class="wall" popover><summary>Chart</summary>Reef</details>`;
+  const { panels, remove } = await openPanels(page, request, { content });
+  try {
+    const wall = panels.first().locator(".wall");
+    const isOpen = () => wall.evaluate((element) => element.matches(":popover-open"));
+    // The closed pop-up covers the button.
+    await panels
+      .first()
+      .getByRole("button", { name: "Look" })
+      .evaluate((button: HTMLButtonElement) => button.click());
+    await expect.poll(isOpen).toBe(true);
+    const viewport = page.viewportSize()!;
+    const box = (await wall.boundingBox())!;
+    expect(Math.min(box.x, box.y)).toBeGreaterThanOrEqual(15);
+    expect(viewport.width - box.x - box.width).toBeGreaterThanOrEqual(15);
+    expect(viewport.height - box.y - box.height).toBeGreaterThanOrEqual(15);
+
+    const before = await panels.first().elementHandle();
+    await page.evaluate(async () => {
+      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      useUIStore.getState().setBoldDialogue(false);
+      useUIStore.getState().setTheme("light");
+    });
+    await expect.poll(() => before!.evaluate((element) => element.isConnected)).toBe(false);
+    expect(await isOpen(), "it stays open when the chat redraws").toBe(true);
+    await expect(wall, "it is a fold as well, which nobody opened").not.toHaveAttribute("open", "");
+  } finally {
+    await remove();
+  }
+});
+
+test("a checkbox in a masked phrase leaves the mask closed, and new CSS reaches a message with a mask", async ({
+  page,
+  request,
+}) => {
+  const { chatId, panels, remove } = await openPanels(page, request, {
+    content: "<p>The keeper waits.</p>",
+    metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: { mask: true }, roleplayMaskDisplay: "spoiler" },
+  });
+  try {
+    const messageId = await page.locator("[data-message-id]").filter({ has: panels }).getAttribute("data-message-id");
+    const write = async (width: number, coat: string, map: string) => {
+      const edit = await request.patch(`/api/chats/${chatId}/messages/${messageId}`, {
+        data: {
+          content: `<style>.note { border-top: ${width}px solid }</style><p class="note">He hides ${coat} and ${map}.</p>`,
+        },
+      });
+      expect(edit.ok(), await edit.text()).toBeTruthy();
+      await page.evaluate(async () => {
+        const { queryClient } = (await import(
+          "/src/lib/query-client.ts" as string
+        )) as typeof import("../packages/client/src/lib/query-client");
+        await queryClient.invalidateQueries();
+      });
+    };
+    const coat = "<label><input type=checkbox> a lamp</label> <i>under his coat</i>";
+    await write(1, `[mask: show="${coat}" truth="A bomb"]`, '[mask: show="a map" truth="A forgery"]');
+    const note = page.locator(".note");
+    await expect(note).toHaveCSS("border-top-width", "1px");
+    const [mask, map] = [page.locator("[data-roleplay-mask]").first(), page.locator("[data-roleplay-mask]").last()];
+    const box = mask.locator("input");
+    const truth = page.getByRole("dialog", { name: "Truth", exact: true });
+    await box.click();
+    await expect(box).toBeChecked();
+    await nextFrames(page);
+    await expect(truth).toHaveCount(0);
+    await box.press("Space");
+    await expect(box).not.toBeChecked();
+    await nextFrames(page);
+    await expect(truth).toHaveCount(0);
+    for (const [phrase, text] of [
+      [mask.locator("i"), "A bomb"],
+      [map, "A forgery"],
+    ] as const) {
+      await phrase.click();
+      await expect(truth).toContainText(text);
+      await page.keyboard.press("Escape");
+      await expect(truth).toHaveCount(0);
+    }
+
+    await write(2, coat, "a map");
+    await expect(mask).toBeVisible();
+    await expect(note, "only the style sheet has changed").toHaveCSS("border-top-width", "2px");
   } finally {
     await remove();
   }

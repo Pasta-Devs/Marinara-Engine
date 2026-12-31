@@ -22,12 +22,14 @@ export function isInMessagePopover(target: EventTarget | null): boolean {
 /**
  * Whether a click, a tap, a swipe or a key at `target` is for a control in the HTML of a message. The app then does
  * nothing else with it: no edit, no actions, no selection, no other reply. In an open pop-up all of it counts.
+ * `own` is a control that the app has put into the message, and that wants to know about the ones inside it.
  */
-export function isMessageControl(target: EventTarget | null): boolean {
+export function isMessageControl(target: EventTarget | null, own?: Element): boolean {
   const element = elementAt(target);
   const message = element?.closest("[data-message-html]");
   if (!element || !message) return false;
   const control = element.closest(CONTROL);
+  if (own && control === own) return false;
   return (control !== null && message.contains(control)) || isInMessagePopover(target);
 }
 
@@ -43,7 +45,7 @@ export function scrollsSidewaysInMessage(target: EventTarget | null): boolean {
   return false;
 }
 
-type ControlStates = Array<{ kind: string; on: boolean }>;
+type ControlStates = Array<{ kind: string; on: boolean; isPopoverOpen: boolean }>;
 
 function readControlStates(message: ParentNode): ControlStates {
   return [...message.querySelectorAll("details, input, option, [popover]")].map((element) => ({
@@ -53,9 +55,8 @@ function readControlStates(message: ParentNode): ControlStates {
         ? (element as HTMLInputElement).checked
         : element.localName === "option"
           ? (element as HTMLOptionElement).selected
-          : element.localName === "details"
-            ? (element as HTMLDetailsElement).open
-            : isPopoverOpen(element),
+          : element.localName === "details" && (element as HTMLDetailsElement).open,
+    isPopoverOpen: isPopoverOpen(element),
   }));
 }
 
@@ -63,11 +64,11 @@ function writeControlStates(message: ParentNode, states: ControlStates): void {
   const elements = [...message.querySelectorAll<HTMLElement>("details, input, option, [popover]")];
   if (elements.length !== states.length || elements.some(({ localName }, at) => localName !== states[at]!.kind)) return;
   elements.forEach((element, at) => {
-    const { kind, on } = states[at]!;
+    const { kind, on, isPopoverOpen } = states[at]!;
     if (kind === "input") (element as HTMLInputElement).checked = on;
     else if (kind === "option") (element as HTMLOptionElement).selected = on;
     else if (kind === "details") (element as HTMLDetailsElement).open = on;
-    else if (on) element.showPopover();
+    if (isPopoverOpen) element.showPopover();
   });
 }
 

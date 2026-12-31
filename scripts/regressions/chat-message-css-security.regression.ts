@@ -626,6 +626,21 @@ for (const [value, expected] of [
   );
 }
 assert.ok(chatCss(`.a::before { content: "${"x".repeat(500)}" }`).length < 300, "a long content is cut");
+// Half an escape at the cut would escape the closing quote, and the rest of the sheet would be text.
+for (const [text, expected] of [
+  [`${"x".repeat(199)}\\41 b`, "x".repeat(199)],
+  [`${"x".repeat(195)}\\1f600 b`, "x".repeat(195)],
+  [`${"x".repeat(198)}\\\\b`, `${"x".repeat(198)}\\\\`],
+  ["a\\<", null],
+  ["a\\\\<", null],
+] as const) {
+  const css = `.a::before { content: "${text}"; color: red } .b { color: blue }`;
+  for (const clean of [chatCss, (sheet: string) => scopeChatCss(sheet, SCOPE)]) {
+    const once = clean(css);
+    if (expected !== null) assert.ok(once.includes(`content: "${expected}";`), `${once} holds ${expected}`);
+    assert.match(once, /"; color: red \} [^"]*\.b \{ color: blue \}$/u, `the text ${text.slice(-6)} ends where it did`);
+  }
+}
 for (const [position, elsewhere] of [
   ["sticky", "absolute"],
   ["-webkit-sticky", "static"],

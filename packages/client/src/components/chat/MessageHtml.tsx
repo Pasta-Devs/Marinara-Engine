@@ -18,9 +18,12 @@ export type MessageHtmlProps = {
   ref?: RefObject<HTMLDivElement | null>;
 };
 
-/** New HTML gets a new box, so the old one can still say what was ticked in it. */
+/**
+ * New HTML gets a new box, so the old one can still say what was ticked in it. So does a new text, as of another swipe,
+ * whose HTML can be the same when only its CSS differs.
+ */
 export function MessageHtml(props: MessageHtmlProps) {
-  return <MessageHtmlBox key={props.html} {...props} />;
+  return <MessageHtmlBox key={`${props.text}\n${props.html}`} {...props} />;
 }
 
 function MessageHtmlBox({ html, sheet, id, text, inline, ref }: MessageHtmlProps) {

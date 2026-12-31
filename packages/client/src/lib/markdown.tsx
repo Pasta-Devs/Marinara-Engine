@@ -741,6 +741,9 @@ export function renderMarkdownBlocks(
 
 // HTML-path inline markdown (string → string)
 
+/** Stands where the attributes of a tag were. It shows nothing itself, so it can go from a text that holds one. */
+const ATTRIBUTE_MARKER = "\u0001";
+const ATTRIBUTE_PLACE = new RegExp(` ${ATTRIBUTE_MARKER}(\\d+)${ATTRIBUTE_MARKER}`, "g");
 /** The attributes of a tag, as a browser writes them. */
 const TAG_ATTRIBUTES = /(<[a-z][\w-]*)((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)(?=\s*\/?>)/gi;
 
@@ -754,13 +757,12 @@ const TAG_ATTRIBUTES = /(<[a-z][\w-]*)((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)(?=\s*\
  */
 export function applyInlineMarkdownHTML(html: string): string {
   // Names in tags can hold the same characters: `__title card__` in `class="card__title card__body"` is no underline.
-  let attributeMarker = "\u0001";
-  while (html.includes(attributeMarker)) attributeMarker += "\u0001";
   const attributes: string[] = [];
   let next = html
+    .replaceAll(ATTRIBUTE_MARKER, "")
     .replace(TAG_ATTRIBUTES, (_m, tag: string, text: string) => {
       const index = attributes.push(text) - 1;
-      return `${tag} ${attributeMarker}${index}${attributeMarker}`;
+      return `${tag} ${ATTRIBUTE_MARKER}${index}${ATTRIBUTE_MARKER}`;
     })
     // Pre-process: replace backslash-escaped markdown chars with HTML entities
     // so they are not matched by subsequent regex patterns.
@@ -827,8 +829,5 @@ export function applyInlineMarkdownHTML(html: string): string {
 
   return formatted
     .replace(new RegExp(`${codeMarker}(\\d+)${codeMarker}`, "g"), (_m, index: string) => codeRegions[Number(index)]!)
-    .replace(
-      new RegExp(` ${attributeMarker}(\\d+)${attributeMarker}`, "g"),
-      (_m, index: string) => attributes[Number(index)]!,
-    );
+    .replace(ATTRIBUTE_PLACE, (_m, index: string) => attributes[Number(index)]!);
 }

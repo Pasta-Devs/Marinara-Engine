@@ -5522,9 +5522,10 @@ strong {
   zoom: 1 !important;
   contain: paint !important;
 }
-/* A closed pop-up goes at once. A transition of `overlay` would keep it above the app, without the rules above. */
+/* A pop-up opens and closes at once. A transition of `overlay` would keep a closed one above the app, without the rules
+   above, and one of its size would take as long as it likes to get to them. An animation can't change what they set. */
 [data-message-html] [popover] {
-  transition-behavior: normal !important;
+  transition: none !important;
 }
 /* A phone turned sideways has its camera at one of these sides. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {

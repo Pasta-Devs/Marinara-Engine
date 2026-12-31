@@ -31,6 +31,7 @@ import { AnimatedDiceRoll, shouldAnimateDiceRollMessage } from "../dice/Animated
 import { isDiceRollResult } from "../../lib/dice-roll-result";
 import { rollTone, type RollOutcomeToneMode } from "../dice/dice-tone";
 import { extractChatStyleBlocks, sanitizeChatHtml } from "../../lib/chat-html";
+import type { MessageStyleSheet } from "../../lib/message-style-sheets";
 import { scopeChatMessageCss } from "../../lib/chat-message-css";
 import { handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
 
@@ -329,17 +330,21 @@ export function replaceRoleplayCommandMarkers(content: ReactNode, slots: Map<str
         className?: string;
         dangerouslySetInnerHTML?: { __html: string };
         html?: string;
+        sheet?: MessageStyleSheet | null;
+        text?: string;
       }>(node)
     )
       return node;
-    // `html` is that of a MessageHtml.
+    // A MessageHtml has `html`, `sheet` and `text`.
+    const { className, sheet, text } = node.props;
     const html = node.props.dangerouslySetInnerHTML?.__html ?? node.props.html;
     if (html !== undefined) {
       for (const marker of slots.keys()) used.add(marker);
       blocks++;
-      // Remount when the sanitized document changes; React owns the surrounding
+      // Remount when the sanitized document or its style sheet changes; React owns the surrounding
       // element, while portals own only the empty slots created inside it.
-      return <RoleplayCommandHtml key={`${node.props.className}:${html}`} element={node} slots={slots} />;
+      const key = [className, sheet?.scopeClass, text, html].join(":");
+      return <RoleplayCommandHtml key={key} element={node} slots={slots} />;
     }
     if (node.props.children === undefined) return node;
     const before = blocks;

@@ -763,8 +763,14 @@ const CONTENT_TOKEN_RE =
   /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:counter|counters|attr)[ \t]*\([^)]*\)|open-quote|close-quote|no-open-quote|no-close-quote|none|normal)[ \t]*/gi;
 
 function sanitizeContentText(text: string): string {
-  // Without a `<`, no text can end a `<style>` element.
-  return text.replace(/</g, "").slice(0, MAX_CONTENT_TEXT);
+  let result = "";
+  // An escape stays or goes as a whole. Half of one could escape the quote after it, and the text would not end there.
+  for (const [character] of text.matchAll(/\\(?:[0-9a-f]{1,6}[ \t]?|[^])|[^\\]/gi)) {
+    if (result.length + character.length > MAX_CONTENT_TEXT) break;
+    // Without a `<`, no text can end a `<style>` element.
+    if (!character.endsWith("<")) result += character;
+  }
+  return result;
 }
 
 function isAllowedContentExpression(value: string): boolean {
