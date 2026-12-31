@@ -45,10 +45,12 @@ export function useCreateRegexScript() {
   });
 }
 
-export function useImportRegexScript() {
+/** Imports a whole file in one request. Each script gets a result: its new ID, or what is wrong with it. */
+export function useImportRegexScripts() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Record<string, unknown>) => api.post<RegexScriptRow>("/regex-scripts/import", data),
+    mutationFn: (scripts: Record<string, unknown>[]) =>
+      api.post<Array<{ id: string } | { details: unknown }>>("/regex-scripts/import", scripts),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: regexKeys.all });
     },
