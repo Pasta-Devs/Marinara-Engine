@@ -9251,18 +9251,20 @@ function GameSurfaceComponent({
       const original = edited?.content;
       if (original && hasGameDmTag(original)) {
         const parts = readGameDmTurn(original);
-        // Each note comes out whole, however many lines it spans. A note the DM changed no longer matches, so from
-        // its "DM note:" line on everything is left out: a note's words must never turn into the public action.
-        let rest = content;
+        // The editor shows the action first and then each note as "DM note: ...". Everything from the first note
+        // line on is the notes: the action is what comes before it. Any line that is a line of a note is left out
+        // too (a note line the DM partly deleted), so a note's words never turn into the public action. The saved
+        // notes are written back unchanged.
+        const prefix = t("game.dm.log.direction", { text: "" }).trim();
+        const noteLines = new Set<string>();
         for (const direction of parts.directions) {
           const shown = t("game.dm.log.direction", { text: direction }).trim();
-          const at = rest.indexOf(shown);
-          if (at >= 0) rest = rest.slice(0, at) + rest.slice(at + shown.length);
+          for (const line of `${shown}\n${direction}`.split("\n")) if (line.trim()) noteLines.add(line.trim());
         }
-        const prefix = t("game.dm.log.direction", { text: "" }).trim();
-        const lines = rest.split("\n");
-        const edited = lines.findIndex((line) => line.trim().startsWith(prefix));
-        const action = (edited >= 0 ? lines.slice(0, edited) : lines)
+        const lines = content.split("\n");
+        const first = lines.findIndex((line) => line.trim().startsWith(prefix));
+        const action = (first >= 0 ? lines.slice(0, first) : lines)
+          .filter((line) => !noteLines.has(line.trim()))
           .join("\n")
           .replace(/\n{3,}/gu, "\n\n")
           .trim();

@@ -227,14 +227,18 @@ export function GameInput({
   // When who runs the game changes, the box goes back to that mode's home: a Co-DM's action must never go out as
   // the DM's scene left over from "You are the DM".
   const lastDmMode = useRef(dmMode);
+  const lastDmStorageKey = useRef(storageKey);
   useEffect(() => {
+    const sameGame = lastDmStorageKey.current === storageKey;
+    lastDmStorageKey.current = storageKey;
     if (lastDmMode.current === dmMode) return;
     const wasDm = !!lastDmMode.current;
     lastDmMode.current = dmMode;
     setAddressMode(dmMode === "player" ? "dmNarrate" : "scene");
     // With the AI back in charge, ((notes)) are no longer secret: the DM's leftover notes leave the draft
     // instead of going out as plain words everyone reads.
-    if (wasDm && !dmMode) {
+    // Only within one game: on a switch to another game the box still holds the old game's words for a moment.
+    if (wasDm && !dmMode && sameGame) {
       setText((current) => {
         if (!findGameDmAsides(current).length) return current;
         const kept = splitGameDmAsides(current).text;
