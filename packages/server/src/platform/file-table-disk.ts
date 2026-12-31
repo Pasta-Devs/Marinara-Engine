@@ -45,6 +45,15 @@ import {
 } from "./message-index-cache.js";
 import { decodeShardKey, encodeShardKey } from "./shard-file-names.js";
 import type { ShardFileRef } from "../db/shard-file-wait.js";
+import { storageCopyRunning, unlessCopyingStorage } from "../db/storage-copy-hold.js";
+import {
+  CONVERSION_FILE,
+  GROUP_COUNT,
+  GROUP_FILE_NAME,
+  GroupedTableFiles,
+  isGroupKey,
+  LAYOUT_MARKER_FILES,
+} from "./grouped-table-files.js";
 import {
   fileBackedRowNeedsMigration,
   FileTableStore,
@@ -59,7 +68,10 @@ import {
   FILE_BACKED_TABLES,
   getFileTableShardStrategy,
   getMeta,
+  getRegisteredFileTable,
   normalizeRow,
+  PACKAGE_TABLE_SET,
+  tableNameOf,
   RETIRED_FILE_BACKED_TABLES,
   serializeTableRows,
   SHARDED_TABLE_SET,
@@ -69,6 +81,7 @@ import {
   VECTOR_TEXT_COLUMNS,
   type FileBackedTable,
   type Row,
+  type Table,
   type TableMeta,
 } from "../db/file-table-rows.js";
 
@@ -104,6 +117,28 @@ function existingFileBytes(...paths: string[]): number {
 
 function tableFilePath(rootDir: string, table: string) {
   return join(rootDir, "tables", `${table}.json`);
+}
+
+/** The one row file a grouped table keeps: rows without a text key, written whole. */
+const ORPHAN_ROWS_FILE = `${UNASSIGNED_SHARD_KEY}.json`;
+/** Leftover row files deleted before the next chance for a backup to start. */
+const ROW_FILES_DELETED_AT_ONCE = 100;
+
+/** How a package table's folder is laid out. The folder decides; `groupRows` only starts a conversion. */
+function tableFolderLayout(entries: string[]) {
+  const rowFiles = discoverShardPrimaries(entries).filter((name) => name !== ORPHAN_ROWS_FILE);
+  const marker = LAYOUT_MARKER_FILES.some((name) => entries.includes(name));
+  const groupFiles = entries.some((name) => GROUP_FILE_NAME.test(name));
+  // Group files alone, with no conversion under way, lost their marker: they are the rows, not an empty table.
+  const grouped = marker || (groupFiles && rowFiles.length === 0 && !entries.includes(CONVERSION_FILE));
+  return { rowFiles, marker, groupFiles, grouped };
+}
+
+/** A JSON array written row by row, so a large table needs no single giant string. */
+function* jsonArrayPieces(rows: readonly string[]) {
+  yield "[";
+  for (let index = 0; index < rows.length; index += 1) yield index > 0 ? `,${rows[index]}` : rows[index]!;
+  yield "]";
 }
 
 /** Thrown when on-disk data was written by a newer storage format (#4708). */
@@ -317,6 +352,17 @@ export class FileTableDiskStore extends FileTableStore {
   /** What this start read or found unchanged in the `messages` files, while the kept message index lacks some of it. */
   private messageIndexToKeep: HarvestedShard[] | null = null;
   private messageIndexSave: Promise<void> | null = null;
+  /** Package tables whose group files are the truth (#12231). */
+  private grouped = new Map<string, GroupedTableFiles>();
+  /** Grouped tables with no marker yet, written before their next group file. */
+  private markerPending = new Set<string>();
+  /**
+   * Tables being converted, still saved as row files. `noted` holds every key saved since, to be added to the
+   * group files at the switch, which a save does once `ready`.
+   */
+  private conversions = new Map<string, { files: GroupedTableFiles; noted: Set<string>; ready: boolean }>();
+  /** Conversions and leftover deletions, one at a time, in the background. */
+  private conversionRun: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly rootDir: string,
@@ -402,6 +448,7 @@ export class FileTableDiskStore extends FileTableStore {
       })();
       this.closePromise = cleanup.catch(() => undefined);
       try {
+        await this.conversionRun;
         await cleanup;
       } catch (releaseError) {
         throw new AggregateError([err, releaseError], "Storage initialization and writer-lease cleanup failed");
@@ -779,6 +826,8 @@ export class FileTableDiskStore extends FileTableStore {
       this.beforeExitHandler = null;
     }
     try {
+      // Stops after the file it is writing; nothing may write once the lease is gone.
+      await this.conversionRun;
       await this.transactionQueue;
       if (this.activeFlush) await this.activeFlush;
       while (this.dirty || this.dirtyTables.size > 0) {
@@ -806,7 +855,17 @@ export class FileTableDiskStore extends FileTableStore {
   }
 
   protected packageTableFiles(table: string): ShardFileRef[] {
-    return discoverShardPrimaries(this.shardDirEntries(table)).map((fileName) => ({
+    const entries = this.shardDirEntries(table);
+    if (tableFolderLayout(entries).grouped) {
+      const orphans = discoverShardPrimaries(entries).includes(ORPHAN_ROWS_FILE);
+      return [
+        ...(orphans ? [{ table, name: UNASSIGNED_SHARD_KEY }] : []),
+        ...entries
+          .filter((file) => file.startsWith("group_") && file.endsWith(".jsonl"))
+          .map((file) => ({ table, name: file, file })),
+      ];
+    }
+    return discoverShardPrimaries(entries).map((fileName) => ({
       table,
       name: fileName.slice(0, -".json".length),
     }));
@@ -825,9 +884,22 @@ export class FileTableDiskStore extends FileTableStore {
    * as a damaged one is with or without it: on a phone the refusal may be over by the next start, and nobody there can
    * put a moved file back.
    */
+  protected override packageTableBackups(table: string): ShardFileRef[] {
+    if (!tableFolderLayout(this.shardDirEntries(table)).grouped) return [];
+    return this.groupedFiles(table, "")
+      .backupsNeeded()
+      .map((file) => ({ table, name: file, file }));
+  }
+
+  private groupedFiles(table: string, primaryKey: string): GroupedTableFiles {
+    const dir = shardDirPath(this.rootDir, table);
+    return new GroupedTableFiles(dir, table, primaryKey, this.testHooks?.beforeTableWrite);
+  }
+
   protected loadRegisteredTableRows(meta: TableMeta): Row[] {
     const dir = shardDirPath(this.rootDir, meta.name);
     const entries = this.shardDirEntries(meta.name);
+    if (tableFolderLayout(entries).grouped) return this.loadGroupedTableRows(meta);
     const primaries = discoverShardPrimaries(entries);
     if (this.waitForShardFiles) {
       for (const fileName of primaries) {
@@ -921,6 +993,260 @@ export class FileTableDiskStore extends FileTableStore {
       this.staleShardFiles.set(meta.name, stale);
     }
     return rows;
+  }
+
+  /** The group files, and the orphaned rows beside them. Row files still there are leftovers, never read. */
+  private loadGroupedTableRows(meta: TableMeta): Row[] {
+    const files = this.groupedFiles(meta.name, meta.primaryKey!);
+    const rows = files.load(this.quarantinedTables).map((row) => normalizeRow(meta, row));
+    this.grouped.set(meta.name, files);
+    const orphans = join(files.dir, ORPHAN_ROWS_FILE);
+    if (existsSync(orphans) || existsSync(`${orphans}.bak`)) {
+      const { value } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
+      rows.push(...(value ?? []).filter(isRecord).map((row) => normalizeRow(meta, row as Row)));
+    }
+    if (tableFolderLayout(this.shardDirEntries(meta.name)).marker) {
+      this.queueStorageWork(meta.name, () => this.deleteRowFiles(meta.name));
+    } else {
+      this.markerPending.add(meta.name);
+    }
+    return rows;
+  }
+
+  protected override groupPackageTables(tables: readonly unknown[]) {
+    for (const candidate of tables) {
+      let name: string;
+      try {
+        name = tableNameOf(candidate as Table);
+      } catch {
+        continue; // already reported by the registration
+      }
+      if (!PACKAGE_TABLE_SET.has(name) || getRegisteredFileTable(name) !== candidate) continue;
+      if (!this.tables.has(name) || this.grouped.has(name) || this.conversions.has(name)) continue;
+      const layout = tableFolderLayout(this.shardDirEntries(name));
+      if (layout.rowFiles.length === 0 && !layout.groupFiles) {
+        // Nothing to convert: grouped from the start.
+        this.grouped.set(name, this.groupedFiles(name, getMeta(name).primaryKey!));
+        this.markerPending.add(name);
+      } else {
+        this.queueStorageWork(name, () => this.convertTable(name));
+      }
+    }
+  }
+
+  private queueStorageWork(table: string, work: () => Promise<void>) {
+    // Outside any transaction of the caller's, and after its synchronous stretch.
+    this.outsideTransaction(() => {
+      this.conversionRun = this.conversionRun
+        .then(() => new Promise<void>((resolve) => setImmediate(resolve)))
+        .then(() => (this.writesClosed ? undefined : work()))
+        .catch((error: unknown) => {
+          logger.warn(error, "[file-storage] Background work on package table %s failed; it retries next start.", table);
+        });
+    });
+  }
+
+  /** Waits for every backup to end. Answers false when the store is closing instead. */
+  private async waitForStorageCopies(): Promise<boolean> {
+    while (storageCopyRunning() && !this.writesClosed) await new Promise((resolve) => setTimeout(resolve, 100));
+    return !this.writesClosed;
+  }
+
+  /** Converts a table from one file per row. Until the switch the row files are the truth and saves write them. */
+  private async convertTable(table: string) {
+    if (!(await this.waitForStorageCopies())) return;
+    const dir = shardDirPath(this.rootDir, table);
+    const { rowFiles } = tableFolderLayout(this.shardDirEntries(table));
+    const files = this.groupedFiles(table, getMeta(table).primaryKey!);
+    const conversion = { files, noted: new Set<string>(), ready: false };
+    try {
+      const bytes = rowFiles.reduce(
+        (sum, name) => sum + existingFileBytes(join(dir, name), `${join(dir, name)}.bak`),
+        0,
+      );
+      // The archive and both copies of every group go beside the row files.
+      assertFreeSpaceForMigration(
+        this.rootDir,
+        3 * bytes + 2 * GROUP_COUNT * MIGRATION_SHARD_FILE_MIN_BYTES,
+        `the ${table} table`,
+      );
+      await this.writeManifestVersionToBothCopies();
+      mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
+      await atomicWriteFile(join(dir, CONVERSION_FILE), "", { refreshBackup: false, requireFlush: true });
+      await this.archiveRowFiles(table, rowFiles);
+
+      this.conversions.set(table, conversion);
+      // Only committed rows: what changes from here on is noted by the saves.
+      while (this.activeFlush || this.activeTransactionCount > 0) {
+        await this.activeFlush;
+        await this.waitForTransactions();
+      }
+      const rows = this.rows(table).slice();
+      if (!(await files.writeAll(rows, () => this.waitForStorageCopies()))) return;
+      conversion.ready = true;
+      // A save does the switch. One that can't yet (a backup, a transaction) leaves it to the next.
+      while (this.conversions.get(table) === conversion && (await this.waitForStorageCopies())) {
+        await this.flush(true, false, true);
+        if (this.conversions.get(table) === conversion) await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      if (this.grouped.get(table) === files) await this.deleteRowFiles(table);
+    } catch (error) {
+      this.abandonConversion(table, error);
+    }
+  }
+
+  private abandonConversion(table: string, error: unknown) {
+    this.conversions.delete(table);
+    logger.warn(error, "[file-storage] Could not convert package table %s; it keeps one file per row for now.", table);
+    const dir = shardDirPath(this.rootDir, table);
+    for (const name of this.shardDirEntries(table)) {
+      if (GROUP_FILE_NAME.test(name)) rmSync(join(dir, name), { force: true });
+    }
+    rmSync(join(dir, CONVERSION_FILE), { force: true });
+  }
+
+  /** Both copies, so that no older build accepts the folder even if one is lost. */
+  private async writeManifestVersionToBothCopies() {
+    const path = manifestPath(this.rootDir);
+    let held: Partial<TableSnapshotManifest> = {};
+    for (const copy of [path, `${path}.bak`]) {
+      try {
+        held = JSON.parse(await readFile(copy, "utf8")) as TableSnapshotManifest;
+        break;
+      } catch {
+        // Missing or damaged: the other copy, or a fresh manifest the next save fills in.
+      }
+    }
+    const content = JSON.stringify(
+      { savedAt: new Date().toISOString(), tables: {}, ...held, backend: "file-native", version: this.storageVersion },
+      null,
+      2,
+    );
+    for (const copy of [path, `${path}.bak`]) {
+      await atomicWriteFile(copy, content, { refreshBackup: false, requireFlush: true });
+    }
+  }
+
+  /**
+   * Keeps the rows of the row files, as they are on disk, in `<table>.json.pre-v14`. To restore, stop the server,
+   * empty the table's folder, put a copy of the archive in it under a name ending in ".json", and start.
+   * ponytail: a file is loaded as one string, so an archive over about 512 MB must be split by hand.
+   */
+  private async archiveRowFiles(table: string, rowFiles: string[]) {
+    const dir = shardDirPath(this.rootDir, table);
+    const rows: string[] = [];
+    for (const name of rowFiles) {
+      for (const path of [join(dir, name), `${join(dir, name)}.bak`]) {
+        try {
+          const value: unknown = JSON.parse(await readFile(path, "utf8"));
+          if (!Array.isArray(value)) continue;
+          rows.push(...value.filter(isRecord).map((row) => JSON.stringify(row)));
+          break;
+        } catch {
+          // Gone since it was listed, or damaged: the .bak, and failing that the row was never loaded.
+        }
+      }
+    }
+    if (rows.length === 0) return;
+    const name = `${table}.json.pre-v14`;
+    const held = new Set<string>();
+    for (const entry of readdirSync(join(this.rootDir, "tables"))) {
+      if (!entry.startsWith(name) || entry.includes(".tmp-")) continue;
+      try {
+        for (const row of JSON.parse(await readFile(join(this.rootDir, "tables", entry), "utf8")) as unknown[]) {
+          held.add(JSON.stringify(row));
+        }
+      } catch (err) {
+        logger.warn(err, "[file-storage] Couldn't read the archive %s; keeping it and writing another", entry);
+      }
+    }
+    // An interrupted conversion finds its rows already kept. An archive is never written over.
+    if (rows.every((row) => held.has(row))) return;
+    const path = `${tableFilePath(this.rootDir, table)}.pre-v14`;
+    const target = existsSync(path) ? `${path}-${corruptionTimestamp()}` : path;
+    await this.testHooks?.beforeTableWrite?.(name, "");
+    await atomicWriteFile(target, jsonArrayPieces(rows), { refreshBackup: false, requireFlush: true });
+    logger.info("[file-storage] Kept %d rows of %s as they were in %s", rows.length, table, target);
+  }
+
+  /**
+   * The switch, inside a save with no transaction open: the group files get what was saved since they were
+   * written, then the marker. From the marker on they are the truth. False leaves the table as it was.
+   */
+  private async switchToGroups(table: string, rows: Row[], dirtyKeys: Set<string>): Promise<boolean> {
+    const { files, noted } = this.conversions.get(table)!;
+    let switched = false;
+    await unlessCopyingStorage(async () => {
+      try {
+        await files.save(rows, new Set(noted));
+        await files.writeMarker();
+      } catch (error) {
+        // A marker on disk makes the group files the truth, and they are complete by then.
+        if (!LAYOUT_MARKER_FILES.some((name) => existsSync(join(files.dir, name)))) {
+          this.abandonConversion(table, error);
+          return;
+        }
+        logger.warn(error, "[file-storage] Package table %s is converted, but its marker has no second copy", table);
+      }
+      this.conversions.delete(table);
+      this.grouped.set(table, files);
+      for (const key of dirtyKeys) if (isGroupKey(key)) dirtyKeys.delete(key);
+      rmSync(join(files.dir, CONVERSION_FILE), { force: true });
+      switched = true;
+      logger.info("[file-storage] Package table %s now keeps its rows in %d files", table, GROUP_COUNT);
+    });
+    return switched;
+  }
+
+  /** Row files beside a marker are leftovers. One newer than the marker was put there by someone, and stays. */
+  private async deleteRowFiles(table: string) {
+    const dir = shardDirPath(this.rootDir, table);
+    const marked = Math.max(...LAYOUT_MARKER_FILES.map((name) => fileStamp(join(dir, name))?.mtimeMs ?? 0));
+    const paths: string[] = [];
+    for (const name of tableFolderLayout(this.shardDirEntries(table)).rowFiles) {
+      const pair = [join(dir, name), `${join(dir, name)}.bak`];
+      if (marked && pair.some((path) => (fileStamp(path)?.mtimeMs ?? 0) > marked)) {
+        logger.warn("[file-storage] %s is newer than its converted table and was not read; it is kept", pair[0]);
+        continue;
+      }
+      paths.push(...pair);
+    }
+    for (let start = 0; start < paths.length && (await this.waitForStorageCopies()); ) {
+      await unlessCopyingStorage(async () => {
+        for (const path of paths.slice(start, start + ROW_FILES_DELETED_AT_ONCE)) await unlinkIgnoringMissing(path);
+        start += ROW_FILES_DELETED_AT_ONCE;
+      });
+    }
+  }
+
+  private async saveGroupedTable(table: string, rows: Row[], dirtyKeys: Set<string>): Promise<number> {
+    const files = this.grouped.get(table)!;
+    if (dirtyKeys.size === 0) return GROUP_COUNT;
+    if (this.markerPending.has(table)) {
+      await this.writeManifestVersionToBothCopies();
+      await files.writeMarker();
+      rmSync(join(files.dir, CONVERSION_FILE), { force: true });
+      this.markerPending.delete(table);
+    }
+    if (dirtyKeys.has(UNASSIGNED_SHARD_KEY)) {
+      const orphans = rows.filter((row) => this.shardKeyForRow(table, row) === UNASSIGNED_SHARD_KEY);
+      const path = join(files.dir, ORPHAN_ROWS_FILE);
+      if (orphans.length > 0) {
+        const text = serializeTableRows(table, orphans);
+        await this.writeSnapshotFile(path, text, () => contentFingerprint(text), {
+          recoveredFromBackup: false,
+          hookLabel: `${table}/${UNASSIGNED_SHARD_KEY}`,
+          skipUnchanged: false,
+        });
+      } else {
+        this.writtenFingerprints.delete(path);
+        await unlinkIgnoringMissing(path);
+        await unlinkIgnoringMissing(`${path}.bak`);
+      }
+      dirtyKeys.delete(UNASSIGNED_SHARD_KEY);
+    }
+    await files.save(rows, dirtyKeys);
+    return GROUP_COUNT;
   }
 
   async peekShardFiles(
@@ -1466,6 +1792,16 @@ export class FileTableDiskStore extends FileTableStore {
         /* no shard dir yet — fresh install or pre-migration */
       }
       const dataFiles = discoverShardPrimaries(entries);
+      // A package table an earlier store of this process registered, grouped on disk.
+      if (PACKAGE_TABLE_SET.has(table) && tableFolderLayout(entries).grouped) {
+        if (this.waitForShardFiles) {
+          await this.waitForShardFiles([...this.packageTableFiles(table), ...this.packageTableBackups(table)]);
+        }
+        const rows = this.loadRegisteredTableRows(meta);
+        this.tables.set(table, rows);
+        counts[table] = rows.length;
+        continue;
+      }
       if (LAZY_UNIT_TABLES.has(table)) {
         // Lazy tier (#5592): boot DISCOVERS shards without loading
         // them. Rows enter memory per chat unit on first touch, through the
@@ -1830,6 +2166,15 @@ export class FileTableDiskStore extends FileTableStore {
     stale: Set<string> | undefined,
     recoveredPaths: ReadonlySet<string>,
   ): Promise<number> {
+    if (this.grouped.has(table)) return this.saveGroupedTable(table, rows, dirtyKeys);
+    const conversion = this.conversions.get(table);
+    if (conversion) {
+      for (const key of dirtyKeys) conversion.noted.add(key);
+      // writesClosed: closing saves row files, and the next start converts again.
+      if (conversion.ready && this.activeTransactionCount === 0 && !this.writesClosed) {
+        if (await this.switchToGroups(table, rows, dirtyKeys)) return this.saveGroupedTable(table, rows, dirtyKeys);
+      }
+    }
     const known = this.knownShardFiles.get(table) ?? new Set<string>();
     this.knownShardFiles.set(table, known);
     // Nothing dirty and nothing to repair: skip the O(rows) regroup — this
