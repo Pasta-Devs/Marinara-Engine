@@ -114,9 +114,12 @@ export function readCyaCast(cya: RulesetCya, answer: unknown, party: readonly st
   const plain = (words: string) =>
     words
       .toLowerCase()
-      .replace(/[^a-z0-9]+/gu, " ")
+      .normalize("NFKC")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
-  const kindOf = (kind: string) => kinds.find((one) => one.id === kind || plain(one.label) === plain(kind));
+  const kindOf = (kind: string) =>
+    kinds.find((one) => one.id === kind) ??
+    (plain(kind) ? kinds.find((one) => plain(one.label) === plain(kind)) : undefined);
   const { scene, places, openings } = read.data;
   const zone = (place: number | undefined) =>
     cya.zones && place && place >= 1 && place <= (places?.length ?? 0) ? `zone${Math.round(place)}` : undefined;

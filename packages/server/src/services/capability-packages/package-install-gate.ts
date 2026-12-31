@@ -9092,9 +9092,9 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(873) && items870?.supplies !== undefined) {
     return 'A ruleset with supplies ("items.supplies") requires schemaVersion 2 and capabilityApi 1.873 or newer';
   }
-  // Choose Your Action, 1.881: a strict key on the ruleset, which only the ruleset itself writes.
+  // Choose Your Action, 1.882: a strict key on the ruleset, which only the ruleset itself writes.
   if (!declaresApi(881) && plainRecord(ruleset)?.cya !== undefined) {
-    return 'A ruleset with Choose Your Action rules ("cya") requires schemaVersion 2 and capabilityApi 1.881 or newer';
+    return 'A ruleset with Choose Your Action rules ("cya") requires schemaVersion 2 and capabilityApi 1.882 or newer';
   }
   // What a check marks and what may be bought on it, and what a full or empty track does, 1.880.
   const checkRules = plainRecord(plainRecord(ruleset)?.resolution);

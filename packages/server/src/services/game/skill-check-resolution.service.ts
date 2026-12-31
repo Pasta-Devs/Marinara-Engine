@@ -2100,7 +2100,13 @@ function resolveRulesetCheckAndSheet(
     rollDieSecurely,
     (track) => before.find((one) => one.id === track)?.value ?? 0,
   );
-  const marked = fallen.flatMap(({ mark, amount }) => move(mark, amount, false) ?? []);
+  /** What a mark could not take, a pool with less in it, is not lost either. */
+  let lost = 0;
+  const marked = fallen.flatMap(({ mark, amount }) => {
+    const said = move(mark, amount, false);
+    if (said !== null) lost = Math.max(lost, amount);
+    return said ?? [];
+  });
   // What they said they would pay and was not taken is said, or the story tells it as spent.
   if (!bought.length)
     for (const buy of rulesetBuysNamed(definition, request.buy))
@@ -2108,7 +2114,6 @@ function resolveRulesetCheckAndSheet(
         marked.push(`${buy.label} kept: ${result.success ? "the roll made it without" : "it was not enough"}`);
   // What was seen may be more than they can bear.
   if (target?.type === "save" && target.id === definition.cya?.dread?.save) {
-    const lost = Math.max(0, ...fallen.map((one) => one.amount));
     const taken = rulesetDreadTaken(definition, { build }, live, lost, rollDieSecurely);
     if (taken) {
       kept(key, taken.live);
@@ -3305,7 +3310,9 @@ export async function resolveSkillCheckTagsInContent(
                   holds ? undefined : () => faces.shift() ?? rollDieSecurely(20),
                   onSpend,
                 );
-                return !holds || done.bought || done.marked
+                // (told as the other outcome before it was rolled again: the story hears so)
+                if (!holds) return withCorrection(entry, done, serializeResolvedSkillCheckTag(done));
+                return done.bought || done.marked
                   ? serializeResolvedSkillCheckTag(done)
                   : content.slice(entry.start, entry.end);
               },

@@ -112,7 +112,7 @@ Then add every other type that your rules can play honestly. Limit your ruleset 
 - A ruleset with a `cya` block and no `combat` block offers Choose Your Action and Narrated. It needs no list.
 - A ruleset with both blocks always offers Choose Your Action, even if `styles` leaves it out. To leave it out, remove the `cya` block.
 
-[Which styles a game may play](ruleset-combat.md#positions-a-fight-on-a-board) has the exact rules, such as what happens to games saved on a type you leave out. The keys of a `cya` block are listed under [Capability API 1.881](../development/optional-agent-packages.md#capability-api-1881-a-rulesets-choose-your-action-fights). To check your choice, play the same fight in each type you list. If the player often has nothing useful to choose, or the Game Master has to correct the result, leave that type out.
+[Which styles a game may play](ruleset-combat.md#positions-a-fight-on-a-board) has the exact rules, such as what happens to games saved on a type you leave out. The keys of a `cya` block are listed under [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights). To check your choice, play the same fight in each type you list. If the player often has nothing useful to choose, or the Game Master has to correct the result, leave that type out.
 
 ### Choose how deep your rules go
 

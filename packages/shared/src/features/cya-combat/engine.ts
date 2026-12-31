@@ -361,6 +361,7 @@ export function commandCya(
       } else {
         const read = readPick(affordable(next, provider.actions(ctx, unit)), command);
         if (typeof read === "string") return no(read as CyaRefusal);
+        if (provider.covers?.(ctx, unit, read.action, read.pick) === false) return no("wrong-extra");
         play(provider, ctx, unit, read.action, read.pick);
       }
     }

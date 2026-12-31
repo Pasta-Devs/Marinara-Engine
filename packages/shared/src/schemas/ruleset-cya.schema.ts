@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// How a ruleset's fights go in Choose Your Action (Capability API 1.881). Rules without a board: an action is picked, whoever it is aimed at may answer, and what the dice show decides. Every part but the
+// How a ruleset's fights go in Choose Your Action (Capability API 1.882). Rules without a board: an action is picked, whoever it is aimed at may answer, and what the dice show decides. Every part but the
 // actions is optional, and none belongs to one system.
 //
 //   order     who acts when
@@ -42,6 +42,12 @@ export const cyaAmountSchema = z
   .min(1)
   .max(60)
   .regex(/^[0-9a-z+\-() _]+$/iu, "An amount is dice, numbers and words added up, such as 1d10+2 or margin");
+
+/** A word an amount may use: one the sums above read as a single word, and none of their own. */
+const amountWord = z
+  .string()
+  .max(48)
+  .regex(/^(?!(?:margin|weapon|d\d+)$)[a-z][a-z0-9_]*$/, "A word in an amount is lower-case letters, digits and _");
 
 /** Counters and conditions something moves on the sheet, or on a foe that has them. */
 const mark = z
@@ -491,7 +497,7 @@ export const rulesetCyaSchema = z
     /** Words an amount may use, off the sheet: dice of so many sides, and a number. */
     amounts: z
       .record(
-        cyaId,
+        amountWord,
         z
           .object({
             count: cyaNumberSchema.optional(),
@@ -735,7 +741,10 @@ export function rulesetCyaIssues(
     | "buys"
     | "steps"
     | "rests"
-    | "items",
+    | "items"
+    /** Tracks of boxes, and what is written on the sheet in play. */
+    | "wounds"
+    | "notes",
     Set<string>
   > & {
     states: Map<string, readonly string[]>;
@@ -773,6 +782,12 @@ export function rulesetCyaIssues(
     all(known.abilities, one?.abilities, "ability", path);
     all(known.derived, one?.derived, "derived number", path);
   };
+  /** A check made with no weapon in hand: the weapon's skill alone would leave nothing to roll. */
+  const alone = (one: RulesetCyaCheck | undefined, path: Array<string | number>) => {
+    checked(one, path);
+    if (one && !(one.skills ?? one.saves ?? one.abilities ?? one.derived))
+      issue(["cya", ...path], "No weapon is in hand here: name a skill, a save, an ability or a derived number");
+  };
   const marked = (one: RulesetCyaMark | undefined, path: Array<string | number>) => {
     need(known.tracks, one?.track, "track", path);
     need(known.pools, one?.pool, "pool", path);
@@ -797,6 +812,11 @@ export function rulesetCyaIssues(
     all(conditions, one?.conditions, "condition", path);
     stated(one?.states, path);
   };
+  const twice = (list: ReadonlyArray<{ id: string }>, path: Array<string | number>) =>
+    list.forEach((one, at) => {
+      if (list.findIndex((other) => other.id === one.id) !== at)
+        issue(["cya", ...path, at, "id"], `Duplicate id "${one.id}"`);
+    });
   const done = (one: RulesetCyaAction, path: Array<string | number>) => {
     checked(one.check, [...path, "check"]);
     all(answers, one.answers, "answer", [...path, "answers"]);
@@ -807,6 +827,7 @@ export function rulesetCyaIssues(
     need(conditions, one.needs?.condition, "condition", [...path, "needs"]);
     need(known.lists, one.has?.list, "list", [...path, "has"]);
     one.cost?.forEach((cost, at) => marked(cost, [...path, "cost", at]));
+    twice(one.extras ?? [], [...path, "extras"]);
     one.extras?.forEach((extra, at) => {
       marked(extra.cost, [...path, "extras", at]);
       number(extra.when, [...path, "extras", at]);
@@ -815,11 +836,6 @@ export function rulesetCyaIssues(
     if (one.at === "zone" && !cya.zones) issue(["cya", ...path, "at"], "The ruleset has no zones");
     if ((one.check?.weapon || one.weapon) && !cya.weapons) issue(["cya", ...path], "The ruleset has no weapons");
   };
-  const twice = (list: Array<{ id: string }>, path: string[]) =>
-    list.forEach((one, at) => {
-      if (list.findIndex((other) => other.id === one.id) !== at)
-        issue(["cya", ...path, at, "id"], `Duplicate id "${one.id}"`);
-    });
   twice(cya.actions, ["actions"]);
   twice(cya.answers, ["answers"]);
   twice(cya.conditions, ["conditions"]);
@@ -834,15 +850,18 @@ export function rulesetCyaIssues(
     need(known.pools, health.pool, "pool", ["health", "pool"]);
     number(health.armor, ["health", "armor"]);
     all(conditions, health.major?.conditions, "condition", ["health", "major"]);
-    checked(health.major?.check, ["health", "major"]);
-    checked(health.dying, ["health", "dying"]);
+    alone(health.major?.check, ["health", "major"]);
+    alone(health.dying, ["health", "dying"]);
     all(conditions, health.major?.reels, "condition", ["health", "major", "reels"]);
     all(conditions, health.dead, "condition", ["health", "dead"]);
     for (const one of [health.major, health.major?.fails, health.zero, health.zeroMajor, health.whole])
       ended(one, ["health"]);
   } else if (health.how === "boxes") {
-    for (const kind of health.kinds) need(known.tracks, kind.boxes, "track", ["health", "kinds"]);
-    for (const one of health.consequences) need(known.tracks, one.track, "track", ["health", "consequences"]);
+    for (const kind of health.kinds) need(known.wounds, kind.boxes, "wound track", ["health", "kinds"]);
+    for (const one of health.consequences) {
+      need(known.tracks, one.track, "track", ["health", "consequences"]);
+      need(known.notes, one.note, "text field in play", ["health", "consequences"]);
+    }
     ended(health.zero, ["health", "zero"]);
     number(health.armor, ["health", "armor"]);
     all(kinds, health.armorKinds, "kind of harm", ["health", "armorKinds"]);
@@ -866,6 +885,7 @@ export function rulesetCyaIssues(
   for (const [kind, one] of Object.entries(cya.places ?? {})) done(one, ["places", kind]);
   cya.answers.forEach((one, at) => {
     checked(one.check, ["answers", at, "check"]);
+    number(one.when, ["answers", at, "when"]);
     befell(one.win, ["answers", at, "win"]);
     befell(one.always, ["answers", at, "always"]);
   });
@@ -886,7 +906,7 @@ export function rulesetCyaIssues(
   );
   if (cya.dread) {
     need(known.saves, cya.dread.save, "save", ["dread", "save"]);
-    checked(cya.dread.breaks?.check, ["dread", "breaks"]);
+    alone(cya.dread.breaks?.check, ["dread", "breaks"]);
     ended(cya.dread.breaks, ["dread", "breaks"]);
     cya.dread.limits?.forEach((one, at) => {
       need(known.tracks, one.track, "track", ["dread", "limits", at]);
@@ -897,9 +917,9 @@ export function rulesetCyaIssues(
   if (cya.zones && cya.zones.foes >= cya.zones.usual.length) issue(["cya", "zones", "foes"], "There is no such zone");
   if (cya.chase) {
     number(cya.chase.speed, ["chase", "speed"]);
-    checked(cya.chase.check, ["chase", "check"]);
+    alone(cya.chase.check, ["chase", "check"]);
     cya.chase.hazards.forEach((one, at) => {
-      checked(one.check, ["chase", "hazards", at]);
+      alone(one.check, ["chase", "hazards", at]);
       befell(one.lose, ["chase", "hazards", at, "lose"]);
     });
   }

@@ -17735,7 +17735,7 @@ const rulesetDefinitionBaseSchema = z
       .strict()
       .optional(),
     rests: z.array(restSchema).max(12).default([]),
-    /** Fights without a board (Capability API 1.881): Choose Your Action by this ruleset's own rules. Beside `combat`
+    /** Fights without a board (Capability API 1.882): Choose Your Action by this ruleset's own rules. Beside `combat`
      *  it is one more style; alone it is how the ruleset fights. */
     cya: rulesetCyaSchema.optional(),
     gm: gmSchema,
@@ -19529,7 +19529,10 @@ function refineRulesetDefinition(
   });
   if (
     def.combat?.styles &&
-    !def.combat.styles.some((id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id))
+    // (Choose Your Action is one every client has, where the ruleset has rules for it)
+    !def.combat.styles.some(
+      (id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id) && (id !== "cya" || !!def.cya),
+    )
   ) {
     issue(
       ["combat", "styles"],
@@ -20713,6 +20716,8 @@ function refineRulesetDefinition(
         derived: idsOf(sheet.derived),
         fields: idsOf(sheet.fields),
         tracks: idsOf(sheet.live.tracks),
+        wounds: idsOf(sheet.live.tracks.filter((one) => one.levels ?? one.boxes)),
+        notes: idsOf(sheet.live.text),
         pools: idsOf(sheet.live.pools),
         lists: idsOf(sheet.lists),
         conditions: idsOf(sheet.live.conditions),

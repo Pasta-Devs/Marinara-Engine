@@ -1071,7 +1071,7 @@ await api.registerRoutes(
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
-### Capability API 1.881: a ruleset's Choose Your Action fights
+### Capability API 1.882: a ruleset's Choose Your Action fights
 
 A ruleset definition may have `cya`: how it fights in Choose Your Action, a turn-based style without a board. Somebody picks an action, whoever it is aimed at may answer, the ruleset's own dice are thrown, and the file says what comes of it. A ruleset with `cya` and no `combat` is played in this style; beside `combat` it is one more style to pick. Only `actions`, `health` and `foes` are required, and no part belongs to one system.
 
@@ -1091,7 +1091,7 @@ Somebody can fight with the weapons on their sheet and with any in their bags th
 
 A weapon may name the `ammo` it is loaded with, which comes out of the bags. `weapons.take` is the action that picks up a fallen friend's weapon, and `weapons.crossfire` makes a shot at somebody a friend is fighting hand to hand harder.
 
-Install refuses a definition with `cya` under a declaration older than 1.881.
+Install refuses a definition with `cya` under a declaration older than 1.882.
 
 ### Capability API 1.880: checks that move the sheet
 

@@ -1032,10 +1032,10 @@ function dropGameSpentRepeats(reply: string, recap: string): string {
   });
   if (!spent.length) return reply;
   return reply.replace(/\[inventory:([^\][]*)\]/gi, (tag, body: string) => {
-    const attributes = new Map([...body.matchAll(/(\w+)="([^"]*)"/g)].map((one) => [one[1]!.toLowerCase(), one[2]!]));
-    if (attributes.get("action")?.toLowerCase() !== "remove" || attributes.has("result")) return tag;
-    const item = attributes.get("item")?.trim().toLowerCase();
-    const count = Number(attributes.get("count") ?? 1);
+    const asked = parseInventoryTagBody(body);
+    if (asked?.action !== "remove" || asked.items.length !== 1 || /\bresult\s*=/iu.test(body)) return tag;
+    const item = asked.items[0]!.toLowerCase();
+    const { count } = asked;
     const found = spent.findIndex(
       (one) => one.count === count && (one.item === item || `${one.item}s` === item || one.item === `${item}s`),
     );

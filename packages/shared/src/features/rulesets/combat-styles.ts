@@ -30,7 +30,7 @@ export interface CyaPlayOptions {
   marinara?: boolean;
 }
 
-/** Whether Choose Your Action can be played here: a ruleset brings its own rules for it (Capability API 1.881), or a game
+/** Whether Choose Your Action can be played here: a ruleset brings its own rules for it (Capability API 1.882), or a game
  *  with no ruleset plays by Marinara's (MRPG). */
 export function gamePlaysCya(definition: RulesetDefinition | null | undefined, options: CyaPlayOptions = {}): boolean {
   return !!definition?.cya || (!definition && options.marinara === true);

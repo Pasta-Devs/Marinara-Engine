@@ -277,6 +277,8 @@ export interface CyaProvider {
   round?(ctx: CyaContext): void;
   /** What a fighter may do now. The turn's own budget is applied by the caller. */
   actions(ctx: CyaContext, unit: CyaUnit): CyaAction[];
+  /** Whether everything that was picked can be paid for together. Without it, it can. */
+  covers?(ctx: CyaContext, unit: CyaUnit, action: CyaAction, pick: CyaPick): boolean;
   /** What somebody not run by the player does, or null to end the turn. */
   choose(ctx: CyaContext, unit: CyaUnit, actions: CyaAction[]): CyaPick | null;
   /** Plays an action that `actions` offered. May ask. */

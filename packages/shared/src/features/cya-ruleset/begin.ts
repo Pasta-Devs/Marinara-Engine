@@ -246,6 +246,7 @@ export function createRulesetCya(input: {
   });
   const openings: CyaOpening[] = [...(input.openings ?? [])];
   const provider = cyaRulesetProvider(input.definition, Object.fromEntries(input.party.map((one) => [one.id, one])))!;
+  provider.fighters.load(units);
   const names = new Map<string, number>();
   // ("He fights anyway", and he was not in the fight.)
   input.allies?.forEach((one, at) => {

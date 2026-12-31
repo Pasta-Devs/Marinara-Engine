@@ -138,6 +138,9 @@ export const cyaRulesetRules: CyaRules = {
     }));
     // The player plays their own character, and the companions too where the setup says so.
     const setup = (meta.gameSetupConfig ?? {}) as { playerRunsCompanions?: boolean };
+    const own = sheets.cards.findIndex(
+      (card) => !!sheets.playerName && nameKey(card.name) === nameKey(sheets.playerName),
+    );
     const state = createRulesetCya({
       id: `${chatId}:${game.anchor}`,
       seed: Math.floor(Math.random() * 0x7fffffff),
@@ -145,7 +148,7 @@ export const cyaRulesetRules: CyaRules = {
       party: sheets.cards.map((card, at) => ({
         ...members[at]!,
         card: card.name,
-        run: at === 0 || setup.playerRunsCompanions === true ? ("player" as const) : ("auto" as const),
+        run: at === Math.max(0, own) || setup.playerRunsCompanions === true ? ("player" as const) : ("auto" as const),
         faced: facing.flatMap(({ kind, by }) =>
           by.some((who) => nameKey(who ?? sheets.playerName ?? sheets.cards[0]!.name) === nameKey(card.name))
             ? [kind]

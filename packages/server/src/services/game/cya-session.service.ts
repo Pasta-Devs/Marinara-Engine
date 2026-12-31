@@ -181,6 +181,8 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
           made.data = { ...made.data, ...(look ? { look } : {}) };
           const table = await rules.table(game, made);
           if (!table) return { ok: false, code: 409, error: "This fight's rules are no longer there." };
+          // The model took its time: a sheet somebody changed meanwhile is read as it is now.
+          table.refresh?.(made);
           const state = startCya(table.provider, made);
           if (!(await save(game, table, state, null))) return MOVED_ON;
           logger.info("[game/cya] chatId=%s started %s with %d", chatId, rules.id, state.units.length);

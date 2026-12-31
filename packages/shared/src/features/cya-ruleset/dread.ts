@@ -2,7 +2,7 @@
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
 import type { CyaUnit } from "../cya-combat/types.js";
 import type { RulesetLiveState } from "../rulesets/live-state.js";
-import { CyaFighters, fighterData, type CyaSheet } from "./fighters.js";
+import { CyaFighters, cyaThrowOf, fighterData, type CyaSheet } from "./fighters.js";
 import { createSkillCheckTagRegex, readGmTagAttributes } from "../../utils/skill-check-tag.js";
 import { throwCya } from "./throws.js";
 
@@ -45,7 +45,7 @@ export function rulesetDreadTaken(
   const { breaks } = cya.dread;
   if (breaks && lost >= breaks.at) {
     const of = breaks.check && fighters.choices(unit, breaks.check)[0];
-    const thrown = of && throwCya(definition, { label: of.label, value: of.value, isSave: of.type === "save" }, roll);
+    const thrown = of && throwCya(definition, { ...cyaThrowOf(of) }, roll);
     const breaksNow = !thrown || thrown.success === (breaks.on === "success");
     const check = thrown ? `${thrown.label} ${thrown.total}: ` : "";
     if (breaksNow) {
@@ -58,7 +58,9 @@ export function rulesetDreadTaken(
     } else if (check) said.push(`${check}the mind holds`);
   }
   for (const one of reachDreadLimits(fighters, unit)) said.push(one.text ? `${one.label}. ${one.text}` : one.label);
-  return said.length ? { live: (fighterData(unit).live ?? {}) as RulesetLiveState, said } : null;
+  // (a state or a counter that has moved is kept, whether or not there is anything to say of it)
+  const now = fighterData(unit).live;
+  return said.length || now !== live ? { live: (now ?? {}) as RulesetLiveState, said } : null;
 }
 
 /**

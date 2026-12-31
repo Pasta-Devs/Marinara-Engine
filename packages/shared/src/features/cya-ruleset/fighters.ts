@@ -19,7 +19,14 @@ import {
   type ResolvedRulesetLive,
   type RulesetSheetOp,
 } from "../rulesets/live-state.js";
-import { rulesetTierRank, type EvaluatedRulesetSheet, type RulesetSheetItem } from "../rulesets/sheet-math.js";
+import {
+  resolveRulesetValueRef,
+  rulesetCheckOverride,
+  rulesetTierRank,
+  type EvaluatedRulesetSheet,
+  type RulesetCheckTarget,
+  type RulesetSheetItem,
+} from "../rulesets/sheet-math.js";
 
 type Build = Parameters<typeof readRulesetLive>[1];
 
@@ -272,6 +279,21 @@ export class CyaFighters {
     return !!item && this.known(item.label)?.id === arm.id;
   }
 
+  /** At the start: a weapon that takes ammunition holds what the party carries for it, up to what it takes. */
+  load(units: readonly CyaUnit[]): void {
+    const taken = new Map<string, number>();
+    for (const unit of units)
+      for (const arm of this.arms(unit)) {
+        if (!arm.ammo || !arm.shots) continue;
+        const carried = this.rounds(unit, arm.ammo).reduce((sum, one) => sum + one.quantity, 0);
+        const used = taken.get(arm.ammo) ?? 0;
+        const loaded = Math.min(arm.shots, Math.max(0, carried - used));
+        taken.set(arm.ammo, used + loaded);
+        const data = fighterData(unit);
+        data.shots = { ...data.shots, [arm.id]: loaded };
+      }
+  }
+
   /** How many shots they can still load it with, or undefined where nobody counts them. */
   spare(units: readonly CyaUnit[], unit: CyaUnit, arm: RulesetCyaWeapon): number | undefined {
     if (!arm.ammo) return undefined;
@@ -378,6 +400,7 @@ export class CyaFighters {
         id,
         label: this.label(type, id),
         value: this.value(unit, { [type]: id } as RulesetCyaNumber) + own,
+        ...this.over(unit, type, id),
       }));
     const all = [
       ...(check.weapon && arm ? of("skill", [arm.skill]) : []),
@@ -398,6 +421,20 @@ export class CyaFighters {
           (other) => skill(other) && other.value >= one.value && this.taken(unit, other.id) > this.taken(unit, one.id),
         ),
     );
+  }
+
+  /** The ruleset's own way to roll this check, where it has one and their sheet meets it. A foe has no sheet, so only one
+   *  without a condition is theirs. */
+  private over(unit: CyaUnit, type: CyaCheckOf["type"], id: string): { over?: number } {
+    const { overrides } = this.definition.resolution;
+    if (!overrides?.length || type === "derived") return {};
+    const own = this.sheets[unit.id];
+    const found = rulesetCheckOverride(
+      this.definition,
+      { type, id } as RulesetCheckTarget,
+      (ref) => !!own && resolveRulesetValueRef(this.definition, own.build, ref, this.party(unit)!.sheet) !== 0,
+    );
+    return found ? { over: overrides.indexOf(found) } : {};
   }
 
   /** How much a skill is somebody's own: 2 with ranks in it, 1 for one nobody takes ranks in, 0 when never learned. */
@@ -426,7 +463,9 @@ export class CyaFighters {
     const had = this.holds(unit, condition);
     const data = fighterData(unit);
     data.on = { ...data.on };
-    if (active) data.on[condition] = Math.max(turns, data.on[condition] ?? 0);
+    // What has no end keeps none, whatever comes on top of it for a turn or two.
+    const lasting = data.on[condition] ?? (had ? 0 : undefined);
+    if (active) data.on[condition] = !turns || lasting === 0 ? 0 : Math.max(turns, lasting ?? 0);
     else delete data.on[condition];
     if (this.definition.sheet.live.conditions.some((one) => one.id === condition))
       this.sheet(unit, { op: "condition", condition, active });
@@ -570,7 +609,17 @@ export interface CyaCheckOf {
   id: string;
   label: string;
   value: number;
+  /** The override it rolls with, by its place in `resolution.overrides`. */
+  over?: number;
 }
+
+/** What a check gives its throw. */
+export const cyaThrowOf = (of: CyaCheckOf) => ({
+  label: of.label,
+  value: of.value,
+  isSave: of.type === "save",
+  ...(of.over === undefined ? {} : { over: of.over }),
+});
 
 function amountTerms(amount: string): Array<{ term: string; sign: 1 | -1 }> {
   const words = amount.toLowerCase().replace(/\s+/gu, "");
