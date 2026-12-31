@@ -738,9 +738,9 @@ async function restoredArchiveLosesToRowFiles() {
   for (const option of [false, true]) {
     const dir = join(sandbox, `archive-${option}`);
     const name = `package_grouping_archive_${option}`;
-    const table = await perRowTable(dir, name);
-    rmSync(folder(dir, name), { recursive: true });
-    mkdirSync(folder(dir, name));
+    // Not registered in this process before, so it loads as at a package's first start.
+    const table = define(name);
+    mkdirSync(folder(dir, name), { recursive: true });
     const archive = join(folder(dir, name), "restored_archive.json");
     writeFileSync(archive, JSON.stringify(Object.entries(fortyRows()).map(([id, body]) => ({ id, body }))));
     writeFileSync(join(folder(dir, name), "row-3.json"), JSON.stringify([{ id: "row-3", body: "newer" }]));
