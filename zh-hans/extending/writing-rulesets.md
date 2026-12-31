@@ -45,7 +45,7 @@ Schema 能发现拼错的键名和错误的类型，但无法检查名称是否�
 
 如果规则集要正常运作，还需要 Engine 目前缺少的其他功能，无论涉及检定、人物卡、物品还是战斗，也一样：在 Engine 仓库[提交议题](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)，说明规则需要什么，不必为了适配而改变规则。
 
-Game mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗。可选的 `battle` 块把你人物卡上的数值提供给 Marinara 的战斗，见[战斗桥接](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)。可选的 `combat` 块则定义规则集如何自行结算战斗，见[独立规则战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)。游戏的 **Combat preference**(战斗偏好) 选择 **Turn-based**(回合制) 呈现、规则集定义了距离时的 **Tactical**(战术) 战场，或 **Narrated**(叙述式战斗)：由 Game Master 在故事中讲述战斗，不用任何规则结算。规则集可以用 `combat.styles` 限定其游戏可用哪些样式，其中 `classic` 是 **Turn-based** 的 ID（见[位置：在棋盘上战斗](ruleset-combat.md#positions-a-fight-on-a-board)）。规则集的战斗要做到多深入，见规则集设计指南中的[战斗](ruleset-design-guide.md#combat)。
+Game mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗。可选的 `battle` 块把你人物卡上的数值提供给 Marinara 的战斗，见[战斗桥接](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)。可选的 `combat` 块则定义规则集如何自行结算战斗，见[独立规则战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)。可选的 `cya` 块把战斗定义为几次重大选择，见 [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights)。游戏的 **Combat preference**(战斗偏好) 选择 **Turn-based**(回合制) 呈现、规则集定义了距离时的 **Tactical**(战术) 战场、包含 `cya` 块时的 **Choose Your Action**，或 **Narrated**(叙述式战斗)：由 Game Master 在故事中讲述战斗，不用任何规则结算。规则集可以用 `combat.styles` 限定其游戏可用哪些样式，其中 `classic` 是 **Turn-based** 的 ID（见[位置：在棋盘上战斗](ruleset-combat.md#positions-a-fight-on-a-board)）。要了解哪些类型适合你的规则，见[为规则集选择战斗类型](ruleset-design-guide.md#choose-the-combat-types-for-your-ruleset)。规则集的战斗要做到多深入，见规则集设计指南中的[战斗](ruleset-design-guide.md#combat)。
 
 <a id="parts-of-the-file"></a>
 ## 文件组成
@@ -69,6 +69,7 @@ Game mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 | `items` | 可选，物品使用的术语：类别、稀有度、数值、槽位和货币。 |
 | `battle` | 可选，战斗可以从人物卡读取什么，以及结束后写回什么。 |
 | `combat` | 可选，如何按你自己的规则结算战斗，以及战斗界面随后呈现什么。 |
+| `cya` | 可选，Choose Your Action 战斗如何进行。 |
 | `layers` | 可选，玩家创建游戏时开启的规则集变体。 |
 
 [规则集人物卡](ruleset-sheets.md)讲解 `sheet`、`party`、`clocks`、`rests`、`gm` 和 `gmReference`。其他键各有自己的页面（见[参考页面](#reference-pages)）。

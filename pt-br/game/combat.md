@@ -18,7 +18,7 @@ Um conjunto de regras que usa a própria ficha nas batalhas do Marinara mantém 
 
 ## Escolher um sistema de batalha
 
-Você escolhe entre Turn-based, Tactical, Choose Your Action e Narrated em **Combat preference** (preferência de combate), na etapa **World** (mundo) do assistente de configuração. Para mudar depois, abra **Chat settings** (configurações do chat), expanda **Combat style** (estilo de combate) e escolha um **Battle system**. Um conjunto de regras que conduz as próprias lutas pode limitar as opções. Choose Your Action só está disponível em uma partida com classes MRPG sem conjunto de regras. Em uma batalha Narrated, você escreve o que o seu personagem faz e o GM narra a luta. Veja [Batalhas Escolha a sua ação](#choose-your-action-battles) e [Batalhas Narrated](#narrated-battles).
+Você escolhe entre Turn-based, Tactical, Choose Your Action e Narrated em **Combat preference** (preferência de combate), na etapa **World** (mundo) do assistente de configuração. Para mudar depois, abra **Chat settings** (configurações do chat), expanda **Combat style** (estilo de combate) e escolha um **Battle system**. Um conjunto de regras que conduz as próprias lutas pode limitar as opções. Choose Your Action está disponível em uma partida com classes MRPG sem conjunto de regras e em uma partida cujo conjunto de regras tenha regras para esse sistema. Em uma batalha Narrated, você escreve o que o seu personagem faz e o GM narra a luta. Veja [Batalhas Escolha a sua ação](#choose-your-action-battles) e [Batalhas Narrated](#narrated-battles).
 
 ## Começar um encontro
 
@@ -95,7 +95,7 @@ Uma batalha Choose Your Action tem tela de batalha, mas não tem tabuleiro. No t
 - **Em uma partida nova**, escolha **Choose Your Action** em **Preferência de combate**, na etapa **Mundo** do assistente.
 - **Em uma partida que você já joga**, abra **Configurações do chat**, expanda **Estilo de combate** e defina **Sistema de batalha** como **Choose Your Action** (escolha cada ação, e as regras rolam os dados). A mudança vale a partir da próxima batalha.
 
-A sua equipe luta com as mesmas classes, habilidades, status e equipamentos de qualquer outra [batalha MRPG](#battles-in-an-mrpg-game). Estas partes são diferentes:
+Em uma partida sem conjunto de regras, a sua equipe luta com as mesmas classes, habilidades, status e equipamentos de qualquer outra [batalha MRPG](#battles-in-an-mrpg-game). Estas partes são diferentes:
 
 - **Esquiva e proteção.** Todos podem adotar uma postura junto com um ataque. Esquivar-se dificulta que os ataques acertem você e custa estamina. Firmar-se para receber os golpes deixa todos os ataques acertarem, mas reduz o dano deles. Velocidade e Sorte melhoram a esquiva, e Defesa e Resistência melhoram a proteção.
 - **Brechas.** O local pode oferecer algo para usar, como uma luminária para derrubar ou uma cobertura para se proteger. Um inimigo pode ter um ponto fraco, que **Read the foe** (analisar o inimigo) revela. Depois de descobrir o ponto fraco de um tipo de inimigo, você o vê desde o início na próxima vez.
@@ -104,6 +104,21 @@ A sua equipe luta com as mesmas classes, habilidades, status e equipamentos de q
 - **Itens.** Poções, curas, bombas e outras coisas nas suas bolsas que tenham utilidade em uma luta também aparecem na lista. Usar um item consome a sua ação e o retira das bolsas na hora.
 
 A luta é salva após cada passo, então você pode recarregar a página ou voltar depois. Quando você vence, a experiência e o saque vão para as fichas e bolsas da equipe. Seja qual for o desfecho, o GM continua a história a partir do resultado. Como em toda batalha MRPG, todos os integrantes da equipe que ainda estiverem vivos começam a próxima com a vida cheia.
+
+<a id="choose-your-action-with-a-ruleset"></a>
+### Choose Your Action com um conjunto de regras
+
+Com um conjunto de regras, é ele que decide quais ações existem, como um alvo pode responder e quais dados são rolados. A sua equipe luta com os números, armas e poderes das fichas de personagem. Estas partes dependem do conjunto de regras:
+
+- **Respostas.** Quando um inimigo ataca você, o jogo pode perguntar como você responde, por exemplo com uma esquiva ou um contra-ataque.
+- **Pagar por um resultado.** Depois de uma rolagem, o jogo pode oferecer uma forma de mudá-la, como gastar sorte ou aceitar um custo.
+- **Dano.** Sofrer dano pode significar perder saúde, marcar caixas, sofrer consequências duradouras ou receber uma condição. Um inimigo também pode ser um perigo que você supera em etapas, sem ter saúde alguma.
+- **Ceder.** Alguns conjuntos de regras permitem que a sua equipe conceda a luta nos próprios termos.
+
+Tudo que um personagem perde, gasta ou ganha é registrado na ficha dele na hora. A munição é a exceção: a luta a conta conforme é disparada, e ela sai das bolsas quando a luta termina. O que é recuperado, e quando, depende dos descansos e da cura do próprio conjunto de regras.
+
+<a id="choose-your-action-in-a-multiplayer-room"></a>
+### Choose Your Action em uma sala multijogador
 
 Em uma sala multijogador, uma partida definida como Choose Your Action usa batalhas Narrated nas lutas.
 

@@ -1,6 +1,6 @@
 # Opcjonalne pakiety agentów i możliwości
 
-Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.881 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
+Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.882 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
 
 ## Cel
 
@@ -696,6 +696,29 @@ await api.registerRoutes(
 - `media: true` na trasie z inną metodą sprawia, że `registerRoutes` zgłasza błąd.
 - Ścieżka, którą pakiet w tym samym uruchomieniu Engine zarejestrował najpierw przez `registerPrivilegedRoutes`, zachowuje sprawdzenie administratora do ponownego uruchomienia Engine, bo Fastify zachowuje hooki pierwszej rejestracji trasy.
 - Pakiet nie musi deklarować wersji 1.869. Wersje Engine starsze niż 1.869 ignorują `media` i zostawiają sprawdzenie administratora, więc plik wczytuje się tylko tam, gdzie działają pozostałe trasy pakietu.
+
+<a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.882: walki Choose Your Action w zestawie zasad
+
+Definicja zestawu zasad może zawierać `cya`: opis walki w Choose Your Action, stylu turowym bez planszy. Ktoś wybiera akcję, jej cel może odpowiedzieć, następuje rzut według własnych zasad zestawu, a plik określa jego skutki. Zestaw zasad z `cya` bez `combat` korzysta z tego stylu; obok `combat` jest to kolejny styl do wyboru. Wymagane są tylko `actions`, `health` i `foes`, a żaden element nie jest przypisany do jednego systemu.
+
+- `order`, `turn`: kto działa kiedy (najpierw drużyna albo według wartości z arkusza) i ile akcji głównych oraz dodatkowych przypada na turę.
+- `actions`: dostępne działania, każde z testem `check`, dozwolonymi odpowiedziami `answers`, kosztem `cost`, dodatkami `extras` oraz skutkami zwycięstwa, remisu i porażki. `answers` to możliwe reakcje celu (unik, kontratak, skok za osłonę).
+- `compare`: sposób porównywania dwóch rzutów: według przedziałów wyników `bands` albo sum `totals`.
+- `health`: obrażenia odejmowane z puli `pool` (z pancerzem, poważnymi ranami i umieraniem), zaznaczane na polach `boxes` z konsekwencjami albo zagrożenie wymagające określonej liczby kroków `steps`.
+- `weapons`, `range`, `crowded`, `best`: znaczenie listy broni w arkuszu, wpływ odległości na trudność strzału i przedziały wyników zadające największe obrażenia.
+- `spends`, `invoke`, `pool`, `concede`: koszty ponoszone po rzucie kośćmi przez drużynę i jej wrogów.
+- `dread`: koszt zobaczenia stworzenia i moment załamania. `breaks` oznacza utratę określonej ilości naraz, a `limits` określa skutki wzrostu licznika do części innego licznika lub spadku do danej wartości. Oba obowiązują także przy teście tego rzutu obronnego poza walką, gdy epizod jest opisywany mistrzowi gry.
+- `zones`, `chase`, `places`, `conditions`, `ends`: pozycje postaci, sposób ucieczki, korzyści z miejsca, wpływ stanu na rzut oraz znaczenie pełnego lub pustego licznika.
+- `foes`: poziomy `grades` dla osób i rzeczy wymyślanych w fabule oraz stworzenia `creatures` z zagrożeniem `threat` względem jednego członka drużyny.
+
+Wartość z arkusza zapisuje się jako `{ "skill": "dodge" }` (także `save`, `ability`, `derived`, `field`, `track`, `pool`); wróg odczytuje ten sam identyfikator z własnego `numbers`, gdzie `any` zastępuje każdą niewymienioną umiejętność i rzut obronny. Obrażenia zapisuje się jako sumę kości, liczb i słów, np. `1d10+db` lub `margin`, a znaczenie słów określa się w `amounts`.
+
+Postać może walczyć bronią ze swojego arkusza i każdą bronią z toreb, której nazwę zna `weapons.known`.
+
+Broń może wskazywać amunicję `ammo`, którą jest ładowana i która pochodzi z toreb. Na początku walki zawiera tyle amunicji, ile drużyna ma do tej broni, nie więcej niż `shots`, więc broń, do której nikt nie ma nabojów, jest pusta. `weapons.take` to akcja podniesienia broni poległego sojusznika, a `weapons.crossfire` utrudnia strzał do kogoś, z kim sojusznik walczy wręcz.
+
+Instalacja odrzuca definicję z `cya`, jeśli deklarowana wersja jest starsza niż 1.882.
 
 ### Capability API 1.880: testy, które zmieniają arkusz
 

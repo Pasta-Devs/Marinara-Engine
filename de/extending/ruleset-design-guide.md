@@ -10,7 +10,7 @@ Eine Zahl in Klammern nach einem Schlüssel, etwa (1.135), gibt die Minorversion
 
 Zwei Begriffe lassen sich leicht verwechseln:
 
-- **Turn-based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf. Bei einem Regelsatz mit Kampfregeln (`combat`) würfelt Marinara trotzdem die Angriffe der Party anhand ihrer Bögen aus, wählt die Aktionen aller Gegner und trägt den Schaden in die Bögen ein.
+- **Turn-based**, **Tactical**, **Choose Your Action** und **Narrated** sind _Kampfarten_ (`combat.styles` in einer Regelsatzdatei, wobei Turn-based die ID `classic` hat). Eine Kampfart bestimmt, wie ein Kampf gespielt wird: über ein Menü, auf einem Brett, mit wenigen großen Entscheidungen oder in der Geschichte. Choose Your Action braucht einen Regelsatz mit einem `cya`-Block oder Marinaras eigene MRPG-Klassen. [Die Kampfarten für deinen Regelsatz wählen](#choose-the-combat-types-for-your-ruleset) erklärt alle vier.
 - **Marinaras eigene Regeln** verwendet ein Spiel, wenn es keinen Regelsatz hat. Ein Regelsatz ersetzt sie.
 
 ## Aufbau eines Regelsatzes
@@ -64,13 +64,72 @@ Der Game Master ändert den Bogen durch Bogenbefehle, die ihm die Engine automat
 
 ## Kämpfe
 
-Ein Regelsatz beteiligt sich auf einer von drei Stufen am Kampf. Du kannst einfach anfangen und später mehr ausgestalten. Entscheide danach, wie stark die Eigenart deines Systems in seinen Kämpfen liegt.
+Zwei Entscheidungen stehen am Anfang: welche Kampfarten dein Regelsatz anbietet und wie tief seine Regeln in einen Kampf eingreifen.
+
+<a id="choose-the-combat-types-for-your-ruleset"></a>
+### Die Kampfarten für deinen Regelsatz wählen
+
+Ein Spiel mit deinem Regelsatz nutzt eine von vier Kampfarten. Der Spieler wählt sie beim Erstellen des Spiels aus, und du bestimmst, welche zur Auswahl stehen. Lies diesen Abschnitt, bevor du `combat.styles` schreibst, oder gib ihn dem Agenten, der den Regelsatz für dich schreibt.
+
+| Kampfart | Was der Spieler tut | Wer deine Regeln anwendet | Benötigter Block | ID |
+| --- | --- | --- | --- | --- |
+| **Turn-based** | Wählt Aktionen aus einem Menü in Zugreihenfolge, ohne Brett | Die Engine anhand deines `combat`-Blocks | `combat` | `classic` |
+| **Tactical** | Bewegt Kämpfer auf einem Brett aus Quadraten oder Hexfeldern und wählt Aktionen | Die Engine anhand deines `combat`-Blocks | `combat` mit `distance` und Bewegung auf dem Bogen oder bei den Kreaturen | `tactical` |
+| **Choose Your Action** | Wählt eine Aktion mit spürbaren Folgen, auf die das Ziel antworten darf | Die Engine anhand deines `cya`-Blocks | `cya` | `cya` |
+| **Narrated** | Schreibt im normalen Chat, was sein Charakter tut | Der Game Master, unterstützt vom Bogen, deinen Proben und den Würfeln der Engine | Keiner | `narrated` |
+
+**Turn-based** löst jeden Angriff, Rettungswurf, alle Kosten und Zustände mit deinen Zahlen auf, hält aber nicht fest, wo jemand steht.
+
+- **Wähle diese Kampfart, wenn** Kämpfe Züge oder Runden haben, Angriffe und Verteidigungen ausgewürfelt werden, Charaktere Ressourcen für zusätzliche Möglichkeiten ausgeben und Entfernung nur grob angegeben wird, etwa als „nah“ oder „fern“. Sie passt auch zu Regeln, bei denen alle ihre Aktion ansagen, bevor jemand handelt, und zu Regeln mit benannten statt gemessenen Reichweiten.
+- **Lass sie weg, wenn** wichtige Fähigkeiten von genauen Positionen abhängen. Flächen, Reichweite, Flankieren und Bewegung haben ohne Brett keine Wirkung.
+
+**Tactical** ergänzt dieselben Regeln um ein Brett. Die Engine misst Bewegung, Reichweite, Deckung und Flächen und bestimmt, wer neben wem steht.
+
+- **Wähle diese Kampfart, wenn** deine Regeln Entfernungen in Fuß, Metern, Quadraten oder Hexfeldern messen und viele Fähigkeiten schieben, umzingeln, blockieren, Deckung nutzen oder eine Fläche treffen.
+- **Lass sie weg, wenn** deine Regeln nie angeben, wie weit sich jemand bewegen kann, oder ein Kampf nach wenigen Würfen vorbei sein soll. Ein Brett macht einen kurzen Kampf lang, und eine Fähigkeit, für die Positionen keine Rolle spielen, gibt dem Spieler darauf nichts zu tun.
+
+**Choose Your Action** behandelt einen Kampf als kurze Folge wichtiger Entscheidungen. Der Spieler wählt eine Aktion und ein Ziel, sieht die Chancen und Kosten, und das Ziel darf gegebenenfalls ausweichen, zurückschlagen oder in Deckung gehen. Ein Wurf kann viel entscheiden und auch den Sieger etwas kosten.
+
+- **Wähle diese Kampfart, wenn** ein Wurf einen ganzen Schlagabtausch abdeckt, Verletzungen eher Markierungen, Folgen oder Zustände bedeuten als eine lange Gesundheitsleiste, Spieler aufgeben, ihr Glück herausfordern oder für ein anderes Ergebnis bezahlen können oder Gegner Gefahren sind, die es zu überwinden gilt und die vielleicht gar keine Gesundheit haben. Sie passt zu Horror, Ermittlungen und Drama.
+- **Lass sie weg, wenn** deine Kämpfe auf langen Listen von Angriffen, Zaubern und Ressourcen pro Zug aufbauen. Turn-based stellt diese besser dar.
+
+**Narrated** hat keinen Kampfbildschirm. Der Spieler schreibt, und der Game Master erzählt den Kampf in der Geschichte. Wenn dein Regelsatz einen `combat`-Block und ein Bestiarium hat, würfelt die Engine trotzdem die Angriffe der Party anhand ihrer Bögen aus, wählt die Aktionen aller Gegner, trägt Wunden und Kosten in die Bögen ein und zählt die Gesundheit der Gegner mit.
+
+- **Wähle diese Kampfart, wenn** Kämpfe selten, kurz oder Teil der Szene sind und ein Charakter in einer Runde ein oder zwei klare Dinge tut. Sie passt auch zu einem Regelsatz ohne eigene Kampfregeln. Biete sie auch neben einer anderen Kampfart an, denn manche Spieler möchten die Geschichte ohne Kampfbildschirm erleben.
+- **Lass sie weg, wenn** ein Zug aus mehreren kleinen Aktionen besteht, Charaktere häufig außerhalb ihres Zuges reagieren, ein Wurf oft einen kleinen Bonus oder Abzug für den nächsten Wurf eines anderen erkauft oder Entfernungen bestimmen, was möglich ist. Der Game Master erzählt in jeder Antwort eine Szene. Kleine Schritte, Reaktionen und kurzlebige Boni gehen dabei verloren, und es gibt kein Brett zum Messen.
+
+**Schnelltest.** Geh diese Fragen der Reihe nach durch. Das erste „Ja“ bestimmt deine hauptsächliche Kampfart:
+
+1. Verlieren die meisten Fähigkeiten ohne Karte ihren Sinn? Nimm Tactical.
+2. Gibt es in einem Zug mehrere Dinge auszugeben, etwa Aktionen, Punkte oder Zauber? Nimm Turn-based und ergänze Tactical, wenn deine Regeln auch Entfernungen messen.
+3. Entscheidet ein Wurf einen ganzen Schlagabtausch mit Kosten oder Folgen? Nimm Choose Your Action.
+4. Hat dein Regelsatz keine Kampfregeln? Nimm Narrated.
+
+Ergänze dann jede weitere Kampfart, die deine Regeln getreu umsetzen kann. Beschränke deinen Regelsatz nur dann auf eine Kampfart, wenn die anderen seine Regeln verletzen oder verbergen würden. Denn jede weggelassene Kampfart nimmt Spielern eine Möglichkeit, deinen Regelsatz zu nutzen.
+
+**Die Einschränkung eintragen.** Ergänze die IDs als `styles` in deinem vorhandenen `combat`-Block. Der Block braucht weiterhin seine anderen Schlüssel, etwa `kind`, `health` und `defense`. Ein Regelsatz für Kämpfe ohne Brett ergänzt zum Beispiel:
+
+```json
+"styles": ["classic", "narrated"]
+```
+
+- Ohne `styles` bietet ein Regelsatz mit einem `combat`-Block Turn-based, Tactical und Narrated an, dazu Choose Your Action, wenn er auch einen `cya`-Block hat. Ein Tactical-Spiel hat kein Brett, wenn `combat` kein `distance` enthält.
+- Ein Regelsatz mit einem `cya`-Block und ohne `combat`-Block bietet Choose Your Action und Narrated an. Er braucht keine Liste.
+- Ein Regelsatz mit beiden Blöcken bietet immer Choose Your Action an, auch wenn es in `styles` fehlt. Um es wegzulassen, entferne den `cya`-Block.
+
+[Welche Stile ein Spiel verwenden darf](ruleset-combat.md#positions-a-fight-on-a-board) enthält die genauen Regeln, etwa was mit Spielen geschieht, die mit einer weggelassenen Kampfart gespeichert wurden. Die Schlüssel eines `cya`-Blocks stehen unter [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights). Prüfe deine Auswahl, indem du denselben Kampf in jeder aufgeführten Kampfart spielst. Wenn der Spieler häufig nichts Sinnvolles wählen kann oder der Game Master das Ergebnis korrigieren muss, lass diese Kampfart weg.
+
+<a id="choose-how-deep-your-rules-go"></a>
+### Entscheiden, wie tief deine Regeln eingreifen
+
+Ein Regelsatz beteiligt sich auf einer von vier Stufen am Kampf. Du kannst einfach anfangen und später mehr ausgestalten. Entscheide danach, wie stark die Eigenart deines Systems in seinen Kämpfen liegt.
 
 | Umfang | Was du schreibst | Was im Kampf geschieht | Geeignet für |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Keiner | Kein `battle`- oder `combat`-Block | Marinaras eigener Turn-based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen (Fate, Blades, Trophy) |
+| Keiner | Kein `battle`-, `combat`- oder `cya`-Block | Marinaras eigener Turn-based- oder Tactical-Kampf erstellt die Kämpfer selbst. Der Bogen bleibt unberührt | Narrative Systeme, in denen Kämpfe erzählerisch ablaufen |
 | Den Bogen bereitstellen | Ein `battle`-Block: Gesundheitspool, optionaler Energiepool, Zauberplätze, bis zu 8 Fertigkeitslisten | Marinaras Berechnungen und Würfel, aber jede Gesundheitsleiste beginnt mit dem Füllstand, der der Gesundheit auf dem Bogen entspricht, und das Ergebnis wird zurückgeschrieben | Einfache Systeme, in denen Folgen bestehen bleiben sollen |
 | Eigene Regeln | Ein `combat`-Block | Deine Würfel lösen jeden Angriff, Rettungswurf und jede vergleichende Probe auf. Gegner stammen aus deinem Bestiarium oder deiner Bedrohungsskala, und alle Kosten werden sofort auf dem Bogen verbucht | Taktische Systeme mit vielen Detailregeln (5e, Pathfinder, Storyteller, Genesys) |
+| Wenige, entscheidende Würfe | Ein `cya`-Block | Eine Aktion nach der anderen, eine Antwort ihres Ziels und deine Würfel entscheiden. Schaden kann Gesundheit, Kästchen, Folgen oder Schritte einer Gefahr betreffen | Horror, Ermittlungen und Drama |
 
 **Der `combat`-Block** legt die Parameter für eine von drei Arten fest, die die Engine kennt: `attack-vs-defense` (Würfel gegen einen Verteidigungswert), `dice-pool` (deine Pools, Erfolge zählen) oder `symbol-pool` (Erzählwürfel mit Ressourcenausgaben, 1.382). Die Grundlagen sind `health` (ein Pool, der heruntergezählt wird, eine Wundleiste, die markiert wird, oder eine gewöhnliche Leiste, die sich füllt, 1.383), `defense`, `initiative`, `attackRoll` (nur für `attack-vs-defense`; die beiden anderen lehnen es ab), eine Aktionsökonomie unter `economy` und die Listen, aus denen `attacks` und `abilities` werden. Ein kleiner Block kann ungefähr 25 Zeilen umfassen; der gekürzte Ember-Roads-Block unter [Kämpfe im Regelsatz](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) ist eine gute Vorlage.
 

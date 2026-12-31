@@ -49,16 +49,17 @@ Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태�
 
 ## 전투의 전체 처리 과정
 
-**Combat preference**(전투 방식 설정)가 **Narrated**(서술)이면 Game Master가 전투를 이야기로 서술하며 아래 코드는 실행되지 않습니다. 그 밖의 전투는 규칙 집합과 게임의 **Combat preference**에 따라 네 가지 방식 중 하나로 진행됩니다.
+**Combat preference**(전투 방식 설정)가 **Narrated**(서술)이면 Game Master가 전투를 이야기로 서술하며 아래 코드는 실행되지 않습니다. 그 밖의 전투는 규칙 집합과 게임의 **Combat preference**에 따라 아래 방식 중 하나로 진행됩니다.
 
 | 규칙 집합 | 방식 | 서버 |
 | --- | --- | --- |
 | 규칙 집합 없이 MRPG 클래스를 사용하며 **Combat preference**가 **Choose Your Action**임 | MRPG 수치로 진행하는 보드 없는 턴제 전투 | `cya-session.service.ts`와 `cya-marinara.service.ts` |
+| `cya` 블록이 있으며 **Combat preference**가 **Choose Your Action**임 | 보드 없이 행동, 대응과 규칙 집합의 주사위로 진행하는 자체 규칙 전투 | `cya-session.service.ts`와 `cya-ruleset.service.ts` |
 | 없거나 `battle`/`combat` 블록이 없음 | Marinara의 Classic 또는 Tactical 전투 | `combat-director.service.ts` |
 | `battle` 블록 | 시트의 풀, 슬롯과 카탈로그 기술을 사용하는 Marinara 전투이며, 체력은 최대치 대비 비율로 변환하고 다시 기록 | `combat-director.service.ts`와 `combat-bridge.ts` |
 | `combat` 블록 | 규칙 집합 자체 전투이며, `combat`이 칸 하나의 거리를 제공하고 게임이 Tactical이면 보드에서 진행 | `ruleset-combat-director.service.ts` |
 
-Choose Your Action 전투는 디렉터가 관리하는 전투가 아닙니다. `/api/game/cya`가 전투를 시작한 메시지 아래에 자체 리비전을 가진 JSON 상태 하나로 보관합니다. `features/cya-combat`의 공유 루프는 제공자(`features/cya-marinara`)를 통해 실행되므로 루프 자체는 규칙을 알지 못합니다.
+Choose Your Action 전투는 디렉터가 관리하는 전투가 아닙니다. `/api/game/cya`가 전투를 시작한 메시지 아래에 자체 리비전을 가진 JSON 상태 하나로 보관합니다. `features/cya-combat`의 공유 루프는 제공자(`features/cya-marinara` 또는 `features/cya-ruleset`)를 통해 실행되므로 루프 자체는 규칙을 알지 못합니다. 규칙 집합을 사용하면 전투로 시트에서 바뀐 내용이 매 단계 후 게임 상태에 기록됩니다.
 
 나머지 세 방식은 디렉터의 원장을 공유합니다. 채팅당 저장 행 하나, 리비전 하나, 요청 ID 보호 장치와 채팅별 큐로 구성됩니다. 원장은 디렉터가 관리하는 전투만 다룹니다. `game.routes.ts`의 기존 라우트인 `POST /game/combat/round`(전달받은 전투원을 대상으로 `resolveCombatRound` 호출), `/game/combat/tactical/start`, `/game/combat/tactical/action`은 원장을 보관하지 않습니다. 클라이언트가 전투 상태를 보유하고 호출할 때마다 다시 보냅니다. 규칙 집합 전투에서는 메뉴가 어떤 선택을 할 수 있는지 정하고(`options.ts`), 판정기가 선택을 적용하며(`resolve.ts`), 주사위는 전투의 시드와 커서에서 나옵니다. 파티원이 소비하거나 잃는 모든 것은 시트 자체 규칙을 거쳐 기록하므로 전투 도중 탭을 닫아도 손실되는 내용이 없습니다. 작성된 스탯이 없는 상대는 규칙 집합의 생물 도감과 조우 예산으로 구성합니다. Game Master는 Engine이 순위를 매긴 제안에서 골라 이름 있는 상대와 보스를 플레이할 수 있습니다.
 

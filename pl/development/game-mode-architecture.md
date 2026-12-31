@@ -49,16 +49,17 @@ Mistrz gry zmienia arkusz postaci za pomocą `[sheet: who="Name" op="…"]`. Ope
 
 ## Walka od początku do końca
 
-Gdy **Combat preference** (preferowany styl walki) ma wartość **Narrated** (walka opowiadana), Mistrz gry opowiada walkę w historii i żaden z opisanych niżej fragmentów kodu nie działa. Każda inna walka toczy się w jednym z czterech stylów, wybranym przez zestaw zasad i ustawienie **Combat preference** gry:
+Gdy **Combat preference** (preferowany styl walki) ma wartość **Narrated** (walka opowiadana), Mistrz gry opowiada walkę w historii i żaden z opisanych niżej fragmentów kodu nie działa. Każda inna walka toczy się w jednym z poniższych stylów, wybranym przez zestaw zasad i ustawienie **Combat preference** gry:
 
 | Zestaw zasad | Styl | Serwer |
 | --- | --- | --- |
 | Brak zestawu, klasy MRPG, ustawienie **Preferencja walki** ma wartość **Choose Your Action** | Walka turowa bez planszy, oparta na wartościach MRPG | `cya-session.service.ts` z `cya-marinara.service.ts` |
+| Blok `cya`, ustawienie **Preferencja walki** ma wartość **Choose Your Action** | Własna walka zestawu zasad bez planszy: akcja, odpowiedź i kości zestawu zasad | `cya-session.service.ts` z `cya-ruleset.service.ts` |
 | Brak zestawu lub brak bloku `battle`/`combat` | Walka Classic lub Tactical aplikacji Marinara | `combat-director.service.ts` |
 | Blok `battle` | Walka aplikacji Marinara korzystająca z pul, miejsc i umiejętności katalogowych arkusza postaci; zdrowie jest przeliczane na część wartości maksymalnej i zapisywane z powrotem | `combat-director.service.ts` z `combat-bridge.ts` |
 | Blok `combat` | Własna walka zestawu zasad, na planszy, gdy `combat` określa odległość odpowiadającą polu, a gra działa w trybie Tactical | `ruleset-combat-director.service.ts` |
 
-Walka Choose Your Action nie jest walką obsługiwaną przez reżysera. `/api/game/cya` przechowuje ją jako jeden stan JSON pod wiadomością, która ją rozpoczęła, z własną rewizją, a wspólna pętla w `features/cya-combat` działa za pośrednictwem dostawcy (`features/cya-marinara`), więc sama pętla nie zna żadnych zasad.
+Walka Choose Your Action nie jest walką obsługiwaną przez reżysera. `/api/game/cya` przechowuje ją jako jeden stan JSON pod wiadomością, która ją rozpoczęła, z własną rewizją, a wspólna pętla w `features/cya-combat` działa za pośrednictwem dostawcy (`features/cya-marinara` lub `features/cya-ruleset`), więc sama pętla nie zna żadnych zasad. W grze z zestawem zasad zmiany wprowadzone przez walkę w arkuszu są zapisywane w stanie gry po każdym kroku.
 
 Pozostałe trzy współdzielą rejestr reżysera: jeden wiersz przechowywanych danych na czat, jedną rewizję, zabezpieczenie oparte na identyfikatorze żądania i kolejkę osobną dla każdego czatu. Rejestr obejmuje tylko walki obsługiwane przez reżysera. Starsze trasy w `game.routes.ts`, `POST /game/combat/round` (która wywołuje `resolveCombatRound` dla przesłanych jej uczestników walki), `/game/combat/tactical/start` i `/game/combat/tactical/action`, nie prowadzą rejestru: klient przechowuje stan walki i przesyła go z powrotem przy każdym wywołaniu. W walce zestawu zasad menu (`options.ts`) określa, które opcje są dozwolone, moduł rozstrzygający stosuje wybór (`resolve.ts`), rzuty kośćmi wynikają z ziarna i kursora walki, a wszystko, co członek drużyny wydaje lub traci, jest zapisywane według zasad samego arkusza postaci, więc zamknięcie karty w trakcie walki niczego nie gubi. Przeciwnicy, którzy nie mają opracowanych statystyk, są tworzeni na podstawie bestiariusza zestawu zasad i budżetu starcia; mistrz gry może prowadzić nazwanych przeciwników i bossów, wybierając spośród propozycji uszeregowanych przez Engine.
 

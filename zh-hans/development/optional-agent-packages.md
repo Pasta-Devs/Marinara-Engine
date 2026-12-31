@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.881）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.882）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -668,6 +668,29 @@ await api.registerRoutes(
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
+
+<a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.882：规则集的 Choose Your Action 战斗
+
+规则集定义可以包含 `cya`，说明如何进行 Choose Your Action 战斗，也就是没有棋盘的回合制战斗。一个角色选择行动，目标可以应对，再掷规则集自己的骰子，由文件规定结果。包含 `cya` 而没有 `combat` 的规则集采用这种样式；与 `combat` 并用时，它就是另一种可选样式。只有 `actions`、`health` 和 `foes` 是必需的，所有部分都不专属于某个系统。
+
+- `order`、`turn`：谁在什么时候行动（队伍先行动，或按人物卡上的某个数值排序），以及每回合有多少主要行动和附赠行动。
+- `actions`：可以做什么，每个行动包含一个 `check`、允许的 `answers`、`cost`、`extras`，以及获胜、平局或失败时会发生什么。`answers` 是目标可采取的应对方式（闪避、反击、扑向掩体）。
+- `compare`：如何比较两次掷骰：按结果的 `bands`，或按 `totals`。
+- `health`：从 `pool` 扣除伤害（含护甲、重伤和濒死规则），在 `boxes` 上标记并产生后果，或用一定数量的 `steps` 表示危险。
+- `weapons`、`range`、`crowded`、`best`：人物卡上的武器列表如何使用，距离如何增加射击难度，以及哪些档位造成的伤害最多。
+- `spends`、`invoke`、`pool`、`concede`：掷骰后队伍和敌人要付出什么。
+- `dread`：看到某种生物要付出什么代价，以及角色何时崩溃。`breaks` 指一次损失达到某个量；`limits` 则规定计数器上升到另一项数值的某个比例，或下降到某个数值时会怎样。两者也适用于战斗之外针对该项豁免的检定，此时会把发作情况告知 Game Master。
+- `zones`、`chase`、`places`、`conditions`、`ends`：角色站在哪里、如何奔跑、地点提供什么、状态如何影响掷骰，以及计数器满了或空了意味着什么。
+- `foes`：`grades` 用于故事临时创造的人或事物；`creatures` 则带有相对于一名队员的 `threat`。
+
+人物卡上的数值写作 `{ "skill": "dodge" }`（也可用 `save`、`ability`、`derived`、`field`、`track`、`pool`）；敌人从自己的 `numbers` 中读取同一个 ID，其中 `any` 代表所有未单独列出的技能和豁免。伤害写作骰子、数字和词相加的形式，例如 `1d10+db` 或 `margin`，其中的词在 `amounts` 中解释。
+
+角色可以使用人物卡上的武器，也可以使用背包中任何在 `weapons.known` 里有对应名称的武器战斗。
+
+武器可以指定装填的 `ammo`，这些弹药从背包中取用。战斗开始时，装填数量取队伍携带的对应弹药数，最多为 `shots`，因此没有任何人携带对应子弹的枪就是空枪。`weapons.take` 是拾取倒下同伴武器的行动；`weapons.crossfire` 则增加向正在与同伴近身搏斗的目标射击的难度。
+
+定义包含 `cya`，但声明的版本低于 1.882 时，安装会被拒绝。
 
 ### Capability API 1.880：会改动人物卡的检定
 

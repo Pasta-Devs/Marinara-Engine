@@ -1374,7 +1374,7 @@ Ember Roads 只声明其中一行，没有其他内容，这正说明其余部�
 
 **是否使用棋盘。** 两个条件必须同时满足：你的块声明了 `distance`，且玩家游戏设置为 Tactical 战斗样式。使用 Turn-based 样式或规则集未声明 `distance` 时，战斗靠想象进行：任何人都可以指向任何人，Engine 会忽略本节的规则。使用 Narrated 样式时，Engine 不会发起规则集战斗：游戏主持人在剧情中讲述战斗，你的 `combat` 块不结算任何内容。
 
-**游戏可以使用哪些样式。** `combat.styles` 按 ID 指定使用该规则集的游戏可用的战斗样式：`classic`、`tactical`、`narrated`，或客户端注册的样式（最多 8 种，每种一次，且至少包含 `classic`、`tactical` 和 `narrated` 之一）。省略时，提供所有样式。`classic` 就是应用中称为 **Turn-based**(回合制) 的样式。规则需要棋盘（范围、触及、掩护、夹击）的规则集写 `"styles": ["tactical"]`：新游戏向导和游戏设置就只提供 Tactical，因此战斗始终带有位置。已经保存的游戏若使用未列出的样式，就改用列表中客户端能绘制的第一个样式（客户端没有注册列表中的自定义样式时，取列出的第一个内置样式）；创建游戏或在设置中切换样式时，都不能选择未列出的样式。已经开始的战斗保留开始时的样式。无论战斗导演是否开启，该列表都生效，因此它也会限制使用该规则集时 Marinara 自身的 Turn-based 和 Tactical 战斗。使用 `styles` 的规则集需要 Capability API 1.379；如果三者中只列出 `narrated`，则需要 1.878。想让玩家保留这个选择，就列出 `narrated`。
+**游戏可以使用哪些样式。** 要决定哪些样式适合你的规则，见[为规则集选择战斗类型](ruleset-design-guide.md#choose-the-combat-types-for-your-ruleset)。`combat.styles` 按 ID 指定使用该规则集的游戏可用的战斗样式：`classic`、`tactical`、`cya`（**Choose Your Action**）、`narrated`，或客户端注册的样式（最多 8 种，每种一次，且至少包含四种内置样式之一）。省略时，提供规则支持的所有样式。`cya` 只在包含 `cya` 块的规则集中有效（见 [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights)）。只要规则集包含这个块，就始终提供该样式，无论 `styles` 是否列出它；包含这个块但没有 `combat` 块的规则集提供 `cya` 和 `narrated`。`classic` 就是应用中称为 **Turn-based**(回合制) 的样式。规则需要棋盘（范围、触及、掩护、夹击）的规则集写 `"styles": ["tactical"]`：新游戏向导和游戏设置就只提供 Tactical，因此战斗始终带有位置。已经保存的游戏若使用未列出的样式，就改用列表中客户端能绘制的第一个样式（客户端没有注册列表中的自定义样式时，取列出的第一个内置样式）；创建游戏或在设置中切换样式时，都不能选择未列出的样式。已经开始的战斗保留开始时的样式。无论战斗导演是否开启，该列表都生效，因此它也会限制使用该规则集时 Marinara 自身的 Turn-based 和 Tactical 战斗。使用 `styles` 的规则集需要 Capability API 1.379；如果列出的内置样式只有 `narrated`，则需要 1.878；如果列出了 `cya`，则需要 1.882。想让玩家保留这个选择，就列出 `narrated`。
 
 ```json
 "combat": {
