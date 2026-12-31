@@ -19165,7 +19165,7 @@
   "ui.game.gameinventory.ownNameValue1": "({{value1}})",
   "ui.game.gameinventory.page": "Strona",
   "ui.game.gameinventory.previousInventoryPage": "Poprzednia strona ekwipunku",
-  "ui.game.gameinventory.purse": "{{family}}: {{coins}} (wartość {{worth}} {{smallest}})",
+  "ui.game.gameinventory.purseTotal": "{{family}}: {{coins}} (wartość {{total}})",
   "ui.game.gameinventory.removeAll": "Usuń wszystko",
   "ui.game.gameinventory.removeAllValue1Confirm": "Usunąć wszystkie {{value1}} ({{count}})?",
   "ui.game.gameinventory.requires": "Wymaga {{what}} {{atLeast}}, w przeciwnym razie: {{effects}}",

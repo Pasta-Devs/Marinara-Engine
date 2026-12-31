@@ -17863,7 +17863,7 @@
   "ui.game.gameinventory.ownNameValue1": "({{value1}})",
   "ui.game.gameinventory.page": "पेज",
   "ui.game.gameinventory.previousInventoryPage": "इन्वेंटरी का पिछला पेज",
-  "ui.game.gameinventory.purse": "{{family}}: {{coins}} ({{worth}} {{smallest}} के बराबर)",
+  "ui.game.gameinventory.purseTotal": "{{family}}: {{coins}} ({{total}} के बराबर)",
   "ui.game.gameinventory.removeAll": "सभी हटाएँ",
   "ui.game.gameinventory.removeAllValue1Confirm": "सभी {{count}} {{value1}} हटाएँ?",
   "ui.game.gameinventory.requires": "{{what}} {{atLeast}} चाहिए, वरना: {{effects}}",

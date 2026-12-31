@@ -20469,7 +20469,7 @@
   "ui.game.gameinventory.ownNameValue1": "({{value1}})",
   "ui.game.gameinventory.page": "الصفحة",
   "ui.game.gameinventory.previousInventoryPage": "صفحة المخزون السابقة",
-  "ui.game.gameinventory.purse": "{{family}}: {{coins}} (بقيمة {{worth}} {{smallest}})",
+  "ui.game.gameinventory.purseTotal": "{{family}}: {{coins}} (بقيمة {{total}})",
   "ui.game.gameinventory.removeAll": "إزالة الكل",
   "ui.game.gameinventory.removeAllValue1Confirm": "هل تريد إزالة كل {{value1}} البالغ عددها {{count}}؟",
   "ui.game.gameinventory.requires": "يحتاج إلى {{what}} بقيمة {{atLeast}}، وإلا: {{effects}}",

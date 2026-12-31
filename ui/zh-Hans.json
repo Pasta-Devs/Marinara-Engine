@@ -17863,7 +17863,7 @@
   "ui.game.gameinventory.ownNameValue1": "（{{value1}}）",
   "ui.game.gameinventory.page": "页",
   "ui.game.gameinventory.previousInventoryPage": "上一页背包",
-  "ui.game.gameinventory.purse": "{{family}}：{{coins}}（价值 {{worth}} {{smallest}}）",
+  "ui.game.gameinventory.purseTotal": "{{family}}：{{coins}}（价值 {{total}}）",
   "ui.game.gameinventory.removeAll": "全部移除",
   "ui.game.gameinventory.removeAllValue1Confirm": "要移除全部 {{count}} 个{{value1}}吗？",
   "ui.game.gameinventory.requires": "需要 {{what}} {{atLeast}}，否则：{{effects}}",
