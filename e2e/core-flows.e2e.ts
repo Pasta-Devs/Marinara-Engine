@@ -21776,7 +21776,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   });
   await expect(
     page.getByText(
-      `Feeling a little lost? It's not a skill issue yet, I am here to help! Ask me about the app, your setup, or what to do next. I can also create characters, lorebooks, agents, and extensions for you! Looking for a page? Press ${shortcutModifier}+K and type it.`,
+      `Feeling a little lost? It's not a skill issue yet, I am here to help! Ask me about the app, your setup, or what to do next. I can also create characters, lorebooks, agents, and extensions for you! Looking for a page? ${mobile ? "Pull down from the top bar" : `Press ${shortcutModifier}+K`} and type it.`,
       { exact: true },
     ),
   ).toBeVisible();

@@ -316,7 +316,7 @@ test("the search card shows search half pulled down, and search opens over it an
   expect(await card.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toMatch(/^rgba|\//);
   // Professor Mari's card on Home names the way to search that this device has.
   await expect(page.locator("[data-home-professor-description]")).toContainText(
-    phone ? /pull down from the left side of the top bar/i : /\+K/,
+    phone ? /pull down from the top bar/i : /\+K/,
   );
   const sizes = phone
     ? [
@@ -365,7 +365,8 @@ test("the search card shows search half pulled down, and search opens over it an
   if (phone) {
     const bar = page.locator('[data-component="TopBar"]');
     const box = (await bar.boundingBox())!;
-    const x = box.x + box.width * 0.35;
+    // The right half too: Mari's head comes along there, and search opens.
+    const x = box.x + box.width * 0.75;
     const y = box.y + box.height / 2;
     if (testInfo.project.name === "mobile-chromium") {
       const cdp = await page.context().newCDPSession(page);

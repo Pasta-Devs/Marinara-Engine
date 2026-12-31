@@ -245,9 +245,10 @@ export interface PullDropVisuals {
 }
 
 /**
- * Pull down on the phone top bar to open the omnibar (left half) or Professor
- * Mari (right half). Spread `handlers` on the bar and the safe-area strip above
- * it and render `visuals` with `OmnibarPullDrop`: a sheet of the bar's own
+ * Pull down on the top bar to open the omnibar. A finger always opens its search;
+ * on the right half Professor Mari's head comes along. A mouse opens search from
+ * the left half and Mari's pane from the right half. Spread `handlers` on the bar
+ * and the safe-area strip above it and render `visuals` with `OmnibarPullDrop`: a sheet of the bar's own
  * surface stretches down to a circle with a small bar under it, both above the
  * fingertip; past the threshold the sheet lets go of the circle, and on release
  * the circle pops open into the dialog. Moves only touch motion values; one
@@ -301,6 +302,8 @@ export function usePullToOpenOmnibar({
     width: 0,
     height: 0,
     side: null as PullTarget | null,
+    /** Pulled by a finger, which opens search from either half. */
+    touch: false,
     mode: "idle" as "idle" | "held" | "pull" | "snap" | "land",
     /** Where a held pull hangs (`holdPull`), also while a real one has taken its place. */
     heldX: null as number | null,
@@ -468,8 +471,9 @@ export function usePullToOpenOmnibar({
       tag.style.opacity = landing ? "0" : String(px(showTag * 100) / 100);
       tag.style.transform = `translate3d(${px(pullOnScreenX(cx, tagHalf, g.width))}px, ${px(y + ry + PULL_TAG_GAP)}px, 0) translate(-50%, 0) scale(${px((0.9 + 0.1 * showTag) * 100) / 100})`;
     }
-    if (els.tagSearch) els.tagSearch.style.opacity = String(px(clamp01(1 - t * 1.6) * 100) / 100);
-    if (els.tagMari) els.tagMari.style.opacity = String(px(clamp01(t * 1.6 - 0.6) * 100) / 100);
+    const words = g.touch ? 0 : t;
+    if (els.tagSearch) els.tagSearch.style.opacity = String(px(clamp01(1 - words * 1.6) * 100) / 100);
+    if (els.tagMari) els.tagMari.style.opacity = String(px(clamp01(words * 1.6 - 0.6) * 100) / 100);
 
     // Pop open: the dialog is revealed from the circle outwards.
     const open = mv.open.get();
@@ -856,6 +860,9 @@ export function usePullToOpenOmnibar({
     [els, g, hide, mv, onOpen],
   );
 
+  /** What a pull on `side` opens. */
+  const opens = useCallback((side: PullTarget): PullTarget => (g.touch ? "search" : side), [g]);
+
   const lock = useCallback(
     (x: number, hold = false) => {
       g.gesture += 1;
@@ -918,12 +925,12 @@ export function usePullToOpenOmnibar({
       for (const el of [els.glass, els.rim, els.shadow, els.tag, els.morph]) el?.classList.remove("mari-pull-fadeout");
       // A landing this pull replaced placed its morph by hand; uncovered again, it would show where it stopped.
       if (els.morph) els.morph.style.opacity = "0";
-      setTarget(pullTarget(null, x, g.width));
+      setTarget(opens(pullTarget(null, x, g.width)));
       setArmed(false);
       setShown(true);
       schedulePaint();
     },
-    [els, g, mv, reduceMotion, schedulePaint],
+    [els, g, mv, opens, reduceMotion, schedulePaint],
   );
 
   /** The sheet goes to where a pull this far wants it: by springs behind a finger, at once in a held pull, which eases. */
@@ -1014,6 +1021,7 @@ export function usePullToOpenOmnibar({
           return;
       } else if (event.pointerType !== "touch" || !isMobileShellViewport()) return;
       measure();
+      g.touch = event.pointerType === "touch";
       g.pointerId = event.pointerId;
       g.recognizer = createPullRecognizer(event.clientX, event.clientY, event.timeStamp, g.threshold);
     },
@@ -1057,8 +1065,8 @@ export function usePullToOpenOmnibar({
       // The finger steers; the side is chosen once the pull is under way.
       if (pull >= PULL_SIDE_FROM || step === "armed") {
         const next = pullTarget(g.side, x, g.width);
-        if (g.side && next !== g.side) navigator.vibrate?.(6);
-        if (next !== g.side) setTarget(next);
+        if (g.side && opens(next) !== opens(g.side)) navigator.vibrate?.(6);
+        if (next !== g.side) setTarget(opens(next));
         g.side = next;
       } else if (g.side) {
         g.side = null;
@@ -1081,7 +1089,7 @@ export function usePullToOpenOmnibar({
           const side = g.side ?? pullTarget(null, x, g.width);
           g.recognizer = null;
           hide();
-          if (!pullBlocked()) onOpen(side);
+          if (!pullBlocked()) onOpen(opens(side));
         }
         return;
       }
@@ -1111,7 +1119,7 @@ export function usePullToOpenOmnibar({
         if (!g.calm) go(mv.dip, 0, DIP, ARM_DIP);
       }
     },
-    [els, follow, g, hide, lock, mv, onOpen, onPullStart, reduceMotion, snapBack],
+    [els, follow, g, hide, lock, mv, onOpen, onPullStart, opens, reduceMotion, snapBack],
   );
 
   const onPointerUp = useCallback(
@@ -1122,7 +1130,7 @@ export function usePullToOpenOmnibar({
         snapBack();
         return;
       }
-      const side = g.side ?? pullTarget(null, clamp(event.clientX, 0, g.width), g.width);
+      const side = opens(g.side ?? pullTarget(null, clamp(event.clientX, 0, g.width), g.width));
       if (reduceMotion) {
         // A flick under reduced motion: open straight away.
         g.recognizer = null;
@@ -1132,7 +1140,7 @@ export function usePullToOpenOmnibar({
       }
       land(side, recognizer.releaseVelocity(event.timeStamp));
     },
-    [g, hide, land, onOpen, reduceMotion, snapBack],
+    [g, hide, land, onOpen, opens, reduceMotion, snapBack],
   );
 
   const onPointerCancel = useCallback(
