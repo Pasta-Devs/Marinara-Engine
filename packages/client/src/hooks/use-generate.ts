@@ -975,37 +975,25 @@ async function refreshMessagesAuthoritatively(
 
 /**
  * Keeps what a stopped regeneration or continuation had written so far: as a new swipe, or added to the continued
- * message. `before` is the message as it was when the run started. Returns the message as it is now, or null when it
- * was deleted.
+ * message. `before` is the message as it was when the run started. Returns the message as it is now.
  */
-async function saveStoppedRewrite(
-  qc: QueryClient,
-  before: Message,
-  text: string,
-  continuation: boolean,
-): Promise<Message | null> {
-  const { chatId, id } = before;
+async function saveStoppedRewrite(before: Message, text: string, continuation: boolean): Promise<Message> {
+  const { chatId } = before;
+  const path = `/chats/${chatId}/messages/${before.id}`;
   // The server may have stored the finished text just before the Stop reached it, so let it write first.
   const settled = await waitForServerGenerationToSettle(chatId, AbortSignal.timeout(5_000));
   if (!settled && continuation) throw new Error("the server is still writing this message");
-  if (!(await refreshMessagesAuthoritatively(qc, chatId, [], { fetchEvenIfInactive: true }))) {
-    throw new Error("history refetch failed");
-  }
-  const current = getCachedMessages(qc, chatId).find((message) => message.id === id);
-  if (!current) return null;
+  // Read from the server: the cached row can show a recent edit or continuation over newer saved text.
+  const current = await api.get<Message>(path);
   if (current.content !== before.content || (current.activeSwipeIndex ?? 0) !== (before.activeSwipeIndex ?? 0)) {
     return current;
   }
   if (continuation) {
     const content = appendContinuationMessageContent(current.content, text, useUIStore.getState().continueAddsNewline);
-    return { ...current, ...(await api.patch<Message>(`/chats/${chatId}/messages/${id}`, { content })) };
+    return { ...before, ...(await api.patch<Message>(path, { content })) };
   }
-  const swipe = await api.post<{ index: number }>(`/chats/${chatId}/messages/${id}/swipes`, { content: text.trim() });
-  return {
-    ...current,
-    ...(await api.get<Message>(`/chats/${chatId}/messages/${id}`)),
-    swipeCount: swipe.index + 1,
-  };
+  const swipe = await api.post<{ index: number }>(`${path}/swipes`, { content: text.trim() });
+  return { ...before, ...(await api.get<Message>(path)), swipeCount: swipe.index + 1 };
 }
 
 function parseChatMetadata(metadata: Chat["metadata"] | string | null | undefined): Record<string, unknown> {
@@ -1309,7 +1297,7 @@ async function waitForServerGenerationToSettle(chatId: string, signal: AbortSign
   const startedAt = Date.now();
   while (!signal.aborted && Date.now() - startedAt < PASSIVE_STREAM_SETTLE_MAX_WAIT_MS) {
     try {
-      const status = await api.get<GenerationStatus>(`/generate/status/${encodeURIComponent(chatId)}`);
+      const status = await api.get<GenerationStatus>(`/generate/status/${encodeURIComponent(chatId)}`, { signal });
       if (!status.active) return status;
     } catch {
       // The resumed browser may still be restoring network access; keep polling.
@@ -4250,15 +4238,12 @@ export function useGenerate() {
         ) {
           try {
             const saved = await saveStoppedRewrite(
-              qc,
               rewrittenMessage,
               normalizeLineBreakSpacing(fullBuffer + pendingText),
               !!params.continueMessageId,
             );
-            if (saved) {
-              rememberContinuedMessageContent(saved);
-              persistedMessages.set(saved.id, saved);
-            }
+            rememberContinuedMessageContent(saved);
+            persistedMessages.set(saved.id, saved);
           } catch (error) {
             console.warn("[use-generate] Failed to keep the text of a stopped regeneration or continuation", error);
           }
