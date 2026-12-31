@@ -787,7 +787,7 @@ export function GameInventory({
                   key={family.id}
                   className="rounded bg-white/8 px-1.5 py-0.5 text-[0.6rem] tabular-nums text-white/70"
                 >
-                  {localizeUi("ui.game.gameinventory.purse", {
+                  {localizeUi("ui.game.gameinventory.purseTotal", {
                     family: family.label,
                     coins: family.coins
                       .map((coin) => `${coin.name} ${localizeUi("ui.panels.imagedimensionrow.x")}${coin.count}`)
