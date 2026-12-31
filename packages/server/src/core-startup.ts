@@ -88,6 +88,7 @@ export type CoreStart = {
   hadUserStateBeforeStartup: boolean;
   /** Set once trash maintenance runs; the stop steps wait for it. */
   stopMessageTrashMaintenance?: () => Promise<void>;
+  stopAutonomousScheduler?: () => void;
 };
 
 /** Before the host makes its app: whether the data folder already held a profile, and local models' runtime. */
@@ -109,6 +110,7 @@ export async function openCore(app: FastifyInstance, core: CoreStart): Promise<v
   const db = await startup.phase("storage.open", () => getDB());
   app.decorate("db", db);
   app.addHook("onClose", async () => {
+    core.stopAutonomousScheduler?.();
     await core.stopMessageTrashMaintenance?.();
     try {
       // Same concurrent stops as before, now named and bounded: a runtime
@@ -368,12 +370,12 @@ export async function startCoreServices(
     await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
   };
   const startMaintenance = () => {
-    startServerAutonomousScheduler(
+    core.stopAutonomousScheduler = startServerAutonomousScheduler(
       app,
       createMultiplayerAutonomyAdapter(
         () => (app as unknown as { multiplayer?: MultiplayerAutonomyService }).multiplayer,
       ),
-    );
+    ).stop;
 
     // Expired trash in chats that are never reopened still needs to be removed.
     // Cold trash shards load only when expired; wait for active cleanup before closing the DB.

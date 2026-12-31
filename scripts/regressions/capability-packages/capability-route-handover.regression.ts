@@ -105,6 +105,7 @@ const { buildApp } = await import(`${server}/app.js`);
 const { capabilityModuleRuntime: runtime, CAPABILITY_START_TIMEOUT_MS } = await import(
   `${server}/services/capability-packages/capability-module-runtime.service.js`
 );
+const { logger } = await import(`${server}/lib/logger.js`);
 const { createChatsStorage } = await import(`${server}/services/storage/chats.storage.js`);
 const { createConnectionsStorage } = await import(`${server}/services/storage/connections.storage.js`);
 const { BUILT_IN_AGENTS } = await import("../../../packages/server/node_modules/@marinara-engine/shared/dist/index.js");
@@ -262,6 +263,7 @@ async function checkLoading() {
     return () => {};
   };
 
+  const info = mock.method(logger, "info");
   await boot();
   // The server answers while the first package is still held.
   await until(() => entered.length === 1, "first activation");
@@ -401,6 +403,11 @@ async function checkLoading() {
   await until(async () => (await readiness("other")) === "ready", "all loaded");
   assert.equal(installed("routes"), undefined, "the loading loop did not bring the removed package back");
   await until(async () => (await send("GET", "/api/other/x", { headers: admin })).status === 404, "plain 404 again");
+  await until(
+    () => info.mock.calls.some((call) => String(call.arguments[0]).includes("autonomous scheduler started")),
+    "the scheduler starts after the packages",
+  );
+  info.mock.restore();
   await shutDown();
 }
 
