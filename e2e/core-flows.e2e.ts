@@ -4042,6 +4042,10 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await expect(gameWizard.getByText(characterName, { exact: true }).first()).toBeVisible();
     await gameWizard.getByRole("button", { name: "Close setup", exact: true }).click();
     await expect(gameWizard).toHaveCount(0);
+    // On a phone this notice lies over the More menu, and a pointer resting on it keeps it there.
+    const setupNotice = page.locator("[data-sonner-toast]").filter({ hasText: "Game setup dismissed." });
+    await setupNotice.getByRole("button", { name: "Close toast", exact: true }).click();
+    await expect(setupNotice).toHaveCount(0);
 
     await ensureCharacterPanelOpen();
     // The row actions belong to the list; the preview was opened from the grid.
