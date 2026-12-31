@@ -763,7 +763,8 @@ const CONTENT_TOKEN_RE =
   /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:counter|counters|attr)[ \t]*\([^)]*\)|open-quote|close-quote|no-open-quote|no-close-quote|none|normal)[ \t]*/gi;
 
 function sanitizeContentText(text: string): string {
-  return text.replace(/[<>]/g, "").slice(0, MAX_CONTENT_TEXT);
+  // Without a `<`, no text can end a `<style>` element.
+  return text.replace(/</g, "").slice(0, MAX_CONTENT_TEXT);
 }
 
 function isAllowedContentExpression(value: string): boolean {
@@ -997,7 +998,10 @@ function removeUnsafeText(css: string, options: ChatMessageCssOptions): string {
     .replace(/(?<!x)-moz-binding[ \t]*:/gi, "x-moz-binding:")
     .replace(/url[ \t]*\([ \t]*(?!['"]?(?:data:image\/|https?:\/\/))(['"]?)[^)]+\)/gi, "none")
     .replace(/![ \t]*important/gi, " ")
-    .replace(/</g, "\\3c ");
+    // In `@media (width<600px)` it compares. With a space behind it, that one cannot start a tag either.
+    .replace(/@(?:media|container)(?![-\w])[^{};]*|</gi, (part) =>
+      part === "<" ? "\\3c " : part.replace(/<(?![= ])/g, "< "),
+    );
   const labelled = options.controls
     ? sanitizeContentDeclarations(sanitized)
     : replaceInCss(sanitized, CONTENT_DECLARATION, (_match, _value, terminator) => ` ${terminator}`);

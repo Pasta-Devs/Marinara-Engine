@@ -5463,7 +5463,6 @@ strong {
   max-width: 100%;
   padding: 0.25rem 0.625rem;
   border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
-  border-radius: 0.5rem;
   background-color: color-mix(in srgb, currentcolor 8%, transparent);
 }
 :where([data-message-html]) :where(option, optgroup) {
@@ -5489,9 +5488,12 @@ strong {
 :where([data-message-html]) :where([popover]) {
   padding: 1rem;
   border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
-  border-radius: 0.75rem;
   background-color: var(--mari-modal-opaque-bg, var(--background));
   color: var(--foreground);
+}
+/* Other browsers give these no round corners, so an author who styles them does not write that down. */
+:where([data-message-html]) :where(button, select, [popover]):where(:not([class], [style])) {
+  border-radius: 0.5rem;
 }
 /* The browser draws an open pop-up above the whole app. A message has no `!important`, so whatever the author wrote, there is
    always a strip beside the pop-up to press, which closes it. What does not fit is cut off at its edge. */

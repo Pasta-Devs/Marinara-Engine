@@ -119,7 +119,8 @@ const CHAT_HTML_ALLOWED_ATTR = [
   "title",
 ] as const;
 
-const CONTROL_TAGS = ["button", "fieldset", "input", "label", "legend", "optgroup", "option", "select"];
+/** With `article`, which panels are made of and which has no action of its own. */
+const CONTROL_TAGS = ["article", "button", "fieldset", "input", "label", "legend", "optgroup", "option", "select"];
 const CONTROL_ATTR = [
   "checked",
   "disabled",
@@ -226,6 +227,8 @@ export function extractChatStyleBlocks(html: string): { html: string; css: strin
     ALLOWED_TAGS: ["div", "style"],
     ALLOWED_ATTR: [],
     FORBID_CONTENTS: [],
+    // It drops a style sheet that holds `<` and a letter or digit, as in `@media (width<600px)`. Only the text is read here.
+    SAFE_FOR_XML: false,
     RETURN_DOM_FRAGMENT: true,
   }) as DocumentFragment;
   const cssBlocks = [...stylesOnly.querySelectorAll("style")].map((style) => style.textContent ?? "");
