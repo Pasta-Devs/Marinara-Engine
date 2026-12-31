@@ -22913,7 +22913,7 @@ test("mobile reopening Echo Chamber and editing older Roleplay messages restore 
     await transcript.evaluate((element) => {
       element.scrollTop = 0;
     });
-    await page.getByRole("button", { name: "Load more", exact: true }).tap();
+    // Reaching the top loads the older page by itself.
     const older = page.locator(`[data-message-id="${olderMessageId}"]`);
     await expect(older).toBeAttached();
     await older.dispatchEvent("click");
@@ -23021,7 +23021,8 @@ test("mobile Load more stays reachable beside the collapsed Echo Chamber", async
       data: { enableAgents: true, activeAgentIds: ["echo-chamber"] },
     });
     expect(metadataResponse.ok()).toBeTruthy();
-    for (let index = 0; index < 24; index += 1) {
+    // Reaching the top loads two pages of 10 by itself; 40 messages leave one over, so Load more stays.
+    for (let index = 0; index < 40; index += 1) {
       const messageResponse = await page.request.post(`/api/chats/${chat.id}/messages`, {
         data: {
           role: index % 2 === 0 ? "user" : "assistant",
