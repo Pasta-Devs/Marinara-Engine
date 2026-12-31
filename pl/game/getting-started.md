@@ -11,6 +11,7 @@ Nie trzeba używać każdej mechaniki. Możesz pominąć walkę i kości i grać
 - [Game mode: walka](combat.md): starcia, menu akcji, obliczanie obrażeń i wydarzenia na czas.
 - [Game mode: klasy MRPG](mrpg-classes.md): wybieranie klas, statystyki, poziomy i awanse klas, arkusz klas, gry współdzielone oraz przenoszenie gry Legacy.
 - [Game mode: ustawienia historii](story-settings.md): kategoria treści, styl historii, przemoc i granice treści.
+- [Game Mode: prowadzenie gry jako DM](running-as-dm.md): pisz sceny samodzielnie, a AI zajmie się zasadami, gdy grasz jako DM lub Co-DM.
 - [Game mode: drużyna i postacie NPC](party-and-npcs.md): Character profiles, arkusze postaci i Adventure journal.
 - [Game mode: sesje i zapisy gry](sessions-and-saves.md): kończenie i rozpoczynanie sesji, historia i punkty kontrolne.
 - [Game mode: mapa, czas i pogoda](map-time-weather.md): widoki mapy, zegar, pogoda i morale.

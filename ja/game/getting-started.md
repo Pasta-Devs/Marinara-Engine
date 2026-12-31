@@ -11,6 +11,7 @@ Game modeは、3つのチャットモード(Conversation、Roleplay、Game mode)
 - [Game mode: 戦闘](combat.md): エンカウント、アクションメニュー、ダメージの計算、クイックタイムイベント
 - [Game mode: MRPGクラス](mrpg-classes.md): クラスの選択、ステータス、レベルとクラスアップ、クラスシート、共有ゲーム、Legacyゲームの移行
 - [Game mode: 物語の設定](story-settings.md): コンテンツのレーティング、物語のスタイル、暴力表現、コンテンツの制限です。
+- [Game mode: DMとしてゲームを進める](running-as-dm.md): DMまたはCo-DMとして自分でシーンを書き、ルールの処理はAIに任せます。
 - [Game mode: パーティーとNPC](party-and-npcs.md): Character profiles、シート、Adventure journal
 - [Game mode: セッションとセーブデータ](sessions-and-saves.md): セッションの終了と開始、履歴、チェックポイント
 - [Game mode: マップ、時間、天候](map-time-weather.md): マップの表示、時計、天候、士気

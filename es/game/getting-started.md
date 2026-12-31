@@ -11,6 +11,7 @@ No tienes que usar todas las mecánicas. Puedes omitir el combate y los dados y 
 - [Game mode: combate](combat.md): los encuentros, el menú de acciones, el cálculo de daño y los eventos de tiempo rápido.
 - [Game mode: clases MRPG](mrpg-classes.md): elegir clases, las estadísticas, los niveles y ascensos, la ficha de clase, las partidas compartidas y cómo migrar una partida Legacy.
 - [Game mode: ajustes de historia](story-settings.md): clasificación de contenido, estilo de historia, violencia y límites de contenido.
+- [Game mode: dirigir una partida como DM](running-as-dm.md): escribe las escenas mientras la IA se encarga de las reglas, como DM o Co-DM.
 - [Game mode: grupo y NPC](party-and-npcs.md): Character profiles, las hojas de personaje y el Adventure journal.
 - [Game mode: sesiones y partidas guardadas](sessions-and-saves.md): terminar y empezar sesiones, el historial y los puntos de control.
 - [Game mode: mapa, tiempo y clima](map-time-weather.md): las vistas del mapa, el reloj, el clima y la moral.

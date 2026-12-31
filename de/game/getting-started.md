@@ -11,6 +11,7 @@ Du musst nicht jede Mechanik nutzen. Du kannst Kampf und Würfel weglassen und f
 - [Game mode: Kampf](combat.md): Begegnungen, das Aktionsmenü, die Schadensberechnung und Quick-Time-Events.
 - [Game mode: MRPG-Klassen](mrpg-classes.md): Klassenwahl, Werte, Stufen und Beförderungen, den Klassenbogen, geteilte Spiele und die Umstellung eines Legacy-Spiels.
 - [Game mode: Erzähleinstellungen](story-settings.md): Altersfreigabe, Erzählstil, Gewalt und inhaltliche Grenzen.
+- [Game Mode: Ein Spiel als DM leiten](running-as-dm.md): als DM oder Co-DM die Szenen selbst schreiben, während die KI die Regeln übernimmt.
 - [Game mode: Party und NPCs](party-and-npcs.md): Character profiles, Charakterbögen und das Adventure journal.
 - [Game mode: Sitzungen und Spielstände](sessions-and-saves.md): Sitzungen beenden und starten, Verlauf und Checkpoints.
 - [Game mode: Karte, Zeit und Wetter](map-time-weather.md): Kartenansichten, die Uhr, Wetter und Moral.

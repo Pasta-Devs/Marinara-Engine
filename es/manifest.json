@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "3f5f4e3ee625efadd5de19eeded7b85a5ef96a96",
+  "sourceCommit": "bee0960b885fdd348ba9f20377824278c81a2ba6",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -494,8 +494,8 @@
     },
     {
       "path": "game/getting-started.md",
-      "sha256": "d91283ac90361b85210b7e46e569ef47df1c7713d0247d1520abf51658007f00",
-      "bytes": 27709
+      "sha256": "7c3fbb0ea228072de6775e51f89dd6bccd3a921f8f0ad6a16d3a40985863de15",
+      "bytes": 27849
     },
     {
       "path": "game/hud-widgets.md",
@@ -521,6 +521,11 @@
       "path": "game/rulesets.md",
       "sha256": "9aece181ae09951ac3f7ccace33dd2dcacaec717f208d7475960ad77ff8ae965",
       "bytes": 33959
+    },
+    {
+      "path": "game/running-as-dm.md",
+      "sha256": "ee8b8e192ed9b0f0c5b2ec31a57a0106c953044660dec68942b9f82a96bc3d49",
+      "bytes": 6624
     },
     {
       "path": "game/sessions-and-saves.md",
