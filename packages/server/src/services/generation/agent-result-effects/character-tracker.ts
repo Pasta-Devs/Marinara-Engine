@@ -280,6 +280,12 @@ async function applyPresentCharacters(
       skipFramingFor: preservedFromPrevious,
       keepFields: preserveOmittedFields,
     });
+    // Someone who left and came back has no stored row to merge onto. What an incremental reply leaves out is unchanged,
+    // so it comes from their last known row (#12243).
+    if (isTrackerRowsUpdate(reported)) {
+      const returned = characters.filter((row) => seenBefore.has(row) && !preservedFromPrevious.has(row));
+      preserveTrackerCharacterUiFields(returned, history, { keepFields: CHARACTER_TRACKER_FIELDS });
+    }
     // A character tracked for the first time starts with the default custom fields, for the tracker to fill (#10266).
     if (fieldSettings.defaultCustomFields.length > 0) {
       for (const character of characters) {
