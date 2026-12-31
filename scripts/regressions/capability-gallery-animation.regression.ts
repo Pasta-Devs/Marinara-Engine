@@ -346,6 +346,8 @@ try {
         [await connect("gemini_omni", "gemini-omni-1.2-flash"), { minSeconds: 3, maxSeconds: 15 }],
         [await connect("google_veo", "veo-fixture"), { minSeconds: 8, maxSeconds: 8 }],
         [await connect("seedance", "seedance-2-0"), { minSeconds: 4, maxSeconds: 15 }],
+        [await connect("kling", "kling-4.5-preview"), { minSeconds: 3, maxSeconds: 45 }],
+        [await connect("kling", "kling-3.0-turbo"), { minSeconds: 3, maxSeconds: 15, promptMaxLength: 2500 }],
         [await connect("nanogpt", "fixture"), { minSeconds: 1, maxSeconds: 60 }],
         [await connect("openrouter", "fixture/reference"), { minSeconds: 4, maxSeconds: 8, startsFromPicture: false }],
         [await connect("openrouter", "fixture/words"), { minSeconds: 4, maxSeconds: 8, startsFromPicture: false }],
