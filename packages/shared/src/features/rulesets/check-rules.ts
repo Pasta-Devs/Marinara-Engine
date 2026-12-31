@@ -12,7 +12,11 @@ export interface RulesetCheckKind {
   id?: string;
   ability?: string;
 }
-const meets = (rule: { skills?: string[]; saves?: string[]; abilities?: string[] }, check: RulesetCheckKind) => {
+/** Whether a rule that is only for some checks is for this one: any it names will do, and one that names none is for all. */
+export const rulesetCheckMeets = (
+  rule: { skills?: string[]; saves?: string[]; abilities?: string[] },
+  check: RulesetCheckKind,
+): boolean => {
   if (!rule.skills && !rule.saves && !rule.abilities) return true;
   if (rule.skills && check.type === "skill" && rule.skills.includes(check.id ?? "")) return true;
   if (rule.saves && check.type === "save" && rule.saves.includes(check.id ?? "")) return true;
@@ -56,7 +60,8 @@ export function rulesetCheckMarks(
   let staked: number | undefined;
   return (definition.resolution.marks ?? []).flatMap((mark) => {
     const met = mark.on.filter((event) => events.has(event));
-    if (!met.length || !meets(mark, check) || (mark.bands && !(band && mark.bands.includes(band)))) return [];
+    if (!met.length || !rulesetCheckMeets(mark, check) || (mark.bands && !(band && mark.bands.includes(band))))
+      return [];
     if (mark.over !== undefined && !(counter && highest > counter(mark.over))) return [];
     if (mark.under !== undefined && !(counter && highest < counter(mark.under))) return [];
     const { amount } = mark;
@@ -110,7 +115,7 @@ export function rulesetLateBuys(
   })[0];
   if (!check) return [];
   return (definition.resolution.buys ?? []).flatMap((buy) => {
-    if (buy.dice !== undefined || !meets(buy, check)) return [];
+    if (buy.dice !== undefined || !rulesetCheckMeets(buy, check)) return [];
     const times = buy.bonus === undefined ? 1 : rulesetRollBoughtUp(definition, result, buy.bonus, buy.most)?.times;
     const counter =
       buy.track !== undefined
@@ -146,7 +151,7 @@ export function rulesetCheckBuys(
         (wanted.has(buy.id.toLowerCase()) ||
           wanted.has(buy.label.toLowerCase()) ||
           (!!buy.asked && states.some((one) => one.id === buy.asked!.state && one.value === buy.asked!.is))) &&
-        meets(buy, check),
+        rulesetCheckMeets(buy, check),
     )
     .slice(0, 4);
 }

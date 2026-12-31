@@ -1,5 +1,6 @@
 // The rules a Choose Your Action fight may be played by, each as the session needs them: who is in it, the provider that
 // plays it, and what of it is kept on the game. A set of rules is added to CYA_RULES (cya-session.service.ts) and nothing else changes.
+import { checkpointLoads } from "./checkpoint-loads.js";
 import type { CyaProvider, CyaState, RulesetDefinition, RulesetLiveStates } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import type { askGameJson } from "./ask-game-json.service.js";
@@ -22,6 +23,11 @@ export interface CyaGame {
   ask: typeof askGameJson;
   messages: ReadonlyArray<{ id: string; role: string; content: string; extra?: unknown }>;
 }
+
+/** A checkpoint loaded while the model was asked: nothing of this fight is written into what it put back. */
+export const cyaStillThere = (game: CyaGame): void => {
+  if (checkpointLoads(game.chatId) !== game.loads) throw new CyaRefused("The fight has moved on.");
+};
 
 /** The story as it stood when the fight began: a page told after it (a fight begun again from its save) is not of it. */
 export function cyaStoryBefore(game: Pick<CyaGame, "messages" | "anchor">): Array<{ role: string; content: string }> {
@@ -48,8 +54,9 @@ export interface CyaTable {
   /** Brings the saved fight up to the sheets, which may have changed since: before every step. */
   refresh?(state: CyaState): void;
   /** Writes what a step changed back to the game, inside the step's own save. The chat's metadata queue is held there
-   *  and in `finish`: a patchMetadata takes `metadataQueueHeld: true`. */
-  keep?(db: DB, state: CyaState): Promise<void>;
+   *  and in `finish`: a patchMetadata takes `metadataQueueHeld: true`. False, with nothing written, where a sheet has
+   *  changed since the step read it. */
+  keep?(db: DB, state: CyaState): Promise<boolean | void>;
   /** Once, as the fight ends: what it earns and leaves behind. Its lines go on the Game Master's recap. */
   finish?(db: DB, state: CyaState): Promise<string[]>;
 }

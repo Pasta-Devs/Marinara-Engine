@@ -23,10 +23,11 @@ import { askGameJson } from "./ask-game-json.service.js";
 import { CYA_NAMESPACE, CyaRefused, type CyaGame, type CyaRules, type CyaTable } from "./cya-rules.js";
 import { checkpointLoads } from "./checkpoint-loads.js";
 import { cyaMarinaraRules } from "./cya-marinara.service.js";
+import { cyaRulesetRules } from "./cya-ruleset.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 
 /** In order: the first that plays a game has it. */
-export const CYA_RULES: readonly CyaRules[] = [cyaMarinaraRules];
+export const CYA_RULES: readonly CyaRules[] = [cyaRulesetRules, cyaMarinaraRules];
 
 export interface CyaSessionView extends CyaView {
   /** The message that started it. */
@@ -106,7 +107,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
   };
 
   /** Saves a step with what it did to the sheets: both or neither. False, with nothing done, where the fight is no longer
-   *  the one this step was made on: a checkpoint loaded meanwhile. */
+   *  the one this step was made on, or a sheet no longer what it read. */
   const save = (
     game: CyaGame,
     table: CyaTable,
@@ -119,7 +120,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
         const rows = createGameEngineStateStorage(tx);
         const now = await rows.getByChatAndMessage(game.chatId, game.anchor, 0, CYA_NAMESPACE);
         if (now?.id !== from?.id || now?.state !== from?.state) return false;
-        await table.keep?.(tx, state);
+        if ((await table.keep?.(tx, state)) === false) return false;
         if (state.outcome && !state.data?.closed) {
           await close(tx, table, state);
           state.data = { ...state.data, closed: true };
@@ -180,6 +181,8 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
           made.data = { ...made.data, ...(look ? { look } : {}) };
           const table = await rules.table(game, made);
           if (!table) return { ok: false, code: 409, error: "This fight's rules are no longer there." };
+          // The model took its time: a sheet somebody changed meanwhile is read as it is now.
+          table.refresh?.(made);
           const state = startCya(table.provider, made);
           if (!(await save(game, table, state, null))) return MOVED_ON;
           logger.info("[game/cya] chatId=%s started %s with %d", chatId, rules.id, state.units.length);

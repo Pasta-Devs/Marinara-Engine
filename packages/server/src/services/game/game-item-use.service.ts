@@ -506,7 +506,7 @@ export async function restGameRulesetCharacter(
  * Writes the game's live sheets onto the row the player sees. A game with no state yet (its sheets
  * used before the first turn) gets one, made from the visible message or, with none, as a first row.
  */
-async function writeGameRulesetLive(
+export async function writeGameRulesetLive(
   db: DB,
   chatId: string,
   visibleAnchor: ReturnType<typeof resolveVisibleGameStateAnchor>,

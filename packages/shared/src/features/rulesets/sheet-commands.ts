@@ -428,7 +428,7 @@ export function applySheetCommandTags(
     const ended = ctx.ended && Object.hasOwn(ctx.ended, key) ? ctx.ended[key]! : undefined;
     // (one that something moved away from there since is as free as any)
     return ended
-      ? readRulesetLive(ctx.definition, card.build, ctx.live[key], card.items).tracks.filter(
+      ? readRulesetLive(ctx.definition, card.build, live[key], card.items).tracks.filter(
           ({ id, value }) => Object.hasOwn(ended, id) && ended[id] === value,
         )
       : [];

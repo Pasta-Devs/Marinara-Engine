@@ -1849,7 +1849,9 @@ const capabilityPackageManifestBaseSchema = z
 // 1.881: `runtime.integrations.videos.describe(connectionId)` says what a saved video connection makes: the shortest and
 //        longest clip, the longest prompt, whether a clip starts from the picture, and the user's video prompting
 //        instructions. Soft seam: an older Engine leaves it out, so a package feature-detects it. Requires `network`.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 881 } as const);
+// 1.882: a ruleset's own rules for Choose Your Action (`cya`): how it fights without a board, one choice at a time. An older
+//        Engine refuses the key, so a ruleset that has it declares 1.882. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 882 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

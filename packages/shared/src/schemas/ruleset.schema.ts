@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { RULESET_GAME_COMBAT_STYLES, GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
+import { rulesetCyaIssues, rulesetCyaSchema } from "./ruleset-cya.schema.js";
+import { BUILT_IN_GAME_COMBAT_STYLES, GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
 import { promptSafeText } from "./prompt-safe-text.js";
 import { rulesetCheckBuySchema, rulesetCheckMarkSchema, rulesetTrackEndSchema } from "./ruleset-check-rules.schema.js";
 import { GAME_INVENTORY_MAX_NEW_STACKS, GAME_INVENTORY_MAX_QUANTITY } from "../utils/game-inventory-stacks.js";
@@ -502,6 +503,15 @@ function namesOtherChecks(one: RulesetCheckNames, other: RulesetCheckNames): boo
   const kinds = ["skills", "saves", "abilities"] as const;
   const limited = (rule: RulesetCheckNames) => kinds.some((kind) => rule[kind]);
   return limited(one) && limited(other) && !kinds.some((kind) => one[kind]?.some((id) => other[kind]?.includes(id)));
+}
+
+/** Whether a rule names its checks and each of them rolls by an override whatever the sheet says. */
+function alwaysOverridden(rule: RulesetCheckNames, overrides: RulesetResolutionOverride[] | undefined): boolean {
+  const kinds = ["skills", "saves", "abilities"] as const;
+  return (
+    kinds.some((kind) => rule[kind]) &&
+    kinds.every((kind) => rule[kind]?.every((id) => overrides?.some((o) => !o.when && o[kind]?.includes(id))) ?? true)
+  );
 }
 
 /** The resolution keys an override may not replace: the kind, the sheet math every check shares,
@@ -17725,6 +17735,9 @@ const rulesetDefinitionBaseSchema = z
       .strict()
       .optional(),
     rests: z.array(restSchema).max(12).default([]),
+    /** Fights without a board (Capability API 1.882): Choose Your Action by this ruleset's own rules. Beside `combat`
+     *  it is one more style; alone it is how the ruleset fights. */
+    cya: rulesetCyaSchema.optional(),
     gm: gmSchema,
     /** The ruleset's full rules reference for the Game Master, in the cached system prompt. */
     gmReference: promptSafeText(16000).optional(),
@@ -18490,7 +18503,7 @@ function refineRulesetDefinition(
     issue(["resolution", "spend"], "Two spends on one pool: a check could not say which it meant");
   }
 
-  // What a check marks and what may be bought on it (1.880): counters of this sheet, and rolls it has.
+  // What a check marks and what may be bought on it: counters of this sheet, and rolls it has.
   const plainTrack = (id: string, path: (string | number)[]) => {
     if (!tracks.has(id)) issue(path, `Unknown track "${id}"`);
     else if (woundTracks.has(id)) issue(path, `"${id}" is a wound track, which holds marks instead of a number`);
@@ -18523,7 +18536,9 @@ function refineRulesetDefinition(
   });
   const throwsPool = ["dice-pool", "dice-highest", "symbol-pool"].includes(resolution.kind);
   // While an override is read, a buy that is only for checks the override does not name.
-  const elsewhere = (buy: RulesetCheckNames) => !!overriding && namesOtherChecks(buy, overriding);
+  // While the base is read, one whose every check always rolls by an override: that one is read on its own.
+  const elsewhere = (buy: RulesetCheckNames) =>
+    overriding ? namesOtherChecks(buy, overriding) : alwaysOverridden(buy, resolution.overrides);
   resolution.buys?.forEach((buy, index) => {
     const path = ["resolution", "buys", index];
     if (buy.dice !== undefined && !throwsPool)
@@ -19514,7 +19529,10 @@ function refineRulesetDefinition(
   });
   if (
     def.combat?.styles &&
-    !def.combat.styles.some((id) => (RULESET_GAME_COMBAT_STYLES as readonly string[]).includes(id))
+    // (Choose Your Action is one every client has, where the ruleset has rules for it)
+    !def.combat.styles.some(
+      (id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id) && (id !== "cya" || !!def.cya),
+    )
   ) {
     issue(
       ["combat", "styles"],
@@ -20685,6 +20703,43 @@ function refineRulesetDefinition(
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
   // turn rather than a message an author can act on.
+  // Choose Your Action: its dice are ones the Engine can hold against each other.
+  if (def.cya) {
+    if (def.resolution.kind === "symbol-pool") issue(["cya"], "Choose Your Action cannot read a symbol pool yet");
+    const idsOf = (list: ReadonlyArray<{ id: string }>) => new Set(list.map((one) => one.id));
+    rulesetCyaIssues(
+      def.cya,
+      {
+        skills: idsOf(sheet.skills),
+        saves: idsOf(sheet.saves),
+        abilities: idsOf(sheet.abilities),
+        derived: idsOf(sheet.derived),
+        fields: idsOf(sheet.fields),
+        tracks: idsOf(sheet.live.tracks),
+        wounds: idsOf(sheet.live.tracks.filter((one) => one.levels ?? one.boxes)),
+        notes: idsOf(sheet.live.text),
+        pools: idsOf(sheet.live.pools),
+        lists: idsOf(sheet.lists),
+        conditions: idsOf(sheet.live.conditions),
+        bands: idsOf(def.resolution.outcomes?.tiers ?? []),
+        buys: idsOf(def.resolution.buys ?? []),
+        rests: idsOf(def.rests),
+        items: new Set(
+          (def.catalogs ?? []).flatMap((catalog) =>
+            (catalog.entries ?? []).flatMap((entry) => (entry.item ? [`${catalog.id}/${entry.id}`] : [])),
+          ),
+        ),
+        files: idsOf((def.catalogs ?? []).filter((one) => one.asset !== undefined && one.holds !== "creatures")),
+        steps: new Set(
+          "difficultyLadder" in def.resolution ? def.resolution.difficultyLadder?.map((s) => s.label) : [],
+        ),
+        states: new Map(sheet.live.states.map((state) => [state.id, state.values])),
+        columns: new Map(sheet.lists.map((list) => [list.id, idsOf(list.columns)])),
+      },
+      issue,
+    );
+  }
+
   if (def.combat) {
     const combat = def.combat;
     const at = (...path: (string | number)[]) => ["combat", ...path];

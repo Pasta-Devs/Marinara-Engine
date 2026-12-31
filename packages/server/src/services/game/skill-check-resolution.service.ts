@@ -23,6 +23,7 @@ import {
   rulesetBuysNamed,
   rulesetCheckBuys,
   rulesetCheckMarks,
+  rulesetDreadTaken,
   rulesetRollBoughtUp,
   recordOrEmpty,
   CHARACTER_NAME_PARTICLES,
@@ -2099,12 +2100,26 @@ function resolveRulesetCheckAndSheet(
     rollDieSecurely,
     (track) => before.find((one) => one.id === track)?.value ?? 0,
   );
-  const marked = fallen.flatMap(({ mark, amount }) => move(mark, amount, false) ?? []);
+  /** What a mark could not take, a pool with less in it, is not lost either. */
+  let lost = 0;
+  const marked = fallen.flatMap(({ mark, amount }) => {
+    const said = move(mark, amount, false);
+    if (said !== null) lost = Math.max(lost, amount);
+    return said ?? [];
+  });
   // What they said they would pay and was not taken is said, or the story tells it as spent.
   if (!bought.length)
     for (const buy of rulesetBuysNamed(definition, request.buy))
       if (buys.includes(buy) && buy.dice === undefined)
         marked.push(`${buy.label} kept: ${result.success ? "the roll made it without" : "it was not enough"}`);
+  // What was seen may be more than they can bear.
+  if (target?.type === "save" && target.id === definition.cya?.dread?.save) {
+    const taken = rulesetDreadTaken(definition, { build }, live, lost, rollDieSecurely);
+    if (taken) {
+      kept(key, taken.live);
+      marked.push(...taken.said);
+    }
+  }
   return {
     ...result,
     ...(bought.length ? { bought: bought.join("; ") } : {}),
@@ -2998,6 +3013,9 @@ export async function resolveSkillCheckTagsInContent(
   /** The outcome each tag's own `result=` claimed, by where the tag starts, for the correction below. */
   const claims = new Map<number, boolean>();
   let corrected = 0;
+  const results: SkillCheckResult[] = [];
+  /** Records that held until a check before them moved the sheet, rolled again at their place. */
+  let reread = 0;
   /** The record the Engine writes, and where its outcome is not the one the model wrote and narrated,
    *  a line saying so right after it. The narration is the model's and is not rewritten; the record and this
    *  line are the
@@ -3285,7 +3303,24 @@ export async function resolveSkillCheckTagsInContent(
               start: entry.start,
               end: entry.end,
               text: () => {
-                const done = resolveSkillCheckWithContext(context, { ...request, rolled }, undefined, onSpend);
+                // A check before it may have moved the sheet its numbers were read from. They no longer hold then, and
+                // it is rolled as it would be at its place, with the dice a player threw for it.
+                const holds = rulesetVouchesFor(ruleset, tag, issued !== null);
+                const faces = issued ? [...rolled.rolls] : [];
+                const done = resolveSkillCheckWithContext(
+                  context,
+                  holds ? { ...request, rolled } : request,
+                  holds ? undefined : () => faces.shift() ?? rollDieSecurely(20),
+                  onSpend,
+                );
+                // (told as the other outcome before it was rolled again: the story hears so)
+                if (!holds) {
+                  results.push(done);
+                  reread += 1;
+                  trusted -= 1;
+                  left -= 1;
+                  return withCorrection(entry, done, serializeResolvedSkillCheckTag(done));
+                }
                 return done.bought || done.marked
                   ? serializeResolvedSkillCheckTag(done)
                   : content.slice(entry.start, entry.end);
@@ -3298,13 +3333,16 @@ export async function resolveSkillCheckTagsInContent(
 
     if (pending.length === 0) {
       if (stripped.length === 0 && standing.length === 0) return { content, resolved: 0, trusted, left, sparse: 0 };
+      const written = rewrite(() => "");
       return {
-        content: rewrite(() => ""),
-        resolved: 0,
+        content: written,
+        ...(results.length ? { results } : {}),
+        resolved: reread,
         trusted,
         left,
         sparse: stripped.length,
         ...(notPushable > 0 ? { notPushable } : {}),
+        ...(corrected > 0 ? { corrected } : {}),
         ...(spentLive ? { live: spentLive, ended } : {}),
       };
     }
@@ -3312,7 +3350,6 @@ export async function resolveSkillCheckTagsInContent(
     const context = loadedContext ?? (await options.loadContext());
     keepWho = !!context.ruleset;
     spendContext = context.ruleset ?? null;
-    const results: SkillCheckResult[] = [];
     // The pool holds d20s. A ruleset that rolls anything else gets an ordinary Engine roll for its
     // checks, so a pool value is never spent on, or recorded against, a roll it did not decide.
     // That covers both other shapes: a `dice-sum` ruleset whose dice are not one d20, and a
@@ -3524,7 +3561,7 @@ export async function resolveSkillCheckTagsInContent(
     return {
       content: rolled + shotTags(context.ruleset, [...(options.branchResults ?? []), ...results], rolled),
       results,
-      resolved: pending.length - overflowed - unread - untrained - refusedRoller - pushRefused,
+      resolved: reread + pending.length - overflowed - unread - untrained - refusedRoller - pushRefused,
       trusted,
       left: left + overflowed + unread + untrained + refusedRoller + pushRefused,
       sparse: overflowed + unread + untrained + refusedRoller + pushRefused + stripped.length,

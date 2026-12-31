@@ -115,6 +115,14 @@ export interface CyaRoll {
   dark?: number;
   /** What was bought or added, in words. */
   note?: string;
+  /** Where its extra or missing dice come from: the Engine's own reason (`game.cya.why.<code>`) or the rules' name. */
+  why?: CyaRollWhy[];
+}
+
+export interface CyaRollWhy {
+  code?: "near" | "crowded" | "crossfire" | "volley" | "size";
+  label?: string;
+  dice: number;
 }
 
 export interface CyaLogEntry {
@@ -269,12 +277,16 @@ export interface CyaProvider {
   round?(ctx: CyaContext): void;
   /** What a fighter may do now. The turn's own budget is applied by the caller. */
   actions(ctx: CyaContext, unit: CyaUnit): CyaAction[];
+  /** Whether everything that was picked can be paid for together. Without it, it can. */
+  covers?(ctx: CyaContext, unit: CyaUnit, action: CyaAction, pick: CyaPick): boolean;
   /** What somebody not run by the player does, or null to end the turn. */
   choose(ctx: CyaContext, unit: CyaUnit, actions: CyaAction[]): CyaPick | null;
   /** Plays an action that `actions` offered. May ask. */
   act(ctx: CyaContext, unit: CyaUnit, action: CyaAction, pick: CyaPick): void;
   /** Goes on with the option picked. May ask again. */
   answer(ctx: CyaContext, asking: CyaAsking, option: CyaOption, words?: string): void;
+  /** Whether an option that was offered can still be paid for. Without it, it can. */
+  payable?(ctx: CyaContext, asking: CyaAsking, option: CyaOption): boolean;
   /** What somebody not run by the player answers. */
   decide(ctx: CyaContext, asking: CyaAsking, options: CyaOption[]): string;
   /** Whether the fight is over. Asked after every step; without it, a side with nobody left ends it. */

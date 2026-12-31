@@ -13004,6 +13004,8 @@ function GameSurfaceComponent({
         journalDescLines.push(`Party status: ${partyStatus.join("; ")}`);
         if (lootText) journalDescLines.push(`Loot: ${lootText}`);
 
+        // A fight that could not be set up has no outcome to write down.
+        if (unplayed) return;
         api
           .post("/game/journal/entry", {
             chatId: activeChatId,

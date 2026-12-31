@@ -30,8 +30,6 @@ export type GameGmMode = "standalone" | "character";
  * - `narrated`: no battle screen; the Game Master tells the fight in the story.
  */
 export const BUILT_IN_GAME_COMBAT_STYLES = ["classic", "tactical", "cya", "narrated"] as const;
-/** The built-in styles a ruleset can play. Choose Your Action runs on Marinara's own classes only. */
-export const RULESET_GAME_COMBAT_STYLES = BUILT_IN_GAME_COMBAT_STYLES.filter((id) => id !== "cya");
 export type BuiltInGameCombatStyle = (typeof BUILT_IN_GAME_COMBAT_STYLES)[number];
 
 /**

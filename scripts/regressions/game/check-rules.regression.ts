@@ -437,6 +437,17 @@ try {
     const marks = [...both.done.content.matchAll(/marked="([^"]*)"/gu)].map(([, said]) => said);
     assert.deepEqual(marks, ["strain 1", "strain 2: harm 1"]);
     assert.deepEqual(both.done.ended, { bram: { strain: 2 } });
+    // A record whose numbers a check before it changed is read again with the die the player threw.
+    const strained = structuredClone(d20);
+    strained.combat = {
+      ...five.combat,
+      levels: [{ track: "strain", at: 1, effects: [], modifiers: [{ to: "checks", flat: -2 }] }],
+    } as never;
+    const won = `[skill_check: skill="Prowl" dc="8" rolls="7" modifier="2" total="9" result="success"]`;
+    assert.equal((await roll(strained, won, {}, undefined, [7])).record.total, 9);
+    const after = await roll(strained, `[skill_check: skill="Wreck" dc="30"] ${won}`, {}, undefined, [7]);
+    const last = parseSkillCheckTagBody([...after.done.content.matchAll(/\[skill_check:([^\]]*)\]/gu)][1]![1]!)!;
+    assert.deepEqual([last.resolvedResult!.total, last.resolvedResult!.success, after.track("strain")], [7, false, 2]);
   });
 
   test("only words that pay buy something, once and on the player's own check", () => {
@@ -491,6 +502,24 @@ try {
     noDice(apart);
     apart.resolution.buys[1].skills = ["prowl"];
     read(apart);
+    // Every check it is for rolls dice by an override, so the base's none are never thrown for it.
+    const thrown = (when?: Doc) => (doc: Doc) => {
+      doc.resolution.dice = { count: 0, sides: 6 };
+      doc.resolution.overrides = [
+        {
+          id: "thrown",
+          label: "Thrown",
+          skills: ["prowl"],
+          set: { dice: { count: 1, sides: 6 } },
+          ...(when && { when }),
+        },
+      ];
+      doc.resolution.buys[1].skills = ["prowl"];
+    };
+    const always = structuredClone(fate);
+    thrown()(always);
+    read(always);
+    refused(thrown({ liveTrack: "points" }), fate, /nothing to throw again/u);
     refused((doc) => (doc.sheet.live.tracks[0].atMax.marks[0].track = "stress"), blades, /does not mark itself/u);
     refused((doc) => (doc.sheet.live.tracks[0].atMin.state.value = "gone"), fate, /has no value/u);
 
