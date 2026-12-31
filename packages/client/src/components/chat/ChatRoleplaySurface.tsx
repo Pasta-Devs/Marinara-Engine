@@ -99,7 +99,8 @@ import { TrackerPanelBubble } from "./TrackerPanelBubble";
 import { PHONE_BUBBLE_SIZE_PX, WINDOW_BUBBLE_SIZE_PX, WINDOW_MARGIN_PX } from "../../lib/floating-window-layout";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { CHAT_TOOLBAR_ICON_GAP_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
-import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
+import { HistoryPullLoader } from "./HistoryPullLoader";
+import { TranscriptWindowControls } from "./TranscriptWindowControls";
 import { EndSceneBar } from "./SceneBanner";
 import { ChatCommonOverlays, type ChatSettingsTools } from "./ChatCommonOverlays";
 import { useProvideChatGalleryActions } from "../../hooks/use-chat-gallery-actions";
@@ -2172,24 +2173,14 @@ function RoleplayContent({
                     "calc(var(--mari-roleplay-scroll-padding-bottom, 16px) + var(--mari-message-editor-scroll-space, 0px))",
                 }}
               >
-                {hasNextPage && (
-                  <div className="mari-chat-load-more mb-3 flex justify-center">
-                    <button
-                      onClick={handleLoadMoreClick}
-                      disabled={isFetchingNextPage}
-                      className={HISTORY_PAGER_BUTTON_CLASS}
-                    >
-                      {isFetchingNextPage ? <Spinner size="sm" /> : <ChevronUp size="0.75rem" />}
-                      {localizeUi("ui.chat.chatroleplaysurface.loadMore")}
-                    </button>
-                  </div>
-                )}
-
-                <TranscriptWindowControls
-                  hiddenBeforeCount={transcriptWindow.hiddenBeforeCount}
-                  hiddenAfterCount={transcriptWindow.hiddenAfterCount}
-                  onShowOlder={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : undefined}
-                  className="pt-0"
+                <HistoryPullLoader
+                  key={activeChatId}
+                  scrollRef={scrollRef}
+                  hiddenCount={transcriptWindow.hiddenBeforeCount}
+                  loadedCount={transcriptWindow.totalLoadedCount}
+                  hasNextPage={!!hasNextPage}
+                  isFetching={!!isFetchingNextPage}
+                  onLoad={handleLoadMoreClick}
                 />
 
                 {isLoading && (
@@ -2306,7 +2297,6 @@ function RoleplayContent({
                 })}
 
                 <TranscriptWindowControls
-                  hiddenBeforeCount={transcriptWindow.hiddenBeforeCount}
                   hiddenAfterCount={transcriptWindow.hiddenAfterCount}
                   onShowNewer={transcriptWindow.hiddenAfterCount > 0 ? showNewerTranscriptMessages : undefined}
                   onJumpToLatest={transcriptWindow.hiddenAfterCount > 0 ? jumpToLatestTranscriptMessages : undefined}
