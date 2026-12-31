@@ -9842,22 +9842,31 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   border-bottom-left-radius: 0.25rem;
   pointer-events: none;
 }
-/* The trunk runs on past a row only while another row follows it. */
+/* The trunk runs on past a row only while another row follows it. Trunk and elbow are both drawn by ::before (a
+   masked fill), because the drag insertion marker owns ::after. */
 .mari-tree
   :is(
     .mari-tree-list
-      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):has(~ :not([data-count="0"], p)),
-    .mari-tree-list > [data-tree-group]:has(~ :not([data-count="0"], p)) > *,
+      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):has(
+        ~ :not([data-count="0"], [data-tree-skip], p)
+      ),
+    .mari-tree-list > [data-tree-group]:has(~ :not([data-count="0"], [data-tree-skip], p)) > *,
     .mari-tree-list > [data-tree-group] > :not(:last-child),
     .mari-tree-list > [data-virtual-list] > [data-index]:not([data-last])
-  )::after {
-  content: "";
-  position: absolute;
-  top: 0;
+  )::before {
+  height: auto;
   bottom: -0.125rem;
-  left: -0.4375rem;
-  border-left: 1px solid var(--mari-tree-line);
-  pointer-events: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--mari-tree-line);
+  -webkit-mask:
+    linear-gradient(#000, #000) left top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M.5 0V1A3.5 3.5 0 0 0 4 4.5H5' fill='none' stroke='black'/%3E%3C/svg%3E")
+      left calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
+  mask:
+    linear-gradient(#000, #000) left top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M.5 0V1A3.5 3.5 0 0 0 4 4.5H5' fill='none' stroke='black'/%3E%3C/svg%3E")
+      left calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
 }
 /* A grid of tiles has no rows to join: a plain line beside it. */
 .mari-tree .mari-tree-list > [data-virtual-list]:not([data-count="0"], :has(> [data-index]))::before {
@@ -9874,7 +9883,14 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   padding-left: 0;
   padding-right: 0.4375rem;
 }
-[dir="rtl"] .mari-tree .mari-tree-list :is(*, [data-index])::before {
+[dir="rtl"]
+  .mari-tree
+  :is(
+    .mari-tree-list > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p),
+    .mari-tree-list > [data-tree-group] > *,
+    .mari-tree-list > [data-virtual-list] > [data-index],
+    .mari-tree-list > [data-virtual-list]:not([data-count="0"], :has(> [data-index]))
+  )::before {
   left: auto;
   right: -0.4375rem;
   border-left: 0;
@@ -9882,9 +9898,25 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0.25rem;
 }
-[dir="rtl"] .mari-tree .mari-tree-list :is(*, [data-index])::after {
-  left: auto;
-  right: -0.4375rem;
-  border-left: 0;
-  border-right: 1px solid var(--mari-tree-line);
+[dir="rtl"]
+  .mari-tree
+  :is(
+    .mari-tree-list
+      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):has(
+        ~ :not([data-count="0"], [data-tree-skip], p)
+      ),
+    .mari-tree-list > [data-tree-group]:has(~ :not([data-count="0"], [data-tree-skip], p)) > *,
+    .mari-tree-list > [data-tree-group] > :not(:last-child),
+    .mari-tree-list > [data-virtual-list] > [data-index]:not([data-last])
+  )::before {
+  border: 0;
+  border-radius: 0;
+  -webkit-mask:
+    linear-gradient(#000, #000) right top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M4.5 0V1A3.5 3.5 0 0 1 1 4.5H0' fill='none' stroke='black'/%3E%3C/svg%3E")
+      right calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
+  mask:
+    linear-gradient(#000, #000) right top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M4.5 0V1A3.5 3.5 0 0 1 1 4.5H0' fill='none' stroke='black'/%3E%3C/svg%3E")
+      right calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
 }
