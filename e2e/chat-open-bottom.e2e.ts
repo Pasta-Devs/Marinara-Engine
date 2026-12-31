@@ -140,19 +140,25 @@ for (const mode of ["conversation", "roleplay"] as const) {
       expect(await distanceFromBottom()).toBeGreaterThan(300);
 
       // A reader can move into history without being pulled back down. Reaching the top also loads an older page
-      // (#12235), which lands above the message they are on.
+      // (#12235). It lands above the message they are on, which stays where it is, also when they scroll on meanwhile.
       await scroller.dispatchEvent("wheel", { deltaY: -600 });
-      const firstMessageId = await scroller.evaluate((element) => {
+      await scroller.evaluate((element) => {
         element.scrollTop = 0;
-        const firstMessage = element.querySelector<HTMLElement>("[data-message-id]")!;
-        firstMessage.style.paddingBottom = "80px";
-        return firstMessage.dataset.messageId;
+        element.querySelector<HTMLElement>("[data-message-id]")!.style.paddingBottom = "80px";
       });
-      const rows = scroller.locator("[data-message-id]");
-      await expect(rows.first()).not.toHaveAttribute("data-message-id", firstMessageId!);
-      // A fixed wait: the app must not pull the list back down in this time.
+      await expect(scroller.locator(".mari-chat-load-more .shimmer").first()).toBeVisible();
+      await scroller.evaluate((element) => {
+        element.scrollTop = 400;
+      });
+      await nextFrames(page);
+      const first = await scroller.locator("[data-message-id]").first().getAttribute("data-message-id");
+      const reading = scroller.locator(`[data-message-id="${first}"]`);
+      const place = () => reading.evaluate((row) => row.getBoundingClientRect().top);
+      const before = await place();
+      await expect(scroller.locator("[data-message-id]").first()).not.toHaveAttribute("data-message-id", first!);
+      // A fixed wait: the app must not move the list in this time.
       await page.waitForTimeout(350);
-      await expect(scroller.locator(`[data-message-id="${firstMessageId}"]`)).toBeInViewport();
+      expect(Math.abs((await place()) - before)).toBeLessThan(5);
       await clickTopbarChats(page);
       const sidebar = page.locator('[data-component="ChatSidebar"]');
       await sidebar.locator(`[data-tour="chat-mode-${mode}"]`).click();
