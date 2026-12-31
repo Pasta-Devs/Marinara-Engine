@@ -184,7 +184,8 @@ const KLING_VIDEO_MODEL_LIMITS: Record<string, KlingVideoModelLimits> = {
 
 /** What one of Kling's models takes; an empty name is the default model. Null for a model Marinara does not know. */
 export function getKlingVideoModelLimits(model: string): KlingVideoModelLimits | null {
-  return KLING_VIDEO_MODEL_LIMITS[model.trim().toLowerCase() || DEFAULT_KLING_VIDEO_MODEL] ?? null;
+  const id = model.trim().toLowerCase() || DEFAULT_KLING_VIDEO_MODEL;
+  return Object.hasOwn(KLING_VIDEO_MODEL_LIMITS, id) ? KLING_VIDEO_MODEL_LIMITS[id]! : null;
 }
 
 /** Moves a length and size to the nearest ones a Kling model makes, the smaller of two that are equally near. */

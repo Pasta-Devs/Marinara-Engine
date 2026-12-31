@@ -64,11 +64,13 @@ function klingUrl(baseUrl: string, path: string): string {
   );
 }
 
-function klingError(status: number, code: number | null, body: string, apiKey: string): KlingApiError {
+function klingError(status: number, code: number | null, body: string): KlingApiError {
   const known = KLING_ERROR_MEANINGS.find(([first, last]) => code !== null && code >= first && code <= last);
   const meaning = known?.[2] ?? `Kling returned an error (${status}).`;
-  const detail = formatProviderError(body).replaceAll(apiKey, "[redacted]");
-  return new KlingApiError(`${meaning} Kling says: ${detail}${code === null ? "" : ` (${code})`}`, status);
+  return new KlingApiError(
+    `${meaning} Kling says: ${formatProviderError(body)}${code === null ? "" : ` (${code})`}`,
+    status,
+  );
 }
 
 /** Whether Kling turned a request down for good. Too many requests and trouble on its side pass by themselves. */
@@ -98,8 +100,10 @@ async function klingRequest(
     /* reported below */
   }
   const code = typeof json?.code === "number" ? json.code : null;
-  if (!res.ok || code) throw klingError(res.status, code, text, key);
-  if (!json) throw new Error(`Kling returned a non-JSON response: ${text.slice(0, 300).replaceAll(key, "[redacted]")}`);
+  // Before the text is cut short, so no part of the key is left at the cut.
+  const shown = text.replaceAll(key, "[redacted]");
+  if (!res.ok || code) throw klingError(res.status, code, shown);
+  if (!json) throw new Error(`Kling returned a non-JSON response: ${shown.slice(0, 300)}`);
   return json.data;
 }
 

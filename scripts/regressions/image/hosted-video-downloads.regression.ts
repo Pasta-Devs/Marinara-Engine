@@ -344,6 +344,10 @@ const cases: RegressionCase[] = [
         assert.deepEqual(runtime.promptLimits, { ...uncut, finalPrompt: promptLimit }, model);
       }
       // A model Marinara does not know goes out with the chosen values.
+      for (const model of ["constructor", "toString", "__proto__"]) {
+        assert.equal((await kling({ model, durationSeconds: 50 })).body.settings.duration, 50, model);
+        assert.equal(resolveGameVideoRuntime({ videoGenerationSource: "kling", model }).model, model);
+      }
       const { body } = await kling({ model: "kling-9", durationSeconds: 50, resolution: "768p" });
       assert.deepEqual(body.settings, { duration: 50, resolution: "768p", aspect_ratio: "9:16" });
       assert.equal(resolveGameVideoRuntime({ videoGenerationSource: "kling" }).model, "kling-4.5-preview");
@@ -374,6 +378,14 @@ const cases: RegressionCase[] = [
           message: `${expected} Kling says: Reason for [redacted] (${code})`,
         });
         assert.equal(sent.length, 1, "a refused clip is not asked for again");
+      }
+      // Long answers are cut short, and no part of the key may be left at the cut.
+      for (const [status, limit] of [
+        [500, 500],
+        [200, 300],
+      ] as const) {
+        const answer = () => new Response("x".repeat(limit - 10) + KEY, { status });
+        await assert.rejects(kling({}, undefined, answer), (error: Error) => !error.message.includes(KEY.slice(0, 6)));
       }
     },
   },
