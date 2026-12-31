@@ -1,11 +1,11 @@
 {
   "language": "pt-br",
-  "sourceCommit": "eb5cadfd246ed172f059301e4a0459fc3d005b1b",
+  "sourceCommit": "f6577c7114b18c921da0bf4bf79a92a465f421a8",
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "329cebb104bd050cf941cf75a04d2497529c58f69250e5f1a733d854acc59b51",
-      "bytes": 47300
+      "sha256": "9aaf57e8696cfc4c06ea607903d7efe645466bed7b773321eaba7c7977dc4144",
+      "bytes": 47406
     },
     {
       "path": "FAQ.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "bd3d3c875c040fe63aaa7fda47d23283e876d7c5a547cd0e16fefdec0818699e",
-      "bytes": 25380
+      "sha256": "ddc30ad4de5717d72f6c66622c2bfa8ea9264e0cc9b619bcad7aec53ccf7723d",
+      "bytes": 25636
     },
     {
       "path": "connections/subscription-clis.md",
@@ -694,8 +694,8 @@
     },
     {
       "path": "media/scene-video.md",
-      "sha256": "2fa671f3941ce9759877d217c35dda65530359a1a960ba84dd3a24bc51a13367",
-      "bytes": 21979
+      "sha256": "260984a9f0149d91759dc8ff3646e2585977e164417cf5fbc29307378b094edc",
+      "bytes": 23972
     },
     {
       "path": "media/style-profiles.md",
