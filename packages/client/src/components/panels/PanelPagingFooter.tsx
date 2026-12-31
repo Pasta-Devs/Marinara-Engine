@@ -64,7 +64,13 @@ export function PanelPagingFooter({
             asList={false}
             renderRow={() =>
               grid ? (
-                <div aria-hidden className="shimmer h-full min-h-24 rounded-xl" />
+                <div aria-hidden className="overflow-hidden rounded-xl border border-[var(--border)]">
+                  <div className="shimmer aspect-square w-full" />
+                  <div className="flex flex-col gap-1.5 p-2">
+                    <div className="shimmer h-3 w-4/5 rounded-md" />
+                    <div className="shimmer h-2.5 w-1/2 rounded-md" />
+                  </div>
+                </div>
               ) : (
                 <div aria-hidden className="flex h-16 items-center gap-2.5 px-2.5">
                   <div className="shimmer h-10 w-10 shrink-0 rounded-xl" />
