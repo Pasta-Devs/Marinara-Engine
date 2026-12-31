@@ -11,7 +11,7 @@ Desde la parte superior del panel puedes:
 - Haz clic en **Import / Export** (Importar / Exportar) para importar archivos de personaje o exportar varios personajes. Consulta [Importar y exportar tarjetas de personaje](import-export.md).
 - Haz clic en **More actions** (Más acciones; el botón **⋯** junto al menú de ordenación) y elige **Select characters** (Seleccionar personajes) para activar el modo de selección y hacer acciones en lote.
 
-Cada fila muestra el avatar, el nombre, una línea de título opcional, el creador y la versión, hasta 3 etiquetas y una estimación aproximada de tokens (fragmentos de texto). Una pequeña insignia de estrella marca un favorito. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Si tienes muchos personajes, haz clic en **Load more** (Cargar más) en la parte inferior para cargar la siguiente página.
+Cada fila muestra el avatar, el nombre, una línea de título opcional, el creador y la versión, hasta 3 etiquetas y una estimación aproximada de tokens (fragmentos de texto). Una pequeña insignia de estrella marca un favorito. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar).
 
 ### Vista de cuadrícula
 

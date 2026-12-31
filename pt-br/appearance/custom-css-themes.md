@@ -309,7 +309,7 @@ Os três botões **Use widget … in chat** também permitem que um tema persona
 | Mensagens de Conversation (somente fonte e cores) | `.mari-chat-style-conversation` |
 | Texto de mensagens de Conversation sem caixa | `.mari-chat-style-text` |
 | Controles do chat, incluindo Calls e controles de grupo de Conversation | `.mari-chat-style-control` |
-| Botões de histórico: **Load more**, **Show older**, **Show newer**, **Latest** e, nos registros do Game, **Older**, **All** e **Show more older logs**. Eles também têm `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| Botões de histórico: **Load more**, **Show newer**, **Latest** e, nos registros do Game, **Older**, **All** e **Show more older logs**. Eles também têm `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | Uma mensagem feita de HTML, como o card estilizado de um agente. As cores de texto definidas dentro dela são mantidas quando **Use widget colors in chat** está ligado | `.mari-html-content` |
 
 | Variável | O que controla |

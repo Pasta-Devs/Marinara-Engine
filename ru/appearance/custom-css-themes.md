@@ -311,7 +311,7 @@ CSS (сокращение от Cascading Style Sheets) – это код, зад
 | Сообщения Conversation (только шрифт и цвета) | `.mari-chat-style-conversation` |
 | Текст сообщений Conversation без рамки | `.mari-chat-style-text` |
 | Элементы управления чатом, включая Calls и управление группой Conversation | `.mari-chat-style-control` |
-| Кнопки истории: **Load more**, **Show older**, **Show newer**, **Latest**, а также **Older**, **All** и **Show more older logs** в журналах Game. У них также есть `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| Кнопки истории: **Load more**, **Show newer**, **Latest**, а также **Older**, **All** и **Show more older logs** в журналах Game. У них также есть `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | Сообщение из HTML, например оформленная карточка агента. Цвета текста, заданные внутри него, сохраняются при включенном **Use widget colors in chat** | `.mari-html-content` |
 
 | Переменная | Что меняет |

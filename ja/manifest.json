@@ -1,6 +1,5 @@
 {
   "language": "ja",
-  "sourceCommit": "acbf48d538e2fb43d02c9b6fbb1aafa82cf2f26f",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -94,8 +93,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "9b143c16002f6c735e6a335aaca479eea3ed84962218c2ff066d2c8e555baee2",
-      "bytes": 29043
+      "sha256": "bbe491ec527a7dd91dfb9b3e2e6b363632d0e95ce116cb5af24d290cb088d340",
+      "bytes": 29046
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -109,8 +108,8 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "d690e0ce39176e8b3b2035a0dff52f17d36242ca0f2f6aefcefcafa652d16420",
-      "bytes": 37992
+      "sha256": "e175f3889e78c0e4c9f6b4c5b444bead11f3cfbd041d078e5c672978c1be6e52",
+      "bytes": 37975
     },
     {
       "path": "appearance/fonts.md",
@@ -154,13 +153,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "25ec46216b513273f1ea0db05c428158774ab7202e93c7abc5be64cf90ef53e9",
-      "bytes": 15566
+      "sha256": "f619b319f43ffaa7186cef0888d06f5626bfcfd9f2eb22ef6db10614ed41988c",
+      "bytes": 15419
     },
     {
       "path": "characters/personas.md",
-      "sha256": "f58a0a10dfc903e90ac27a7622cc383b7e29cfa184dd444130675b46e03de8e8",
-      "bytes": 19672
+      "sha256": "b0c8df13d635c08e15a6de0cacd589239a55b2558e03e92a4e45babb5906f466",
+      "bytes": 19635
     },
     {
       "path": "characters/sprites.md",
