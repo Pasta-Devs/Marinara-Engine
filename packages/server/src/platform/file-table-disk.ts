@@ -1225,6 +1225,8 @@ export class FileTableDiskStore extends FileTableStore {
   /** Row files beside a marker are leftovers. One newer than the marker was put there by someone, and stays. */
   private async deleteRowFiles(table: string) {
     const dir = shardDirPath(this.rootDir, table);
+    // A crash just after the marker leaves this, and it would hide the rows if both markers were lost.
+    rmSync(join(dir, CONVERSION_FILE), { force: true });
     const marked = Math.max(...LAYOUT_MARKER_FILES.map((name) => fileStamp(join(dir, name))?.mtimeMs ?? 0));
     const paths: string[] = [];
     for (const [index, name] of tableFolderLayout(this.shardDirEntries(table)).rowFiles.entries()) {
