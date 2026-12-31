@@ -826,14 +826,22 @@ export class FileTableDiskStore extends FileTableStore {
       this.beforeExitHandler = null;
     }
     try {
-      // Stops after the file it is writing; nothing may write once the lease is gone.
-      await this.conversionRun;
-      await this.transactionQueue;
-      if (this.activeFlush) await this.activeFlush;
-      while (this.dirty || this.dirtyTables.size > 0) {
-        await this.flush(true, false, true);
-        if (this.lastFlushError) throw this.lastFlushError;
+      const saveAll = async () => {
+        await this.transactionQueue;
+        if (this.activeFlush) await this.activeFlush;
+        while (this.dirty || this.dirtyTables.size > 0) {
+          await this.flush(true, false, true);
+          if (this.lastFlushError) throw this.lastFlushError;
+        }
+      };
+      // Pending rows first: the process may be ended while a conversion finishes its step. The conversion
+      // stops after the file it is writing, and nothing may write once the lease is gone.
+      try {
+        await saveAll();
+      } finally {
+        await this.conversionRun;
       }
+      await saveAll();
     } catch (err) {
       try {
         await this.releaseWriterLease();
@@ -1149,6 +1157,7 @@ export class FileTableDiskStore extends FileTableStore {
     const dir = shardDirPath(this.rootDir, table);
     const rows: string[] = [];
     for (const name of rowFiles) {
+      if (this.writesClosed) return;
       for (const path of [join(dir, name), `${join(dir, name)}.bak`]) {
         try {
           const value: unknown = JSON.parse(await readFile(path, "utf8"));
@@ -1165,6 +1174,8 @@ export class FileTableDiskStore extends FileTableStore {
     const held = new Set<string>();
     for (const entry of readdirSync(join(this.rootDir, "tables"))) {
       if (!entry.startsWith(name) || entry.includes(".tmp-")) continue;
+      // Parsing and writing an archive are each one long step.
+      if (this.writesClosed) return;
       try {
         for (const row of JSON.parse(await readFile(join(this.rootDir, "tables", entry), "utf8")) as unknown[]) {
           held.add(JSON.stringify(row));
@@ -1174,7 +1185,7 @@ export class FileTableDiskStore extends FileTableStore {
       }
     }
     // An interrupted conversion finds its rows already kept. An archive is never written over.
-    if (rows.every((row) => held.has(row))) return;
+    if (this.writesClosed || rows.every((row) => held.has(row))) return;
     const path = `${tableFilePath(this.rootDir, table)}.pre-v14`;
     const target = existsSync(path) ? `${path}-${corruptionTimestamp()}` : path;
     await this.testHooks?.beforeTableWrite?.(name, "");
