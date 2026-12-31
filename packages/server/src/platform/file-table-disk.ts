@@ -1099,10 +1099,11 @@ export class FileTableDiskStore extends FileTableStore {
         await this.flush(true, false, true);
         if (this.conversions.get(table) === conversion) await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      if (this.grouped.get(table) === files) await this.deleteRowFiles(table);
     } catch (error) {
-      this.abandonConversion(table, error);
+      // Once switched, the group files are the rows: there is nothing left to abandon.
+      if (this.grouped.get(table) !== files) return this.abandonConversion(table, error);
     }
+    if (this.grouped.get(table) === files) await this.deleteRowFiles(table);
   }
 
   private abandonConversion(table: string, error: unknown) {
