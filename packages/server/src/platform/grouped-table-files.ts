@@ -126,6 +126,11 @@ const needsBackup = (primary: ReadFile | null, backup: string) =>
 
 export class GroupedTableFiles {
   private groups = new Map<number, Group>();
+  /** A load or a failed write left a group that the next save writes whole. */
+  get needsRewrite() {
+    return [...this.groups.values()].some((group) => group.rewrite);
+  }
+
   /** The newest record number given out. */
   private counter = 0;
 
@@ -243,6 +248,7 @@ export class GroupedTableFiles {
       if (!held) touched.set(group, (held = new Set()));
       held.add(key);
     }
+    for (const [index, group] of this.groups) if (group.rewrite && !touched.has(index)) touched.set(index, new Set());
     if (touched.size === 0) return;
     const members = this.rowsByGroup(rows, touched);
     const waiting = [...touched];

@@ -1008,6 +1008,11 @@ export class FileTableDiskStore extends FileTableStore {
     const files = this.groupedFiles(meta.name, meta.primaryKey!);
     const rows = files.load(this.quarantinedTables).map((row) => normalizeRow(meta, row));
     this.grouped.set(meta.name, files);
+    // Damage found by the load is repaired by the next save, not only once a row of the group changes.
+    if (files.needsRewrite) {
+      this.dirty = true;
+      this.dirtyTables.add(meta.name);
+    }
     const orphans = join(files.dir, ORPHAN_ROWS_FILE);
     if (existsSync(orphans) || existsSync(`${orphans}.bak`)) {
       const { value } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
@@ -1249,7 +1254,7 @@ export class FileTableDiskStore extends FileTableStore {
 
   private async saveGroupedTable(table: string, rows: Row[], dirtyKeys: Set<string>): Promise<number> {
     const files = this.grouped.get(table)!;
-    if (dirtyKeys.size === 0) return GROUP_COUNT;
+    if (dirtyKeys.size === 0 && !files.needsRewrite) return GROUP_COUNT;
     if (this.markerPending.has(table)) {
       await this.writeManifestVersionToBothCopies();
       await files.writeMarker();
