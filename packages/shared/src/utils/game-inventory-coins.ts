@@ -31,16 +31,27 @@ export function gameInventoryCoinsSaid(
   family: readonly GameInventoryCoin[],
   usual?: readonly string[],
 ): string {
+  const total = Math.max(0, Math.round(worth));
+  // Largest coins first, as many as fit, and fewer of one where the coins after it can't make the rest
+  // exactly (coins 4, 3 and 1 with prices in 4 and 3: 6 is two 3s). Bounded, so an odd family can't hang the bag.
   const split = (coins: readonly GameInventoryCoin[]) => {
-    let left = Math.max(0, Math.round(worth));
-    const parts: string[] = [];
-    for (const coin of [...coins].sort((a, b) => b.value - a.value)) {
-      if (coin.value <= 0) continue;
-      const count = Math.floor(left / coin.value);
-      if (count > 0) parts.push(`${count} ${count === 1 && coin.one ? coin.one : coin.name}`);
-      left -= count * coin.value;
-    }
-    return left === 0 ? parts : undefined;
+    const sorted = [...coins].filter((coin) => coin.value > 0).sort((a, b) => b.value - a.value);
+    let tries = 0;
+    const from = (index: number, left: number): number[] | undefined => {
+      if (left === 0) return sorted.slice(index).map(() => 0);
+      if (index >= sorted.length || ++tries > 10_000) return undefined;
+      for (let count = Math.floor(left / sorted[index]!.value); count >= 0; count -= 1) {
+        const rest = from(index + 1, left - count * sorted[index]!.value);
+        if (rest) return [count, ...rest];
+        if (tries > 10_000) return undefined;
+      }
+      return undefined;
+    };
+    const counts = from(0, total);
+    return counts
+      ?.map((count, index) => ({ count, coin: sorted[index]! }))
+      .filter(({ count }) => count > 0)
+      .map(({ count, coin }) => `${count} ${count === 1 && coin.one ? coin.one : coin.name}`);
   };
   const usualCoins = usual ? family.filter((coin) => usual.includes(coin.item)) : undefined;
   const parts = (usualCoins?.length && split(usualCoins)) || split(family) || [];
