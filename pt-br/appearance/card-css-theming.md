@@ -246,7 +246,7 @@ O sanitizador remove estes itens por segurança.
 | Seletores `:has()` | Poderiam verificar elementos fora do chat. |
 | Regras aninhadas, `@scope` dentro de uma regra, declarações escritas diretamente em `@scope` e seletores que começam com `~` ou `+` | Descartados, para que o Card CSS não alcance nada fora do próprio escopo. Escreva seletores comuns. |
 | Colchetes, chaves ou ponto e vírgula na condição de `@media`, `@supports` ou `@container`, fora de aspas | O bloco inteiro é descartado, como em `@supports selector([data-grouped])`. Parênteses são permitidos. |
-| HTML em `content:` | Texto decorativo é permitido, mas `<` e `>` são removidos e o texto fica limitado a 200 caracteres. `attr()` e `counter()` são permitidos. |
+| HTML em `content:` | Texto decorativo é permitido, mas `<` é removido e o texto fica limitado a 200 caracteres. `attr()` e `counter()` são permitidos. |
 | `position: fixed`, ou um `position` que não é um valor simples | `fixed` vira `absolute`, então não há sobreposições em tela cheia. Uma variável, uma função ou uma palavra-chave como `inherit` vira `static`. Escreva `static`, `relative`, `absolute` ou `sticky`. |
 | `!important` | Removido, para que o Card CSS não force a sobreposição dos estilos do aplicativo. |
 | Tokens de tema do aplicativo | Tokens como `--primary` e `--background` são removidos, então o Card CSS não pode mudar as cores da interface do aplicativo. |

@@ -149,6 +149,40 @@ Ceci s'applique à **Only prompt** et **Both** dans un chat **Roleplay** en mode
 - Les propres réponses du personnage qui répond comptent comme **AI output**, y compris ses réponses précédentes du même tour de groupe.
 - Les limites par personnage décident toujours qui reçoit le prompt réécrit. Un narrateur exclu d'un script qui masque les pensées conserve les pensées d'origine.
 
+## Afficher du HTML dans un message
+
+Un script peut transformer une partie d'un message en HTML, par exemple en un panneau d'état avec des onglets. En Roleplay, ce HTML s'affiche dans tes propres messages comme dans les réponses. Laisse **Apply mode** sur **Only display** pour que le modèle ne lise pas le HTML.
+
+Ce texte de remplacement, à saisir dans **Replace with**, met le texte capturé dans un cadre avec un menu déroulant qui change les couleurs :
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">Jour</option><option value="night">Nuit</option></select> $1</div>
+```
+
+| Partie du message | HTML à écrire |
+| --- | --- |
+| Texte, listes, tableaux, images | Les balises habituelles, comme `<div>`, `<ul>`, `<table>` et `<img>` |
+| Texte à déplier | `<details>` avec un `<summary>` |
+| Cases à cocher et onglets | `<input type="checkbox">` ou `<input type="radio">`, chacun avec un `<label>` |
+| Menus déroulants | `<select>` avec des lignes `<option>` |
+| Fenêtres contextuelles et leurs boutons | Un élément avec `popover` et un `id`, et `<button popovertarget="the-id">` |
+| Couleurs et mise en page | Un bloc `<style>` ou un attribut `style` |
+
+Le CSS détermine ce que change une case à cocher, un onglet ou un menu déroulant, avec `:checked` et `:has()` comme dans l'exemple.
+
+Ces éléments sont retirés des messages :
+
+- Les scripts et tout ce qui exécute du code, comme `onclick`.
+- Les formulaires, les champs de texte, les curseurs et tous les autres types de `<input>`.
+- `!important`, `position: fixed` et tout autre CSS qui pourrait recouvrir l'application.
+
+Chaque message fonctionne indépendamment des autres. Un libellé ou un bouton n'agit que dans son propre message, même quand plusieurs messages utilisent les mêmes noms. Une fenêtre contextuelle ne s'ouvre que si tu cliques sur son bouton. Clique à côté ou appuie sur <kbd>Esc</kbd> pour la fermer.
+
+Ce que tu coches ou choisis n'est pas enregistré. Après une actualisation ou sur un autre swipe (une réponse alternative), le message s'affiche de nouveau tel qu'il a été écrit.
+
 <a id="limit-a-script-to-one-character"></a>
 
 ## Limiter un script à un personnage

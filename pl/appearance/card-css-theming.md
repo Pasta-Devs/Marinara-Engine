@@ -246,7 +246,7 @@ Filtr oczyszczający usuwa te rzeczy ze względów bezpieczeństwa.
 | selektory `:has()` | Mogłyby sprawdzać elementy spoza czatu. |
 | Zagnieżdżone reguły, `@scope` wewnątrz reguły, deklaracje umieszczone bezpośrednio w `@scope` oraz selektory zaczynające się od `~` lub `+` | Usuwane, żeby CSS karty nie mógł sięgnąć poza swój zakres. Pisz zwykłe selektory. |
 | Nawiasy kwadratowe, nawiasy klamrowe lub średnik w warunku `@media`, `@supports` lub `@container`, poza cudzysłowem | Usuwany jest cały blok, na przykład przy `@supports selector([data-grouped])`. Nawiasy okrągłe są dozwolone. |
-| HTML w `content:` | Tekst ozdobny jest dozwolony, ale znaki `<` i `>` są usuwane, a długość tekstu ograniczona do 200 znaków. Zapisy `attr()` i `counter()` są dozwolone. |
+| HTML w `content:` | Tekst ozdobny jest dozwolony, ale znak `<` jest usuwany, a długość tekstu ograniczona do 200 znaków. Zapisy `attr()` i `counter()` są dozwolone. |
 | `position: fixed` lub `position` z wartością, która nie jest podana wprost | Wartość `fixed` jest zamieniana na `absolute`, więc nie da się przykryć całego ekranu. Zmienne, funkcje i słowa kluczowe, takie jak `inherit`, są zamieniane na `static`. Wpisz `static`, `relative`, `absolute` lub `sticky`. |
 | `!important` | Usuwane, więc CSS karty nie może na siłę nadpisać stylów aplikacji. |
 | Tokeny motywu aplikacji | Tokeny takie jak `--primary` czy `--background` są usuwane, więc CSS karty nie może zmienić kolorów interfejsu aplikacji. |

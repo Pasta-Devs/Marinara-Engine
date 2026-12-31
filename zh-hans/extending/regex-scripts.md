@@ -145,6 +145,40 @@ She smiles Hello there.
 - 正在回复的角色自己的回复算作 **AI output**，包括同一轮群聊中较早的回复。
 - 角色限制仍然决定谁会收到改写后的提示词。被排除在隐藏想法脚本之外的旁白，会保留原本的想法。
 
+## 在消息中显示 HTML
+
+脚本可以把消息的一部分变成 HTML，例如带选项卡的状态面板。Roleplay 消息会显示这些 HTML，你自己的消息和回复都一样。让 **Apply mode** 保持为 **Only display**，这样模型就不会读到 HTML。
+
+下面这段 **Replace with** 内容会把捕获到的文字放进一个方框，框里还有一个用来切换颜色的下拉菜单：
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">白天</option><option value="night">夜晚</option></select> $1</div>
+```
+
+| 消息中的部分 | 要写的 HTML |
+| --- | --- |
+| 文字、列表、表格、图片 | 常用的 HTML 标签，例如 `<div>`、`<ul>`、`<table>` 和 `<img>` |
+| 点击后展开的文字 | `<details>`，里面带一个 `<summary>` |
+| 复选框和选项卡 | `<input type="checkbox">` 或 `<input type="radio">`，每个都配一个 `<label>` |
+| 下拉菜单 | `<select>`，里面写若干行 `<option>` |
+| 弹窗，以及打开弹窗的按钮 | 带有 `popover` 和 `id` 的元素，以及 `<button popovertarget="the-id">` |
+| 颜色和布局 | `<style>` 块或 `style` 属性 |
+
+复选框、选项卡或下拉菜单会改变什么，由 CSS 决定。像示例那样使用 `:checked` 和 `:has()` 即可。
+
+以下内容会从消息中移除：
+
+- 脚本，以及任何会运行代码的内容，例如 `onclick`。
+- 表单、文本框、滑块，以及其他所有类型的 `<input>`。
+- `!important`、`position: fixed`，以及其他可能遮住应用的 CSS。
+
+每条消息各自独立。文字标签或按钮只对它所在的消息起作用，即使多条消息用了相同的名称也是如此。弹窗只有在你点击它的按钮时才会打开。点击弹窗外部或按 <kbd>Esc</kbd> 即可关闭。
+
+你勾选或选择的内容不会保存。重新加载页面或切换到另一条备选回复后，消息会按原本写好的样子显示。
+
 <a id="limit-a-script-to-one-character"></a>
 ## 把脚本限定给一个角色
 

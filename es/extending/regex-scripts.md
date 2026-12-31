@@ -149,6 +149,40 @@ Esto se aplica a **Only prompt** y **Both** en un chat de **Roleplay** con el mo
 - Las respuestas propias del personaje que responde cuentan como **AI output**, incluidas las respuestas anteriores del mismo turno del grupo.
 - Los límites por personaje siguen decidiendo quién recibe el prompt reescrito. Un narrador excluido de un script que oculta pensamientos conserva los pensamientos originales.
 
+## Mostrar HTML en un mensaje
+
+Un script puede convertir parte de un mensaje en HTML, como un panel de estado con pestañas. Los mensajes de Roleplay muestran ese HTML, tanto los tuyos como las respuestas. Deja **Apply mode** (Modo de aplicación) en **Only display** (Solo pantalla), para que el modelo no lea el HTML.
+
+Este texto de **Replace with** (Reemplazar por) pone el texto capturado en un recuadro con un menú desplegable que cambia los colores:
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">Día</option><option value="night">Noche</option></select> $1</div>
+```
+
+| Parte del mensaje | HTML que hay que escribir |
+| --- | --- |
+| Texto, listas, tablas, imágenes | Las etiquetas HTML habituales, como `<div>`, `<ul>`, `<table>` e `<img>` |
+| Texto que se despliega | `<details>` con un `<summary>` |
+| Casillas y pestañas | `<input type="checkbox">` o `<input type="radio">`, cada uno con un `<label>` |
+| Menús desplegables | `<select>` con líneas `<option>` |
+| Ventanas emergentes y sus botones | Un elemento con `popover` y un `id`, y `<button popovertarget="the-id">` |
+| Colores y diseño | Un bloque `<style>` o un atributo `style` |
+
+El CSS decide qué cambia con cada casilla, pestaña o menú desplegable, mediante `:checked` y `:has()`, como en el ejemplo.
+
+Estas partes se eliminan de los mensajes:
+
+- Los scripts y todo lo que ejecute código, como `onclick`.
+- Los formularios, los campos de texto, los controles deslizantes y todos los demás tipos de `<input>`.
+- `!important`, `position: fixed` y cualquier otro CSS que pueda tapar la app.
+
+Cada mensaje funciona por separado. Una etiqueta o un botón solo actúa sobre el mensaje en el que está, aunque varios mensajes usen los mismos nombres. Una ventana emergente solo se abre cuando haces clic en su botón. Para cerrarla, haz clic fuera de ella o pulsa <kbd>Esc</kbd>.
+
+Lo que marques o elijas no se guarda. Al recargar la página o pasar a otro swipe (respuesta alternativa), el mensaje se muestra tal como se escribió.
+
 <a id="limit-a-script-to-one-character"></a>
 
 ## Limitar un script a un personaje

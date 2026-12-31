@@ -246,7 +246,7 @@ Le nettoyage retire ces éléments pour des raisons de sécurité.
 | Sélecteurs `:has()` | Ils pourraient examiner des éléments hors du chat. |
 | Règles imbriquées, `@scope` à l'intérieur d'une règle, déclarations placées directement dans `@scope` et sélecteurs qui commencent par `~` ou `+` | Supprimés, pour que le CSS de fiche ne puisse pas sortir de sa portée. Écris des sélecteurs ordinaires. |
 | Crochets, accolades ou point-virgule dans la condition de `@media`, `@supports` ou `@container`, hors guillemets | Le bloc entier est supprimé, comme avec `@supports selector([data-grouped])`. Les parenthèses sont autorisées. |
-| HTML dans `content:` | Le texte décoratif est autorisé, mais `<` et `>` sont retirés et le texte est limité à 200 caractères. `attr()` et `counter()` sont autorisés. |
+| HTML dans `content:` | Le texte décoratif est autorisé, mais `<` est retiré et le texte est limité à 200 caractères. `attr()` et `counter()` sont autorisés. |
 | `position: fixed`, ou une `position` qui n'est pas une valeur simple | `fixed` devient `absolute`, donc pas de surcouche plein écran. Une variable, une fonction ou un mot-clé comme `inherit` devient `static`. Écris `static`, `relative`, `absolute` ou `sticky`. |
 | `!important` | Retiré, pour que le CSS de fiche ne puisse pas forcer le remplacement des styles de l'application. |
 | Jetons du thème de l'application | Les jetons comme `--primary` et `--background` sont retirés, pour que le CSS de fiche ne puisse pas changer les couleurs de l'interface de l'application. |

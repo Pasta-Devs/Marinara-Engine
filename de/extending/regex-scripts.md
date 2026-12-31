@@ -149,6 +149,40 @@ Das gilt für **Only prompt** und **Both** in einem **Roleplay**-Chat mit dem Gr
 - Die eigenen Antworten des antwortenden Charakters zählen als **AI output**, auch frühere Antworten im selben Gruppenzug.
 - Die Charakterbeschränkungen bestimmen weiterhin, wer den umgeschriebenen Prompt erhält. Ein Erzähler, der von einem Skript zum Ausblenden von Gedanken ausgenommen ist, behält die ursprünglichen Gedanken.
 
+## HTML in einer Nachricht anzeigen
+
+Ein Skript kann einen Teil einer Nachricht in HTML verwandeln, etwa in ein Statuspanel mit Tabs. In Roleplay wird dieses HTML in deinen eigenen Nachrichten und in den Antworten dargestellt. Lass **Apply mode** auf **Only display** stehen, damit das Modell das HTML nicht liest.
+
+Dieser Text für **Replace with** setzt den erfassten Text in einen Kasten mit einem Dropdown-Menü, das die Farben ändert:
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">Tag</option><option value="night">Nacht</option></select> $1</div>
+```
+
+| Teil der Nachricht | Passendes HTML |
+| --- | --- |
+| Text, Listen, Tabellen, Bilder | Die üblichen Tags, etwa `<div>`, `<ul>`, `<table>` und `<img>` |
+| Text zum Aufklappen | `<details>` mit einem `<summary>` |
+| Kontrollkästchen und Tabs | `<input type="checkbox">` oder `<input type="radio">`, jeweils mit einem `<label>` |
+| Dropdown-Menüs | `<select>` mit `<option>`-Zeilen |
+| Pop-ups und die Schaltflächen dafür | Ein Element mit `popover` und einer `id`, dazu `<button popovertarget="the-id">` |
+| Farben und Layout | Ein `<style>`-Block oder ein `style`-Attribut |
+
+Was ein Kontrollkästchen, ein Tab oder ein Dropdown-Menü ändert, bestimmt das CSS mit `:checked` und `:has()`, wie im Beispiel.
+
+Diese Teile werden aus einer Nachricht entfernt:
+
+- Skripte und alles, was Code ausführt, etwa `onclick`.
+- Formulare, Textfelder, Schieberegler und alle anderen Arten von `<input>`.
+- `!important`, `position: fixed` und anderes CSS, das die App verdecken könnte.
+
+Jede Nachricht funktioniert für sich. Ein Label oder eine Schaltfläche wirkt nur in der eigenen Nachricht, auch wenn mehrere Nachrichten dieselben Namen verwenden. Ein Pop-up öffnet sich nur, wenn du auf seine Schaltfläche klickst. Klick daneben oder drück <kbd>Esc</kbd>, um es zu schließen.
+
+Was du anhakst oder auswählst, wird nicht gespeichert. Nach einem Neuladen oder bei einem anderen Swipe (alternative Antwort) erscheint die Nachricht wieder so, wie sie geschrieben wurde.
+
 <a id="limit-a-script-to-one-character"></a>
 
 ## Ein Skript auf einen Charakter begrenzen

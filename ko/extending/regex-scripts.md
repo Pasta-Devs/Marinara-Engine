@@ -149,6 +149,40 @@ SillyTavern에서 가져온 스크립트는 **Matched text**를 사용합니다.
 - 응답하는 캐릭터 자신의 답변은 같은 그룹 턴의 앞선 답변을 포함해 **AI output**으로 취급됩니다.
 - 캐릭터 제한은 여전히 바꿔 쓴 프롬프트를 누가 받을지 결정합니다. 생각을 숨기는 스크립트에서 제외된 내레이터는 원래 생각을 그대로 유지합니다.
 
+## 메시지에 HTML 표시하기
+
+스크립트를 쓰면 메시지의 일부를 탭이 있는 상태 패널 같은 HTML로 바꿀 수 있습니다. Roleplay 메시지에서는 내 메시지와 답변 모두에 그 HTML이 표시됩니다. 모델이 HTML을 읽지 않도록 **Apply mode**(적용 모드)는 **Only display**로 두세요.
+
+**Replace with**(교체할 내용)에 다음 텍스트를 입력하면, 색을 바꾸는 드롭다운이 달린 상자 안에 붙잡은 텍스트가 들어갑니다.
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">낮</option><option value="night">밤</option></select> $1</div>
+```
+
+| 메시지에 넣을 요소 | 작성할 HTML |
+| --- | --- |
+| 텍스트, 목록, 표, 이미지 | `<div>`, `<ul>`, `<table>`, `<img>` 같은 일반 태그 |
+| 누르면 펼쳐지는 텍스트 | `<summary>`를 넣은 `<details>` |
+| 체크박스와 탭 | `<input type="checkbox">` 또는 `<input type="radio">`(각각 `<label>`과 함께) |
+| 드롭다운 | `<option>` 줄을 넣은 `<select>` |
+| 팝업과 팝업을 여는 버튼 | `popover`와 `id`가 있는 요소, 그리고 `<button popovertarget="the-id">` |
+| 색과 레이아웃 | `<style>` 블록 또는 `style` 속성 |
+
+체크박스, 탭, 드롭다운이 무엇을 바꿀지는 위 예시처럼 CSS의 `:checked`와 `:has()`로 정합니다.
+
+다음 항목은 메시지에서 제거됩니다.
+
+- 스크립트나 `onclick`처럼 코드를 실행하는 모든 것.
+- 양식, 텍스트 입력란, 슬라이더와 그 밖의 모든 `<input>` 종류.
+- `!important`, `position: fixed`처럼 앱 화면을 가릴 수 있는 CSS.
+
+메시지는 저마다 따로 작동합니다. 여러 메시지에서 같은 이름을 쓰더라도 라벨이나 버튼은 자신이 들어 있는 메시지에만 영향을 줍니다. 팝업은 해당 버튼을 누를 때만 열립니다. 팝업 바깥을 누르거나 <kbd>Esc</kbd>를 누르면 닫힙니다.
+
+체크하거나 선택한 내용은 저장되지 않습니다. 새로고침하거나 다른 스와이프로 넘기면 메시지가 작성된 그대로 표시됩니다.
+
 <a id="limit-a-script-to-one-character"></a>
 
 ## 스크립트를 캐릭터 한 명에게만 적용하기

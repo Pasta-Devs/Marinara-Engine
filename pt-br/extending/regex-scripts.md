@@ -149,6 +149,40 @@ Isto vale para **Only prompt** e **Both** em um chat **Roleplay** com o modo de 
 - As respostas do próprio personagem que vai responder contam como **AI output**, incluindo as respostas anteriores do mesmo turno do grupo.
 - As restrições por personagem continuam definindo quem recebe o prompt reescrito. Um narrador deixado de fora de um script que oculta pensamentos mantém os pensamentos originais.
 
+## Mostrar HTML em uma mensagem
+
+Um script pode transformar parte de uma mensagem em HTML, como um painel de status com abas. As mensagens de Roleplay mostram esse HTML, tanto as suas quanto as respostas. Mantenha **Apply mode** (modo de aplicação) em **Only display**, para que o modelo não leia o HTML.
+
+Este texto de **Replace with** (substituir por) coloca o texto capturado em uma caixa com um menu suspenso que muda as cores:
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">Dia</option><option value="night">Noite</option></select> $1</div>
+```
+
+| Parte da mensagem | HTML a escrever |
+| --- | --- |
+| Texto, listas, tabelas, imagens | As tags habituais, como `<div>`, `<ul>`, `<table>` e `<img>` |
+| Texto expansível | `<details>` com um `<summary>` |
+| Caixas de seleção e abas | `<input type="checkbox">` ou `<input type="radio">`, cada um com um `<label>` |
+| Menus suspensos | `<select>` com linhas `<option>` |
+| Pop-ups e os botões que os abrem | Um elemento com `popover` e um `id`, e `<button popovertarget="the-id">` |
+| Cores e layout | Um bloco `<style>` ou um atributo `style` |
+
+O CSS define o que muda com cada caixa de seleção, aba ou menu suspenso, usando `:checked` e `:has()`, como no exemplo.
+
+Estas partes são removidas das mensagens:
+
+- Scripts e tudo o que executa código, como `onclick`.
+- Formulários, campos de texto, controles deslizantes e todos os outros tipos de `<input>`.
+- `!important`, `position: fixed` e qualquer outro CSS que possa cobrir o aplicativo.
+
+Cada mensagem funciona de forma independente. Um rótulo ou botão só funciona na mensagem em que está, mesmo quando várias mensagens usam os mesmos nomes. Um pop-up só abre quando você clica no botão dele. Para fechá-lo, clique fora dele ou pressione <kbd>Esc</kbd>.
+
+O que você marca ou escolhe não é salvo. Se você recarregar a página ou passar para outro swipe, a mensagem volta a aparecer como foi escrita.
+
 <a id="limit-a-script-to-one-character"></a>
 
 ## Limitar um script a um personagem

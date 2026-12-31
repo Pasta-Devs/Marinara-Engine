@@ -149,6 +149,40 @@ Dotyczy to trybów **Only prompt** i **Both** w czacie **Roleplay** z grupowym t
 - Własne odpowiedzi odpowiadającej postaci liczą się jako **AI output**, także wcześniejsze odpowiedzi w tej samej turze grupowej.
 - Ograniczenia do postaci nadal decydują, kto otrzymuje przepisany prompt. Narrator wykluczony ze skryptu ukrywającego myśli zachowuje oryginalne myśli.
 
+## Wyświetlanie HTML w wiadomości
+
+Skrypt może zamienić część wiadomości na HTML, na przykład na panel statusu z zakładkami. W trybie Roleplay taki HTML wyświetla się w twoich wiadomościach i w odpowiedziach. W ustawieniu **Apply mode** zostaw **Only display**, żeby model nie czytał kodu HTML.
+
+Taki tekst w polu **Replace with** umieszcza przechwycony tekst w ramce z listą rozwijaną, która zmienia kolory:
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">Dzień</option><option value="night">Noc</option></select> $1</div>
+```
+
+| Część wiadomości | Jaki HTML wpisać |
+| --- | --- |
+| Tekst, listy, tabele, obrazy | Zwykłe znaczniki, takie jak `<div>`, `<ul>`, `<table>` i `<img>` |
+| Tekst rozwijany po kliknięciu | `<details>` z elementem `<summary>` |
+| Pola wyboru i zakładki | `<input type="checkbox">` lub `<input type="radio">`, zawsze z elementem `<label>` |
+| Listy rozwijane | `<select>` z wierszami `<option>` |
+| Wyskakujące okna i przyciski do nich | Element z atrybutami `popover` i `id` oraz `<button popovertarget="the-id">` |
+| Kolory i układ | Blok `<style>` lub atrybut `style` |
+
+O tym, co zmienia pole wyboru, zakładka lub lista rozwijana, decyduje CSS za pomocą `:checked` i `:has()`, tak jak w przykładzie.
+
+Z wiadomości usuwane są:
+
+- Skrypty i wszystko, co uruchamia kod, na przykład `onclick`.
+- Formularze, pola tekstowe, suwaki i wszystkie inne rodzaje `<input>`.
+- `!important`, `position: fixed` i inny kod CSS, który mógłby zasłonić aplikację.
+
+Każda wiadomość działa niezależnie od innych. Etykieta lub przycisk wpływa tylko na swoją wiadomość, także wtedy, gdy kilka wiadomości używa tych samych nazw. Wyskakujące okno otwiera się tylko po kliknięciu jego przycisku. Żeby je zamknąć, kliknij poza nim lub naciśnij <kbd>Esc</kbd>.
+
+To, co zaznaczysz lub wybierzesz, nie jest zapisywane. Po odświeżeniu strony lub przejściu do innego swipe'a wiadomość znowu wygląda tak, jak została napisana.
+
 <a id="limit-a-script-to-one-character"></a>
 
 ## Ograniczenie skryptu do jednej postaci
