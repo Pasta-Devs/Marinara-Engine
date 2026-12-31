@@ -19,7 +19,7 @@ import { Modal } from "../ui/Modal";
 import { Input, Textarea } from "../ui/Input";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { PanelLockButton, useDraggablePanel } from "./DraggablePanel";
-import { formatWidgetTypeLabel, GameWidgetSetupEditor } from "./GameWidgetSetupEditor";
+import { formatWidgetTypeLabel, GameWidgetSetupEditor, normalizeGameHudWidgets } from "./GameWidgetSetupEditor";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
 import { translate } from "../../localization/i18n";
@@ -881,12 +881,14 @@ export function GameWidgetSessionPrepModal({
     }
 
     try {
-      await updateGameWidgets.mutateAsync({ chatId, widgets: draftWidgets });
+      // The first session's editor keeps the texts as they were typed.
+      const widgets = mode === "initial" ? normalizeGameHudWidgets(draftWidgets) : draftWidgets;
+      await updateGameWidgets.mutateAsync({ chatId, widgets });
       onStartSession();
     } catch {
       toast.error(copy.savingError);
     }
-  }, [chatId, copy.savingError, draftWidgets, hasWidgetChanges, onStartSession, updateGameWidgets]);
+  }, [chatId, copy.savingError, draftWidgets, hasWidgetChanges, mode, onStartSession, updateGameWidgets]);
 
   const interactionsLocked = updateGameWidgets.isPending || isStartingSession;
 

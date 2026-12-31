@@ -438,7 +438,8 @@ export function GameWidgetSetupEditor({
 }: GameWidgetSetupEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const [newWidgetType, setNewWidgetType] = useState<HudWidgetType>("progress_bar");
-  const normalizedWidgets = useMemo(() => normalizeGameHudWidgets(widgets), [widgets]);
+  // The texts stay as typed, an empty one and a space at the end too. Whoever saves the widgets cleans them.
+  const normalizedWidgets = useMemo(() => normalizeGameHudWidgets(widgets, { mode: "draft" }), [widgets]);
   const canAddWidget = normalizedWidgets.length < MAX_GAME_SETUP_WIDGETS;
 
   const replaceWidget = (widgetId: string, patch: Partial<HudWidget>) => {
@@ -794,7 +795,13 @@ function WidgetConfigFields({
   if (widget.type === "list") {
     const items = Array.isArray(widget.config.items) ? widget.config.items : [];
     return (
-      <ListItemsField items={items.map((item) => String(item))} disabled={disabled} onConfigChange={onConfigChange} />
+      <LinesField
+        label={localizeUi("ui.game.widgeteditormodal.items")}
+        lines={items.map((item) => String(item))}
+        disabled={disabled}
+        onChange={(text) => onConfigChange({ items: parseListItemsDraft(text) })}
+        className="mt-2 block"
+      />
     );
   }
 
@@ -820,23 +827,12 @@ function WidgetConfigFields({
             className={WIDGET_FIELD_CLASS}
           />
         </label>
-        <label className="space-y-1">
-          <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-            {localizeUi("ui.game.widgetconfigfields.contents")}
-          </span>
-          <Textarea
-            value={contents.map((item) => item.name).join("\n")}
-            disabled={disabled}
-            rows={3}
-            onChange={(event) =>
-              onConfigChange({
-                contents: buildInventoryGridContentsFromText(event.target.value, contents),
-              })
-            }
-            compact
-            className="w-full"
-          />
-        </label>
+        <LinesField
+          label={localizeUi("ui.game.widgetconfigfields.contents")}
+          lines={contents.map((item) => item.name)}
+          disabled={disabled}
+          onChange={(text) => onConfigChange({ contents: buildInventoryGridContentsFromText(text, contents) })}
+        />
       </div>
     );
   }
@@ -869,17 +865,21 @@ function WidgetConfigFields({
   );
 }
 
-function ListItemsField({
-  items,
+/** One entry a line. The text stays as typed, also a space or an empty line at its end that the entries don't have. */
+function LinesField({
+  label,
+  lines,
   disabled,
-  onConfigChange,
+  onChange,
+  className,
 }: {
-  items: string[];
+  label: string;
+  lines: string[];
   disabled?: boolean;
-  onConfigChange: (patch: Partial<HudWidgetConfig>) => void;
+  onChange: (text: string) => void;
+  className?: string;
 }) {
-  const { t: localizeUi } = useUiTranslation();
-  const externalValue = items.join("\n");
+  const externalValue = lines.join("\n");
   const [draft, setDraft] = useState(externalValue);
 
   useEffect(() => {
@@ -887,19 +887,15 @@ function ListItemsField({
   }, [externalValue]);
 
   return (
-    <label className="mt-2 block space-y-1">
-      <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-        {localizeUi("ui.game.widgeteditormodal.items")}
-      </span>
+    <label className={cn("space-y-1", className)}>
+      <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
       <Textarea
         value={draft}
         disabled={disabled}
         rows={3}
         onChange={(event) => {
-          const nextDraft = event.target.value;
-          const nextItems = parseListItemsDraft(nextDraft);
-          setDraft(nextDraft);
-          onConfigChange({ items: nextItems });
+          setDraft(event.target.value);
+          onChange(event.target.value);
         }}
         compact
         className="w-full"
