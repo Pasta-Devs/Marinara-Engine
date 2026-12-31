@@ -211,6 +211,22 @@ for (const tier of ["boss", "standard"] as const) {
     storyFight: true,
   });
   assert.equal(story.enemies.length, 12, "a story's fight keeps every opponent it wrote");
+  const troll = { ...unit("e1", "Old Grum", "enemy"), marinara: { family: { familyId: "lout" } } } as Combatant;
+  const told = marinaraFightStart({
+    gameId: "game",
+    cards: [],
+    party: [unit("p1", "Ayla", "player")],
+    enemies: [troll],
+    difficulty: "normal",
+    storyFight: true,
+    setting: "high_fantasy",
+  });
+  const built = told.enemies[0]!.marinara!;
+  assert.deepEqual(
+    [told.enemies[0]!.skills?.[0]?.name, built.level],
+    ["Maul", 4],
+    "and a kind that starts above the party stays one",
+  );
 }
 
 // A fight's end: a win pays XP onto the cards, more to who did more; a loss pays nothing; under

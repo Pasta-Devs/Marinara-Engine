@@ -2584,6 +2584,31 @@ export function marinaraBestiaryMenu(
   }));
 }
 
+/** How far above the party the story may still name a kind of creature it is not offered. */
+const TOLD_BEYOND = 6;
+
+/**
+ * The setting's other families, for a story that has one the menu leaves out: those that live elsewhere, and those that
+ * start a few levels above the party, each as it is at its first level. Without them a troll before a party of level 1
+ * is built as whatever the menu has.
+ */
+export function marinaraBestiaryBeyond(
+  setting: MarinaraBestiarySetting,
+  partyLevel: number,
+  menu: ReadonlyArray<{ familyId: string }>,
+): ReturnType<typeof marinaraBestiaryMenu> {
+  const level = Math.max(1, Math.min(MARINARA_LEVEL_CAP, Math.round(partyLevel)));
+  const listed = new Set(menu.map((one) => one.familyId));
+  const found: ReturnType<typeof marinaraBestiaryMenu> = [];
+  for (let at = level; at <= Math.min(MARINARA_LEVEL_CAP, level + TOLD_BEYOND); at++)
+    for (const one of marinaraBestiaryMenu(setting, at))
+      if (!listed.has(one.familyId)) {
+        listed.add(one.familyId);
+        found.push(one);
+      }
+  return found;
+}
+
 const DEMOTE: Record<MarinaraEnemyTier, MarinaraEnemyTier | null> = {
   boss: "elite",
   elite: "standard",
@@ -2677,6 +2702,8 @@ export function marinaraFitEncounter(input: {
       foes[index] = { ...top, level: top.level - 1 };
       changes.push(`${top.familyId}: level ${top.level} → ${top.level - 1} to fit a ${input.difficulty} fight.`);
     } else {
+      // Nobody is left to fight without the last one: it stays as low as it goes.
+      if (foes.length === 1) break;
       foes.splice(index, 1);
       changes.push(`Dropped ${top.familyId} to fit a ${input.difficulty} fight.`);
     }
