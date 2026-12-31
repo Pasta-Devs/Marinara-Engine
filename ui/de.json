@@ -17863,7 +17863,7 @@
   "ui.game.gameinventory.ownNameValue1": "({{value1}})",
   "ui.game.gameinventory.page": "Seite",
   "ui.game.gameinventory.previousInventoryPage": "Vorherige Inventarseite",
-  "ui.game.gameinventory.purse": "{{family}}: {{coins}} (Wert {{worth}} {{smallest}})",
+  "ui.game.gameinventory.purseTotal": "{{family}}: {{coins}} (Wert {{total}})",
   "ui.game.gameinventory.removeAll": "Alle entfernen",
   "ui.game.gameinventory.removeAllValue1Confirm": "Alle {{count}} {{value1}} entfernen?",
   "ui.game.gameinventory.requires": "Braucht {{what}} {{atLeast}}, sonst: {{effects}}",

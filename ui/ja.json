@@ -17863,7 +17863,7 @@
   "ui.game.gameinventory.ownNameValue1": "({{value1}})",
   "ui.game.gameinventory.page": "ページ",
   "ui.game.gameinventory.previousInventoryPage": "インベントリーの前のページ",
-  "ui.game.gameinventory.purse": "{{family}}: {{coins}}({{smallest}}換算で{{worth}})",
+  "ui.game.gameinventory.purseTotal": "{{family}}: {{coins}}(換算で{{total}})",
   "ui.game.gameinventory.removeAll": "すべて削除",
   "ui.game.gameinventory.removeAllValue1Confirm": "{{value1}}を{{count}}個すべて削除しますか?",
   "ui.game.gameinventory.requires": "{{what}}が{{atLeast}}必要、それ以外の場合: {{effects}}",

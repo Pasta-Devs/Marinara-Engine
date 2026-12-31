@@ -19165,7 +19165,7 @@
   "ui.game.gameinventory.ownNameValue1": "({{value1}})",
   "ui.game.gameinventory.page": "Страница",
   "ui.game.gameinventory.previousInventoryPage": "Предыдущая страница инвентаря",
-  "ui.game.gameinventory.purse": "{{family}}: {{coins}} (стоимость {{worth}} {{smallest}})",
+  "ui.game.gameinventory.purseTotal": "{{family}}: {{coins}} (стоимость {{total}})",
   "ui.game.gameinventory.removeAll": "Удалить все",
   "ui.game.gameinventory.removeAllValue1Confirm": "Удалить все {{value1}} ({{count}})?",
   "ui.game.gameinventory.requires": "Нужно {{what}} {{atLeast}}, иначе: {{effects}}",

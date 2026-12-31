@@ -17863,7 +17863,7 @@
   "ui.game.gameinventory.ownNameValue1": "({{value1}})",
   "ui.game.gameinventory.page": "페이지",
   "ui.game.gameinventory.previousInventoryPage": "이전 인벤토리 페이지",
-  "ui.game.gameinventory.purse": "{{family}}: {{coins}}({{worth}} {{smallest}} 가치)",
+  "ui.game.gameinventory.purseTotal": "{{family}}: {{coins}}({{total}} 가치)",
   "ui.game.gameinventory.removeAll": "모두 제거",
   "ui.game.gameinventory.removeAllValue1Confirm": "{{value1}} {{count}}개를 모두 제거하시겠습니까?",
   "ui.game.gameinventory.requires": "{{what}} {{atLeast}} 필요, 부족하면: {{effects}}",
