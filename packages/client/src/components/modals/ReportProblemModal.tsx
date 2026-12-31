@@ -333,7 +333,13 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
             </div>
             {kind === "ai-reply" && field("service")}
             {kind === "ai-reply" && field("model")}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-end gap-3">
+            <div
+              className={cn(
+                "grid items-end gap-3",
+                // With a browser and an install in it, the system needs more room than the phone apps' "Android 17".
+                IN_PHONE_APP ? "grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]" : "sm:grid-cols-[1fr_2fr]",
+              )}
+            >
               {field("app")}
               {/* The system comes first, in front of the browser and its version. */}
               {field("system", /^[^,]*\d/u.test(device.system) ? undefined : t("reportProblem.hint.system"))}

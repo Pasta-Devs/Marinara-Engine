@@ -20860,6 +20860,7 @@ const mobileBookmarkLabels = [
   "Tutorial",
   "Introduction to AI roleplay",
   "FAQ",
+  "Report a problem",
   "Achievements",
   "Widgets",
 ];
