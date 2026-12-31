@@ -1280,6 +1280,7 @@ import {
 import { pickFromRandomPool } from "../connections/random-pool.js";
 import { rollDieSecurely } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { clientGoneSignal, waitForChatPackages } from "../capability-packages/capability-package-gates.js";
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
@@ -18352,6 +18353,11 @@ export function createGenerationRunner(
       );
     } catch (error) {
       return rejectGenerationOutput(output, 409, { error: (error as Error).message, code: "room_generation_required" });
+    }
+    const signal = roomContext?.signal ?? ("raw" in output ? clientGoneSignal(output) : undefined);
+    const spatialTransition = !!input.pendingSpatialTransition;
+    if (!(await waitForChatPackages(db, chat, signal, { spatialTransition }))) {
+      return rejectGenerationOutput(output, 499, { error: "Stopped before it started." });
     }
     // Built-in model requests made while this reply is prepared rank above everything else;
     // the context drops a level once the reply is written (see local-model-priority.ts).

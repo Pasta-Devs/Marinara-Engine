@@ -122,6 +122,7 @@ import { createGameAssets } from "../services/game/game-assets.service.js";
 import { createGameWorldMaker } from "../services/game/game-world-maker.service.js";
 import { createGameHandEdits } from "../services/game/game-data-edit.service.js";
 import { createGameSceneMusic } from "../services/spotify/game-spotify-music.service.js";
+import { waitForWorldMaps } from "../services/capability-packages/capability-package-gates.js";
 
 /** Route-level body ceiling for the experience-state import (#5405): the PUT's per-save formula
  *  (up to 6 raw bytes per stored UTF-16 unit, for \uXXXX escapes) scaled by the row cap, plus a
@@ -302,7 +303,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     applyCampaignProgressionJson,
   } = createGameSessions(app.db, options);
 
-  app.post("/session/start", async (req, reply) => {
+  app.post("/session/start", { preHandler: waitForWorldMaps }, async (req, reply) => {
     const { gameId, sourceChatId, connectionId } = gameRouteStartSessionSchema.parse(req.body);
     // A party and a solo chat can share a campaign. Only retries from the same source share a result.
     const startKey = JSON.stringify([gameId, sourceChatId]);
@@ -1077,7 +1078,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { createCheckpoint, loadCheckpoint } = createGameCheckpoints(app.db, options, withExperienceStateWriteLock);
 
-  app.post("/checkpoint", async (req) => createCheckpoint(gameRouteCheckpointCreateSchema.parse(req.body)));
+  app.post("/checkpoint", { preHandler: waitForWorldMaps }, async (req) =>
+    createCheckpoint(gameRouteCheckpointCreateSchema.parse(req.body)),
+  );
 
   app.get("/:chatId/checkpoints", async (req) => {
     const { chatId } = req.params as { chatId: string };
@@ -1094,5 +1097,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { ok: true };
   });
 
-  app.post("/checkpoint/load", async (req) => loadCheckpoint(gameRouteCheckpointLoadSchema.parse(req.body)));
+  app.post("/checkpoint/load", { preHandler: waitForWorldMaps }, async (req) =>
+    loadCheckpoint(gameRouteCheckpointLoadSchema.parse(req.body)),
+  );
 }

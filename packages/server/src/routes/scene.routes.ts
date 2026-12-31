@@ -13,6 +13,7 @@ import type {
 } from "@marinara-engine/shared";
 import { parseScenePackageData } from "../services/capability-packages/capability-scene-origin.service.js";
 import { createSceneSessions, SceneRefusal } from "../services/scene/scene-sessions.js";
+import { waitForScenePackage } from "../services/capability-packages/capability-package-gates.js";
 
 /** Sends a scene service's result, or its refusal with the status and `{ error }`. */
 function sendScene<T>(reply: FastifyReply, result: T | SceneRefusal) {
@@ -27,7 +28,7 @@ export async function sceneRoutes(app: FastifyInstance) {
   // Creates a new roleplay chat for the scene using the full plan,
   // injects description as narrator + firstMessage as character message,
   // stores conversation history as hidden context in metadata.
-  app.post<{ Body: SceneCreateRequest }>("/create", async (req, reply) => {
+  app.post<{ Body: SceneCreateRequest }>("/create", { preHandler: waitForScenePackage }, async (req, reply) => {
     const { plan } = req.body;
     const packageData = parseScenePackageData(req.body.packageData);
     if (packageData === "invalid" || (packageData && !req.body.packageOrigin))
@@ -49,13 +50,13 @@ export async function sceneRoutes(app: FastifyInstance) {
   // Generates a summary of the scene, injects it as a permanent memory
   // on the character(s), cleans up the scene state, and returns the user
   // to the origin conversation.
-  app.post<{ Body: SceneConcludeRequest }>("/conclude", async (req, reply) => {
+  app.post<{ Body: SceneConcludeRequest }>("/conclude", { preHandler: waitForScenePackage }, async (req, reply) => {
     return sendScene(reply, await scenes.concludeScene(req.body, createReplyFallbackNotifier(reply)));
   });
 
   // ABANDON
   // Discard a scene without generating a summary — just clean up and delete.
-  app.post<{ Body: { sceneChatId: string } }>("/abandon", async (req, reply) => {
+  app.post<{ Body: { sceneChatId: string } }>("/abandon", { preHandler: waitForScenePackage }, async (req, reply) => {
     const { sceneChatId } = req.body;
     return sendScene(reply, await scenes.abandonScene(sceneChatId));
   });
@@ -64,7 +65,7 @@ export async function sceneRoutes(app: FastifyInstance) {
   // original scene running; convert detaches and deletes the original scene
   // without generating summaries or character memory. The new chat preserves
   // narrative continuity only; scene lifecycle metadata is stripped.
-  app.post<{ Body: SceneForkRequest }>("/fork", async (req, reply) => {
+  app.post<{ Body: SceneForkRequest }>("/fork", { preHandler: waitForScenePackage }, async (req, reply) => {
     const {
       sceneChatId,
       mode,
@@ -89,7 +90,7 @@ export async function sceneRoutes(app: FastifyInstance) {
   // PLAN (user-initiated)
   // The user typed /scene with a prompt. The LLM plans the full scene setup
   // including system prompt, first message, background, rating, etc.
-  app.post<{ Body: ScenePlanRequest }>("/plan", async (req, reply) => {
+  app.post<{ Body: ScenePlanRequest }>("/plan", { preHandler: waitForScenePackage }, async (req, reply) => {
     return sendScene(reply, await scenes.planScene(req.body, createReplyFallbackNotifier(reply)));
   });
 }

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import type { MusicPlayerSource } from "@marinara-engine/shared";
 import { createReplyFallbackNotifier } from "./fallback-notification.js";
 import { parseIllustratorPromptReviewOverride } from "../../services/image/illustrator-prompt-review.js";
@@ -12,6 +13,7 @@ import {
   createTrackerBackfillRunner,
   parseTrackerBackfillRequest,
 } from "../../services/generation/agent-retry/tracker-backfill.js";
+import { clientGoneSignal, waitForChatPackages } from "../../services/capability-packages/capability-package-gates.js";
 
 // Moved to services/generation/agent-retry; kept here for the routes that import it from this file.
 export type { ActiveAgentRun } from "../../services/generation/agent-retry/run-agent-retry.js";
@@ -137,6 +139,10 @@ export async function registerRetryAgentsRoute(
     const illustratorRetryTargets = parseIllustratorRetryTargets(rawIllustratorRetryTargets);
     if (!chatId || !agentTypes?.length) {
       return reply.status(400).send({ error: "chatId and agentTypes are required" });
+    }
+    const gatedChat = await createChatsStorage(app.db).getById(chatId);
+    if (gatedChat && !(await waitForChatPackages(app.db, gatedChat, clientGoneSignal(reply), { agentTypes }))) {
+      return reply.hijack();
     }
     if (rawIllustratorPromptReviewOverride && !illustratorPromptReviewOverride) {
       return reply.status(400).send({ error: "Invalid Illustrator prompt review override" });
