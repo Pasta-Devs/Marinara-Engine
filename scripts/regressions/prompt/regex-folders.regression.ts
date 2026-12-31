@@ -14,9 +14,14 @@ process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 const { buildApp } = await import("../../../packages/server/src/app.js");
 const { createLibraryFoldersStorage } =
   await import("../../../packages/server/src/services/storage/library-folders.storage.js");
-const { createRegexScriptsStorage } =
+const { createRegexScriptsStorage, DELETED_BUILT_IN_REGEXES_KEY } =
   await import("../../../packages/server/src/services/storage/regex-scripts.storage.js");
-const { applyRegexScriptsToPromptText } = await import("../../../packages/server/src/services/regex/regex-application.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { applyRegexScriptsToPromptText } =
+  await import("../../../packages/server/src/services/regex/regex-application.js");
+const { seedDefaultRegexScripts } = await import("../../../packages/server/src/db/seed-regex.js");
+const { CLEAN_HTML_ID, COLLAPSE_NEWLINES_ID } = await import("../../../packages/shared/src/index.js");
 
 const app = await buildApp();
 try {
@@ -121,6 +126,19 @@ try {
   assert.equal(legacyFolder?.paused, false);
   assert.deepEqual(legacyFolder?.itemIds, legacy.itemIds);
   assert.equal((await scripts.list()).find(({ id }) => id === second.id)?.pausedByFolder, true);
+
+  // A built-in script the user deletes stays deleted when the server starts again.
+  assert.ok(await scripts.getById(CLEAN_HTML_ID));
+  const removed = await app.inject({ method: "DELETE", url: `/api/regex-scripts/${CLEAN_HTML_ID}` });
+  assert.equal(removed.statusCode, 204, removed.body);
+  await seedDefaultRegexScripts(db);
+  assert.equal(await scripts.getById(CLEAN_HTML_ID), null, "a deleted built-in script must not come back");
+  assert.ok(await scripts.getById(COLLAPSE_NEWLINES_ID), "the other built-in script stays");
+
+  // An imported profile can carry a broken list. The server still starts, with the built-in scripts back.
+  await createAppSettingsStorage(db).set(DELETED_BUILT_IN_REGEXES_KEY, "null");
+  await seedDefaultRegexScripts(db);
+  assert.ok(await scripts.getById(CLEAN_HTML_ID), "a broken list of deleted scripts counts as empty");
 } finally {
   await app.close();
   rmSync(dataDir, { recursive: true, force: true });
