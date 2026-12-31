@@ -22,6 +22,7 @@ import { isRecord } from "../utils/large-json.js";
 import { isPackedVector } from "../utils/packed-vector.js";
 import {
   atomicWriteFile,
+  flushDirectory,
   corruptionTimestamp,
   hardenPrivateStorageTree,
   parseJsonFile,
@@ -121,6 +122,12 @@ function tableFilePath(rootDir: string, table: string) {
 
 /** The one row file a grouped table keeps: rows without a text key, written whole. */
 const ORPHAN_ROWS_FILE = `${UNASSIGNED_SHARD_KEY}.json`;
+/**
+ * The name the restore steps give a copied archive. No key can have it: encodeShardKey never writes "_".
+ * A row file wins over it, and it is deleted once its rows are row files.
+ */
+const RESTORED_ARCHIVE_KEY = "restored_archive";
+const RESTORED_ARCHIVE_FILE = `${RESTORED_ARCHIVE_KEY}.json`;
 /** Row files handled before requests get a turn, and deleted before the next chance for a backup to start. */
 const ROW_FILES_PER_STRETCH = 100;
 
@@ -356,6 +363,8 @@ export class FileTableDiskStore extends FileTableStore {
   private grouped = new Map<string, GroupedTableFiles>();
   /** Grouped tables with no marker yet, written before their next group file. */
   private markerPending = new Set<string>();
+  /** Keys of a restored archive that no save has written as row files yet, by table. */
+  private readonly restoredArchives = new Map<string, Set<string>>();
   /**
    * Tables being converted, still saved as row files. `noted` holds every key saved since, to be added to the
    * group files at the switch, which a save does once `ready`.
@@ -921,7 +930,13 @@ export class FileTableDiskStore extends FileTableStore {
     const rows: Row[] = [];
     const recoveredKeys = new Set<string>();
     const staleFiles = new Set<string>();
-    for (const fileName of primaries) {
+    const keyOf = (row: Row) => {
+      const key = row[meta.primaryKey!];
+      return typeof key === "string" && key ? key : UNASSIGNED_SHARD_KEY;
+    };
+    // A restored archive is read last: it only adds the rows no row file has.
+    const restoredLast = (name: string) => Number(name === RESTORED_ARCHIVE_FILE);
+    for (const fileName of [...primaries].sort((a, b) => restoredLast(a) - restoredLast(b))) {
       const encoded = fileName.slice(0, -".json".length);
       const path = join(dir, fileName);
       const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
@@ -983,7 +998,20 @@ export class FileTableDiskStore extends FileTableStore {
           "[file-storage] Skipped malformed rows in a package table shard and preserved the source file.",
         );
       }
-      rows.push(...normalized);
+      if (fileName === RESTORED_ARCHIVE_FILE) {
+        // All its keys are saved as row files, after which the save removes it.
+        const keys = new Set(normalized.map(keyOf));
+        for (const key of keys) recoveredKeys.add(key);
+        if (keys.size > 0) {
+          this.restoredArchives.set(meta.name, keys);
+          this.dirty = true;
+          this.dirtyTables.add(meta.name);
+        }
+        const inRowFiles = new Set(rows.map(keyOf));
+        rows.push(...normalized.filter((row) => !inRowFiles.has(keyOf(row))));
+      } else {
+        rows.push(...normalized);
+      }
       // Known only when the primary actually sits on disk, same rule as the
       // boot loader: counting a quarantined shard would report a phantom file.
       if (!quarantinedAway && existsSync(path)) known.add(encoded);
@@ -1082,6 +1110,9 @@ export class FileTableDiskStore extends FileTableStore {
     // A second registration queued this before the first conversion switched the table.
     if (this.grouped.has(table)) return;
     if (!(await this.waitForStorageCopies())) return;
+    // A restored archive is not a row file: a save replaces it with row files before they are converted.
+    if (this.restoredArchives.has(table)) await this.flush(true, false, true);
+    if (this.restoredArchives.has(table)) return;
     const dir = shardDirPath(this.rootDir, table);
     const { rowFiles } = tableFolderLayout(this.shardDirEntries(table));
     const files = this.groupedFiles(table, getMeta(table).primaryKey!);
@@ -1103,9 +1134,11 @@ export class FileTableDiskStore extends FileTableStore {
       // As a save of its own, so no other save writes the manifest at the same time.
       while (this.activeFlush) await this.activeFlush;
       const manifest = this.writeManifestVersionToBothCopies();
-      this.activeFlush = manifest.catch(() => undefined).finally(() => {
-        this.activeFlush = null;
-      });
+      this.activeFlush = manifest
+        .catch(() => undefined)
+        .finally(() => {
+          this.activeFlush = null;
+        });
       await manifest;
       mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
       await atomicWriteFile(join(dir, CONVERSION_FILE), "", { refreshBackup: false, requireFlush: true });
@@ -1169,8 +1202,8 @@ export class FileTableDiskStore extends FileTableStore {
 
   /**
    * Keeps the rows of the row files, as they are on disk, in `<table>.json.pre-v14`. To restore, stop the server,
-   * empty the table's folder, put a copy of the archive in it under a name ending in ".json", and start.
-   * ponytail: a file is loaded as one string, so an archive over about 512 MB must be split by hand.
+   * empty the table's folder, put a copy of the archive in it as restored_archive.json, and start.
+   * ponytail: a file is loaded as one string, so an archive over about 512 MB cannot be restored by copying it.
    */
   private async archiveRowFiles(table: string, rowFiles: string[]) {
     const dir = shardDirPath(this.rootDir, table);
@@ -2313,6 +2346,17 @@ export class FileTableDiskStore extends FileTableStore {
           this.loadedShardEncodings.set(table, read);
         }
       }
+    }
+    // A restored archive goes once its rows are row files and before any row file is deleted. A deleted row
+    // leaves only a missing row file, so beside the archive it would come back.
+    const restored = this.restoredArchives.get(table);
+    if (restored && [...restored].every((key) => effectiveDirty.has(key))) {
+      const path = shardFilePath(this.rootDir, table, RESTORED_ARCHIVE_KEY);
+      await unlinkIgnoringMissing(path);
+      await unlinkIgnoringMissing(`${path}.bak`);
+      await flushDirectory(shardDirPath(this.rootDir, table), true);
+      known.delete(RESTORED_ARCHIVE_KEY);
+      this.restoredArchives.delete(table);
     }
     if (stale && stale.size > 0) {
       for (const encoded of stale) {
