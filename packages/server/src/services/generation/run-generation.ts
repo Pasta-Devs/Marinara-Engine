@@ -1280,7 +1280,7 @@ import {
 import { pickFromRandomPool } from "../connections/random-pool.js";
 import { rollDieSecurely } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { waitForChatPackages } from "../capability-packages/capability-package-gates.js";
+import { holdGeneration, stopHeldGenerations, waitForChatPackages } from "../capability-packages/capability-package-gates.js";
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
@@ -18345,7 +18345,26 @@ export function createGenerationRunner(
     if (!saved) return rejectGenerationOutput(output, 404, { error: "Chat not found" });
     // A closed connection is not a Stop: the held message still runs and is saved for the client to find.
     const spatialTransition = !!input.pendingSpatialTransition;
-    const chat = await waitForChatPackages(db, saved, roomContext?.signal, { spatialTransition });
+    // While it waits, Stop ends it and the chat's status reports it as active.
+    const held = holdGeneration(input.chatId, input.stopId);
+    let chat: Awaited<ReturnType<typeof waitForChatPackages<NonNullable<typeof saved>>>>;
+    let stopKeepalive: (() => void) | undefined;
+    try {
+      const signal = roomContext?.signal ? AbortSignal.any([roomContext.signal, held.signal]) : held.signal;
+      chat = await waitForChatPackages(db, saved, signal, { spatialTransition }, (packages) => {
+        if (stopKeepalive) return;
+        startSseReply(output, { "X-Accel-Buffering": "no" });
+        sendSseEvent(output, { type: "packages_starting", data: { packages } });
+        stopKeepalive = startSseKeepalive(output);
+      });
+      if (stopKeepalive) sendSseEvent(output, { type: "packages_starting", data: { packages: [] } });
+    } catch (error) {
+      if (!stopKeepalive) throw error;
+      return rejectGenerationOutput(output, 503, { error: (error as Error).message });
+    } finally {
+      stopKeepalive?.();
+      held.release();
+    }
     if (chat === false) return rejectGenerationOutput(output, 499, { error: "Stopped before it started." });
     if (!chat) return rejectGenerationOutput(output, 404, { error: "Chat not found" });
     let policy;
@@ -18378,6 +18397,8 @@ export async function stopGeneration(
   chatId: string,
   body: { agentsOnly?: boolean; stopId?: unknown },
 ): Promise<{ aborted: false; reason: string } | { aborted: true; count: number }> {
+  // A message still waiting for packages has no run yet.
+  const held = body.agentsOnly === true ? 0 : stopHeldGenerations(chatId, body.stopId);
   const agentRuns = [...(activeAgentRuns.get(chatId) ?? [])];
   const registeredGeneration = activeGenerations.get(chatId);
   const activeGeneration =
@@ -18395,6 +18416,7 @@ export async function stopGeneration(
     ),
   );
   if (abortControllers.length === 0) {
+    if (held > 0) return { aborted: true, count: held };
     return { aborted: false, reason: "No active generation for this chat" };
   }
 
@@ -18417,5 +18439,5 @@ export async function stopGeneration(
   // Keep the entry registered until the generation route reaches its
   // identity-checked finally block. Deleting here opens a same-chat race where
   // a replacement request can register before the aborted request has unwound.
-  return { aborted: true, count: abortControllers.length };
+  return { aborted: true, count: abortControllers.length + held };
 }

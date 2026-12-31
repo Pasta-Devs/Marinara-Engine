@@ -3,7 +3,7 @@ import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import type { MusicPlayerSource } from "@marinara-engine/shared";
 import { createReplyFallbackNotifier } from "./fallback-notification.js";
 import { parseIllustratorPromptReviewOverride } from "../../services/image/illustrator-prompt-review.js";
-import { isSseReplyWritable, sendSseEvent, startSseKeepalive, startSseReply } from "./sse.js";
+import { isSseReplyWritable, rejectGenerationOutput, sendSseEvent, startSseKeepalive, startSseReply } from "./sse.js";
 import {
   isExclusiveIllustratorRetryTarget,
   parseIllustratorRetryTargets,
@@ -13,7 +13,7 @@ import {
   createTrackerBackfillRunner,
   parseTrackerBackfillRequest,
 } from "../../services/generation/agent-retry/tracker-backfill.js";
-import { clientGoneSignal, waitForChatPackages } from "../../services/capability-packages/capability-package-gates.js";
+import { clientGoneSignal, holdGeneration, waitForChatPackages } from "../../services/capability-packages/capability-package-gates.js";
 
 // Moved to services/generation/agent-retry; kept here for the routes that import it from this file.
 export type { ActiveAgentRun } from "../../services/generation/agent-retry/run-agent-retry.js";
@@ -145,8 +145,30 @@ export async function registerRetryAgentsRoute(
     const gateSignal = agentTypes.every((agentType) => agentType === "illustrator")
       ? undefined
       : clientGoneSignal(reply);
-    if (gatedChat && (await waitForChatPackages(app.db, gatedChat, gateSignal, { agentTypes })) === false) {
-      return reply.hijack();
+    if (gatedChat) {
+      const held = holdGeneration(chatId);
+      const signal = gateSignal ? AbortSignal.any([gateSignal, held.signal]) : held.signal;
+      let stopKeepalive: (() => void) | undefined;
+      try {
+        const chat = await waitForChatPackages(app.db, gatedChat, signal, { agentTypes }, (packages) => {
+          if (stopKeepalive) return;
+          startSseReply(reply, { "X-Accel-Buffering": "no" });
+          sendSseEvent(reply, { type: "packages_starting", data: { packages } });
+          stopKeepalive = startSseKeepalive(reply);
+        });
+        if (stopKeepalive) sendSseEvent(reply, { type: "packages_starting", data: { packages: [] } });
+        if (chat === false) {
+          // Stop was pressed; a client that left has nothing to read.
+          if (reply.raw.destroyed) return reply.hijack();
+          return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });
+        }
+      } catch (error) {
+        if (!stopKeepalive) throw error;
+        return rejectGenerationOutput(reply, 503, { error: (error as Error).message });
+      } finally {
+        stopKeepalive?.();
+        held.release();
+      }
     }
     if (rawIllustratorPromptReviewOverride && !illustratorPromptReviewOverride) {
       return reply.status(400).send({ error: "Invalid Illustrator prompt review override" });
