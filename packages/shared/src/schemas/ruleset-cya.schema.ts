@@ -753,7 +753,7 @@ export function rulesetCyaIssues(
     /** Tracks of boxes, and what is written on the sheet in play. */
     | "wounds"
     | "notes"
-    /** Catalogs whose entries lie in a file that is not read yet. */
+    /** Catalogs whose entries lie in a file or in another ruleset that is not read yet. */
     | "files",
     Set<string>
   > & {
