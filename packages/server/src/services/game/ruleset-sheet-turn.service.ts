@@ -91,7 +91,7 @@ export interface GameRulesetSheetContext {
   /** The failed dying saves the Engine has thrown in a fight told in the story, by lookup name. */
   savesFailed?: Record<string, number>;
   /** The counters this reply's own checks brought to an end they stay at (1.880), by lookup name. */
-  ended?: Record<string, string[]>;
+  ended?: Record<string, Record<string, number>>;
   /** The commands the Engine wrote for a round of a told fight, which its own dice settled. */
   engineTags?: string[];
 }

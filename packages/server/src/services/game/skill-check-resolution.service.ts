@@ -57,6 +57,7 @@ import {
   rulesetUntrainedRule,
   rulesetDifficultyStepDc,
   rulesetLadderTargetFor,
+  rulesetPoolSize,
   rulesetPoolMaxSuccesses,
   rollDiceSumCheck,
   rulesetCheckModifier,
@@ -232,11 +233,11 @@ export interface SkillCheckRulesetContext {
 }
 
 /** Keeps a character's sheet after a check changed it, with the counters that reached an end they stay at (1.880). */
-export type SheetSpend = (key: string, live: RulesetLiveState, ended?: readonly string[]) => void;
-/** Those counters, by the character's lookup name. */
-export type EndedTracks = Record<string, string[]>;
-export function noteEndedTracks(into: EndedTracks, key: string, tracks: readonly string[] | undefined): void {
-  if (tracks?.length) into[key] = [...new Set([...(into[key] ?? []), ...tracks])];
+export type SheetSpend = (key: string, live: RulesetLiveState, ended?: Readonly<Record<string, number>>) => void;
+/** Those counters with the number each ended at, by the character's lookup name. */
+export type EndedTracks = Record<string, Record<string, number>>;
+export function noteEndedTracks(into: EndedTracks, key: string, tracks: Readonly<Record<string, number>> = {}): void {
+  if (Object.keys(tracks).length) into[key] = { ...into[key], ...tracks };
 }
 
 export interface SkillCheckRequest {
@@ -1435,8 +1436,9 @@ function resolveRulesetSkillCheck(
    *  every path that does not persist, which then rolls exactly as it would have with no spend. */
   onSpend?: SheetSpend,
   issued?: IssuedCheckDice,
-  /** Pays for the dice of the ruleset's `buys` (1.880) and says how many; asked only once a roll is sure to be made. */
-  buyDice: () => number = () => 0,
+  /** Pays for the dice of the ruleset's `buys` (1.880) and says how many; asked only once a roll is sure to be made.
+   *  `size` is how many dice are thrown with that many bought. */
+  buyDice: (size: (bought: number) => number) => number = () => 0,
 ): SkillCheckResult {
   const target = rulesetCheckTargetFor(ruleset, request.skill, request.who, request.withAbility, request.purpose);
   // A check the ruleset rolls its own way (1.140): its dice and rules come from the override, its
@@ -1561,7 +1563,6 @@ function resolveRulesetSkillCheck(
       ...who,
     };
   }
-  const boughtDice = buyDice();
   // What the check buys, worked out and PAID before the dice are thrown, so a roll can never be
   // changed by something that turned out to be unaffordable. A caller that cannot persist the cost
   // buys nothing: the roll is then the one it would have been without the tag's `spend=`.
@@ -1638,6 +1639,21 @@ function resolveRulesetSkillCheck(
       modifier = ratings.length > 0 ? Math.max(...ratings) : 0;
     }
   }
+  // The effects' own dice are never the check's: the sighted pool spent its d20s for the check alone.
+  const boost = rollRulesetCheckModifiers(effects.modifiers, rollDieSecurely, (ref) =>
+    rulesetCheckValueFor(ruleset, ref, request.who),
+  ).total;
+  const besides = (purchase?.bought.dice ?? 0) + (contextualCheck?.dice ?? 0);
+  const boughtDice = buyDice((more) =>
+    rulesetPoolSize(definition, {
+      ...(resolution.kind === "symbol-pool" ? symbolRatings : {}),
+      modifier: modifier + penalty + adjust + boost,
+      bonusDice: request.bonusDice,
+      gear: request.gear,
+      upgradeOwn: request.upgradeOwn,
+      bought: besides + more,
+    }),
+  );
   // A standing re-throw the Game Master named. It costs nothing, so it needs no persisting caller;
   // beside one that was bought, the wider of the two is the one thrown.
   const standing = rulesetStandingReroll(definition, request.reroll);
@@ -1697,10 +1713,6 @@ function resolveRulesetSkillCheck(
   // for the plot die (1.822): that one is thrown beside the check, so it is not one of the check's dice.
   const rollDie = (sides: number, beside?: "plot") =>
     sides === 20 && rollD20 && !beside ? rollD20() : rollDieSecurely(sides);
-  // The effects' own dice are never the check's: the sighted pool spent its d20s for the check alone.
-  const boost = rollRulesetCheckModifiers(effects.modifiers, rollDieSecurely, (ref) =>
-    rulesetCheckValueFor(ruleset, ref, request.who),
-  ).total;
   // Named when it changed anything this ruleset reads: a number, or a lean where it rolls twice.
   const leans = resolution.kind === "dice-sum" && resolution.advantage;
   const from = [
@@ -1938,6 +1950,9 @@ function resolveRulesetSkillCheck(
   };
 }
 
+/** The dice of rolls that were bought anew: the Engine's own, whatever a pool of dice had been handed out. */
+const thrownAgain = new WeakSet<readonly number[]>();
+
 /**
  * A check with what the ruleset's `buys` and `marks` do around it (1.880): dice paid for before the throw, a failed
  * roll bought up or thrown again after it, and then what the roll itself writes on the roller's sheet. The sheet moves
@@ -1962,6 +1977,8 @@ function resolveRulesetCheckAndSheet(
   );
   const key = rulesetRollerKey(ruleset, request.who);
   const build = key ? ruleset.builds.get(key) : undefined;
+  // What they wear may raise a counter's maximum.
+  const items = key ? ruleset.items.get(key) : undefined;
   const { marks, buys: sold } = definition.resolution;
   // A roll made again is the first one's: nothing is bought for it or marked by it.
   if (!onSpend || !key || !build || (request.pushOf && !request.pushOf.paid) || !(marks || sold))
@@ -1979,7 +1996,7 @@ function resolveRulesetCheckAndSheet(
   /** Moves one counter of the sheet; what it stands at now, or null where it could not be moved. */
   const move = (rule: { track?: string; pool?: string; goes: "up" | "down" }, amount: number, whole: boolean) => {
     if (whole) {
-      const { tracks, pools } = readRulesetLive(definition, build, live);
+      const { tracks, pools } = readRulesetLive(definition, build, live, items);
       const track = tracks.find((entry) => entry.id === rule.track);
       const pool = pools.find((entry) => entry.key === rule.pool);
       if (track && (rule.goes === "down" ? track.value - amount < track.min : track.value + amount > track.max))
@@ -1994,32 +2011,39 @@ function resolveRulesetCheckAndSheet(
       rule.track !== undefined
         ? { op: "track", track: rule.track, by: rule.goes === "up" ? amount : -amount }
         : { op: rule.goes === "up" ? "restore" : "spend", pool: rule.pool!, amount },
+      undefined,
+      items,
     );
     if (!applied.ok) return null;
     kept(key, applied.live, applied.ended);
     return applied.now;
   };
   const bought: string[] = [];
-  const buys = rulesetCheckBuys(definition, check, request.buy, readRulesetLive(definition, build, live).states);
+  const buys = rulesetCheckBuys(definition, check, request.buy, readRulesetLive(definition, build, live, items).states);
   /** What was asked for on the sheet has been had. */
   const had = (buy: (typeof buys)[number]) => {
     if (!buy.asked) return;
     const state = definition.sheet.live.states.find((one) => one.id === buy.asked!.state);
     if (!state) return;
-    const back = applyRulesetSheetOp(definition, build, live, {
-      op: "state",
-      state: state.id,
-      value: rulesetStateDefault(state),
-    });
+    const back = applyRulesetSheetOp(
+      definition,
+      build,
+      live,
+      { op: "state", state: state.id, value: rulesetStateDefault(state) },
+      undefined,
+      items,
+    );
     if (back.ok) kept(key, back.live);
   };
   const throwsPool = ["dice-pool", "dice-highest", "symbol-pool"].includes(definition.resolution.kind);
   let dice = 0;
-  const buyDice = () => {
+  const buyDice = (size: (bought: number) => number) => {
     for (const buy of throwsPool ? buys : []) {
-      const paid = buy.dice === undefined ? null : move(buy, buy.cost, true);
+      // Dice the largest pool has no room for are not sold.
+      if (buy.dice === undefined || size(dice + buy.dice) - size(dice) < buy.dice) continue;
+      const paid = move(buy, buy.cost, true);
       if (paid === null) continue;
-      dice += buy.dice!;
+      dice += buy.dice;
       had(buy);
       bought.push(`${buy.label} (${paid})`);
     }
@@ -2055,17 +2079,18 @@ function resolveRulesetCheckAndSheet(
           pushOf: undefined,
           rolled: undefined,
           // A roll that was told is thrown again as it was: at its own target, whatever the tag says of it.
-          ...(paidLate?.against ? { target: paidLate.dc } : {}),
+          ...(paidLate?.against ? { target: paidLate.dc } : paidLate ? { dc: paidLate.dc } : {}),
           ...(paidLate && request.pushOf?.threshold !== undefined ? { threshold: request.pushOf.threshold } : {}),
         };
         result = resolveRulesetSkillCheck(ruleset, again, undefined, kept, undefined, () => dice);
+        thrownAgain.add(result.rolls);
         bought.push(`${buy.label} (${paid})`);
       }
     }
   }
   // What the failure marked was marked when it was rolled.
   if (paidLate) return bought.length ? { ...result, bought: bought.join("; ") } : result;
-  const before = readRulesetLive(definition, build, live).tracks;
+  const before = readRulesetLive(definition, build, live, items).tracks;
   const fallen = rulesetCheckMarks(
     definition,
     check,
@@ -2845,6 +2870,8 @@ export async function resolveSkillCheckTagsInContent(
     /** Set only for a tag the pool spends for, carrying the body the audit reads. */
     poolBody?: string;
   }> = [];
+  /** Records that stand, whose roll still moves the sheet: settled in reading order with the checks around them. */
+  const standing: Array<{ start: number; end: number; text: () => string }> = [];
   /** Ruleset games only: tags whose fate depends on the ruleset, decided once it is loaded. */
   const deferred: Array<{ start: number; end: number; tag: SkillCheckTag }> = [];
   /** Live state after the purchases this pass paid for. Built up across the checks in one turn, so
@@ -2926,8 +2953,6 @@ export async function resolveSkillCheckTagsInContent(
     );
   /** Pool checks the resolver could not roll, written back without the numbers they claimed. */
   const stripped: Array<{ start: number; end: number; replacement: string }> = [];
-  /** Records that stand, with what the roll did to the sheet added to them. */
-  const kept: typeof stripped = [];
   // Pushes (1.826) that found no roll to push, settled with the reason on the ask.
   let notPushable = 0;
   const notPushableAsk = (tag: SkillCheckTag) =>
@@ -2949,7 +2974,8 @@ export async function resolveSkillCheckTagsInContent(
   const rewrite = (replace: (entry: (typeof pending)[number]) => string): string => {
     const edits = [
       ...pending.map((entry) => ({ start: entry.start, end: entry.end, text: () => replace(entry) })),
-      ...[...stripped, ...kept].map((entry) => ({ start: entry.start, end: entry.end, text: () => entry.replacement })),
+      ...stripped.map((entry) => ({ start: entry.start, end: entry.end, text: () => entry.replacement })),
+      ...standing,
     ].sort((a, b) => a.start - b.start);
     let out = "";
     let cursor = 0;
@@ -3254,16 +3280,24 @@ export async function resolveSkillCheckTagsInContent(
           // Its numbers stand, and what a roll like it does to the sheet is owed all the same.
           if (vouched && (ruleset.definition.resolution.marks || ruleset.definition.resolution.buys)) {
             const rolled = { ...tag.resolvedResult!, ...(tag.who ? { who: tag.who } : {}) };
-            const done = resolveSkillCheckWithContext(loadedContext, { ...request, rolled }, undefined, onSpend);
-            if (done.bought || done.marked)
-              kept.push({ start: entry.start, end: entry.end, replacement: serializeResolvedSkillCheckTag(done) });
+            const context = loadedContext;
+            standing.push({
+              start: entry.start,
+              end: entry.end,
+              text: () => {
+                const done = resolveSkillCheckWithContext(context, { ...request, rolled }, undefined, onSpend);
+                return done.bought || done.marked
+                  ? serializeResolvedSkillCheckTag(done)
+                  : content.slice(entry.start, entry.end);
+              },
+            });
           }
         }
       }
     }
 
     if (pending.length === 0) {
-      if (stripped.length === 0 && kept.length === 0) return { content, resolved: 0, trusted, left, sparse: 0 };
+      if (stripped.length === 0 && standing.length === 0) return { content, resolved: 0, trusted, left, sparse: 0 };
       return {
         content: rewrite(() => ""),
         resolved: 0,
@@ -3516,6 +3550,7 @@ export async function resolveSkillCheckTagsInContent(
         pending.length,
       );
     }
+    standing.length = 0;
     // Nothing was found to owe a roll before this failed, so there is nothing to strip and the text
     // stands as the model wrote it.
     if (pending.length === 0) {
@@ -3676,8 +3711,7 @@ export function resolvePoolCheckTag(
     () => queue[cursor++] ?? queue[queue.length - 1]!,
     onSpend,
   );
-  // A new roll that was bought shows the Engine's own faces, not the pool's.
-  const fromPool = result.rolls.every((face) => queue.includes(face));
+  const fromPool = !thrownAgain.has(result.rolls);
   pool.audit(spent, {
     // The raw name is carried even when it did not parse, because "written and
     // unreadable" is the same disagreement as "written and wrong".

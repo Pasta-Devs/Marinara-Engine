@@ -4,7 +4,7 @@
 import type { RulesetCheckBuy, RulesetCheckMark, RulesetMarkEvent } from "../../schemas/ruleset-check-rules.schema.js";
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
 import type { SkillCheckResult } from "../../types/game.js";
-import { applyRulesetCheckOutcome } from "./sheet-math.js";
+import { applyRulesetCheckOutcome, rulesetKeptFace } from "./sheet-math.js";
 
 /** What a check was, for a rule that is only for some. */
 export interface RulesetCheckKind {
@@ -170,7 +170,7 @@ export function rulesetRollBoughtUp(
   // One die's own face, where the bands shift on its highest and its 1.
   const { count, sides } = resolution.dice;
   const chained = resolution.kind === "dice-sum" && (resolution.dice.faces || resolution.openEnded);
-  const face = chained ? result.rolls[0] : result.usedRoll;
+  const face = chained ? rulesetKeptFace(resolution, result) : result.usedRoll;
   const natural = resolution.kind !== "dice-sum" || count !== 1 ? 0 : face === sides ? 1 : face === 1 ? -1 : 0;
   const { shift, ...unshifted } = result;
   for (let times = 1; times <= (result.success ? 1 : most); times++) {

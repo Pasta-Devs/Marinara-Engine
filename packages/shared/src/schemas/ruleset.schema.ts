@@ -495,6 +495,15 @@ const resolutionOverrideSchema = z
   .strict();
 export type RulesetResolutionOverride = z.infer<typeof resolutionOverrideSchema>;
 
+/** The checks a rule is for; naming none, it is for all. */
+type RulesetCheckNames = Pick<RulesetResolutionOverride, "skills" | "saves" | "abilities">;
+/** Whether both name checks and no check is named by both. */
+function namesOtherChecks(one: RulesetCheckNames, other: RulesetCheckNames): boolean {
+  const kinds = ["skills", "saves", "abilities"] as const;
+  const limited = (rule: RulesetCheckNames) => kinds.some((kind) => rule[kind]);
+  return limited(one) && limited(other) && !kinds.some((kind) => one[kind]?.some((id) => other[kind]?.includes(id)));
+}
+
 /** The resolution keys an override may not replace: the kind, the sheet math every check shares,
  *  the ladder the Game Master names steps from, and the overrides themselves. */
 export const RULESET_OVERRIDE_LOCKED_KEYS = Object.freeze([
@@ -18106,7 +18115,13 @@ function rulesetValueRefIssues(
  *  the field no longer lists, which is the whole point, so re-running that one would refuse the
  *  Engine's own result. Everything else holds, because applying a layer does not change what the
  *  layer declared. */
-function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCtx, layersApplied = false): void {
+function refineRulesetDefinition(
+  def: RulesetDefinitionBase,
+  ctx: z.RefinementCtx,
+  layersApplied = false,
+  /** The override whose resolution is being read, where it is one. */
+  overriding?: RulesetResolutionOverride,
+): void {
   const issue = (path: PropertyKey[], message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
 
   if ((RESERVED_RULESET_IDS as readonly string[]).includes(def.id)) {
@@ -18155,7 +18170,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       addIssue: (found: z.IssueData) => nested.push({ ...found, path: found.path ?? [] } as z.ZodIssue),
       path: [],
     } as unknown as z.RefinementCtx;
-    refineRulesetDefinition({ ...def, resolution: made.resolution }, nestedCtx, layersApplied);
+    refineRulesetDefinition({ ...def, resolution: made.resolution }, nestedCtx, layersApplied, override);
     for (const found of nested) {
       if (found.path[0] === "resolution") issue([...path, "set", ...found.path.slice(1)], found.message);
     }
@@ -18507,13 +18522,15 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     if (mark.under !== undefined) plainTrack(mark.under, ["resolution", "marks", index, "under"]);
   });
   const throwsPool = ["dice-pool", "dice-highest", "symbol-pool"].includes(resolution.kind);
+  // While an override is read, a buy that is only for checks the override does not name.
+  const elsewhere = (buy: RulesetCheckNames) => !!overriding && namesOtherChecks(buy, overriding);
   resolution.buys?.forEach((buy, index) => {
     const path = ["resolution", "buys", index];
     if (buy.dice !== undefined && !throwsPool)
       issue([...path, "dice"], `A ${resolution.kind} check throws no pool of dice`);
     if (buy.bonus !== undefined && throwsPool)
       issue([...path, "bonus"], `A ${resolution.kind} check is not read as a sum, so nothing can be added to it`);
-    if (buy.reroll && resolution.kind === "dice-sum" && resolution.dice.count === 0)
+    if (buy.reroll && resolution.kind === "dice-sum" && resolution.dice.count === 0 && !elsewhere(buy))
       issue([...path, "reroll"], "A check with no dice has nothing to throw again");
     if (buy.asked && !sheet.live.states.some((s) => s.id === buy.asked!.state && s.values.includes(buy.asked!.is)))
       issue([...path, "asked"], "It names no state of the sheet with such a value");

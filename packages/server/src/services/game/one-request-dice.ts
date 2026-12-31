@@ -414,7 +414,7 @@ export async function resolveGameTurnBranches(
       const paidLate = earlier?.paid ? earlier : undefined;
       if (paidLate) {
         const under = definition?.resolution.kind === "roll-against";
-        asked = { ...asked, dc: under ? 0 : Math.max(1, paidLate.dc ?? 1), pushOf: paidLate };
+        asked = { ...asked, dc: under ? 0 : (paidLate.dc ?? 1), pushOf: paidLate };
       }
       const request = fillRulesetDifficulty(context.ruleset, readRulesetDifficulty(asked, definition));
       // Only a named difficulty is read here; a check that wrote its own number was bounded above.

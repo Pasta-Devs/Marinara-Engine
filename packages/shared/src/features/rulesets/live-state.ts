@@ -1520,6 +1520,8 @@ export type RulesetSheetOp =
       dice?: number;
       pool?: string;
       extra?: { sides: number; add: number };
+      /** Tracks it leaves as they are, by id (1.880): a roll of the same reply has just brought them to their end. */
+      keeps?: readonly string[];
       /** How many of each pool's dice to spend first, by pool: a multiclass player's Short rest, which
        *  picks from each of their hit dice. Taken in the rest's own order of pools, before `dice`. */
       diceFrom?: Readonly<Record<string, number>>;
@@ -1615,7 +1617,7 @@ export type RulesetSheetRefusal =
 export type RulesetSheetOpResult =
   /** `harmed`: how many times it dealt their health damage by itself, as a day passing may, that left
    *  them at none. */
-  /** `ended`: the counters, by id, that reached an end which does something and stay there (1.880). */
+  /** `ended`: the counters, by id, that reached an end which does something (1.880), with the number they reached. */
   /** `setsWounded`: it was a rest whose own steps set wounded, where dying is a value. */
   /** `sparesWounded`: it healed them in a way that adds nothing to wounded, where dying is a value. */
   | {
@@ -1626,7 +1628,7 @@ export type RulesetSheetOpResult =
       harmed?: number;
       setsWounded?: true;
       sparesWounded?: true;
-      ended?: string[];
+      ended?: Record<string, number>;
     }
   | { ok: false; reason: RulesetSheetRefusal };
 
@@ -2107,7 +2109,7 @@ export function applyRulesetSheetOp(
   /** What a counter that just reached its last number, or its first, does (1.880), and how that is said. A counter
    *  it moves may reach its own end, once each. */
   const fired = new Set<string>();
-  const ended = new Set<string>();
+  const ended: Record<string, number> = {};
   const trackEnded = (track: ResolvedRulesetLive["tracks"][number], value: number): string => {
     const declared = definition.sheet.live.tracks.find((entry) => entry.id === track.id);
     const end =
@@ -2120,7 +2122,7 @@ export function applyRulesetSheetOp(
             : undefined;
     if (!end) return "";
     fired.add(track.id);
-    if (end.resets === undefined) ended.add(track.id);
+    if (end.resets === undefined) ended[track.id] = value;
     const said: string[] = [];
     for (const mark of end.marks ?? []) {
       const other = resolved.tracks.find((entry) => entry.id === mark.track && !entry.wound);
@@ -2151,7 +2153,7 @@ export function applyRulesetSheetOp(
       now: now.slice(0, MAX_NOW_LENGTH),
       ...(harmed > 0 ? { harmed } : {}),
       ...(setsWounded ? { setsWounded } : {}),
-      ...(ended.size > 0 ? { ended: [...ended] } : {}),
+      ...(Object.keys(ended).length > 0 ? { ended } : {}),
     };
   };
 
@@ -2555,7 +2557,14 @@ export function applyRulesetSheetOp(
       current = spent.live;
       said.push(spent.now);
     }
-    const after = applyRulesetSheetOp(definition, build, current, { op: "rest", rest: rest.id }, roll, items);
+    const after = applyRulesetSheetOp(
+      definition,
+      build,
+      current,
+      { op: "rest", rest: rest.id, keeps: op.keeps },
+      roll,
+      items,
+    );
     return after.ok ? { ...after, now: [...said, after.now].join("; ").slice(0, MAX_NOW_LENGTH) } : after;
   }
   // Dice spent to heal first (1.335), then the rest itself.
@@ -2574,7 +2583,14 @@ export function applyRulesetSheetOp(
       items,
     );
     if (!spent.ok) return spent;
-    const after = applyRulesetSheetOp(definition, build, spent.live, { op: "rest", rest: rest.id }, roll, items);
+    const after = applyRulesetSheetOp(
+      definition,
+      build,
+      spent.live,
+      { op: "rest", rest: rest.id, keeps: op.keeps },
+      roll,
+      items,
+    );
     return after.ok ? { ...after, now: `${spent.now}; ${after.now}`.slice(0, MAX_NOW_LENGTH) } : after;
   }
 
@@ -2616,7 +2632,7 @@ export function applyRulesetSheetOp(
     }
     if (step.track !== undefined) {
       const entry = trackValues.get(step.track);
-      if (!entry) continue;
+      if (!entry || op.keeps?.includes(step.track)) continue;
       const dying = definition.combat?.dying;
       if (dying?.kind === "value" && step.track === dying.wounded) setsWounded = true;
       const value = clamp(moved(entry.value, entry.track.max, entry.track.min), entry.track.min, entry.track.max);

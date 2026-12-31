@@ -11,6 +11,7 @@ import {
   parseSkillCheckTagBody,
   readCheckStakes,
   readRulesetLive,
+  rulesetKeptFace,
   rulesetLateBuys,
   type RulesetDefinition,
   type RulesetLiveState,
@@ -151,7 +152,7 @@ try {
     },
   });
   test("a roll that fills a counter stands against a command that puts it back", () => {
-    const putBack = (ended: string[], ruin: number) =>
+    const putBack = (ended: Record<string, number>, ruin: number) =>
       applySheetCommandTags(`[sheet: who="Bram" op="track" track="ruin" to="2"]`, {
         definition: lost,
         cards: [{ name: "Bram", build: defaultRulesetSheetBuild(lost) }],
@@ -159,7 +160,48 @@ try {
         playerName: "Bram",
         ended: { bram: ended },
       }).outcomes[0]!.ok;
-    assert.deepEqual([putBack(["ruin"], 6), putBack([], 6), putBack(["ruin"], 5)], [false, true, true]);
+    assert.deepEqual([putBack({ ruin: 6 }, 6), putBack({}, 6), putBack({ ruin: 6 }, 5)], [false, true, true]);
+  });
+
+  test("a rest beside such a roll gives back everything but that counter", () => {
+    const night = read({
+      ...blades,
+      sheet: {
+        ...blades.sheet,
+        live: {
+          ...blades.sheet.live,
+          tracks: [...blades.sheet.live.tracks, counter("ruin", 6, { atMax: { text: "They are lost" } })],
+        },
+      },
+      rests: [
+        {
+          id: "night",
+          label: "Night",
+          restore: [
+            { track: "ruin", to: "min" },
+            { track: "trauma", to: "min" },
+          ],
+        },
+      ],
+    });
+    const rest = (ended: Record<string, number>) => {
+      const { live } = applySheetCommandTags(`[sheet: who="Bram" op="rest" rest="night"]`, {
+        definition: night,
+        cards: [{ name: "Bram", build: defaultRulesetSheetBuild(night) }],
+        live: { bram: { tracks: { ruin: 6, trauma: 2 } } },
+        playerName: "Bram",
+        ended: { bram: ended },
+      });
+      const { tracks } = readRulesetLive(night, defaultRulesetSheetBuild(night), live.bram);
+      return ["ruin", "trauma"].map((id) => tracks.find((track) => track.id === id)!.value);
+    };
+    assert.deepEqual(
+      [rest({ ruin: 6 }), rest({})],
+      [
+        [6, 0],
+        [0, 0],
+      ],
+    );
   });
 
   test("a counter two ends move is moved from where the first left it, and each end comes once", () => {
@@ -202,6 +244,43 @@ try {
     assert.ok(done.ok);
     const at = readRulesetLive(chain, build, done.live).tracks.map(({ id, value }) => [id, value]);
     assert.deepEqual(Object.fromEntries(at), { one: 2, two: 1, both: 1 });
+  });
+
+  test("dice the largest pool has no room for are not sold", async () => {
+    const counted = small(
+      {
+        kind: "dice-pool",
+        die: { sides: 6 },
+        pool: { min: 1, max: 3 },
+        target: { default: 5, min: 5, max: 5 },
+        difficultyLadder: [{ label: "Fair", successes: 1 }],
+        buys: [{ id: "push", label: "Push", track: "stress", goes: "up", dice: 1 }],
+      },
+      [counter("stress", 9)],
+    );
+    for (const [start, dice, stress] of [
+      [2, 3, 1],
+      [3, 3, 0],
+    ] as const) {
+      const definition = read({
+        ...counted,
+        sheet: { ...counted.sheet, abilities: [{ ...counted.sheet.abilities[0], default: start }] },
+      });
+      const { result, track } = await roll(definition, `[skill_check: skill="Prowl" dc="1" buy="push"]`);
+      assert.deepEqual([result.rolls.length, track("stress")], [dice, stress]);
+    }
+  });
+
+  test("where a die is thrown twice, the kept one says how a bonus is read", () => {
+    const { kind, difficultyLadder, naturals } = fateNow.resolution as Doc as { [key: string]: never };
+    const face = (more: Doc, rollMode: "advantage" | "disadvantage", rolls: number[]) =>
+      rulesetKeptFace({ kind, difficultyLadder, naturals, dice: { count: 1, sides: 6 }, ...more } as never, {
+        rolls,
+        rollMode,
+      });
+    assert.equal(face({ dice: { count: 1, sides: 3, faces: [0, 1, 2] } }, "disadvantage", [3, 1]), 1);
+    assert.equal(face({ openEnded: { high: 6 } }, "advantage", [6, 2, 4]), 6, "eight against four");
+    assert.equal(face({ openEnded: { high: 6 } }, "advantage", [3, 6, 1]), 6);
   });
 
   // Trophy: a dark die over every light one is Ruin.
@@ -346,13 +425,18 @@ try {
           difficultyLadder: [{ label: "Fair", dc: 10 }],
           marks: [{ on: ["failure"], track: "strain" }],
         },
-        [counter("strain", 9)],
+        [counter("strain", 2, { atMax: { marks: [{ track: "harm", by: 1 }] } }), counter("harm", 1)],
       ),
     );
     const tag = `[skill_check: skill="Prowl" dc="15" rolls="7" modifier="2" total="9" result="failure"]`;
     const thrown = await roll(d20, tag, {}, undefined, [7]);
     assert.deepEqual([thrown.record.total, thrown.track("strain")], [9, 1]);
     assert.match(thrown.record.marked!, /strain 1/u);
+    // Two in one reply are settled in the order they stand, whoever threw them.
+    const both = await roll(d20, `[skill_check: skill="Wreck" dc="30"] ${tag}`, {}, undefined, [7]);
+    const marks = [...both.done.content.matchAll(/marked="([^"]*)"/gu)].map(([, said]) => said);
+    assert.deepEqual(marks, ["strain 1", "strain 2: harm 1"]);
+    assert.deepEqual(both.done.ended, { bram: { strain: 2 } });
   });
 
   test("only words that pay buy something, once and on the player's own check", () => {
@@ -363,6 +447,8 @@ try {
     assert.equal(said("Using my hero point here"), "hero");
     for (const words of ["I keep my Hero Point.", "I will not spend a Hero Point", "How does a Hero Point work?"])
       assert.equal(said(words), null, words);
+    assert.equal(said("I keep running and spend a Hero Point"), "hero");
+    assert.equal(said("Pay 1 Stamina to roll Stealth again (Hero Point)"), "hero", "the choice a failure offers");
     const add = (content: string) => withAskedBuy(content, hero, "I spend a Hero Point", "Bram");
     assert.equal(
       add(`[skill_check: skill="Prowl" dc="4" who='Ada'] [skill_check: skill="Prowl" dc="4"]`),
@@ -372,6 +458,8 @@ try {
     assert.equal(add(paid), paid);
     const two = `[skill_check: skill="Prowl" dc="4" buy="hero" branch="a"] [skill_check: skill="Prowl" dc="4" branch="b"]`;
     assert.equal(withPaidCheckOnce(two, "Bram"), two, "two branches are two rolls");
+    const bare = `[skill_check: skill="Prowl" dc="4" buy=hero]`;
+    assert.equal(withPaidCheckOnce(bare + bare, "Bram"), bare);
     const again = `[skill_check: skill="Prowl" dc="4" buy="hero"][skill_check: skill="Prowl" dc="4" branch="a"]`;
     assert.equal(withPaidCheckOnce(again, "Bram"), `[skill_check: skill="Prowl" dc="4" branch="a" buy="hero"]`);
   });
@@ -394,6 +482,15 @@ try {
     );
     refused((doc) => (doc.resolution.buys[0].id = "Roll again"), fate, /lowercase/u);
     refused((doc) => (doc.resolution.dice = { count: 0, sides: 6 }), fate, /nothing to throw again/u);
+    const noDice = (doc: Doc) =>
+      (doc.resolution.overrides = [
+        { id: "plain", label: "Plain", skills: ["wreck"], set: { dice: { count: 0, sides: 6 } } },
+      ]);
+    refused(noDice, fate, /nothing to throw again/u);
+    const apart = structuredClone(fate);
+    noDice(apart);
+    apart.resolution.buys[1].skills = ["prowl"];
+    read(apart);
     refused((doc) => (doc.sheet.live.tracks[0].atMax.marks[0].track = "stress"), blades, /does not mark itself/u);
     refused((doc) => (doc.sheet.live.tracks[0].atMin.state.value = "gone"), fate, /has no value/u);
 

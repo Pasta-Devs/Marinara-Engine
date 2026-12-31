@@ -4,10 +4,17 @@ import { createSkillCheckTagRegex, parseSkillCheckTagBody, type RulesetDefinitio
 
 const PAYS =
   "(?:spend(?:ing)?|us(?:e|ing)|burn(?:ing)?|pay(?:ing)?|invok(?:e|ing)|call(?:ing)? (?:up)?on|push(?:ing)?)(?!\\p{L})";
-/** Words before it that make a payment none: "I won't spend", "I keep my Hero Point", "should I use". */
-const HOLDS =
-  /(?<!\p{L})(?:not|never|without|no|cannot|keep(?:ing)?|sav(?:e|ing)|instead of|rather than|should)(?!\p{L})|n['’]t(?!\p{L})/iu;
+/** Words before it that make a payment none: "I won't spend", "should I use". */
+const HOLDS = /(?<!\p{L})(?:not|never|without|no|cannot|instead of|rather than|should)(?!\p{L})|n['’]t(?!\p{L})/iu;
+/** And these where they are about the payment itself: "I keep running and spend" keeps nothing back. */
+const KEEPS = /(?<!\p{L})(?:keep(?:ing)?|sav(?:e|ing))(?!\p{L})/iu;
 const named = (text: string, word: string) => new RegExp(`(?<!\\p{L})${word}`, "iu").test(text);
+
+const endsWith = (line: string, words: string) =>
+  line
+    .toLowerCase()
+    .replace(/[\s"”.*]+$/u, "")
+    .endsWith(words);
 
 /** Whether they say they pay it: a word for paying shortly before its name, in a sentence that does not take it back. */
 function pays(said: string, words: readonly string[], whole: string): boolean {
@@ -17,13 +24,18 @@ function pays(said: string, words: readonly string[], whole: string): boolean {
   const itself = words.length > 1 && new RegExp(`^${PAYS}$`, "iu").test(words[0]!) ? words[0]! : null;
   return said.split(/[.!?;,\n]+|(?<!\p{L})but(?!\p{L})/iu).some((clause) => {
     const at = paying.exec(clause)?.index ?? (itself ? clause.search(new RegExp(`(?<!\\p{L})${itself}`, "iu")) : -1);
-    return at >= 0 && words.every((word) => named(clause, word)) && !HOLDS.test(clause.slice(0, at));
+    if (at < 0 || !words.every((word) => named(clause, word))) return false;
+    const before = clause.slice(0, at);
+    return !HOLDS.test(before) && !KEEPS.test(before.split(/(?<!\p{L})(?:and|then)(?!\p{L})/iu).at(-1)!);
   });
 }
 
 /** The purchase the player's words ask for, by its id: every longer word of its name, and that it is being paid. */
 export function askedBuy({ resolution }: RulesetDefinition, said: string): string | null {
   const buy = resolution.buys?.find(({ label }) => {
+    // The choice the game itself offered after a failure: "Pay 1 Stamina to roll Stealth again (Second Wind)".
+    const offered = `(${label.toLowerCase()})`;
+    if (said.split("\n").some((line) => /\d/u.test(line) && !HOLDS.test(line) && endsWith(line, offered))) return true;
     const words = label.match(/\p{L}{4,}/gu) ?? [];
     return pays(said, words, words[0] ?? "");
   });
@@ -83,7 +95,9 @@ export function withPaidCheckOnce(content: string, player: string): string {
     const tag = parseSkillCheckTagBody(match[1] ?? "", { bare: true });
     if (!tag) return [];
     const who = tag.who?.trim().toLowerCase() ?? "";
-    const pays = /\s(?:spend|buy)\s*=\s*(?:"[^"]+"|'[^']+')/iu.exec(match[0])?.[0];
+    // (written with quotes or without)
+    const paid = /\s(spend|buy)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'\]]+))/iu.exec(match[0]);
+    const pays = paid ? ` ${paid[1]}="${paid[2] ?? paid[3] ?? paid[4]}"` : undefined;
     const branch = /\sbranch\s*=\s*["']?([^"'\s\]]+)/iu.exec(match[0])?.[1]?.toLowerCase() ?? "";
     const key = [tag.skill, tag.withAbility, tag.dc, tag.difficulty, who === "player" || who === own ? "" : who]
       .map((part) => String(part ?? "").toLowerCase())
