@@ -350,6 +350,11 @@ const cases: RegressionCase[] = [
         gameDmFoesFromText("2 × Wolf, an Ogre. They wait at the ford.").map((foe) => foe.name),
         ["Wolf 1", "Wolf 2", "Ogre"],
       );
+      assert.deepEqual(
+        gameDmFoesFromText("Where: the ford\nFoes:\n\n3 bandits").map((foe) => foe.name),
+        ["bandit 1", "bandit 2", "bandit 3"],
+        "a foe list on the line after the label",
+      );
       const fight = { round: 2, foes: [{ id: "o", name: "Ogre", hp: 7, max: 20, status: "bloodied" }] };
       const lines = gmDmFightLines(
         gameDmSettingsFromMetadata({ gameSetupConfig: { dmMode: "player" }, gameDmFight: fight }),

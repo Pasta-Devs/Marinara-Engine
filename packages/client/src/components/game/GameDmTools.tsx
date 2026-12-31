@@ -296,8 +296,7 @@ export function GameDmTools({
   useEffect(() => () => publishDmDraft(null), []);
 
   useEffect(() => {
-    // A move left for another chat is dropped, never opened here.
-    if (pendingMove && pendingMove.chatId !== chatId) pendingMove = null;
+    // A move left for another chat waits for that chat; it is never opened here.
     const show = (pending: { chatId: string; move: Partial<GameDmMove> } | null | undefined) => {
       if (!pending || pending.chatId !== chatId) return;
       pendingMove = null;

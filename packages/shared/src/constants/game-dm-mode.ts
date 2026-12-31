@@ -112,7 +112,12 @@ export function gameDmFoesFromText(text: string): GameDmFoe[] {
   const lines = text.split("\n").map((entry) => entry.trim());
   const labelled = lines.map((entry) => /^foes\s*:/iu.exec(entry)?.[0].length ?? -1);
   const at = labelled.findIndex((length) => length >= 0);
-  const line = at >= 0 ? lines[at]!.slice(labelled[at]).trim() : (lines[0] ?? "");
+  // "Foes:" alone on its line names them on the next line that has text.
+  const sameLine = at >= 0 ? lines[at]!.slice(labelled[at]).trim() : "";
+  const line =
+    at < 0
+      ? (lines[0] ?? "")
+      : sameLine || (lines.slice(at + 1).find((entry) => entry && !/^\p{L}[\p{L} ]*:/u.test(entry)) ?? "");
   const foes: GameDmFoe[] = [];
   // "2 × Wolf, Ogre. They wait at the ford." names the foes before the first full stop.
   for (const part of (line.split(/\.\s/u)[0] ?? "").split(/[,;]|\band\b/u)) {

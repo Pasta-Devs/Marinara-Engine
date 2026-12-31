@@ -352,8 +352,11 @@ export function GameDmScreen({
       toast.error(t("game.dm.screen.noComposer"));
       return;
     }
+    const before = tracker;
     if (!(await saveTracker(null))) return;
     if (!addGameDmNote(t(`game.dm.fight.endNote.${how}`), chatId)) {
+      // The message box went away during the save: the fight is not over until the GM can be told.
+      void saveTracker(before);
       toast.error(t("game.dm.screen.noComposer"));
       return;
     }
