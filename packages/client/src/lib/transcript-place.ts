@@ -4,12 +4,24 @@ export type TranscriptPlace = { row: Element; offset: number };
 const offsetOf = (scroller: HTMLElement, row: Element) =>
   row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
 
-/** Call it when the older page is asked for, and again once the loading placeholders are drawn. */
+/** Call it when the older page is asked for. */
 export function markTranscriptPlace(scroller: HTMLElement): TranscriptPlace | null {
   // The browser's own scroll anchoring would move a reader below the top a second time.
   scroller.style.overflowAnchor = "none";
   const row = scroller.querySelector("[data-message-id]");
   return row && { row, offset: offsetOf(scroller, row) };
+}
+
+/**
+ * Call it once the loading placeholders are drawn above the messages. A reader at the top sees them there and their
+ * message moves down once: the older ones then take the placeholders' room. Further down, nothing moves.
+ */
+export function passTranscriptPlaceholders(
+  scroller: HTMLElement,
+  place: TranscriptPlace | null,
+): TranscriptPlace | null {
+  if (scroller.scrollTop > 0) keepTranscriptPlace(scroller, place);
+  return markTranscriptPlace(scroller);
 }
 
 /**

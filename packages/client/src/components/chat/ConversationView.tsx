@@ -34,7 +34,12 @@ import { TranscriptWindowControls } from "./TranscriptWindowControls";
 import { PinnedImageOverlay } from "./PinnedImageOverlay";
 import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
-import { keepTranscriptPlace, markTranscriptPlace, type TranscriptPlace } from "../../lib/transcript-place";
+import {
+  keepTranscriptPlace,
+  markTranscriptPlace,
+  passTranscriptPlaceholders,
+  type TranscriptPlace,
+} from "../../lib/transcript-place";
 import { useConversationGamesStore } from "../../stores/conversation-games.store";
 import { DEFAULT_CONVO_GRADIENT, useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
@@ -825,7 +830,7 @@ export function ConversationView({
   useLayoutEffect(() => {
     if (!isLoadingMoreRef.current || !scrollRef.current) return;
     if (isFetchingNextPage) {
-      loadMorePlaceRef.current = markTranscriptPlace(scrollRef.current);
+      loadMorePlaceRef.current = passTranscriptPlaceholders(scrollRef.current, loadMorePlaceRef.current);
       return;
     }
     keepTranscriptPlace(scrollRef.current, loadMorePlaceRef.current);

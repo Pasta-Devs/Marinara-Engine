@@ -48,7 +48,12 @@ import {
 
 import { generationTargetMessageId, getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
-import { keepTranscriptPlace, markTranscriptPlace, type TranscriptPlace } from "../../lib/transcript-place";
+import {
+  keepTranscriptPlace,
+  markTranscriptPlace,
+  passTranscriptPlaceholders,
+  type TranscriptPlace,
+} from "../../lib/transcript-place";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { useChatWindowLayout } from "../../hooks/use-chat-window-layout";
 import { connectionListQuery } from "../../hooks/use-connections";
@@ -4200,7 +4205,7 @@ const LocalChatArea = memo(function LocalChatArea({
   useLayoutEffect(() => {
     if (!isLoadingMoreRef.current || !scrollRef.current) return;
     if (isFetchingNextPage) {
-      loadMorePlaceRef.current = markTranscriptPlace(scrollRef.current);
+      loadMorePlaceRef.current = passTranscriptPlaceholders(scrollRef.current, loadMorePlaceRef.current);
       return;
     }
     keepTranscriptPlace(scrollRef.current, loadMorePlaceRef.current);

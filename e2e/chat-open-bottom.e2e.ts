@@ -47,6 +47,14 @@ for (const mode of ["conversation", "roleplay"] as const) {
     const imagesReady = new Promise<void>((resolve) => {
       releaseImages = resolve;
     });
+    // An older page waits until the test has noted where the reader is.
+    let releaseOlderPage!: () => void;
+    let olderPageReady = Promise.resolve();
+    const holdOlderPage = () => {
+      olderPageReady = new Promise<void>((resolve) => {
+        releaseOlderPage = resolve;
+      });
+    };
     try {
       await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
       await seedUIState(
@@ -72,6 +80,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await page.route(`**/api/chats/${chatId}/messages?*`, async (route) => {
         const result = await route.fetch();
         await new Promise((resolve) => setTimeout(resolve, 300));
+        if (new URL(route.request().url()).searchParams.has("before")) await olderPageReady;
         await route.fulfill({ response: result });
       });
       await page.route("**/scroll-opening-fixture.svg", async (route) => {
@@ -141,6 +150,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
 
       // A reader can move into history without being pulled back down. Reaching the top also loads an older page
       // (#12235). It lands above the message they are on, which stays where it is, also when they scroll on meanwhile.
+      holdOlderPage();
       await scroller.dispatchEvent("wheel", { deltaY: -600 });
       await scroller.evaluate((element) => {
         element.scrollTop = 0;
@@ -155,10 +165,33 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const reading = scroller.locator(`[data-message-id="${first}"]`);
       const place = () => reading.evaluate((row) => row.getBoundingClientRect().top);
       const before = await place();
+      releaseOlderPage();
       await expect(scroller.locator("[data-message-id]").first()).not.toHaveAttribute("data-message-id", first!);
       // A fixed wait: the app must not move the list in this time.
       await page.waitForTimeout(350);
       expect(Math.abs((await place()) - before)).toBeLessThan(5);
+
+      // The same with no input, further down: neither the loading placeholders nor the page may move the message.
+      holdOlderPage();
+      const still = await scroller.evaluate((element) => {
+        element.scrollTop = 300;
+        const top = element.getBoundingClientRect().top;
+        const row = [...element.querySelectorAll("[data-message-id]")].find(
+          (message) => message.getBoundingClientRect().bottom > top,
+        )!;
+        element.querySelector<HTMLButtonElement>(".mari-chat-load-more button")!.click();
+        return { id: row.getAttribute("data-message-id")!, top: row.getBoundingClientRect().top };
+      });
+      const read = scroller.locator(`[data-message-id="${still.id}"]`);
+      const moved = async () => Math.abs((await read.evaluate((row) => row.getBoundingClientRect().top)) - still.top);
+      const loaded = await scroller.locator("[data-message-id]").count();
+      await expect(scroller.locator(".mari-chat-load-more .shimmer").first()).toBeAttached();
+      await nextFrames(page);
+      expect(await moved()).toBeLessThan(5);
+      releaseOlderPage();
+      await expect.poll(() => scroller.locator("[data-message-id]").count()).toBeGreaterThan(loaded);
+      await page.waitForTimeout(350);
+      expect(await moved()).toBeLessThan(5);
       await clickTopbarChats(page);
       const sidebar = page.locator('[data-component="ChatSidebar"]');
       await sidebar.locator(`[data-tour="chat-mode-${mode}"]`).click();
@@ -190,6 +223,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await expect.poll(distanceFromBottom).toBeLessThan(30);
     } finally {
       releaseImages();
+      releaseOlderPage?.();
       await request.delete(`/api/chats/${chatId}?force=true`);
       await request.delete(`/api/chats/${otherChatId}?force=true`);
     }
