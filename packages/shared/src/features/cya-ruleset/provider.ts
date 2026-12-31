@@ -866,17 +866,17 @@ export class RulesetCyaProvider implements CyaProvider {
   private price(cost: RulesetCyaMark): string {
     return `${this.counter(cost)} ${cost.by < 0 ? "−" : "+"}${Math.abs(cost.by)}`;
   }
-  /** Whether a counter has as much to give, or as much room left to take it, `moved` by what was paid before. */
-  private affords(unit: CyaUnit, cost: RulesetCyaMark, moved = 0): boolean {
+  /** Whether a counter has as much to give, or as much room left to take it. */
+  private affords(unit: CyaUnit, cost: RulesetCyaMark): boolean {
     const live = this.fighters.live(unit);
     if (!live || !cost.by) return true;
     if (cost.pool) {
       const pool = live.pools.find((one) => one.key === cost.pool);
-      const left = (pool?.value ?? 0) + moved + cost.by;
+      const left = (pool?.value ?? 0) + cost.by;
       return cost.by < 0 ? left >= 0 : !!pool && left <= pool.max - pool.sealed;
     }
     const track = live.tracks.find((one) => one.id === cost.track);
-    const at = (track?.value ?? 0) + moved + cost.by;
+    const at = (track?.value ?? 0) + cost.by;
     return !!track && at >= track.min && at <= track.max;
   }
 
@@ -887,13 +887,19 @@ export class RulesetCyaProvider implements CyaProvider {
       ...(def?.cost ?? []),
       ...(def?.extras ?? []).flatMap((one) => (one.cost && pick.extras?.includes(one.id) ? [one.cost] : [])),
     ];
-    const moved = new Map<string, number>();
+    // Paid on a copy: a counter that comes to its end may start over, or move another.
+    const trial = { ...unit, data: { ...unit.data } };
     return costs.every((cost) => {
-      const key = `${cost.track ?? ""}~${cost.pool ?? ""}`;
-      const before = moved.get(key) ?? 0;
-      moved.set(key, before + cost.by);
-      return this.affords(unit, cost, before);
+      if (!this.affords(trial, cost)) return false;
+      this.move(trial, cost);
+      return true;
     });
+  }
+
+  private move(unit: CyaUnit, mark: RulesetCyaMark): void {
+    if (mark.pool)
+      this.fighters.sheet(unit, { op: mark.by < 0 ? "spend" : "restore", pool: mark.pool, amount: Math.abs(mark.by) });
+    else this.fighters.sheet(unit, { op: "track", track: mark.track!, by: mark.by });
   }
 
   /** How often somebody could pay it. */
@@ -909,9 +915,7 @@ export class RulesetCyaProvider implements CyaProvider {
     const { pools, tracks } = this.fighters.live(unit)!;
     const was = (mark.pool ? pools.find((one) => one.key === mark.pool) : tracks.find((one) => one.id === mark.track))
       ?.value;
-    if (mark.pool)
-      this.fighters.sheet(unit, { op: mark.by < 0 ? "spend" : "restore", pool: mark.pool, amount: Math.abs(mark.by) });
-    else this.fighters.sheet(unit, { op: "track", track: mark.track!, by: mark.by });
+    this.move(unit, mark);
     this.fighters.refresh(unit);
     if (!quiet)
       ctx.log({

@@ -1591,6 +1591,8 @@ function resolveRulesetSkillCheck(
     : request.useEntry?.trim()
       ? planRulesetEntryCheck(ruleset, request.useEntry, request.spend, request.who)
       : planRulesetCheckPurchase(ruleset, request.spend, request.who, purchaseBase);
+  // What is still read off the sheet for this check is read as it stood before the check paid for anything.
+  const unpaid = { ...ruleset, sheets: new Map(ruleset.sheets), penalties: new Map(ruleset.penalties) };
   if (purchase) onSpend!(purchase.key, purchase.live);
   // What the applied rows and entries cost (1.156), paid after any purchase and from what it left.
   // One that cannot be paid, or has nobody to persist the payment, applies nothing.
@@ -1632,7 +1634,7 @@ function resolveRulesetSkillCheck(
     if (paid && key && live) onSpend!(key, live);
     if (contextual.length !== contextualAsked.length)
       effects = rulesetCheckEffectsFor(
-        ruleset,
+        unpaid,
         target,
         request.who,
         contextual.map((item) => item.source),
@@ -1645,8 +1647,8 @@ function resolveRulesetSkillCheck(
   // Every skill the roller has counts, their row checks (1.161) among them.
   if (contextualCheck?.best && target?.type === "skill") {
     const roller = request.who
-      ? ruleset.sheets.get(rulesetNamedKey(ruleset, request.who))
-      : ((ruleset.playerKey ? ruleset.sheets.get(ruleset.playerKey) : undefined) ?? ruleset.blank);
+      ? unpaid.sheets.get(rulesetNamedKey(unpaid, request.who))
+      : ((unpaid.playerKey ? unpaid.sheets.get(unpaid.playerKey) : undefined) ?? unpaid.blank);
     if (roller) {
       const ratings = [modifier, ...Object.values(roller.skillMods)].filter(Number.isFinite);
       modifier = ratings.length > 0 ? Math.max(...ratings) : 0;
@@ -1654,7 +1656,7 @@ function resolveRulesetSkillCheck(
   }
   // The effects' own dice are never the check's: the sighted pool spent its d20s for the check alone.
   const boost = rollRulesetCheckModifiers(effects.modifiers, rollDieSecurely, (ref) =>
-    rulesetCheckValueFor(ruleset, ref, request.who),
+    rulesetCheckValueFor(unpaid, ref, request.who),
   ).total;
   const besides = (purchase?.bought.dice ?? 0) + (contextualCheck?.dice ?? 0);
   const boughtDice = buyDice((more) =>
@@ -1749,7 +1751,7 @@ function resolveRulesetSkillCheck(
     const dc = Math.min(rulesetPoolMaxSuccesses(resolution), Math.max(1, Math.round(askedDc)));
     // The target read off the roller's sheet, and the stance the check's skill is in (1.137).
     const sheetTarget = resolution.target.from
-      ? rulesetCheckValueFor(ruleset, resolution.target.from, request.who)
+      ? rulesetCheckValueFor(unpaid, resolution.target.from, request.who)
       : undefined;
     // A row check takes its list's stance (1.212).
     const stance = target?.type === "skill" ? rulesetCheckStance(ruleset.definition, target.id) : undefined;
@@ -1918,7 +1920,7 @@ function resolveRulesetSkillCheck(
   // The Game Master's `mode=` and what leans the character's own roll, cancelling out together.
   const mode = rulesetCheckRollMode(request, effects);
   // Floors under the check (1.418): Reliable Talent's 10, Indomitable Might's Strength score.
-  const floors = isSave ? { from: [] } : rulesetCheckFloorsFor(ruleset, request, target, effects);
+  const floors = isSave ? { from: [] } : rulesetCheckFloorsFor(unpaid, request, target, effects);
   const rolled = rollDiceSumCheck(
     definition,
     {

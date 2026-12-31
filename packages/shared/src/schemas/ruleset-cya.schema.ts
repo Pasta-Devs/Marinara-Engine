@@ -800,7 +800,8 @@ export function rulesetCyaIssues(
   };
   const amount = (sum: string | undefined, path: Array<string | number>) => {
     for (const { term } of sum === undefined ? [] : cyaAmountTerms(sum)) {
-      const word = /^half\((.+)\)$/u.exec(term)?.[1] ?? term;
+      let word = term;
+      for (let half; (half = /^half\((.+)\)$/u.exec(word));) word = half[1]!;
       if (!/^(?:\d+|\d*d\d+|margin)$/u.test(word) && !Object.hasOwn(cya.amounts ?? {}, word))
         issue(["cya", ...path], `"${word}" is neither dice nor a number nor one of the ruleset's amounts`);
     }

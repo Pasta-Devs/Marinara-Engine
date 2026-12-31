@@ -1058,12 +1058,10 @@ function dropLootRepeats(reply: string, recap: string): string {
   // heavy"), so a drop is found where its own words are, not by splitting the line.
   let left = `, ${line.toLowerCase()},`;
   return reply.replace(/\[inventory:([^\][]*)\]/gi, (tag, body: string) => {
-    const attributes = new Map<string, string>();
-    for (const match of body.matchAll(/(\w+)="([^"]*)"/g)) attributes.set(match[1]!.toLowerCase(), match[2]!);
-    const action = attributes.get("action")?.toLowerCase();
-    const item = attributes.get("item")?.trim().toLowerCase();
-    if ((action !== "add" && action !== "earn") || !item) return tag;
-    const count = Number(attributes.get("count") ?? 1);
+    const asked = parseInventoryTagBody(body);
+    const item = (asked?.items.length === 1 ? asked.items[0] : asked?.whole)?.toLowerCase();
+    if (!asked || (asked.action !== "add" && asked.action !== "earn") || !item) return tag;
+    const { count } = asked;
     const drop = `, ${count > 1 ? `${item} ×${count}` : item},`;
     const found = left.indexOf(drop);
     if (found < 0) return tag;

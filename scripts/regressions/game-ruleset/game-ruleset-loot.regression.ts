@@ -924,6 +924,9 @@ try {
       "",
       "whatever result the reply claims",
     );
+    const two = "[inventory: action=add item='Rope' item='Staff']";
+    assert.equal(dropGameLootRepeats(two, recap), two, "a tag is read as the bags read it: this one adds the rope");
+    assert.equal(dropGameLootRepeats("[inventory: action=add item='Staff']", recap), "");
   }
 
   console.log(
