@@ -2571,6 +2571,7 @@ export function ChatSettingsDrawer({
                         selfCharacterId={firstMesConfirm.charId}
                         answerValues={greetingAnswerValues}
                         answerTemplate={greeting.text}
+                        controls={false}
                       />
                     </button>
                   );

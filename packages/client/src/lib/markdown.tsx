@@ -741,6 +741,12 @@ export function renderMarkdownBlocks(
 
 // HTML-path inline markdown (string → string)
 
+/** Stands where the attributes of a tag were. It shows nothing itself, so it can go from a text that holds one. */
+const ATTRIBUTE_MARKER = "\u0001";
+const ATTRIBUTE_PLACE = new RegExp(` ${ATTRIBUTE_MARKER}(\\d+)${ATTRIBUTE_MARKER}`, "g");
+/** The attributes of a tag, as a browser writes them. */
+const TAG_ATTRIBUTES = /(<[a-z][\w-]*)((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)(?=\s*\/?>)/gi;
+
 /**
  * Apply inline markdown to an HTML string (for the HTML rendering path).
  * Returns the string with markdown replaced by HTML tags.
@@ -750,7 +756,14 @@ export function renderMarkdownBlocks(
  * via dangerouslySetInnerHTML.
  */
 export function applyInlineMarkdownHTML(html: string): string {
+  // Names in tags can hold the same characters: `__title card__` in `class="card__title card__body"` is no underline.
+  const attributes: string[] = [];
   let next = html
+    .replaceAll(ATTRIBUTE_MARKER, "")
+    .replace(TAG_ATTRIBUTES, (_m, tag: string, text: string) => {
+      const index = attributes.push(text) - 1;
+      return `${tag} ${ATTRIBUTE_MARKER}${index}${ATTRIBUTE_MARKER}`;
+    })
     // Pre-process: replace backslash-escaped markdown chars with HTML entities
     // so they are not matched by subsequent regex patterns.
     .replace(/\\([-\\*_~`#|>!=[\]{}])/g, (_m, char: string) => `&#${char.charCodeAt(0)};`)
@@ -814,8 +827,7 @@ export function applyInlineMarkdownHTML(html: string): string {
     // Italic: _text_ (not inside a word)
     .replace(/(?<![_\w])_([^_]+?)_(?![_\w])/g, "<em>$1</em>");
 
-  return formatted.replace(
-    new RegExp(`${codeMarker}(\\d+)${codeMarker}`, "g"),
-    (_match, index: string) => codeRegions[Number(index)]!,
-  );
+  return formatted
+    .replace(new RegExp(`${codeMarker}(\\d+)${codeMarker}`, "g"), (_m, index: string) => codeRegions[Number(index)]!)
+    .replace(ATTRIBUTE_PLACE, (_m, index: string) => attributes[Number(index)]!);
 }

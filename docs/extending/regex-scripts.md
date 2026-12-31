@@ -141,6 +141,40 @@ This applies to **Only prompt** and **Both** in a **Roleplay** chat with **Indiv
 - The responding character's own replies count as **AI output**, including earlier replies in the same group turn.
 - Character limits still decide who receives the rewritten prompt. A narrator left out of a thought-hiding script keeps the original thoughts.
 
+## Show HTML in a message
+
+A script can turn part of a message into HTML, such as a status panel with tabs. Roleplay messages show that HTML. A new script changes only the replies, so select **User input** in **Apply to** as well for your own messages. Keep **Apply mode** on **Only display**, so the model does not read the HTML.
+
+This **Replace with** text puts the captured text in a box with a dropdown that changes the colors:
+
+```html
+<style>
+.scene:has(option[value="night"]:checked) { background: #1b2340; color: #dfe6ff; }
+</style>
+<div class="scene"><select><option value="day">Day</option><option value="night">Night</option></select> $1</div>
+```
+
+| Part of the message                 | HTML to write                                                               |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| Text, lists, tables, pictures       | The usual tags, such as `<div>`, `<ul>`, `<table>` and `<img>`              |
+| Text that folds open                | `<details>` with a `<summary>`                                              |
+| Checkboxes and tabs                 | `<input type="checkbox">` or `<input type="radio">`, each with a `<label>`  |
+| Dropdowns                           | `<select>` with `<option>` lines                                            |
+| Pop-ups, and the buttons for them   | An element with `popover` and an `id`, and `<button popovertarget="the-id">` |
+| Colors and layout                   | A `<style>` block or a `style` attribute                                    |
+
+The CSS decides what a checkbox, a tab or a dropdown changes, with `:checked` and `:has()` as in the example. Card CSS can't use `:has()`, but a message can.
+
+These parts are removed from a message:
+
+- JavaScript and anything else that runs code, such as `onclick`.
+- Forms, text fields, sliders and all other kinds of `<input>`.
+- `!important`, `position: fixed` and other CSS that could cover the app.
+
+Each message works on its own. A label or button reaches only the message it is in, also when several messages use the same names. A pop-up opens only when you press its button. Press beside it or press <kbd>Esc</kbd> to close it.
+
+What you tick or choose is not saved. A reload or another swipe shows the message as it was written.
+
 ## Limit a script to one character
 
 A script can belong to specific characters instead of running everywhere. There are two ways.

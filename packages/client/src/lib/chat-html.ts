@@ -2,6 +2,7 @@ import DOMPurify from "dompurify";
 import { ARTIFACT_SVG_ATTR, ARTIFACT_SVG_TAGS, scopeArtifactSvgAttribute } from "./artifact-svg";
 import { protectMarkdownCode } from "./markdown-code";
 import { sanitizeChatMessageCss } from "./chat-message-css";
+import { ownMessageNames } from "./message-names";
 import { currentRemoteImagePolicy, holdRemoteImages } from "./remote-image-policy";
 import type { RemoteImagePolicy } from "./remote-images";
 
@@ -118,6 +119,26 @@ const CHAT_HTML_ALLOWED_ATTR = [
   "title",
 ] as const;
 
+/** With `article`, which panels are made of and which has no action of its own. */
+const CONTROL_TAGS = ["article", "button", "fieldset", "input", "label", "legend", "optgroup", "option", "select"];
+const CONTROL_ATTR = [
+  "checked",
+  "disabled",
+  "for",
+  "hidden",
+  "label",
+  "name",
+  "open",
+  "popover",
+  "popovertarget",
+  "popovertargetaction",
+  "role",
+  "selected",
+  "tabindex",
+  "type",
+  "value",
+];
+
 export type SanitizeChatHtmlOptions = {
   allowStyle?: boolean;
   allowLinks?: boolean;
@@ -129,6 +150,11 @@ export type SanitizeChatHtmlOptions = {
   remoteImages?: RemoteImagePolicy | "keep";
   /** Keep the drawing subset of SVG, with its ids under this prefix. Only for [html] artifacts; messages never set it. */
   artifactSvgIdPrefix?: string;
+  /**
+   * Keep checkboxes, radio buttons, dropdowns, buttons and pop-ups, with their names under this prefix, which no other
+   * HTML on the page may have. Only for chat messages. Their style sheet needs the `controls` option as well.
+   */
+  controlIdPrefix?: string;
 };
 
 export function sanitizeChatHtml(html: string, options: SanitizeChatHtmlOptions = {}): string {
@@ -140,10 +166,18 @@ export function sanitizeChatHtml(html: string, options: SanitizeChatHtmlOptions 
   );
   const svgIdPrefix = options.artifactSvgIdPrefix;
   const allowSvg = svgIdPrefix !== undefined;
+  const { controlIdPrefix } = options;
+  const allowControls = controlIdPrefix !== undefined;
   const clean = DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: [...CHAT_HTML_ALLOWED_TAGS, ...(allowSvg ? ARTIFACT_SVG_TAGS : [])],
-    ALLOWED_ATTR: [...allowedAttr, ...(allowSvg ? ARTIFACT_SVG_ATTR : [])],
-    ALLOW_DATA_ATTR: false,
+    ALLOWED_TAGS: [
+      ...CHAT_HTML_ALLOWED_TAGS,
+      ...(allowSvg ? ARTIFACT_SVG_TAGS : []),
+      ...(allowControls ? CONTROL_TAGS : []),
+    ],
+    ALLOWED_ATTR: [...allowedAttr, ...(allowSvg ? ARTIFACT_SVG_ATTR : []), ...(allowControls ? CONTROL_ATTR : [])],
+    ALLOW_DATA_ATTR: allowControls,
+    // It drops ids and names such as "title", which could hide a property of the document. Under a prefix none of them can.
+    SANITIZE_DOM: !allowControls,
     ALLOW_UNKNOWN_PROTOCOLS: false,
     FORBID_TAGS: ["animate", "embed", "foreignObject", "iframe", "math", "object", "script", "style"].concat(
       allowSvg ? [] : ["svg"],
@@ -154,6 +188,7 @@ export function sanitizeChatHtml(html: string, options: SanitizeChatHtmlOptions 
   for (const anchor of clean.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     anchor.setAttribute("rel", "noopener noreferrer");
   }
+  if (allowControls) ownMessageNames(clean, controlIdPrefix);
   if (allowSvg) {
     for (const anchor of clean.querySelectorAll("svg a")) anchor.replaceWith(...anchor.childNodes);
     for (const element of clean.querySelectorAll("svg, svg *")) {
@@ -168,6 +203,7 @@ export function sanitizeChatHtml(html: string, options: SanitizeChatHtmlOptions 
     for (const element of clean.querySelectorAll<HTMLElement>("[style]")) {
       const style = sanitizeChatMessageCss(element.getAttribute("style") ?? "", {
         remoteUrls: remoteImages?.loadAll !== false,
+        controls: allowControls,
       });
       if (style) element.setAttribute("style", style);
       else element.removeAttribute("style");
@@ -182,18 +218,29 @@ export function sanitizeChatHtml(html: string, options: SanitizeChatHtmlOptions 
   return container.innerHTML;
 }
 
+const STYLE_BLOCK = /<style\b[^>]*>([^]*?)<\/style\s*>/gi;
+
+/** Collect the CSS of the `<style>` blocks as the browser reads them, and empty those blocks in the HTML. */
 export function extractChatStyleBlocks(html: string): { html: string; css: string } {
+  if (!/<style/i.test(html)) return { html, css: "" };
   const stylesOnly = DOMPurify.sanitize(`<div>${html}</div>`, {
     ALLOWED_TAGS: ["div", "style"],
     ALLOWED_ATTR: [],
     FORBID_CONTENTS: [],
+    // It drops a style sheet that holds `<` and a letter or digit, as in `@media (width<600px)`. Only the text is read here.
+    SAFE_FOR_XML: false,
     RETURN_DOM_FRAGMENT: true,
   }) as DocumentFragment;
   const cssBlocks = [...stylesOnly.querySelectorAll("style")].map((style) => style.textContent ?? "");
+  const found: string[] = [];
+  const emptied = html.replace(STYLE_BLOCK, (_block, css: string) => {
+    found.push(css.replace(/\r\n?/g, "\n"));
+    return "<style></style>";
+  });
   return {
-    // The normal sanitizer removes the original style elements after their
-    // sanitized, browser-parsed contents have been collected above.
-    html,
+    // Where this search and the browser disagree, as about a `<style>` in an attribute, the text stays as it is. The
+    // normal sanitizer removes the style elements either way.
+    html: found.length === cssBlocks.length && found.every((css, at) => css === cssBlocks[at]) ? emptied : html,
     css: cssBlocks.join("\n"),
   };
 }

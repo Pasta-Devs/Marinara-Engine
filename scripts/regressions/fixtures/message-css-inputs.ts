@@ -97,6 +97,16 @@ export const MISREAD_INPUTS: readonly MessageCssInput[] = [
   both("position after a nested at-rule", "@media all{} position:fixed"),
   { name: "declarations in @scope", sheet: "@scope (.leak) { color:blue }" },
   { name: "@scope inside a rule", sheet: ":root{ @scope (& ~ .leak) { color:blue } }" },
+  // A `<` that compares stays, and must not start a tag where a message's CSS is written as HTML.
+  { name: "end tag in a media query", sheet: `@media (width</style><img src=${REMOTE}>9px){.a{color:blue}}` },
+  { name: "end tag after @media in a string", sheet: `.a{--x:"@media </style><img src=${REMOTE}>"}` },
+  // Selectors of names that are rewritten in a chat message.
+  { name: "id and data-* before a sibling", sheet: "#x ~ .leak, [data-x] ~ .leak, .a:is(#x,[id]) ~ .leak{color:blue}" },
+  {
+    name: "brackets in an attribute value",
+    sheet: `[data-x="]) ~ .leak{"] , .a:has([href="#x) ~ .leak"]){color:blue}`,
+  },
+  { name: "escaped id before a sibling", sheet: "#x\\) ~ .leak, [data-\\78] ~ .leak{color:blue}" },
   // Names every page shares.
   { name: "quoted keyframes name", sheet: `@keyframes"spin"{from{color:red}}` },
   {
@@ -313,6 +323,9 @@ const SELECTORS = [
   ".w\\/2",
   "--> .b",
   "*",
+  "#x",
+  '[data-x="y" i]',
+  '.a:has(> [href="#x"], #x\\:y)',
 ];
 const PRELUDES = [
   "@media all",
@@ -320,6 +333,7 @@ const PRELUDES = [
   "@supports (color: red)",
   "@layer q",
   "@container (min-width: 1px)",
+  "@media (width<9999px)",
   "@scope (.leak)",
   "@scope (.a) to (.b)",
   "@starting-style",

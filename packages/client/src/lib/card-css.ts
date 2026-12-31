@@ -12,14 +12,15 @@
 import {
   cachedCss,
   canonicalizeKeywordEscapes,
-  decodeCssEscapes,
   flattenCssLineBreaks,
+  isAllowedContent,
   loadsOnlyAllowedUrls,
   neutralizeUnsafeImageSets,
   pairsBrackets,
   renameFontFamilies,
   replaceInCss,
   safePosition,
+  sanitizeContentDeclarations,
   sanitizePositionDeclarations,
   sanitizeUntilStable,
   scopeCssRules,
@@ -187,53 +188,6 @@ const THEME_TOKEN_BLOCKLIST: readonly string[] = [
   "--color-sidebar-accent-foreground",
 ];
 
-const MAX_CONTENT_TEXT = 200;
-const QUOTED_TEXT = /(['"])((?:\\.|(?!\1)[^])*)\1/g;
-
-function sanitizeContentText(text: string): string {
-  return text.replace(/[<>]/g, "").slice(0, MAX_CONTENT_TEXT);
-}
-
-function sanitizeContentQuotedSegments(value: string): string {
-  return value.replace(QUOTED_TEXT, (_match, quote: string, text: string) => {
-    return `${quote}${sanitizeContentText(text)}${quote}`;
-  });
-}
-
-const CONTENT_TOKEN_RE =
-  /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:counter|counters|attr)[ \t]*\([^)]*\)|open-quote|close-quote|no-open-quote|no-close-quote|none|normal)[ \t]*/gi;
-
-function isAllowedContentExpression(value: string): boolean {
-  return trimCss(value.replace(CONTENT_TOKEN_RE, "")).length === 0;
-}
-
-function sanitizeContentDeclarationValue(value: string, terminator: string): string {
-  const normalized = trimCss(value);
-  // Allow empty string content (pseudo-element clearing)
-  if (/^(['"])[ \t]*\1$/.test(normalized)) {
-    return `content: ${normalized}${terminator}`;
-  }
-  // Allow quoted text with sanitization
-  const quoted = normalized.match(/^(['"])(.*)\1$/);
-  if (quoted) {
-    // Text that holds a double quote keeps its own quotes, or it would end early.
-    const text = quoted[2]!;
-    const quote = text.includes('"') ? quoted[1]! : '"';
-    return `content: ${quote}${sanitizeContentText(text)}${quote}${terminator}`;
-  }
-  // Allow CSS functions like counter(), attr(), etc.
-  if (isAllowedContentExpression(normalized)) {
-    return `content: ${sanitizeContentQuotedSegments(normalized)}${terminator}`;
-  }
-  return `content: ''${terminator}`;
-}
-
-function sanitizeContentDeclarations(css: string): string {
-  return replaceInCss(css, /(?<![-\w\u0080-\uffff])content[ \t]*:([^;}]*)([;}]?)/gi, (_match, value, terminator) =>
-    sanitizeContentDeclarationValue(value, terminator),
-  );
-}
-
 /** The only addresses a card may use: embedded images and fonts, no generic application/octet-stream. */
 const EMBEDDED_DATA = String.raw`data:(?:image\/|font\/|application\/(?:font|x-font))`;
 const EMBEDDED_URL_START = new RegExp(`^(?:${EMBEDDED_DATA}|about:invalid)`, "i");
@@ -376,10 +330,7 @@ const CARD_GLOBAL_AT_RULES: ReadonlySet<string> = new Set(["font-face", "keyfram
 export const CARD_CSS_POLICY: CssPolicy = {
   loadsOnlyAllowed: (css) => loadsOnlyAllowedUrls(css, (url) => EMBEDDED_URL_START.test(url), false),
   allowsDeclaration: (property, value) =>
-    property === "content"
-      ? isAllowedContentExpression(value) &&
-        [...value.matchAll(QUOTED_TEXT)].every(([, , text]) => decodeCssEscapes(text!).length <= MAX_CONTENT_TEXT)
-      : !THEME_TOKEN_BLOCKLIST.includes(property),
+    property === "content" ? isAllowedContent(value) : !THEME_TOKEN_BLOCKLIST.includes(property),
   refusesCustomProperties: true,
   safePosition: (value) => safePosition(value, "card"),
   allowsFontFace: hasOnlyEmbeddedFontSources,

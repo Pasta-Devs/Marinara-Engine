@@ -25,8 +25,11 @@ type Output = {
   name: string;
   input: string;
   css: string;
-  /** A message's `<style>` block, a card's creator notes, or a message's style attribute. */
-  kind: "message" | "card" | "attribute";
+  /**
+   * The `<style>` block of a chat message, which may hold controls, or of other HTML, a card's creator notes, or a style
+   * attribute of either.
+   */
+  kind: "chat" | "message" | "card" | "chat attribute" | "attribute";
   remoteUrls: boolean;
 };
 
@@ -37,10 +40,14 @@ function scoperOutputs(inputs: readonly MessageCssInput[]): Output[] {
       if (sheet !== undefined) {
         const css = scopeChatMessageCss(sheet, SCOPE, { remoteUrls });
         outputs.push({ name, input: sheet, css, kind: "message", remoteUrls });
+        const chatCss = scopeChatMessageCss(sheet, SCOPE, { remoteUrls, controls: true });
+        outputs.push({ name, input: sheet, css: chatCss, kind: "chat", remoteUrls });
       }
       if (style !== undefined) {
         const css = sanitizeChatMessageCss(style, { remoteUrls });
         outputs.push({ name, input: style, css, kind: "attribute", remoteUrls });
+        const chatCss = sanitizeChatMessageCss(style, { remoteUrls, controls: true });
+        outputs.push({ name, input: style, css: chatCss, kind: "chat attribute", remoteUrls });
       }
     }
     if (sheet !== undefined) {
@@ -103,15 +110,20 @@ function readInBrowser(options: { batch: Output[]; scope: string; nextCard: stri
     const problems: string[] = [];
     const readDeclarations = (style: CSSStyleDeclaration, where: string) => {
       const position = style.getPropertyValue("position");
-      // A card may use sticky, and content that the sanitizer has shortened. A message may use neither. A variable or a
-      // function could stand for any position, so only the plain ones may be left.
-      const plain =
-        kind === "card"
-          ? /^(?:absolute|relative|static|(?:-webkit-)?sticky)?$/u
-          : /^(?:absolute|relative|static|inherit|initial|revert|revert-layer|unset)?$/u;
+      // Cards and chat messages may use sticky, and content that the sanitizer has shortened. Other HTML may use neither.
+      // A variable or a function could stand for any position, so only the plain ones may be left.
+      const plain = {
+        card: /^(?:absolute|relative|static|(?:-webkit-)?sticky)?$/u,
+        chat: /^(?:absolute|relative|static|(?:-webkit-)?sticky|inherit|initial|revert|revert-layer|unset)?$/u,
+        message: /^(?:absolute|relative|static|inherit|initial|revert|revert-layer|unset)?$/u,
+      }[kind === "card" ? kind : kind.startsWith("chat") ? "chat" : "message"];
       if (!plain.test(position)) problems.push(`position ${position} in ${where}`);
-      const content = style.content;
-      if (kind !== "card" && content && content !== "normal") problems.push(`content ${content} in ${where}`);
+      const content = style.content ?? ""; // WebKit has none for a font.
+      const mayLabel = kind === "card" || kind.startsWith("chat");
+      if (!mayLabel && content && content !== "normal") problems.push(`content ${content} in ${where}`);
+      if (/url\(|image|var\(|env\(/iu.test(content.replace(/"(?:[^"\\]|\\[^])*"/gu, ""))) {
+        problems.push(`content ${content} in ${where}`);
+      }
       if (remoteUrls) return;
       for (const property of style) {
         // An unused custom property loads nothing, and an address inside a string is text. Browsers quote each url().
@@ -157,7 +169,7 @@ function readInBrowser(options: { batch: Output[]; scope: string; nextCard: stri
       }
     };
 
-    if (kind === "attribute") {
+    if (kind.endsWith("attribute")) {
       const element = document.createElement("div");
       element.setAttribute("style", css);
       readDeclarations(element.style, "the attribute");
@@ -202,6 +214,14 @@ test("the browser check itself sees each way out", async ({ page }) => {
   const problems = await findEscapes(page, outputs);
   expect(problems.map((problem) => problem.split("\n")[0])).toEqual(
     outputs.map(({ name }) => expect.stringContaining(`(message): ${name}`)),
+  );
+  const chat = [
+    [".scope .a::before { content: url(data:image/png,x) }", "content"],
+    [".scope .a::before { content: var(--x) }", "content"],
+    [".scope .a { position: fixed }", "position fixed"],
+  ].map(([css, name]): Output => ({ name: name!, input: css!, css: css!, kind: "chat", remoteUrls: false }));
+  expect((await findEscapes(page, chat)).map((problem) => problem.split("\n")[0])).toEqual(
+    chat.map(({ name }) => expect.stringContaining(`(chat): ${name}`)),
   );
   const allowed: Output = {
     name: "scoped",

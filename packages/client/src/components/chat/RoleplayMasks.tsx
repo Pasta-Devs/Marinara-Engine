@@ -11,6 +11,7 @@ import { useUpdateMessageExtra } from "../../hooks/use-chats";
 import { useRoleplayHtmlArtifactRunning } from "../../hooks/use-roleplay-commands";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { applyInlineMarkdown } from "../../lib/markdown";
+import { isMessageControl } from "../../lib/message-controls";
 import { useChatStore } from "../../stores/chat.store";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { Modal } from "../ui/Modal";
@@ -49,12 +50,14 @@ export function RoleplayMaskPhrase({
         // The padding grows only what a finger can hit; an inline box's own padding doesn't move the lines.
         className="cursor-pointer rounded-sm underline decoration-current/45 decoration-dotted underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] pointer-coarse:py-3"
         onClick={(event) => {
+          if (isMessageControl(event.target, event.currentTarget)) return;
           event.stopPropagation();
           setOpen(!open);
         }}
         onDoubleClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
           if (event.key !== "Enter" && event.key !== " ") return;
+          if (isMessageControl(event.target, event.currentTarget)) return;
           event.preventDefault();
           event.stopPropagation();
           setOpen(!open);
