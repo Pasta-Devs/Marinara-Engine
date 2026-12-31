@@ -38,7 +38,7 @@ The **Personas** panel is your persona library. In **List view**, click a row to
 | **New folder** | Creates a folder. Folders can hold folders: see [Folders inside folders](library-organization.md#folders-inside-folders). |
 | **Tags** | Opens the tag list for filtering. See [Tags](library-organization.md#tags). |
 
-In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up. Hover a row to see **Duplicate** and **Delete**. A **Load more** button appears when there are more personas than one page shows. With none, the panel says **No personas yet**.
+In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up. Hover a row to see **Duplicate** and **Delete**. With many personas, the panel loads more of them as you scroll. With none, the panel says **No personas yet**.
 
 ### Float the Personas panel (computer)
 
