@@ -113,6 +113,26 @@ try {
   assert.equal((await scripts.list()).find(({ id }) => id === second.id)?.pausedByFolder, true);
   assert.equal(applyRegexScriptsToPromptText("TWO", await scripts.list(), "ai_output", 0), "TWO");
 
+  // A whole file is imported in one request: large packs met the request limit one script at a time.
+  const pack = Array.from({ length: 700 }, (_, index) => ({ ...defaults, name: `Pack ${index}`, findRegex: "x" }));
+  const before = (await scripts.list()).length;
+  const imported = await app.inject({
+    method: "POST",
+    url: "/api/regex-scripts/import",
+    payload: [...pack.slice(0, 350), { name: "No pattern" }, ...pack.slice(350)],
+  });
+  assert.equal(imported.statusCode, 200, imported.body);
+  const results = imported.json<Array<{ id?: string; details?: Array<{ path: string }> }>>();
+  assert.equal(results.length, 701);
+  assert.deepEqual(
+    results.flatMap(({ id }, index) => (id ? [] : [index])),
+    [350],
+    "only the broken script is left out",
+  );
+  assert.equal(results[350]?.details?.[0]?.path, "findRegex");
+  assert.equal((await scripts.list()).length, before + 700);
+  assert.equal((await scripts.getById(results[700]!.id!))?.name, "Pack 699");
+
   await folders.remove("regex", folder.id);
   const legacy = { id: "legacy-folder", name: "Legacy", sortOrder: 1, itemIds: [disabled.id] };
   const migrated = await app.inject({

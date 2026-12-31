@@ -6,6 +6,7 @@ import {
   reorderRegexScriptsSchema,
   updateRegexScriptSchema,
 } from "@marinara-engine/shared";
+import { validationDetails } from "../middleware/error-handler.js";
 import { createRegexScriptsStorage } from "../services/storage/regex-scripts.storage.js";
 import { notFound } from "../utils/not-found.js";
 
@@ -32,9 +33,21 @@ export async function regexScriptsRoutes(app: FastifyInstance) {
   // Imports keep patterns flagged by the conservative safety heuristic so the
   // user can inspect and repair them instead of losing entries from a bundle.
   // Runtime application still skips unsafe patterns.
+  // A whole file comes as a list in one request, and gets one result per script:
+  // its new ID, or what is wrong with it.
   app.post("/import", async (req) => {
-    const input = importRegexScriptSchema.parse(req.body);
-    return storage.create(input);
+    const { body } = req;
+    if (!Array.isArray(body)) return storage.create(importRegexScriptSchema.parse(body));
+    return app.db.transaction(async (tx) => {
+      const imports = createRegexScriptsStorage(tx);
+      const results: Array<{ id: string } | { details: Array<{ path: string; message: string }> }> = [];
+      for (const entry of body) {
+        const input = importRegexScriptSchema.safeParse(entry);
+        if (input.success) results.push({ id: (await imports.create(input.data))!.id });
+        else results.push({ details: [...validationDetails(input.error.issues)] });
+      }
+      return results;
+    });
   });
 
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
