@@ -126,7 +126,7 @@ Three switches below the color pickers apply the style to the chat. Each starts 
 | **Use widget shape in chat**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
 | **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own dialogue highlight color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
 
-The history buttons (**Load more**, **Show older**) follow the switches like other chat controls. In Game mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
+The history buttons (**Load more**, **Show newer**) follow the switches like other chat controls. In Game mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
 
 A custom theme can override these styles. See [Ready-made chat window styles](custom-css-themes.md#ready-made-chat-window-styles).
 

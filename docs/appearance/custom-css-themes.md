@@ -299,7 +299,7 @@ The three **Use widget … in chat** switches also let a custom theme use the wi
 | Conversation messages (font and colors only)                                                                                                                                              | `.mari-chat-style-conversation`              |
 | Unboxed Conversation message text                                                                                                                                                         | `.mari-chat-style-text`                      |
 | Chat controls, including Calls and Conversation group controls                                                                                                                            | `.mari-chat-style-control`                   |
-| History buttons: **Load more**, **Show older**, **Show newer**, **Latest**, and the Game logs' **Older**, **All** and **Show more older logs**. They also have `.mari-chat-style-control` | `.mari-chat-history-pager`                   |
+| History buttons: **Load more**, **Show newer**, **Latest**, and the Game logs' **Older**, **All** and **Show more older logs**. They also have `.mari-chat-style-control` | `.mari-chat-history-pager`                   |
 | A message made of HTML, such as an agent's styled card. Text colors set inside it are kept when **Use widget colors in chat** is on                                                             | `.mari-html-content`                         |
 
 | Variable                                                  | What it controls                            |
