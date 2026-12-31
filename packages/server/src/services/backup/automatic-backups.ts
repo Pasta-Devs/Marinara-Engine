@@ -123,6 +123,9 @@ export function createAutomaticBackupService(db: DB) {
     if (running) return;
     running = true;
     try {
+      // A full backup copies every package's data, which a starting package may be moving.
+      // Waited for before the settings are read, so a change made meanwhile counts.
+      await capabilityModuleRuntime.waitForPackages(null);
       const settings = await loadSettings();
       if (!settings.enabled) return;
       const lastBackupMs = settings.lastBackupAt ? Date.parse(settings.lastBackupAt) : Number.NaN;
@@ -131,8 +134,6 @@ export function createAutomaticBackupService(db: DB) {
         !Number.isFinite(lastBackupMs) ||
         Date.now() - lastBackupMs >= automaticBackupPeriodMs(settings.frequency);
       if (!due) return;
-      // A full backup copies every package's data, which a starting package may be moving.
-      await capabilityModuleRuntime.waitForPackages(null);
 
       const { removedBackups, omittedEntries } = await withAutomaticBackupLifecycleLock(() =>
         writeAutomaticBackup(db, settings.retentionCount),

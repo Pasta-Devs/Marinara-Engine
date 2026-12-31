@@ -415,6 +415,19 @@ async function checkChatRules() {
   await started;
   await due;
   assert.ok((await backups.loadSettings()).lastBackupAt, "the backup ran after the wait");
+
+  // Switched off while a backup waits: none is written.
+  const releaseOther = await startHeld(other);
+  const cancelled = backups.runIfDue(true);
+  await held(cancelled, "a second automatic backup");
+  await backups.saveSettings({ ...(await backups.loadSettings()), enabled: false, lastBackupAt: null });
+  await releaseOther();
+  await cancelled;
+  assert.equal(
+    (await backups.loadSettings()).lastBackupAt,
+    null,
+    "a backup switched off during the wait is not written",
+  );
 }
 
 // A start that throws leaves nothing waiting for the packages it never reached.
@@ -522,6 +535,22 @@ try {
   assert.equal((await profile).status, 200);
   await started;
   assert.deepEqual(runtime.startingPackages(), []);
+
+  // A backup that fell due while the server was off waits for the packages in a computer's real start.
+  await runtime.stop();
+  const backups = createAutomaticBackupService(db);
+  await backups.saveSettings({ ...(await backups.loadSettings()), enabled: true, lastBackupAt: null });
+  install(other);
+  const { buildApp } = await import(`${server}/app.js`);
+  const building = buildApp();
+  await until(() => hooks.entered.has(other));
+  await pause();
+  assert.equal((await backups.loadSettings()).lastBackupAt, null, "no backup while a package activates");
+  release[other]!();
+  const built = await building;
+  await built.ready();
+  await until(async () => !!(await backups.loadSettings()).lastBackupAt);
+  await built.close();
   console.info("ok - package starting states and gates");
 } finally {
   releaseInject();

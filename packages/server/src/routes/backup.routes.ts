@@ -224,7 +224,8 @@ export async function backupRoutes(app: FastifyInstance) {
     });
   });
 
-  automaticBackups.start();
+  // Once the app is ready, so the first check sees the packages that start() marks. Start-up does not wait for it.
+  app.addHook("onReady", async () => automaticBackups.start());
 
   // Create a full backup folder
   app.post("/", { preHandler: waitForAllPackages }, async (req, reply) => {
