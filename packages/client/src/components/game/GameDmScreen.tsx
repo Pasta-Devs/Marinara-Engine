@@ -405,7 +405,10 @@ export function GameDmScreen({
                   />
                 </div>
                 <span
-                  className={cn("text-xs font-semibold tabular-nums", low ? "text-[var(--warning)]" : "text-[var(--primary)]")}
+                  className={cn(
+                    "text-xs font-semibold tabular-nums",
+                    low ? "text-[var(--warning)]" : "text-[var(--primary)]",
+                  )}
                 >
                   {t("game.dm.screen.hpValue", { value: member.hp.value, max: member.hp.max })}
                 </span>
