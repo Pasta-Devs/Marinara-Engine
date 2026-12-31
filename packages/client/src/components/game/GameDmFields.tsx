@@ -66,7 +66,7 @@ export function GameDmFields({ value, onChange, multiplayer, hideStory, storyOnl
           <label id={labelId} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
             {t("game.dm.fields.whoRuns")}
           </label>
-          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby={labelId}>
+          <div className="ov-dm-modes grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby={labelId}>
             {MODES.map(({ mode, icon: Icon }) => (
               <button
                 key={mode}

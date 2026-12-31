@@ -480,9 +480,10 @@ export function GameDmTools({
       )}
 
       <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label={t("game.dm.tools.label")}>
-        <span className="mr-1 text-[0.625rem] font-semibold uppercase tracking-wide text-foreground/45">
+        {/* Not spans: a span here would take the story text's size. */}
+        <div className="mr-1 text-[0.625rem] font-semibold uppercase tracking-wide text-foreground/45">
           {t(dmMode === "player" ? "game.dm.tools.titleDm" : "game.dm.tools.titleCoDm")}
-        </span>
+        </div>
         <button
           type="button"
           className={cn(TOOL_BUTTON, movesOpen && "bg-foreground/10 text-foreground/85")}
@@ -510,9 +511,7 @@ export function GameDmTools({
             {t("game.dm.tools.screen")}
           </button>
         )}
-        <span className="ml-auto hidden text-[0.625rem] text-foreground/40 xl:inline">
-          {t("game.dm.tools.asideHint")}
-        </span>
+        <div className="ml-auto hidden text-[0.625rem] text-foreground/40 xl:block">{t("game.dm.tools.asideHint")}</div>
       </div>
     </div>
   );
