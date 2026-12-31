@@ -1242,15 +1242,19 @@ export class FileTableDiskStore extends FileTableStore {
     rmSync(join(dir, CONVERSION_FILE), { force: true });
     const marked = Math.max(...LAYOUT_MARKER_FILES.map((name) => fileStamp(join(dir, name))?.mtimeMs ?? 0));
     const paths: string[] = [];
+    let kept = 0;
     for (const [index, name] of tableFolderLayout(this.shardDirEntries(table)).rowFiles.entries()) {
       if (index % ROW_FILES_PER_STRETCH === 0) await yieldToEventLoop();
       if (this.writesClosed) return;
       const pair = [join(dir, name), `${join(dir, name)}.bak`];
       if (marked && pair.some((path) => (fileStamp(path)?.mtimeMs ?? 0) > marked)) {
-        logger.warn("[file-storage] %s is newer than its converted table and was not read; it is kept", pair[0]);
+        kept += 1;
         continue;
       }
       paths.push(...pair);
+    }
+    if (kept) {
+      logger.warn("[file-storage] Kept %d row files of %s that are newer than the converted table.", kept, table);
     }
     for (let start = 0; start < paths.length && (await this.waitForStorageCopies());) {
       await unlessCopyingStorage(async () => {
