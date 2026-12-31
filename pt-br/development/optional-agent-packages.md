@@ -1,6 +1,6 @@
 # Pacotes opcionais de agentes e capacidades
 
-Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.879 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
+Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.881 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
 
 ## Objetivo
 
@@ -2067,6 +2067,23 @@ Pacotes do servidor podem usar `api.runtime.integrations` para acessar os servi�
 - `speech.transcribe(audio, { filename, mimeType, signal })` envia o áudio gravado para o servidor de conversão de fala em texto que o usuário definiu nas configurações da tarefa **Dictation** em **Connections** e resolve com a transcrição, ou com `null` enquanto esse servidor estiver desligado, para que o pacote mantenha a própria transcrição. Aplica a política de URLs do host (`STT_LOCAL_URLS_ENABLED`) e os limites de tamanho e de tempo, e nunca expõe a chave salva. `speech` é opcional e não exige uma API de capacidades mais nova: verifique `typeof api.runtime.integrations?.speech?.transcribe === "function"` e, em motores antigos, recorra à transcrição do próprio pacote.
 
 `@marinara-engine/shared` exporta os tipos compartilhados de solicitação e resultado. Mantenha a construção de prompts e a orquestração específicas no pacote; use esses pontos do host para E/S de provedores em vez de copiar os serviços do motor. Tipos e auxiliares puros ainda podem ser incluídos no pacote.
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: o que uma conexão de vídeo cria
+
+Um pacote que anima uma imagem salva da Global gallery com `api.runtime.integrations.videos.animateGalleryImage` escreve o prompt por conta própria. `api.runtime.integrations.videos.describe(connectionId)` diz ao pacote a que o prompt deve se adequar. O método recebe o id de uma conexão de vídeo salva e resolve com:
+
+- `minSeconds` e `maxSeconds`: o clipe mais curto e o mais longo, em segundos inteiros. São as durações que `animateGalleryImage` obtém quando pede 1 segundo e quando pede 60. Uma duração entre elas ainda pode mudar para a mais próxima que o modelo tem. Os dois valores são iguais quando o serviço só oferece uma duração para clipes criados a partir de uma imagem.
+- `promptMaxLength`: o máximo de caracteres que o Engine envia como prompt, ou `null` se não houver limite. O Engine encurta um prompt mais longo.
+- `startsFromPicture`: `false` quando o clipe não começa com a imagem. Pode ser que o modelo não aceite nenhuma imagem ou a use só como referência, ou que o workflow do ComfyUI ou do SwarmUI não tenha espaço para ela. Nesse caso, descreva a cena inteira no prompt.
+- `instructions`: as **Video prompting instructions** (instruções de prompt de vídeo) do usuário nessa conexão, ou `""`. Elas são para o modelo que escreve o prompt, então passe-as para esse modelo e não as copie para o prompt.
+
+Só precisa da permissão `network`: não abre nenhuma imagem e pode perguntar ao OpenRouter ou ao Atlas Cloud o que o modelo aceita. Recusa uma conexão que não existe ou que não é de vídeo, como `animateGalleryImage` faz. A chave, o endereço e o modelo ficam no Engine.
+
+Alguns serviços, como o NanoGPT, não informam ao Engine quanto tempo os clipes deles podem ter. Nesse caso, `maxSeconds` é 60, a maior duração que o Engine pede, e o clipe pode ser mais curto.
+
+Chame o método antes de escrever cada prompt, porque o usuário pode mudar a conexão a qualquer momento. Engines mais antigos não têm o método, então verifique `typeof api.runtime.integrations?.videos.describe === "function"` e, se ele não existir, escolha a duração por conta própria. Um pacote não precisa declarar a versão 1.881.
 
 <a id="package-audio"></a>
 

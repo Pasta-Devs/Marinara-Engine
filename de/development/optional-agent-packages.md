@@ -1,6 +1,6 @@
 # Optionale Agent- und Capability-Pakete
 
-Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.879, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
+Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.881, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
 
 ## Ziel
 
@@ -2117,6 +2117,23 @@ Serverpakete können über `api.runtime.integrations` die LLM-, Bild- und Videod
 - `speech.transcribe(audio, { filename, mimeType, signal })` schickt aufgenommenes Audio an den Speech-to-Text-Server, den der Nutzer unter **Connections** in den Einstellungen der Aufgabe **Diktat (Dictation)** eingerichtet hat, und liefert das Transkript – oder `null`, solange dieser Server ausgeschaltet ist, damit das Paket bei seiner eigenen Transkription bleibt. Dabei gelten die URL-Richtlinie des Hosts (`STT_LOCAL_URLS_ENABLED`) sowie seine Größen- und Zeitlimits, und der gespeicherte Key wird nie preisgegeben. `speech` ist optional und braucht keine neuere Capability API: Prüfe `typeof api.runtime.integrations?.speech?.transcribe === "function"` und greife bei älteren Engines auf die eigene Lösung zurück.
 
 Gemeinsame Anfrage- und Ergebnistypen exportiert `@marinara-engine/shared`. Paketabhängiger Prompt-Aufbau und Ablaufsteuerung bleiben im Paket. Rufe diese Host-Schnittstellen für Anbieterzugriffe auf, statt Engine-Dienste zu kopieren. Reine Helfer und Typen dürfen weiterhin gebündelt werden.
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: was eine Videoverbindung erzeugt
+
+Ein Paket, das ein gespeichertes Bild aus der Global gallery mit `api.runtime.integrations.videos.animateGalleryImage` animiert, schreibt den Prompt selbst. `api.runtime.integrations.videos.describe(connectionId)` teilt ihm mit, wofür es ihn schreibt. Die Methode nimmt die ID einer gespeicherten Videoverbindung entgegen und liefert ein Promise auf ein Objekt mit diesen Feldern:
+
+- `minSeconds` und `maxSeconds`: die kürzeste und die längste Cliplänge in ganzen Sekunden. Das sind die Längen, die `animateGalleryImage` bekommt, wenn es 1 Sekunde und wenn es 60 Sekunden anfordert. Eine Länge dazwischen kann sich noch auf die nächstgelegene ändern, die das Modell anbietet. Beide Werte sind gleich, wenn der Dienst aus einem Bild nur Clips einer einzigen Länge erzeugt.
+- `promptMaxLength`: die Höchstzahl an Zeichen, die die Engine als Prompt sendet, oder `null`, wenn es keine Grenze gibt. Einen längeren Prompt kürzt die Engine.
+- `startsFromPicture`: `false`, wenn der Clip nicht mit dem Bild beginnt. Möglicherweise nimmt das Modell kein Bild an oder nutzt es nur als Referenz, oder der ComfyUI- oder SwarmUI-Workflow hat keinen Platz dafür. Beschreibe dann im Prompt die ganze Szene.
+- `instructions`: die **Video prompting instructions** (Anweisungen für Video-Prompts), die der Nutzer bei dieser Verbindung eingetragen hat, oder `""`. Sie sind für das Modell gedacht, das den Prompt schreibt. Gib sie also an dieses Modell weiter und kopiere sie nicht in den Prompt.
+
+Die Methode braucht nur die Berechtigung `network`: Sie öffnet kein Bild, fragt aber möglicherweise bei OpenRouter oder Atlas Cloud nach, was das Modell annimmt. Eine Verbindung, die fehlt oder nicht für Videos gedacht ist, lehnt sie ab, genau wie `animateGalleryImage`. Der Key, die Adresse und das Modell bleiben in der Engine.
+
+Manche Dienste, etwa NanoGPT, teilen der Engine nicht mit, wie lang ihre Clips sein können. `maxSeconds` ist dann 60, die größte Länge, die die Engine anfordert, und der Clip kann kürzer ausfallen.
+
+Rufe die Methode vor jedem Prompt auf, den du schreibst, denn der Nutzer kann die Verbindung jederzeit ändern. Älteren Engines fehlt sie. Prüfe deshalb `typeof api.runtime.integrations?.videos.describe === "function"` und wähle dort selbst eine Länge. Ein Paket muss 1.881 nicht deklarieren.
 
 <a id="package-audio"></a>
 

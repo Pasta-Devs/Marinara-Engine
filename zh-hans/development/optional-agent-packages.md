@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.879）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.881）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -2031,6 +2031,23 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - `speech.transcribe(audio, { filename, mimeType, signal })` 把录制的音频发送到用户在 **Connections** 的 **Dictation** 工作设置中指定的语音识别服务器，并返回转写文本；该服务器关闭时返回 `null`，包据此继续使用自己的转写。它应用宿主的 URL 策略（`STT_LOCAL_URLS_ENABLED`）以及大小和时间限制，且从不暴露已保存的密钥。`speech` 是可选的，不需要更高版本的能力 API：检查 `typeof api.runtime.integrations?.speech?.transcribe === "function"`，在旧 Engine 上回退。
 
 共享请求和结果类型由 `@marinara-engine/shared` 导出。包专属的提示词构建和流程编排应保留在包内；服务商 I/O 请调用这些宿主入口，而不要复制 Engine 服务实现。纯辅助函数和类型仍可打包。
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881：视频连接能生成什么
+
+用 `api.runtime.integrations.videos.animateGalleryImage` 把 Global gallery 中已保存的图片做成动画的包，要自己编写提示词。`api.runtime.integrations.videos.describe(connectionId)` 会告诉它提示词要适配什么。这个方法接受一个已保存的视频连接的 ID，返回一个 Promise，解析后得到：
+
+- `minSeconds` 和 `maxSeconds`：短片的最短和最长时长，以整秒为单位。它们就是 `animateGalleryImage` 请求 1 秒和 60 秒时实际得到的时长。介于两者之间的时长仍可能变为模型支持的最接近的时长。如果服务用图片只能生成一种时长的短片，这两个值就相同。
+- `promptMaxLength`：Engine 发送的提示词最多有多少个字符；没有限制时为 `null`。更长的提示词会由 Engine 缩短。
+- `startsFromPicture`：短片不以这张图片开头时为 `false`。可能是模型不接受图片，或只把图片当作参考，也可能是 ComfyUI 或 SwarmUI 工作流里没有放图片的位置。这时要在提示词里描述整个场景。
+- `instructions`：用户在该连接上填写的 **Video prompting instructions**(视频提示词说明)，没有填写时为 `""`。这些说明是给编写提示词的模型看的，所以要把它们交给那个模型，不要照抄进提示词。
+
+它只需要 `network` 权限：它不打开任何图片，但可能要向 OpenRouter 或 Atlas Cloud 查询该模型支持什么。和 `animateGalleryImage` 一样，连接不存在或不是视频连接时，它会抛出错误。密钥、地址和模型都留在 Engine 内。
+
+有些服务（例如 NanoGPT）不会告诉 Engine 它们的短片最长可以是多久。此时 `maxSeconds` 为 60，也就是 Engine 会请求的最长时长，实际的短片可能更短。
+
+每次编写提示词之前都要调用它，因为用户随时可能更改连接。旧版 Engine 没有这个方法，因此请检查 `typeof api.runtime.integrations?.videos.describe === "function"`，在没有它的 Engine 上自行选择时长。包无需声明 1.881。
 
 <a id="package-audio"></a>
 

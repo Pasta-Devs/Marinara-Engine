@@ -1,6 +1,6 @@
 # 任意のエージェントパッケージと機能パッケージ
 
-ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.879)。以下のバージョン別セクションは番号順ではありません。
+ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.881)。以下のバージョン別セクションは番号順ではありません。
 
 ## 目的
 
@@ -2056,6 +2056,23 @@ Engineはパッケージのクライアント要素を`view="widget"`でマウ�
 - `speech.transcribe(audio, { filename, mimeType, signal })`は、録音した音声をユーザーが**Connections**(接続)の**Jobs**(役割)ボックスにある**Dictation**(音声入力)の設定で設定した音声認識サーバーへ送り、文字起こしの結果を返します。そのサーバーがオフのあいだは`null`を返すので、パッケージは自前の文字起こしを使い続けます。ホストのURLポリシー(`STT_LOCAL_URLS_ENABLED`)とサイズ・時間の制限を適用し、保存されたキーは公開しません。`speech`は任意で、新しいCapability APIを宣言する必要はありません。`typeof api.runtime.integrations?.speech?.transcribe === "function"`を確認し、古いEngineではフォールバックしてください。
 
 共有の要求・結果型は`@marinara-engine/shared`からエクスポートされます。パッケージ固有のプロンプト構築と処理の調整はパッケージに置き、プロバイダーI/OにはEngineのサービス実装をコピーせず、これらのホスト入口を呼んでください。純粋なヘルパーや型は引き続きバンドルできます。
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: 動画用の接続で作れるもの
+
+保存済みのGlobal galleryの画像を`api.runtime.integrations.videos.animateGalleryImage`で動かすパッケージは、プロンプトを自分で書きます。`api.runtime.integrations.videos.describe(connectionId)`を使うと、何に合わせて書けばよいかがわかります。保存済みの動画用の接続のIDを受け取り、次の値を返します。
+
+- `minSeconds`と`maxSeconds`: 最も短いクリップと最も長いクリップの長さ(秒単位の整数)です。`animateGalleryImage`で1秒と60秒をそれぞれ要求したときに、実際に使われる長さです。その間の長さを指定しても、モデルが対応する最も近い長さに変わることがあります。サービスが画像から1種類の長さのクリップしか作らない場合、両方の値は同じになります。
+- `promptMaxLength`: Engineがプロンプトとして送る最大文字数です。制限がなければ`null`です。これより長いプロンプトは、Engineが短くします。
+- `startsFromPicture`: クリップがその画像から始まらない場合は`false`です。モデルが画像を受け取らないか参照としてしか使わない場合や、ComfyUIまたはSwarmUIのワークフローに画像を入れる場所がない場合があります。そのときは、シーン全体をプロンプトで説明してください。
+- `instructions`: ユーザーがその接続に設定した**Video prompting instructions**(動画プロンプトの指示)です。なければ`""`です。プロンプトを書くモデルに向けた指示なので、そのモデルに渡し、プロンプトにそのまま写さないでください。
+
+必要な権限は`network`だけです。画像は開きませんが、モデルが何を受け付けるかをOpenRouterやAtlas Cloudに問い合わせることがあります。存在しない接続や動画用ではない接続を指定すると、`animateGalleryImage`と同じくエラーになります。キー、アドレス、モデルはEngine内にとどまります。
+
+NanoGPTなど、作れるクリップの長さをEngineに知らせないサービスもあります。その場合、`maxSeconds`はEngineが要求する最大の長さである60になり、実際のクリップはそれより短くなることがあります。
+
+ユーザーはいつでも接続を変更できるので、プロンプトを書く前に毎回呼び出してください。古いEngineにはこのメソッドがないため、`typeof api.runtime.integrations?.videos.describe === "function"`を確認し、ない場合は長さを自分で決めてください。パッケージが1.881を宣言する必要はありません。
 
 <a id="package-audio"></a>
 

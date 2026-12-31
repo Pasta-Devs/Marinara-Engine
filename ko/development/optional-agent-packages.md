@@ -1,6 +1,6 @@
 # 선택 설치 에이전트 및 기능 패키지
 
-상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.879). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
+상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.881). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
 
 ## 목표
 
@@ -2065,6 +2065,23 @@ Engine은 패키지 클라이언트 요소를 `view="widget"`으로 마운트합
 - `speech.transcribe(audio, { filename, mimeType, signal })`는 녹음한 오디오를 사용자가 **Connections**(연결)의 **Jobs**(작업) 상자에 있는 **Dictation**(받아쓰기) 작업 설정에서 설정한 음성 인식 서버로 보내고, 변환된 텍스트를 반환합니다. 그 서버가 꺼져 있으면 `null`을 반환하므로 패키지는 자체 음성 변환을 그대로 사용합니다. 호스트의 URL 정책(`STT_LOCAL_URLS_ENABLED`)과 크기, 시간 제한을 적용하며 저장된 키는 절대 노출하지 않습니다. `speech`는 선택적이며 더 새로운 Capability API를 요구하지 않습니다. `typeof api.runtime.integrations?.speech?.transcribe === "function"`을 확인하고, 오래된 Engine에서는 대체 경로를 사용하세요.
 
 공유 요청·결과 타입은 `@marinara-engine/shared`에서 내보냅니다. 패키지별 프롬프트 구성과 작업 조정은 패키지에 두고, 제공자 입출력은 Engine 서비스 구현을 복사하지 말고 이 호스트 진입점을 호출하세요. 순수 헬퍼와 타입은 여전히 번들에 포함할 수 있습니다.
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: 동영상 연결로 만들 수 있는 것
+
+Global gallery에 저장된 이미지를 `api.runtime.integrations.videos.animateGalleryImage`로 움직이게 만드는 패키지는 프롬프트를 직접 작성합니다. `api.runtime.integrations.videos.describe(connectionId)`는 무엇에 맞춰 작성해야 하는지 알려 줍니다. 저장된 동영상 연결의 ID를 받아 다음 값을 반환합니다.
+
+- `minSeconds`와 `maxSeconds`: 가장 짧은 클립과 가장 긴 클립의 길이이며, 초 단위 정수입니다. `animateGalleryImage`로 1초와 60초를 각각 요청했을 때 실제로 적용되는 길이입니다. 그 사이의 길이도 모델이 지원하는 가장 가까운 길이로 바뀔 수 있습니다. 서비스가 이미지로 한 가지 길이의 클립만 만들면 두 값은 같습니다.
+- `promptMaxLength`: Engine이 프롬프트로 보내는 최대 글자 수이며, 제한이 없으면 `null`입니다. 이보다 긴 프롬프트는 Engine이 줄입니다.
+- `startsFromPicture`: 클립이 그 이미지로 시작하지 않으면 `false`입니다. 모델이 이미지를 받지 않거나 참조로만 쓸 수도 있고, ComfyUI나 SwarmUI 워크플로에 이미지를 넣을 자리가 없을 수도 있습니다. 이때는 프롬프트에 장면 전체를 묘사하세요.
+- `instructions`: 사용자가 그 연결에 적어 둔 **Video prompting instructions**(동영상 프롬프트 지시문)이며, 없으면 `""`입니다. 프롬프트를 작성하는 모델을 위한 지시문이므로, 그 모델에 전달하고 프롬프트에 그대로 옮겨 쓰지 마세요.
+
+`network` 권한만 필요합니다. 이미지는 열지 않으며, 모델이 무엇을 받는지 OpenRouter나 Atlas Cloud에 확인하는 경우가 있습니다. 없는 연결이나 동영상용이 아닌 연결을 지정하면 `animateGalleryImage`와 마찬가지로 오류가 발생합니다. 키, 주소, 모델은 Engine 안에 남습니다.
+
+NanoGPT처럼 클립을 얼마나 길게 만들 수 있는지 Engine에 알려 주지 않는 서비스도 있습니다. 이때 `maxSeconds`는 Engine이 요청하는 최대 길이인 60이 되며, 실제 클립은 더 짧을 수 있습니다.
+
+사용자가 언제든지 연결을 바꿀 수 있으므로 프롬프트를 작성하기 전에 매번 호출하세요. 오래된 Engine에는 이 메서드가 없으므로 `typeof api.runtime.integrations?.videos.describe === "function"`을 확인하고, 없으면 길이를 직접 정하세요. 패키지가 1.881을 선언할 필요는 없습니다.
 
 <a id="package-audio"></a>
 

@@ -1,6 +1,6 @@
 # Paquetes opcionales de agentes y capacidades
 
-Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.879 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
+Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.881 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
 
 ## Objetivo
 
@@ -2232,6 +2232,23 @@ Los paquetes del servidor pueden usar `api.runtime.integrations` para acceder a 
 - `speech.transcribe(audio, { filename, mimeType, signal })` envía el audio grabado al servidor de voz a texto que el usuario configuró en los ajustes de la tarea **Dictation** (Dictado) de **Connections** y se resuelve con la transcripción, o con `null` mientras ese servidor está desactivado, para que el paquete conserve su propia transcripción. Aplica la política de URL del host (`STT_LOCAL_URLS_ENABLED`) y sus límites de tamaño y tiempo, y nunca expone la clave guardada. `speech` es opcional y no requiere una API de capacidades más reciente: comprueba `typeof api.runtime.integrations?.speech?.transcribe === "function"` y recurre a tu alternativa en los motores anteriores.
 
 `@marinara-engine/shared` exporta los tipos compartidos de solicitud y resultado. Conserva en el paquete la construcción de prompts y la orquestación propias; usa estos puntos del host para E/S de proveedores en vez de copiar servicios del motor. Los tipos y auxiliares puros pueden seguir empaquetándose.
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: qué crea una conexión de video
+
+Un paquete que anima una imagen guardada de la Global gallery con `api.runtime.integrations.videos.animateGalleryImage` escribe el prompt por su cuenta. `api.runtime.integrations.videos.describe(connectionId)` le dice a qué debe ajustarlo. Recibe el id de una conexión de video guardada y se resuelve con:
+
+- `minSeconds` y `maxSeconds`: el clip más corto y el más largo, en segundos enteros. Son las duraciones que obtiene `animateGalleryImage` cuando pide 1 segundo y cuando pide 60. Una duración intermedia aún puede cambiar a la más cercana que tenga el modelo. Los dos valores son iguales cuando el servicio solo ofrece una duración para los clips creados a partir de una imagen.
+- `promptMaxLength`: el máximo de caracteres que el Engine envía como prompt, o `null` si no hay límite. El Engine acorta un prompt más largo.
+- `startsFromPicture`: `false` cuando el clip no empieza con la imagen. Puede que el modelo no acepte ninguna imagen o la use solo como referencia, o que el flujo de trabajo de ComfyUI o SwarmUI no tenga un espacio para ella. En ese caso, describe la escena completa en el prompt.
+- `instructions`: las **Video prompting instructions** (Instrucciones para prompts de video) del usuario en esa conexión, o `""`. Son para el modelo que escribe el prompt, así que pásaselas a ese modelo y no las copies en el prompt.
+
+Solo necesita el permiso `network`: no abre ninguna imagen y puede preguntar a OpenRouter o a Atlas Cloud qué acepta el modelo. Rechaza una conexión que no existe o que no es de video, igual que `animateGalleryImage`. La clave, la dirección y el modelo se quedan en el Engine.
+
+Algunos servicios, como NanoGPT, no le indican al Engine cuánto pueden durar sus clips. En ese caso, `maxSeconds` es 60, la duración más larga que pide el Engine, y el clip puede ser más corto.
+
+Llama al método antes de escribir cada prompt, porque el usuario puede cambiar la conexión en cualquier momento. Los Engines anteriores no lo tienen, así que comprueba `typeof api.runtime.integrations?.videos.describe === "function"` y, si falta, elige tú la duración. Un paquete no necesita declarar 1.881.
 
 <a id="package-audio"></a>
 
