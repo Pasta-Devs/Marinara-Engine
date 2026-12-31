@@ -124,7 +124,7 @@ test("Search still scrolls by touch after a tapped result opened a record", asyn
     await searchAll();
     await swipeResults(page, touch);
 
-    // Closed again, the page behind still scrolls by touch.
+    // Closed again, the page behind still scrolls by touch: the open editor, which lies over Home.
     const close = (await omnibar.getByRole("button", { name: "Close", exact: true }).boundingBox())!;
     await touch.tap(close.x + close.width / 2, close.y + close.height / 2);
     await expect(omnibar).toBeHidden();
@@ -132,14 +132,17 @@ test("Search still scrolls by touch after a tapped result opened a record", asyn
       () =>
         [...document.querySelectorAll<HTMLElement>("*")].find((node) => {
           const style = getComputedStyle(node);
+          const box = node.getBoundingClientRect();
           return (
             /(auto|scroll)/u.test(style.overflowY) &&
             node.scrollHeight > node.clientHeight + 80 &&
-            node.getBoundingClientRect().height > 200
+            box.height > 200 &&
+            node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height * 0.8))
           );
         }) ?? null,
     );
     const element = scroller.asElement();
+    expect(element, "the open editor scrolls").toBeTruthy();
     if (element) {
       const box = (await element.boundingBox())!;
       const before = await element.evaluate((node) => node.scrollTop);

@@ -7,7 +7,7 @@ Professor Mari is the built-in assistant on the Home screen. She explains the ap
 1. Go to the Home screen. It shows when no chat is open.
 2. Click **Ask Professor Mari** in the **Professor Mari** widget, or click the **Professor** tab.
 
-Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or pull down from the top bar (on a computer, drag down from an empty spot of the bar). Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
+Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, tap her picture at the top of Search, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or, on a computer, drag down from an empty spot in the right half of the top bar. Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
 
 Type your message in plain language and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line. If you turn off **Enter sends to Professor Mari** in her settings, <kbd>Enter</kbd> adds a new line and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or the Send button sends. The toggle is saved per device, so you can turn it off on your phone and keep it on at your computer. Your first message unlocks the **Hello World** achievement.
 

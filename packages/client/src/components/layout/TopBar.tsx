@@ -235,10 +235,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     [prepareMobileTopbarNavigation, toggleSidebar],
   );
 
-  const handleOmnibarClick = useCallback(() => {
-    prepareMobileTopbarNavigation();
-    setOmnibarOpen(true);
-  }, [prepareMobileTopbarNavigation, setOmnibarOpen]);
+  // The search opens over the screen, so an open editor stays: its rows and Mari are about what is on screen, and its
+  // unsaved changes are kept.
+  const handleOmnibarClick = useCallback(() => setOmnibarOpen(true), [setOmnibarOpen]);
 
   const clearHomeLongPress = useCallback(() => {
     if (homeLongPressTimerRef.current !== null) {
@@ -260,8 +259,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const handlePullOpen = useCallback(
     (target: PullTarget) => {
       if (target === "search") return handleOmnibarClick();
-      // The same door as Home's "Ask Professor Mari": the omnibar, straight in Mari's pane. The open editor
-      // stays open, because she arrives with what is on screen.
+      // The same door as Home's "Ask Professor Mari": the omnibar, straight in Mari's pane.
       requestProfessorMariOpen();
     },
     [handleOmnibarClick],
