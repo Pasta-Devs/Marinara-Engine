@@ -96,7 +96,7 @@ import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { LorebookSelectionEnableActions } from "./library/LorebookSelectionEnableActions";
 import { LorebookSetsSection } from "./library/LorebookSetsSection";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
+import { PanelPagingFooter } from "./PanelPagingFooter";
 import type { GridTiles } from "./PanelVirtualList";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
@@ -1218,16 +1218,14 @@ export function LorebooksPanel() {
       )}
 
       {lorebookPages.hasNextPage && (
-        <PanelLoadMoreBar
+        <PanelPagingFooter
+          kind="lorebooks"
+          grid={grid}
+          empty={rootLorebooks.length === 0}
+          isFetchingNextPage={lorebookPages.isFetchingNextPage}
+          isFetchNextPageError={lorebookPages.isFetchNextPageError}
           onLoadMore={() => void lorebookPages.fetchNextPage()}
-          disabled={lorebookPages.isFetchingNextPage}
-          // The virtual list asks for pages near its end; with no rows shown (e.g. a tag filter) it is not mounted.
-          autoLoad={sorted.length === 0 && !lorebookPages.isFetchNextPageError}
-        >
-          {lorebookPages.isFetchingNextPage
-            ? localizeUi("ui.characters.characterlibraryview.loading")
-            : localizeUi("ui.panels.characterspanel.loadMoreValue1Loaded", { value1: lorebooks.length })}
-        </PanelLoadMoreBar>
+        />
       )}
 
       {previewLorebook && (
