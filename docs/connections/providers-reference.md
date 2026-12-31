@@ -155,7 +155,7 @@ Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top
 
 Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's address. The OpenAI service expects OpenAI's models, so it hides the generation controls for a DeepSeek model and sends almost none of your settings.
 
-DeepSeek charges half price outside its peak hours. To see which price applies now and when it changes, click **⋯** on the account's row, choose **Edit account**, and look under **Usage and balance**.
+DeepSeek charges half price outside its peak hours. To see which price applies now and when it changes, click **⋯** on the account's row, choose **Edit account**, and look under **Usage and balance**. When Marinara shows a price next to a DeepSeek model, it is the one that applies now.
 
 ### AI Horde
 
