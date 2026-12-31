@@ -1100,7 +1100,13 @@ export class FileTableDiskStore extends FileTableStore {
         3 * bytes + 2 * GROUP_COUNT * MIGRATION_SHARD_FILE_MIN_BYTES,
         `the ${table} table`,
       );
-      await this.writeManifestVersionToBothCopies();
+      // As a save of its own, so no other save writes the manifest at the same time.
+      while (this.activeFlush) await this.activeFlush;
+      const manifest = this.writeManifestVersionToBothCopies();
+      this.activeFlush = manifest.catch(() => undefined).finally(() => {
+        this.activeFlush = null;
+      });
+      await manifest;
       mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
       await atomicWriteFile(join(dir, CONVERSION_FILE), "", { refreshBackup: false, requireFlush: true });
       await this.archiveRowFiles(table, rowFiles);
