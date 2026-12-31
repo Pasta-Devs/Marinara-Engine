@@ -64,9 +64,12 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
   useEffect(() => {
     if (isFetching || countAtFetch.current === null) return;
     // No new message means the fetch failed: offer a retry and stop loading by itself.
-    if (loadedCount <= countAtFetch.current && hasNextPage) setFailed(true);
+    const grew = loadedCount > countAtFetch.current;
+    if (!grew && hasNextPage) setFailed(true);
     countAtFetch.current = null;
-  }, [hasNextPage, isFetching, loadedCount]);
+    // Past the render window the new page arrives hidden: draw it, so one pull is enough.
+    if (grew && latest.current.hiddenCount > 0) load();
+  }, [hasNextPage, isFetching, load, loadedCount]);
 
   useEffect(() => {
     const scroller = scrollRef.current;
