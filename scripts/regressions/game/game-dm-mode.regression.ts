@@ -28,6 +28,7 @@ process.env.FILE_STORAGE_DIR = join(dir, "storage");
 process.env.LOG_LEVEL = "silent";
 const { buildGmFormatReminder, buildGmSystemPrompt } =
   await import("../../../packages/server/src/services/game/gm-prompts.js");
+const { formatGameTranscript } = await import("../../../packages/server/src/services/game/game-chat-records.js");
 const { gameSetupDmLines, gmDmFightLines } =
   await import("../../../packages/server/src/services/game/gm-dm-prompts.js");
 const { buildDmAssistPrompt, dmAssistTranscript } =
@@ -319,6 +320,22 @@ const cases: RegressionCase[] = [
       const recap = buildDmAssistPrompt({ ...base, kind: "recap", text: "ignored" });
       assert.match(recap.system, /Open threads/u);
       assert.doesNotMatch(recap.user, /dm_notes/u, "a recap reads only the story");
+    },
+  },
+  {
+    name: "readers that write what happened never see the DM's directions; the wrap-up still does",
+    async run() {
+      const rows = [
+        {
+          role: "user",
+          content: writeGameDmTurn({ action: "I knock.", directions: ["The innkeeper is the killer."] }),
+        },
+        { role: "user", content: writeGameDmTurn({ action: "", directions: ["Only a note."] }) },
+        { role: "assistant", content: "The door opens." },
+      ];
+      const told = formatGameTranscript(rows, { dmNotes: "drop" });
+      assert.equal(told, "[user] I knock.\n\n[assistant] The door opens.");
+      assert.match(formatGameTranscript(rows), /innkeeper is the killer/u);
     },
   },
   {

@@ -1346,7 +1346,7 @@ export function createGameSessions(
     const relevantMessages = applyGameSegmentEditsForPrompt(targetMessages, targetMeta).filter(
       (message) => message.role !== "system" && !isSessionConclusionMessage(message.content),
     );
-    const transcriptText = formatGameTranscript(relevantMessages);
+    const transcriptText = formatGameTranscript(relevantMessages, { dmNotes: "drop" });
     if (!transcriptText.trim()) throw new Error("Selected session has no transcript to analyze");
 
     const gameStates = createGameStateStorage(db);
