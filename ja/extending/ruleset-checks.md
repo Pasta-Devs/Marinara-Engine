@@ -399,6 +399,45 @@ Genesysは特徴値とスキルランクからプールを組み、対立する�
 
 **消費は判定自体に指定します。** GMは別の`[sheet:]`コマンドではなく、`[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`と書きます。シートコマンドの適用前にダイスを振るため、別コマンドでは変更に間に合いません。1つの解決処理で、ロールとそれを変える支払いを行います。
 
+<a id="checks-that-move-the-sheet"></a>
+## シートの数値を動かす判定
+
+システムによっては、ダイスを振ること自体に代償が伴います。悪影響に抵抗した際のStress、見たものに対するSanity、闇のダイスが最大値を出した際のRuinなどです。ロールが失敗したあとに、プレイヤーが支払えるシステムもあります。`resolution.marks`と`resolution.buys`でこれを指定すると、Engineがカウンターを自動で動かすため、Game Masterが覚えているかどうかには左右されません。Capability API 1.880です。
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+各markの項目は次のとおりです。
+
+- `on`: ロールの結果です。`always`、`success`、`failure`、`critical-success`、`critical-failure`、`complication`、`dark-highest`、`exact`(目標とまったく同じ目を出したダイス1個につき1回)を指定します。`bands`で結果帯のIDを指定すると、その結果帯に限定できます。
+- `skills`、`saves`、`abilities`: 対象となる判定です。いずれも指定しなければ、すべての判定が対象です。
+- `track`または`pool`: 動かすカウンターです。`goes`に`up`(デフォルト)または`down`を指定します。
+- `amount`: 数値(デフォルトは1)、ダイス(`{ "count": 1, "sides": 6, "flat": 0 }`)、`{ "lessHighest": 6 }`(その数値からダイスの最大の目を引いた値)、または`"stakes"`を指定します。最後のものは、Game Masterが判定に`stakes="1/1d6"`のように書いた、成功時と失敗時の値です。
+- `over`と`under`: ダイスの最大の目が、このトラックの現在値より大きい場合、または小さい場合だけ適用します。
+
+各buyの項目は次のとおりです。
+
+- `id`と`label`: Game Masterが書く値(`buy="luck"`。英小文字、数字、アンダースコアを使います)と、プレイヤーに表示する名前です。`text`は、いつ使えるかを説明する任意の1行です。
+- `track`または`pool`、`goes`、`cost`: 1回の購入で何を消費するかです。支払えない場合は購入しません。
+- `dice`(ロール前にダイスを追加します。`dice-pool`、`dice-highest`、`symbol-pool`で使用)、`bonus`(失敗したロールに、成功するために必要な回数だけ加算します。`dice-sum`と`roll-against`で使用。成功できない場合は支払いません)、`reroll`(`true`: 失敗したロールを振り直し、新しい結果を採用します)のうち、ちょうど1つを指定します。`most`は、1回の判定で購入できる回数です。
+- `skills`、`saves`、`abilities`: 購入できる判定です。
+- `asked`: `{ "state": "luck_next", "is": "ready" }`のようなシートの状態で、これによっても購入を要求できます。プレイヤーがシート上で設定し、購入が行われるとデフォルトに戻ります。追加の`dice`は次の対象となる判定で購入し、`bonus`や`reroll`は失敗するまで待ちます。
+
+`bonus`や`reroll`は、失敗が伝えられたあとに支払うこともできます。Game modeでは、その返信の下に追加の選択肢として表示されます。Engineは新たなロールを行う代わりに、すでに行ったロールに対して支払いを適用します。
+
+判定の記録には`bought="Luck, 7 times (Luck 38)"`と`marked="Stress 5"`が入り、ダイスカードにも両方が表示されます。Game MasterにはEngineがどのカウンターを動かすかが伝えられ、それらに対するシートコマンドは書きません。
+
+カウンターが満杯または空になったときの動作は、トラック自体の[`atMax`と`atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end)で指定します。
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## ロールを変えるチャーム

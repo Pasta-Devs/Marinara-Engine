@@ -53,7 +53,7 @@ Game modeは、3つのチャットモード(Conversation、Roleplay、Game mode)
 | ステップ | 設定する内容 |
 | --- | --- |
 | **Connection** | **Game name**(ゲーム名)、GMを動かす**Model**(モデル)、任意の**Scene effects model**(シーン効果のモデル)です。新しいゲームはすべて**VN**ゲームです。 |
-| **World** | ジャンル、舞台、雰囲気、難易度、コンテンツ区分、物語のスタイル、暴力表現、コンテンツの制限、言語です。**Combat preference**(戦闘の種類)は**Turn-based**(ターン制のメニュー式戦闘)、**Tactical**(グリッド式戦闘)、**Narrated**(語りによる戦闘)のいずれかです([戦闘](combat.md)を参照)。新しいゲームはすべて**MRPG**(Marinara RPG)クラスで遊びます([MRPGクラス](mrpg-classes.md)を参照)。ルールセットがインストールされていると、**Rules**(ルール)の選択肢が表示されます([ルールを選ぶ](#choose-rules)を参照)。 |
+| **World** | ジャンル、舞台、雰囲気、難易度、コンテンツ区分、物語のスタイル、暴力表現、コンテンツの制限、言語です。**Combat preference**(戦闘の種類)は**Turn-based**(ターン制のメニュー式戦闘)、**Tactical**(グリッド式戦闘)、**Choose Your Action**(行動を選択)、**Narrated**(語りによる戦闘)のいずれかです([戦闘](combat.md)を参照)。新しいゲームはすべて**MRPG**(Marinara RPG)クラスで遊びます([MRPGクラス](mrpg-classes.md)を参照)。ルールセットがインストールされていると、**Rules**(ルール)の選択肢が表示されます([ルールを選ぶ](#choose-rules)を参照)。 |
 | **Party** | 自分のペルソナ(自分が演じるキャラクター)、**Game Master mode**(ゲームマスターのモード)、パーティーメンバー、**GM intro message**(GMの導入メッセージ)です([GMの導入メッセージ](#the-gm-intro-message)を参照)。各メンバーの開始時のMRPGツリーは、そのカードの**Game mode**セクションから決まります([キャラクターのツリーを選ぶ](mrpg-classes.md#choose-a-characters-trees)を参照)。 |
 | **Goals** | 冒険に何を求めるかです。 |
 | **Lorebooks** | GMが事実として扱うロアブックです。ロアブックとは、世界の背景設定をまとめたものです。[ロアブック](../lorebooks/overview.md)を参照してください。 |

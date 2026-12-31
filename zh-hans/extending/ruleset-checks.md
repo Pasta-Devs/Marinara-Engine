@@ -399,6 +399,45 @@ Genesys 先用一项特征值和一项技能等级组建骰池，再加入对立
 
 **消耗写在检定本身。** Game Master 写 `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`，而非独立 `[sheet:]` 命令，因为骰子在应用人物卡命令之前就已掷出，另写命令将无从改变。一次结算同时掷骰并支付改变骰子的费用。
 
+<a id="checks-that-move-the-sheet"></a>
+## 会修改人物卡的检定
+
+有些系统让掷骰本身带来代价：抵抗后果会增加压力，目睹某些事物会损失理智，暗骰点数最高时会增加毁灭值。另一些系统允许玩家在掷骰失败后付出资源来改变结果。`resolution.marks` 和 `resolution.buys` 就用来声明这些规则，Engine 会自动修改计数值，不必指望游戏主持人记得处理。Capability API 1.880。
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+每项标记规则：
+
+- `on`：掷骰的结果：`always`、`success`、`failure`、`critical-success`、`critical-failure`、`complication`、`dark-highest` 或 `exact`（每颗点数恰好等于目标值的骰子触发一次）。`bands` 按 id 将其限定在某些结果档位。
+- `skills`、`saves`、`abilities`：适用的检定。都不指定时，适用于所有检定。
+- `track` 或 `pool`：要修改的计数值，`goes` 为 `up`（默认）或 `down`。
+- `amount`：数字（默认为 1）、骰子（`{ "count": 1, "sides": 6, "flat": 0 }`）、`{ "lessHighest": 6 }`（该数字减去骰子中的最高点数），或 `"stakes"`：游戏主持人在检定上以 `stakes="1/1d6"` 写出的成功与失败时各自的代价。
+- `over` 和 `under`：只有骰子的最高点数高于或低于此轨道的当前值时才生效。
+
+每项购买规则：
+
+- `id` 和 `label`：分别是游戏主持人写的标识（`buy="luck"`，使用小写字母、数字和下划线）和玩家看到的名称。`text` 可选，用一句话说明何时可用。
+- `track` 或 `pool`、`goes` 和 `cost`：每次购买的代价。付不起就不会购买。
+- 以下三项必须且只能选一项：`dice`（在掷骰前增加骰子，适用于 `dice-pool`、`dice-highest` 和 `symbol-pool`）、`bonus`（加到失败的掷骰结果上，只购买刚好足以使其成功的次数，适用于 `dice-sum` 和 `roll-against`；无法使其成功时不付出任何资源）或 `reroll`（为 `true` 时，失败的掷骰会重掷一次，并采用新结果）。`most` 是一次检定中可购买的次数。
+- `skills`、`saves`、`abilities`：可以购买此效果的检定。
+- `asked`：人物卡上的一个状态，如 `{ "state": "luck_next", "is": "ready" }`，也能用来请求购买。玩家在人物卡上设置它，购买后它就恢复默认值。额外的 `dice` 会在下一次符合条件的检定中购买；`bonus` 或 `reroll` 则会等到检定失败时才购买。
+
+失败结果已经公布后，也可以支付资源购买 `bonus` 或 `reroll`。Game mode 会在那条回复下多提供一个选项，Engine 会为已经进行的那次掷骰支付资源，而不是另开一次掷骰。
+
+检定记录随后会写出 `bought="Luck, 7 times (Luck 38)"` 和 `marked="Stress 5"`，骰子卡会显示两者。游戏主持人会收到通知，知道哪些计数值由 Engine 修改，不会再为它们写人物卡命令。
+
+计数值达到上限或下限时会发生什么，由轨道自身的 [`atMax` 和 `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end) 声明。
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## 改变掷骰的护符

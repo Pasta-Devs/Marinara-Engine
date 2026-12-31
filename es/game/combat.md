@@ -1,6 +1,6 @@
 # Game mode: combate
 
-El combate de Game mode es de tres tipos: batallas **Turn-based** con menús, batallas **Tactical** en cuadrícula y batallas **Narrated** (Narradas), que el Game Master narra en la historia sin pantalla de batalla. En una batalla Turn-based o Tactical, el Game Master (GM, la IA que dirige el juego) plantea la pelea y narra el resultado, pero Marinara resuelve cada acción con matemáticas de dados fijas, así que la IA nunca decide quién golpea.
+El combate de Game mode es de cuatro tipos: batallas **Turn-based** con menús, batallas **Tactical** en cuadrícula, batallas **Choose Your Action** (Elige tu acción), donde cada turno es una decisión importante, y batallas **Narrated** (Narradas), que el Game Master narra en la historia sin pantalla de batalla. En todos los tipos salvo Narrated, el Game Master (GM, la IA que dirige el juego) plantea la pelea y narra el resultado, pero Marinara resuelve cada acción con matemáticas de dados fijas, así que la IA nunca decide quién golpea.
 
 <a id="which-combat-is-this"></a>
 
@@ -18,7 +18,7 @@ Un conjunto de reglas que usa su ficha de personaje en las batallas propias de M
 
 ## Elegir un sistema de batalla
 
-Eliges entre Turn-based, Tactical y Narrated con **Combat preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat settings** (Ajustes del chat), expande **Combat style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. En una batalla Narrated, escribes lo que hace tu personaje y el GM narra la pelea. Consulta [Batallas Narrated](#narrated-battles).
+Eliges entre Turn-based, Tactical, Choose Your Action y Narrated con **Combat preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat settings** (Ajustes del chat), expande **Combat style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. Choose Your Action solo se ofrece en una partida con clases MRPG sin conjunto de reglas. En una batalla Narrated, escribes lo que hace tu personaje y el GM narra la pelea. Consulta [Batallas Choose Your Action](#choose-your-action-battles) y [Batallas Narrated](#narrated-battles).
 
 ## Iniciar un encuentro
 
@@ -86,6 +86,26 @@ El combate Tactical sitúa a tu grupo y a los enemigos en un campo de batalla en
 Si el tablero muestra **Resolving…** (Resolviendo…), espera un momento. En las partidas creadas antes de la versión 2.5.0, **Restart** (Reiniciar) vuelve a empezar la batalla desde el principio en el mismo campo de batalla, después de que lo confirmes.
 
 Quién actúa y cuándo depende de **Turn order** (Orden de turnos). Consulta [Orden de turnos](#turn-order). Los tableros y las reglas de terreno se explican en [Batallas Tactical y terreno](#tactical-battles-and-terrain).
+
+<a id="choose-your-action-battles"></a>
+## Batallas Choose Your Action
+
+Una batalla Choose Your Action tiene una pantalla de batalla, pero no un tablero. En el turno de un personaje eliges una acción y a quién va dirigida, y ves las probabilidades antes de decidir. El juego tira los dados y dice qué ocurre. Va bien para historias donde una pelea consiste en unas pocas decisiones importantes y donde hablar es tan buena salida como ganar.
+
+- **En una partida nueva**, elige **Choose Your Action** en **Combat preference**, en el paso **World** del asistente.
+- **En una partida que ya juegas**, abre **Chat settings**, expande **Combat style** y pon **Battle system** en **Choose Your Action: pick each action, and the rules roll the dice** (Elige tu acción: elige cada acción y las reglas tiran los dados). El cambio se aplica a partir de la siguiente batalla.
+
+Tu grupo pelea con las mismas clases, habilidades, estadísticas y equipo que en cualquier otra [batalla MRPG](#battles-in-an-mrpg-game). Estas partes son diferentes:
+
+- **Esquivar y prepararse para el golpe.** Todos pueden adoptar una postura junto con un ataque. Esquivar hace que sea más difícil acertarte y cuesta estamina. Prepararse para el golpe permite que todos los ataques acierten, pero reduce su daño. La Velocidad y la Suerte mejoran la esquiva, y la Defensa y la Resistencia mejoran la preparación para el golpe.
+- **Oportunidades.** El lugar puede ofrecer algo que aprovechar, como una lámpara que derribar o una cobertura que usar. Un enemigo puede tener un punto débil, que **Read the foe** (Estudiar al enemigo) descubre. Después de conocer el punto débil de un tipo de enemigo, lo ves desde el principio la próxima vez.
+- **Hablar.** Puedes intentar hablar en cualquier turno. La mayoría de los enemigos solo ceden cuando les queda menos de la mitad de la salud, pero algunos escuchan antes. Un enemigo al que pagas para que se vaya da la mitad de experiencia y no deja ningún objeto.
+- **Piedad.** Cuando los únicos enemigos que quedan se han rendido, decides si perdonarlos o acabar con ellos.
+- **Objetos.** Las pociones, curas, bombas y otras cosas de tus bolsas que sirven en una pelea también están en la lista. Usar una consume tu acción y la quita de tus bolsas de inmediato.
+
+La pelea se guarda después de cada paso, así que puedes recargar la página o volver más tarde. Cuando ganas, la experiencia y el botín van a las fichas y bolsas de tu grupo. Termine como termine, el GM continúa la historia a partir del resultado. Como en cualquier batalla MRPG, todos los miembros de tu grupo que siguen vivos empiezan la siguiente con la salud completa.
+
+En una sala multijugador, una partida configurada con Choose Your Action juega sus peleas como batallas Narrated.
 
 <a id="narrated-battles"></a>
 

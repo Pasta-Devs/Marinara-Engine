@@ -53,7 +53,7 @@ Game mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 | 步骤 | 设置内容 |
 | --- | --- |
 | **Connection**(连接) | **Game name**(游戏名称)、运行 GM 的 **Model**，以及可选的 **Scene effects model**。所有新游戏都是 **VN** 游戏。 |
-| **World**(世界) | 类型、背景、基调、难度、内容分级、故事风格、暴力程度、内容边界和语言。**Combat preference**(战斗偏好) 为 **Turn-based**(回合制)、**Tactical**(网格战斗) 或 **Narrated**(叙述式战斗)（见[战斗](combat.md)）。所有新游戏都采用 **MRPG**(Marinara RPG) 职业（见 [MRPG 职业](mrpg-classes.md)）。安装了规则集时，会出现 **Rules**(规则) 选项（见[选择规则](#choose-rules)）。 |
+| **World**(世界) | 类型、背景、基调、难度、内容分级、故事风格、暴力程度、内容边界和语言。**Combat preference**(战斗偏好) 为 **Turn-based**(回合制)、**Tactical**(网格战斗)、**Choose Your Action**(选择你的行动) 或 **Narrated**(叙述式战斗)（见[战斗](combat.md)）。所有新游戏都采用 **MRPG**(Marinara RPG) 职业（见 [MRPG 职业](mrpg-classes.md)）。安装了规则集时，会出现 **Rules**(规则) 选项（见[选择规则](#choose-rules)）。 |
 | **Party**(队伍) | 你的用户角色（你扮演的角色）、**Game Master mode**、队伍成员和 **GM intro message**(GM 开场消息)（见 [GM 开场消息](#the-gm-intro-message)）。每位成员的 MRPG 起始树来自其卡片的 **Game mode** 区块（见[选择角色的树](mrpg-classes.md#choose-a-characters-trees)）。 |
 | **Goals**(目标) | 你想从这场冒险里得到什么。 |
 | **Lorebooks**(世界书) | GM 会当作正典的世界书。世界书就是一组世界背景设定。见[世界书](../lorebooks/overview.md)。 |

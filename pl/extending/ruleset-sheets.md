@@ -184,6 +184,22 @@ Gdy długość toru zależy od wytrzymałości postaci, nadaj mu `boxes` zamiast
 
 `boxes`, `fill`, `onFull`, `extra` i `kind` w kroku odpoczynku wymagają Capability API 1.40 w zestawie dostarczanym jako pakiet.
 
+<a id="a-track-that-does-something-at-its-end"></a>
+## Tor, który uruchamia zdarzenie na swoim końcu
+
+Zwykły tor (nie tor ran) może określać, co się dzieje, gdy osiągnie ostatnią wartość (`atMax`) lub pierwszą (`atMin`). Capability API 1.880.
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks`: do czterech innych torów, które zmienia, każdy o liczbę podaną w `by`, także ujemną. Tor zmieniony w ten sposób może z kolei osiągnąć własny koniec; każdy tor uruchamia zdarzenie raz.
+- `state`: stan, który ustawia, `{ "state": "condition", "value": "broken" }`.
+- `resets`: liczba, do której wraca tor.
+- `text`: co to oznacza przy stole. Mistrz gry dostaje informację w chwili zdarzenia, a komenda arkusza, która w tej samej odpowiedzi cofa zmianę toru, zostaje odrzucona.
+
+Potrzebne jest co najmniej jedno z tych czterech pól. Zdarzenie zachodzi za każdym razem, gdy tor osiągnie koniec: wskutek testu, komendy mistrza gry lub ręcznej zmiany w arkuszu. Tory zmieniane przez kości opisuje sekcja [Testy zmieniające arkusz](ruleset-checks.md#checks-that-move-the-sheet).
+
 ## Kara do rzutów
 
 `resolution.penaltyFrom` wskazuje tor ran, którego kara dotyczy każdego testu zestawu. Kara obowiązuje tylko wtedy, gdy ją zadeklarujesz, więc zestaw, który ją pomija, rzuca bez kary.

@@ -399,6 +399,45 @@ Manche Systeme lassen Spieler vor einem Wurf dafür bezahlen, etwa einen Willens
 
 **Die Angabe steht direkt an der Probe.** Der Game Master schreibt `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, keinen getrennten `[sheet:]`-Befehl. Die Würfel werden vor den Bogenbefehlen geworfen; danach gäbe es nichts mehr zu verändern. Dieselbe Auflösung würfelt und bezahlt die Änderung.
 
+<a id="checks-that-move-the-sheet"></a>
+## Proben, die den Bogen verändern
+
+In manchen Systemen kosten die Würfel selbst etwas: Stress, wenn eine Folge abgewehrt wird, Sanity für das Gesehene oder Ruin, wenn der dunkle Würfel die höchste Zahl zeigt. Andere lassen einen Spieler für einen Wurf bezahlen, nachdem er fehlgeschlagen ist. `resolution.marks` und `resolution.buys` legen das fest. Die Engine ändert die Zähler selbst, sodass nichts davon abhängt, ob der Game Master daran denkt. Capability API 1.880.
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+Jeder Markierungseintrag:
+
+- `on`: das Ergebnis des Wurfs: `always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest` oder `exact` (einmal für jeden Würfel, der genau die Zielzahl gezeigt hat). `bands` beschränkt den Eintrag auf bestimmte Ergebnisbereiche, angegeben mit ihrer ID.
+- `skills`, `saves`, `abilities`: die Proben, für die er gilt. Ohne diese Angaben gilt er für jede Probe.
+- `track` oder `pool`: der Zähler, den er verändert; `goes` gibt mit `up` (dem Standard) oder `down` die Richtung an.
+- `amount`: eine Zahl (standardmäßig 1), Würfel (`{ "count": 1, "sides": 6, "flat": 0 }`), `{ "lessHighest": 6 }` (diese Zahl minus dem höchsten Würfel) oder `"stakes"`: die Werte, die der Game Master mit `stakes="1/1d6"` an die Probe geschrieben hat, für einen Erfolg und für einen Fehlschlag.
+- `over` und `under`: nur dann, wenn der höchste Würfel über beziehungsweise unter dem aktuellen Wert dieser Leiste liegt.
+
+Jeder Kaufeintrag:
+
+- `id` und `label`: was der Game Master schreibt (`buy="luck"`, Kleinbuchstaben, Ziffern und Unterstriche) und was der Spieler liest. `text` ist eine optionale Zeile dazu, wann der Kauf erlaubt ist.
+- `track` oder `pool`, `goes` und `cost`: was jeder Kauf kostet. Ein Kauf, der nicht bezahlt werden kann, findet nicht statt.
+- Genau eines von `dice` (mehr Würfel vor dem Wurf, bei `dice-pool`, `dice-highest` und `symbol-pool`), `bonus` (wird bei `dice-sum` und `roll-against` auf einen fehlgeschlagenen Wurf addiert, nur so oft, wie es für einen Erfolg braucht; wo kein Erfolg möglich ist, wird nichts bezahlt) und `reroll` (`true`: Ein fehlgeschlagener Wurf wird wiederholt, und der neue zählt). `most` legt fest, wie oft der Kauf bei einer Probe erlaubt ist.
+- `skills`, `saves`, `abilities`: die Proben, bei denen der Kauf erlaubt ist.
+- `asked`: ein Zustand auf dem Bogen, `{ "state": "luck_next", "is": "ready" }`, der den Kauf ebenfalls anfordert. Der Spieler setzt ihn auf dem Bogen. Sobald der Kauf stattfindet, kehrt er zu seinem Standardwert zurück. Mehr `dice` werden bei der nächsten passenden Probe gekauft; ein `bonus` oder `reroll` wartet auf eine fehlgeschlagene Probe.
+
+Ein `bonus` oder `reroll` kann auch bezahlt werden, nachdem der Fehlschlag schon erzählt wurde. Game mode bietet ihn als weitere Auswahl unter dieser Antwort an. Die Engine bezahlt für den bereits erfolgten Wurf, statt einen neuen zu würfeln.
+
+Der Datensatz der Probe nennt dann `bought="Luck, 7 times (Luck 38)"` und `marked="Stress 5"`, und die Würfelkarte zeigt beides. Der Game Master erfährt, welche Zähler die Engine verändert, und schreibt dafür keinen Bogenbefehl.
+
+Was passiert, wenn ein Zähler voll oder leer ist, steht an der Leiste selbst, mit [`atMax` und `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end).
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## Ein Talisman, der einen Wurf verändert

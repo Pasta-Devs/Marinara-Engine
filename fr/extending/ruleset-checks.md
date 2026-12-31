@@ -399,6 +399,45 @@ Certains systèmes permettent de payer un jet à venir : un point de volonté po
 
 **La dépense se place sur le test lui-même.** Le GM écrit `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, pas une commande `[sheet:]` séparée : les dés sont lancés avant d'appliquer les commandes de fiche et il ne resterait rien à modifier. Une seule résolution lance les dés et paie ce qui les a modifiés.
 
+<a id="checks-that-move-the-sheet"></a>
+## Tests qui modifient la fiche
+
+Certains systèmes donnent un coût aux dés eux-mêmes : du Stress pour une conséquence à laquelle on résiste, de la Santé mentale pour ce qui a été vu, de la Ruine quand le dé sombre donne le résultat le plus élevé. D'autres permettent au joueur de payer pour un jet une fois qu'il a échoué. `resolution.marks` et `resolution.buys` l'expriment, et le moteur modifie les compteurs lui-même : rien ne dépend donc de la mémoire du Game Master. Capability API 1.880.
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+Chaque marque :
+
+- `on` : le résultat du jet : `always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest` ou `exact` (une fois pour chaque dé qui a donné exactement la cible). `bands` limite l'effet à certaines bandes de résultat, par identifiant.
+- `skills`, `saves`, `abilities` : les tests concernés. Sans aucun des trois, tous les tests sont concernés.
+- `track` ou `pool` : le compteur modifié, que `goes` fait monter avec `up` (par défaut) ou descendre avec `down`.
+- `amount` : un nombre (1 par défaut), des dés (`{ "count": 1, "sides": 6, "flat": 0 }`), `{ "lessHighest": 6 }` (ce nombre moins le dé le plus élevé), ou `"stakes"` : ce que le Game Master a écrit sur le test sous la forme `stakes="1/1d6"`, pour une réussite et pour un échec.
+- `over` et `under` : seulement quand le dé le plus élevé est supérieur, ou inférieur, à la valeur de cette piste.
+
+Chaque achat :
+
+- `id` et `label` : ce que le Game Master écrit (`buy="luck"`, lettres minuscules, chiffres et traits de soulignement) et ce que le joueur lit. `text` est une ligne facultative qui précise quand l'achat peut être utilisé.
+- `track` ou `pool`, `goes` et `cost` : le coût de chaque achat. Un achat qui ne peut pas être payé n'est pas effectué.
+- Exactement l'un de `dice` (des dés supplémentaires avant le jet, pour `dice-pool`, `dice-highest` et `symbol-pool`), `bonus` (ajouté à un jet raté, seulement autant de fois qu'il faut pour le réussir, pour `dice-sum` et `roll-against` ; rien n'est payé si cela ne permet pas de réussir) et `reroll` (`true` : un jet raté est relancé et le nouveau résultat est conservé). `most` indique combien de fois l'achat peut être effectué sur un même test.
+- `skills`, `saves`, `abilities` : les tests sur lesquels l'achat est possible.
+- `asked` : un état de la fiche, `{ "state": "luck_next", "is": "ready" }`, qui demande lui aussi l'achat. Le joueur le définit sur la fiche, et il revient à sa valeur par défaut une fois l'achat effectué. Les `dice` supplémentaires sont achetés au prochain test auquel ils s'appliquent ; un `bonus` ou un `reroll` attend un test raté.
+
+Un `bonus` ou un `reroll` peut aussi être payé après que l'échec a été raconté. Game mode le propose comme choix supplémentaire sous cette réponse, et le moteur paie pour le jet déjà effectué au lieu d'en lancer un nouveau.
+
+Le registre du test indique alors `bought="Luck, 7 times (Luck 38)"` et `marked="Stress 5"`, et la carte des dés affiche les deux. Le Game Master est informé des compteurs que le moteur modifie et n'écrit aucune commande de fiche pour eux.
+
+Ce qui se passe quand un compteur est plein ou vide est défini sur la piste elle-même, avec [`atMax` et `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end).
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## Un charme qui modifie un jet

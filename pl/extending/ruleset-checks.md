@@ -399,6 +399,45 @@ Niektóre systemy pozwalają graczowi zapłacić za nadchodzący rzut, np. punkt
 
 **Wydatek wpisuje się w sam test.** Game Master pisze `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, nie osobną komendę `[sheet:]`, ponieważ kości rzuca się przed wykonaniem komend arkusza i później nie byłoby już czego zmieniać. Jedno rozstrzygnięcie rzuca kośćmi i płaci za to, co je zmieniło.
 
+<a id="checks-that-move-the-sheet"></a>
+## Testy zmieniające arkusz
+
+W niektórych systemach sam rzut kośćmi ma swój koszt: stres za odparcie konsekwencji, poczytalność za to, co się zobaczyło, zagłada, gdy ciemna kość pokaże najwyższy wynik. Inne pozwalają graczowi zapłacić za rzut już po jego niepowodzeniu. Opisują to `resolution.marks` i `resolution.buys`, a aplikacja sama zmienia liczniki, więc nic nie zależy od tego, czy mistrz gry o tym pamięta. Capability API 1.880.
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+Każdy wpis znacznika:
+
+- `on`: wynik rzutu: `always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest` lub `exact` (raz za każdą kość, która pokazała dokładnie wartość docelową). `bands` ogranicza działanie do wybranych przedziałów wyniku, wskazanych przez identyfikator.
+- `skills`, `saves`, `abilities`: testy, których dotyczy. Bez żadnego z tych pól dotyczy każdego testu.
+- `track` lub `pool`: licznik, który zmienia; `goes` określa kierunek: `up` (domyślnie) albo `down`.
+- `amount`: liczba (domyślnie 1), kości (`{ "count": 1, "sides": 6, "flat": 0 }`), `{ "lessHighest": 6 }` (ta liczba pomniejszona o najwyższy wynik kości) lub `"stakes"`: wartość wpisana przez mistrza gry w teście jako `stakes="1/1d6"`, odpowiednio dla sukcesu i porażki.
+- `over` i `under`: tylko wtedy, gdy najwyższy wynik kości jest większy lub mniejszy od bieżącej wartości tego toru.
+
+Każdy wpis zakupu:
+
+- `id` i `label`: to, co wpisuje mistrz gry (`buy="luck"`, małe litery, cyfry i podkreślenia), i to, co czyta gracz. `text` to opcjonalny wiersz opisujący, kiedy można użyć zakupu.
+- `track` lub `pool`, `goes` i `cost`: koszt każdego zakupu. Zakup, za który nie da się zapłacić, nie dochodzi do skutku.
+- Dokładnie jedno z pól: `dice` (dodatkowe kości przed rzutem, w `dice-pool`, `dice-highest` i `symbol-pool`), `bonus` (dodawany do nieudanego rzutu tylko tyle razy, ile trzeba do sukcesu, w `dice-sum` i `roll-against`; jeśli sukces jest niemożliwy, nic się nie płaci) i `reroll` (`true`: nieudany rzut wykonuje się ponownie i obowiązuje nowy wynik). `most` określa, ile razy można kupić modyfikację w jednym teście.
+- `skills`, `saves`, `abilities`: testy, w których można dokonać zakupu.
+- `asked`: stan arkusza, `{ "state": "luck_next", "is": "ready" }`, który również zleca zakup. Gracz ustawia go w arkuszu, a po zakupie stan wraca do wartości domyślnej. Dodatkowe `dice` kupuje się przy następnym pasującym teście; `bonus` lub `reroll` czeka na nieudany test.
+
+Za `bonus` lub `reroll` można też zapłacić już po opisaniu porażki. Tryb Game mode proponuje to jako dodatkową opcję pod daną odpowiedzią, a aplikacja opłaca wykonany już rzut, zamiast wykonywać nowy.
+
+Zapis testu zawiera wtedy `bought="Luck, 7 times (Luck 38)"` i `marked="Stress 5"`, a karta rzutu pokazuje oba wpisy. Mistrz gry dostaje informację, które liczniki zmienia aplikacja, i nie pisze dla nich komendy arkusza.
+
+To, co dzieje się po zapełnieniu lub opróżnieniu licznika, określa się na samym torze za pomocą [`atMax` i `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end).
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## Talizman zmieniający rzut

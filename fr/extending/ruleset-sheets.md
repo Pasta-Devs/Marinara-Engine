@@ -184,6 +184,22 @@ Quand la longueur d'une piste dépend de la robustesse du personnage, donne-lui 
 
 `boxes`, `fill`, `onFull`, `extra` et le `kind` d'une étape de repos relèvent de Capability API 1.40 pour un ensemble en package.
 
+<a id="a-track-that-does-something-at-its-end"></a>
+## Une piste qui agit à son extrémité
+
+Une piste ordinaire (pas une piste de blessures) peut préciser ce qui se passe quand elle atteint sa dernière valeur (`atMax`) ou sa première (`atMin`). Capability API 1.880.
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks` : jusqu'à quatre autres pistes à modifier, chacune de la quantité `by`, qui peut être négative. Une piste modifiée ainsi peut atteindre sa propre extrémité à son tour, une fois par piste.
+- `state` : un état à définir, `{ "state": "condition", "value": "broken" }`.
+- `resets` : la valeur à laquelle la piste revient.
+- `text` : ce que cela signifie à la table. Le Game Master est informé au moment où cela se produit, et une commande de fiche qui rétablit la piste dans la même réponse est refusée.
+
+Il faut au moins l'un des quatre. L'effet se produit chaque fois que la piste atteint cette valeur, par un test, par une commande du Game Master ou par une modification manuelle sur la fiche. Voir [Tests qui modifient la fiche](ruleset-checks.md#checks-that-move-the-sheet) pour les pistes que les dés modifient.
+
 ## La pénalité sur tes jets
 
 `resolution.penaltyFrom` nomme la piste de blessures dont la pénalité touche chaque test de l'ensemble. La pénalité s'applique uniquement si tu la déclares : un ensemble qui l'omet lance sans pénalité.

@@ -1,6 +1,6 @@
 # Game mode: Kampf
 
-Kämpfe in Game mode gibt es in drei Varianten: **Turn-based**-Menükämpfe, **Tactical**-Rasterkämpfe und **Narrated**-Kämpfe, die der Game Master ohne Kampfbildschirm in der Geschichte erzählt. Bei einem Turn-based- oder Tactical-Kampf bereitet der Game Master (GM, die KI, die das Spiel leitet) den Kampf vor und erzählt das Ergebnis. Marinara berechnet aber jede Aktion mit festen Würfelregeln, sodass die KI nie entscheidet, wer trifft.
+Kämpfe in Game mode gibt es in vier Varianten: **Turn-based**-Menükämpfe, **Tactical**-Rasterkämpfe, Kämpfe mit **Choose Your Action**, bei denen jeder Zug aus einer wichtigen Entscheidung besteht, und **Narrated**-Kämpfe, die der Game Master ohne Kampfbildschirm in der Geschichte erzählt. Bei jeder Variante außer Narrated bereitet der Game Master (GM, die KI, die das Spiel leitet) den Kampf vor und erzählt das Ergebnis. Marinara berechnet aber jede Aktion mit festen Würfelregeln, sodass die KI nie entscheidet, wer trifft.
 
 <a id="which-combat-is-this"></a>
 
@@ -18,7 +18,7 @@ Ein Regelsatz, der seinen Charakterbogen in Marinaras eigenen Kämpfen verwendet
 
 ## Ein Kampfsystem wählen
 
-Du wählst zwischen Turn-based, Tactical und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Bei einem Narrated-Kampf schreibst du, was dein Charakter tut, und der GM erzählt den Kampf. Siehe [Narrated-Kämpfe](#narrated-battles).
+Du wählst zwischen Turn-based, Tactical, Choose Your Action und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Choose Your Action steht nur in einem Spiel mit MRPG-Klassen ohne Regelsatz zur Auswahl. Bei einem Narrated-Kampf schreibst du, was dein Charakter tut, und der GM erzählt den Kampf. Siehe [Choose-Your-Action-Kämpfe](#choose-your-action-battles) und [Narrated-Kämpfe](#narrated-battles).
 
 ## Eine Kampfbegegnung beginnt
 
@@ -86,6 +86,26 @@ Im Tactical-Kampf stehen deine Party und die Gegner auf einem Schlachtfeld mit R
 Zeigt das Spielfeld **Resolving…**, warte einen Moment. In Spielen, die vor Version 2.5.0 angelegt wurden, startet **Restart** (Neustart) den Kampf nach einer Bestätigung von vorn, auf demselben Schlachtfeld.
 
 Wer wann handelt, hängt von **Turn order** (Zugreihenfolge) ab. Siehe [Zugreihenfolge](#turn-order). Spielfelder und Geländeregeln stehen unter [Taktische Kämpfe und Gelände](#tactical-battles-and-terrain).
+
+<a id="choose-your-action-battles"></a>
+## Choose-Your-Action-Kämpfe
+
+Ein Choose-Your-Action-Kampf hat einen Kampfbildschirm, aber kein Spielfeld. Ist ein Charakter am Zug, wählst du eine Aktion und ihr Ziel. Die Erfolgschancen siehst du, bevor du dich entscheidest. Das Spiel würfelt und sagt, was passiert. Das passt zu Geschichten, in denen ein Kampf aus wenigen großen Entscheidungen besteht und Reden ein ebenso guter Ausweg ist wie Siegen.
+
+- **In einem neuen Spiel** wählst du **Choose Your Action** unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten.
+- **In einem laufenden Spiel** öffnest du **Chat-Einstellungen**, klappst **Kampfstil** auf und stellst **Kampfsystem** auf **Choose Your Action: pick each action, and the rules roll the dice**. Die Änderung gilt ab dem nächsten Kampf.
+
+Deine Party kämpft mit denselben Klassen, Fertigkeiten, Attributen und derselben Ausrüstung wie in jedem anderen [MRPG-Kampf](#battles-in-an-mrpg-game). Diese Dinge sind anders:
+
+- **Ausweichen und Abfangen.** Jeder kann zusätzlich zu einem Angriff eine Haltung einnehmen. Ausweichen macht dich schwerer zu treffen und kostet Ausdauer. Beim Abfangen trifft jeder Angriff, richtet aber weniger Schaden an. Tempo und Glück verbessern das Ausweichen, Verteidigung und Resistenz das Abfangen.
+- **Gelegenheiten.** Der Ort kann etwas bieten, das du nutzen kannst, etwa eine Lampe zum Umstoßen oder eine Deckung. Ein Gegner kann eine Schwachstelle haben, die du mit **Read the foe** findest. Sobald du die Schwachstelle einer Gegnerart kennst, siehst du sie beim nächsten Mal von Anfang an.
+- **Reden.** Du kannst in jedem Zug versuchen zu reden. Die meisten Gegner geben erst nach, wenn sie weniger als die Hälfte ihrer Gesundheit haben, aber manche hören dir schon früher zu. Ein Gegner, den du dafür bezahlst, dass er geht, gibt die Hälfte der Erfahrung und hinterlässt keine Beute.
+- **Gnade.** Haben alle verbliebenen Gegner aufgegeben, entscheidest du, ob du sie verschonst oder tötest.
+- **Gegenstände.** Tränke, Heilmittel, Bomben und andere Dinge aus deinen Taschen, die du im Kampf verwenden kannst, stehen ebenfalls in der Liste. Einen Gegenstand zu benutzen verbraucht deine Aktion und entfernt ihn sofort aus deinen Taschen.
+
+Der Kampf wird nach jedem Schritt gespeichert. Du kannst die Seite also neu laden oder später zurückkommen. Wenn du gewinnst, werden Erfahrung und Beute in die Bögen und Taschen deiner Party eingetragen. Egal, wie der Kampf endet: Der GM setzt die Geschichte anhand des Ergebnisses fort. Wie in jedem MRPG-Kampf beginnen alle noch lebenden Partymitglieder den nächsten Kampf mit voller Gesundheit.
+
+In einem Mehrspielerraum werden die Kämpfe eines Spiels mit Choose Your Action als Narrated-Kämpfe ausgetragen.
 
 <a id="narrated-battles"></a>
 

@@ -1,6 +1,6 @@
 # Game mode : le combat
 
-Le combat en Game mode existe sous trois formes : les batailles **Turn-based** (au tour par tour) à menus, les batailles **Tactical** (tactiques) sur grille et les batailles **Narrated** (racontées), qui se déroulent dans l'histoire sans écran de combat. Dans une bataille Turn-based ou Tactical, le Game Master (GM, le maître du jeu, l'IA qui dirige la partie) prépare le combat et raconte le résultat, mais Marinara résout chaque action avec des calculs de dés fixes : l'IA ne décide donc jamais qui touche.
+Le combat en Game mode existe sous quatre formes : les batailles **Turn-based** (au tour par tour) à menus, les batailles **Tactical** (tactiques) sur grille, les batailles **Choose Your Action** (choisis ton action), où chaque tour est un choix important, et les batailles **Narrated** (racontées), qui se déroulent dans l'histoire sans écran de combat. Dans tous les types de bataille sauf Narrated, le Game Master (GM, le maître du jeu, l'IA qui dirige la partie) prépare le combat et raconte le résultat, mais Marinara résout chaque action avec des calculs de dés fixes : l'IA ne décide donc jamais qui touche.
 
 <a id="which-combat-is-this"></a>
 
@@ -18,7 +18,7 @@ Un ensemble de règles qui utilise sa fiche de personnage dans les batailles pro
 
 ## Choisir un système de combat
 
-Tu choisis entre Turn-based, Tactical et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Dans une bataille Narrated, tu écris ce que fait ton personnage et le GM raconte le combat. Voir [Batailles Narrated](#narrated-battles).
+Tu choisis entre Turn-based, Tactical, Choose Your Action et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Choose Your Action n'est proposé que dans une partie utilisant les classes MRPG sans ensemble de règles. Dans une bataille Narrated, tu écris ce que fait ton personnage et le GM raconte le combat. Voir [Batailles Choose Your Action](#choose-your-action-battles) et [Batailles Narrated](#narrated-battles).
 
 ## Le début d'une rencontre
 
@@ -86,6 +86,26 @@ Le combat Tactical place ton équipe et les ennemis sur un champ de bataille en 
 Si le plateau affiche **Resolving…**, patiente un instant. Dans les parties créées avant la version 2.5.0, **Restart** (recommencer) relance la bataille depuis le début sur le même champ de bataille, après confirmation.
 
 L'ordre dans lequel chacun agit dépend de **Ordre des tours**. Voir [Ordre des tours](#turn-order). Les plateaux et les règles de terrain sont décrits dans [Batailles tactiques et terrain](#tactical-battles-and-terrain).
+
+<a id="choose-your-action-battles"></a>
+## Batailles Choose Your Action
+
+Une bataille Choose Your Action a un écran de combat, mais pas de plateau. Au tour d'un personnage, tu choisis une action et sa cible, et tu vois les chances de réussite avant de te décider. Le jeu lance les dés et indique ce qui se passe. Ce mode convient aux histoires où un combat se joue en quelques grandes décisions et où parler est une aussi bonne façon de s'en sortir que de gagner.
+
+- **Dans une nouvelle partie**, choisis **Choose Your Action** sous **Préférence de combat**, à l'étape **Monde** de l'assistant.
+- **Dans une partie déjà en cours**, ouvre **Réglages du chat**, développe **Style de combat** et règle **Système de combat** sur **Choose Your Action: pick each action, and the rules roll the dice** (choisis chaque action, et les règles lancent les dés). Le changement s'applique à partir du prochain combat.
+
+Ton équipe combat avec les mêmes classes, compétences, caractéristiques et équipements que dans toute autre [bataille MRPG](#battles-in-an-mrpg-game). Voici ce qui change :
+
+- **Esquiver et encaisser.** Chacun peut adopter une posture en plus d'attaquer. L'esquive te rend plus difficile à toucher et coûte de l'endurance. Encaisser laisse passer toutes les attaques, mais réduit leurs dégâts. La Vitesse et la Chance améliorent l'esquive, et la Défense et la Résistance améliorent la capacité à encaisser.
+- **Occasions à saisir.** Le lieu peut offrir quelque chose à utiliser, comme une lampe à renverser ou un couvert où s'abriter. Un ennemi peut avoir un point faible, que **Read the foe** (étudier l'adversaire) permet de découvrir. Une fois que tu connais le point faible d'un type d'ennemi, tu le vois dès le début lors des rencontres suivantes.
+- **Parler.** Tu peux essayer de parler à chaque tour. La plupart des ennemis ne cèdent que lorsqu'ils ont moins de la moitié de leur santé, mais certains écoutent plus tôt. Un ennemi que tu paies pour partir donne la moitié de l'expérience et ne laisse aucun butin.
+- **Clémence.** Quand les seuls ennemis restants se sont rendus, tu décides de les épargner ou de les achever.
+- **Objets.** Les potions, remèdes, bombes et autres objets de tes sacs utilisables en combat figurent aussi dans la liste. Utiliser un objet consomme ton action et le retire aussitôt de tes sacs.
+
+Le combat est sauvegardé après chaque étape : tu peux donc recharger la page ou revenir plus tard. Quand tu gagnes, l'expérience et le butin vont sur les fiches et dans les sacs de ton équipe. Quelle que soit l'issue du combat, le GM poursuit l'histoire à partir du résultat. Comme dans toute bataille MRPG, tous les membres de ton équipe encore en vie commencent la suivante avec toute leur santé.
+
+Dans un salon multijoueur, une partie réglée sur Choose Your Action joue ses combats sous forme de batailles Narrated.
 
 <a id="narrated-battles"></a>
 

@@ -184,6 +184,22 @@ Hängt die Länge einer Leiste von der Zähigkeit des Charakters ab, gib ihr `bo
 
 `boxes`, `fill`, `onFull`, `extra` und die `kind` eines Rast-Schritts brauchen bei einem als Paket ausgelieferten Regelsatz Capability API 1.40.
 
+<a id="a-track-that-does-something-at-its-end"></a>
+## Eine Leiste, die an ihrem Ende etwas auslöst
+
+Eine einfache Leiste (keine Wundleiste) kann festlegen, was passiert, wenn sie ihren höchsten Wert (`atMax`) oder ihren niedrigsten (`atMin`) erreicht. Capability API 1.880.
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks`: bis zu vier andere Leisten, die sie verändert, jeweils um die Zahl in `by`, die auch negativ sein darf. Eine so veränderte Leiste kann wiederum ihr eigenes Ende erreichen und etwas auslösen, jede Leiste einmal.
+- `state`: ein Zustand, den sie setzt, `{ "state": "condition", "value": "broken" }`.
+- `resets`: die Zahl, auf die die Leiste zurückgesetzt wird.
+- `text`: was das am Spieltisch bedeutet. Der Game Master wird informiert, sobald es passiert. Ein Bogenbefehl, der die Leiste in derselben Antwort zurücksetzen würde, wird abgelehnt.
+
+Mindestens eine der vier Angaben ist nötig. Die Wirkung tritt immer ein, wenn die Leiste diesen Wert erreicht: durch eine Probe, durch einen Befehl des Game Master oder von Hand auf dem Bogen. Leisten, die durch Würfel verändert werden, sind unter [Proben, die den Bogen verändern](ruleset-checks.md#checks-that-move-the-sheet) beschrieben.
+
 ## Der Abzug auf deine Würfe
 
 `resolution.penaltyFrom` nennt die Wundleiste, deren Abzug für jede Probe dieses Regelsatzes gilt. Der Abzug gilt nur, wenn du ihn deklarierst. Ein Regelsatz, der die Angabe weglässt, würfelt daher ohne Abzug.
