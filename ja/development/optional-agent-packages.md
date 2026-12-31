@@ -2074,7 +2074,7 @@ Engineはパッケージのクライアント要素を`view="widget"`でマウ�
 保存済みのGlobal galleryの画像を`api.runtime.integrations.videos.animateGalleryImage`で動かすパッケージは、プロンプトを自分で書きます。`api.runtime.integrations.videos.describe(connectionId)`を使うと、何に合わせて書けばよいかがわかります。保存済みの動画用の接続のIDを受け取り、次の値を返します。
 
 - `minSeconds`と`maxSeconds`: 最も短いクリップと最も長いクリップの長さ(秒単位の整数)です。`animateGalleryImage`で1秒と60秒をそれぞれ要求したときに、実際に使われる長さです。その間の長さを指定しても、モデルが対応する最も近い長さに変わることがあります。サービスが画像から1種類の長さのクリップしか作らない場合、両方の値は同じになります。
-- `promptMaxLength`: Engineがプロンプトとして送る最大文字数です。制限がなければ`null`です。これより長いプロンプトは、Engineが短くします。
+- `promptMaxLength`: プロンプトのうち、サービスに届く最大文字数です。これより長いプロンプトはEngineが短くします。`animateGalleryImage`は、20,000文字を超えるプロンプトを受け付けません。
 - `startsFromPicture`: クリップがその画像から始まらない場合は`false`です。モデルが画像を受け取らないか参照としてしか使わない場合や、ComfyUIまたはSwarmUIのワークフローに画像を入れる場所がない場合があります。そのときは、シーン全体をプロンプトで説明してください。
 - `instructions`: ユーザーがその接続に設定した**Video prompting instructions**(動画プロンプトの指示)です。なければ`""`です。プロンプトを書くモデルに向けた指示なので、そのモデルに渡し、プロンプトにそのまま写さないでください。
 

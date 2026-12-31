@@ -2135,7 +2135,7 @@ Gemeinsame Anfrage- und Ergebnistypen exportiert `@marinara-engine/shared`. Pake
 Ein Paket, das ein gespeichertes Bild aus der Global gallery mit `api.runtime.integrations.videos.animateGalleryImage` animiert, schreibt den Prompt selbst. `api.runtime.integrations.videos.describe(connectionId)` teilt ihm mit, wofür es ihn schreibt. Die Methode nimmt die ID einer gespeicherten Videoverbindung entgegen und liefert ein Promise auf ein Objekt mit diesen Feldern:
 
 - `minSeconds` und `maxSeconds`: die kürzeste und die längste Cliplänge in ganzen Sekunden. Das sind die Längen, die `animateGalleryImage` bekommt, wenn es 1 Sekunde und wenn es 60 Sekunden anfordert. Eine Länge dazwischen kann sich noch auf die nächstgelegene ändern, die das Modell anbietet. Beide Werte sind gleich, wenn der Dienst aus einem Bild nur Clips einer einzigen Länge erzeugt.
-- `promptMaxLength`: die Höchstzahl an Zeichen, die die Engine als Prompt sendet, oder `null`, wenn es keine Grenze gibt. Einen längeren Prompt kürzt die Engine.
+- `promptMaxLength`: die Höchstzahl an Zeichen eines Prompts, die beim Dienst ankommen. Einen längeren Prompt kürzt die Engine, und `animateGalleryImage` lehnt einen Prompt mit mehr als 20.000 Zeichen ab.
 - `startsFromPicture`: `false`, wenn der Clip nicht mit dem Bild beginnt. Möglicherweise nimmt das Modell kein Bild an oder nutzt es nur als Referenz, oder der ComfyUI- oder SwarmUI-Workflow hat keinen Platz dafür. Beschreibe dann im Prompt die ganze Szene.
 - `instructions`: die **Video prompting instructions** (Anweisungen für Video-Prompts), die der Nutzer bei dieser Verbindung eingetragen hat, oder `""`. Sie sind für das Modell gedacht, das den Prompt schreibt. Gib sie also an dieses Modell weiter und kopiere sie nicht in den Prompt.
 

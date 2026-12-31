@@ -2111,7 +2111,7 @@ Typy żądań/wyników eksportuje `@marinara-engine/shared`. Budowanie promptów
 Pakiet, który animuje zapisany obraz z Global gallery za pomocą `api.runtime.integrations.videos.animateGalleryImage`, sam pisze prompt. `api.runtime.integrations.videos.describe(connectionId)` podaje mu, do czego ma ten prompt dopasować. Metoda przyjmuje identyfikator zapisanego połączenia wideo i zwraca obietnicę obiektu z tymi polami:
 
 - `minSeconds` i `maxSeconds`: długość najkrótszego i najdłuższego klipu w pełnych sekundach. Takie długości dostaje `animateGalleryImage`, gdy prosi o 1 sekundę i gdy prosi o 60 sekund. Długość pomiędzy nimi nadal może się zmienić na najbliższą, jaką oferuje model. Obie wartości są równe, gdy usługa tworzy z obrazu klipy tylko jednej długości.
-- `promptMaxLength`: największa liczba znaków, jaką Engine wysyła jako prompt, albo `null`, gdy nie ma limitu. Dłuższy prompt Engine skraca.
+- `promptMaxLength`: największa liczba znaków promptu, jaka dociera do usługi. Dłuższy prompt Engine skraca, a `animateGalleryImage` odrzuca prompt dłuższy niż 20 000 znaków.
 - `startsFromPicture`: `false`, gdy klip nie zaczyna się od obrazu. Może być tak, że model nie przyjmuje obrazu lub używa go tylko jako obrazu referencyjnego, albo że workflow ComfyUI lub SwarmUI nie ma na niego miejsca. Opisz wtedy w prompcie całą scenę.
 - `instructions`: **Video prompting instructions** (instrukcje promptów wideo) wpisane przez użytkownika w tym połączeniu albo `""`. Są przeznaczone dla modelu, który pisze prompt, więc przekaż je temu modelowi i nie kopiuj ich do promptu.
 

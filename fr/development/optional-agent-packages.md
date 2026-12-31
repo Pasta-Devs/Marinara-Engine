@@ -2313,7 +2313,7 @@ Les paquets serveur peuvent utiliser `api.runtime.integrations` pour accéder au
 Un package qui anime une image enregistrée dans la Global gallery avec `api.runtime.integrations.videos.animateGalleryImage` écrit lui-même le prompt. `api.runtime.integrations.videos.describe(connectionId)` lui indique à quoi ce prompt doit s'adapter. La méthode prend l'identifiant d'une connexion vidéo enregistrée et se résout avec :
 
 - `minSeconds` et `maxSeconds` : la durée du clip le plus court et celle du plus long, en secondes entières. Ce sont les durées qu'obtient `animateGalleryImage` quand il demande 1 seconde et quand il en demande 60. Une durée intermédiaire peut encore être remplacée par la plus proche que propose le modèle. Les deux valeurs sont identiques quand le service ne produit qu'une seule durée à partir d'une image.
-- `promptMaxLength` : le nombre maximal de caractères qu'Engine envoie comme prompt, ou `null` s'il n'y a pas de limite. Engine raccourcit un prompt plus long.
+- `promptMaxLength` : le nombre maximal de caractères d'un prompt qui arrivent au service. Engine raccourcit un prompt plus long, et `animateGalleryImage` refuse un prompt de plus de 20 000 caractères.
 - `startsFromPicture` : `false` quand le clip ne s'ouvre pas sur l'image. Il se peut que le modèle n'accepte aucune image ou ne l'utilise que comme référence, ou que le workflow ComfyUI ou SwarmUI n'ait pas d'emplacement pour elle. Décris alors toute la scène dans le prompt.
 - `instructions` : les **Video prompting instructions** (instructions pour les prompts vidéo) de l'utilisateur sur cette connexion, ou `""`. Elles s'adressent au modèle qui écrit le prompt : donne-les donc à ce modèle et ne les copie pas dans le prompt.
 

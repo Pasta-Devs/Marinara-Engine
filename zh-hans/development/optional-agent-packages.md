@@ -2049,7 +2049,7 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 用 `api.runtime.integrations.videos.animateGalleryImage` 把 Global gallery 中已保存的图片做成动画的包，要自己编写提示词。`api.runtime.integrations.videos.describe(connectionId)` 会告诉它提示词要适配什么。这个方法接受一个已保存的视频连接的 ID，返回一个 Promise，解析后得到：
 
 - `minSeconds` 和 `maxSeconds`：短片的最短和最长时长，以整秒为单位。它们就是 `animateGalleryImage` 请求 1 秒和 60 秒时实际得到的时长。介于两者之间的时长仍可能变为模型支持的最接近的时长。如果服务用图片只能生成一种时长的短片，这两个值就相同。
-- `promptMaxLength`：Engine 发送的提示词最多有多少个字符；没有限制时为 `null`。更长的提示词会由 Engine 缩短。
+- `promptMaxLength`：提示词最多有多少个字符会送到服务。更长的提示词会由 Engine 缩短，而超过 20,000 个字符的提示词会被 `animateGalleryImage` 拒绝。
 - `startsFromPicture`：短片不以这张图片开头时为 `false`。可能是模型不接受图片，或只把图片当作参考，也可能是 ComfyUI 或 SwarmUI 工作流里没有放图片的位置。这时要在提示词里描述整个场景。
 - `instructions`：用户在该连接上填写的 **Video prompting instructions**(视频提示词说明)，没有填写时为 `""`。这些说明是给编写提示词的模型看的，所以要把它们交给那个模型，不要照抄进提示词。
 

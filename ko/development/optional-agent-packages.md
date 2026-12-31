@@ -2083,7 +2083,7 @@ Engine은 패키지 클라이언트 요소를 `view="widget"`으로 마운트합
 Global gallery에 저장된 이미지를 `api.runtime.integrations.videos.animateGalleryImage`로 움직이게 만드는 패키지는 프롬프트를 직접 작성합니다. `api.runtime.integrations.videos.describe(connectionId)`는 무엇에 맞춰 작성해야 하는지 알려 줍니다. 저장된 동영상 연결의 ID를 받아 다음 값을 반환합니다.
 
 - `minSeconds`와 `maxSeconds`: 가장 짧은 클립과 가장 긴 클립의 길이이며, 초 단위 정수입니다. `animateGalleryImage`로 1초와 60초를 각각 요청했을 때 실제로 적용되는 길이입니다. 그 사이의 길이도 모델이 지원하는 가장 가까운 길이로 바뀔 수 있습니다. 서비스가 이미지로 한 가지 길이의 클립만 만들면 두 값은 같습니다.
-- `promptMaxLength`: Engine이 프롬프트로 보내는 최대 글자 수이며, 제한이 없으면 `null`입니다. 이보다 긴 프롬프트는 Engine이 줄입니다.
+- `promptMaxLength`: 프롬프트에서 서비스에 전달되는 최대 글자 수입니다. 이보다 긴 프롬프트는 Engine이 줄이고, `animateGalleryImage`는 20,000자를 넘는 프롬프트를 거부합니다.
 - `startsFromPicture`: 클립이 그 이미지로 시작하지 않으면 `false`입니다. 모델이 이미지를 받지 않거나 참조로만 쓸 수도 있고, ComfyUI나 SwarmUI 워크플로에 이미지를 넣을 자리가 없을 수도 있습니다. 이때는 프롬프트에 장면 전체를 묘사하세요.
 - `instructions`: 사용자가 그 연결에 적어 둔 **Video prompting instructions**(동영상 프롬프트 지시문)이며, 없으면 `""`입니다. 프롬프트를 작성하는 모델을 위한 지시문이므로, 그 모델에 전달하고 프롬프트에 그대로 옮겨 쓰지 마세요.
 
