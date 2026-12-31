@@ -73,6 +73,7 @@ import {
 import type { PendingAgentWriteApproval, PendingCardUpdate } from "../stores/agent.store";
 import type { DelayedCharacterInfo, GenerationPause } from "../stores/chat.store";
 import {
+  appendContinuationMessageContent,
   applyQuestUpdatesToPlayerStats,
   applyTrackerFieldLocksToGameStatePatch,
   createInlineThinkingStreamFilter,
@@ -972,6 +973,41 @@ async function refreshMessagesAuthoritatively(
   return refetchSucceeded;
 }
 
+/**
+ * Keeps what a stopped regeneration or continuation had written so far: as a new swipe, or added to the continued
+ * message. `before` is the message as it was when the run started. Returns the message as it is now, or null when it
+ * was deleted.
+ */
+async function saveStoppedRewrite(
+  qc: QueryClient,
+  before: Message,
+  text: string,
+  continuation: boolean,
+): Promise<Message | null> {
+  const { chatId, id } = before;
+  // The server may have stored the finished text just before the Stop reached it, so let it write first.
+  const settled = await waitForServerGenerationToSettle(chatId, AbortSignal.timeout(5_000));
+  if (!settled && continuation) throw new Error("the server is still writing this message");
+  if (!(await refreshMessagesAuthoritatively(qc, chatId, [], { fetchEvenIfInactive: true }))) {
+    throw new Error("history refetch failed");
+  }
+  const current = getCachedMessages(qc, chatId).find((message) => message.id === id);
+  if (!current) return null;
+  if (current.content !== before.content || (current.activeSwipeIndex ?? 0) !== (before.activeSwipeIndex ?? 0)) {
+    return current;
+  }
+  if (continuation) {
+    const content = appendContinuationMessageContent(current.content, text, useUIStore.getState().continueAddsNewline);
+    return { ...current, ...(await api.patch<Message>(`/chats/${chatId}/messages/${id}`, { content })) };
+  }
+  const swipe = await api.post<{ index: number }>(`/chats/${chatId}/messages/${id}/swipes`, { content: text.trim() });
+  return {
+    ...current,
+    ...(await api.get<Message>(`/chats/${chatId}/messages/${id}`)),
+    swipeCount: swipe.index + 1,
+  };
+}
+
 function parseChatMetadata(metadata: Chat["metadata"] | string | null | undefined): Record<string, unknown> {
   if (!metadata) return {};
   if (typeof metadata === "string") {
@@ -1749,9 +1785,11 @@ export function useGenerate() {
       const transportStreaming = useUIStore.getState().enableStreaming;
       const streamingEnabled = transportStreaming;
       const chatModeForGeneration = getCachedChatMode(qc, params.chatId);
-      const continuedMessage = params.continueMessageId
-        ? getCachedMessages(qc, params.chatId).find((message) => message.id === params.continueMessageId)
+      const rewrittenMessageId = params.regenerateMessageId ?? params.continueMessageId;
+      const rewrittenMessage = rewrittenMessageId
+        ? getCachedMessages(qc, params.chatId).find((message) => message.id === rewrittenMessageId)
         : undefined;
+      const continuedMessage = params.continueMessageId ? rewrittenMessage : undefined;
       if (chatModeForGeneration === "roleplay" && continuedMessage) {
         useChatStore.getState().setContinuationStream(params.chatId, {
           messageId: continuedMessage.id,
@@ -4139,8 +4177,7 @@ export function useGenerate() {
           // A failed game turn has its own retry; saving what streamed before the failure left a half-turn
           // (often the GM's lead-in to a tool call) in the story, and a second reply right after it.
           !(replyErrorSeen && isGameGeneration) &&
-          !params.regenerateMessageId &&
-          !params.continueMessageId &&
+          !rewrittenMessageId &&
           !(params.impersonate && params.pendingSpatialTransition)
         ) {
           const createdAt = new Date().toISOString();
@@ -4200,6 +4237,30 @@ export function useGenerate() {
                 createdAt,
               });
             }
+          }
+        }
+        // A failed regeneration or continuation is the server's to keep or drop, so only a Stop saves one from here.
+        if (
+          rewrittenMessage &&
+          abortController.signal.aborted &&
+          receivedContent &&
+          !replySaved &&
+          partialContent &&
+          !isGameGeneration
+        ) {
+          try {
+            const saved = await saveStoppedRewrite(
+              qc,
+              rewrittenMessage,
+              normalizeLineBreakSpacing(fullBuffer + pendingText),
+              !!params.continueMessageId,
+            );
+            if (saved) {
+              rememberContinuedMessageContent(saved);
+              persistedMessages.set(saved.id, saved);
+            }
+          } catch (error) {
+            console.warn("[use-generate] Failed to keep the text of a stopped regeneration or continuation", error);
           }
         }
         const persistedForRefresh = [
