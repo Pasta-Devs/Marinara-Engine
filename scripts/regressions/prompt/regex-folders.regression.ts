@@ -16,7 +16,10 @@ const { createLibraryFoldersStorage } =
   await import("../../../packages/server/src/services/storage/library-folders.storage.js");
 const { createRegexScriptsStorage } =
   await import("../../../packages/server/src/services/storage/regex-scripts.storage.js");
-const { applyRegexScriptsToPromptText } = await import("../../../packages/server/src/services/regex/regex-application.js");
+const { applyRegexScriptsToPromptText } =
+  await import("../../../packages/server/src/services/regex/regex-application.js");
+const { seedDefaultRegexScripts } = await import("../../../packages/server/src/db/seed-regex.js");
+const { CLEAN_HTML_ID, COLLAPSE_NEWLINES_ID } = await import("../../../packages/shared/src/index.js");
 
 const app = await buildApp();
 try {
@@ -121,6 +124,14 @@ try {
   assert.equal(legacyFolder?.paused, false);
   assert.deepEqual(legacyFolder?.itemIds, legacy.itemIds);
   assert.equal((await scripts.list()).find(({ id }) => id === second.id)?.pausedByFolder, true);
+
+  // A built-in script the user deletes stays deleted when the server starts again.
+  assert.ok(await scripts.getById(CLEAN_HTML_ID));
+  const removed = await app.inject({ method: "DELETE", url: `/api/regex-scripts/${CLEAN_HTML_ID}` });
+  assert.equal(removed.statusCode, 204, removed.body);
+  await seedDefaultRegexScripts(db);
+  assert.equal(await scripts.getById(CLEAN_HTML_ID), null, "a deleted built-in script must not come back");
+  assert.ok(await scripts.getById(COLLAPSE_NEWLINES_ID), "the other built-in script stays");
 } finally {
   await app.close();
   rmSync(dataDir, { recursive: true, force: true });
