@@ -21,6 +21,34 @@ export interface GameInventoryPayment {
   change: Array<{ name: string; count: number }>;
 }
 
+/**
+ * What `worth` (in the family's smallest coin) comes to in the family's biggest coins, largest first:
+ * "5 gold 2 silver 8 copper". Only the `usual` coins, those prices are written in, where they make it
+ * exactly, so a purse is never told in a coin nobody asked for (5e's platinum); else every coin.
+ */
+export function gameInventoryCoinsSaid(
+  worth: number,
+  family: readonly GameInventoryCoin[],
+  usual?: readonly string[],
+): string {
+  const split = (coins: readonly GameInventoryCoin[]) => {
+    let left = Math.max(0, Math.round(worth));
+    const parts: string[] = [];
+    for (const coin of [...coins].sort((a, b) => b.value - a.value)) {
+      if (coin.value <= 0) continue;
+      const count = Math.floor(left / coin.value);
+      if (count > 0) parts.push(`${count} ${count === 1 && coin.one ? coin.one : coin.name}`);
+      left -= count * coin.value;
+    }
+    return left === 0 ? parts : undefined;
+  };
+  const usualCoins = usual ? family.filter((coin) => usual.includes(coin.item)) : undefined;
+  const parts = (usualCoins?.length && split(usualCoins)) || split(family) || [];
+  if (parts.length) return parts.join(" ");
+  const smallest = [...family].sort((a, b) => a.value - b.value)[0];
+  return smallest ? `0 ${smallest.name}` : "0";
+}
+
 /** What one bag's coins of a family are worth, in the family's smallest coin. */
 export function gameInventoryCoinWorth(
   stacks: readonly GameInventoryStack[],
