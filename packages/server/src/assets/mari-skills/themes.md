@@ -7,7 +7,7 @@ description: Read before creating, editing, activating or reviewing a custom CSS
 
 Purpose: create, edit or activate a custom CSS theme, and know what its CSS does to the interface. A theme is one document-wide `<style>` for the whole app, stored raw and cleaned only at injection.
 
-Actions: reads `theme.list|active|get`; writes `theme.create|update|setActive` (aliases `theme.set`, `theme.activate`; a `themes.` prefix is normalized). There is no `theme.delete` — never claim you removed a theme; that is the Theme Library trash control. `mari themes` mirrors this in the CLI (`--apply` for writes).
+Actions: reads `theme.list|active|get`; writes `theme.create|update|setActive` (aliases `theme.set`, `theme.activate`; a `themes.` prefix is normalized). There is no `theme.delete` — never claim you removed a theme; that is the Theme library trash control. `mari themes` mirrors this in the CLI (`--apply` for writes).
 
 ## What the CSS can reach
 
@@ -47,10 +47,10 @@ For "more opaque" or "easier to read", raise `--sidebar` first, then `--card`, t
 - An **applied** theme write returns `readBack` (`verified`, `mismatch`, `unavailable`), `setActive` included; a dry run or a blocked plan returns none. Never tell the user you must re-read after an applied theme write; on `mismatch` read and report the difference, on `unavailable` read before claiming success.
 - `theme.create` writes unless you send `apply: false`; `theme.update` and `theme.setActive` need `apply: true`: sent without `apply` they are refused, and `apply: false` returns `mode: "dry-run"` with nothing written.
 - **`apply` is top-level only.** It is read from the command arguments, never from `data`, `patch` or `theme`: a create with `data.apply:false` still writes, silently, and an update with `patch.apply:true` is refused.
-- `theme.create` may activate in the same plan: `activate: true` (or `active: true`) clears every other row and inserts this one active; absent, it is inactive. An activating create is the normal path — the Theme Library activates on save.
+- `theme.create` may activate in the same plan: `activate: true` (or `active: true`) clears every other row and inserts this one active; absent, it is inactive. An activating create is the normal path — the Theme library activates on save.
 - `id` is top-level only (`id`/`themeId`) and a caller id is used as-is. `data.id`, `isActive`, `createdAt` and `updatedAt` are dropped. Create fields in `data`: `name`, `css` (both required non-empty), `installedAt`, `activate`. Update fields in `patch`, `data` or `theme`: only `name` and `css` are read, and top-level copies override the record.
 - `theme.list` returns summaries with `cssLength` (characters, not bytes), never the CSS; read one row with `theme.get` or `theme.active`. `list` takes `active: true` and `limit` (default 50, max 1000).
-- Caps: name 200 characters (checked on `app_data` too); CSS 256 KiB (262144 UTF-8 bytes), enforced on the REST path only — `app_data` will store CSS the Theme Library can then never save. Stay far under it.
+- Caps: name 200 characters (checked on `app_data` too); CSS 256 KiB (262144 UTF-8 bytes), enforced on the REST path only — `app_data` will store CSS the Theme library can then never save. Stay far under it.
 - **`css` replaces the whole stylesheet.** An update that sends one changed rule deletes every other rule: `theme.get`, change the rule in that text, send all of it back.
 - When the output limit is small (your workspace rules say so, or a reply was cut at it), a stylesheet cannot go in parts, because every update replaces all of it: keep it to `:root` token overrides and a few hook rules. When the look needs more than one reply holds, say so and offer a smaller version; never send a cut stylesheet.
 - Dropped on their own: blank `css` or `name` on update (so **you cannot clear a theme's CSS** — send replacement CSS), `installedAt` and `activate` on update, unknown keys. An update whose only fields were dropped throws `theme.update needs a patch with name or css`. A taken id blocks a create (`Theme id <id> already exists`); a duplicate name and CSS still inserts and only notices `A theme with the same name and CSS already exists`.
@@ -65,19 +65,19 @@ For "more opaque" or "easier to read", raise `--sidebar` first, then `--card`, t
 
 ## Activation
 
-"Active" is one row with `isActive` true in the server's `custom_themes` table: one install-wide setting synced to every device, never per-chat or per-character. Per-chat styling is Card CSS, a separate mechanism with a stricter sanitizer; never offer a theme as a per-chat change. `theme.setActive` plans over every row, so the target turns active and all others inactive in one reversible change card. Deactivate with no id, or with `default`, `none`, `null` or `off` (case-insensitive) — Default Theme, not an error. An unknown id is `Theme not found`. `setActive` never edits CSS or the name.
+"Active" is one row with `isActive` true in the server's `custom_themes` table: one install-wide setting synced to every device, never per-chat or per-character. Per-chat styling is Card CSS, a separate mechanism with a stricter sanitizer; never offer a theme as a per-chat change. `theme.setActive` plans over every row, so the target turns active and all others inactive in one reversible change card. Deactivate with no id, or with `default`, `none`, `null` or `off` (case-insensitive) — Default theme, not an error. An unknown id is `Theme not found`. `setActive` never edits CSS or the name.
 
 A theme created with one of those reserved ids (`none`, `default`, `off`, `null`) stores fine but can never be activated: `setActive` reads the id as "deactivate". Pick a real id.
 
 Do not describe activation as admin-gated: on the REST route it is deliberately open while create, update and delete are privileged, and the `theme.*` path does not consult that gate — report what the action returned instead of asserting a permission rule.
 
-The Theme Library activates on save and leaves activation alone when editing. A backup or profile import brings every theme in inactive — `N active custom theme(s) will be imported inactive so profile CSS cannot take effect before review.` — so activate explicitly after a restore.
+The Theme library activates on save and leaves activation alone when editing. A backup or profile import brings every theme in inactive — `N active custom theme(s) will be imported inactive so profile CSS cannot take effect before review.` — so activate explicitly after a restore.
 
 ## Per-chat Card CSS
 
-A card styles its own chat with `<style>` blocks inside its **Creator Notes**, extracted at render as one `#marinara-card-css` element. There is no CSS action: write the note with `character.update` (or `persona.update`), splicing the block into the existing text, `apply:true`.
+A card styles its own chat with `<style>` blocks inside its **Creator notes**, extracted at render as one `#marinara-card-css` element. There is no CSS action: write the note with `character.update` (or `persona.update`), splicing the block into the existing text, `apply:true`.
 
-- **You cannot turn it on.** The switch is **Chat Settings → Card Theming** (`cardCssMode`: `disabled`, `exclusive` or `chat`) and only that panel writes it. In Roleplay chats the section is always there (it also holds the inline name-color switch), but the mode buttons appear only when a card carries a `<style>` block. Send the user there, say which mode you wrote for, and ask them to reload before judging.
+- **You cannot turn it on.** The switch is **Chat settings → Card theming** (`cardCssMode`: `disabled`, `exclusive` or `chat`) and only that panel writes it. In Roleplay chats the section is always there (it also holds the inline name-color switch), but the mode buttons appear only when a card carries a `<style>` block. Send the user there, say which mode you wrote for, and ask them to reload before judging.
 - The browser sanitizes at render, silently: `position: fixed` becomes `absolute`, `:has()`/`!important` and theme-token declarations are dropped, and `display`, `visibility`, `opacity`, `transform` and `content:` survive. Write paint only — never a rule that covers, hides or imitates a control. There is no byte cap; keep it small, it is parsed on every render.
 - Reuse the class, variable and `data-card-css` names from `docs/appearance/card-css-theming.md`; do not invent selectors from the theme variables.
 
@@ -111,4 +111,4 @@ Read the results in order: the create returns `verified` with `mari-aurora` acti
 
 ## Where the detail lives
 
-For a card's own styling read `docs_read docs/appearance/card-css-theming.md` at `How Card Theming works`, `The scoping rule`, `What you can style` and `What you cannot style`. Then `docs_read` in `docs/appearance/custom-css-themes.md`: `What a custom theme is`, `Creating a theme`, `Activating a theme`, `The CSS variable reference`, `Which variable colors which part of the app`, then `Styling chat windows and drawers` with its `Classes`, `Data attributes` and `Variables` headings, `Styling floating panels`, then `Size and name limits` and `Themes and Card CSS`. In `docs/appearance/appearance-settings.md`: `Chat widget style`, and `Other App Style controls` for the **Marinara mouse pointer** switch. `Opening the Appearance settings` names **Reset Appearance**, which turns off any active custom theme.
+For a card's own styling read `docs_read docs/appearance/card-css-theming.md` at `How card theming works`, `The scoping rule`, `What you can style` and `What you cannot style`. Then `docs_read` in `docs/appearance/custom-css-themes.md`: `What a custom theme is`, `Creating a theme`, `Activating a theme`, `The CSS variable reference`, `Which variable colors which part of the app`, then `Styling chat windows and drawers` with its `Classes`, `Data attributes` and `Variables` headings, `Styling floating panels`, then `Size and name limits` and `Themes and Card CSS`. In `docs/appearance/appearance-settings.md`: `Chat widget style`, and `Other App style controls` for the **Marinara mouse pointer** switch. `Opening the Appearance settings` names **Reset appearance**, which turns off any active custom theme.

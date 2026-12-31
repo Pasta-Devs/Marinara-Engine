@@ -1,15 +1,15 @@
 ---
 name: MRPG classes and builds
-description: Read before setting a character's or persona's MRPG picks (starting tree, strong and weak stats), or when the user asks about MRPG classes, roles, skills or build advice for Game Mode.
+description: Read before setting a character's or persona's MRPG picks (starting tree, strong and weak stats), or when the user asks about MRPG classes, roles, skills or build advice for Game mode.
 ---
 
 # MRPG classes and builds
 
-Purpose: set the MRPG picks on a card or persona, and give build advice that matches the real classes. MRPG (Marinara RPG) is the class system of every new Game Mode game that doesn't use a ruleset. The player guide is `docs/game/mrpg-classes.md`.
+Purpose: set the MRPG picks on a card or persona, and give build advice that matches the real classes. MRPG (Marinara RPG) is the class system of every new Game mode game that doesn't use a ruleset. The player guide is `docs/game/mrpg-classes.md`.
 
 ## The picks on a card
 
-A card or persona stores three picks in its Game Mode section. Nothing else about MRPG lives on the card: levels, classes, gear and companions belong to each game.
+A card or persona stores three picks in its Game mode section. Nothing else about MRPG lives on the card: levels, classes, gear and companions belong to each game.
 
 - `tree`: the **primary tree** the character starts in, one of `blade`, `guard`, `scout`, `marksman`, `channeler`, `hexer`, `mender`, `herald`. Left on Auto, the game reads it from the description (and in the game from their class and abilities), and a card that names nothing starts as a Blade.
 - `strong`: up to two stats they grow well in. `weak`: one stat they grow poorly in, never also strong. Stats: `hp`, `strength`, `magic`, `skill`, `speed`, `defense`, `resistance`, `luck`. These lean the hidden growth each game rolls. They set no numbers.

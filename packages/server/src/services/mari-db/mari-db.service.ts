@@ -403,29 +403,29 @@ const LOREBOOK_TEST_SCAN_FIXES: Record<LorebookTestBlockReason, string> = {
   recursion_only: "`delayUntilRecursion` is on and nothing recursive matched.",
   folder_disabled: "Its folder is turned off.",
   budget:
-    "It matched, but the last reply's token budget left it out: raise the lorebook's Token Budget or move the entry earlier in `order`.",
+    "It matched, but the last reply's token budget left it out: raise the lorebook's Token budget or move the entry earlier in `order`.",
 };
 
 /** `chat.diagnose`: the one fix Mari offers for a finding, so her every-round prompt need not map them. */
 const REPLY_CHECKUP_FIXES: Partial<Record<ReplyCheckupCode, string>> = {
   cut_off:
-    "Point to Max Output Tokens in Chat Settings -> Advanced Parameters. A lower Max output tokens override on the connection still caps it.",
+    "Point to Max output tokens in Chat settings -> Advanced parameters. A lower Max output tokens override on the connection still caps it.",
   card_large: "Offer to shorten the card: a reviewed `character.update`.",
   lore_budget_skipped: "Offer to move the entry earlier: a reviewed `lorebook.updateEntry` of its `order`.",
 };
-const DEFAULT_CHECKUP_FIX = "Point to Chat Settings -> Advanced Parameters.";
+const DEFAULT_CHECKUP_FIX = "Point to Chat settings -> Advanced parameters.";
 /**
  * `chat.diagnose`: each sampler's on-screen label (GenerationParametersEditor), so Mari names the setting the
  * user sees; she repeated raw keys such as `maxTokens` when the result carried them.
  */
 const GENERATION_PARAMETER_LABELS: Record<(typeof GENERATION_PARAMETER_SEND_KEYS)[number], string> = {
   temperature: "Temperature",
-  maxTokens: "Max Output Tokens",
+  maxTokens: "Max output tokens",
   topP: "Top P",
   topK: "Top K",
   frequencyPenalty: "Frequency",
   presencePenalty: "Presence",
-  reasoningEffort: "Reasoning Effort",
+  reasoningEffort: "Reasoning effort",
   verbosity: "Verbosity",
 };
 
@@ -6170,7 +6170,7 @@ export class MariDbService {
     const refuseFullPageAccess = (capabilities: readonly string[]) => {
       if (capabilities.includes(PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY))
         throw new Error(
-          `Personal Extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only External Extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
+          `Personal extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only external extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
         );
     };
     // A phone's own Engine starts no program, so a Server Extension saved there could never be approved or run.
@@ -6188,12 +6188,12 @@ export class MariDbService {
         return { ok: true, mode: "read", command: context.command, output: rows.slice(0, limit).map(summarize) };
       }
       case "get": {
-        const id = requiredString(args, ["id", "extensionId"], "Personal Extension id");
+        const id = requiredString(args, ["id", "extensionId"], "Personal extension id");
         const row = await this.getRawById(getMeta(table), id);
         return { ok: Boolean(row), mode: "read", command: context.command, output: row ? parseRow(table, row) : null };
       }
       case "search": {
-        const query = requiredString(args, ["query", "search"], "Personal Extension search query").toLowerCase();
+        const query = requiredString(args, ["query", "search"], "Personal extension search query").toLowerCase();
         const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
         const rows = (await this.rawRows(table))
           .filter((row) => matchesSearchQuery(row, query))
@@ -6245,7 +6245,7 @@ export class MariDbService {
             apply: appDataCreateApply(args),
             personalExtensionDraftMutation: true,
             cascade: false,
-            reason: firstString(args, ["reason"]) ?? "Professor Mari created a Personal Extension draft",
+            reason: firstString(args, ["reason"]) ?? "Professor Mari created a personal extension draft",
             cwd: context.cwd,
           },
           context.command,
@@ -6253,7 +6253,7 @@ export class MariDbService {
         );
       }
       case "update": {
-        const id = requiredString(args, ["id", "extensionId"], "Personal Extension id");
+        const id = requiredString(args, ["id", "extensionId"], "Personal extension id");
         const existingRaw = await this.getRawById(getMeta(table), id);
         if (!existingRaw)
           throw missingRecord("personal extension", id, "personal_extension.list (or personal_extension.search)");
@@ -6262,7 +6262,7 @@ export class MariDbService {
         // would move it past the External gates while it keeps running.
         if (existing.source !== "professor_mari")
           throw new Error(
-            `personal_extension.update edits only extensions Professor Mari drafted; "${id}" is an External Extension. Nothing was changed. Point the user to Settings → Addons → External Extensions to change it there.`,
+            `personal_extension.update edits only extensions Professor Mari drafted; "${id}" is an external extension. Nothing was changed. Point the user to Settings → Addons → External extensions to change it there.`,
           );
         const data = actionDataWithTopLevel(
           args,
@@ -6348,7 +6348,7 @@ export class MariDbService {
             apply: firstBoolean(args, ["apply"]) === true,
             personalExtensionDraftMutation: true,
             cascade: false,
-            reason: firstString(args, ["reason"]) ?? "Professor Mari updated a Personal Extension draft",
+            reason: firstString(args, ["reason"]) ?? "Professor Mari updated a personal extension draft",
             cwd: context.cwd,
           },
           context.command,
@@ -10118,7 +10118,7 @@ export class MariDbService {
           level: "error",
           table: "agent_configs",
           id: change.id,
-          message: "Professor Mari cannot change agent Home widgets. Edit them in Agent Editor.",
+          message: "Professor Mari cannot change agent Home widgets. Edit them in the Agent editor.",
         });
       }
     }
@@ -10135,7 +10135,7 @@ export class MariDbService {
         level: "error",
         table: "app_settings",
         id: MARI_PERMISSIONS_MODE_SETTINGS_KEY,
-        message: "The Permissions Mode can only be changed by the user, from the Mari panel or Settings.",
+        message: "The permissions mode can only be changed by the user, from the Mari panel or Settings.",
       });
     }
     // Same floor for the runtime she runs on: only the user's validated PUT route writes it.
@@ -10199,7 +10199,7 @@ export class MariDbService {
           table: "chats",
           id: change.id,
           message:
-            "The chat's Permissions Mode override can only be changed by the user, from the Mari panel or Settings.",
+            "The chat's permissions mode override can only be changed by the user, from the Mari panel or Settings.",
         });
       }
     }
@@ -10210,7 +10210,7 @@ export class MariDbService {
         level: "error",
         table: "installed_extensions",
         message:
-          "Professor Mari cannot mutate Personal Extensions through raw DB actions. Use personal_extension.create or personal_extension.update; only the user can approve execution in Settings > Addons.",
+          "Professor Mari cannot mutate personal extensions through raw DB actions. Use personal_extension.create or personal_extension.update; only the user can approve execution in Settings > Addons.",
       });
     }
     if (request.personalExtensionDraftMutation) {
@@ -10225,7 +10225,7 @@ export class MariDbService {
             level: "error",
             table: "installed_extensions",
             id: change.id,
-            message: "Professor Mari can save Personal Extension drafts but cannot approve or enable them.",
+            message: "Professor Mari can save personal extension drafts but cannot approve or enable them.",
           });
         }
       }
@@ -10394,7 +10394,7 @@ export class MariDbService {
           table: change.table,
           id: change.id,
           message:
-            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat Settings.",
+            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat settings.",
         });
       }
     }
