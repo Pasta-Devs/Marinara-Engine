@@ -29,6 +29,8 @@ process.env.LOG_LEVEL = "silent";
 const { buildGmFormatReminder, buildGmSystemPrompt } =
   await import("../../../packages/server/src/services/game/gm-prompts.js");
 const { formatGameTranscript } = await import("../../../packages/server/src/services/game/game-chat-records.js");
+const { prefixRoomSpeakers } =
+  await import("../../../packages/server/src/services/generation/generation-text-utils.js");
 const { gameSetupDmLines, gmDmFightLines } =
   await import("../../../packages/server/src/services/game/gm-dm-prompts.js");
 const { buildDmAssistPrompt, dmAssistTranscript } =
@@ -137,6 +139,12 @@ const cases: RegressionCase[] = [
         text: "The gate creaks open.",
         asides: ["Make the guard a traitor."],
       });
+      // A note inside a note is one note, and a move added after an open "((" keeps what follows it secret too.
+      assert.deepEqual(splitGameDmAsides("Scene ((outer ((inner)) tail)) end"), {
+        text: "Scene  end",
+        asides: ["outer ((inner)) tail"],
+      });
+      assert.equal(splitGameDmAsides("Scene ((open ((move)) typed after").text, "Scene");
       const message = writeGameDmTurn({ action: "I wave.", narration: text, directions: asides });
       assert.deepEqual(readGameDmTurn(message), {
         action: "I wave.",
@@ -391,6 +399,13 @@ const cases: RegressionCase[] = [
         directions: ["Start a fight."],
       });
       assert.deepEqual(collectGameDmTurn(users), { narration: "A wolf howls.", directions: ["Start a fight."] });
+      // The room names each speaker before the GM reads the turn: the DM's scene must still be found.
+      const named = users.map((message) => ({ ...message, personaSnapshotName: "Host" }));
+      prefixRoomSpeakers(named as never, true);
+      assert.deepEqual(collectGameDmTurn(named.slice(1)), {
+        narration: "A wolf howls.",
+        directions: ["Start a fight."],
+      });
       const seen = await snapshotFor(guest.id);
       assert.equal(
         seen.messages.filter((message) => message.kind === "user").length,

@@ -24,6 +24,7 @@ import { readStoredText, removeStoredValue, writeStoredText } from "../../lib/st
 import {
   formatTextQuotes,
   skillCheckSymbolText,
+  findGameDmAsides,
   splitGameDmAsides,
   writeGameDmTurn,
   type DiceRollResult,
@@ -228,9 +229,20 @@ export function GameInput({
   const lastDmMode = useRef(dmMode);
   useEffect(() => {
     if (lastDmMode.current === dmMode) return;
+    const wasDm = !!lastDmMode.current;
     lastDmMode.current = dmMode;
     setAddressMode(dmMode === "player" ? "dmNarrate" : "scene");
-  }, [dmMode]);
+    // With the AI back in charge, ((notes)) are no longer secret: the DM's leftover notes leave the draft
+    // instead of going out as plain words everyone reads.
+    if (wasDm && !dmMode) {
+      setText((current) => {
+        if (!findGameDmAsides(current).length) return current;
+        const kept = splitGameDmAsides(current).text;
+        writeGameInputDraft(storageKey, kept);
+        return kept;
+      });
+    }
+  }, [dmMode, storageKey]);
   const [addressMenuOpen, setAddressMenuOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
@@ -238,6 +250,10 @@ export function GameInput({
   const addressButtonRef = useRef<HTMLButtonElement>(null);
   const addressMenuRef = useRef<HTMLDivElement>(null);
   const activeChat = useChatStore((s) => s.activeChat);
+  // The game on screen now, for results that come back after a switch.
+  const activeChatIdRef = useRef(activeChat?.id ?? null);
+  activeChatIdRef.current = activeChat?.id ?? null;
+  const toolsChatId = activeChat?.id ?? null;
   const pendingSpatialTransition = useChatStore((s) =>
     !hostedRoom && draftKey ? (s.pendingSpatialTransitions.get(draftKey) ?? null) : null,
   );
@@ -725,6 +741,8 @@ export function GameInput({
           disabled={draftDisabled}
           onAssist={onDmAssist}
           onText={(next) => {
+            // A Draft or Polish that finishes after the DM moved to another game is dropped, never written there.
+            if (activeChatIdRef.current !== toolsChatId) return;
             updateText(next);
             requestAnimationFrame(() => {
               if (inputRef.current) resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);

@@ -240,13 +240,41 @@ export function writeGameDmTurn(parts: Partial<GameDmTurnParts>): string {
  * Asides in double parentheses, `((like this))`, are notes to the Game Master inside a DM's text. Read
  * out of `text`, they come back as directions and the text without them.
  */
+/**
+ * The ((notes)) in a text, in order, each with where it starts and ends. Counted with depth: a "((" inside a note
+ * opens a deeper one, so "((outer ((inner)) tail))" is one note. A "((" never closed runs to the end of the
+ * message: a forgotten "))" must not put a secret into the story.
+ */
+export function findGameDmAsides(text: string): Array<{ start: number; end: number; inner: string }> {
+  const found: Array<{ start: number; end: number; inner: string }> = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length - 1; i++) {
+    const pair = text.slice(i, i + 2);
+    if (pair === "((") {
+      if (depth === 0) start = i;
+      depth++;
+      i++;
+    } else if (pair === "))" && depth > 0) {
+      depth--;
+      i++;
+      if (depth === 0) found.push({ start, end: i + 1, inner: text.slice(start + 2, i - 1) });
+    }
+  }
+  if (depth > 0) found.push({ start, end: text.length, inner: text.slice(start + 2) });
+  return found;
+}
+
 export function splitGameDmAsides(text: string): { text: string; asides: string[] } {
   const asides: string[] = [];
-  // A "((" never closed runs to the end of the message: a forgotten "))" must not put a secret into the story.
-  const rest = text.replace(/\(\(([\s\S]*?)(?:\)\)|$)/gu, (_match, inner: string) => {
-    if (inner.trim()) asides.push(inner.trim());
-    return "";
-  });
+  let rest = "";
+  let at = 0;
+  for (const note of findGameDmAsides(text)) {
+    rest += text.slice(at, note.start);
+    at = note.end;
+    if (note.inner.trim()) asides.push(note.inner.trim());
+  }
+  rest += text.slice(at);
   return {
     text: rest
       .replace(/[ \t]+\n/gu, "\n")

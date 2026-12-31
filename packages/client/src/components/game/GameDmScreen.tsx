@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  findGameDmAsides,
   gameDmFoesFromText,
   gameDmStorySteps,
   splitGameDmAsides,
@@ -314,13 +315,10 @@ export function GameDmScreen({
   };
   const unqueue = (aside: string) => {
     if (!draft) return;
-    // The same notes the queue lists (an unclosed "((" runs to the end); only the first that matches goes.
-    let gone = false;
-    const text = draft.text.replace(/\(\(([\s\S]*?)(?:\)\)|$)/gu, (match, inner: string) => {
-      if (gone || inner.trim() !== aside) return match;
-      gone = true;
-      return "";
-    });
+    // The same notes the queue lists (nested and unclosed ones too); only the first that matches goes.
+    const note = findGameDmAsides(draft.text).find((found) => found.inner.trim() === aside);
+    if (!note) return;
+    const text = draft.text.slice(0, note.start) + draft.text.slice(note.end);
     draft.setText(text.replace(/\n{3,}/gu, "\n\n").trim());
   };
   const fights = screen.fights ?? [];
