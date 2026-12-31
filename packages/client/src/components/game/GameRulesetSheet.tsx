@@ -158,6 +158,7 @@ const SHEET_REFUSAL_KEYS: Readonly<Record<string, string>> = Object.freeze({
   "bad-pool": "game.ruleset.sheet.refusal.badPool",
   "cannot-heal": "game.ruleset.sheet.refusal.cannotHeal",
   "dying-saves-rolled": "game.ruleset.sheet.refusal.dyingSavesRolled",
+  "just-filled": "game.ruleset.sheet.refusal.justFilled",
   "rested-already": "game.ruleset.sheet.refusal.restedAlready",
   "not-prepared": "game.ruleset.sheet.refusal.notPrepared",
   "too-many-prepared": "game.ruleset.sheet.refusal.tooManyPrepared",
