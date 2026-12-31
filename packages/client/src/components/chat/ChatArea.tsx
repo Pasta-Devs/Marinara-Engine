@@ -1040,6 +1040,7 @@ const LocalChatArea = memo(function LocalChatArea({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useChatMessages(activeChatId, messagePageSize, !!chat);
   const messages = useMemo<MessageWithSwipes[] | undefined>(
     () => flattenLoadedMessagePages(msgData?.pages, messagePageSize),
@@ -4544,6 +4545,7 @@ const LocalChatArea = memo(function LocalChatArea({
                 isLoading={isLoading}
                 hasNextPage={!!hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}
+                isFetchNextPageError={isFetchNextPageError}
                 fetchNextPage={fetchNextPage}
                 pageCount={pageCount}
                 totalMessageCount={totalMessageCount}
@@ -4695,6 +4697,7 @@ const LocalChatArea = memo(function LocalChatArea({
               isLoading={isLoading}
               hasNextPage={!!hasNextPage}
               isFetchingNextPage={isFetchingNextPage}
+              isFetchNextPageError={isFetchNextPageError}
               isStreaming={isTextStreaming}
               generationVisualsPaused={isStreaming || agentProcessing}
               agentProcessing={agentProcessing}

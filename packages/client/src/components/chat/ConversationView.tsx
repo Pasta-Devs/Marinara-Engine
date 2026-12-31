@@ -91,6 +91,7 @@ interface ConversationViewProps {
   isLoading: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   fetchNextPage: () => void;
   pageCount: number;
   totalMessageCount: number;
@@ -474,6 +475,7 @@ export function ConversationView({
   isLoading,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   fetchNextPage,
   pageCount,
   totalMessageCount,
@@ -885,12 +887,15 @@ export function ConversationView({
     }
   }, [chatId, gotoRequest, messages, totalMessageCount]);
 
-  const showOlderTranscriptMessages = useCallback(() => {
-    setTranscriptWindowStart((current) => {
-      const start = current ?? transcriptWindow.startIndex;
-      return Math.max(0, start - TRANSCRIPT_RENDER_WINDOW_STEP);
-    });
-  }, [transcriptWindow.startIndex]);
+  const showOlderTranscriptMessages = useCallback(
+    (step = TRANSCRIPT_RENDER_WINDOW_STEP) => {
+      setTranscriptWindowStart((current) => {
+        const start = current ?? transcriptWindow.startIndex;
+        return Math.max(0, start - step);
+      });
+    },
+    [transcriptWindow.startIndex],
+  );
 
   const showNewerTranscriptMessages = useCallback(() => {
     setTranscriptWindowStart((current) => {
@@ -1410,6 +1415,7 @@ export function ConversationView({
           loadedCount={transcriptWindow.totalLoadedCount}
           hasNextPage={!!hasNextPage}
           isFetching={!!isFetchingNextPage}
+          isError={isFetchNextPageError}
           onLoad={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : handleLoadMore}
         />
 

@@ -65,3 +65,45 @@ test("a long chat loads two pages by itself, then asks for a harder pull @deskto
     await request.delete(`/api/chats/${id}?force=true`);
   }
 });
+
+// Past the 80-message render window, one load draws the whole page it fetched, however large the page is.
+test("a page of 100 past the render window is drawn whole @desktop-only", async ({ page, request }) => {
+  const created = await request.post("/api/chats", {
+    data: { name: "Big page proof", mode: "roleplay", characterIds: [] },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = (await created.json()) as { id: string };
+  try {
+    for (let index = 1; index <= 250; index++) {
+      const saved = await request.post(`/api/chats/${id}/messages`, {
+        data: { role: index % 2 ? "user" : "assistant", content: `Big line ${index}.` },
+      });
+      expect(saved.ok()).toBeTruthy();
+    }
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+      messagesPerPage: 100,
+    });
+    await page.addInitScript(
+      (seed) => {
+        localStorage.setItem("marinara-active-chat-id", seed.id);
+        localStorage.setItem("marinara:whats-new:seen-version", seed.version);
+      },
+      { id, version },
+    );
+    await page.goto("/");
+    const transcript = page.locator("[data-chat-scroll]");
+    const line = (number: number) => transcript.locator("[data-message-id]").filter({ hasText: `Big line ${number}.` });
+    await expect(line(250)).toBeAttached();
+    await transcript.evaluate(async (element) => {
+      element.scrollTop = 300;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      element.scrollTop = 0;
+    });
+    await expect(line(51)).toBeAttached();
+  } finally {
+    await request.delete(`/api/chats/${id}?force=true`);
+  }
+});

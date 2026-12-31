@@ -852,6 +852,7 @@ type RoleplaySurfaceProps = {
   isLoading: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   isStreaming: boolean;
   generationVisualsPaused: boolean;
   agentProcessing: boolean;
@@ -1005,6 +1006,7 @@ function RoleplayContent({
   isLoading,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   isStreaming,
   generationVisualsPaused,
   agentProcessing,
@@ -1587,8 +1589,8 @@ function RoleplayContent({
     }
   }, [activeChatId, gotoRequest, messages, pinTranscriptWindow, totalMessageCount]);
 
-  const showOlderTranscriptMessages = () =>
-    pinTranscriptWindow(transcriptWindow.startIndex - TRANSCRIPT_RENDER_WINDOW_STEP);
+  const showOlderTranscriptMessages = (step = TRANSCRIPT_RENDER_WINDOW_STEP) =>
+    pinTranscriptWindow(transcriptWindow.startIndex - step);
   const showNewerTranscriptMessages = () =>
     pinTranscriptWindow(transcriptWindow.startIndex + TRANSCRIPT_RENDER_WINDOW_STEP);
 
@@ -2143,6 +2145,7 @@ function RoleplayContent({
                   loadedCount={transcriptWindow.totalLoadedCount}
                   hasNextPage={!!hasNextPage}
                   isFetching={!!isFetchingNextPage}
+                  isError={isFetchNextPageError}
                   onLoad={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : onLoadMore}
                 />
 

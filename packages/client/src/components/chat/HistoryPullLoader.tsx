@@ -19,8 +19,10 @@ interface HistoryPullLoaderProps {
   loadedCount: number;
   hasNextPage: boolean;
   isFetching: boolean;
-  /** Reveals hidden messages, or fetches the next older page. */
-  onLoad: () => void;
+  /** The last older page failed. Read from the query: a live reply can change the count in the same render. */
+  isError: boolean;
+  /** Reveals `step` hidden messages (a default step when omitted), or fetches the next older page. */
+  onLoad: (step?: number) => void;
 }
 
 /**
@@ -28,31 +30,45 @@ interface HistoryPullLoaderProps {
  * fills a ring and loads. The button stays for mouse and keyboard. Mount it with `key={chatId}`.
  */
 export function HistoryPullLoader(props: HistoryPullLoaderProps) {
-  const { scrollRef, hiddenCount, loadedCount, hasNextPage, isFetching } = props;
+  const { scrollRef, hiddenCount, loadedCount, hasNextPage, isFetching, isError } = props;
   const { t } = useUiTranslation();
   const [pull, setPull] = useState(0);
-  const [failed, setFailed] = useState(false);
   const latest = useRef(props);
   latest.current = props;
   const autoPages = useRef(0);
   const countAtFetch = useRef<number | null>(null);
+  // The message the reader was on when a fetch started.
+  const startedAt = useRef<Element | null>(null);
   // The first message on screen before a reveal, so the reader stays on it.
   const anchor = useRef<{ node: Element; top: number } | null>(null);
   const available = hasNextPage || hiddenCount > 0;
 
-  const load = useCallback(() => {
-    const { isFetching: busy, hiddenCount: hidden, loadedCount: count, onLoad } = latest.current;
-    if (busy) return;
-    setPull(0);
-    setFailed(false);
-    if (hidden > 0) {
-      const node = scrollRef.current?.querySelector("[data-message-id]");
-      anchor.current = node ? { node, top: node.getBoundingClientRect().top } : null;
-    } else {
-      countAtFetch.current = count;
-    }
-    onLoad();
+  // The first message the reader can see, which is not always the first one drawn.
+  const firstVisible = useCallback(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return null;
+    const top = scroller.getBoundingClientRect().top;
+    const node = Array.from(scroller.querySelectorAll("[data-message-id]")).find(
+      (row) => row.getBoundingClientRect().bottom > top,
+    );
+    return node ? { node, top: node.getBoundingClientRect().top } : null;
   }, [scrollRef]);
+
+  const load = useCallback(
+    (step?: number) => {
+      const { isFetching: busy, hiddenCount: hidden, loadedCount: count, onLoad } = latest.current;
+      if (busy) return;
+      setPull(0);
+      if (hidden > 0) {
+        anchor.current = firstVisible();
+      } else {
+        countAtFetch.current = count;
+        startedAt.current = firstVisible()?.node ?? null;
+      }
+      onLoad(step);
+    },
+    [firstVisible],
+  );
 
   useLayoutEffect(() => {
     const held = anchor.current;
@@ -63,13 +79,18 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
 
   useEffect(() => {
     if (isFetching || countAtFetch.current === null) return;
-    // No new message means the fetch failed: offer a retry and stop loading by itself.
-    const grew = loadedCount > countAtFetch.current;
-    if (!grew && hasNextPage) setFailed(true);
+    const added = loadedCount - countAtFetch.current;
     countAtFetch.current = null;
-    // Past the render window the new page arrives hidden: draw it, so one pull is enough.
-    if (grew && latest.current.hiddenCount > 0) load();
-  }, [hasNextPage, isFetching, load, loadedCount]);
+    const scroller = scrollRef.current;
+    if (added <= 0 || latest.current.hiddenCount <= 0 || !scroller) return;
+    // Past the render window the new page arrives hidden: draw all of it, so one pull is enough. A reader who has
+    // gone back down is left where they are.
+    const from = startedAt.current;
+    const left =
+      from?.isConnected &&
+      scroller.getBoundingClientRect().top - from.getBoundingClientRect().top > scroller.clientHeight;
+    if (!left) load(added);
+  }, [isFetching, load, loadedCount, scrollRef]);
 
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -78,7 +99,7 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
     let lastWheel = 0;
     let armed = false;
     let progress = 0;
-    let touchStart: number | null = null;
+    let touchStart: { x: number; y: number } | null = null;
     let release: ReturnType<typeof setTimeout> | undefined;
     const show = (value: number) => {
       progress = Math.max(0, Math.min(1, value));
@@ -103,7 +124,11 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
       lastWheel = event.timeStamp;
       if (latest.current.isFetching) return;
       if (fresh) armed = scroller.scrollTop <= 0;
-      if (!armed || event.ctrlKey || (event.deltaY > 0 && progress === 0)) return;
+      // Once the reader leaves the top, the wheel only scrolls again.
+      if (scroller.scrollTop > 0) armed = false;
+      if (!armed || event.ctrlKey || (event.deltaY >= 0 && progress === 0)) return;
+      // Sideways gestures and boxes that scroll by themselves (tables, the message editor) keep theirs.
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || inNestedScroller(event.target)) return;
       event.preventDefault();
       // Firefox reports lines, not pixels.
       const delta = event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
@@ -111,12 +136,25 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
       clearTimeout(release);
       release = setTimeout(finish, 180);
     };
+    const inNestedScroller = (target: EventTarget | null) => {
+      for (let node = target as Element | null; node && node !== scroller; node = node.parentElement) {
+        if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) return true;
+      }
+      return false;
+    };
     const onTouchStart = (event: TouchEvent) => {
-      touchStart = event.touches.length === 1 && scroller.scrollTop <= 0 ? event.touches[0]!.clientY : null;
+      const touch = event.touches[0];
+      const pulls = event.touches.length === 1 && scroller.scrollTop <= 0 && !inNestedScroller(event.target);
+      touchStart = pulls && touch ? { x: touch.clientX, y: touch.clientY } : null;
     };
     const onTouchMove = (event: TouchEvent) => {
       if (touchStart === null || latest.current.isFetching) return;
-      const travel = event.touches[0]!.clientY - touchStart;
+      const travel = event.touches[0]!.clientY - touchStart.y;
+      // A sideways swipe is not a pull.
+      if (progress === 0 && Math.abs(event.touches[0]!.clientX - touchStart.x) > Math.abs(travel)) {
+        touchStart = null;
+        return;
+      }
       if (travel <= 0 && progress === 0) return;
       if (event.cancelable) event.preventDefault();
       show(travel / TOUCH_PULL_PX);
@@ -126,6 +164,11 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
       touchStart = null;
       finish();
     };
+    // The browser took the gesture over, so nothing was released: empty the ring without loading.
+    const onTouchCancel = () => {
+      touchStart = null;
+      show(0);
+    };
     // The browser's own pull-to-refresh must not take the same drag.
     const overscroll = scroller.style.overscrollBehaviorY;
     scroller.style.overscrollBehaviorY = "contain";
@@ -134,7 +177,7 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
     scroller.addEventListener("touchstart", onTouchStart, { passive: true });
     scroller.addEventListener("touchmove", onTouchMove, { passive: false });
     scroller.addEventListener("touchend", onTouchEnd);
-    scroller.addEventListener("touchcancel", onTouchEnd);
+    scroller.addEventListener("touchcancel", onTouchCancel);
     return () => {
       clearTimeout(release);
       scroller.style.overscrollBehaviorY = overscroll;
@@ -143,14 +186,14 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
       scroller.removeEventListener("touchstart", onTouchStart);
       scroller.removeEventListener("touchmove", onTouchMove);
       scroller.removeEventListener("touchend", onTouchEnd);
-      scroller.removeEventListener("touchcancel", onTouchEnd);
+      scroller.removeEventListener("touchcancel", onTouchCancel);
     };
   }, [available, load, scrollRef]);
 
   if (!available) return null;
   return (
     <div className="mari-chat-load-more flex flex-col items-center px-3 py-3" style={{ paddingTop: 12 + pull * 32 }}>
-      <button type="button" onClick={load} disabled={isFetching} className={HISTORY_PAGER_BUTTON_CLASS}>
+      <button type="button" onClick={() => load()} disabled={isFetching} className={HISTORY_PAGER_BUTTON_CLASS}>
         {isFetching ? (
           <Spinner size="sm" />
         ) : pull > 0 ? (
@@ -166,7 +209,7 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
           ? t("chat.history.release")
           : pull > 0
             ? t("chat.history.keepPulling")
-            : failed && !isFetching
+            : isError && !isFetching
               ? t("chat.history.retry")
               : t("ui.chat.chatroleplaysurface.loadMore")}
       </button>
