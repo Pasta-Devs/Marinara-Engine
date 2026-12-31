@@ -971,6 +971,49 @@ function describeSheetValue(
   return "a number on the sheet";
 }
 
+/** What the ruleset's checks do to the sheet by themselves, and what a player may buy on one (1.880). */
+function rulesetCheckRulesClause(ruleset: import("@marinara-engine/shared").RulesetDefinition): string[] {
+  const { marks = [], buys = [] } = ruleset.resolution;
+  const { live, skills, saves = [], abilities } = ruleset.sheet;
+  const named = (list: readonly { id: string; label: string }[], ids: readonly string[] | undefined) =>
+    (ids ?? []).map((id) => list.find((entry) => entry.id === id)?.label ?? id);
+  const counter = (rule: { track?: string; pool?: string }) =>
+    named(rule.track !== undefined ? live.tracks : live.pools, [rule.track ?? rule.pool ?? ""])[0]!;
+  const only = (rule: { skills?: string[]; saves?: string[]; abilities?: string[] }) => {
+    const all = [...named(skills, rule.skills), ...named(saves, rule.saves), ...named(abilities, rule.abilities)];
+    return all.length ? ` (only on ${all.slice(0, 8).join(", ")}${all.length > 8 ? " and the like" : ""})` : "";
+  };
+  const clauses: string[] = [];
+  const staked = marks.filter((mark) => mark.amount === "stakes");
+  if (marks.length)
+    clauses.push(
+      `The engine itself moves ${[...new Set(marks.map(counter))].join(", ")} by what a check comes to and says so as marked="...": never write a sheet command for that as well.`,
+    );
+  for (const mark of staked)
+    clauses.push(
+      `Where a check puts ${counter(mark)} at stake, add stakes="success/failure" to it, such as stakes="1/1d6"${only(mark)}.`,
+    );
+  if (buys.length)
+    clauses.push(
+      `A player may pay on a check; when they say so, add buy="id" to it, several parted by commas: ${buys
+        .map((buy) => {
+          const gets =
+            buy.dice !== undefined
+              ? `${buy.dice} more ${buy.dice === 1 ? "die" : "dice"} before the roll`
+              : buy.bonus !== undefined
+                ? `+${buy.bonus} each on a failed roll, only as often as makes it succeed, up to ${buy.most} ${buy.most === 1 ? "time" : "times"}`
+                : `a failed roll thrown again`;
+          return `${buy.id} (${buy.label}: ${buy.goes === "up" ? "marks" : "costs"} ${buy.cost} ${counter(buy)}, ${gets}${only(buy)}${buy.text ? `; ${buy.text}` : ""})`;
+        })
+        .join("; ")}. The engine takes the price and writes bought="...": no sheet command for it.`,
+    );
+  if (buys.some((buy) => buy.dice === undefined))
+    clauses.push(
+      `When they pay once you have told a failed roll, write that same check again with buy="id" and push="true", with no difficulty and no rolls: the engine finds the failed roll in your previous reply and pays for that one. Then tell what it comes to: a bonus makes it succeed, a new roll may fail again.`,
+    );
+  return clauses;
+}
+
 /** The ruleset's own check line, in place of the built-in one. Everything in it is the ruleset's
  *  validated, prompt-safe text; the Engine adds only the tag shape and the ladder. */
 function renderRulesetSkillCheckLine(
@@ -1105,6 +1148,7 @@ function renderRulesetKindCheckLine(
     effectsClause.push(
       `When a check is made for one of these purposes, add for="..." to it: ${[...purposes].map((one) => `"${one}"`).join(", ")}. Some characters have bonuses that apply only to checks made for one of these purposes.`,
     );
+  effectsClause.push(...rulesetCheckRulesClause(ruleset));
   const untrainedClause =
     untrainedItems.length > 0
       ? [

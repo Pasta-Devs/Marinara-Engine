@@ -322,8 +322,11 @@ import {
   type MusicEnemyTier,
   scoreAmbient,
   normalizeCharacterLookupName,
+  uniqueCharacterKeyFor,
   partyHealthWidgetUpdates,
   readRulesetSheetEnvelope,
+  readRulesetLive,
+  rulesetLateBuys,
   rulesetHealthWords,
   rulesetSheetBuildsByName,
   rulesetSheetHealth,
@@ -12250,9 +12253,63 @@ function GameSurfaceComponent({
     [activeChatId, hostedRoom, sendMessage, sessionInteractive],
   );
 
+  // A failed roll the player can still pay for (Luck, an aspect invoked) is one more choice under the reply that told it.
+  const lateBuyChoices = useMemo(() => {
+    if (gameRuleset.status !== "ok" || !gameRuleset.definition.resolution.buys || !latestAssistantMsg?.content)
+      return [];
+    const { definition } = gameRuleset;
+    const cards = (Array.isArray(chatMeta.gameCharacterCards) ? chatMeta.gameCharacterCards : []) as Array<
+      Record<string, unknown>
+    >;
+    const keyOf = (name: unknown) => (typeof name === "string" ? normalizeCharacterLookupName(name) : "");
+    const card =
+      cards.find((one) => !!inventoryPlayerName && keyOf(one.name) === keyOf(inventoryPlayerName)) ?? cards[0];
+    const build = card && readRulesetSheetEnvelope(definition, card.rulesetSheet)?.build;
+    if (!card || !build) return [];
+    const { tracks, pools } = readRulesetLive(definition, build, gameSnapshot?.rulesetLive?.[keyOf(card.name)]);
+    const names = cards.map((one) => keyOf(one.name));
+    const last = new Map(
+      parseGmTags(latestAssistantMsg.content).skillChecks.flatMap(({ skill, who, resolvedResult }) =>
+        resolvedResult && (!who || uniqueCharacterKeyFor(names, who) === keyOf(card.name))
+          ? [[skill.toLowerCase(), resolvedResult] as const]
+          : [],
+      ),
+    );
+    return [...last.values()].slice(-2).flatMap((result) =>
+      rulesetLateBuys(definition, result, { tracks, pools }).map(({ buy, cost }) => {
+        const counter =
+          tracks.find((one) => one.id === buy.track)?.label ?? pools.find((one) => one.key === buy.pool)?.label ?? "";
+        return localizeUi(buy.reroll ? "game.choices.payForNewRoll" : "game.choices.payForSuccess", {
+          cost,
+          counter,
+          buy: buy.label,
+          skill: result.skill,
+        });
+      }),
+    );
+  }, [
+    chatMeta.gameCharacterCards,
+    gameRuleset,
+    gameSnapshot?.rulesetLive,
+    inventoryPlayerName,
+    latestAssistantMsg?.content,
+    localizeUi,
+  ]);
+
+  // A reply that offers nothing else still offers these, until it is answered or they are put away.
+  const [lateChoicesPutAway, setLateChoicesPutAway] = useState<string | null>(null);
+  const lateChoices =
+    lateBuyChoices.length > 0 &&
+    !isStreaming &&
+    lateChoicesPutAway !== latestAssistantTurnKey &&
+    messages.findLast(isVisibleGameMessage)?.id === latestAssistantMsg?.id
+      ? lateBuyChoices
+      : null;
+
   const handleDismissChoices = useCallback(() => {
     setActiveChoices(null);
-  }, []);
+    setLateChoicesPutAway(latestAssistantTurnKey);
+  }, [latestAssistantTurnKey]);
 
   const handleGenerateMap = useCallback(() => {
     if (isStreaming || !sessionInteractive) return;
@@ -14847,7 +14904,9 @@ function GameSurfaceComponent({
                   {(() => {
                     const visibleChoices =
                       narrationDone && !roomTurnBlocked && !activeExperienceChrome?.providesChoices
-                        ? activeChoices
+                        ? activeChoices || lateChoices
+                          ? [...(activeChoices ?? []), ...(lateChoices ?? [])]
+                          : null
                         : null;
 
                     // Mobile widget slot — rendered inside GameNarration to sit above the narration box

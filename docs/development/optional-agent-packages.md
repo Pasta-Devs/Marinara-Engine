@@ -1071,6 +1071,16 @@ await api.registerRoutes(
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
+### Capability API 1.880: checks that move the sheet
+
+Three optional parts of a ruleset, for systems whose dice cost something:
+
+- `resolution.marks`: what a roll writes on the roller's sheet by itself. Each has `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), may be held to outcome `bands` or to some `skills`, `saves` or `abilities`, and moves one `track` or `pool` `up` or `down` by an `amount`: a number, dice, a number less the highest die (`{ "lessHighest": 6 }`), or `"stakes"`, which the Game Master writes on the check as `stakes="1/1d6"` (on a success, on a failure).
+- `resolution.buys`: what a player may pay for, from a track or a pool. `dice` are bought before the roll, on kinds that throw a pool. `bonus` is added to a failed roll as often as makes it succeed, up to `most`, and costs nothing where it could not. `reroll` throws a failed check again. The Game Master writes `buy="id"` on the check.
+- `atMax` and `atMin` on a plain track: other tracks it moves, a state it sets, where it `resets` to, and words for the Game Master.
+
+The record then has `bought="…"` and `marked="…"`, and the Game Master writes no sheet command for either. Install refuses a definition with any of them under a declaration older than 1.880.
+
 ### Capability API 1.879: free hands, grips that end with distance, and a budget floor
 
 - A contest in `combat.contests` may need an item slot free (`freeSlot`). Without one free, the contest is not offered.
