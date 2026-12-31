@@ -156,7 +156,7 @@ Manche Parameter gelten nicht, deshalb lässt das Panel sie weg: **Ausführlichk
 
 Verbinde DeepSeek über seine eigene Kachel, statt **OpenAI** auf die Adresse von DeepSeek zu richten. Der OpenAI-Dienst erwartet die Modelle von OpenAI. Bei einem DeepSeek-Modell blendet er deshalb die Regler für die Generierung aus und sendet fast keine deiner Einstellungen mit.
 
-Außerhalb der Stoßzeiten berechnet DeepSeek nur den halben Preis. Um zu sehen, welcher Preis gerade gilt und wann er sich ändert, klick in der Zeile des Kontos auf **⋯**, wähl **Edit account** und sieh unter **Usage and balance** nach.
+Außerhalb der Stoßzeiten berechnet DeepSeek nur den halben Preis. Um zu sehen, welcher Preis gerade gilt und wann er sich ändert, klick in der Zeile des Kontos auf **⋯**, wähl **Edit account** und sieh unter **Usage and balance** nach. Wenn Marinara neben einem DeepSeek-Modell einen Preis anzeigt, ist es der, der gerade gilt.
 
 ### AI Horde
 
