@@ -66,7 +66,8 @@ interface PanelVirtualListProps {
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
     isFetchNextPageError: boolean;
-    onNearEnd: () => void;
+    /** Return the page request, so a page that settles before any render still frees the next one. */
+    onNearEnd: () => unknown;
   };
   className?: string;
   /**
@@ -265,7 +266,8 @@ export function PanelVirtualList({
     if (shouldFetchNextPage({ lastVisibleIndex, count: rowCount, ...paging })) {
       // Hold off until the fetch shows up as in flight, so a scroll re-render cannot fire it twice.
       requestedRef.current = true;
-      paging.onNearEnd();
+      const request = paging.onNearEnd();
+      if (request instanceof Promise) void request.finally(() => (requestedRef.current = false));
     }
   });
 

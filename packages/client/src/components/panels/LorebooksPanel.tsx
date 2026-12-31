@@ -1209,7 +1209,7 @@ export function LorebooksPanel() {
               hasNextPage: lorebookPages.hasNextPage,
               isFetchingNextPage: lorebookPages.isFetchingNextPage,
               isFetchNextPageError: lorebookPages.isFetchNextPageError,
-              onNearEnd: () => void lorebookPages.fetchNextPage(),
+              onNearEnd: () => lorebookPages.fetchNextPage(),
             }}
             className="min-h-8 rounded-xl transition-colors"
             renderRow={(index, tiles) => renderLorebookRow(rootLorebooks[index]!, tiles)}

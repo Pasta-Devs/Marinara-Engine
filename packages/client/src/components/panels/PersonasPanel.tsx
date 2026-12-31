@@ -1189,7 +1189,7 @@ export function PersonasPanel() {
                 hasNextPage: personaPages.hasNextPage,
                 isFetchingNextPage: personaPages.isFetchingNextPage,
                 isFetchNextPageError: personaPages.isFetchNextPageError,
-                onNearEnd: () => void personaPages.fetchNextPage(),
+                onNearEnd: () => personaPages.fetchNextPage(),
               }
         }
         className="min-h-8 rounded-xl transition-colors"
