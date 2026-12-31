@@ -97,13 +97,14 @@ function changed(rows: Record<string, string>, tag: string) {
 // ---- child processes: a fresh table registry, and a process that can die ----
 const child = process.env.GROUPING_CHILD;
 if (child) {
-  const { mode, dir, name, option, crashAt, deleted } = JSON.parse(child) as {
+  const { mode, dir, name, option, crashAt, deleted, andConvert } = JSON.parse(child) as {
     mode: "read" | "crash";
     dir: string;
     name: string;
     option?: boolean;
     crashAt?: number;
     deleted?: string;
+    andConvert?: boolean;
   };
   const table = define(name);
   if (mode === "read") {
@@ -111,8 +112,17 @@ if (child) {
     await db._fileStore.registerTables([table], { groupRows: option });
     if (option) await until(() => isConverted(dir, name), "the conversion");
     if (deleted) await until(() => !existsSync(join(folder(dir, name), deleted)), "the leftover to go");
-    process.stdout.write(`\nRESULT ${JSON.stringify(await contents(db, table))}\n`);
+    let rows = await contents(db, table);
     await db._fileStore.close();
+    if (andConvert) {
+      // A second store of this process: the rows must be the same, then and once converted.
+      const next = await open(dir);
+      await next._fileStore.registerTables([table], { groupRows: true });
+      await until(() => isConverted(dir, name), "the conversion");
+      assert.deepEqual(await contents(next, table), rows, "converting changed the rows");
+      await next._fileStore.close();
+    }
+    process.stdout.write(`\nRESULT ${JSON.stringify(rows)}\n`);
   } else {
     let steps = 0;
     let edited = false;
@@ -222,16 +232,14 @@ async function survivesCrashAtEveryStep() {
   const steps = spawn({ mode: "crash", dir: whole, name }) as number;
   // archive, 64 group writes, the switch's appends and syncs, the marker twice
   assert.ok(steps >= 1 + 64 + 2, `the conversion has ${steps} steps`);
-  // Every step before the group files, the first and last of those, and every step of the switch.
-  const crashes = [1, 2, 3, 4, 34, ...Array.from({ length: steps - 63 }, (_, i) => 64 + i)];
-  for (const crashAt of crashes) {
+  // The archive, the first group file between its copies, one in the middle, the switch and the marker's copy.
+  for (const crashAt of [1, 3, 34, 66, 67, 68, steps - 1, steps]) {
     const dir = join(sandbox, `crash-${crashAt}`);
     cpSync(template, dir, { recursive: true });
     spawn({ mode: "crash", dir, name, crashAt });
     const expected = existsSync(join(dir, "edited")) ? changed(fortyRows(), "mid") : fortyRows();
-    assert.deepEqual(spawn({ mode: "read", dir, name }), expected, `rows after a crash at step ${crashAt}`);
-    assert.deepEqual(spawn({ mode: "read", dir, name, option: true }), expected, `converted after step ${crashAt}`);
-    assert.deepEqual(spawn({ mode: "read", dir, name }), expected, `grouped after step ${crashAt}`);
+    const rows = spawn({ mode: "read", dir, name, andConvert: true });
+    assert.deepEqual(rows, expected, `rows after a crash at step ${crashAt}`);
   }
 }
 

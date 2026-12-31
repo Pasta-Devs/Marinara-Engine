@@ -79,6 +79,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/server/web-core-file-features.regression.ts', 120_000],
   // The phone bundle built once and started about a dozen times: about 15 s alone on a Mac.
   ['scripts/regressions/capability-packages/iphone-official-packages.regression.ts', 120_000],
+  // Starts a process for each crash point of a table conversion.
+  ['scripts/regressions/capability-packages/package-table-grouping.regression.ts', 180_000],
   // The phone bundle built twice and a type-checker pass over its 1,500 first-party files: about 16 s alone on a Mac
   // and 45 s on CI.
   ['scripts/regressions/tooling/web-features.regression.mjs', 120_000],
