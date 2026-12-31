@@ -25,6 +25,8 @@ import {
 import { limitSceneVideoPromptForProvider } from "./prompt-context.js";
 
 const KLING_POLL_INTERVAL_MS = readPositiveIntervalEnv("KLING_VIDEO_POLL_INTERVAL_MS", 10_000);
+/** How many times in a row Kling may fail to answer about a clip that it is making, before Marinara gives up. */
+const KLING_POLL_ATTEMPTS = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** What Kling's error numbers mean for the player, as first number, last number and sentence. */
@@ -67,6 +69,11 @@ function klingError(status: number, code: number | null, body: string, apiKey: s
   const meaning = known?.[2] ?? `Kling returned an error (${status}).`;
   const detail = formatProviderError(body).replaceAll(apiKey, "[redacted]");
   return new KlingApiError(`${meaning} Kling says: ${detail}${code === null ? "" : ` (${code})`}`, status);
+}
+
+/** Whether Kling turned a request down for good. Too many requests and trouble on its side pass by themselves. */
+function isKlingRefusal(err: unknown): boolean {
+  return err instanceof KlingApiError && err.status >= 400 && err.status < 500 && err.status !== 429;
 }
 
 /** Sends one request to Kling and returns its `data`. Kling reports a problem by HTTP status, by `code`, or by both. */
@@ -159,16 +166,26 @@ export async function generateKlingVideo(
   if (!taskId) throw new Error("Kling did not return a task id");
 
   const pollUrl = `${klingUrl(baseUrl, "tasks")}?task_ids=${encodeURIComponent(taskId)}`;
+  let failures = 0;
   while (true) {
     await delayWithSignal(KLING_POLL_INTERVAL_MS, request.signal);
-    const data = await klingRequest(pollUrl, apiKey, { method: "GET" }, request.signal);
-    const task = (Array.isArray(data) ? data : [data]).map(asRecord).find((entry) => entry.id === taskId) ?? {};
-    if (task.status === "succeeded") {
-      const outputs = (Array.isArray(task.outputs) ? task.outputs : []).map(asRecord);
-      const url = readString(outputs.find((output) => output.type === "video")?.url);
-      if (!url) throw new Error("Kling finished the clip without a video address");
-      return downloadHostedVideo(url, "Kling", request.signal);
+    let task: Record<string, unknown>;
+    try {
+      const data = await klingRequest(pollUrl, apiKey, { method: "GET" }, request.signal);
+      task = (Array.isArray(data) ? data : [data]).map(asRecord).find((entry) => entry.id === taskId) ?? {};
+      if (task.status === "succeeded") {
+        const outputs = (Array.isArray(task.outputs) ? task.outputs : []).map(asRecord);
+        const clipUrl = readString(outputs.find((output) => output.type === "video")?.url);
+        if (clipUrl) return await downloadHostedVideo(clipUrl, "Kling", request.signal);
+      }
+      failures = 0;
+    } catch (err) {
+      // The clip is paid for by now, so a dropped connection or a busy moment at Kling must not lose it.
+      if (request.signal?.aborted || isKlingRefusal(err) || ++failures >= KLING_POLL_ATTEMPTS) throw err;
+      logger.warn(err, "[video-gen/kling] No answer about the clip, asking again (%d)", failures);
+      continue;
     }
+    if (task.status === "succeeded") throw new Error("Kling finished the clip without a video address");
     if (task.status === "failed") {
       throw new Error(`Kling could not make this clip: ${readString(task.message) ?? "no reason given"}`);
     }

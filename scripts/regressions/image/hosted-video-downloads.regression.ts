@@ -378,6 +378,36 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a Kling clip that is being made survives a short outage, but not a refusal or a long one",
+    async run() {
+      const answers = (replacements: Array<() => Response>, download: Array<() => Response> = []) => {
+        const task = `GET ${KLING}/tasks?task_ids=job`;
+        // The stand-in is set up inside kling(), so these take its place when the clip has started.
+        return kling({}, undefined, () => {
+          const ready = replies.get(task)!;
+          const clip = replies.get(`GET ${CDN}/kling.mp4`)!;
+          replies.set(task, () => (replacements.shift() ?? ready)());
+          replies.set(`GET ${CDN}/kling.mp4`, () => (download.shift() ?? clip)());
+          return Response.json({ code: 0, data: { id: "job", status: "submitted" } });
+        });
+      };
+      const dropped = () => {
+        throw new TypeError("fetch failed");
+      };
+      const busy = () => Response.json({ code: 1302, message: "Too fast" }, { status: 429 });
+      const down = () => new Response("Bad gateway", { status: 502 });
+      const refused = () => Response.json({ code: 1002, message: "Wrong key" }, { status: 401 });
+
+      assert.equal((await answers([dropped, busy, down])).polls.length, 4);
+      assert.equal((await answers([], [down, dropped])).polls.length, 3, "a dropped download is tried again");
+
+      await assert.rejects(answers([refused]), /Kling did not accept this API key/);
+      assert.equal(sent.length, 2, "a refusal ends the wait at once");
+      await assert.rejects(answers(Array(20).fill(down)), /Kling returned an error \(502\)/);
+      assert.equal(sent.length, 7, "a long outage ends the wait after six attempts");
+    },
+  },
+  {
     name: "stopping a Kling clip ends the wait",
     async run() {
       const controller = new AbortController();
