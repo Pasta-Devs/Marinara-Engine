@@ -161,7 +161,7 @@ Kling's API is paid with units that you buy in advance, on [Kling's pricing page
 - If the model does not offer your length or resolution, Marinara takes the nearest one it offers.
 - A clip that starts from a picture keeps the shape of that picture. The aspect ratio setting is for clips without a picture.
 - `kling-3.0-turbo` reads prompts of up to 2,500 characters. Marinara shortens a longer one.
-- **Test provider** checks your API key and costs nothing. **Test video** makes a clip and uses units.
+- **Connect**, and **Test** in the account's **⋯** menu, check your API key and cost nothing. **Test video** makes a clip and uses units.
 
 ## Make a video in Game assets
 
