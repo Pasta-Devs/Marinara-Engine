@@ -517,25 +517,25 @@ export function GameInventory({
     return [...families.values()]
       .filter((family) => family.coins.length > 0)
       .map((family) => {
-        // The total in the biggest coins ("5 gold 2 silver 8 copper"), not in the smallest (#12216).
+        // The total in the biggest coins ("5 gold 2 silver 8 copper"), not in the smallest (#12216). The family is
+        // the book's coins of this family id; the coins prices are written in come from the book only where its
+        // family is this one.
+        const members = (itemBook?.coins ?? [])
+          .filter((coin) => coin.coin!.family === family.id)
+          .map((coin) => ({
+            item: coin.item,
+            name: coin.name,
+            ...(coin.coin!.one ? { one: coin.coin!.one } : {}),
+            value: coin.coin!.value,
+          }));
         const named = itemBook?.coinNamed?.(family.anyName);
+        const usual = named?.family.some((coin) => members.some((member) => member.item === coin.item))
+          ? named.usual
+          : undefined;
         const coins = family.coins.sort((a, b) => b.value - a.value);
-        // One kind of coin held that no bigger coin can stand for gets no total: "dollar x10", not "(worth 10 dollar)".
-        const adds =
-          coins.length > 1 ||
-          Boolean(
-            named?.family.some(
-              (coin) =>
-                (!named.usual || named.usual.includes(coin.item)) &&
-                coin.value > coins[0]!.value &&
-                coin.value <= family.worth,
-            ),
-          );
-        const total = !adds
-          ? undefined
-          : named
-            ? gameInventoryCoinsSaid(family.worth, named.family, named.usual)
-            : `${family.worth} ${family.smallest}`;
+        const total = members.length
+          ? gameInventoryCoinsSaid(family.worth, members, usual)
+          : `${family.worth} ${family.smallest}`;
         return { ...family, total, coins };
       });
   }, [itemBook, visibleItems]);
@@ -787,7 +787,7 @@ export function GameInventory({
                   key={family.id}
                   className="rounded bg-white/8 px-1.5 py-0.5 text-[0.6rem] tabular-nums text-white/70"
                 >
-                  {localizeUi(family.total ? "ui.game.gameinventory.purse" : "ui.game.gameinventory.purseOne", {
+                  {localizeUi("ui.game.gameinventory.purse", {
                     family: family.label,
                     coins: family.coins
                       .map((coin) => `${coin.name} ${localizeUi("ui.panels.imagedimensionrow.x")}${coin.count}`)

@@ -705,6 +705,21 @@ const withoutMarket = (doc: Record<string, any>) => {
     ]),
     "1 crown 12 pennies",
   );
+  // An exact split in the price coins is found where taking the biggest first misses it.
+  const odd = [
+    { item: "coin:four", name: "fours", value: 4 },
+    { item: "coin:three", name: "threes", value: 3 },
+    { item: "coin:one", name: "ones", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(6, odd, ["coin:four", "coin:three"]), "2 threes");
+  assert.equal(gameInventoryCoinsSaid(5, odd, ["coin:four", "coin:three"]), "1 fours 1 ones");
+  // The book's family keeps a coin's name for one.
+  const singular = parsedOrThrow(
+    variant(gravewatchText, (doc) => (doc.items.currencies[0].units[2].one = "crown")),
+    "Gravewatch with a crown named for one",
+  );
+  const crownFamily = rulesetItemBook(singular, entriesOf(singular)).coinNamed?.("crowns")?.family ?? [];
+  assert.equal(gameInventoryCoinsSaid(72, crownFamily), "1 crown 1 shillings");
 }
 
 console.info("game ruleset money regressions passed.");

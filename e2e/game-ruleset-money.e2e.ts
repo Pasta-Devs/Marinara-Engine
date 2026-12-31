@@ -200,7 +200,7 @@ test("a layer that takes a coin out leaves it out of the purse and the picker, a
     await inventoryButton(page).click({ timeout: 30_000 });
     // Crowns already held stay in the bag, but no longer count.
     await expect(page.getByRole("button", { name: "crowns x2", exact: true })).toBeVisible();
-    await expect(page.getByText("Coin: shillings x1", { exact: true })).toBeVisible();
+    await expect(page.getByText("Coin: shillings x1 (worth 1 shillings)", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "From the ruleset", exact: true }).click();
     const picker = page.getByRole("dialog", { name: "Add items from the ruleset" });
     // A watch pistol costs 3 crowns; in the long night that is 15 shillings.
