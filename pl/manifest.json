@@ -548,8 +548,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "a7e31cca0a40d5affb624c91e3293e855818f71d7ea17b31f5bcadd6cf49dc21",
-      "bytes": 36636
+      "sha256": "c87412b593f57bf0acca79f904ee6162b7ae2c75b7a80b6c730e3d26935e9d49",
+      "bytes": 36664
     },
     {
       "path": "home/tutorial.md",
@@ -558,8 +558,8 @@
     },
     {
       "path": "home/welcome.md",
-      "sha256": "9e4153acbc27b099a84be94490e4fa052d1f1f4f7218028046f94121513496c1",
-      "bytes": 10998
+      "sha256": "da712dd6f95cc047be9bff29058506246ddead7fb4b09214849baa2e79f19cad",
+      "bytes": 10934
     },
     {
       "path": "installation/android-app.md",
