@@ -11,6 +11,7 @@ Game mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 - [Game mode: 전투](combat.md): 인카운터, 행동 메뉴, 피해 계산, 퀵 타임 이벤트.
 - [Game mode: MRPG 클래스](mrpg-classes.md): 클래스 선택, 스탯, 레벨과 승급, 클래스 시트, 공유 게임, Legacy 게임 전환.
 - [Game mode: 스토리 설정](story-settings.md): 콘텐츠 등급, 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항.
+- [Game mode: DM으로 게임 진행하기](running-as-dm.md): AI가 규칙을 처리하는 동안 DM이나 Co-DM으로 직접 장면 쓰기.
 - [Game mode: 파티와 NPC](party-and-npcs.md): Character profiles, 캐릭터 시트, 모험 일지.
 - [Game mode: 세션과 저장 데이터](sessions-and-saves.md): 세션 끝내기와 시작하기, 기록, 체크포인트.
 - [Game mode: 지도, 시간, 날씨](map-time-weather.md): 지도 보기, 시계, 날씨, 사기.

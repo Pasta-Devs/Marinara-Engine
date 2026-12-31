@@ -11,6 +11,7 @@ Game mode तीन चैट मोड (Conversation, Roleplay और Game mode
 - [Game mode: कॉम्बैट](combat.md): एनकाउंटर, एक्शन मेन्यू, डैमेज का हिसाब और क्विक-टाइम इवेंट
 - [Game mode: MRPG क्लास](mrpg-classes.md): क्लास चुनना, स्टैट, लेवल और प्रमोशन, क्लास शीट, साझा गेम, और Legacy गेम को MRPG पर ले जाना
 - [Game mode: कहानी की सेटिंग्स](story-settings.md): कंटेंट रेटिंग, कहानी की शैली, हिंसा और कंटेंट की सीमाएँ।
+- [Game Mode: DM बनकर गेम चलाना](running-as-dm.md): DM या Co-DM बनकर सीन खुद लिखें और नियमों का काम AI को सँभालने दें।
 - [Game mode: पार्टी और NPC](party-and-npcs.md): Character profiles, शीट और Adventure journal
 - [Game mode: सेशन और सेव](sessions-and-saves.md): सेशन खत्म करना और शुरू करना, हिस्ट्री और चेकपॉइंट
 - [Game mode: मैप, समय और मौसम](map-time-weather.md): मैप के व्यू, घड़ी, मौसम और मनोबल

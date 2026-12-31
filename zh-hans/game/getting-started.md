@@ -11,6 +11,7 @@ Game mode 是三种聊天模式之一（Conversation(对话模式)、Roleplay(�
 - [Game mode：战斗](combat.md)：遭遇战、行动菜单、伤害计算和快速反应事件。
 - [Game mode：MRPG 职业](mrpg-classes.md)：选择职业、属性、等级与晋升、职业人物卡、共享游戏，以及把 Legacy 游戏迁移过去的方法。
 - [Game mode：故事设置](story-settings.md)：内容分级、故事风格、暴力程度和内容边界。
+- [Game Mode：以 DM 身份主持游戏](running-as-dm.md)：以 DM 或 Co-DM 身份自己编写场景，让 AI 处理规则。
 - [Game mode：队伍与 NPC](party-and-npcs.md)：Character profiles、人物卡和冒险日志。
 - [Game mode：会话与存档](sessions-and-saves.md)：结束和开始会话、会话历史和检查点。
 - [Game mode：地图、时间与天气](map-time-weather.md)：地图视图、时钟、天气和士气。
