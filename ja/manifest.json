@@ -349,8 +349,8 @@
     },
     {
       "path": "development/game-mode-architecture.md",
-      "sha256": "0669a8c6f74a218b7cdd725d64671c7c3664307dbeb51d72993e0e4c640f20cd",
-      "bytes": 13934
+      "sha256": "8cef87fbacb1c1b79f2fcc4634f2dcbe8110bfabe1ec576a3c9bcb2c505f3358",
+      "bytes": 14562
     },
     {
       "path": "development/ios-pwa-safe-area.md",
@@ -424,8 +424,8 @@
     },
     {
       "path": "extending/ruleset-checks.md",
-      "sha256": "c12f2e13b90f4d122dcc30f883943a0503ba90c384690b67ef8cb356a13da488",
-      "bytes": 54563
+      "sha256": "fc16c12ab8d08e02ebe36255f07e6453d3647e29224cbdd25559f8c55a8e90da",
+      "bytes": 58926
     },
     {
       "path": "extending/ruleset-combat.md",
@@ -454,8 +454,8 @@
     },
     {
       "path": "extending/ruleset-sheets.md",
-      "sha256": "ba12c7ebeb1d572e75f7795b97155f7e3eb7c4683f6456826760336eba13d83b",
-      "bytes": 50575
+      "sha256": "e4240d7435364d819a94d58d2f2dbb7c1b0ca3f80d1eedd84cf5133f6c864e26",
+      "bytes": 52099
     },
     {
       "path": "extending/writing-creature-packs.md",
@@ -474,8 +474,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "3bf2baf6af33f69027db4e9d0d9e9c7c6c94d490a48f97a6b32147027ed85f0f",
-      "bytes": 34071
+      "sha256": "95b9a0dcc851f3aba7140b3270860c8567436aab300deecfd4ff64c56b338f7a",
+      "bytes": 37648
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -494,8 +494,8 @@
     },
     {
       "path": "game/getting-started.md",
-      "sha256": "8f48cce9a67394f16b966de28a4e05d04c52e65b434f2029dfcf33a3862a690d",
-      "bytes": 33454
+      "sha256": "246bcab2a75804628dbf82adaf9f9abf342dea488d44f1c1c743449b4ff1413e",
+      "bytes": 33496
     },
     {
       "path": "game/hud-widgets.md",

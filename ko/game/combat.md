@@ -1,6 +1,6 @@
 # Game mode: 전투
 
-Game mode의 전투는 **Turn-based** 메뉴 전투, **Tactical**(전술) 격자 전투, 그리고 전투 화면 없이 이야기로 서술하는 **Narrated**(서술) 전투, 세 가지입니다. Turn-based와 Tactical 전투에서는 Game Master(GM, 게임을 진행하는 AI)가 전투를 구성하고 결과를 서술하지만, 모든 행동은 Marinara가 정해진 주사위 계산으로 판정하므로 누가 명중하는지는 AI가 정하지 않습니다.
+Game mode의 전투는 **Turn-based** 메뉴 전투, **Tactical**(전술) 격자 전투, 매 턴 중요한 선택을 하나 하는 **Choose Your Action** 전투, 그리고 전투 화면 없이 이야기로 서술하는 **Narrated**(서술) 전투, 네 가지입니다. Narrated를 제외한 모든 전투에서는 Game Master(GM, 게임을 진행하는 AI)가 전투를 구성하고 결과를 서술하지만, 모든 행동은 Marinara가 정해진 주사위 계산으로 판정하므로 누가 명중하는지는 AI가 정하지 않습니다.
 
 <a id="which-combat-is-this"></a>
 
@@ -18,7 +18,7 @@ Marinara 자체 전투에서 캐릭터 시트를 사용하는 규칙 집합은 �
 
 ## 전투 시스템 고르기
 
-설정 마법사의 **World** 단계에서 **Combat preference**(전투 방식 설정)로 Turn-based, Tactical, Narrated 중 하나를 고릅니다. 나중에 바꾸려면 **Chat settings**(채팅 설정)를 열고 **Combat style**(전투 스타일)을 펼친 다음 **Battle system**(전투 시스템)을 고르세요. 자체 전투를 진행하는 규칙 집합은 선택지를 제한할 수 있습니다. Narrated 전투에서는 캐릭터가 무엇을 하는지 쓰면 GM이 전투를 서술합니다. [Narrated 전투](#narrated-battles)를 참고하세요.
+설정 마법사의 **World** 단계에서 **Combat preference**(전투 방식 설정)로 Turn-based, Tactical, Choose Your Action, Narrated 중 하나를 고릅니다. 나중에 바꾸려면 **Chat settings**(채팅 설정)를 열고 **Combat style**(전투 스타일)을 펼친 다음 **Battle system**(전투 시스템)을 고르세요. 자체 전투를 진행하는 규칙 집합은 선택지를 제한할 수 있습니다. Choose Your Action은 규칙 집합 없이 MRPG 클래스로 플레이하는 게임에서만 제공됩니다. Narrated 전투에서는 캐릭터가 무엇을 하는지 쓰면 GM이 전투를 서술합니다. [Choose Your Action 전투](#choose-your-action-battles)와 [Narrated 전투](#narrated-battles)를 참고하세요.
 
 ## 인카운터 시작하기
 
@@ -88,6 +88,26 @@ Tactical 전투는 파티와 적을 격자 전장에 배치합니다. 칸 하나
 보드에 **Resolving…**(판정 중…)이 표시되면 잠시 기다리세요. 버전 2.5.0 이전에 만든 게임에서는 **Restart**(재시작)가 확인을 거친 뒤 같은 전장에서 전투를 처음부터 다시 시작합니다.
 
 누가 언제 행동하는지는 **Turn order**(턴 순서)에 따라 달라집니다. [턴 순서](#turn-order)를 참고하세요. 보드와 지형 규칙은 [전술 전투와 지형](#tactical-battles-and-terrain)에 있습니다.
+
+<a id="choose-your-action-battles"></a>
+## Choose Your Action 전투
+
+Choose Your Action 전투에는 전투 화면이 있지만 보드는 없습니다. 캐릭터의 턴에 행동 하나와 대상을 고르며, 결정하기 전에 성공 확률을 볼 수 있습니다. 게임이 주사위를 굴리고 결과를 알려 줍니다. 몇 번의 중요한 결정으로 싸움을 진행하고, 승리하는 것만큼 대화로도 싸움을 끝낼 수 있는 이야기에 어울립니다.
+
+- **새 게임에서는** 마법사의 **World** 단계에 있는 **Combat preference**에서 **Choose Your Action**을 고르세요.
+- **이미 플레이 중인 게임에서는** **Chat settings**를 열고 **Combat style**을 펼친 다음 **Battle system**을 **Choose Your Action: pick each action, and the rules roll the dice**로 바꾸세요. 변경은 다음 전투부터 적용됩니다.
+
+파티는 다른 [MRPG 전투](#battles-in-an-mrpg-game)와 같은 클래스, 스킬, 스탯, 장비로 싸웁니다. 다음 부분이 다릅니다.
+
+- **회피와 버티기.** 누구나 공격과 함께 자세를 취할 수 있습니다. 회피하면 공격에 맞을 확률이 낮아지지만 스태미나를 소모합니다. 버티면 모든 공격에 맞지만 받는 피해가 줄어듭니다. 속도와 행운은 회피를, 방어와 저항은 버티기를 강화합니다.
+- **틈.** 주변에 넘어뜨릴 등불이나 몸을 숨길 엄폐물처럼 활용할 것이 있을 수 있습니다. 적에게는 약점이 있을 수 있으며, **Read the foe**로 찾아냅니다. 한 종류의 적에 대해 약점을 알아냈다면 다음에는 처음부터 그 약점이 보입니다.
+- **대화.** 어느 턴에나 대화를 시도할 수 있습니다. 대부분의 적은 체력이 절반 아래로 떨어져야 굴복하지만, 더 일찍 말을 듣는 적도 있습니다. 돈을 받고 떠나는 적은 경험치를 절반만 주며 아무것도 떨어뜨리지 않습니다.
+- **자비.** 남은 적이 모두 항복했다면 살려 줄지 끝장을 낼지 결정합니다.
+- **아이템.** 가방 속 물약, 치료제, 폭탄 등 전투에서 쓸 수 있는 물건도 목록에 나옵니다. 하나를 쓰면 그 턴의 행동을 소모하며 가방에서 즉시 없어집니다.
+
+전투는 단계마다 저장되므로 페이지를 새로 고치거나 나중에 돌아와도 됩니다. 승리하면 경험치와 전리품이 파티의 시트와 가방에 들어갑니다. 어떻게 끝나든 GM이 결과를 바탕으로 이야기를 이어 갑니다. 모든 MRPG 전투와 마찬가지로, 살아 있는 파티원은 다음 전투를 체력이 가득 찬 상태로 시작합니다.
+
+멀티플레이어 방에서는 Choose Your Action으로 설정한 게임도 Narrated 전투로 진행됩니다.
 
 <a id="narrated-battles"></a>
 

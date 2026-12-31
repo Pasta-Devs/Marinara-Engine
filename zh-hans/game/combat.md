@@ -1,6 +1,6 @@
 # Game mode：战斗
 
-Game mode(游戏模式) 的战斗分三种：**Turn-based**(回合制) 菜单战斗、**Tactical**(网格战斗)，以及没有战斗界面、由游戏主持人在剧情中叙述的 **Narrated**(叙述式战斗)。在 Turn-based 或 Tactical 战斗中，游戏主持人（GM，也就是主持游戏的 AI）设定战斗并叙述结果，但 Marinara 用固定的掷骰计算结算每个行动，所以谁命中永远不由 AI 决定。
+Game mode(游戏模式) 的战斗分四种：**Turn-based**(回合制) 菜单战斗、**Tactical**(网格战斗)、每回合做一个重要选择的 **Choose Your Action**(选择你的行动) 战斗，以及没有战斗界面、由游戏主持人在剧情中叙述的 **Narrated**(叙述式战斗)。在 Narrated 以外的所有战斗中，游戏主持人（GM，也就是主持游戏的 AI）设定战斗并叙述结果，但 Marinara 用固定的掷骰计算结算每个行动，所以谁命中永远不由 AI 决定。
 
 <a id="which-combat-is-this"></a>
 
@@ -18,7 +18,7 @@ Marinara 有三类战斗，各有对应的指南：
 
 ## 选择战斗系统
 
-在设置向导的 **World**(世界) 步骤里，用 **Combat preference**(战斗偏好) 在 Turn-based、Tactical 和 Narrated 之间选择。之后想改，打开 **Chat settings**(聊天设置)，展开 **Combat style**(战斗风格)，选择一个 **Battle system**(战斗系统)。自行结算战斗的规则集可能会限制可选项。在 Narrated 战斗中，你写出角色的行动，GM 则讲述战斗。见 [Narrated 战斗](#narrated-battles)。
+在设置向导的 **World**(世界) 步骤里，用 **Combat preference**(战斗偏好) 在 Turn-based、Tactical、Choose Your Action 和 Narrated 之间选择。之后想改，打开 **Chat settings**(聊天设置)，展开 **Combat style**(战斗风格)，选择一个 **Battle system**(战斗系统)。自行结算战斗的规则集可能会限制可选项。只有采用 MRPG 职业且不使用规则集的游戏才提供 Choose Your Action。在 Narrated 战斗中，你写出角色的行动，GM 则讲述战斗。见 [Choose Your Action 战斗](#choose-your-action-battles)和 [Narrated 战斗](#narrated-battles)。
 
 ## 发起遭遇战
 
@@ -86,6 +86,26 @@ Tactical 战斗把你的队伍和敌人放到网格战场上。战场由一个�
 如果棋盘显示 **Resolving…**，稍等片刻。在 2.5.0 版之前创建的游戏里，**Restart**(重新开始) 会在你确认后，在同一个战场上从头重新开始这场战斗。
 
 谁在什么时候行动，取决于 **Turn order**(行动顺序)。见[行动顺序](#turn-order)。棋盘和地形规则见[战术战斗与地形](#tactical-battles-and-terrain)。
+
+<a id="choose-your-action-battles"></a>
+## Choose Your Action 战斗
+
+Choose Your Action 战斗有战斗界面，但没有棋盘。轮到一个角色时，你选择一个行动及其目标，并在决定前看到成功几率。游戏负责掷骰并说明结果。这种方式适合用几次重大选择来决定战斗走向的故事，在这样的故事里，说服对手和打赢一样能解决问题。
+
+- **在新游戏中**，在向导的 **World** 步骤里，在 **Combat preference** 下选择 **Choose Your Action**。
+- **在已经开始的游戏中**，打开 **Chat settings**，展开 **Combat style**，把 **Battle system** 设为 **Choose Your Action: pick each action, and the rules roll the dice**(选择你的行动：逐个选择行动，由规则掷骰结算)。修改从下一场战斗开始生效。
+
+队伍使用的职业、技能、属性和装备，与其他 [MRPG 战斗](#battles-in-an-mrpg-game)相同。不同之处在于：
+
+- **闪避与架势防御。** 每个角色都可以在攻击的同时采取一种架势。闪避会消耗耐力，让自己更难被命中。架势防御会让每次攻击都命中，但能减少受到的伤害。速度和幸运会增强闪避，防御和抗性会增强架势防御。
+- **可乘之机。** 场地里可能有可利用的东西，比如可以打翻的灯或可以躲进去的掩体。敌人可能有弱点，可用 **Read the foe**(观察敌人) 找出来。了解某类敌人的弱点后，下次遇到它们时，一开始就能看到弱点。
+- **交涉。** 每回合都可以尝试交涉。大多数敌人只有在生命值降到一半以下时才会让步，但有些会更早听劝。收钱离开的敌人只提供一半经验，也不掉落任何东西。
+- **饶命。** 当剩下的敌人全都放弃抵抗时，由你决定饶过还是杀死它们。
+- **物品。** 背包里能在战斗中派上用场的药水、治疗用品、炸弹等，也会列在行动列表中。使用一件物品会占用本次行动，并立即从背包中扣除。
+
+战斗每一步都会保存，因此可以刷新页面或稍后再回来。获胜时，经验和战利品会记入队伍成员的人物卡和背包。无论以什么结果结束，GM 都会根据结果继续讲述故事。和所有 MRPG 战斗一样，队伍里每个仍然存活的成员都会以满生命值开始下一场战斗。
+
+在多人房间里，设为 Choose Your Action 的游戏会改用 Narrated 战斗。
 
 <a id="narrated-battles"></a>
 

@@ -49,15 +49,18 @@ GM 通过 `[sheet: who="Name" op="…"]` 修改人物卡。标签可指定的操
 
 ## 战斗的完整流程
 
-当 **Combat preference**(战斗偏好) 为 **Narrated**(叙述式战斗) 时，GM 在剧情中叙述战斗，下面的代码都不会运行。其他战斗采用三种风格之一，由规则集和游戏的 **Combat preference** 决定：
+当 **Combat preference**(战斗偏好) 为 **Narrated**(叙述式战斗) 时，GM 在剧情中叙述战斗，下面的代码都不会运行。其他战斗采用四种风格之一，由规则集和游戏的 **Combat preference** 决定：
 
 | 规则集 | 风格 | 服务器 |
 | --- | --- | --- |
+| 无规则集，采用 MRPG 职业，且 **Combat preference** 为 **Choose Your Action**(选择你的行动) | 没有棋盘、使用 MRPG 数值的回合制战斗 | `cya-session.service.ts` 配合 `cya-marinara.service.ts` |
 | 无规则集，或没有 `battle`/`combat` 块 | Marinara 的 Classic 或 Tactical 战斗 | `combat-director.service.ts` |
 | `battle` 块 | Marinara 的战斗，借用人物卡的资源池、槽位和目录技能；生命值按最大值的比例带入并写回 | `combat-director.service.ts` 配合 `combat-bridge.ts` |
 | `combat` 块 | 规则集自有战斗；当 `combat` 提供每格的距离且游戏采用 Tactical 时，在棋盘上进行 | `ruleset-combat-director.service.ts` |
 
-三种风格共用调度器账本：每个聊天一行存储记录、一个修订号、请求 id 防重机制及一个独立队列。账本只覆盖由调度器支持的战斗。`game.routes.ts` 中较早的路由 `POST /game/combat/round`（对接收到的参战者调用 `resolveCombatRound`）、`/game/combat/tactical/start` 和 `/game/combat/tactical/action` 不保留账本：客户端持有战斗状态，并在每次调用时回传。在规则集战斗中，菜单（`options.ts`）决定哪些选项合法，结算器应用选择（`resolve.ts`），骰子来自战斗的种子与游标，队员的所有消耗或损失都通过人物卡自身的规则写入，因此战斗中途关闭标签页也不会丢失任何内容。未专门编写属性的对手由规则集的生物图鉴和遭遇额度生成；GM 可以操控具名对手与首领，从 Engine 排序后的建议中选择。
+Choose Your Action 战斗不由调度器管理。`/api/game/cya` 将整场战斗保存为启动它的消息下的一份 JSON 状态，带有自己的修订号；`features/cya-combat` 中的共享循环通过提供程序（`features/cya-marinara`）运行，因此循环本身不涉及具体规则。
+
+其他三种风格共用调度器账本：每个聊天一行存储记录、一个修订号、请求 id 防重机制及一个独立队列。账本只覆盖由调度器支持的战斗。`game.routes.ts` 中较早的路由 `POST /game/combat/round`（对接收到的参战者调用 `resolveCombatRound`）、`/game/combat/tactical/start` 和 `/game/combat/tactical/action` 不保留账本：客户端持有战斗状态，并在每次调用时回传。在规则集战斗中，菜单（`options.ts`）决定哪些选项合法，结算器应用选择（`resolve.ts`），骰子来自战斗的种子与游标，队员的所有消耗或损失都通过人物卡自身的规则写入，因此战斗中途关闭标签页也不会丢失任何内容。未专门编写属性的对手由规则集的生物图鉴和遭遇额度生成；GM 可以操控具名对手与首领，从 Engine 排序后的建议中选择。
 
 ## 新增规则集键
 

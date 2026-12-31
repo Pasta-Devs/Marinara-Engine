@@ -184,6 +184,22 @@
 
 `boxes`, `fill`, `onFull`, `extra`, 휴식 단계의 `kind`는 패키지 규칙 집합에서 Capability API 1.40입니다.
 
+<a id="a-track-that-does-something-at-its-end"></a>
+## 끝에 도달하면 작동하는 트랙
+
+일반 트랙(부상 트랙이 아닌 트랙)은 마지막 숫자(`atMax`)나 첫 숫자(`atMin`)에 도달했을 때 일어날 일을 지정할 수 있습니다. Capability API 1.880.
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks`: 변경할 다른 트랙을 최대 네 개 지정합니다. 각각 `by`만큼 변경하며 음수도 쓸 수 있습니다. 이렇게 변경한 트랙도 자체 끝에 도달하면 이어서 작동할 수 있으며, 각 트랙은 한 번씩만 작동합니다.
+- `state`: 설정할 상태입니다. `{ "state": "condition", "value": "broken" }` 형태입니다.
+- `resets`: 트랙이 돌아갈 숫자입니다.
+- `text`: 플레이에서 어떤 의미인지 설명합니다. 발생하는 즉시 Game Master에게 알리며, 같은 답변에서 트랙을 되돌리는 시트 명령은 거부합니다.
+
+네 항목 중 하나 이상이 필요합니다. 판정이나 Game Master의 명령으로 변경하든 시트에서 직접 변경하든, 트랙이 그 값에 도달할 때마다 작동합니다. 주사위가 변경하는 트랙은 [시트 값을 바꾸는 판정](ruleset-checks.md#checks-that-move-the-sheet)을 참고하세요.
+
 ## 굴림 페널티
 
 `resolution.penaltyFrom`은 이 규칙 집합의 모든 판정에 페널티를 적용할 부상 트랙을 지정합니다. 페널티는 명시적으로 선언해야 적용되므로, 생략한 규칙 집합은 페널티 없이 굴립니다.

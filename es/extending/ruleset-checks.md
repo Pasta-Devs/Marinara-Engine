@@ -399,6 +399,45 @@ Algunos sistemas permiten pagar por una tirada que está a punto de hacerse: un 
 
 **El gasto se escribe en la propia prueba.** El GM escribe `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, no un comando `[sheet:]` separado: los dados se tiran antes de aplicar esos comandos y ya no quedaría nada que cambiar. Una sola resolución tira los dados y paga lo que los modificó.
 
+<a id="checks-that-move-the-sheet"></a>
+## Pruebas que modifican la ficha
+
+Algunos sistemas hacen que los propios dados cuesten algo: Estrés por resistir una consecuencia, Cordura por lo que se ha visto, Ruina cuando el dado oscuro saca el valor más alto. Otros dejan que un jugador pague por una tirada después de fallarla. `resolution.marks` y `resolution.buys` lo indican, y Engine modifica los contadores por su cuenta, así que nada depende de que el Game Master lo recuerde. Capability API 1.880.
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+Cada marca:
+
+- `on`: el resultado de la tirada: `always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest` o `exact` (una vez por cada dado que sacó exactamente el valor objetivo). `bands` la limita a ciertas franjas de resultado, por id.
+- `skills`, `saves`, `abilities`: las pruebas a las que se aplica. Sin ninguna de ellas, se aplica a todas las pruebas.
+- `track` o `pool`: el contador que modifica, `goes` `up` (el valor predeterminado) o `down`.
+- `amount`: un número (1 de forma predeterminada), dados (`{ "count": 1, "sides": 6, "flat": 0 }`), `{ "lessHighest": 6 }` (ese número menos el dado más alto) o `"stakes"`: lo que el Game Master escribió en la prueba, como `stakes="1/1d6"`, para un éxito y para un fallo.
+- `over` y `under`: solo cuando el dado más alto es mayor o menor que el valor actual de este contador.
+
+Cada compra:
+
+- `id` y `label`: lo que escribe el Game Master (`buy="luck"`, letras minúsculas, dígitos y guiones bajos) y lo que lee el jugador. `text` es una línea opcional sobre cuándo puede usarse.
+- `track` o `pool`, `goes` y `cost`: lo que cuesta cada una. Una compra que no se puede pagar no se realiza.
+- Exactamente uno de estos: `dice` (más dados antes de la tirada, en `dice-pool`, `dice-highest` y `symbol-pool`), `bonus` (se añade a una tirada fallida, solo las veces necesarias para que tenga éxito, en `dice-sum` y `roll-against`; no se paga nada si no puede conseguirlo) y `reroll` (`true`: una tirada fallida se vuelve a tirar y se conserva la nueva). `most` indica cuántas veces puede comprarse en una prueba.
+- `skills`, `saves`, `abilities`: las pruebas en las que puede comprarse.
+- `asked`: un estado de la ficha, `{ "state": "luck_next", "is": "ready" }`, que también solicita la compra. El jugador lo establece en la ficha y vuelve a su valor predeterminado una vez hecha la compra. Los `dice` adicionales se compran en la siguiente prueba a la que se apliquen; un `bonus` o un `reroll` espera a una fallida.
+
+También se puede pagar un `bonus` o un `reroll` después de que se haya narrado el fallo. Game mode lo ofrece como una opción más bajo esa respuesta, y Engine paga por la tirada que ya se hizo en vez de hacer una nueva.
+
+El registro de la prueba dice entonces `bought="Luck, 7 times (Luck 38)"` y `marked="Stress 5"`, y la tarjeta de dados muestra ambos. Se le indica al Game Master qué contadores modifica Engine, y no escribe ningún comando de ficha para ellos.
+
+Lo que ocurre cuando un contador está lleno o vacío se indica en el propio contador, con [`atMax` y `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end).
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## Un amuleto que cambia una tirada

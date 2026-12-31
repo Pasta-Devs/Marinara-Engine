@@ -399,6 +399,45 @@ Alguns sistemas permitem pagar por uma rolagem prestes a acontecer: um ponto de 
 
 **O gasto vai no próprio teste.** O GM escreve `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, não um comando `[sheet:]` separado: os dados são rolados antes de aplicar comandos de ficha e não restaria nada para mudar. Uma única resolução rola os dados e paga pelo que os modificou.
 
+<a id="checks-that-move-the-sheet"></a>
+## Testes que alteram a ficha
+
+Alguns sistemas fazem os próprios dados terem um custo: Estresse por uma consequência resistida, Sanidade pelo que foi visto, Ruína quando o dado sombrio mostra o maior valor. Outros deixam o jogador pagar por uma rolagem depois que ela falha. `resolution.marks` e `resolution.buys` definem isso, e o Engine altera os contadores por conta própria, sem depender de o Game Master se lembrar. Capability API 1.880.
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+Cada marca:
+
+- `on`: o resultado da rolagem: `always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest` ou `exact` (uma vez para cada dado que mostrou exatamente o alvo). `bands` restringe a marca a algumas faixas de resultado, pelo ID.
+- `skills`, `saves`, `abilities`: os testes aos quais ela se aplica. Sem nenhuma dessas chaves, ela se aplica a todo teste.
+- `track` ou `pool`: o contador que ela altera, `goes` `up` (o padrão) ou `down`.
+- `amount`: um número (1 por padrão), dados (`{ "count": 1, "sides": 6, "flat": 0 }`), `{ "lessHighest": 6 }` (esse número menos o maior dado) ou `"stakes"`: o que o Game Master escreveu no teste, como `stakes="1/1d6"`, em caso de sucesso e de falha.
+- `over` e `under`: só quando o maior dado é maior ou menor que o valor atual dessa trilha.
+
+Cada compra:
+
+- `id` e `label`: o que o Game Master escreve (`buy="luck"`, letras minúsculas, dígitos e sublinhados) e o que o jogador lê. `text` é uma linha opcional sobre quando ela pode ser usada.
+- `track` ou `pool`, `goes` e `cost`: o custo de cada compra. Uma compra que não pode ser paga não é feita.
+- Exatamente uma entre `dice` (mais dados antes da rolagem, em `dice-pool`, `dice-highest` e `symbol-pool`), `bonus` (adicionado a uma rolagem que falhou, apenas tantas vezes quanto necessário para fazê-la passar, em `dice-sum` e `roll-against`; nada é pago quando isso não seria possível) e `reroll` (`true`: uma rolagem que falhou é feita de novo, e o novo resultado vale). `most` é quantas vezes ela pode ser comprada em um teste.
+- `skills`, `saves`, `abilities`: os testes em que ela pode ser comprada.
+- `asked`: um estado da ficha, `{ "state": "luck_next", "is": "ready" }`, que também solicita a compra. O jogador o define na ficha, e ele volta ao padrão depois que a compra é feita. Mais `dice` são comprados no próximo teste ao qual se aplicam; um `bonus` ou um `reroll` espera um teste que falhe.
+
+Um `bonus` ou um `reroll` também pode ser pago depois que a falha foi narrada. Game mode o oferece como mais uma escolha abaixo daquela resposta, e o Engine paga pela rolagem que já foi feita em vez de fazer uma nova.
+
+O registro do teste então diz `bought="Luck, 7 times (Luck 38)"` e `marked="Stress 5"`, e o cartão de dados mostra os dois. O Game Master é informado sobre quais contadores o Engine altera e não escreve comandos de ficha para eles.
+
+O que acontece quando um contador fica cheio ou vazio é definido na própria trilha, com [`atMax` e `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end).
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## Um amuleto que muda uma rolagem

@@ -184,6 +184,22 @@ Quando o comprimento de uma trilha depende da resistência do personagem, dê a 
 
 `boxes`, `fill`, `onFull`, `extra` e o `kind` de um passo de descanso exigem Capability API 1.40 num conjunto empacotado.
 
+<a id="a-track-that-does-something-at-its-end"></a>
+## Uma trilha que faz algo ao chegar ao limite
+
+Uma trilha comum (não uma trilha de ferimentos) pode definir o que acontece quando chega ao último número (`atMax`) ou ao primeiro (`atMin`). Capability API 1.880.
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks`: até quatro outras trilhas que ela altera, cada uma em uma quantidade `by` que pode ser negativa. Uma trilha alterada assim pode, por sua vez, chegar ao próprio limite, uma vez cada.
+- `state`: um estado que ela define, `{ "state": "condition", "value": "broken" }`.
+- `resets`: o número ao qual a trilha volta.
+- `text`: o que isso significa na mesa. O Game Master é informado no momento em que acontece, e um comando de ficha que restaure a trilha na mesma resposta é recusado.
+
+É preciso pelo menos uma das quatro chaves. Isso acontece sempre que a trilha chega ao limite, seja por um teste, por um comando do Game Master ou por uma alteração manual na ficha. Veja [Testes que alteram a ficha](ruleset-checks.md#checks-that-move-the-sheet) para trilhas que os dados alteram.
+
 ## A penalidade nas rolagens
 
 `resolution.penaltyFrom` nomeia a trilha de ferimentos cuja penalidade afeta todo teste do conjunto. A penalidade só se aplica se você a declarar: um conjunto que a omite rola sem penalidade.

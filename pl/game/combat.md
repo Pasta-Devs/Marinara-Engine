@@ -1,6 +1,6 @@
 # Game mode: walka
 
-Walka w trybie Game mode występuje w trzech odmianach: **Turn-based** (walka z menu), **Tactical** (walka na siatce) i **Narrated** (walka opowiadana), którą Game Master opowiada w fabule, bez ekranu bitwy. W walce Turn-based lub Tactical Game Master (GM, czyli AI prowadzące grę) przygotowuje walkę i opisuje wynik, ale Marinara rozstrzyga każdą akcję stałą matematyką rzutów kośćmi, więc AI nigdy nie decyduje, kto trafia.
+Walka w trybie Game mode występuje w czterech odmianach: **Turn-based** (walka z menu), **Tactical** (walka na siatce), **Choose Your Action** (walka, w której każda tura to jeden ważny wybór) i **Narrated** (walka opowiadana), którą Game Master opowiada w fabule, bez ekranu bitwy. W każdej odmianie poza Narrated Game Master (GM, czyli AI prowadzące grę) przygotowuje walkę i opisuje wynik, ale Marinara rozstrzyga każdą akcję stałą matematyką rzutów kośćmi, więc AI nigdy nie decyduje, kto trafia.
 
 <a id="which-combat-is-this"></a>
 
@@ -18,7 +18,7 @@ Zestaw zasad, który używa swojego arkusza postaci we własnych bitwach aplikac
 
 ## Wybór systemu walki
 
-Między Turn-based, Tactical i Narrated wybierasz w polu **Combat preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat settings** (ustawienia czatu), rozwiń sekcję **Combat style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. W walce Narrated piszesz, co robi twoja postać, a GM opowiada przebieg walki. Zobacz [Walki Narrated](#narrated-battles).
+Między Turn-based, Tactical, Choose Your Action i Narrated wybierasz w polu **Combat preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat settings** (ustawienia czatu), rozwiń sekcję **Combat style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. Opcja Choose Your Action jest dostępna tylko w grze na klasach MRPG bez zestawu zasad. W walce Narrated piszesz, co robi twoja postać, a GM opowiada przebieg walki. Zobacz [Walki Wybierz akcję](#choose-your-action-battles) i [Walki Narrated](#narrated-battles).
 
 ## Początek starcia
 
@@ -88,6 +88,26 @@ Walka Tactical umieszcza drużynę i wrogów na polu bitwy podzielonym na siatk�
 Jeśli plansza pokazuje **Resolving…** (rozstrzyganie), poczekaj chwilę. W grach utworzonych przed wersją 2.5.0 przycisk **Restart** po potwierdzeniu zaczyna bitwę od początku na tym samym polu bitwy.
 
 To, kto i kiedy działa, zależy od ustawienia **Turn order** (kolejność tur). Zobacz [Kolejność tur](#turn-order). Plansze i zasady terenu opisuje część [Walka taktyczna i teren](#tactical-battles-and-terrain).
+
+<a id="choose-your-action-battles"></a>
+## Walki Choose Your Action
+
+Walka Choose Your Action ma ekran bitwy, ale nie ma planszy. W turze postaci wybierasz jedną akcję i jej cel, a przed decyzją widzisz szanse powodzenia. Gra rzuca kośćmi i mówi, co się dzieje. Ten rodzaj walki pasuje do historii, w których starcie to kilka ważnych decyzji, a rozmowa jest równie dobrym wyjściem jak zwycięstwo.
+
+- **W nowej grze** wybierz **Choose Your Action** w polu **Preferencja walki** w kroku **Świat** kreatora.
+- **W grze, w którą już grasz**, otwórz **Ustawienia czatu**, rozwiń sekcję **Styl walki** i ustaw **System walki** na **Choose Your Action: pick each action, and the rules roll the dice** (wybierasz każdą akcję, a zasady rozstrzygają rzuty kośćmi). Zmiana obowiązuje od następnej bitwy.
+
+Twoja drużyna walczy z tymi samymi klasami, umiejętnościami, statystykami i wyposażeniem co w każdej innej [walce MRPG](#battles-in-an-mrpg-game). Te elementy są inne:
+
+- **Unik i osłona.** Każdy może przyjąć postawę wraz z atakiem. Unik utrudnia trafienie cię i kosztuje staminę. Osłona pozwala trafić każdemu atakowi, ale zmniejsza zadane obrażenia. Szybkość i Szczęście poprawiają unik, a Obrona i Odporność poprawiają osłonę.
+- **Okazje.** Miejsce może oferować coś do wykorzystania, na przykład lampę do przewrócenia albo schronienie. Wróg może mieć słaby punkt, który ujawnia **Read the foe** (rozpoznanie wroga). Gdy poznasz słaby punkt danego rodzaju wroga, przy następnym spotkaniu widzisz go od początku.
+- **Rozmowa.** Możesz spróbować porozmawiać w dowolnej turze. Większość wrogów ustępuje dopiero poniżej połowy zdrowia, ale niektórzy słuchają wcześniej. Wróg, któremu zapłacisz za odejście, daje połowę doświadczenia i nie zostawia łupów.
+- **Litość.** Gdy zostaną już tylko wrogowie, którzy się poddali, decydujesz, czy ich oszczędzić, czy dobić.
+- **Przedmioty.** Na liście są też mikstury, lekarstwa, bomby i inne rzeczy z twoich toreb, które mają zastosowanie w walce. Użycie przedmiotu zużywa akcję i od razu usuwa go z toreb.
+
+Walka zapisuje się po każdym kroku, więc możesz odświeżyć stronę lub wrócić później. Po zwycięstwie doświadczenie i łupy trafiają do arkuszy i toreb drużyny. Niezależnie od zakończenia GM kontynuuje historię na podstawie wyniku. Jak w każdej walce MRPG, wszyscy żyjący członkowie drużyny zaczynają następną walkę z pełnym zdrowiem.
+
+W pokoju wieloosobowym gra ustawiona na Choose Your Action rozgrywa walki jako walki Narrated.
 
 <a id="narrated-battles"></a>
 

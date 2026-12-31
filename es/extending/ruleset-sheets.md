@@ -184,6 +184,22 @@ Si la longitud de un contador depende de la resistencia del personaje, dale `box
 
 `boxes`, `fill`, `onFull`, `extra` y el `kind` de un paso de descanso requieren Capability API 1.40 en un conjunto empaquetado.
 
+<a id="a-track-that-does-something-at-its-end"></a>
+## Un contador que hace algo al llegar a su límite
+
+Un contador ordinario (no uno de heridas) puede indicar qué ocurre cuando llega a su último número (`atMax`) o al primero (`atMin`). Capability API 1.880.
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks`: hasta cuatro contadores más que modifica, cada uno en una cantidad `by` que puede ser negativa. Un contador modificado así puede alcanzar a su vez su propio límite, una vez cada uno.
+- `state`: un estado que establece, `{ "state": "condition", "value": "broken" }`.
+- `resets`: el número al que vuelve el contador.
+- `text`: lo que significa en la mesa. Se le comunica al Game Master cuando ocurre, y se rechaza un comando de ficha que vuelva a poner el contador como estaba en la misma respuesta.
+
+Necesita al menos uno de los cuatro. Ocurre siempre que el contador llega a ese límite, ya sea por una prueba, por un comando del Game Master o por un cambio manual en la ficha. Consulta [Pruebas que modifican la ficha](ruleset-checks.md#checks-that-move-the-sheet) para los contadores que modifican los dados.
+
 ## La penalización de las tiradas
 
 `resolution.penaltyFrom` nombra el contador de heridas que penaliza todas las pruebas del conjunto. La penalización solo se aplica si la declaras, así que un conjunto que la omite tira sin ninguna.

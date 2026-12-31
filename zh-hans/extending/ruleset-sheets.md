@@ -183,6 +183,22 @@
 
 `boxes`、`fill`、`onFull`、`extra` 以及休息步骤的 `kind`，对打包规则集要求 Capability API 1.40。
 
+<a id="a-track-that-does-something-at-its-end"></a>
+## 到达端点时触发效果的轨道
+
+普通轨道（不是伤势轨道）可以声明到达最大值（`atMax`）或最小值（`atMin`）时会发生什么。Capability API 1.880。
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks`：最多修改四条其他轨道，每条按 `by` 指定的数字增减，这个数字可以为负。这样修改的轨道也可能接着到达自身端点，每条各触发一次。
+- `state`：要设置的状态，如 `{ "state": "condition", "value": "broken" }`。
+- `resets`：此轨道重置到的数值。
+- `text`：这在游戏中意味着什么。触发时会通知游戏主持人；如果同一条回复中的人物卡命令试图将轨道改回去，该命令会被拒绝。
+
+四项中至少需要一项。无论是检定、游戏主持人的命令，还是在人物卡上手动修改，只要轨道到达端点就会触发。关于由骰子修改的轨道，见[会修改人物卡的检定](ruleset-checks.md#checks-that-move-the-sheet)。
+
 ## 掷骰惩罚
 
 `resolution.penaltyFrom` 指定伤势轨道，其惩罚应用于规则集掷出的每次检定。只有声明后惩罚才会生效，因此省略时，掷骰不受惩罚。

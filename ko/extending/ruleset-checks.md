@@ -399,6 +399,45 @@ Genesys는 특성과 기술 등급으로 풀을 만든 뒤 반대 주사위를 �
 
 **자원 소비는 판정 자체에 씁니다.** Game Master는 별도의 `[sheet:]` 대신 `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`를 씁니다. 시트 명령 적용 전에 주사위를 굴려 별도 명령으로는 바꿀 것이 없기 때문입니다. 하나의 해결 과정이 굴림과 이를 바꾸는 비용 지불을 함께 합니다.
 
+<a id="checks-that-move-the-sheet"></a>
+## 시트 값을 바꾸는 판정
+
+어떤 시스템은 주사위를 굴리는 것 자체에 비용이 듭니다. 불이익에 저항하면 스트레스가, 무언가를 목격하면 이성이, 어둠 주사위가 가장 높게 나오면 파멸이 변합니다. 굴림에 실패한 뒤 플레이어가 비용을 낼 수 있는 시스템도 있습니다. `resolution.marks`와 `resolution.buys`로 이를 지정하면 Engine이 카운터를 직접 변경하므로 Game Master가 기억하고 처리할 필요가 없습니다. Capability API 1.880.
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+각 표시 항목:
+
+- `on`: 굴림 결과입니다. `always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`(정확히 목표 숫자가 나온 주사위마다 한 번) 중 하나입니다. `bands`는 id로 지정한 결과 구간에만 적용하도록 제한합니다.
+- `skills`, `saves`, `abilities`: 적용할 판정입니다. 하나도 없으면 모든 판정에 적용합니다.
+- `track` 또는 `pool`: 변경할 카운터입니다. `goes`가 `up`이면 올리고(기본값), `down`이면 내립니다.
+- `amount`: 숫자(기본값 1), 주사위(`{ "count": 1, "sides": 6, "flat": 0 }`), `{ "lessHighest": 6 }`(그 숫자에서 가장 높은 주사위 눈을 뺀 값), 또는 `"stakes"`입니다. 마지막 값은 Game Master가 판정에 `stakes="1/1d6"`처럼 쓴 값으로, 성공했을 때와 실패했을 때의 값을 지정합니다.
+- `over`와 `under`: 가장 높은 주사위 눈이 이 트랙의 현재 값보다 크거나 작을 때만 적용합니다.
+
+각 구매 항목:
+
+- `id`와 `label`: Game Master가 쓰는 값(`buy="luck"`, 소문자, 숫자, 밑줄)과 플레이어에게 표시할 이름입니다. `text`는 언제 쓸 수 있는지 설명하는 선택적 문구입니다.
+- `track` 또는 `pool`, `goes`, `cost`: 한 번 구매할 때 드는 비용입니다. 비용을 낼 수 없으면 구매하지 않습니다.
+- `dice`(굴리기 전에 주사위 추가, `dice-pool`, `dice-highest`, `symbol-pool`에서 사용), `bonus`(실패한 굴림에 더하되 성공에 필요한 횟수만큼만 구매, `dice-sum`과 `roll-against`에서 사용하며 성공시킬 수 없다면 비용을 내지 않음), `reroll`(`true`: 실패한 굴림을 다시 굴리고 새 결과를 사용) 중 정확히 하나를 지정합니다. `most`는 판정 하나에서 구매할 수 있는 횟수입니다.
+- `skills`, `saves`, `abilities`: 구매할 수 있는 판정입니다.
+- `asked`: `{ "state": "luck_next", "is": "ready" }`처럼 구매를 요청하는 시트 상태입니다. 플레이어가 시트에서 설정하며, 구매하면 기본값으로 돌아갑니다. 추가 `dice`는 다음으로 적용 가능한 판정에서 구매하고, `bonus`나 `reroll`은 실패한 판정이 나올 때까지 기다립니다.
+
+`bonus`나 `reroll`은 실패가 서술된 뒤에도 비용을 낼 수 있습니다. Game mode는 해당 답변 아래에 선택지 하나를 더 표시하며, Engine은 새 굴림을 만드는 대신 이미 이루어진 굴림에 비용을 지불합니다.
+
+그러면 판정 기록에 `bought="Luck, 7 times (Luck 38)"`와 `marked="Stress 5"`가 남고 주사위 카드에 둘 다 표시됩니다. Game Master는 Engine이 어떤 카운터를 변경하는지 안내받으며, 해당 카운터에 대한 시트 명령을 쓰지 않습니다.
+
+카운터가 가득 차거나 비었을 때 일어나는 일은 트랙 자체의 [`atMax`와 `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end)으로 지정합니다.
+
 <a id="a-charm-that-changes-a-roll"></a>
 
 ## 굴림을 바꾸는 부적
