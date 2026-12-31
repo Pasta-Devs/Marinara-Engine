@@ -139,13 +139,19 @@ await createGameStateStorage(db).create({
 });
 const sceneChat = await newChat("roleplay", { scenePackageOrigin: { packageId: "slurp-like", originId: "thread" } });
 
-const call = async (method: string, path: string, body?: unknown, signal?: AbortSignal) => {
+const send = async (method: string, path: string, body?: unknown, signal?: AbortSignal) => {
   const response = await fetch(origin + path, {
     method,
     signal,
     ...(body !== undefined && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   });
   return { status: response.status, text: await response.text() };
+};
+// A failed check drops the other open requests; their rejections must not hide it.
+const call = (...args: Parameters<typeof send>) => {
+  const request = send(...args);
+  request.catch(() => {});
+  return request;
 };
 const pause = () => new Promise((resolve) => setTimeout(resolve, 400));
 const until = async (done: () => boolean) => {
