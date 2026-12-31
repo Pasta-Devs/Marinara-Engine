@@ -85,7 +85,7 @@ import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { ImageServiceEndLine } from "./AccessCheck";
 import { ClaudeCodeNotice } from "./ClaudeCodeNotice";
-import { priceBadge } from "./CostBadge";
+import { usePriceBadge } from "./CostBadge";
 import { ProviderPermissionLines } from "./ProviderPermission";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { PickerChevron, useFieldWindow } from "../ui/PickerField";
@@ -403,7 +403,7 @@ export function ConnectionEditor({
   part,
 }: ConnectionEditorProps = {}) {
   const { t: localizeUi } = useUiTranslation();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const storedConnectionDetailId = useUIStore((s) => s.connectionDetailId);
   const connectionDetailId = connectionId ?? storedConnectionDetailId;
   const closeConnectionDetail = useUIStore((s) => s.closeConnectionDetail);
@@ -1095,8 +1095,7 @@ export function ConnectionEditor({
     return allModels.find((m) => m.id === localModel) ?? null;
   }, [allModels, localModel]);
   // A pay-per-use model's full prices (cache prices, source and age) under its context facts.
-  const selectedPrice =
-    selectedModelInfo?.cost === "paid" ? priceBadge(selectedModelInfo.pricing, t, i18n.resolvedLanguage) : null;
+  const selectedPrice = usePriceBadge(selectedModelInfo?.cost === "paid" ? selectedModelInfo.pricing : undefined);
   const catalogModelCapabilities = useModelParameterCapabilities(
     connectionDetailId ? { id: connectionDetailId, provider: localProvider, model: localModel } : null,
   );

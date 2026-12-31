@@ -2120,6 +2120,8 @@ export interface ModelCatalogPricing {
   fetchedAt?: string;
   /** LinkAPI: the base price, because the key's price group is not known. */
   beforeGroupDiscount?: true;
+  /** DeepSeek's own API: these are the half prices. In its peak hours (`deepSeekPriceAt`) the model costs twice as much. */
+  doublesAtPeak?: true;
 }
 
 /** One model of a saved catalog as `GET /connections/:id/models` serves it. */

@@ -46,7 +46,7 @@ export function createModelListService(db: DB) {
    * the user allowed outside reads.
    */
   const withCosts = async <T extends { models: Array<Record<string, unknown>> }>(
-    conn: Parameters<typeof connectionBilling>[0] & { accountId?: string | null },
+    conn: Parameters<typeof connectionBilling>[0] & { accountId?: string | null; apiKey?: string },
     list: T,
   ) => {
     const billing = connectionBilling(conn);
