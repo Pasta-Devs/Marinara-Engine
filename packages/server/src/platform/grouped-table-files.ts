@@ -10,6 +10,8 @@ import { crc32Buffer } from "../utils/crc32.js";
 import { UNASSIGNED_SHARD_KEY, type Row } from "../db/file-table-rows.js";
 import {
   atomicWriteFile,
+  lostWrite,
+  warnFlushFailure,
   preserveMalformedRowSourceSync,
   PRIVATE_DIRECTORY_MODE,
   PRIVATE_FILE_MODE,
@@ -295,7 +297,11 @@ export class GroupedTableFiles {
         done += (await handle.write(data, done, data.length - done, position + done)).bytesWritten;
       }
       await this.beforeWrite?.(`${this.table}/${name}:sync`, "");
-      await handle.sync();
+      // As flushFile does: only a disk that lost the write fails it. Some file systems have no fsync.
+      await handle.sync().catch((error: unknown) => {
+        if (lostWrite(error)) throw error;
+        warnFlushFailure("file", join(this.dir, name), error);
+      });
     } finally {
       await handle.close();
     }
