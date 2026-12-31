@@ -168,7 +168,7 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
               : t("ui.chat.chatroleplaysurface.loadMore")}
       </button>
       {isFetching && (
-        <div aria-hidden className="mt-4 flex w-full max-w-2xl flex-col gap-5">
+        <div aria-hidden className="mt-4 flex w-full max-w-6xl flex-col gap-5 px-1">
           {["w-4/5", "w-3/5", "w-11/12"].map((width) => (
             <div key={width} className="flex gap-3">
               <div className="shimmer h-10 w-10 shrink-0 rounded-full" />
