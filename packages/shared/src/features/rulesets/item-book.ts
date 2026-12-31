@@ -1360,7 +1360,7 @@ export function rulesetItemBook(
     }
   }
   /** The coins some price of the book is written in, which change is given in where they make it. A price in a coin
-   *  a layer took out counts in the biggest coin left that makes it exactly, the coin `itemPrice` says it in. */
+   *  a layer took out counts in the coins left that make it, largest first. */
   const unitValue = new Map(
     (definition.items?.currencies ?? []).flatMap((each) => each.units.map((unit) => [unit.id, unit.value] as const)),
   );
@@ -1381,9 +1381,16 @@ export function rulesetItemBook(
               each.units.some((unit) => family.some((coin) => coin.item === gameInventoryCoinRef(unit.id))),
           );
           if (left.has(cost.unit) || value === undefined || !ours) return [ref];
-          const worth = cost.amount * value;
-          const shown = largestFirst.find((coin) => coin.value > 0 && worth % coin.value === 0);
-          return shown ? [shown.item] : [];
+          // Every coin the price comes to largest first (15 silver with silver gone: 1 gold 50 copper), so the bag can
+          // say it in those coins too.
+          let rest = cost.amount * value;
+          const used: string[] = [];
+          for (const coin of largestFirst) {
+            if (coin.value <= 0 || rest < coin.value) continue;
+            used.push(coin.item);
+            rest %= coin.value;
+          }
+          return rest === 0 ? used : [];
         }),
       );
       pricedIn.set(family, priced);
