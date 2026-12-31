@@ -52,6 +52,7 @@ import {
   type RulesetItemBookSheets,
   type RulesetLayerOptions,
   type RulesetStartingGearSelection,
+  gameInventoryCoinsSaid,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
@@ -490,6 +491,8 @@ export function GameInventory({
         label: string;
         worth: number;
         smallest: string;
+        /** One coin's ref, to ask the item book for the coins this family's prices are written in. */
+        anyItem: string;
         coins: Array<{ name: string; count: number; value: number }>;
       }
     >();
@@ -500,6 +503,7 @@ export function GameInventory({
         label: coin.facts.category,
         worth: 0,
         smallest: coin.name,
+        anyItem: coin.item,
         coins: [],
       };
       if (coin.coin!.value === 1) known.smallest = coin.name;
@@ -512,7 +516,26 @@ export function GameInventory({
     }
     return [...families.values()]
       .filter((family) => family.coins.length > 0)
-      .map((family) => ({ ...family, coins: family.coins.sort((a, b) => b.value - a.value) }));
+      .map((family) => {
+        // The total in the biggest coins ("5 gold 2 silver 8 copper"), not in the smallest (#12216). The family is
+        // the book's coins of this family id; the coins prices are written in come from the book only where its
+        // family is this one.
+        const members = (itemBook?.coins ?? [])
+          .filter((coin) => coin.coin!.family === family.id)
+          .map((coin) => ({
+            item: coin.item,
+            name: coin.name,
+            ...(coin.coin!.one ? { one: coin.coin!.one } : {}),
+            value: coin.coin!.value,
+          }));
+        const named = itemBook?.coinNamed?.(family.anyItem);
+        const usual = named?.family.some((coin) => coin.item === family.anyItem) ? named.usual : undefined;
+        const coins = family.coins.sort((a, b) => b.value - a.value);
+        const total = members.length
+          ? gameInventoryCoinsSaid(family.worth, members, usual)
+          : `${family.worth} ${family.smallest}`;
+        return { ...family, total, coins };
+      });
   }, [itemBook, visibleItems]);
   // The picker is offered only with something to offer; a ruleset that takes only its own items has
   // no typed-in name to add.
@@ -762,13 +785,12 @@ export function GameInventory({
                   key={family.id}
                   className="rounded bg-white/8 px-1.5 py-0.5 text-[0.6rem] tabular-nums text-white/70"
                 >
-                  {localizeUi("ui.game.gameinventory.purse", {
+                  {localizeUi("ui.game.gameinventory.purseTotal", {
                     family: family.label,
                     coins: family.coins
                       .map((coin) => `${coin.name} ${localizeUi("ui.panels.imagedimensionrow.x")}${coin.count}`)
                       .join(", "),
-                    worth: family.worth,
-                    smallest: family.smallest,
+                    total: family.total,
                   })}
                 </span>
               ))}
