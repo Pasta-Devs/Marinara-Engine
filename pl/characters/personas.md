@@ -38,7 +38,7 @@ Panel **Personas** to twoja biblioteka person. W widoku **List view** kliknij wi
 | **New folder** (nowy folder) | Tworzy folder. Foldery mogą zawierać inne foldery: zobacz [Foldery w folderach](library-organization.md#folders-inside-folders). |
 | **Tags** (tagi) | Otwiera listę tagów do filtrowania. Zobacz [Tagi](library-organization.md#tags). |
 
-W kolejności **Manual order** przeciągnij wiersz albo naciśnij <kbd>Alt</kbd>+<kbd>Up</kbd> lub <kbd>Alt</kbd>+<kbd>Down</kbd> na wierszu, który ma fokus. Na ekranie dotykowym naciśnij i przytrzymaj wiersz, żeby go podnieść. Po najechaniu na wiersz pojawiają się **Duplicate** (duplikowanie) i **Delete** (usunięcie). Gdy person jest więcej, niż mieści jedna strona, pojawia się przycisk **Load more** (wczytanie kolejnych). Gdy nie ma żadnej persony, panel wyświetla **No personas yet**.
+W kolejności **Manual order** przeciągnij wiersz albo naciśnij <kbd>Alt</kbd>+<kbd>Up</kbd> lub <kbd>Alt</kbd>+<kbd>Down</kbd> na wierszu, który ma fokus. Na ekranie dotykowym naciśnij i przytrzymaj wiersz, żeby go podnieść. Po najechaniu na wiersz pojawiają się **Duplicate** (duplikowanie) i **Delete** (usunięcie). Gdy person jest dużo, panel wczytuje kolejne podczas przewijania. Gdy nie ma żadnej persony, panel wyświetla **No personas yet**.
 
 ### Pływające okno panelu Personas (komputer)
 

@@ -11,7 +11,7 @@ Oben im Panel hast du diese Möglichkeiten:
 - Klick auf **Import / Export** (Importieren / Exportieren), um Charakterdateien zu importieren oder mehrere Charaktere zu exportieren. Siehe [Charakterkarten importieren und exportieren](import-export.md).
 - Klick auf **More actions** (Weitere Aktionen; die Schaltfläche **⋯** neben dem Sortiermenü) und wähl **Select characters** (Charaktere auswählen), um den Auswahlmodus für Sammelaktionen einzuschalten.
 
-Jede Zeile zeigt den Avatar, den Namen, optional eine Titelzeile, Ersteller und Version, bis zu 3 Tags und eine grobe Token-Schätzung. Ein kleines Stern-Abzeichen kennzeichnet einen Favoriten. Zeigst du auf eine Zeile, erscheinen **Duplicate** (Duplizieren) und **Delete** (Löschen). Hast du viele Charaktere, klick unten auf **Load more** (Mehr laden), um die nächste Seite zu laden.
+Jede Zeile zeigt den Avatar, den Namen, optional eine Titelzeile, Ersteller und Version, bis zu 3 Tags und eine grobe Token-Schätzung. Ein kleines Stern-Abzeichen kennzeichnet einen Favoriten. Zeigst du auf eine Zeile, erscheinen **Duplicate** (Duplizieren) und **Delete** (Löschen).
 
 ### Rasteransicht
 

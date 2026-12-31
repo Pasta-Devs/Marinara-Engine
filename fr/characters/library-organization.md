@@ -11,7 +11,7 @@ Depuis le haut du panneau, tu peux :
 - Cliquer sur **Import / Export** (importer / exporter) pour importer des fichiers de personnage ou exporter plusieurs personnages. Voir [Importer et exporter des fiches de personnage](import-export.md).
 - Cliquer sur **More actions** (plus d'actions), le bouton **⋯** à côté du menu de tri, et choisir **Select characters** (sélectionner des personnages) pour activer le mode sélection et agir en bloc.
 
-Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créateur et la version, jusqu'à 3 tags et une estimation approximative du nombre de tokens (un token est un petit morceau de texte). Une petite étoile signale un favori. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Si tu as beaucoup de personnages, clique sur **Load more** (charger plus) en bas pour charger la page suivante.
+Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créateur et la version, jusqu'à 3 tags et une estimation approximative du nombre de tokens (un token est un petit morceau de texte). Une petite étoile signale un favori. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer).
 
 ### Vue en grille
 

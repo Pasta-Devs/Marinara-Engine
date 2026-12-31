@@ -309,7 +309,7 @@ Marinara में कस्टम CSS जोड़ने के दो तर�
 | Conversation के संदेश (सिर्फ़ फ़ॉन्ट और रंग) | `.mari-chat-style-conversation` |
 | बिना बॉक्स वाले Conversation संदेशों का टेक्स्ट | `.mari-chat-style-text` |
 | चैट कंट्रोल, जिनमें Calls और Conversation ग्रुप के कंट्रोल शामिल हैं | `.mari-chat-style-control` |
-| इतिहास वाले बटन: **Load more**, **Show older**, **Show newer**, **Latest**, और Game लॉग के **Older**, **All** और **Show more older logs**। इन पर `.mari-chat-style-control` भी होता है | `.mari-chat-history-pager` |
+| इतिहास वाले बटन: **Load more**, **Show newer**, **Latest**, और Game लॉग के **Older**, **All** और **Show more older logs**। इन पर `.mari-chat-style-control` भी होता है | `.mari-chat-history-pager` |
 | HTML से बना संदेश, जैसे किसी एजेंट का स्टाइल किया हुआ कार्ड। **Use widget colors in chat** चालू होने पर इसके अंदर तय किए गए टेक्स्ट रंग बने रहते हैं | `.mari-html-content` |
 
 | वेरिएबल | क्या बदलता है |

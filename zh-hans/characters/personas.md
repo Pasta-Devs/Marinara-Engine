@@ -38,7 +38,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 | **New folder**(新建文件夹) | 新建一个文件夹。文件夹里还可以再放文件夹，见[嵌套文件夹](library-organization.md#folders-inside-folders)。 |
 | **Tags**(标签) | 打开用于筛选的标签列表。见[标签](library-organization.md#tags)。 |
 
-在 **Manual order** 下，拖动某一行，或者在获得焦点的行上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。在触屏上，长按某一行即可把它拿起来。鼠标悬停在某一行上会出现 **Duplicate**(复制) 和 **Delete**(删除)。用户角色多到一页放不下时，会出现 **Load more**(加载更多) 按钮。一个用户角色都没有时，面板会显示 **No personas yet**。
+在 **Manual order** 下，拖动某一行，或者在获得焦点的行上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。在触屏上，长按某一行即可把它拿起来。鼠标悬停在某一行上会出现 **Duplicate**(复制) 和 **Delete**(删除)。用户角色很多时，面板会在你滚动时继续加载。一个用户角色都没有时，面板会显示 **No personas yet**。
 
 ### 让 Personas 面板浮动（电脑）
 

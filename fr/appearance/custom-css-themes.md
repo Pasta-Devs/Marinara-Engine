@@ -309,7 +309,7 @@ Les trois interrupteurs **Use widget … in chat** permettent aussi à un thème
 | Messages Conversation (police et couleurs uniquement) | `.mari-chat-style-conversation` |
 | Texte des messages Conversation sans cadre | `.mari-chat-style-text` |
 | Contrôles du chat, y compris Calls et les contrôles de groupe de Conversation | `.mari-chat-style-control` |
-| Boutons d'historique : **Load more**, **Show older**, **Show newer** (afficher les plus récents), **Latest** (les plus récents) et, dans les journaux de Game, **Older** (plus anciens), **All** (tous) et **Show more older logs** (afficher plus d'anciens journaux). Ils ont aussi `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| Boutons d'historique : **Load more**, **Show newer** (afficher les plus récents), **Latest** (les plus récents) et, dans les journaux de Game, **Older** (plus anciens), **All** (tous) et **Show more older logs** (afficher plus d'anciens journaux). Ils ont aussi `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | Un message composé de HTML, comme la carte mise en forme d'un agent. Les couleurs de texte définies à l'intérieur sont conservées quand **Use widget colors in chat** est activé | `.mari-html-content` |
 
 | Variable | Ce qu'elle contrôle |

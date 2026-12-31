@@ -38,7 +38,7 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 | **New folder**(新しいフォルダー) | フォルダーを作成します。フォルダーの中にはフォルダーを入れられます。[フォルダーの中のフォルダー](library-organization.md#folders-inside-folders)を参照してください。 |
 | **Tags**(タグ) | 絞り込み用のタグ一覧を開きます。[タグ](library-organization.md#tags)を参照してください。 |
 
-**Manual order**では、行をドラッグするか、行にフォーカスを合わせて<kbd>Alt</kbd>+<kbd>Up</kbd>または<kbd>Alt</kbd>+<kbd>Down</kbd>を押します。タッチスクリーンでは、行を長押しして持ち上げます。行にカーソルを合わせると、**Duplicate**(複製)と**Delete**(削除)が表示されます。1ページに収まらないほどペルソナが多いときは、**Load more**(さらに読み込む)ボタンが表示されます。ペルソナが1つもないときは、パネルに**No personas yet**と表示されます。
+**Manual order**では、行をドラッグするか、行にフォーカスを合わせて<kbd>Alt</kbd>+<kbd>Up</kbd>または<kbd>Alt</kbd>+<kbd>Down</kbd>を押します。タッチスクリーンでは、行を長押しして持ち上げます。行にカーソルを合わせると、**Duplicate**(複製)と**Delete**(削除)が表示されます。ペルソナが多いときは、スクロールするとパネルが続きを読み込みます。ペルソナが1つもないときは、パネルに**No personas yet**と表示されます。
 
 ### Personasパネルを浮かべる(コンピューター)
 

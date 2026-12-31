@@ -311,7 +311,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | Conversation 消息（仅字体和颜色） | `.mari-chat-style-conversation` |
 | 无边框的 Conversation 消息文字 | `.mari-chat-style-text` |
 | 聊天控件，包括 Calls 和 Conversation 群聊控件 | `.mari-chat-style-control` |
-| 历史按钮：**Load more**、**Show older**、**Show newer**(显示更新内容)、**Latest**(最新)，以及 Game 日志的 **Older**(更早)、**All**(全部) 和 **Show more older logs**(显示更多早期记录)。它们同时也带有 `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| 历史按钮：**Load more**、**Show newer**(显示更新内容)、**Latest**(最新)，以及 Game 日志的 **Older**(更早)、**All**(全部) 和 **Show more older logs**(显示更多早期记录)。它们同时也带有 `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | 由 HTML 构成的消息，例如智能体生成的样式卡片。开启 **Use widget colors in chat** 时，会保留它内部设置的文字颜色 | `.mari-html-content` |
 
 | 变量 | 控制内容 |

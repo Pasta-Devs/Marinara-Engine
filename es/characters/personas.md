@@ -38,7 +38,7 @@ El panel **Personas** es tu biblioteca de personas. En **List view**, haz clic e
 | **New folder** (Nueva carpeta) | Crea una carpeta. Las carpetas pueden contener carpetas: consulta [Carpetas dentro de carpetas](library-organization.md#folders-inside-folders). |
 | **Tags** (Etiquetas) | Abre la lista de etiquetas para filtrar. Consulta [Etiquetas](library-organization.md#tags). |
 
-En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Aparece un botón **Load more** (Cargar más) cuando hay más personas de las que muestra una página. Si no tienes ninguna, el panel dice **No personas yet** (Todavía no hay personas).
+En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Si tienes muchas personas, el panel carga más a medida que te desplazas. Si no tienes ninguna, el panel dice **No personas yet** (Todavía no hay personas).
 
 ### Hacer flotar el panel Personas (computadora)
 

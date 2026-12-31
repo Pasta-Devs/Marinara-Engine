@@ -1,6 +1,5 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "acbf48d538e2fb43d02c9b6fbb1aafa82cf2f26f",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -94,7 +93,7 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "85fd05282c33106835943e6c2d9660ca4ff7c09532a15b96757e6bcdc6a8a965",
+      "sha256": "dcdb9f200ebf4bcea9ac07f2cc8f9a11c4038cfabd9b477f3cf13a985be54790",
       "bytes": 21355
     },
     {
@@ -109,8 +108,8 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "cbd70fe730691920bf827fe904d42fdf2294610fadb67d80af8907df6d980c5c",
-      "bytes": 28913
+      "sha256": "864e44e258240f90e619b4561654e44ce3c482a321a76b1099ccc15602597537",
+      "bytes": 28896
     },
     {
       "path": "appearance/fonts.md",
@@ -154,13 +153,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "a2c40ac78331939d83a04d81b4b81834d00c9cf165faf675540bb43d3426f256",
-      "bytes": 10497
+      "sha256": "795b81930bab5d2471bc3f5f8d2cf38b6284e1b1f51f703d03047dbac05428ad",
+      "bytes": 10417
     },
     {
       "path": "characters/personas.md",
-      "sha256": "2f9b15701ffadbbe1e7bdcc85720ea972f63043dfb93a33dd3a364cbcea29f25",
-      "bytes": 14399
+      "sha256": "895cbde253e47fcdbc7f80bce0cc7afad5490986a9921f7c785b75c0a9d9f101",
+      "bytes": 14376
     },
     {
       "path": "characters/sprites.md",

@@ -1,6 +1,5 @@
 {
   "language": "pl",
-  "sourceCommit": "acbf48d538e2fb43d02c9b6fbb1aafa82cf2f26f",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -109,8 +108,8 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "f90d303df93fd8f3696c567c849e4c592573769110bfba1a42aa19cc4cb85d59",
-      "bytes": 31972
+      "sha256": "6972d67282d821cddcc91a43fbeb030533fda142e9a3dda430f55af879141933",
+      "bytes": 31956
     },
     {
       "path": "appearance/fonts.md",
@@ -154,13 +153,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "0610f5c72816b397f02d1a5995f9f6dd1288e3efccc56ec9106c68890e870487",
-      "bytes": 11577
+      "sha256": "a9767501cfc97365187437243c54c2e762afb26f6c83201105d8774f3243ffcb",
+      "bytes": 11461
     },
     {
       "path": "characters/personas.md",
-      "sha256": "4cd06b9a07c46bc8e270dce14f040addf1965d95651fcdf1ca5233a0c3fac6cb",
-      "bytes": 15302
+      "sha256": "2642192f1f5276c8716ce9ab7bb9cb1fc2f297b1beaa623a1ce3a071a6b78298",
+      "bytes": 15258
     },
     {
       "path": "characters/sprites.md",

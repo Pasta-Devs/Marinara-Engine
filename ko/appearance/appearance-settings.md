@@ -130,7 +130,7 @@
 | **Use widget shape in chat**(프리셋 모양 적용) | Roleplay 메시지(클래식과 비주얼 노벨), Game 대화 상자, 입력란, 컨트롤에 프레임 모양을 적용합니다. Conversation 메시지는 자체 모양을 유지합니다. |
 | **Use widget colors in chat** | Conversation 메시지를 포함한 해당 영역에 테두리, 배경, 글자 색을 적용합니다. 사용자 지정 색상과 그라데이션도 적용됩니다. 따옴표 안의 대사는 각 캐릭터나 페르소나의 고유한 Dialogue highlight color를 유지합니다. 에이전트가 스타일을 적용한 카드처럼 HTML로 된 메시지는 자체 지정한 글자 색을 유지합니다. |
 
-기록 버튼(**Load more**(더 불러오기), **Show older**)도 다른 채팅 컨트롤처럼 스위치를 따릅니다. Game mode에서는 방백, HUD 위젯, 지도 패널, 캐릭터 시트, 로그, 인벤토리, 전투 패널, 팝업 창에도 적용됩니다. Professor Mari가 이 영역에 쓸 사용자 지정 테마를 만들 수도 있습니다.
+기록 버튼(**Load more**(더 불러오기), **Show newer**(최신 보기))도 다른 채팅 컨트롤처럼 스위치를 따릅니다. Game mode에서는 방백, HUD 위젯, 지도 패널, 캐릭터 시트, 로그, 인벤토리, 전투 패널, 팝업 창에도 적용됩니다. Professor Mari가 이 영역에 쓸 사용자 지정 테마를 만들 수도 있습니다.
 
 사용자 지정 테마가 이 스타일보다 우선할 수 있습니다. [미리 만들어진 채팅 창 스타일](custom-css-themes.md#ready-made-chat-window-styles)을 참고하세요.
 

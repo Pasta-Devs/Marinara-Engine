@@ -131,7 +131,7 @@ Três botões liga/desliga abaixo dos seletores de cor aplicam o estilo ao chat.
 | **Use widget shape in chat** (aplicar a forma do preset) | A forma da moldura, para mensagens de Roleplay (clássicas e Visual novel), a caixa de diálogo do Game, campos de entrada e controles. As mensagens de Conversation mantêm a própria forma. |
 | **Use widget colors in chat** (aplicar as cores do preset) | As cores de borda, fundo e texto nessas áreas, incluindo mensagens de Conversation. Suas cores e gradientes personalizados também se aplicam. As falas entre aspas mantêm a Dialogue highlight color de cada personagem ou persona. Uma mensagem feita de HTML, como um cartão estilizado de agente, mantém as cores de texto que ela mesma define. |
 
-Os botões de histórico (**Load more**, carregar mais, e **Show older**, mostrar anteriores) seguem os botões liga/desliga como os outros controles do chat. No Game mode, eles também abrangem comentários laterais, widgets do HUD, o painel de mapa, fichas de personagem, registros, o inventário, painéis de combate e caixas de diálogo. A Professor Mari também pode criar temas personalizados para essas áreas.
+Os botões de histórico (**Load more**, carregar mais, e **Show newer**, mostrar mais recentes) seguem os botões liga/desliga como os outros controles do chat. No Game mode, eles também abrangem comentários laterais, widgets do HUD, o painel de mapa, fichas de personagem, registros, o inventário, painéis de combate e caixas de diálogo. A Professor Mari também pode criar temas personalizados para essas áreas.
 
 Um tema personalizado pode substituir esses estilos. Veja [Estilos prontos de janelas do chat](custom-css-themes.md#ready-made-chat-window-styles).
 

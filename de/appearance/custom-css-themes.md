@@ -311,7 +311,7 @@ Mit den drei **Use widget … in chat**-Schaltern kann auch ein eigenes Theme da
 | Conversation-Nachrichten (nur Schrift und Farben) | `.mari-chat-style-conversation` |
 | Conversation-Nachrichtentext ohne Rahmen | `.mari-chat-style-text` |
 | Chat-Bedienelemente, einschließlich Calls und Conversation-Gruppensteuerung | `.mari-chat-style-control` |
-| Verlaufsschaltflächen: **Load more**, **Show older**, **Show newer**, **Latest** sowie **Older**, **All** und **Show more older logs** in den Game-Protokollen. Sie haben zusätzlich `.mari-chat-style-control` | `.mari-chat-history-pager` |
+| Verlaufsschaltflächen: **Load more**, **Show newer**, **Latest** sowie **Older**, **All** und **Show more older logs** in den Game-Protokollen. Sie haben zusätzlich `.mari-chat-style-control` | `.mari-chat-history-pager` |
 | Eine Nachricht aus HTML, etwa die gestaltete Karte eines Agenten. Darin gesetzte Textfarben bleiben erhalten, wenn **Use widget colors in chat** an ist | `.mari-html-content` |
 
 | Variable | Wirkung |
