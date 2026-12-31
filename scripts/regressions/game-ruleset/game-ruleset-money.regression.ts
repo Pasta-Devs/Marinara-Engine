@@ -206,6 +206,7 @@ const withoutMarket = (doc: Record<string, any>) => {
   const penceBook = rulesetItemBook(pence, entriesOf(pence));
   for (const name of ["d", "penny", "Pennies"]) assert.equal(penceBook.coinNamed?.(name)?.coin.item, "coin:d", name);
   assert.equal(graveBook.coinNamed?.("florins"), undefined);
+  assert.equal(graveBook.coinNamed?.("coin:shilling")?.coin.item, "coin:shilling", "a coin's ref finds it");
   assert.deepEqual(
     graveBook.coinNamed?.("crown")?.family.map((coin) => coin.item),
     ["coin:crown", "coin:shilling", "coin:penny"],
@@ -721,6 +722,12 @@ const withoutMarket = (doc: Record<string, any>) => {
     { item: "coin:unit", name: "units", value: 1 },
   ];
   assert.equal(gameInventoryCoinsSaid(1_000_007, decimal, ["coin:hundred", "coin:ten"]), "10000 hundreds 7 units");
+  const near = [
+    { item: "coin:a", name: "as", value: 10003 },
+    { item: "coin:b", name: "bs", value: 10002 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(100_040_004, near, ["coin:a", "coin:b"]), "10002 bs");
   assert.ok(performance.now() - started < 500, "the split is bounded");
   // Where a layer took out the coin prices are written in, they count in the coin they are now said in.
   const inCrowns = parsedOrThrow(
