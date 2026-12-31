@@ -43,6 +43,19 @@ export function gameInventoryCoinsSaid(
       // The last coin makes the rest or it doesn't: no count to try.
       if (index === sorted.length - 1)
         return left % sorted[index]!.value === 0 ? [left / sorted[index]!.value] : undefined;
+      // Two coins left: what the smaller one must make repeats every (smaller / their common divisor) counts of the
+      // bigger, so no more counts than that are tried (coins 10003 and 10002 make 100040004 as 10002 of 10002).
+      if (index === sorted.length - 2) {
+        const big = sorted[index]!.value;
+        const small = sorted[index + 1]!.value;
+        const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+        const most = Math.floor(left / big);
+        const cycle = small / gcd(big, small);
+        for (let count = most; count >= Math.max(0, most - cycle + 1); count -= 1) {
+          if ((left - count * big) % small === 0) return [count, (left - count * big) / small];
+        }
+        return undefined;
+      }
       for (let count = Math.floor(left / sorted[index]!.value); count >= 0; count -= 1) {
         const rest = from(index + 1, left - count * sorted[index]!.value);
         if (rest) return [count, ...rest];

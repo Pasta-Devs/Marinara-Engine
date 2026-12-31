@@ -1395,7 +1395,10 @@ export function rulesetItemBook(
   const coinNamed = (name: string) => {
     const one = (text: string) => gameInventoryNameKey(text).replace(/ies$/, "y").replace(/s$/, "");
     const wanted = one(name);
-    const found = coins.find((coin) => one(coin.entry.id) === wanted || one(coin.name) === wanted);
+    // Its ref ("coin:penny") names exactly one coin, whatever another family's coins are called.
+    const found =
+      coins.find((coin) => coin.item === name.trim()) ??
+      coins.find((coin) => one(coin.entry.id) === wanted || one(coin.name) === wanted);
     return found
       ? {
           coin: { item: found.item, name: found.name, value: found.coin!.value },

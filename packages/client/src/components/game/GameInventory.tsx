@@ -495,8 +495,8 @@ export function GameInventory({
         label: string;
         worth: number;
         smallest: string;
-        /** One coin's name, to ask the item book for the family and the coins its prices are written in. */
-        anyName: string;
+        /** One coin's ref, to ask the item book for the coins this family's prices are written in. */
+        anyItem: string;
         coins: Array<{ name: string; count: number; value: number }>;
       }
     >();
@@ -507,7 +507,7 @@ export function GameInventory({
         label: coin.facts.category,
         worth: 0,
         smallest: coin.name,
-        anyName: coin.name,
+        anyItem: coin.item,
         coins: [],
       };
       if (coin.coin!.value === 1) known.smallest = coin.name;
@@ -532,10 +532,8 @@ export function GameInventory({
             ...(coin.coin!.one ? { one: coin.coin!.one } : {}),
             value: coin.coin!.value,
           }));
-        const named = itemBook?.coinNamed?.(family.anyName);
-        const usual = named?.family.some((coin) => members.some((member) => member.item === coin.item))
-          ? named.usual
-          : undefined;
+        const named = itemBook?.coinNamed?.(family.anyItem);
+        const usual = named?.family.some((coin) => coin.item === family.anyItem) ? named.usual : undefined;
         const coins = family.coins.sort((a, b) => b.value - a.value);
         const total = members.length
           ? gameInventoryCoinsSaid(family.worth, members, usual)
