@@ -2944,6 +2944,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
             />
             <Input
+              compact
               type="text"
               // The mode tabs right above say what is searched, so the box just says "Search": "Search conversations"
               // was cut to "Search conv…" beside the sort on a tablet (QC panel 7, p1-17). Its name keeps the mode.
@@ -2957,7 +2958,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   setSearchQuery("");
                 }
               }}
-              className="h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
+              className="h-10 w-full pl-8 pr-3 md:h-9"
             />
           </div>
           {/* New layout: one search box, then the same Tags selector as the Library pages, right beside it
@@ -4258,7 +4259,7 @@ function UserStatusFooter({
             title={localizeUi("ui.layout.userstatusfooter.activityHint")}
             aria-label={localizeUi("ui.layout.userstatusfooter.customActivity")}
             compact
-            className="min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
+            className="min-w-0 flex-1 max-md:h-9 max-md:min-h-9"
           />
           {activityFocused && !open && recentActivitySuggestions.length > 0 && (
             <div className="mari-menu absolute bottom-full left-2 right-2 mb-1 p-1.5">

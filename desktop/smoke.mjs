@@ -1466,27 +1466,41 @@ try {
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the first copy's server still answers");
   console.log("[smoke] A second copy handed over to the open one and exited.");
 
-  // A new window and a link to another site go to the system browser (recorded here, not opened); the window stays.
+  // A new window and a link to another site go to the system browser, and an email address to the mail app (recorded
+  // here, not opened); the window stays. An address of any other kind goes nowhere.
   await app?.evaluate(({ shell }) => {
     /** @type {string[]} */
     const opened = [];
     /** @type {any} */ (globalThis).openedOutside = opened;
     shell.openExternal = async (url) => void opened.push(url);
   });
-  await page.evaluate(() => {
-    window.open("https://example.org/new-window");
-    location.href = "https://example.com/elsewhere";
-  });
   /** @type {string[]} */
   let opened = [];
-  for (let waited = 0; opened.length < 2 && waited < 10_000; waited += 100) {
-    await sleep(100);
-    opened = (await app?.evaluate(() => /** @type {any} */ (globalThis).openedOutside)) ?? [];
-  }
-  assert.deepEqual(opened.sort(), ["https://example.com/elsewhere", "https://example.org/new-window"]);
+  /** @type {(count: number) => Promise<void>} */
+  const openedReach = async (count) => {
+    for (let waited = 0; opened.length < count && waited < 10_000; waited += 100) {
+      await sleep(100);
+      opened = (await app?.evaluate(() => /** @type {any} */ (globalThis).openedOutside)) ?? [];
+    }
+  };
+  await page.evaluate(() => {
+    window.open("other-app:open");
+    window.open("https://example.org/new-window");
+    location.href = "mailto:someone@example.com";
+  });
+  await openedReach(2);
+  await page.evaluate(() => {
+    location.href = "https://example.com/elsewhere";
+  });
+  await openedReach(3);
+  assert.deepEqual(opened.sort(), [
+    "https://example.com/elsewhere",
+    "https://example.org/new-window",
+    "mailto:someone@example.com",
+  ]);
   assert.equal(new URL(page.url()).origin, origin, "the window stays on the server's address");
   assert.equal(app?.windows().length, 1, "no second window opened");
-  console.log("[smoke] Another site and a new window went to the system browser; the window stayed on the app.");
+  console.log("[smoke] Another site, a new window and an email address left the app; the window stayed on it.");
 
   // PORT changes in .env, then an in-app restart: the server comes back on the new port and the window follows it.
   const before = origin;

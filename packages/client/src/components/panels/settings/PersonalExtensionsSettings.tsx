@@ -211,7 +211,7 @@ export function ExtensionRevisionHistorySettings() {
           disabled={!data || update.isPending}
           onChange={(value) => void changeLimit(Number(value))}
           label={t("settings.extensions.revisionHistory.limit")}
-          className="rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)] disabled:opacity-50"
+          className="mari-chrome-field mari-chrome-field--compact"
         />
       </div>
       {error && (

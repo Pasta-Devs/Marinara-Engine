@@ -20,7 +20,7 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-object-type": "off",
       "no-empty-pattern": "off",
       // Classes whose CSS draws the focus style, on the element or around a field inside it (:focus-within).
-      "marinara/focus-visible-ring": ["error", { focusClasses: ["mari-editor-field"] }],
+      "marinara/focus-visible-ring": ["error", { focusClasses: ["mari-chrome-field", "mari-editor-field"] }],
     },
   },
   {

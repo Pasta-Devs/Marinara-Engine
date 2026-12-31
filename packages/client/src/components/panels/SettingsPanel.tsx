@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Panel: Settings (polished)
 // ──────────────────────────────────────────────
+import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, resolveChatPictureSize } from "../../lib/chat-picture-size";
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { resetFeatureTips } from "../../lib/feature-tips";
 import { setSillyTavernKeys, sillyTavernKeysOn } from "../../lib/sillytavern-keys";
@@ -380,6 +381,7 @@ import { LocalModelUnavailable } from "../connections/LocalModelUnavailable";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Switch } from "@/components/ui/Switch";
+import { Input, Textarea } from "../ui/Input";
 import { Button, IconButton } from "../ui/Button";
 import {
   SETTINGS_CHOICE_CARD_CLASS,
@@ -1934,11 +1936,12 @@ function CustomQuickRepliesManager() {
                   icon={entry.icon}
                   onSelect={(icon) => updateCustomQuickReply(entry.id, { icon })}
                 />
-                <input
+                <Input
+                  compact
                   value={entry.label}
                   onChange={(event) => updateCustomQuickReply(entry.id, { label: event.target.value })}
                   placeholder={localize("Button label")}
-                  className="min-w-0 flex-1 rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
+                  className="min-w-0 flex-1"
                 />
                 <IconButton
                   onClick={() => removeCustomQuickReply(entry.id)}
@@ -1949,12 +1952,13 @@ function CustomQuickRepliesManager() {
                   <Trash2 size="0.75rem" aria-hidden="true" />
                 </IconButton>
               </div>
-              <textarea
+              <Textarea
+                compact
                 value={entry.content}
                 onChange={(event) => updateCustomQuickReply(entry.id, { content: event.target.value })}
                 placeholder={localize("Message, macro, or /slash command to send")}
                 rows={2}
-                className="min-w-0 max-w-full resize-y rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
+                className="min-w-0 max-w-full resize-y"
               />
             </div>
           ))}
@@ -2593,7 +2597,7 @@ function GeneralSettings() {
               min={0}
               max={500}
               onCommit={(nextValue) => setMessagesPerPage(Math.max(0, Math.min(500, nextValue)))}
-              className="w-16 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+              className="mari-chrome-field mari-chrome-field--compact w-16"
             />
           </label>
         </div>
@@ -3288,7 +3292,7 @@ function VideoGenerationSettings() {
                 min={VIDEO_SCENE_DURATION_MIN}
                 max={VIDEO_SCENE_DURATION_MAX}
                 onCommit={handleSceneDurationChange}
-                className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact min-w-0"
                 ariaLabel="Scene video fallback length in seconds"
               />
               <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3322,7 +3326,7 @@ function VideoGenerationSettings() {
                         min={VIDEO_CALL_CLIP_DURATION_MIN}
                         max={VIDEO_CALL_CLIP_DURATION_MAX}
                         onCommit={(duration) => handleCallClipDurationChange(kind, duration)}
-                        className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                        className="mari-chrome-field mari-chrome-field--compact min-w-0"
                         ariaLabel={localizeUi("ui.panels.videogenerationsettings.clipLengthInSeconds", {
                           clip: localizeUi(CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]),
                         })}
@@ -3349,7 +3353,7 @@ function VideoGenerationSettings() {
                     min={VIDEO_CALL_CLIP_DURATION_MIN}
                     max={VIDEO_CALL_CLIP_DURATION_MAX}
                     onCommit={handleCustomClipDurationChange}
-                    className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                    className="mari-chrome-field mari-chrome-field--compact min-w-0"
                     ariaLabel={localizeUi("ui.panels.videogenerationsettings.customClipLengthInSeconds")}
                   />
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3396,7 +3400,7 @@ function VideoGenerationSettings() {
                   min={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN}
                   max={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}
                   onCommit={handleAnimatedExpressionDurationChange}
-                  className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0"
                   ariaLabel={localizeUi("ui.panels.videogenerationsettings.animatedExpressionLengthInSeconds")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3428,7 +3432,7 @@ function VideoGenerationSettings() {
                 min={VIDEO_PER_REPLY_MIN}
                 max={VIDEO_PER_REPLY_MAX}
                 onCommit={handleVideosPerReplyChange}
-                className="w-16 min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact w-16 min-w-0"
                 ariaLabel={localizeUi("ui.panels.videogenerationsettings.videosPerReply")}
               />
             </div>
@@ -3617,7 +3621,7 @@ function GameAssetsSettings() {
               }))}
               onChange={handleAssetCategoryChange}
               label={localizeUi("ui.panels.gameassetssettings.type")}
-              className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-9"
             />
           </div>
           <label className="flex min-w-0 flex-col gap-1">
@@ -3628,7 +3632,7 @@ function GameAssetsSettings() {
               value={assetSubcategory}
               onChange={(e) => setAssetSubcategory(e.target.value)}
               placeholder={assetCategoryMeta.defaultFolder}
-              className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+              className="w-full pointer-coarse:min-h-9"
             />
           </label>
         </div>
@@ -4119,6 +4123,8 @@ function AppearanceSettings({
   const fontSize = useUIStore((s) => s.fontSize);
   const setFontSize = useUIStore((s) => s.setFontSize);
   const chatFontSize = useUIStore((s) => s.chatFontSize);
+  const chatPictureSize = useUIStore((s) => s.chatPictureSize);
+  const setChatPictureSize = useUIStore((s) => s.setChatPictureSize);
   const setChatFontSize = useUIStore((s) => s.setChatFontSize);
   const conversationMessageStyle = useUIStore((s) => s.conversationMessageStyle);
   const setConversationMessageStyle = useUIStore((s) => s.setConversationMessageStyle);
@@ -4830,6 +4836,22 @@ function AppearanceSettings({
                   }))}
                   onChange={(value) => setFontSize(Number(value) as Parameters<typeof setFontSize>[0])}
                   label={localizeUi("ui.panels.appearancesettings.displaySize")}
+                  className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+                />
+              </div>
+
+              <div id={getSettingsControlAnchorId("chat-picture-size")} className="flex scroll-mt-3 flex-col gap-1">
+                <span className="text-xs font-medium inline-flex items-center gap-1">
+                  {localizeUi("chat.pictureSize.setting")} <HelpTooltip text={localizeUi("chat.pictureSize.help")} />
+                </span>
+                <Select
+                  value={chatPictureSize}
+                  options={CHAT_PICTURE_SIZES.map((value) => ({
+                    value,
+                    label: localizeUi(CHAT_PICTURE_SIZE_LABEL_KEYS[value]),
+                  }))}
+                  onChange={(value) => setChatPictureSize(resolveChatPictureSize(value, "l"))}
+                  label={localizeUi("chat.pictureSize.setting")}
                   className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
                 />
               </div>
@@ -9635,7 +9657,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                     onChange={setUpdateChannel}
                     label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
                     placeholder={localizeUi("settings.updates.channelPending")}
-                    className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+                    className="mari-chrome-field mari-chrome-field--compact w-full normal-case tracking-normal"
                   />
                 </div>
                 <SettingsPrimaryButton

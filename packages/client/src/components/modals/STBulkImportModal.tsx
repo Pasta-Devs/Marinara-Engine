@@ -33,6 +33,7 @@ import { describeBulkImportReport, type STBulkImportReport, type STNotBroughtOve
 import { useCloseIfOpen } from "../../lib/import-notice";
 import { Checkbox } from "../ui/Checkbox";
 import { applySillyTavernKeys } from "../../lib/sillytavern-keys";
+import { Input } from "../ui/Input";
 import { uiLocale } from "../../lib/format";
 
 interface Props {
@@ -727,7 +728,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
                 )}
               </label>
               <div className={overhaulActive ? "ov-stimp__pathrow" : "flex gap-2 max-sm:flex-col"}>
-                <input
+                <Input
                   type="text"
                   value={folderPath}
                   onChange={(e) => {
@@ -736,11 +737,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
                   }}
                   placeholder={localizeUi("ui.modals.stbulkimportmodal.pathToSillytavern")}
                   disabled={phase === "scanning"}
-                  className={
-                    overhaulActive
-                      ? "ov-stimp__path"
-                      : "flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base outline-none ring-1 ring-transparent placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
-                  }
+                  className={overhaulActive ? "ov-stimp__path" : "min-w-0 flex-1"}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleScan();
                   }}

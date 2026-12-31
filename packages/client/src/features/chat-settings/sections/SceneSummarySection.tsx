@@ -233,7 +233,7 @@ export function SceneSummarySection({ style }: { style?: CSSProperties }) {
                 }));
               }}
               disabled={disabled}
-              className="min-w-0 max-w-[55%] rounded-lg bg-[var(--secondary)] px-2 py-1 text-[0.6875rem] font-medium ring-1 ring-[var(--border)]"
+              className="mari-chrome-field min-w-0 max-w-[55%]"
             />
           </div>
           <MacroTextarea
@@ -253,7 +253,7 @@ export function SceneSummarySection({ style }: { style?: CSSProperties }) {
             rows={7}
             title={localizeUi("chat.sceneSummary.prompt")}
             ariaLabel={localizeUi("chat.sceneSummary.prompt")}
-            className="mari-editor-field w-full px-3 py-1.5 font-mono text-xs leading-relaxed read-only:opacity-70"
+            className="pr-9"
             spellCheck={false}
           />
           <p className="text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
@@ -294,7 +294,7 @@ export function SceneSummarySection({ style }: { style?: CSSProperties }) {
             }}
             disabled={disabled}
             ariaLabel={localizeUi("chat.sceneSummary.maxWords")}
-            className="mari-editor-field w-24 px-2 py-1 text-xs"
+            className="mari-chrome-field w-24"
           />
         </label>
       </div>

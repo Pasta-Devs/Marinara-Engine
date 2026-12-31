@@ -997,6 +997,9 @@ export function dropForgedStorySources(content: string): string {
 /** The line a won fight's recap names what dropped on, already in the bags. */
 export const GAME_LOOT_GIVEN_LINE = "Loot (already in the party's bags): ";
 
+/** What a fight used up, one line for each thing: "Already taken off what the party carries: Pistol cartridge x2, 22 left". */
+export const GAME_SPENT_LINE = "Already taken off what the party carries: ";
+
 /** The line a fight's recap asks the Game Master for a reward on, where nothing dropped. It is for
  *  the Game Master alone. */
 export const GAME_REWARD_PROMPT_LINE =
@@ -1017,6 +1020,33 @@ export function stripGameRewardPromptLine(recap: string): string {
  * Staff). Only one that names a drop of the recap, at its count, goes; anything else stays.
  */
 export function dropGameLootRepeats(reply: string, recap: string): string {
+  return dropGameSpentRepeats(dropLootRepeats(reply, recap), recap);
+}
+
+/** The same for what the fight used up: one removal of exactly that many goes, any other stays. */
+function dropGameSpentRepeats(reply: string, recap: string): string {
+  const spent = recap.split("\n").flatMap((line) => {
+    const at = line.indexOf(GAME_SPENT_LINE);
+    const said = at < 0 ? null : /^(.+) x(\d+), \d+ left\b/u.exec(line.slice(at + GAME_SPENT_LINE.length));
+    return said ? [{ item: said[1]!.trim().toLowerCase(), count: Number(said[2]) }] : [];
+  });
+  if (!spent.length) return reply;
+  return reply.replace(/\[inventory:([^\][]*)\]/gi, (tag, body: string) => {
+    const asked = parseInventoryTagBody(body);
+    // (a name with a comma in it reads as two things, and as the whole of what was written)
+    const item = (asked?.items.length === 1 ? asked.items[0] : asked?.whole)?.toLowerCase();
+    if (asked?.action !== "remove" || !item || /\bresult\s*=/iu.test(body)) return tag;
+    const { count } = asked;
+    const found = spent.findIndex(
+      (one) => one.count === count && (one.item === item || `${one.item}s` === item || one.item === `${item}s`),
+    );
+    if (found < 0) return tag;
+    spent.splice(found, 1);
+    return "";
+  });
+}
+
+function dropLootRepeats(reply: string, recap: string): string {
   const at = recap.indexOf(GAME_LOOT_GIVEN_LINE);
   if (at < 0) return reply;
   const line = recap

@@ -12,6 +12,7 @@ import {
 import { create } from "zustand";
 import { openChatSettingsSubpage } from "../features/chat-settings/subpage";
 import { isOverhaulLook, useOverhaulStore } from "./overhaul.store";
+import type { ChatPictureSize } from "../lib/chat-picture-size";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useModalSizesStore } from "./modal-sizes.store";
 import { generateClientId } from "../lib/utils";
@@ -1295,6 +1296,7 @@ export interface UIState {
   personaLibraryScrollTop: number;
   /** Last scroll offset for the full-page Lorebook Library list */
   lorebookLibraryScrollTop: number;
+  /** The library filling the window, if any. Not saved. */
   /** Selected category for the compact Lorebooks panel */
   lorebookPanelCategory: LorebookPanelCategory;
   /** Search text for the compact Lorebooks panel */
@@ -1335,6 +1337,8 @@ export interface UIState {
   language: AppLanguage;
   /** Font size for chat messages (px) */
   chatFontSize: number;
+  /** Default picture size for chats without their own */
+  chatPictureSize: ChatPictureSize;
   /** Custom font family name (empty = default Inter) */
   fontFamily: string;
   chatWidgetPreset: ChatWidgetPreset;
@@ -1972,6 +1976,7 @@ export interface UIState {
   setFontSize: (size: FontSize) => void;
   setLanguage: (language: AppLanguage) => void;
   setChatFontSize: (size: number) => void;
+  setChatPictureSize: (size: ChatPictureSize) => void;
   setFontFamily: (family: string) => void;
   setChatWidgetPreset: (preset: ChatWidgetPreset) => void;
   setChatWidgetFont: (font: string) => void;
@@ -2311,6 +2316,7 @@ function snapshotMainSurface(state: UIState): MainSurfaceSnapshot {
  * 10-entry cap drops that panel memory first. Upgrade path: validate entities on pop.
  */
 function enterMainSurface(s: UIState, target: Partial<UIState>): Partial<UIState> {
+  // An editor opens on the main surface, so a library filling the window steps out of its way.
   const next = { ...CLOSED_MAIN_SURFACE, ...target };
   const nextFields = { ...next, cardLibraryKind: next.cardLibraryKind ?? s.cardLibraryKind } as MainSurfaceFields;
   const currentKey = mainSurfaceKey(s);
@@ -2829,6 +2835,7 @@ export function pickPersistedUIState(state: UIState) {
     fontSize: state.fontSize,
     language: state.language,
     chatFontSize: state.chatFontSize,
+    chatPictureSize: state.chatPictureSize,
     fontFamily: state.fontFamily,
     chatWidgetPreset: state.chatWidgetPreset,
     chatWidgetFont: state.chatWidgetFont,
@@ -3239,6 +3246,7 @@ export const useUIStore = create<UIState>()(
         fontSize: 17 as FontSize,
         language: DEFAULT_APP_LANGUAGE as AppLanguage,
         chatFontSize: 16,
+        chatPictureSize: "l" as ChatPictureSize,
         fontFamily: "",
         chatWidgetPreset: "default" as ChatWidgetPreset,
         chatWidgetFont: "",
@@ -4119,6 +4127,7 @@ export const useUIStore = create<UIState>()(
         setFontSize: (size) => set({ fontSize: size }),
         setLanguage: (language) => set({ language }),
         setChatFontSize: (size) => set({ chatFontSize: size }),
+        setChatPictureSize: (size) => set({ chatPictureSize: size }),
         setFontFamily: (family) => set({ fontFamily: family }),
         setChatWidgetPreset: (preset) =>
           set({
@@ -4448,6 +4457,7 @@ export const useUIStore = create<UIState>()(
             conversationBackgroundImageOpacity: DEFAULT_CONVERSATION_BACKGROUND_IMAGE_OPACITY,
             fontSize: 17 as FontSize,
             chatFontSize: 16,
+            chatPictureSize: "l" as ChatPictureSize,
             fontFamily: "",
             chatWidgetPreset: "default" as ChatWidgetPreset,
             chatWidgetFont: "",

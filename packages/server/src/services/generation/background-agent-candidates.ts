@@ -35,7 +35,6 @@ export type BackgroundAgentCandidate = {
 };
 
 export const GALLERY_CANDIDATE_PREFIX = "gallery:";
-const DESCRIPTION_MAX = 280;
 
 type GalleryRow = {
   id: string;
@@ -78,10 +77,8 @@ export function isUntellingBackgroundName(filename: string): boolean {
   return false;
 }
 
-function cleanText(value: unknown, max = DESCRIPTION_MAX): string {
-  if (typeof value !== "string") return "";
-  const text = value.replace(/\s+/gu, " ").trim();
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+function cleanText(value: unknown): string {
+  return typeof value === "string" ? value.replace(/\s+/gu, " ").trim() : "";
 }
 
 /** Library backgrounds the agent can tell apart, plus how many were left out for having nothing to go on. */
@@ -93,7 +90,7 @@ export function libraryBackgroundAgentCandidates(
   for (const item of library) {
     // Weather versions follow their plain picture; the agent picks among plain pictures.
     if (isChatBackgroundWeatherVersion(item.filename)) continue;
-    const tags = (item.tags ?? []).map((tag) => cleanText(tag, 60)).filter(Boolean);
+    const tags = (item.tags ?? []).map(cleanText).filter(Boolean);
     if (item.source !== "game_asset" && tags.length === 0 && isUntellingBackgroundName(item.filename)) {
       leftOut.push(item.filename);
       continue;

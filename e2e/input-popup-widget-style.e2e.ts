@@ -363,7 +363,7 @@ for (const [preset, theme] of [
             await emojiTrigger.click();
             const emoji = page.locator("[data-emoji-picker]");
             await check(emoji);
-            await emoji.getByRole("textbox", { name: "Search emojis", exact: true }).fill("smile");
+            await emoji.getByRole("searchbox", { name: "Search emojis", exact: true }).fill("smile");
             await expect(emoji.getByRole("button", { name: /smil/i }).first()).toBeVisible();
             await emojiTrigger.click();
           }

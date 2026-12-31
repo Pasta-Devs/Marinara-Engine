@@ -163,6 +163,7 @@ export function FunctionCallingSection({
             <label className="flex flex-col gap-1 px-1 text-xs">
               {localizeUi("chat.settings.tools.connection")}
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.functionCalling")}
                 value={toolConnectionId || null}
                 onChange={onToolConnectionChange}
@@ -220,7 +221,7 @@ export function FunctionCallingSection({
                         integer
                         value={gameDicePoolWindow}
                         onCommit={onGameDicePoolWindowChange}
-                        className="w-24 rounded-xl bg-[var(--secondary)] px-3 py-2 text-xs tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                        className="mari-chrome-field mari-chrome-field--compact w-24 tabular-nums"
                       />
                       <span className="font-normal">{localizeUi("chat.settings.tools.dicePoolWindowHelp")}</span>
                     </label>
@@ -233,7 +234,7 @@ export function FunctionCallingSection({
                         integer
                         value={gameDicePoolAgeTurns}
                         onCommit={onGameDicePoolAgeTurnsChange}
-                        className="w-24 rounded-xl bg-[var(--secondary)] px-3 py-2 text-xs tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                        className="mari-chrome-field mari-chrome-field--compact w-24 tabular-nums"
                       />
                       <span className="font-normal">{localizeUi("chat.settings.tools.dicePoolAgingHelp")}</span>
                     </label>

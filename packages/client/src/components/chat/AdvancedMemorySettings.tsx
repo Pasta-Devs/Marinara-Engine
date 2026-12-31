@@ -1,4 +1,3 @@
-import { cn } from "../../lib/utils";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,8 +22,8 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { decisionUnavailableReason } from "../connections/DecisionDefaultControl";
 import { Select } from "../ui/Select";
 import { useChatMessageCount } from "../../hooks/use-chats";
+import { cn } from "../../lib/utils";
 
-const fieldClass = "mari-chrome-field w-full rounded-lg px-3 py-2 text-xs disabled:opacity-50";
 const actionClass = "mari-chrome-control min-h-9 rounded-lg px-3 py-2 text-xs font-medium disabled:opacity-50";
 // Side by side, a label that wraps pushes only its own text up, so both inputs share one row.
 const pairedFieldClass = "flex flex-col justify-between text-xs";
@@ -60,6 +59,8 @@ export function AdvancedMemorySettings({
   variant?: "drawer" | "wizard" | "page";
 }) {
   const { t } = useTranslation();
+  const compact = variant === "drawer";
+  const fieldClass = cn("mari-chrome-field w-full", compact && "mari-chrome-field--compact");
   const excerptHelpId = useId();
   const status = useAdvancedMemoryStatus(chatId);
   const action = useAdvancedMemoryAction(chatId);
@@ -370,6 +371,7 @@ export function AdvancedMemorySettings({
               <div className="block space-y-1 text-xs">
                 <span>{t("chat.advancedMemory.decisionConnection")}</span>
                 <ConnectionSelect
+                  compact={compact}
                   kind="decision"
                   jobKey="decision"
                   value={settings.decisionConnectionId || null}
@@ -423,12 +425,12 @@ export function AdvancedMemorySettings({
             <span>{t("chat.advancedMemory.helperModel")}</span>
             <fieldset disabled={disabled} className="min-w-0">
               <ConnectionSelect
+                compact={compact}
                 job={t("connections.picker.job.memoryHelper")}
                 value={settings.helperConnectionId ?? null}
                 onChange={(helperConnectionId) => save({ helperConnectionId })}
                 defaultLabel={t("chat.advancedMemory.defaultAgentConnection")}
                 inherits="agents"
-                className={fieldClass}
               />
             </fieldset>
           </label>

@@ -161,12 +161,22 @@ Before you start: set up a working text connection. See [Connecting to an AI Pro
 
 1. Write any ideas you want to keep in the field, such as `smart, scientist, handsome`, or leave it empty.
 2. Fill in any other card fields you want the AI to use as reference. You do not need to save first.
-3. Click the field's wand. Marinara asks for 100–300 words for that field (40–150 for **Personality**, which is a concise summary), using your text as the starting details. The wand's tooltip shows the range. Example dialogue asks for sample exchanges. **First message** and each **Alternate greeting** ask for one opening message that leaves your reply open. **Public summary** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
-4. Edit the result, then click **Save**.
+3. Click the field's wand. Marinara writes that field, using your text as the starting details. The length follows how much your text and the card say. If the field has a format, such as bullet points or labeled lines, or its text asks for one, the wand keeps to it.
+4. Edit the result, then click **Save**. To get the earlier text back, click **Undo** in the message that appears when the wand is done.
+
+Some wands write something else:
+
+| Field | What the wand writes |
+| --- | --- |
+| **Summary** | One or two sentences from the card's name, **Description**, **Personality**, **Backstory** and **Scenario**. They replace the text in the field. |
+| **Example dialogue** | Two or three short sample exchanges. |
+| **First message** and **Alternate greeting** | One opening message of one to three paragraphs that leaves your reply open. In an empty **Alternate greeting**, it opens on a different situation from your other greetings. |
+| **Public summary** | The rest of the card without the private parts. |
+| **Image tags** in **Appearance** | One line of image tags. See [Image tags from the wand](#image-tags-from-the-wand). |
 
 The wand uses the model with the **Agents** job in **Connections**, or the **Main** model if there is none. If that model fails, the one you set under **If it fails** takes over.
 
-The wand replaces only the chosen field in your unsaved draft. If generation fails, your text stays. If you edit that field while waiting, or switch to another card, a late result does not overwrite your work. You do not need Professor Mari to use the wand.
+The wand replaces only the chosen field in your unsaved draft. If generation fails, your text stays. If you edit that field while waiting, or switch to another card, a late result does not overwrite your work. **Undo** also leaves a field alone if you changed it after the wand. You do not need Professor Mari to use the wand.
 
 #### Image tags from the wand
 
@@ -225,11 +235,11 @@ The **Regex scripts** section contains find-and-replace scripts for this one cha
 
 ## Use an alternate field in selected chats
 
-An alternate field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternate field** below it. A field you have not added yet has none: click its **+** button at the end of the **Card** section first (for example **+ Backstory**).
+An alternate field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. **Description**, **Personality**, **Backstory**, **Scenario**, **Public face**, **Appearance** and **Example dialogue** each have **Add alternate field** below them. A field you have not added yet has none: click its **+** button at the end of the **Card** section first (for example **+ Backstory**).
 
 1. Click **Add alternate field** under the field you want to vary. Marinara copies the field's text into a new alternate.
 2. Optional: click its title, such as **Backstory alternate 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
-3. Edit the alternate. It has its own wand, which uses the alternate's text as the starting details and does not change the original field.
+3. Edit the alternate. It has its own wand, which uses the alternate's text and name as the starting details and does not change the original field. With no text and no name, it writes a version that differs from the original and your other alternates.
 4. Open **Active in 0 chats** and tick the chats that should use it. Only chats that include this character are listed.
 5. Click **Save**.
 
@@ -242,7 +252,7 @@ Rules:
 - An empty alternate clears that field in its chats.
 - An **Appearance** alternate has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the alternate's prose, never the card's tags. A new alternate copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternate's prose and tags.
 - Chat-specific scenario and image appearance overrides still win.
-- **Summary** alternates stay metadata and are not sent to the AI.
+- **Summary** has no alternates. Ones you made in an earlier version stay in the card and its exports, but nothing uses them.
 - If the character leaves a chat, its assignment pauses and resumes when you add the character again.
 - Card export, import, duplication and conversion between characters and personas keep the alternate text but clear the chat ticks. Whole-profile backups keep the ticks.
 

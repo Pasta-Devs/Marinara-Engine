@@ -105,6 +105,7 @@ export function ChatMessageSearch({ chatId }: { chatId: string }) {
       {view === "search" && (
         <div data-chat-message-search-field="" className="shrink-0 px-3 pb-3 pt-1.5">
           <SearchInput
+            size="compact"
             value={query}
             onChange={setQuery}
             onFocus={() => setEngaged(true)}

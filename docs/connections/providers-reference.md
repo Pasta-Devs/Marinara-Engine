@@ -153,7 +153,7 @@ Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top
 
 Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's address. The OpenAI service expects OpenAI's models, so it hides the generation controls for a DeepSeek model and sends almost none of your settings.
 
-DeepSeek charges half price outside its peak hours. To see which price applies now and when it changes, click **⋯** on the account's row, choose **Edit account**, and look under **Usage and balance**.
+DeepSeek charges half price outside its peak hours. To see which price applies now and when it changes, click **⋯** on the account's row, choose **Edit account**, and look under **Usage and balance**. When Marinara shows a price next to a DeepSeek model, it is the one that applies now.
 
 ### AI Horde
 
@@ -177,9 +177,11 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 NovelAI is an image service only for now: it has no chat tile.
 
-Under **Images & video**, each tile has its own address and its own rule about whether a key is needed. The tiles are NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, and local servers: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things, and Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
+Under **Images & video**, each tile has its own address and its own rule about whether a key is needed. The tiles are NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, and local servers: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things, and Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
 
 Image and video models from OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, and Google come from your chat connection for that service. Add the chat connection, then pick **Image** or **Video** models on it.
+
+**Kling** needs an API key from [kling.ai/dev/api-key](https://kling.ai/dev/api-key) and prepaid units. A subscription to the Kling app does not include them. See [Kling models](../media/scene-video.md#kling-models).
 
 See [Image Generation Providers and Setup](../media/image-providers.md) and [Scene Video Generation](../media/scene-video.md).
 

@@ -394,7 +394,7 @@ export function GameSetupWorldChooser({
       {draft && (
         <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
           <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-40 flex-1">
               <label htmlFor="world-seed" className={FIELD_LABEL}>
                 {t("game.world.setup.seed")}
               </label>
@@ -478,7 +478,7 @@ export function GameSetupWorldChooser({
                 </label>
               ))}
               <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-52 flex-1">
                   <label htmlFor="world-grounding" className={FIELD_LABEL}>
                     {t("game.world.setup.grounding")}
                   </label>

@@ -35,6 +35,7 @@ import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download
 import { KeysEditor } from "../lorebooks/LorebookFormFields";
 import { FieldGroup } from "../ui/FieldGroup";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input, Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { createFolderEntry } from "@marinara-engine/shared";
@@ -516,13 +517,13 @@ export function ToolEditor() {
             icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.tooleditor.tellTheAiWhatThisToolDoesBeDescriptive")}
           >
-            <input
+            <Input
               value={localDesc}
               onChange={(e) => {
                 setLocalDesc(e.target.value);
                 markDirty();
               }}
-              className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              className="w-full"
               placeholder={localizeUi("ui.agents.tooleditor.describeWhatThisToolDoesTheAiReadsThis")}
             />
           </FieldGroup>
@@ -544,7 +545,7 @@ export function ToolEditor() {
                 >
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <input
+                      <Input
                         value={param.name}
                         onChange={(e) => {
                           const next = [...localParams];
@@ -553,7 +554,7 @@ export function ToolEditor() {
                           markDirty();
                         }}
                         placeholder={localizeUi("ui.agents.tooleditor.paramName")}
-                        className="w-32 rounded-lg bg-[var(--secondary)] px-2 py-1.5 font-mono text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-[var(--ring)]"
+                        className="w-32 sm:w-40"
                       />
                       <Select
                         label={localizeUi("ui.agents.tooleditor.paramType")}
@@ -564,7 +565,7 @@ export function ToolEditor() {
                           setLocalParams(nextParams);
                           markDirty();
                         }}
-                        className="rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-[var(--ring)]"
+                        className="mari-chrome-field"
                         options={[
                           { value: "string", label: localizeUi("ui.agents.tooleditor.string") },
                           { value: "number", label: localizeUi("ui.agents.tooleditor.number") },
@@ -586,7 +587,7 @@ export function ToolEditor() {
                         labelClassName="text-[0.625rem]"
                       />
                     </div>
-                    <input
+                    <Input
                       value={param.description}
                       onChange={(e) => {
                         const next = [...localParams];
@@ -595,7 +596,7 @@ export function ToolEditor() {
                         markDirty();
                       }}
                       placeholder={localizeUi("ui.agents.tooleditor.descriptionOfThisParameter")}
-                      className="w-full rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-xs ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-[var(--ring)]"
+                      className="w-full"
                     />
                     {(param.type === "string" || param.type === "number" || param.type === "integer") && (
                       <AllowedValuesField
@@ -783,7 +784,7 @@ export function ToolEditor() {
               label={localizeUi("ui.agents.tooleditor.staticResult")}
               icon={<FileText size="0.875rem" className="text-[var(--primary)]" />}
             >
-              <textarea
+              <Textarea
                 value={localStaticResult}
                 onChange={(e) => {
                   setLocalStaticResult(e.target.value);
@@ -791,7 +792,7 @@ export function ToolEditor() {
                 }}
                 rows={5}
                 placeholder={localizeUi("ui.agents.tooleditor.resultOk")}
-                className="w-full resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="w-full font-mono"
               />
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
                 {localizeUi("ui.agents.tooleditor.thisStringIsReturnedAsIsWhenTheAi")}
@@ -805,14 +806,14 @@ export function ToolEditor() {
               label={localizeUi("ui.agents.tooleditor.webhookUrl")}
               icon={<Globe size="0.875rem" className="text-[var(--primary)]" />}
             >
-              <input
+              <Input
                 value={localWebhookUrl}
                 onChange={(e) => {
                   setLocalWebhookUrl(e.target.value);
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.agents.tooleditor.httpsApiExampleComMyTool")}
-                className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 font-mono text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="w-full"
               />
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
                 <Trans
@@ -829,7 +830,7 @@ export function ToolEditor() {
               label={localizeUi("ui.agents.tooleditor.scriptBody")}
               icon={<Code2 size="0.875rem" className="text-[var(--primary)]" />}
             >
-              <textarea
+              <Textarea
                 value={localScriptBody}
                 onChange={(e) => {
                   setLocalScriptBody(e.target.value);
@@ -837,7 +838,7 @@ export function ToolEditor() {
                 }}
                 rows={10}
                 placeholder={localizeUi("ui.agents.tooleditor.argsIsAnObjectWithTheParametersReturnA")}
-                className="w-full resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="w-full font-mono"
               />
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
                 <Trans

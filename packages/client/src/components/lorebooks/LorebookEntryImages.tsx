@@ -139,7 +139,7 @@ export function LorebookEntryImages({
             else onAddWardrobeKey();
           }}
           disabled={hasWardrobeKey || busy}
-          className="mari-editor-field min-h-11 px-3 text-xs disabled:opacity-50"
+          className="mari-editor-action pointer-coarse:!min-h-11"
         >
           {t("lorebook.images.addWardrobeKey")}
         </button>

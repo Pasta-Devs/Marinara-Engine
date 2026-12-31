@@ -107,7 +107,7 @@ assert.deepEqual(currentWardrobeLines("Raven", applyCardWardrobe(card, { formId:
   'Raven is wearing the "Casual" outfit: jeans, hoodie.',
 ]);
 // The tracker sees it as worn, and as the default.
-const choices = wardrobeOutfitChoices(projected, 80);
+const choices = wardrobeOutfitChoices(projected);
 assert.equal(choices.wornOutfitId, "casual");
 assert.equal(choices.wornOutfitIsDefault, true);
 
@@ -118,7 +118,7 @@ assert.equal(
   "Tall, dark hair.\n\nOutfit (Swimsuit): A black one-piece.",
 );
 assert.deepEqual(currentWardrobeLines("Raven", picked), ['Raven is wearing the "Swimsuit" outfit: A black one-piece.']);
-assert.equal(wardrobeOutfitChoices(picked, 80).wornOutfitIsDefault, false);
+assert.equal(wardrobeOutfitChoices(picked).wornOutfitIsDefault, false);
 // Picking the default by name is a full outfit (#10286): the same Appearance line, plus its reminder, and the tracker
 // sees a pick, not the default.
 const pickedDefault = applyCardWardrobe(card, { outfitId: "casual" });
@@ -129,7 +129,7 @@ assert.equal(
 assert.deepEqual(currentWardrobeLines("Raven", pickedDefault), [
   'Raven is wearing the "Casual" outfit: jeans, hoodie.',
 ]);
-assert.equal(wardrobeOutfitChoices(pickedDefault, 80).wornOutfitIsDefault, false);
+assert.equal(wardrobeOutfitChoices(pickedDefault).wornOutfitIsDefault, false);
 assert.equal(resolveActiveWardrobe(card.extensions.wardrobe, { outfitId: "casual" }).outfitIsDefault, undefined);
 // It stays a pick under a Form without prose too, where the quiet default would also be worn.
 assert.deepEqual(

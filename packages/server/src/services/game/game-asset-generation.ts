@@ -699,7 +699,7 @@ export type GameDynamicImagePromptRequest = {
   title: string;
   sourcePrompt: string;
   assetContext: string[];
-  /** Legacy template variable and draft-context budget; does not truncate the returned image prompt. */
+  /** Legacy template variable; nothing is shortened to it. */
   maxCharacters: number;
 };
 

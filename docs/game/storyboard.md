@@ -160,7 +160,7 @@ Use the arrows on a multi-keyframe storyboard to move between frames. An animate
 
 ### How the episode interval works
 
-The interval is how many new user and assistant messages must accumulate between successful automatic storyboards. Both roles count, and the episode includes the new messages in order. The default is 1, so the next completed assistant response can make an episode at once. A larger value lets more dialogue and action build up. The source is limited to the latest 20 messages and 12,000 characters, so a long chat cannot create a very large planning request.
+The interval is how many new user and assistant messages must accumulate between successful automatic storyboards. Both roles count, and the episode includes the new messages in order. The default is 1, so the next completed assistant response can make an episode at once. A larger value lets more dialogue and action build up. The source is limited to the latest 20 messages, each in full, so the planning request does not grow with the chat.
 
 The counter advances only after a complete or partial storyboard is saved, so after a failed episode the same messages are used again next time. Opening an existing chat does not create storyboards for old responses. Automatic generation waits for a newly completed assistant response.
 

@@ -141,8 +141,6 @@ export interface MacroResolutionTransaction {
 
 export const MAX_REFERENCED_CHARACTERS = 8;
 export const MAX_REFERENCED_PERSONAS = 8;
-const MAX_REFERENCED_FIELD_CHARS = 8_000;
-const MAX_REFERENCED_LOREBOOK_CHARS = 8_000;
 
 export function normalizeChatMacroVariables(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -416,29 +414,18 @@ function referencedCharacterMacroContext(macroCtx: MacroContext, data: Character
   return { ...scopePromptMacroContextToCharacter(macroCtx, profile), characterProfiles: [profile] };
 }
 
-function clipReferencedText(value: string, limit: number): string {
-  return value.length <= limit ? value : value.slice(0, limit);
-}
-
 function referencedLorebookBlock(lorebookScan: LorebookScanResult | null, wrapFormat: WrapFormat): string[] {
-  const content = clipReferencedText(
-    (lorebookScan?.activatedEntries ?? [])
-      .map((entry) => entry.content.trim())
-      .filter(Boolean)
-      .join("\n\n"),
-    MAX_REFERENCED_LOREBOOK_CHARS,
-  );
+  const content = (lorebookScan?.activatedEntries ?? [])
+    .map((entry) => entry.content.trim())
+    .filter(Boolean)
+    .join("\n\n");
   return content
     ? [wrapContent(sanitizePromptLeaf(content, wrapFormat), "attached_lorebook_context", wrapFormat, 2)]
     : [];
 }
 
 function resolveReferencedField(value: string, macroCtx: MacroContext, wrapFormat: WrapFormat): string {
-  const resolved = resolveMacrosForPreview(
-    clipReferencedText(stripMacroComments(value), MAX_REFERENCED_FIELD_CHARS),
-    macroCtx,
-    { trimResult: false },
-  ).trim();
+  const resolved = resolveMacrosForPreview(stripMacroComments(value), macroCtx, { trimResult: false }).trim();
   return resolved ? sanitizePromptLeaf(resolved, wrapFormat) : "";
 }
 

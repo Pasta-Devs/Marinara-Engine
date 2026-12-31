@@ -47,6 +47,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Spinner } from "./Spinner";
 import { Checkbox } from "./Checkbox";
+import { Textarea } from "./Input";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 import { GenerationStylePicker, useGenerationStyle } from "../image-settings/GenerationStylePicker";
@@ -2767,7 +2768,6 @@ export function SpriteGenerationModal({
                   kind={animatedExpressionMode ? "video" : "image"}
                   value={effectiveConnectionId}
                   onChange={animatedExpressionMode ? setVideoConnectionId : setConnectionId}
-                  className="rounded-lg px-3 py-2 text-xs"
                 />
               )}
               {!animatedExpressionMode && (
@@ -2814,12 +2814,12 @@ export function SpriteGenerationModal({
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.appearanceDescription")}
               </label>
-              <textarea
+              <Textarea
                 value={appearance}
                 onChange={(e) => setAppearance(e.target.value)}
                 placeholder={localizeUi("ui.ui.spritegenerationmodal.blueEyesBlondeHairAnimeStyleWearingAHoodie")}
                 rows={3}
-                className="w-full resize-none rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                className="w-full resize-none"
               />
             </div>
 

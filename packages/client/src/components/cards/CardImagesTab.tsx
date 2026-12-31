@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EditorSectionJumps } from "../ui/EditorSectionJumps";
+import { Textarea } from "../ui/Input";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 
@@ -101,13 +102,13 @@ export function SelfieInstructionsField({ value, onChange }: { value: string; on
       <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
         {t("ui.cards.imagesTab.selfieInstructionsHelp")}
       </p>
-      <textarea
+      <Textarea
         id="card-selfie-instructions"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={t("ui.cards.imagesTab.selfieInstructionsPlaceholder")}
         rows={5}
-        className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none transition-colors placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+        className="w-full"
       />
     </div>
   );

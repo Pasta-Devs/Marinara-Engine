@@ -56,9 +56,8 @@ If matching entries were skipped, a notice at the top reads "N matching lore ent
 | **lorebook budget** | The entry did not fit that lorebook's **Token budget**. |
 | **chat budget** | The entry did not fit the chat's **Lorebook token budget**. |
 | **lorebook and chat budgets** | Both caps were already full. |
-| **current-location context cap** | The entry is attached to the current map location, which has its own fixed cap of 2,048 tokens. |
 
-An entry with blank text, or text that macros turn into nothing, is not listed. Its macros still run, so a `{{setvar}}` in it still sets the variable. With both budgets at 0, only the location cap can list skipped entries.
+An entry with blank text, or text that macros turn into nothing, is not listed. Its macros still run, so a `{{setvar}}` in it still sets the variable. With both budgets at 0, no entry is skipped.
 
 If large lorebooks keep being skipped, **Active context** suggests the **Knowledge Retrieval** or **Knowledge Router** agents. See [Knowledge sources](../agents/knowledge-sources.md). For large lorebooks, these agents often work better than a higher budget.
 

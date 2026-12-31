@@ -54,6 +54,19 @@ A gacha game built from a world you describe. It has banners you can pull from, 
 - **Key settings**: install it, restart when prompted, then open **Home → Gacha Forge**. Uninstalling removes the tab after a restart.
 - **Full guide**: [Gacha Forge package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
+### Modern Life Sim
+
+A life simulation. You live in a small town on a clock, with a job to keep, bills to pay, and energy and hunger to manage. The people around you come from your character cards, and a visual-novel narrator tells the important scenes.
+
+> **Note:** Modern Life Sim is abandonware for now. It won't get updates until its maintainer is back or someone else picks it up.
+
+- **Integration**: App in its own **Life Sim** tab in **Home**.
+- **Where it works**: Home.
+- **Availability**: everyone can install it, starting with the Engine release after **2.5.4** (Capability API 1.877, below 4.0.0). An older Engine doesn't offer it and keeps the version it has.
+- **Key settings**: install it, restart when prompted, then open **Home → Life Sim**. It needs a text connection. An image connection is optional: without one, places show illustrated cards. Optional modules stay off until you switch them on for a life. The **Adult** module asks you to confirm that you are an adult.
+- **On another device**: if Life Sim says that the device needs the admin secret, see [Admin access and privileged actions](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- **Full guide**: [Modern Life Sim package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
+
 ### Story Writer
 
 A book you write together with the model. Set up the story, cast and lorebooks in a sidebar, leave author's instructions on a sticky note, and the model writes the next chapter when you ask. You can click anywhere in the text to change it, or write the first chapter yourself.

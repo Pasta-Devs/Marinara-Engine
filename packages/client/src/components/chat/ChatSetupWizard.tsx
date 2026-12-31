@@ -6,13 +6,12 @@ import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
-import {
+import { Search,
   ChevronRight,
   Loader2,
   Plug,
   Check,
   Plus,
-  Search,
   MessageCircle,
   X,
   Users,
@@ -169,6 +168,7 @@ import { CardDetailsError } from "../characters/CardDetailsError";
 import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
+import { Input } from "../ui/Input";
 import { introductionMakesChat } from "../../lib/ai-introduction-state";
 
 /** Feature tip counters: setups finished step by step, and profiles applied in the setup. */
@@ -332,10 +332,8 @@ const WIZARD_PANEL_CLASS = cn(
 );
 
 const WIZARD_FIELD_LABEL = "text-[0.6875rem] font-medium uppercase tracking-wider text-[var(--muted-foreground)]";
-const WIZARD_INPUT_CLASS =
-  "w-full min-w-0 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 pr-8 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40";
-const WIZARD_NUMBER_INPUT_CLASS =
-  "w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40";
+const WIZARD_INPUT_CLASS = "mari-chrome-field mari-chrome-field--compact w-full min-w-0 truncate pr-8";
+const WIZARD_NUMBER_INPUT_CLASS = "mari-chrome-field mari-chrome-field--compact w-full";
 const WIZARD_GHOST_BUTTON_CLASS =
   "ov-hit-y rounded-lg px-3 py-1.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]";
 const WIZARD_PRIMARY_BUTTON_CLASS =
@@ -628,6 +626,7 @@ function SetupGenerationParametersPanel({
       {enabled && (
         <div className="mt-3 border-t border-[var(--border)] pt-3">
           <GenerationParametersFields
+            compact
             value={value}
             provider={connection?.provider ?? null}
             model={connection?.model ?? null}
@@ -1618,7 +1617,7 @@ function ConversationQuickSetup({
       <MultiplayerPrepareButton chatId={chat.id} prepared={metadata.multiplayerSetup === true} />
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.metadatatab.name")}</label>
-        <input
+        <Input
           type="text"
           // Not a person's name. Safari ignores autocomplete="off" for its contact AutoFill bar; a field
           // whose name says "search" is one it leaves alone (Nov 15: "AutoFill Contact" over the keyboard).
@@ -1635,7 +1634,7 @@ function ConversationQuickSetup({
             }
           }}
           placeholder={localizeUi("ui.chat.conversationquicksetup.conversationName")}
-          className={WIZARD_INPUT_CLASS}
+          className="w-full"
         />
       </div>
 
@@ -1893,7 +1892,7 @@ function ConversationQuickSetup({
 
       {autonomousEnabled && generateSchedule && (
         <div className="rounded-lg bg-[var(--secondary)]/55 px-3 py-2.5 ring-1 ring-[var(--border)]/80">
-          <ConversationTimeZoneSelect compact />
+          <ConversationTimeZoneSelect />
         </div>
       )}
 
@@ -3045,7 +3044,7 @@ function RoleplaySetupWizard({
         {renderDisplayStyle()}
         <div className="space-y-1.5">
           <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.metadatatab.name")}</label>
-          <input
+          <Input
             type="text"
             name="chat-title-search"
             autoComplete="off"
@@ -3060,7 +3059,7 @@ function RoleplaySetupWizard({
               }
             }}
             placeholder={localizeUi("ui.chat.roleplaysetupwizard.roleplayName")}
-            className={WIZARD_INPUT_CLASS}
+            className="w-full"
           />
         </div>
         <div className="space-y-1.5">
@@ -3079,7 +3078,7 @@ function RoleplaySetupWizard({
     return (
       <div className="space-y-4">
         <PresetPickerField
-          triggerClassName={WIZARD_INPUT_CLASS}
+          triggerClassName="mari-chrome-field w-full min-w-0"
           value={chat.promptPresetId ?? ""}
           ariaLabel={localizeUi("chat.toolbar.preset")}
           presets={(presets ?? []) as LibraryPreset[]}
@@ -3217,7 +3216,7 @@ function RoleplaySetupWizard({
         onAdd={addLorebooks}
         // A saved set fills this chat's lorebooks; changing them here afterwards leaves the set alone.
         onApplySet={(ids) => updateMeta.mutate({ id: chat.id, activeLorebookIds: ids })}
-        triggerClassName={WIZARD_INPUT_CLASS}
+        triggerClassName="mari-chrome-field w-full min-w-0"
       />
     );
   }
@@ -3635,7 +3634,7 @@ function RoleplaySetupWizard({
                 ? "ui.characters.characterlibraryview.loading"
                 : "chat.settingsProfile.option.missing",
             )}
-            triggerClassName={WIZARD_INPUT_CLASS}
+            triggerClassName="mari-chrome-field w-full min-w-0"
           />
           {shortcutPreset && !shortcutPreset.isDefault && (
             <button

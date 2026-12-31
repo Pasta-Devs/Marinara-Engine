@@ -12,6 +12,7 @@ import { downloadJsonFile } from "../../lib/download-json";
 import { cn } from "../../lib/utils";
 import { translate } from "../../localization/i18n";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { ColorPicker } from "../ui/ColorPicker";
 import { AgentSettingsActionButton } from "../chat/AgentSettingsControls";
@@ -56,8 +57,7 @@ const DEFAULT_ICONS: Record<HudWidgetType, string> = {
   timer: "◷",
 };
 
-const WIDGET_NUMBER_INPUT_CLASS =
-  "w-full rounded-lg border border-transparent bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/40";
+const WIDGET_FIELD_CLASS = "mari-chrome-field mari-chrome-field--compact min-h-9 w-full";
 
 interface NormalizeGameHudWidgetsOptions {
   mode?: "persisted" | "draft";
@@ -504,7 +504,7 @@ export function GameWidgetSetupEditor({
             value={newWidgetType}
             onChange={(next) => setNewWidgetType(next as HudWidgetType)}
             disabled={disabled || !canAddWidget}
-            className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs text-[var(--foreground)] disabled:opacity-50"
+            className="mari-chrome-field mari-chrome-field--compact min-w-0"
             options={WIDGET_TYPES.map((type) => ({ value: type, label: formatWidgetTypeLabel(type) }))}
           />
           <AgentSettingsActionButton
@@ -539,23 +539,25 @@ export function GameWidgetSetupEditor({
                   <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.game.gamewidgetsetupeditor.icon")}
                   </span>
-                  <input
+                  <Input
                     value={widget.icon ?? ""}
                     maxLength={8}
                     disabled={disabled}
                     onChange={(event) => replaceWidget(widget.id, { icon: event.target.value })}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    compact
+                    className="min-h-9 w-full"
                   />
                 </label>
                 <label className="space-y-1">
                   <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.game.gamewidgetsetupeditor.label")}
                   </span>
-                  <input
+                  <Input
                     value={widget.label}
                     disabled={disabled}
                     onChange={(event) => replaceWidget(widget.id, { label: event.target.value })}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    compact
+                    className="min-h-9 w-full"
                   />
                 </label>
                 <div className="space-y-1">
@@ -567,7 +569,7 @@ export function GameWidgetSetupEditor({
                     value={widget.type}
                     disabled={disabled}
                     onChange={(next) => replaceWidget(widget.id, { type: next as HudWidgetType })}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    className={WIDGET_FIELD_CLASS}
                     options={WIDGET_TYPES.map((type) => ({ value: type, label: formatWidgetTypeLabel(type) }))}
                   />
                 </div>
@@ -602,7 +604,7 @@ export function GameWidgetSetupEditor({
                   <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.game.gamewidgetsetupeditor.id")}
                   </span>
-                  <input
+                  <Input
                     key={widget.id}
                     defaultValue={widget.id}
                     disabled={disabled}
@@ -612,7 +614,8 @@ export function GameWidgetSetupEditor({
                     onKeyDown={(event) => {
                       if (event.key === "Enter") event.currentTarget.blur();
                     }}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    compact
+                    className="min-h-9 w-full"
                   />
                 </label>
                 <div className="space-y-1">
@@ -626,7 +629,7 @@ export function GameWidgetSetupEditor({
                     onChange={(next) =>
                       replaceWidget(widget.id, { position: next === "hud_right" ? "hud_right" : "hud_left" })
                     }
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    className={WIDGET_FIELD_CLASS}
                     options={[
                       { value: "hud_left", label: localizeUi("ui.game.gamewidgetsetupeditor.leftHud") },
                       { value: "hud_right", label: localizeUi("ui.game.gamewidgetsetupeditor.rightHud") },
@@ -689,7 +692,7 @@ function WidgetConfigFields({
               onConfigChange({ value: next, startingValue: next });
             }}
             selectOnFocus
-            className={WIDGET_NUMBER_INPUT_CLASS}
+            className={WIDGET_FIELD_CLASS}
           />
         </label>
         <label className="space-y-1">
@@ -702,7 +705,7 @@ function WidgetConfigFields({
             disabled={disabled}
             onCommit={(next) => onConfigChange({ max: next })}
             selectOnFocus
-            className={WIDGET_NUMBER_INPUT_CLASS}
+            className={WIDGET_FIELD_CLASS}
           />
         </label>
       </div>
@@ -720,7 +723,7 @@ function WidgetConfigFields({
           disabled={disabled}
           onCommit={(next) => onConfigChange({ count: Math.round(next) })}
           selectOnFocus
-          className={WIDGET_NUMBER_INPUT_CLASS}
+          className={WIDGET_FIELD_CLASS}
         />
       </label>
     );
@@ -738,7 +741,7 @@ function WidgetConfigFields({
               containerQueries ? "@lg:grid-cols-[minmax(0,1fr)_7rem_auto]" : "sm:grid-cols-[minmax(0,1fr)_7rem_auto]",
             )}
           >
-            <input
+            <Input
               value={stat.name}
               disabled={disabled}
               onChange={(event) => {
@@ -748,9 +751,10 @@ function WidgetConfigFields({
                 onConfigChange({ stats: next });
               }}
               placeholder={localizeUi("ui.game.widgeteditormodal.stat")}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+              compact
+              className="min-h-9 w-full"
             />
-            <input
+            <Input
               value={String(stat.value ?? "")}
               disabled={disabled}
               onChange={(event) => {
@@ -760,7 +764,8 @@ function WidgetConfigFields({
                 onConfigChange({ stats: next });
               }}
               placeholder={localizeUi("ui.game.widgeteditormodal.value")}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+              compact
+              className="min-h-9 w-full"
             />
             <button
               type="button"
@@ -812,14 +817,14 @@ function WidgetConfigFields({
             disabled={disabled}
             onCommit={(next) => onConfigChange({ slots: Math.round(next) })}
             selectOnFocus
-            className={WIDGET_NUMBER_INPUT_CLASS}
+            className={WIDGET_FIELD_CLASS}
           />
         </label>
         <label className="space-y-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.game.widgetconfigfields.contents")}
           </span>
-          <textarea
+          <Textarea
             value={contents.map((item) => item.name).join("\n")}
             disabled={disabled}
             rows={3}
@@ -828,7 +833,8 @@ function WidgetConfigFields({
                 contents: buildInventoryGridContentsFromText(event.target.value, contents),
               })
             }
-            className="w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+            compact
+            className="w-full"
           />
         </label>
       </div>
@@ -847,7 +853,7 @@ function WidgetConfigFields({
           disabled={disabled}
           onCommit={(next) => onConfigChange({ seconds: Math.round(next) })}
           selectOnFocus
-          className={WIDGET_NUMBER_INPUT_CLASS}
+          className={WIDGET_FIELD_CLASS}
         />
       </label>
       <label className="flex items-center gap-2 self-end rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)]">
@@ -885,7 +891,7 @@ function ListItemsField({
       <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
         {localizeUi("ui.game.widgeteditormodal.items")}
       </span>
-      <textarea
+      <Textarea
         value={draft}
         disabled={disabled}
         rows={3}
@@ -895,7 +901,8 @@ function ListItemsField({
           setDraft(nextDraft);
           onConfigChange({ items: nextItems });
         }}
-        className="w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+        compact
+        className="w-full"
       />
     </label>
   );

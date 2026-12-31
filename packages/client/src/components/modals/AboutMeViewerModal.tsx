@@ -22,6 +22,7 @@ import { statusDotClass, statusLabelKey } from "../../lib/conversation-presence-
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { Avatar } from "../ui/Avatar";
+import { Textarea } from "../ui/Input";
 import { CustomEmojiTab } from "../chat/CustomEmojiTab";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
@@ -443,7 +444,8 @@ export function AboutMeViewerModal({
                       {emojiPickerNode}
                     </div>
                   )}
-                  <textarea
+                  <Textarea
+                    compact
                     ref={textareaRef}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
@@ -452,10 +454,7 @@ export function AboutMeViewerModal({
                     placeholder={localizeUi(
                       "ui.modals.aboutmeviewermodal.whatThisPersonShowsInThisConversationEmojiWorks",
                     )}
-                    className={cn(
-                      "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 pr-9 text-[0.8125rem] leading-relaxed outline-none transition-colors placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20",
-                      isMobile ? "h-full resize-none" : "resize-y",
-                    )}
+                    className={cn("w-full pr-9", isMobile ? "h-full resize-none" : "resize-y")}
                   />
                   <button
                     ref={emojiBtnRef}

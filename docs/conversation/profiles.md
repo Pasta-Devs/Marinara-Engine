@@ -26,7 +26,7 @@ Characters also have **Declare this name on the card in the prompt**. When on, M
 To fill it in:
 
 - Type it yourself. The emoji button in the toolbar inserts an emoji. **Revert** restores the text from before your current edit.
-- On a saved character, click the wand button (**Generate about me from this card**).
+- On a saved character, click the wand button (**Generate about me from this card**). If the field has text, the wand keeps its facts and direction. To get your earlier text back, click **Undo** in the message that appears when it is done.
 - Ask **Professor Mari** on the Home screen, for example `Write Luna's About Me as a cryptic one-line bio.` She reads the saved profile, writes the bio in that person's voice and saves it. You can keep or restore her change in the usual review flow.
 
 On a card with [Player Setup](../characters/interactive-onboarding.md#character-questions), **About me** and **Convo behavior** can use a character question's `{{name}}`, so each chat uses the player's own answer.

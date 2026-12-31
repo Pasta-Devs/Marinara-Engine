@@ -14,6 +14,7 @@ import {
   gt,
   gte,
   lt,
+  lte,
   or,
   inArray,
   isNull,
@@ -116,9 +117,6 @@ const gallery = openMediaStore("gallery");
 async function removeChatGalleryFolder(chatId: string): Promise<void> {
   if (gallery.existsSync(chatId)) await gallery.remove(chatId);
 }
-
-/** Total character budget for durable conversation notes per roleplay chat. Oldest pruned on insert. */
-export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;
 
 export type MetadataPatch = Record<string, unknown>;
 export type MetadataUpdater = (current: MetadataPatch) => MetadataPatch | Promise<MetadataPatch>;
@@ -1628,6 +1626,14 @@ export function createChatsStorage(db: DB) {
     return removed;
   }
 
+  async function moveChatTimeForward(chatId: string, column: "lastMessageAt" | "updatedAt", time: string) {
+    const earlier = or(isNull(chats[column]), lte(chats[column], time));
+    await db
+      .update(chats)
+      .set({ [column]: time })
+      .where(and(eq(chats.id, chatId), earlier));
+  }
+
   async function readLatestMessageAt(chatId: string): Promise<string | null> {
     const rows = await db
       .select({ createdAt: messages.createdAt })
@@ -3108,6 +3114,14 @@ export function createChatsStorage(db: DB) {
       return rows[0] ?? null;
     },
 
+    /** The time for a message that is saved later (#12184): after all there are now, before the next one. */
+    async reserveMessageTime(chatId: string, candidate: string): Promise<string> {
+      const chat = await this.getById(chatId);
+      const time = ensureTimestampAfter(candidate, chat?.lastMessageAt);
+      await moveChatTimeForward(chatId, "lastMessageAt", time);
+      return time;
+    },
+
     async createMessage(input: CreateMessageInput, timestampOverrides?: TimestampOverrides | null) {
       const prepare = input.role === "user" ? await userRoleplayPreparer(input.chatId) : null;
       const prepared = prepare?.(input.content, input.extra);
@@ -3149,7 +3163,16 @@ export function createChatsStorage(db: DB) {
         extra: JSON.stringify(extra),
         createdAt: timestamp,
       });
-      await db.update(chats).set({ lastMessageAt: timestamp, updatedAt: timestamp }).where(eq(chats.id, input.chatId));
+      if (explicitTimestamp) {
+        // A message placed above a newer one (an answer saved late, #12184) is not the chat's latest activity.
+        await moveChatTimeForward(input.chatId, "lastMessageAt", timestamp);
+        await moveChatTimeForward(input.chatId, "updatedAt", timestamp);
+      } else {
+        await db
+          .update(chats)
+          .set({ lastMessageAt: timestamp, updatedAt: timestamp })
+          .where(eq(chats.id, input.chatId));
+      }
       await bumpChatMessageCount(db, input.chatId);
       // Writing in the chat lets Character Exchanges that hit their cap go on (#10835). Every live user message
       // comes through here, whichever route sent it.
@@ -4936,7 +4959,7 @@ export function createChatsStorage(db: DB) {
 
     // Conversation Notes
 
-    /** Create a durable note from a conversation → its connected roleplay, then prune oldest past the char budget. */
+    /** Create a durable note from a conversation → its connected roleplay. It stays until the user clears it. */
     async createNote(sourceChatId: string, targetChatId: string, content: string, anchorMessageId?: string) {
       const id = newId();
       await db.insert(conversationNotes).values({
@@ -4947,27 +4970,6 @@ export function createChatsStorage(db: DB) {
         anchorMessageId: anchorMessageId ?? null,
         createdAt: now(),
       });
-
-      const all = await db
-        .select()
-        .from(conversationNotes)
-        .where(eq(conversationNotes.targetChatId, targetChatId))
-        .orderBy(desc(conversationNotes.createdAt), desc(conversationNotes.id));
-
-      const toDelete: string[] = [];
-      let total = 0;
-      for (let i = 0; i < all.length; i++) {
-        total += all[i]!.content.length;
-        // Always keep the newest note even if it alone exceeds the budget.
-        if (i > 0 && total > CONVERSATION_NOTES_BUDGET_CHARS) {
-          toDelete.push(all[i]!.id);
-        }
-      }
-      if (toDelete.length > 0) {
-        await db
-          .delete(conversationNotes)
-          .where(and(eq(conversationNotes.targetChatId, targetChatId), inArray(conversationNotes.id, toDelete)));
-      }
 
       return id;
     },

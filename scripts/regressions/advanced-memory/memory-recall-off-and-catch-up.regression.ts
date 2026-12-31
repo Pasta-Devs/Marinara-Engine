@@ -29,6 +29,7 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { withChatMetadataPatchQueue } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { runNamedCases } = await import("../fixtures/named-cases.js");
+const { estimateTextTokens } = await import("../../../packages/shared/src/utils/token-estimator.js");
 
 // ── A made-up service for the replies and the embeddings ──
 
@@ -475,6 +476,69 @@ const cases = [
       await untilMemories(left.id, 64);
       await letEarlierRepliesFinish();
       assert.equal(embeddedTextsOf(left.name).length, 64);
+    },
+  },
+  {
+    name: "recalled memories keep to the window of a model outside the catalog, and to the agent's window on a retry",
+    async run() {
+      // Marinara leaves the parameters of such a model alone. The window set on its connection still counts.
+      const unlisted = await connections.create({
+        name: "Unlisted model",
+        provider: "openai",
+        baseUrl: `${provider.origin}/v1`,
+        model: "unlisted-fixture",
+        apiKey: "fixture",
+        maxContext: 32_768,
+        embeddingModel: "fixture-embedding",
+      });
+      const reader = await createAgentsStorage(db).create({
+        type: "custom-window-reader",
+        name: "Window reader",
+        phase: "pre_generation",
+        connectionId: unlisted!.id,
+        promptTemplate: "WINDOW_AGENT_TASK",
+        settings: {
+          resultType: "context_injection",
+          customCapabilities: { access_vectors: true },
+          contextSources: { recalledMemories: true },
+        },
+      });
+      const chat = await makeChat(0, { enableMemoryRecall: true, enableMemoryRecallWholeChat: true });
+      await chats.update(chat.id, { connectionId: unlisted!.id });
+      const story = "The tide turned slowly under the pier. ".repeat(120);
+      await chats.createMessagesBatch(
+        chat.id,
+        Array.from({ length: 60 }, (_, index) => ({
+          role: index % 2 ? ("assistant" as const) : ("user" as const),
+          characterId: null,
+          content: story,
+          createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+        })),
+      );
+      await reply(chat.id);
+      await until("the chat has memories", async () => (await memoriesOf(chat.id)).length >= 12);
+
+      // Eight long memories together: about 24,000 tokens, where 15% of the window is 4,915.
+      const checkRecalled = (prompt: string | undefined) => {
+        const text = (JSON.parse(prompt ?? "[]") as Array<{ content: string }>)
+          .map(({ content }) => content)
+          .join("\n");
+        const memories =
+          /--- Memory 1 ---[\s\S]*?<\/|<recalled_chat_memories>[\s\S]*?<\/recalled_chat_memories>/u.exec(text)?.[0] ??
+          "";
+        const tokens = estimateTextTokens(memories);
+        assert.ok(tokens > 2_000 && tokens < 5_100, `${tokens} tokens of recalled memories`);
+      };
+      await reply(chat.id);
+      checkRecalled(prompts.at(-1));
+      await chats.patchMetadata(chat.id, { enableAgents: true, activeAgentIds: [reader!.type] });
+      const retried = await app.inject({
+        method: "POST",
+        url: "/api/generate/retry-agents",
+        payload: { chatId: chat.id, agentTypes: [reader!.type] },
+      });
+      assert.equal(retried.statusCode, 200, retried.body);
+      checkRecalled(prompts.findLast((prompt) => prompt.includes("WINDOW_AGENT_TASK")));
     },
   },
 ];

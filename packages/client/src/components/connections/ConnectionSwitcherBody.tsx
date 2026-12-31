@@ -1780,7 +1780,7 @@ export function ConnectionSwitcherBody({
 
   const searchBox = (
     <SearchInput
-      className="mx-2 my-2 shrink-0"
+      className="mari-chrome-field--compact mx-2 my-2 shrink-0"
       inputRef={searchRef}
       data-switcher-search
       value={query}

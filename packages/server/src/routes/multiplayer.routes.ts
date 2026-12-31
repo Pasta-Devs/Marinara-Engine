@@ -64,7 +64,7 @@ const hostAction = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("fight-result"),
-      text: z.string().min(1).max(8000),
+      text: z.string().min(1),
       origin: z
         .object({ roomId: id, roundId: id, anchor: combatDirectorKeySchema, instanceId: combatDirectorKeySchema })
         .strict(),

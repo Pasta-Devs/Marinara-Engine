@@ -35,6 +35,7 @@ import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   isJsonRecord,
@@ -218,7 +219,7 @@ function ScopeTargetPicker({
         placeholder={available.length > 0 ? addLabel : emptyLabel}
         disabled={available.length === 0}
         onChange={onAdd}
-        className="w-full rounded-xl bg-[var(--background)] px-3 py-2 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:opacity-60"
+        className="mari-chrome-field w-full"
         options={available.map((option) => ({ value: option.id, label: option.name }))}
       />
     </div>
@@ -1172,16 +1173,14 @@ export function RegexScriptEditor() {
             help={localizeUi("ui.agents.regexscripteditor.theRegularExpressionPatternToSearchForWrittenWithout")}
           >
             <div className="relative">
-              <input
+              <Input
                 value={localFindRegex}
                 onChange={(e) => {
                   setLocalFindRegex(e.target.value);
                   markDirty();
                 }}
-                className={cn(
-                  "w-full rounded-xl bg-[var(--secondary)] px-4 py-2.5 font-mono text-sm ring-1 placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2",
-                  regexError ? "ring-red-500/50 focus:ring-red-500" : "ring-[var(--border)] focus:ring-[var(--ring)]",
-                )}
+                aria-invalid={!!regexError}
+                className="w-full font-mono"
                 placeholder={localizeUi("ui.agents.regexscripteditor.eG")}
               />
               {regexError && <p className="mt-1 text-[0.625rem] text-red-400">{regexError}</p>}
@@ -1193,13 +1192,13 @@ export function RegexScriptEditor() {
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
             help={localizeUi("ui.agents.regexscripteditor.theReplacementStringSupportsCaptureGroups12Named")}
           >
-            <input
+            <Input
               value={localReplaceString}
               onChange={(e) => {
                 setLocalReplaceString(e.target.value);
                 markDirty();
               }}
-              className="w-full rounded-xl bg-[var(--secondary)] px-4 py-2.5 font-mono text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              className="w-full font-mono"
               placeholder={localizeUi("ui.agents.regexscripteditor.eG1OrLeaveEmptyToRemove")}
             />
           </FieldGroup>
@@ -1387,14 +1386,13 @@ export function RegexScriptEditor() {
                       setLocalTrimScope(next);
                       markDirty();
                     }}
-                    // mari-editor-field keeps the editor border and corners this field had as a native select.
-                    className="mari-editor-field rounded-lg bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field"
                   />
                 </label>
               ) : null}
               {localTrimStrings.map((s, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <input
+                  <Input
                     value={s}
                     onChange={(e) => {
                       const updated = [...localTrimStrings];
@@ -1402,7 +1400,7 @@ export function RegexScriptEditor() {
                       setLocalTrimStrings(updated);
                       markDirty();
                     }}
-                    className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 font-mono text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="min-w-0 flex-1"
                     placeholder={localizeUi("ui.agents.regexscripteditor.stringToTrim")}
                   />
                   <button
@@ -1485,7 +1483,7 @@ export function RegexScriptEditor() {
                     markDirty();
                   }}
                   selectOnFocus
-                  className="w-20 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="mari-chrome-field w-20"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.agents.regexscripteditor.lowerNumbersRunFirst")}
@@ -1494,7 +1492,7 @@ export function RegexScriptEditor() {
 
               <div className="flex items-center gap-3">
                 <span className="text-xs font-medium w-24">{localizeUi("ui.agents.regexscripteditor.depthRange")}</span>
-                <input
+                <Input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -1504,13 +1502,13 @@ export function RegexScriptEditor() {
                     setLocalMinDepth(e.target.value ? parseInt(e.target.value, 10) : null);
                     markDirty();
                   }}
-                  className="w-16 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="w-16"
                   placeholder={localizeUi("ui.agents.regexscripteditor.min")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.noodle.wizardfooter.to")}
                 </span>
-                <input
+                <Input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -1520,7 +1518,7 @@ export function RegexScriptEditor() {
                     setLocalMaxDepth(e.target.value ? parseInt(e.target.value, 10) : null);
                     markDirty();
                   }}
-                  className="w-16 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="w-16"
                   placeholder={localizeUi("ui.agents.regexscripteditor.max")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -1541,11 +1539,11 @@ export function RegexScriptEditor() {
             help={localizeUi("ui.agents.regexscripteditor.testYourRegexPatternAgainstSampleTextMacrosUse")}
           >
             <div className="space-y-2">
-              <textarea
+              <Textarea
                 value={testInput}
                 onChange={(e) => setTestInput(e.target.value)}
                 rows={3}
-                className="w-full resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="w-full font-mono"
                 placeholder={localizeUi("ui.agents.regexscripteditor.pasteSampleTextToTest")}
               />
               <p className="text-[0.625rem] text-[var(--muted-foreground)]">

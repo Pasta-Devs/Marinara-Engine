@@ -11497,7 +11497,8 @@ test("mobile roleplay quick preset editor keeps marker and metadata controls com
       await expect(control).toBeVisible();
       const controlBox = await control.boundingBox();
       expect(controlBox).not.toBeNull();
-      if (controlBox) expect(controlBox.height).toBeLessThanOrEqual(32);
+      // As tall as the inputs of the editor, no more.
+      if (controlBox) expect(controlBox.height).toBeLessThanOrEqual(40);
     }
     await expect
       .poll(() => quickEditor.evaluate((element) => element.scrollWidth <= element.clientWidth + 1))
@@ -13915,6 +13916,7 @@ for (const sidebarSide of ["right", "left"] as const) {
       await card.getByRole("button", { name: "Next", exact: true }).click();
       await expect(card).toHaveAccessibleName(title);
     };
+    await nextTo("The omnibar finds everything");
     await nextTo("Chats");
     await expect.poll(() => tourHighlightProblem(page, ["topbar-more"])).toBe("");
     await expect(card).toContainText("Tap it to open Chats, Characters, Personas, Lorebooks, Presets");
@@ -13935,8 +13937,6 @@ for (const sidebarSide of ["right", "left"] as const) {
     await page.setViewportSize(upright);
     await expect.poll(() => tourHighlightProblem(page, ["chat-mode-roleplay"])).toBe("");
     await nextTo("Game mode");
-    await nextTo("Floating windows");
-    await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(0);
 
     // The panels open under the card, and the highlight stays on the button without explaining it again.
     await nextTo("Characters");
@@ -13965,7 +13965,6 @@ for (const sidebarSide of ["right", "left"] as const) {
     await page.setViewportSize(upright);
 
     // The bookmarks are behind their button on a phone, so that is what the two steps about them show.
-    await nextTo("Ask me where things are");
     await nextTo("Guides and Home controls");
     await expect.poll(() => tourHighlightProblem(page, ["home-bookmarks"])).toBe("");
     await expect(page.locator('[data-tour="home-bookmarks"]')).toHaveAccessibleName("Open bookmarks");
@@ -14083,7 +14082,18 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   await expect(page.getByRole("heading", { name: "Welcome to Marinara Engine!", exact: true })).toBeVisible();
 
   const next = page.getByRole("button", { name: "Next", exact: true });
-  // Chats and its three modes come first since the one sidebar (#9492).
+  // Search is the first thing the tour shows, on Home's search bar.
+  await next.click();
+  await expect(page.locator("h3").filter({ hasText: /^The omnibar finds everything$/ })).toBeVisible();
+  const addressTarget = page.locator('[data-tour="home-address"]');
+  await expect(addressTarget).toBeVisible({ timeout: 6_000 });
+  await expect(
+    page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="home-address"]'),
+  ).toBeVisible();
+  await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(1);
+  await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toBeVisible();
+
+  // Chats and its three modes come before the other panels since the one sidebar (#9492).
   const stepsBeforeHome = [
     "Chats",
     "Conversation Mode",
@@ -14106,16 +14116,6 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   await expect(
     page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="home-hub"]'),
   ).toBeVisible();
-
-  await next.click();
-  await expect(page.locator("h3").filter({ hasText: /^Ask me where things are$/ })).toBeVisible();
-  const addressTarget = page.locator('[data-tour="home-address"]');
-  await expect(addressTarget).toBeVisible({ timeout: 6_000 });
-  await expect(
-    page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="home-address"]'),
-  ).toBeVisible();
-  await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(1);
-  await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toBeVisible();
 
   await next.click();
   await expect(page.locator("h3").filter({ hasText: /^Guides and Home controls$/ })).toBeVisible();
@@ -18816,7 +18816,9 @@ test("Roleplay setup agent category headers never cover agent rows while scrolli
     await expect(page.getByRole("heading", { name: "Enable agents", exact: true })).toBeVisible();
 
     const searchInput = page.getByPlaceholder("Search agents", { exact: true });
-    const agentList = searchInput.locator("xpath=../following-sibling::div[1]");
+    const agentList = searchInput.locator(
+      "xpath=ancestor::div[contains(@class, 'mari-chrome-field')]/following-sibling::div[1]",
+    );
     const writerHeader = agentList.getByText("Writer agents", { exact: true }).locator("..");
     const firstWriterRow = agentList.getByRole("button", { name: /^Writer One\b/u });
     await expect(firstWriterRow).toBeVisible();
@@ -20862,6 +20864,7 @@ const mobileBookmarkLabels = [
   "Tutorial",
   "Introduction to AI roleplay",
   "FAQ",
+  "Report a problem",
   "Achievements",
   "Widgets",
 ];
@@ -24768,10 +24771,10 @@ test("Conversation media searches match GIFs and internal presses keep the picke
     await mediaButton.click();
     const mediaPicker = page.locator("[data-conversation-media-picker]:visible");
     await expect(mediaPicker).toBeVisible();
-    const emojiSearchInput = page.getByRole("textbox", { name: "Search emojis", exact: true });
+    const emojiSearchInput = page.getByRole("searchbox", { name: "Search emojis", exact: true });
     const emojiSearchStyle = await emojiSearchInput.evaluate((input) => {
       const style = getComputedStyle(input);
-      const shellStyle = getComputedStyle(input.parentElement!);
+      const shellStyle = getComputedStyle(input.closest(".mari-chrome-field")!);
       return {
         backgroundColor: shellStyle.backgroundColor,
         borderRadius: shellStyle.borderRadius,
@@ -24794,7 +24797,7 @@ test("Conversation media searches match GIFs and internal presses keep the picke
     const searchInput = picker.getByPlaceholder("Search kaomoji…");
     const kaomojiSearchStyle = await searchInput.evaluate((input) => {
       const inputStyle = getComputedStyle(input);
-      const shellStyle = getComputedStyle(input.parentElement!);
+      const shellStyle = getComputedStyle(input.closest(".mari-chrome-field")!);
       return {
         backgroundColor: shellStyle.backgroundColor,
         borderRadius: shellStyle.borderRadius,
@@ -24807,10 +24810,10 @@ test("Conversation media searches match GIFs and internal presses keep the picke
     await expect(mediaPicker).toBeVisible();
 
     await mediaPicker.getByRole("tab", { name: "GIFs", exact: true }).click();
-    const gifSearchInput = page.getByRole("textbox", { name: "Search for GIFs", exact: true });
+    const gifSearchInput = page.getByRole("searchbox", { name: "Search for GIFs", exact: true });
     const gifSearchStyle = await gifSearchInput.evaluate((input) => {
       const inputStyle = getComputedStyle(input);
-      const shellStyle = getComputedStyle(input.parentElement!);
+      const shellStyle = getComputedStyle(input.closest(".mari-chrome-field")!);
       return {
         backgroundColor: shellStyle.backgroundColor,
         borderRadius: shellStyle.borderRadius,
@@ -24879,7 +24882,7 @@ test("media pickers persist and surface recently used items", async ({ page }, t
     const recentEmoji = mediaPicker.locator('[data-recent-media="emoji"]');
     await expect(recentEmoji).toContainText("Recently used");
     await expect(recentEmoji.getByRole("button", { name: "hot pepper" })).toBeVisible();
-    const emojiSearch = mediaPicker.getByRole("textbox", { name: "Search emojis" });
+    const emojiSearch = mediaPicker.getByRole("searchbox", { name: "Search emojis" });
     await emojiSearch.fill("test tube");
     await mediaPicker.getByRole("button", { name: /test tube/i }).click();
     await expect(mediaPicker).toBeHidden();

@@ -562,8 +562,7 @@ const SELFIE_RE =
 /** The most people `with=` adds to the one sending the selfie. */
 const SELFIE_WITH_MAX = 6;
 // Free text may quote dialogue or on-screen text, wrap lines and hold brackets of its own ("[Shot 1]"), so it runs
-// to the "]" that closes the tag. Free text has no length cap: a long description is shortened by the Prompt Model
-// when the clip is made.
+// to the "]" that closes the tag. Free text has no length cap.
 const VIDEO_TAG_START_RE = /\[video(?=\s*[:\]])/giu;
 
 /**

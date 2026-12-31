@@ -13,9 +13,10 @@ import { useCardDetails } from "../../hooks/use-chat-cards";
 import { useMultiplayerMutation } from "../../hooks/use-multiplayer";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { generateClientId } from "../../lib/utils";
-import { MultiplayerPersonaFields, MULTIPLAYER_BUTTON_CLASS, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
+import { MultiplayerPersonaFields, MULTIPLAYER_BUTTON_CLASS } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { Input, Textarea } from "../../components/ui/Input";
 
 /** Explicit local library selection; never mounted inside the isolated guest frame. */
 export function MultiplayerParticipantControls({
@@ -94,22 +95,22 @@ export function MultiplayerParticipantControls({
       {failed.length > 0 && <CardDetailsError onRetry={retryFailed} />}
       <label className="block space-y-1 text-xs">
         <span>{t("multiplayer.persona.name")}</span>
-        <input
+        <Input
           value={character.name}
           readOnly={host || (!!characterId && !selected)}
           maxLength={80}
-          className={MULTIPLAYER_INPUT_CLASS}
+          className="w-full"
           onChange={(event) => setDraft({ ...character, name: event.target.value })}
         />
       </label>
       <label className="block space-y-1 text-xs">
         <span>{t("multiplayer.persona.description")}</span>
-        <textarea
+        <Textarea
           value={character.description}
           readOnly={host || (!!characterId && !selected)}
           maxLength={MULTIPLAYER_LIMITS.description}
           rows={4}
-          className={MULTIPLAYER_INPUT_CLASS}
+          className="w-full"
           onChange={(event) => setDraft({ ...character, description: event.target.value })}
         />
       </label>

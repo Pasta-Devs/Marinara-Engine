@@ -7,6 +7,7 @@ import {
   ATLAS_CLOUD_VIDEO_MODELS,
   CODEX_IMAGE_MODEL,
   FAL_IMAGE_MODELS,
+  KLING_VIDEO_MODELS,
   MODEL_LISTS,
   XAI_SPEECH_MODELS,
   ZAI_IMAGE_MODELS,
@@ -267,6 +268,7 @@ export async function discoverConnectionModels(
           return { models: [...listed.values()].map(({ id, name, limits }) => ({ id, name, videoLimits: limits })) };
         }
       }
+      if (videoSource === "kling") return { models: KLING_VIDEO_MODELS.map((m) => ({ id: m.id, name: m.name })) };
       if (videoSource !== "comfyui" && videoSource !== "swarmui") {
         const models = MODEL_LISTS.video_generation.map((m) => ({ id: m.id, name: m.name }));
         return { models };

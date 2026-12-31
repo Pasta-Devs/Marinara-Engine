@@ -105,7 +105,7 @@ async function returnToFolders(id: string, library: CardLibrary, folderIds: stri
 }
 
 const inFlight = new Set<string>();
-const UNDO_TOAST_MS = 10_000;
+export const UNDO_TOAST_MS = 10_000;
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 

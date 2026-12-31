@@ -51,6 +51,7 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { scheduleDayName, scheduleStartDay } from "./schedule-start-day";
+import { Input } from "../ui/Input";
 import { translate } from "../../localization/i18n";
 
 type CharacterScheduleEditorModalProps = {
@@ -1342,7 +1343,7 @@ export function CharacterScheduleEditorModal({
       <div className={embedded ? "ov-schedEd" : "space-y-4"} inert={saving} hidden={!!cascadeIds}>
         <SideWrap embedded={embedded}>
           <div className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]">
-            <ConversationTimeZoneSelect compact />
+            <ConversationTimeZoneSelect />
           </div>
 
           <div className="rounded-xl bg-[var(--secondary)] p-4 ring-1 ring-[var(--border)]">
@@ -1519,7 +1520,7 @@ export function CharacterScheduleEditorModal({
                   {localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
                 </span>
                 <div className="space-y-2">
-                  <input
+                  <Input
                     type="range"
                     min={0}
                     max={CHECK_IN_STYLES.length - 1}
@@ -1934,14 +1935,14 @@ export function CharacterScheduleEditorModal({
                         {localizeUi("ui.noodle.noodlerpostcomposer.guide_bf073fa")} {day}
                       </span>
                       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                        <input
+                        <Input
                           value={dayGuidance[day] ?? ""}
                           onChange={(event) => setDayGuidance((current) => ({ ...current, [day]: event.target.value }))}
                           placeholder={localizeUi(
                             "ui.chat.characterscheduleeditormodal.exampleMakeValue1MoreSocialAfterDinner",
                             { value1: day },
                           )}
-                          className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                          className="w-full"
                         />
                         <button
                           type="button"

@@ -123,7 +123,7 @@ This override covers voice and tone only. The rules that keep a refresh valid, s
 
 ## World / lore
 
-**Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries are added as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Activated content gets 400 tokens per active account, at least 1,500 and at most 8,192 per refresh.
+**Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries are added as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Every matching entry is sent, up to the token budget of its own lorebook.
 
 ## Carryover
 
@@ -133,7 +133,7 @@ This override covers voice and tone only. The rules that keep a refresh valid, s
 - **Carry hours**: 1 to 720, default **48**. How far back Noodle looks.
 - **Carry items**: 1 to 50, default **8**. The most summaries added to one chat turn.
 
-Carryover pulls activity only for characters invited on Noodle, plus the chat's active persona. Folder-only inclusion is not enough. The whole carryover block has a hard 8,192-token budget per chat generation. If the item limit would exceed it, Marinara keeps the newest summaries that fit and shows them in time order.
+Carryover pulls activity only for characters invited on Noodle, plus the chat's active persona. Folder-only inclusion is not enough. Marinara adds the newest summaries, as many as **Carry items** says, each one whole, and shows them in time order.
 
 ## Reset Noodle
 

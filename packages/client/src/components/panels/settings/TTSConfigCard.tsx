@@ -56,7 +56,7 @@ import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
 import { Slider } from "../../ui/Slider";
-import { SETTINGS_CHROME_FIELD_CLASS, SettingsSwitch } from "./SettingControls";
+import { SettingsSwitch } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ApiError } from "../../../lib/api-client";
 import { useUIStore } from "../../../stores/ui.store";
@@ -64,7 +64,6 @@ import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
-import { SETTINGS_CHROME_INPUT_CLASS } from "./SettingControls";
 
 // Sub-components
 
@@ -519,11 +518,7 @@ function TtsSearchableSelect({
         onChange={(next) => onChange(next === TTS_NONE ? "" : next)}
         disabled={disabled}
         searchable={options.length > 8}
-        className={cn(
-          SETTINGS_CHROME_FIELD_CLASS,
-          "min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
-          compact && "py-2 pr-3 text-xs",
-        )}
+        className={cn("mari-chrome-field w-full min-w-0 cursor-pointer", compact && "mari-chrome-field--compact")}
       />
     </div>
   );
@@ -599,7 +594,8 @@ export function CustomizableVoiceInput({
         onKeyDown={(event) => {
           if (event.key === "Enter" && onCommit) event.currentTarget.blur();
         }}
-        className={cn(SETTINGS_CHROME_INPUT_CLASS, compact && "py-2 text-xs")}
+        compact={compact}
+        className="w-full"
         placeholder={placeholder}
         aria-label={ariaLabel}
         aria-describedby={describedBy}
@@ -642,7 +638,6 @@ function CharacterSelect({
       placeholder={localizeUi("tts.assignments.selectSpeaker")}
       ariaLabel={localizeUi("tts.assignments.selectSpeaker")}
       optionKind="character"
-      compact
       onChange={onChange}
     />
   );
@@ -680,14 +675,14 @@ function PocketTTSVoiceControl({
               : localizeUi("ui.panels.pocketttsvoicecontrol.chooseServerVoice")
           }
           disabled={fetching || options.length === 0}
-          className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
+          className="mari-chrome-field w-full cursor-pointer"
         />
       </div>
       <Input
         aria-label={inputLabel}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={SETTINGS_CHROME_INPUT_CLASS}
+        className="w-full"
         placeholder={localizeUi("ui.panels.pocketttsvoicecontrol.voiceIdUrlOrPath")}
       />
     </div>
@@ -754,7 +749,7 @@ function NpcDefaultVoicePool({
           <Input
             value={voiceId}
             onChange={(event) => setVoiceId(event.target.value)}
-            className={cn(SETTINGS_CHROME_INPUT_CLASS, "min-w-32 flex-1 py-2 text-xs")}
+            className="min-w-32 flex-1"
             placeholder={localizeUi("tts.voiceId.label")}
             aria-label={localizeUi("tts.voiceId.label")}
             aria-describedby={voiceIdHintId}
@@ -1598,7 +1593,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 assignedCharacterIds={assignedCharacterIds}
                 onChange={(characterId) => handleVoiceAssignmentCharacterChange(index, characterId)}
               />
-              <div className="flex min-w-0 gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 {source === "openai" || needsVoiceId ? (
                   <CustomizableVoiceInput
                     value={assignment.voice}
@@ -1612,7 +1607,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
                     testId={`tts-custom-voice-input-character-${assignment.characterId || index}`}
-                    compact
                   />
                 ) : (
                   <VoiceSelect
@@ -1624,7 +1618,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                     ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
-                    compact
                   />
                 )}
                 <Button
@@ -1694,7 +1687,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   }),
                   ...(deviceSource === "builtin" && !smallModelsRun ? { unavailable: unavailableText("voice") } : {}),
                 }))}
-                className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
+                className="cursor-pointer"
               />
             </FieldRow>
           )}
@@ -1811,7 +1804,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               mark({ audioFormat: next });
             }}
             label={localizeUi("ui.panels.ttsconfigcard.audioFormat")}
-            className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
+            className="mari-chrome-field w-full cursor-pointer"
           />
         </FieldRow>
       )}
@@ -1856,7 +1849,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               mark({ elevenLabsLanguageCode: code });
             }}
             label={localizeUi("settings.application.language.label")}
-            className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
+            className="mari-chrome-field w-full cursor-pointer"
           />
         </FieldRow>
       )}
@@ -1926,7 +1919,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                       })
                     : localizeUi("ui.panels.ttsconfigcard.defaultAgentConnectionNotConfigured")
                 }
-                className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
+                className="cursor-pointer"
               />
             </FieldRow>
             {languageConnectionOptions.length === 0 && (
@@ -2046,7 +2039,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               setRequestTimeoutMs(seconds * 1000);
               mark({ requestTimeoutMs: seconds * 1000 });
             }}
-            className={SETTINGS_CHROME_FIELD_CLASS}
+            className="mari-chrome-field w-full"
           />
         </FieldRow>
       )}

@@ -131,6 +131,7 @@ import {
   withoutProfessorMariContextFacet,
   resolveProfessorMariPresentationState,
   countBlockingReviews,
+  mariReviewToOpen,
 } from "../../packages/client/src/lib/professor-mari-presentation.js";
 import {
   formatDocumentationGroundingExcerpts,
@@ -1908,22 +1909,22 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   );
 }
 
-// The tour's search step tells a phone user about the pull-down, and the last step uses the keyed copy
-// that already names both doors ({{mod}}+K and the phone pull), with a phone text that names only the pull.
+// The tour's search card and its last card name the ways to search that each device has, and no others.
 {
-  const tourSource = readFileSync(
-    new URL("../../packages/client/src/components/onboarding/OnboardingTutorial.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(tourSource, /phoneBodyKey: "onboarding\.homeNavigation\.phoneBody"/u);
-  assert.match(tourSource, /titleKey: "onboarding\.finish\.title",\s*bodyKey: "onboarding\.finish\.body"/u);
   const en = JSON.parse(
     readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
-  );
-  assert.match(en["onboarding.homeNavigation.phoneBody"], /pull down from the top bar/iu);
-  assert.match(en["onboarding.finish.body"], /On a phone, pull down from the top bar\./u);
-  assert.match(en["onboarding.finish.phoneBody"], /Pull down from the top bar anywhere/u);
-  assert.doesNotMatch(en["onboarding.finish.phoneBody"], /\{\{mod\}\}/u);
+  ) as Record<string, string>;
+  for (const key of ["onboarding.omnibar.touchBody", "onboarding.finish.phoneBody"]) {
+    assert.match(en[key]!, /pull down from the top bar/iu, key);
+    assert.doesNotMatch(en[key]!, /\{\{mod\}\}/u, key);
+  }
+  for (const key of ["body", "noBarBody", "shortcutBody"].map((name) => `onboarding.omnibar.${name}`)) {
+    assert.match(en[key]!, /press \*\*\{\{mod\}\}\+K\*\* anywhere/iu, key);
+    // A mouse cannot pull the bar down in a narrow window.
+    assert.equal(/drag down/u.test(en[key]!), key !== "onboarding.omnibar.shortcutBody", key);
+  }
+  assert.match(en["onboarding.finish.computerBody"]!, /\{\{mod\}\}\+K/u);
+  assert.doesNotMatch(en["onboarding.finish.computerBody"]!, /phone|pull/iu);
 }
 
 // Search lists none of Professor Mari's changes (applied, held, delete, install or file write) in any mode;
@@ -4488,7 +4489,6 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   for (const file of [
     "packages/client/src/hooks/use-mari-presence.ts",
     "packages/client/src/components/layout/omnibar/use-omnibar-empty-state.ts",
-    "packages/client/src/components/layout/GlobalOmnibar.tsx",
     "packages/client/src/lib/omnibar-results.ts",
   ]) {
     assert.match(
@@ -4497,6 +4497,25 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
       `UX-04: ${file} counts only the reviews that wait on the user`,
     );
   }
+  // "Needs you" and Search's Continue row go to the newest review that waits, in the thread that owns it (#12184).
+  const review = (id: string, minute: number, chatId: string, kind = "approval") => ({
+    id,
+    kind,
+    requestedAt: `2026-01-01T00:0${minute}:00.000Z`,
+    sessionId: `professor-mari-workspace:${chatId}`,
+  });
+  const applied = review("applied", 5, "thread-c", "applied_review");
+  assert.deepEqual(
+    mariReviewToOpen([review("new", 4, "thread-b"), applied, review("old", 1, "thread-a")]),
+    { id: "new", chatId: "thread-b" },
+    "UX-04: the newest waiting review and its own thread, wherever the server lists it",
+  );
+  assert.deepEqual(
+    mariReviewToOpen([{ ...review("free", 2, "thread-a"), sessionId: "professor-mari-workspace" }]),
+    { id: "free", chatId: null },
+    "UX-04: a review that no thread owns shows in every thread",
+  );
+  assert.equal(mariReviewToOpen([applied]), undefined, "UX-04: an applied change opens nothing");
 }
 
 {

@@ -76,9 +76,11 @@ import type {
 } from "@marinara-engine/shared";
 import { ExpandableTextarea, FieldGroup, KeysEditor, NumberField, ToggleButton } from "./LorebookFormFields";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { CardFieldWand } from "../characters/CardFieldWand";
 import { MariFieldReview } from "../characters/MariFieldReview";
 import { toastDeleted } from "../../lib/deleted-toast";
 import { formatNumber } from "../../lib/format";
+import { useLorebookEntryWand } from "../../hooks/use-lorebook-entry-wand";
 
 /** The open entry drawer's unsaved form, for Professor Mari's in-field review in the lorebook editor. */
 export interface LorebookEntryDraft {
@@ -637,6 +639,9 @@ export function LorebookEntryRow({
   const expandedDrawer = (
     <ExpandedDrawer
       entry={entry}
+      name={localName}
+      constant={localStatus === "constant"}
+      useRegex={localUseRegex}
       position={localPosition}
       lorebookId={lorebookId}
       characterTags={characterTags}
@@ -1485,7 +1490,7 @@ function CompactSelect({
       label={label}
       onChange={(next) => onChange(next)}
       options={options}
-      className={cn("mari-editor-field h-6 min-w-0 truncate px-1 text-[0.625rem]", className)}
+      className={cn("mari-editor-field mari-chrome-field--compact h-6 min-h-0 min-w-0 truncate px-1 py-0", className)}
     />
   );
 }
@@ -1533,7 +1538,10 @@ function CompactNumber({
   };
 
   return (
-    <label className="mari-editor-field flex h-6 items-center gap-px px-1 text-[0.625rem]" title={title}>
+    <label
+      className="mari-editor-field mari-chrome-field--compact flex h-6 min-h-0 items-center gap-px px-1 py-0"
+      title={title}
+    >
       {prefix && <span className="text-[var(--muted-foreground)]">{prefix}:</span>}
       <input
         type="number"
@@ -1575,7 +1583,7 @@ function MobileSelect({
         onChange={(next) => onChange(next)}
         label={label}
         options={options}
-        className="mari-editor-field h-9 w-full min-w-0 px-2 text-xs"
+        className="mari-editor-field mari-chrome-field--compact h-9 w-full min-w-0"
       />
     </div>
   );
@@ -1621,7 +1629,7 @@ function MobileNumber({
   return (
     <label className="grid grid-cols-[5.75rem_minmax(0,1fr)] items-center gap-2 text-[0.6875rem]">
       <span className="text-[var(--muted-foreground)]">{label}</span>
-      <span className="mari-editor-field flex h-9 min-w-0 items-center px-2">
+      <span className="mari-editor-field mari-chrome-field--compact flex h-9 min-w-0 items-center">
         <input
           type="number"
           value={draft}
@@ -1635,9 +1643,9 @@ function MobileNumber({
           }}
           min={min}
           max={max}
-          className="w-full min-w-0 bg-transparent text-right text-xs tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="w-full min-w-0 bg-transparent text-right tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
-        {suffix && <span className="pl-1 text-xs text-[var(--muted-foreground)]">{suffix}</span>}
+        {suffix && <span className="pl-1 text-[var(--muted-foreground)]">{suffix}</span>}
       </span>
     </label>
   );
@@ -1706,7 +1714,7 @@ function FilterModeSelect({
       value={value}
       onChange={(next) => onChange(next as LorebookFilterMode)}
       label={label}
-      className="mari-editor-field h-7 px-2 text-[0.6875rem]"
+      className="mari-editor-field mari-chrome-field--compact"
       options={(["any", "include", "exclude"] as LorebookFilterMode[]).map((mode) => ({
         value: mode,
         label: localizeUi(FILTER_MODE_LABEL_KEY[mode]),
@@ -1813,6 +1821,9 @@ function FilterPills({
 
 function ExpandedDrawer({
   entry,
+  name,
+  constant,
+  useRegex,
   position,
   lorebookId,
   characterTags,
@@ -1824,6 +1835,9 @@ function ExpandedDrawer({
 }: {
   ov?: OvEntryControls;
   entry: LorebookEntry;
+  name: string;
+  constant: boolean;
+  useRegex: boolean;
   position: number;
   lorebookId: string;
   characterTags: string[];
@@ -1833,6 +1847,7 @@ function ExpandedDrawer({
   onImagesDraftChange: (images: LorebookEntryImage[]) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const fieldClass = cn("mari-editor-field w-full", compact && "mari-chrome-field--compact");
   const { mutate: mutateEntry, mutateAsync: mutateEntryAsync } = useUpdateLorebookEntry();
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
   const availableTriggerItems = useMemo(
@@ -2110,6 +2125,17 @@ function ExpandedDrawer({
     void saveNowRef.current();
   }, [drafts]);
   const overhaulMobile = useOverhaulMobile();
+
+  const contentWand = useLorebookEntryWand({
+    lorebookId,
+    entryId: entry.id,
+    name,
+    constant,
+    useRegex,
+    form,
+    formRef,
+    update,
+  });
 
   const draftSlot = useContext(LorebookEntryDraftContext);
   useEffect(() => {
@@ -2785,14 +2811,17 @@ function ExpandedDrawer({
                 and SillyTavern lists keys first. On a computer the match options follow the keys. */}
             {overhaulMobile ? null : matchOptions}
             <div className="ov-lf ov-lf--content">
-              <span>
-                {localizeUi("ui.lorebooks.expandeddrawer.content")}{" "}
-                <small>
-                  {localizeUi("ui.tokens.estimate", {
-                    count: estimateTextTokens(form.content ?? ""),
-                    tokens: estimateTextTokens(form.content ?? "").toLocaleString(),
-                  })}
-                </small>
+              <span className="flex items-center justify-between gap-2">
+                <span className="min-w-0">
+                  {localizeUi("ui.lorebooks.expandeddrawer.content")}{" "}
+                  <small>
+                    {localizeUi("ui.tokens.estimate", {
+                      count: estimateTextTokens(form.content ?? ""),
+                      tokens: estimateTextTokens(form.content ?? "").toLocaleString(),
+                    })}
+                  </small>
+                </span>
+                <CardFieldWand {...contentWand} />
               </span>
               <ExpandableTextarea
                 value={form.content ?? ""}
@@ -3024,7 +3053,8 @@ function ExpandedDrawer({
               onChange={(value) => update({ description: value })}
               onBlur={flushAutosave}
               rows={3}
-              className="mari-editor-field w-full resize-y px-2.5 py-2 text-xs leading-5"
+              compact={compact}
+              className="mari-editor-field"
               placeholder={localizeUi("ui.lorebooks.expandeddrawer.briefSummaryForRouting")}
               title={localizeUi("ui.lorebooks.expandeddrawer.editDescription")}
               showMarkdownPreview
@@ -3038,7 +3068,7 @@ function ExpandedDrawer({
           help={localizeUi("ui.lorebooks.expandeddrawer.keywordsThatTriggerThisEntryWhenAnyOfThese")}
           mariField={`entries.${entry.id}.keys`}
         >
-          <KeysEditor keys={form.keys ?? []} onChange={(keys) => update({ keys })} />
+          <KeysEditor compact={compact} keys={form.keys ?? []} onChange={(keys) => update({ keys })} />
         </FieldGroup>
 
         <FieldGroup
@@ -3047,7 +3077,11 @@ function ExpandedDrawer({
           help={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeysHelp")}
           mariField={`entries.${entry.id}.secondaryKeys`}
         >
-          <KeysEditor keys={form.secondaryKeys ?? []} onChange={(keys) => update({ secondaryKeys: keys })} />
+          <KeysEditor
+            compact={compact}
+            keys={form.secondaryKeys ?? []}
+            onChange={(keys) => update({ secondaryKeys: keys })}
+          />
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <label className="text-[0.6875rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.lorebooks.expandeddrawer.logic")}
@@ -3108,7 +3142,7 @@ function ExpandedDrawer({
                 maxLength={500}
                 rows={2}
                 aria-label={localizeUi("ui.lorebooks.expandeddrawer.decisionStatement")}
-                className="mari-editor-field mt-2 w-full resize-y px-2.5 py-2 text-xs"
+                className={cn(fieldClass, "mt-2")}
                 placeholder={localizeUi("ui.lorebooks.expandeddrawer.decisionStatementPlaceholder")}
               />
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3122,6 +3156,7 @@ function ExpandedDrawer({
               />
               <LorebookDecisionPictureFields
                 variant="classic"
+                compact={compact}
                 pictures={form.decisionPictures ?? 0}
                 mediaWithin={form.decisionMediaWithin ?? null}
                 onChange={update}
@@ -3161,7 +3196,7 @@ function ExpandedDrawer({
                 onAdd={(ids) => update({ characterFilterIds: [...(formRef.current.characterFilterIds ?? []), ...ids] })}
                 title={localizeUi("navigation.topbar.characters")}
                 triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
-                triggerClassName={FILTER_PICKER_TRIGGER}
+                triggerClassName={cn(fieldClass, "max-md:min-h-11")}
                 ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
                 removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
                 searchLabel={localizeUi("ui.chat.chatsettingsdrawer.searchCharacters")}
@@ -3210,7 +3245,7 @@ function ExpandedDrawer({
                 }
                 title={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
                 triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseTags")}
-                triggerClassName={FILTER_PICKER_TRIGGER}
+                triggerClassName={cn(fieldClass, "max-md:min-h-11")}
                 ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseTags")}
                 removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
                 keepMissing
@@ -3237,7 +3272,7 @@ function ExpandedDrawer({
                 }
                 title={localizeUi("ui.lorebooks.expandeddrawer.generation")}
                 triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseGenerations")}
-                triggerClassName={FILTER_PICKER_TRIGGER}
+                triggerClassName={cn(fieldClass, "max-md:min-h-11")}
                 ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseGenerations")}
                 removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
                 searchLabel={localizeUi("ui.lorebooks.contextfilters.searchGenerations")}
@@ -3281,7 +3316,7 @@ function ExpandedDrawer({
             }}
             onBlur={flushAutosave}
             maxLength={200}
-            className="mari-editor-field w-full px-2.5 py-2 text-xs"
+            className={fieldClass}
             placeholder={localizeUi("ui.lorebooks.expandeddrawer.outletNamePlaceholder")}
             aria-label={localizeUi("ui.lorebooks.expandeddrawer.outletName")}
           />
@@ -3292,10 +3327,12 @@ function ExpandedDrawer({
         label={localizeUi("ui.lorebooks.expandeddrawer.content")}
         icon={FileText}
         help={localizeUi("ui.lorebooks.expandeddrawer.theTextThatGetsInjectedIntoTheAiS")}
+        action={<CardFieldWand {...contentWand} />}
         mariField={`entries.${entry.id}.content`}
       >
         <MariFieldReview field={`entries.${entry.id}.content`}>
           <ExpandableTextarea
+            compact={compact}
             value={form.content ?? ""}
             onChange={(v) => update({ content: v })}
             onBlur={flushAutosave}
@@ -3375,7 +3412,7 @@ function ExpandedDrawer({
             value={form.role ?? "system"}
             onChange={(next) => update({ role: next as "system" | "user" | "assistant" })}
             label={localizeUi("ui.lorebooks.expandeddrawer.role")}
-            className="mari-editor-field w-full px-2 py-1.5 text-xs"
+            className={fieldClass}
             options={[
               { value: "system", label: localizeUi("ui.lorebooks.expandeddrawer.system") },
               { value: "user", label: localizeUi("ui.lorebooks.expandeddrawer.user") },
@@ -3391,24 +3428,28 @@ function ExpandedDrawer({
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:gap-1.5">
             <NumberField
+              compact={compact}
               label={localizeUi("ui.lorebooks.expandeddrawer.sticky")}
               value={form.sticky ?? 0}
               onChange={(v) => update({ sticky: v || null })}
               min={0}
             />
             <NumberField
+              compact={compact}
               label={localizeUi("ui.lorebooks.expandeddrawer.cooldown")}
               value={form.cooldown ?? 0}
               onChange={(v) => update({ cooldown: v || null })}
               min={0}
             />
             <NumberField
+              compact={compact}
               label={localizeUi("ui.lorebooks.expandeddrawer.delay")}
               value={form.delay ?? 0}
               onChange={(v) => update({ delay: v || null })}
               min={0}
             />
             <NumberField
+              compact={compact}
               label={localizeUi("ui.lorebooks.expandeddrawer.ephemeral")}
               value={form.ephemeral ?? 0}
               onChange={(v) => update({ ephemeral: v || null })}
@@ -3431,7 +3472,7 @@ function ExpandedDrawer({
                 value={form.group ?? ""}
                 onChange={(e) => update({ group: e.target.value })}
                 onBlur={flushAutosave}
-                className="mari-editor-field w-full px-2 py-1.5 text-xs"
+                className={fieldClass}
                 placeholder={localizeUi("ui.lorebooks.expandeddrawer.groupName")}
               />
             </div>
@@ -3443,7 +3484,7 @@ function ExpandedDrawer({
                 value={form.tag ?? ""}
                 onChange={(e) => update({ tag: e.target.value })}
                 onBlur={flushAutosave}
-                className="mari-editor-field w-full px-2 py-1.5 text-xs"
+                className={fieldClass}
                 placeholder={localizeUi("ui.lorebooks.expandeddrawer.eGLocationItemLore")}
               />
             </div>

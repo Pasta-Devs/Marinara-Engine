@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import {
   MODEL_LISTS,
   PROVIDERS,
+  deepSeekPriceAt,
   isChatProvider,
   parsePinnedModels,
   type APIProvider,
@@ -50,9 +51,10 @@ import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
 import { FamilyChips, familyFilterOf } from "./FamilyChips";
 import { ModelRow, ModelTile } from "./ModelRow";
-import { CostBadge, costBadgeShows } from "./CostBadge";
+import { CostBadge, costBadgeShows, usePriceBadge } from "./CostBadge";
 import { cn } from "../../lib/utils";
 import { formatRelativeContact } from "../../lib/relative-time";
+import { useUIStoreAtMinute } from "../../hooks/use-seasonal-theme";
 import { useUIStore } from "../../stores/ui.store";
 import { ApiError } from "../../lib/api-client";
 import { Spinner } from "../ui/Spinner";
@@ -105,21 +107,21 @@ const costKind = (row: PickerRow): CostFilter | null =>
       ? "included"
       : null;
 
-/** Cheapest first: free, in the plan (by multiplier), then listed prices; no price last. */
-function priceKey(row: PickerRow): [number, number] {
+/** Cheapest first: free, in the plan (by multiplier), then prices (`peak`: DeepSeek's peak hours); no price last. */
+function priceKey(row: PickerRow, peak: boolean): [number, number] {
   if (row.cost === "free") return [0, 0];
   if (row.cost === "included") return [1, 1];
   if (row.cost?.startsWith("multiplier:")) return [1, Number(row.cost.slice("multiplier:".length)) || 1];
   const price = (row.pricing?.prompt ?? 0) + (row.pricing?.completion ?? 0);
-  return price > 0 ? [2, price] : [3, 0];
+  return price > 0 ? [2, peak && row.pricing?.doublesAtPeak ? price * 2 : price] : [3, 0];
 }
 
-function sortRows(rows: readonly PickerRow[], sort: ModelSort): readonly PickerRow[] {
+function sortRows(rows: readonly PickerRow[], sort: ModelSort, peak: boolean): readonly PickerRow[] {
   if (sort === "context") return [...rows].sort((a, b) => (b.context ?? 0) - (a.context ?? 0));
   if (sort === "price")
     return [...rows].sort((a, b) => {
-      const [ra, pa] = priceKey(a);
-      const [rb, pb] = priceKey(b);
+      const [ra, pa] = priceKey(a, peak);
+      const [rb, pb] = priceKey(b, peak);
       return ra - rb || pa - pb;
     });
   return rows;
@@ -209,6 +211,7 @@ export function ConnectionModelPicker({
   const [costFilter, setCostFilter] = useState<CostFilter | null>(null);
   const [family, setFamily] = useState<string | null>(null);
   const [sort, setSort] = useState<ModelSort>("list");
+  const peak = useUIStoreAtMinute((_, now) => sort === "price" && !deepSeekPriceAt(now).half);
   const deferredSearch = useDeferredValue(search);
   const [shownRows, setShownRows] = useState(ROW_BATCH);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -385,7 +388,8 @@ export function ConnectionModelPicker({
   }, [currentModel, options, optionsById, pinnedIds, recommended]);
 
   const { recommendedRows, pinnedRows, otherRows, totalOther } = useMemo(() => {
-    const filteredOthers = sortRows(filterConnectionModelOptions(othersAll.filter(inFilter), deferredSearch), sort);
+    const matching = filterConnectionModelOptions(othersAll.filter(inFilter), deferredSearch);
+    const filteredOthers = sortRows(matching, sort, peak);
     return {
       recommendedRows: filterConnectionModelOptions(recommendedAll.filter(inFilter), deferredSearch),
       pinnedRows: filterConnectionModelOptions(pinnedAll.filter(inFilter), deferredSearch),
@@ -393,7 +397,19 @@ export function ConnectionModelPicker({
       totalOther: filteredOthers.length,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inFilter reads only `only`, upstream, costFilter and families
-  }, [costFilter, deferredSearch, families, only, othersAll, pinnedAll, recommendedAll, shownRows, sort, upstream]);
+  }, [
+    costFilter,
+    deferredSearch,
+    families,
+    only,
+    othersAll,
+    peak,
+    pinnedAll,
+    recommendedAll,
+    shownRows,
+    sort,
+    upstream,
+  ]);
   // A new search or filter starts again from the first batch.
   useEffect(() => setShownRows(ROW_BATCH), [costFilter, deferredSearch, family, sort, upstream, connection.id]);
 
@@ -647,7 +663,7 @@ export function ConnectionModelPicker({
 
   const detailRow: PickerRow | undefined =
     (detailId ? optionsById.get(detailId) : undefined) ?? recommendedRows[0] ?? pinnedRows[0] ?? otherRows[0];
-  const usd = (value: number) => `$${value < 1 ? value.toFixed(3).replace(/0+$/, "") : value.toFixed(2)}`;
+  const detailPrice = usePriceBadge(detailRow?.pricing);
   type Fact = [string, ReactNode];
   const detailFacts: Fact[] = detailRow
     ? [
@@ -657,13 +673,13 @@ export function ConnectionModelPicker({
         ...(detailRow.maxOutput
           ? [[t("connections.modelPicker.detail.maxOutput"), formatCompactTokenCount(detailRow.maxOutput)] as Fact]
           : []),
-        ...(detailRow.pricing?.prompt !== undefined || detailRow.pricing?.completion !== undefined
+        ...(detailPrice && (detailRow.pricing?.prompt !== undefined || detailRow.pricing?.completion !== undefined)
           ? [
               [
                 t("connections.modelPicker.detail.price"),
                 t("connections.modelPicker.detail.priceValue", {
-                  input: usd(detailRow.pricing?.prompt ?? 0),
-                  output: usd(detailRow.pricing?.completion ?? 0),
+                  input: detailPrice.input,
+                  output: detailPrice.output,
                 }),
               ] as Fact,
             ]
@@ -835,7 +851,7 @@ export function ConnectionModelPicker({
                       searchable={false}
                       value={sort}
                       onChange={(next) => setSort(next as ModelSort)}
-                      className="ml-auto h-7 shrink-0 rounded-md bg-foreground/5 px-1.5 text-[0.6875rem] text-foreground/70 outline-none focus-visible:ring-1 focus-visible:ring-foreground/25"
+                      className="mari-chrome-field mari-chrome-field--compact ml-auto shrink-0"
                       options={[
                         { value: "list", label: t("connections.modelPicker.sortList") },
                         { value: "price", label: t("connections.modelPicker.sortPrice") },

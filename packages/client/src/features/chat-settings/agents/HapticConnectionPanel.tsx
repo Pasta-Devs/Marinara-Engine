@@ -10,6 +10,7 @@ import {
 } from "../../../hooks/use-haptic";
 import { AgentSettingsActionButton } from "../../../components/chat/AgentSettingsControls";
 import { readStoredText, writeStoredText, removeStoredValue } from "../../../lib/stored-settings";
+import { Input } from "../../../components/ui/Input";
 
 interface HapticConnectionPanelProps {
   intifaceUrl?: string;
@@ -73,12 +74,12 @@ export function HapticConnectionPanel({
         <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
           {localizeUi("ui.chat.hapticsetupfields.intifaceUrl")}
         </span>
-        <input
+        <Input
+          compact
           value={intifaceUrl}
           onChange={(event) => setIntifaceUrl(event.target.value)}
           onBlur={saveIntifaceUrl}
           placeholder={defaultServerUrl}
-          className="mari-chrome-field rounded-md px-2.5 py-1.5 text-[0.6875rem] placeholder:text-[var(--muted-foreground)]/55"
         />
         <span className="text-[0.5625rem] leading-relaxed text-[var(--muted-foreground)]">
           {localizeUi("ui.chat.hapticconnectionpanel.blankUsesTheServerDefaultDockerOrRemoteBrowser")}

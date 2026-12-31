@@ -162,7 +162,7 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", forChatId 
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();
             }}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="w-full"
           />
         </div>
       </div>

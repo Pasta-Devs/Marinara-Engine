@@ -63,15 +63,6 @@ export function accessCheckFields(
   return { address, key };
 }
 
-export const checkBorderClass = (state: FieldCheckState) =>
-  state === "ok"
-    ? "border-emerald-500/50"
-    : state === "warn"
-      ? "border-[var(--warning)]/60"
-      : state === "bad"
-        ? "border-[var(--destructive)]/60"
-        : "";
-
 /** Sits at the right end inside the field (the field needs `relative` and right padding), or in a row when `inline`. */
 export function CheckIcon({ state, inline = false }: { state: FieldCheckState; inline?: boolean }) {
   return (

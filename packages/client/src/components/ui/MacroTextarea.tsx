@@ -94,8 +94,8 @@ interface ExpandedMacroEditorProps {
   maxLength?: number;
   showTokenCount?: boolean;
   formatOnChange?: (textarea: HTMLTextAreaElement, inputEvent: InputEvent) => string;
-  /** Font class for the expanded textarea, so it matches the inline field. */
-  fontClassName: string;
+  /** Set when the field holds code, so its text stays monospace here too. */
+  code?: boolean;
   /** Grey in macro names after `{{`, Tab to accept. */
   macroCompletion: boolean;
   /** Focused on close when the field that opened the editor is gone by then. */
@@ -113,7 +113,7 @@ export function ExpandedMacroEditor({
   maxLength,
   showTokenCount = false,
   formatOnChange,
-  fontClassName,
+  code = false,
   macroCompletion,
   restoreFocusRef,
 }: ExpandedMacroEditorProps) {
@@ -253,7 +253,7 @@ export function ExpandedMacroEditor({
               maxLength={maxLength}
               className={cn(
                 "min-h-0 flex-1 resize-none bg-[var(--sidebar)] p-4 text-sm leading-6 text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]",
-                fontClassName,
+                code && "font-mono",
               )}
               spellCheck={false}
             />
@@ -511,6 +511,10 @@ export interface MacroTextareaProps {
   ariaLabel?: string;
   ariaInvalid?: boolean;
   placeholder?: string;
+  /** The small size, for side panels, chat settings and popovers. */
+  compact?: boolean;
+  /** Only what is special here, such as a minimum height. The box, text size and padding are the shared field's
+      (`.mari-chrome-field`). `font-mono` marks a code field, also in the enlarged editor. */
   className?: string;
   wrapperClassName?: string;
   buttonClassName?: string;
@@ -548,6 +552,7 @@ export function MacroTextarea({
   ariaLabel,
   ariaInvalid,
   placeholder,
+  compact = false,
   className,
   wrapperClassName,
   buttonClassName,
@@ -679,6 +684,12 @@ export function MacroTextarea({
       ? "pr-12"
       : "pr-8";
 
+  const fieldClassName = cn(
+    "mari-chrome-field w-full",
+    compact && "mari-chrome-field--compact",
+    className,
+    controlPaddingClassName ?? defaultControlPadding,
+  );
   const affordanceButtonClassName = cn(
     "rounded p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
     buttonClassName,
@@ -691,12 +702,8 @@ export function MacroTextarea({
           <div
             role="region"
             aria-label={ariaLabel ?? localizeUi("ui.ui.macrotextarea.markdownPreview")}
-            style={{ minHeight: `${rows * 1.5 + 1.25}rem` }}
-            className={cn(
-              "mari-message-content w-full overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--secondary)] p-2.5 text-sm leading-6 text-[var(--foreground)] ring-1 ring-[var(--border)]",
-              className,
-              controlPaddingClassName ?? defaultControlPadding,
-            )}
+            style={{ minHeight: `calc(${rows}lh + ${compact ? 1 : 2}rem)` }}
+            className={cn("mari-message-content overflow-auto whitespace-pre-wrap", fieldClassName)}
           >
             {value.trim() ? (
               renderMarkdownBlocks(resolveSelfCardAssets(value, selfCharacterId), applyInlineMarkdown, "field-preview")
@@ -820,7 +827,7 @@ export function MacroTextarea({
         maxLength={maxLength}
         showTokenCount={showTokenCount}
         formatOnChange={formatOnChange}
-        fontClassName={className?.split(/\s+/).includes("mari-prompt-font") ? "mari-prompt-font" : "font-mono"}
+        code={className?.split(/\s+/).includes("font-mono")}
         macroCompletion={macroCompletionEnabled}
       />
       <MacrosReferenceModal open={showMacroRef} onClose={() => setShowMacroRef(false)} />

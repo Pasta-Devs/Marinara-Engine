@@ -92,6 +92,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Input } from "../../ui/Input";
 import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 export interface CreateConnectionModalProps {
@@ -1323,7 +1324,7 @@ export function CreateConnectionModalContent({
               {heading}
             </h3>
             {nameInHeader && (
-              <input
+              <Input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={twinName ?? heading}

@@ -157,6 +157,7 @@ export function ConversationAgentsSection({
                         {localizeUi("ui.chat.chatsettingsdrawer.selfieConnection")}
                       </span>
                       <ConnectionSelect
+                        compact
                         job={t("connections.picker.job.selfies")}
                         aria-label={localizeUi("ui.chat.chatsettingsdrawer.selfieConnection")}
                         value={selfieConnectionId || null}
@@ -257,6 +258,7 @@ export function ConversationAgentsSection({
                       {localizeUi("ui.chat.chatsettingsdrawer.videoConnection")}
                     </span>
                     <ConnectionSelect
+                      compact
                       job={t("connections.picker.job.video")}
                       value={(metadata.sceneVideoConnectionId as string) || null}
                       onChange={(connectionId) =>
@@ -289,7 +291,7 @@ export function ConversationAgentsSection({
                           sceneVideoFirstFrame: normalizeVideoFirstFrame(value),
                         })
                       }
-                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
+                      className="mari-chrome-field mari-chrome-field--compact w-full"
                     />
                   </div>
                   {videoConnectionsList.length === 0 && <NeedsModelChip kind="video" />}

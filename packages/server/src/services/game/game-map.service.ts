@@ -59,8 +59,10 @@ import {
   gameRouteOverworldWalkBodySchema,
   worldTrip,
   type WorldWalk,
-  worldWalkJoined } from "@marinara-engine/shared";
+  worldWalkJoined,
+} from "@marinara-engine/shared";
 import { normalizeMapGenerationContext, buildMapGenerationPrompt } from "./map.service.js";
+import { systemMessageWithTexts } from "../generation/prompt-texts.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import {
@@ -91,8 +93,30 @@ import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { gameRepliesBefore } from "./game-market.service.js";
 import { resolveOwnerSpatialProjection } from "../spatial-context/projection.js";
 import { passGameInventoryTime } from "./game-inventory.service.js";
-import { WeatherType, environmentHeldPlaces, gameDungeonLinkAt, gameDungeonMapForFloor, gameDungeonOnWayDown, gameDungeonOnWayUp, gameDungeonPlannedMap, gameDungeonSiteMap, readEnvironmentHolds, sitePlanInputOf, siteWalk, worldBandCells, worldEnvironmentHolds, worldSettlementBands } from "@marinara-engine/shared";
-import { dungeonCatchOnPath, dungeonGuardMarks, dungeonPlanContext, dungeonSiteHere, dungeonSiteReplies, gameDay } from "./dungeon-spawns.service.js";
+import {
+  WeatherType,
+  environmentHeldPlaces,
+  gameDungeonLinkAt,
+  gameDungeonMapForFloor,
+  gameDungeonOnWayDown,
+  gameDungeonOnWayUp,
+  gameDungeonPlannedMap,
+  gameDungeonSiteMap,
+  readEnvironmentHolds,
+  sitePlanInputOf,
+  siteWalk,
+  worldBandCells,
+  worldEnvironmentHolds,
+  worldSettlementBands,
+} from "@marinara-engine/shared";
+import {
+  dungeonCatchOnPath,
+  dungeonGuardMarks,
+  dungeonPlanContext,
+  dungeonSiteHere,
+  dungeonSiteReplies,
+  gameDay,
+} from "./dungeon-spawns.service.js";
 import { gameWeatherNow } from "./world-weather.service.js";
 import { regionSpawnGame } from "./region-spawns.service.js";
 
@@ -116,10 +140,11 @@ export function createGameMaps(db: DB) {
     const provider = await createGameMainProvider(connections, conn, baseUrl);
 
     const messages: ChatMessage[] = [
-      {
-        role: "system",
-        content: buildMapGenerationPrompt(locationType, mapContext, gameWorldBattlefields(parseMeta(chat.metadata))),
-      },
+      // The context stands before the rules: on a small window its oldest part gives way, not the rules.
+      systemMessageWithTexts(
+        buildMapGenerationPrompt(locationType, mapContext, gameWorldBattlefields(parseMeta(chat.metadata))),
+        [{ text: mapContext, keepEnd: true }],
+      ),
       { role: "user", content: "Generate the map." },
     ];
 

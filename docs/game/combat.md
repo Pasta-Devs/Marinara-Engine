@@ -1,6 +1,6 @@
 # Game Mode: Combat
 
-Combat in Game mode comes in three kinds: **Turn-based** menu battles, **Tactical** grid battles and **Narrated** battles, which the Game Master narrates in the story with no battle screen. You choose between them with **Combat** under **World** on the **New game** setup page. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
+Combat in Game mode comes in four kinds: **Turn-based** menu battles, **Tactical** grid battles, **Choose Your Action** battles, where each turn is one important choice, and **Narrated** battles, which the Game Master narrates in the story with no battle screen. In every kind but Narrated, the Game Master (GM, the AI that runs the game) sets up the fight and narrates the result, but Marinara resolves every action with fixed dice math, so the AI never decides who hits.
 
 ## Which combat is this?
 
@@ -16,7 +16,7 @@ A ruleset that uses its character sheet in Marinara's own battles keeps the comb
 
 ## Choose a battle system
 
-You choose between Turn-based, Tactical and Narrated with **Combat preference** on the setup wizard's **World** step. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, you write what your character does and the GM tells the fight. See [Narrated battles](#narrated-battles).
+You choose between Turn-based, Tactical, Choose Your Action and Narrated with **Combat** under **World** on the **New game** setup page. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. Choose Your Action is offered in a game on MRPG classes without a ruleset, and in a game whose ruleset has rules for it. In a Narrated battle, you write what your character does and the GM tells the fight. See [Choose Your Action battles](#choose-your-action-battles) and [Narrated battles](#narrated-battles).
 
 ## Starting an encounter
 
@@ -84,6 +84,38 @@ Tactical combat places your party and the enemies on a grid battlefield. Each sq
 If the board shows **Resolving…**, wait a moment. In games made before version 2.5.0, **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.
 
 Who acts when depends on **Turn order**. See [Turn order](#turn-order). Boards and terrain rules are in [Tactical battles and terrain](#tactical-battles-and-terrain).
+
+## Choose Your Action battles
+
+A Choose Your Action battle has a battle screen but no board. On a character's turn you choose one action and who it is aimed at, and you see the odds before you decide. The game rolls the dice and says what happens. It suits stories where a fight is a few big decisions and where talking is as good a way out as winning.
+
+- **In a new game**, pick **Choose Your Action** under **World** → **Combat** on the **New game** setup page.
+- **In a game you already play**, open **Chat settings**, expand **Combat style** and set **Battle system** to **Choose Your Action: pick each action, and the rules roll the dice**. The change applies from the next battle.
+
+In a game without a ruleset, your party fights with the same classes, skills, stats and gear as in any other [MRPG battle](#battles-in-an-mrpg-game). These parts are different:
+
+- **Dodge and brace.** Everybody can take a stance along with an attack. A dodge makes you harder to hit and costs stamina. Bracing lets every attack land but takes damage off it. Speed and Luck improve a dodge, and Defense and Resistance improve a brace.
+- **Openings.** The place can offer something to use, such as a lamp to knock over or cover to take. An enemy can have a weak spot, which **Read the foe** finds. After you have learned a kind of enemy's weak spot, you see it from the start the next time.
+- **Talk.** You can try to talk on any turn. Most enemies only give in below half of their health, but some listen sooner. An enemy that you pay to leave gives half the experience and drops nothing.
+- **Mercy.** When the only enemies left have given up, you decide whether to spare or finish them.
+- **Items.** Potions, cures, bombs and other things in your bags that a fight has a use for are in the list too. Using one takes your action and leaves your bags at once.
+
+The fight is saved after every step, so you can reload the page or come back later. When you win, experience and loot go to your party's sheets and bags. However it ends, the GM continues the story from the result. As in every MRPG battle, everybody in your party who is still alive starts the next one with full health.
+
+### Choose Your Action with a ruleset
+
+With a ruleset, the ruleset decides which actions there are, what a target can answer with, and which dice are rolled. Your party fights with the numbers, weapons and powers on their character sheets. These parts depend on the ruleset:
+
+- **Answers.** When an enemy attacks you, you can be asked how you respond, such as a dodge or a counterattack.
+- **Paying for a result.** After a roll, you can be offered a way to change it, such as spending luck or accepting a cost.
+- **Harm.** Being hurt can mean lost health, marked boxes, lasting consequences or a condition. An enemy can also be a danger that you overcome in steps, with no health at all.
+- **Giving in.** Some rulesets let your party concede a fight on their own terms.
+
+Everything a character loses, spends or gains is written on their sheet at once. Ammunition is the exception: a fight counts it as it is fired, and it leaves your bags when the fight ends. What comes back, and when, is decided by the ruleset's own rests and healing.
+
+### Choose Your Action in a multiplayer room
+
+In a multiplayer room, a game set to Choose Your Action plays its fights as Narrated battles.
 
 ## Narrated battles
 

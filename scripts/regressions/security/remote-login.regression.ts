@@ -677,6 +677,35 @@ try {
     true,
     "a request from a different origin cannot use the grant",
   );
+  // An installed app loads its data with a plain fetch. The client's fetch shim marks that read, so the saved grant
+  // counts for it as well. Requests to other sites are sent as they are.
+  const sent: Array<{ url: string; headers: Record<string, string> }> = [];
+  const priorWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const appPage = {
+    location: { origin: "http://chat.example.com" },
+    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push({ url: String(input), headers: Object.fromEntries(new Headers(init?.headers)) });
+      return new Response("{}");
+    },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: appPage });
+  try {
+    const { installCsrfFetchShim } = await import("../../../packages/client/src/lib/csrf-fetch.js");
+    installCsrfFetchShim();
+    await appPage.fetch("/api/access/status", { headers: { accept: "application/json" } });
+    await appPage.fetch("https://other.example/api/access/status");
+  } finally {
+    if (priorWindow) Object.defineProperty(globalThis, "window", priorWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+  assert.equal(sent[0]!.headers.accept, "application/json", "the caller's own headers stay");
+  assert.equal(
+    (await get(sent[0]!.url, "203.0.113.71", { ...sent[0]!.headers, cookie: adminBrowser.cookie })).json()
+      .needsCurrentPassword,
+    false,
+    "an app's plain read counts the admin access saved in this browser",
+  );
+  assert.deepEqual(sent[1]!.headers, {}, "another site never gets the header");
   // Without Sec-Fetch-Site, the grant reads two addresses: the request's own origin, from its protocol and Host, and
   // the Origin or Referer it came with. The gate parsed both with URL.parse, which the phone build's oldest web views
   // lack (#11270). Every Host and source below, valid, invalid, empty, relative and odd but valid, on plain HTTP and

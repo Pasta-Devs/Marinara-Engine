@@ -73,17 +73,15 @@ export function StateJsonField({
   const tokens = useMemo(() => tokenizeStateJson(value), [value]);
   // Touch devices bump textareas to 1rem (no iOS zoom, see globals.css); the gutter follows so the
   // numbers stay on their lines.
-  const typeClass = cn("font-mono leading-relaxed touch:text-base", compact ? "text-[0.625rem]" : "text-xs");
+  const typeClass = cn("font-mono leading-relaxed touch:text-base", compact ? "text-xs" : "text-sm");
 
   return (
     <div
       data-state-json-field=""
       className={cn(
-        "grid overflow-hidden rounded-lg bg-[var(--background)] ring-1 focus-within:ring-2",
+        "mari-chrome-field grid overflow-hidden p-0",
         compact ? "grid-cols-[2.25rem_minmax(0,1fr)]" : "grid-cols-[2.75rem_minmax(0,1fr)]",
-        invalid
-          ? "ring-[var(--marinara-app-accent-static)]/50 focus-within:ring-[var(--marinara-app-accent-static)]/70"
-          : "ring-[var(--border)] focus-within:ring-[var(--ring)]",
+        invalid && "!border-[var(--destructive)]",
         disabled && "opacity-60",
         className,
       )}

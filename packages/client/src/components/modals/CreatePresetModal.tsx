@@ -8,6 +8,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { FileText } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
 
 const DEFAULT_PARAMS = {
   temperature: 0.9,
@@ -110,7 +111,7 @@ export function CreatePresetModal({ open, onClose, defaultName = "" }: Props) {
           <span className="text-xs font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.modals.createcharactermodal.name")}
           </span>
-          <input
+          <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
@@ -118,7 +119,7 @@ export function CreatePresetModal({ open, onClose, defaultName = "" }: Props) {
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();
             }}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="w-full"
           />
         </label>
 
@@ -126,14 +127,14 @@ export function CreatePresetModal({ open, onClose, defaultName = "" }: Props) {
           <span className="text-xs font-medium text-[var(--muted-foreground)]">
             {localizeUi("chat.settings.inlineEditor.fields.description")}
           </span>
-          <input
+          <Input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={localizeUi("ui.modals.createpresetmodal.whatThisPresetIsFor")}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();
             }}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="w-full"
           />
         </label>
       </div>

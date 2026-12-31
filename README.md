@@ -144,8 +144,8 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed release notes. Tagged releases use
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🪟🍎🐧 Windows, macOS, Linux | [Desktop App Installation Guide](docs/installation/desktop-app.md) — recommended                                                                                                                          |
 | 🤖 Android                   | [Download APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) · [Android App Installation Guide](docs/installation/android-app.md) — recommended |
-| 🐳 Docker / Podman           | [Container Installation Guide](docs/installation/containers.md) — to host Marinara headless, without a window                                                                                              |
-| 📱 iOS / iPadOS              | [iPhone and iPad App Installation Guide](docs/installation/iphone-app.md) — in testing · [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md) — until the app is in the App Store                                                                                                                                                    |
+| 🐳 Docker / Podman           | [Container Installation Guide](docs/installation/containers.md) — to host Marinara headless, without a window                                                                                             |
+| 📱 iOS / iPadOS              | [iPhone and iPad App Installation Guide](docs/installation/iphone-app.md) — in testing · [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md) — until the app is in the App Store                       |
 
 The desktop app opens Marinara in its own window and needs no browser, Node.js or Git. If you already have Marinara on the computer, it offers to copy your data. The Android app and the iPhone and iPad app run Marinara on the phone by itself, and they can also open a Marinara on another device. The iPhone and iPad app is in testing and will come to the App Store once Apple has approved it.
 
@@ -198,7 +198,7 @@ Agents are optional AI helpers that work alongside your chats: they track the wo
 - **Tracker agents** keep track of the world, the cast, and your persona: World State, Expression Engine, Quest Tracker, Background, Character Tracker, Persona Stats, Custom Tracker, Inventory Tracker, Beholder, Memory Nag, World Maps, Quartermaster, and Relationship Tracker.
 - **Misc agents** add pictures, music, memory, and extras: Illustrator, Storyboard, Music DJ, Long-Term Memory, Lorebook Keeper, Echo Chamber, Combat, CYOA Choices, Immersive HTML, Haptic Feedback, Calls (audio and video calls in Conversation mode), and 2D Avatars and 3D Avatars (animated characters that talk and change faces with each reply).
 - **Conversation games** let you play against your characters: Last Card, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, Rock-Paper-Scissors, Blackjack, and Five Letters.
-- **Apps** are whole experiences built on your characters, each with its own Home tab: Noodle (a social feed where your characters post), Slurp (a private creator app for your characters), Gacha Forge (a gacha game built from a world you describe), Story Writer (co-write a book chapter by chapter), Otome Hearth (an otome game built from your characters), and Saucelings (a virtual pet raised by a caretaker character).
+- **Apps** are whole experiences built on your characters, each with its own Home tab: Noodle (a social feed where your characters post), Slurp (a private creator app for your characters), Gacha Forge (a gacha game built from a world you describe), Story Writer (co-write a book chapter by chapter), Otome Hearth (an otome game built from your characters), Saucelings (a virtual pet raised by a caretaker character), and Modern Life Sim (a life in a small town with your characters). Modern Life Sim is abandonware for now: it won't get updates until its maintainer is back or someone else picks it up.
 - **Custom agents:** build your own with your own prompt, timing, tools, and output type, or copy an official agent and change it. Importing agents made by other people is off by default: turn on **Allow custom agent imports** in **Settings → Advanced → Danger zone**, then review the permissions each one asks for.
 
 See the [Downloadable Agents Reference](docs/agents/built-in-agents.md) and [Creating Custom Agents](docs/agents/custom-agents.md).
@@ -217,7 +217,7 @@ Professor Mari can draft personal extensions for you. They stay off until you re
 - **Subscription logins:** use your Claude Pro or Max plan, your ChatGPT account (through Codex), or SuperGrok / X Premium+ (through the Grok CLI) instead of an API key. You sign in once on the computer that runs Marinara.
 - **Built-in local model:** a small model Marinara downloads and runs on your own machine for helper jobs such as trackers, lorebook search, and call transcription. No API key needed.
 - **Images:** cloud services such as OpenAI, NovelAI, OpenRouter, and fal.ai, your ChatGPT login, free Pollinations and Stable Horde, and local ComfyUI, SD Web UI, SwarmUI, and Draw Things.
-- **Video:** Google AI Studio (Gemini Omni), xAI Imagine, OpenRouter, NanoGPT, Atlas Cloud, Seedance 2.0, and local ComfyUI or SwarmUI workflows.
+- **Video:** Google AI Studio (Gemini Omni), xAI Imagine, OpenRouter, NanoGPT, Atlas Cloud, Seedance 2.0, Kling, and local ComfyUI or SwarmUI workflows.
 - **Voice and audio:** text-to-speech through the built-in voices, OpenAI-compatible servers, ElevenLabs, OpenRouter, Mistral, PocketTTS, or xAI Voice, plus optional sound effects and music in Game mode from ElevenLabs, SunoAPI, or your own server.
 - **Decision models:** an optional fast model that answers yes-or-no questions about the story, so agents, lorebook entries, and prompt sections switch on only when they should. Use a local model, a hosted TypeSafe, OpenRouter, NanoGPT, or Google Gemini connection, or a server you run.
 
@@ -233,48 +233,48 @@ Export a chat as JSONL, plain text, Markdown, or a styled HTML story, or downloa
 
 The full guide library is browsable inside the app: open **Documentation** from the Home screen to search every guide, organized by category. Highlights:
 
-| Document                                                                                 | Description                                                                                                        |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [docs/INSTALLATION.md](docs/INSTALLATION.md)                                             | Installation guide index (all platforms)                                                                           |
-| [docs/installation/desktop-app.md](docs/installation/desktop-app.md)                     | Desktop app for Windows, macOS and Linux: install, tray icon, updates, data folder                                 |
-| [docs/installation/android-app.md](docs/installation/android-app.md)                     | Android app: install, connect to another device, move data over from Termux                                        |
-| [docs/installation/iphone-app.md](docs/installation/iphone-app.md) | iPhone and iPad app: first start, connect to another device, backups, move data over |
-| [docs/CONFIGURATION.md](docs/CONFIGURATION.md)                                           | Environment variables and `.env` reference                                                                         |
-| [docs/conversation/getting-started.md](docs/conversation/getting-started.md)             | Conversation mode setup, DMs, groups, profiles (display name, about me, behavior), calls, selfies, and table games |
-| [docs/roleplay/getting-started.md](docs/roleplay/getting-started.md)                     | Roleplay mode setup, sprites, HUD, agents, and connected chats                                                     |
-| [docs/game/getting-started.md](docs/game/getting-started.md)                             | Game mode setup, world-gen, party play, storyboards, and troubleshooting                                           |
-| [docs/game/rulesets.md](docs/game/rulesets.md)                                           | Playing Game mode on a ruleset such as 5e (SRD 5.1): choosing one, checks, sheets, and battles                     |
-| [docs/agents/built-in-agents.md](docs/agents/built-in-agents.md)                         | Modes, behavior, and setup for the downloadable first-party agents and feature packages                            |
-| [docs/agents/noodle.md](docs/agents/noodle.md)                                           | Noodle social timeline: setup, posting, interactions, images, and chat carryover                                   |
-| [docs/prompts/generation-parameters.md](docs/prompts/generation-parameters.md)           | Sampler and output-parameter reference across providers                                                            |
-| [docs/REMOTE_ACCESS.md](docs/REMOTE_ACCESS.md)                                           | Remote access, Basic Auth, IP allowlists, and admin access                                                         |
-| [docs/conversation/calls.md](docs/conversation/calls.md)                                 | Conversation audio-call setup, Local Whisper, TTS, and troubleshooting                                             |
-| [docs/media/image-providers.md](docs/media/image-providers.md)                           | Image generation provider setup                                                                                    |
-| [docs/media/comfyui.md](docs/media/comfyui.md)                                           | Local and RunPod ComfyUI workflow export, placeholders, reference images, and troubleshooting                      |
-| [docs/media/style-profiles.md](docs/media/style-profiles.md)                             | Image style profiles and prompt grammar                                                                            |
-| [docs/media/tts-setup.md](docs/media/tts-setup.md)                                       | Text to speech (TTS) setup and voices                                                                              |
-| [docs/media/scene-video.md](docs/media/scene-video.md)                                   | Scene-video provider setup and the Gallery animation workflow                                                      |
-| [docs/game/storyboard.md](docs/game/storyboard.md)                                       | Storyboard agent installation, global defaults, and Roleplay and Game mode workflows                               |
-| [docs/media/ltx-2-3-storyboards.md](docs/media/ltx-2-3-storyboards.md)                 | Krea 2 first frames, local LTX 2.3 ComfyUI animation, and tested Game mode settings                                |
-| [docs/agents/agents-overview.md](docs/agents/agents-overview.md)                         | Agent system overview: downloading agents, phases, per-chat setup, and custom agents                               |
-| [docs/extending/custom-tools.md](docs/extending/custom-tools.md)                         | Function calling, custom tools, webhooks, scripts, and agent tool enablement                                       |
-| [docs/prompts/presets.md](docs/prompts/presets.md)                                       | Preset editor, prompt sections, groups, ordering, and variables                                                    |
-| [docs/extending/regex-scripts.md](docs/extending/regex-scripts.md)                       | Regex scripts, prompt/display scope, depth, order, and safety                                                      |
-| [docs/agents/knowledge-sources.md](docs/agents/knowledge-sources.md)                     | Knowledge sources, RAG, Retrieval vs Router, and embedder notes                                                    |
-| [docs/characters/bot-browser.md](docs/characters/bot-browser.md)                         | Multi-site card browser search and character import guide                                                          |
-| [docs/conversation/emoji-stickers-gifs.md](docs/conversation/emoji-stickers-gifs.md)     | Custom emoji/sticker uploads and selection modes                                                                   |
-| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)                                       | Common issues and fixes                                                                                            |
-| [docs/FAQ.md](docs/FAQ.md)                                                               | Frequently asked questions (LAN access, etc.)                                                                      |
-| [docs/prompts/macros.md](docs/prompts/macros.md)                                         | Prompt macro syntax, including weighted random choices                                                             |
-| [docs/home/professor-mari.md](docs/home/professor-mari.md)                               | Built-in assistant capabilities, limits, and safety notes                                                          |
-| [docs/development/localization.md](docs/development/localization.md)                     | Supported UI languages and contribution steps for new or corrected translations                                    |
-| [docs/development/frontend.md](docs/development/frontend.md)                             | Frontend architecture, components, hooks, and API reference                                                        |
-| [docs/development/architecture-map.md](docs/development/architecture-map.md)             | Code ownership map and module-boundary refactor groundwork                                                         |
-| [docs/extending/ruleset-design-guide.md](docs/extending/ruleset-design-guide.md) | Planning a Game mode ruleset: how the parts fit, combat depth, fight AI keys, and publishing |
-| [android/README.md](android/README.md)                                                   | The Termux APK, a Termux bootstrap + WebView shell and the earlier way to run Marinara on Android                  |
-| [CONTRIBUTING.md](CONTRIBUTING.md)                                                       | Contributor workflow, validation, versioning, and release steps                                                    |
-| [CHANGELOG.md](CHANGELOG.md)                                                             | Release notes                                                                                                      |
-| [AGENTS.md](AGENTS.md)                                                                   | Maintainer notes for coding agents                                                                                 |
+| Document                                                                             | Description                                                                                                        |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| [docs/INSTALLATION.md](docs/INSTALLATION.md)                                         | Installation guide index (all platforms)                                                                           |
+| [docs/installation/desktop-app.md](docs/installation/desktop-app.md)                 | Desktop app for Windows, macOS and Linux: install, tray icon, updates, data folder                                 |
+| [docs/installation/android-app.md](docs/installation/android-app.md)                 | Android app: install, connect to another device, move data over from Termux                                        |
+| [docs/installation/iphone-app.md](docs/installation/iphone-app.md)                   | iPhone and iPad app: first start, connect to another device, backups, move data over                               |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md)                                       | Environment variables and `.env` reference                                                                         |
+| [docs/conversation/getting-started.md](docs/conversation/getting-started.md)         | Conversation mode setup, DMs, groups, profiles (display name, about me, behavior), calls, selfies, and table games |
+| [docs/roleplay/getting-started.md](docs/roleplay/getting-started.md)                 | Roleplay mode setup, sprites, HUD, agents, and connected chats                                                     |
+| [docs/game/getting-started.md](docs/game/getting-started.md)                         | Game mode setup, world-gen, party play, storyboards, and troubleshooting                                           |
+| [docs/game/rulesets.md](docs/game/rulesets.md)                                       | Playing Game mode on a ruleset such as 5e (SRD 5.1): choosing one, checks, sheets, and battles                     |
+| [docs/agents/built-in-agents.md](docs/agents/built-in-agents.md)                     | Modes, behavior, and setup for the downloadable first-party agents and feature packages                            |
+| [docs/agents/noodle.md](docs/agents/noodle.md)                                       | Noodle social timeline: setup, posting, interactions, images, and chat carryover                                   |
+| [docs/prompts/generation-parameters.md](docs/prompts/generation-parameters.md)       | Sampler and output-parameter reference across providers                                                            |
+| [docs/REMOTE_ACCESS.md](docs/REMOTE_ACCESS.md)                                       | Remote access, Basic Auth, IP allowlists, and admin access                                                         |
+| [docs/conversation/calls.md](docs/conversation/calls.md)                             | Conversation audio-call setup, Local Whisper, TTS, and troubleshooting                                             |
+| [docs/media/image-providers.md](docs/media/image-providers.md)                       | Image generation provider setup                                                                                    |
+| [docs/media/comfyui.md](docs/media/comfyui.md)                                       | Local and RunPod ComfyUI workflow export, placeholders, reference images, and troubleshooting                      |
+| [docs/media/style-profiles.md](docs/media/style-profiles.md)                         | Image style profiles and prompt grammar                                                                            |
+| [docs/media/tts-setup.md](docs/media/tts-setup.md)                                   | Text to speech (TTS) setup and voices                                                                              |
+| [docs/media/scene-video.md](docs/media/scene-video.md)                               | Scene-video provider setup and the Gallery animation workflow                                                      |
+| [docs/game/storyboard.md](docs/game/storyboard.md)                                   | Storyboard agent installation, global defaults, and Roleplay and Game mode workflows                               |
+| [docs/media/ltx-2-3-storyboards.md](docs/media/ltx-2-3-storyboards.md)               | Krea 2 first frames, local LTX 2.3 ComfyUI animation, and tested Game mode settings                                |
+| [docs/agents/agents-overview.md](docs/agents/agents-overview.md)                     | Agent system overview: downloading agents, phases, per-chat setup, and custom agents                               |
+| [docs/extending/custom-tools.md](docs/extending/custom-tools.md)                     | Function calling, custom tools, webhooks, scripts, and agent tool enablement                                       |
+| [docs/prompts/presets.md](docs/prompts/presets.md)                                   | Preset editor, prompt sections, groups, ordering, and variables                                                    |
+| [docs/extending/regex-scripts.md](docs/extending/regex-scripts.md)                   | Regex scripts, prompt/display scope, depth, order, and safety                                                      |
+| [docs/agents/knowledge-sources.md](docs/agents/knowledge-sources.md)                 | Knowledge sources, RAG, Retrieval vs Router, and embedder notes                                                    |
+| [docs/characters/bot-browser.md](docs/characters/bot-browser.md)                     | Multi-site card browser search and character import guide                                                          |
+| [docs/conversation/emoji-stickers-gifs.md](docs/conversation/emoji-stickers-gifs.md) | Custom emoji/sticker uploads and selection modes                                                                   |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)                                   | Common issues and fixes                                                                                            |
+| [docs/FAQ.md](docs/FAQ.md)                                                           | Frequently asked questions (LAN access, etc.)                                                                      |
+| [docs/prompts/macros.md](docs/prompts/macros.md)                                     | Prompt macro syntax, including weighted random choices                                                             |
+| [docs/home/professor-mari.md](docs/home/professor-mari.md)                           | Built-in assistant capabilities, limits, and safety notes                                                          |
+| [docs/development/localization.md](docs/development/localization.md)                 | Supported UI languages and contribution steps for new or corrected translations                                    |
+| [docs/development/frontend.md](docs/development/frontend.md)                         | Frontend architecture, components, hooks, and API reference                                                        |
+| [docs/development/architecture-map.md](docs/development/architecture-map.md)         | Code ownership map and module-boundary refactor groundwork                                                         |
+| [docs/extending/ruleset-design-guide.md](docs/extending/ruleset-design-guide.md)     | Planning a Game mode ruleset: how the parts fit, combat depth, fight AI keys, and publishing                       |
+| [android/README.md](android/README.md)                                               | The Termux APK, a Termux bootstrap + WebView shell and the earlier way to run Marinara on Android                  |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                                                   | Contributor workflow, validation, versioning, and release steps                                                    |
+| [CHANGELOG.md](CHANGELOG.md)                                                         | Release notes                                                                                                      |
+| [AGENTS.md](AGENTS.md)                                                               | Maintainer notes for coding agents                                                                                 |
 
 ---
 

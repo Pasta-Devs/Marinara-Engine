@@ -600,6 +600,68 @@ function truncateContent(content: string, targetTokens: number, preserveStartOnl
   return head + TRUNCATION_MARKER + tail;
 }
 
+/** The newest part of a text, such as a transcript. */
+function truncateToEnd(content: string, targetTokens: number): string {
+  if (estimateTextTokens(content) <= targetTokens) return content;
+  const availableTokens = Math.floor(targetTokens) - estimateTextTokens(TRUNCATION_MARKER);
+  return availableTokens > 0
+    ? TRUNCATION_MARKER + sliceTextToTokenBudget(content, availableTokens, true)
+    : sliceTextToTokenBudget(content, targetTokens, true);
+}
+
+/**
+ * Shortens the marked texts (`scopedParts`) of these messages until the messages fit `budget` tokens. The longest texts
+ * give way first, down to a common length, so one long text never leaves another long one whole at its cost.
+ */
+function shortenMarkedTexts(messages: ChatMessage[], budget: number, preserveStartOnly: boolean): void {
+  // Positions, not text search: a person's message may quote another reply word for word. Each part is checked where it
+  // was recorded, and the parts are rewritten so a later fit of these messages can shorten them again.
+  const originals = messages.map((message) => {
+    let end = 0;
+    const parts = [...(message.scopedParts ?? [])]
+      .sort((a, b) => a.start - b.start)
+      .filter((part) => {
+        if (part.start < end || !message.content.startsWith(part.text, part.start)) return false;
+        end = part.start + part.text.length;
+        return true;
+      });
+    return { message, content: message.content, parts };
+  });
+  const sizes = originals
+    .flatMap(({ parts }) => parts.map((part) => estimateTextTokens(part.text)))
+    .sort((a, b) => b - a);
+  let excess = estimateMessagesTokens(messages) - budget;
+  // Token counts of the pieces and of the whole differ a little, so a second round may take the rest.
+  for (let round = 0; round < 4 && sizes.length > 0; round++) {
+    let length = 0;
+    let total = 0;
+    for (let count = 1; count <= sizes.length; count++) {
+      total += sizes[count - 1]!;
+      length = Math.floor((total - excess) / count);
+      if (length >= (sizes[count] ?? 0)) break;
+    }
+    length = Math.max(8, length);
+    for (const { message, content, parts } of originals) {
+      let next = "";
+      let cursor = 0;
+      message.scopedParts = parts.map((part) => {
+        next += content.slice(cursor, part.start);
+        cursor = part.start + part.text.length;
+        const shortened = part.keepEnd
+          ? truncateToEnd(part.text, length)
+          : truncateContent(part.text, length, preserveStartOnly);
+        const kept = { ...part, start: next.length, text: shortened };
+        next += shortened;
+        return kept;
+      });
+      message.content = next + content.slice(cursor);
+    }
+    const over = estimateMessagesTokens(messages) - budget;
+    if (over <= 0 || length === 8) return;
+    excess += over;
+  }
+}
+
 function findOldestRemovableConversationBlock(
   messages: ChatMessage[],
   preferredKind?: ChatMessage["contextKind"],
@@ -740,7 +802,7 @@ export function fitMessagesToContext(
   if (maxContext && options.preserveContext) {
     const budget = measureContextBudget(messages, { ...options, maxContext });
     if (!budget.fits) {
-      throw new Error(
+      throw new ContextFitError(
         "The complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
       );
     }
@@ -781,6 +843,8 @@ export function fitMessagesToContext(
   // below would delete the prompt body itself and leave only the trailing instruction. Give the
   // output budget back instead, and let the later passes handle a prompt that still cannot fit.
   const hasRemovableHistory = messages.some((message) => message.contextKind === "history");
+  // A prompt of its own whose texts are marked gives those up before its reply falls below a quarter of the window.
+  const hasMarkedTexts = !options.keepLatestUserTurn && messages.some((message) => message.scopedParts?.length);
 
   // If the requested output budget consumes nearly the whole context window,
   // make room for the prompt before trimming. Otherwise, prefer trimming old
@@ -789,9 +853,11 @@ export function fitMessagesToContext(
   if (
     estimatedTokensBefore > inputBudget &&
     maxTokens !== undefined &&
-    (inputBudget <= reservedInputFloor || !hasRemovableHistory)
+    (inputBudget <= reservedInputFloor || !(hasRemovableHistory || hasMarkedTexts))
   ) {
-    const minimumOutputBudget = Math.min(MIN_OUTPUT_BUDGET_TOKENS, Math.max(1, usableWindow - 1));
+    const minimumOutputBudget = hasMarkedTexts
+      ? Math.max(1, Math.floor(usableWindow / 4))
+      : Math.min(MIN_OUTPUT_BUDGET_TOKENS, Math.max(1, usableWindow - 1));
     const headroom = Math.min(OUTPUT_BUDGET_REDUCTION_HEADROOM_TOKENS, Math.max(0, usableWindow - 1));
     const maxTokensThatFitPrompt = Math.max(1, usableWindow - estimatedTokensBefore - headroom);
     const reducedMaxTokens = Math.max(minimumOutputBudget, Math.min(maxTokens, maxTokensThatFitPrompt));
@@ -817,7 +883,7 @@ export function fitMessagesToContext(
 
   const fittedMessages = cloneMessages(messages);
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
-  const hasAnnotatedHistory = hasRemovableHistory;
+  const hasAnnotatedHistory = hasRemovableHistory || hasMarkedTexts;
   // The turn being answered is never dropped to fit. A block after the history (a depth-0 preset section, post-history
   // instructions) can make the newest user message look like removable history, which would drop it first. Individual
   // group scoping sends other characters' replies with the user role; those are not the person's turn.
@@ -893,31 +959,20 @@ export function fitMessagesToContext(
     }
   }
 
+  // An agent's last turn also holds its request, and a one-off request may have story or card texts in its system prompt
+  // too. When these are too long, the reply gives way down to a quarter of the window. After that the marked texts lose
+  // their middle, so the instructions around them stay whole.
+  const marked = keepWhole && keep ? [keep] : fittedMessages.filter((message) => message.scopedParts?.length);
+  if (!keepWhole && marked.length > 0 && maxTokens !== undefined && estimatedTokensAfter > inputBudget) {
+    maxTokens = Math.min(maxTokens, Math.max(Math.floor(usableWindow / 4), usableWindow - estimatedTokensAfter));
+    inputBudget = Math.max(0, usableWindow - maxTokens);
+  }
+
   // Other characters' replies that strict formatting merged into the turn being answered give way next, as they would
   // as separate messages; the person's own words stay whole.
-  if (keepWhole && keep?.scopedParts?.length) {
-    // Positions, not text search: the person's message may quote another reply word for word. Each part is checked
-    // where it was recorded, and the parts are rewritten so a later fit of these messages can shorten them again.
-    let parts = keep.scopedParts.filter((part) => keep.content.startsWith(part.text, part.start));
-    const longestFirst = parts.map((_, index) => index).sort((a, b) => parts[b]!.text.length - parts[a]!.text.length);
-    for (const targetIndex of longestFirst) {
-      if (estimatedTokensAfter <= inputBudget) break;
-      const target = parts[targetIndex]!;
-      const targetTokens = Math.max(8, estimateTextTokens(target.text) - (estimatedTokensAfter - inputBudget));
-      const shortened = truncateContent(target.text, targetTokens, true);
-      const shift = shortened.length - target.text.length;
-      keep.content =
-        keep.content.slice(0, target.start) + shortened + keep.content.slice(target.start + target.text.length);
-      parts = parts.map((part, index) =>
-        index === targetIndex
-          ? { start: part.start, text: shortened }
-          : part.start > target.start
-            ? { ...part, start: part.start + shift }
-            : part,
-      );
-      estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
-    }
-    keep.scopedParts = parts;
+  if (estimatedTokensAfter > inputBudget && marked.length > 0) {
+    shortenMarkedTexts(marked, inputBudget - (estimatedTokensAfter - estimateMessagesTokens(marked)), keepWhole);
+    estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   }
 
   if (estimatedTokensAfter > inputBudget && maxTokens !== undefined) {

@@ -76,6 +76,7 @@ import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
+import { linkedTextBudget } from "../../conversation/prompt-window.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { collectStoryTexts } from "../../conversation/story-texts.js";
@@ -1463,6 +1464,7 @@ export async function prepareDryRun(
       chatParams?.managedCustomParameters,
     ),
   );
+  const promptWindow = { maxContext: parameters.effectiveMaxContext, maxTokens: parameters.maxTokens };
 
   if (!finalMessages.length) {
     // No (or skipped) preset: fall back to raw mapped messages without any agent/tool behavior.
@@ -1540,29 +1542,36 @@ export async function prepareDryRun(
         deferConditionalOperand: (operand) => isContextConditionOperand(operand) || isOutletConditionOperand(operand),
       },
     );
+    let conversationSystemPrompt = formatConversationInstructionsForWrap(
+      `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+      wrapFormat,
+    );
     // The story this chat belongs to, the time its characters go by and the other chats they are in, as the live route
-    // reads them (#10961). The unsaved message counts as sent.
-    const { connectedChatBlock, contextBlock, commandStory, roleplayDmThread } =
-      await resolveConversationPreviewContext({
-        chat,
-        chatMeta,
-        characterIds,
-        primaryCharacterId: dryRunGroupChatMode === "individual" ? promptTargetCharacterId : null,
-        messages: [...allChatMessages, ...chatMessages.filter((message: any) => message.id === "__dryrun_user__")],
-        promptHistory: finalMessages,
-        personaName,
-        userMessage,
-        chats,
-        chars,
-        gameStateStore: createGameStateStorage(db),
-        agentsStore,
-        // A regenerated user message is written as the user too, as in the live route.
-        impersonate:
-          impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
-        userStatus: typeof body.userStatus === "string" ? body.userStatus : null,
-        userActivity: typeof body.userActivity === "string" ? body.userActivity : null,
-        wrapFormat,
-      });
+    // reads them (#10961), within the room it has for them. The unsaved message counts as sent.
+    const { connectedChatBlock, contextBlock, commandStory, roleplayDmThread } = await resolveConversationPreviewContext({
+      chat,
+      chatMeta,
+      characterIds,
+      primaryCharacterId: dryRunGroupChatMode === "individual" ? promptTargetCharacterId : null,
+      messages: [...allChatMessages, ...chatMessages.filter((message: any) => message.id === "__dryrun_user__")],
+      promptHistory: finalMessages,
+      personaName,
+      userMessage,
+      chats,
+      chars,
+      gameStateStore: createGameStateStorage(db),
+      agentsStore,
+      // A regenerated user message is written as the user too, as in the live route.
+      impersonate:
+        impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
+      userStatus: typeof body.userStatus === "string" ? body.userStatus : null,
+      userActivity: typeof body.userActivity === "string" ? body.userActivity : null,
+      wrapFormat,
+      messageBudget: linkedTextBudget(
+        [{ role: "system", content: conversationSystemPrompt }, ...finalMessages],
+        promptWindow,
+      ),
+    });
     previewContextBlock = contextBlock;
     const awarenessBlock =
       chatMeta.crossChatAwareness !== false && !regenerateMessageId && !hostsLiveRoom(chatMeta)
@@ -1578,16 +1587,15 @@ export async function prepareDryRun(
             ),
             personaName,
             userMessage,
-            1500,
+            linkedTextBudget(
+              [{ role: "system", content: `${conversationSystemPrompt}${connectedChatBlock ?? ""}` }, ...finalMessages],
+              promptWindow,
+            ),
             resolveConversationTimeZone(chatMeta),
             wrapFormat,
           )
         : null;
     if (awarenessBlock) insertBeforeFirstTurn(finalMessages, { role: "system" as const, content: awarenessBlock });
-    let conversationSystemPrompt = formatConversationInstructionsForWrap(
-      `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
-      wrapFormat,
-    );
     if (preparedHistory.importantMemoryBlock && !CONVERSATION_MEMORIES_MACRO.test(conversationPromptTemplate)) {
       conversationSystemPrompt += "\n\n" + preparedHistory.importantMemoryBlock;
     }
@@ -1822,6 +1830,7 @@ export async function prepareDryRun(
     personaName,
     characterName: characterNameLookup(chars),
     regenerateMessageId: regenerateMessageId ?? null,
+    window: promptWindow,
   });
 
   // Optional injection: tracker context (read-only snapshot)
@@ -1870,7 +1879,10 @@ export async function prepareDryRun(
     },
     db,
     trackerSectionTokens,
-    { claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions) },
+    {
+      claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions),
+      window: promptWindow,
+    },
   );
   lorebookImageEntries = [
     ...lorebookImageEntries,

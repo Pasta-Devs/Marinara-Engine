@@ -25,6 +25,10 @@ test("a sheet's scaled-spend hint accepts pool identifiers without changing ordi
     });
   assert.match(render("resolve"), /stronger use: spend="resolve:N"/);
   assert.match(render("resolve"), /^Bram "the Quiet" & friends\n/);
+  // What the player wrote reaches the Game Master whole.
+  const post = `${"Keeps the north gate. ".repeat(20)}Never leaves it.`;
+  build.fields.post = post;
+  assert.ok(render("resolve").includes(post));
   // Imported catalogs already validate IDs; direct shared-library callers must not
   // turn malformed data into another quoted command attribute either.
   for (const pool of ['resolve" who="another', "resolve&other", "<resolve>", "resolve\n", "a".repeat(41)]) {

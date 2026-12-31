@@ -19,7 +19,12 @@ import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { getLocalSidecarProvider } from "../llm/local-sidecar.js";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
-import { mergeModelContextLimit, resolveStoredModelContextLimit } from "./model-access-policy.js";
+import type { PromptWindow } from "../conversation/prompt-window.js";
+import {
+  mergeModelContextLimit,
+  resolveModelAccessPolicy,
+  resolveStoredModelContextLimit,
+} from "./model-access-policy.js";
 import {
   keepsCodexDefaultEffort,
   mergeCustomParameters,
@@ -291,6 +296,51 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
   };
 }
 
+/** What the layering starts from when one value is read before the prompt is built: nothing is set yet. */
+const UNSET_PARAMETERS: GenerationParameterArgs["initial"] = {
+  temperature: undefined,
+  maxTokens: 0,
+  topP: undefined,
+  topK: 0,
+  minP: 0,
+  frequencyPenalty: 0,
+  presencePenalty: 0,
+  showThoughts: false,
+  reasoningEffort: undefined,
+  verbosity: null,
+  serviceTier: null,
+  assistantPrefill: "",
+  assistantReasoningPrefill: "",
+  customThinkingTags: [],
+  customParameters: {},
+  enabledParameters: undefined,
+  stopSequences: [],
+  effectiveMaxContext: undefined,
+};
+
+/** The window and reply length a chat's reply will be sent with, for text that is chosen while its prompt is built. */
+export function resolvePromptWindow(args: {
+  connection: GenerationParameterArgs["connection"] & { maxContext?: number | null };
+  chatMode: string;
+  chatParameters: unknown;
+  maxTokens: number;
+}): PromptWindow {
+  const modelAccessPolicy = resolveModelAccessPolicy(args.connection);
+  const { effectiveMaxContext, maxTokens } = resolveGenerationParameters({
+    connection: args.connection,
+    chatMode: args.chatMode,
+    chatParameters: args.chatParameters,
+    managedParameterDefinitions: [],
+    modelAccessPolicy,
+    initial: {
+      ...UNSET_PARAMETERS,
+      maxTokens: args.maxTokens,
+      effectiveMaxContext: modelAccessPolicy.effectiveMaxContext,
+    },
+  });
+  return { maxContext: effectiveMaxContext, maxTokens };
+}
+
 /**
  * The level `{{reasoning}}` reads: what this request asks the model for (`low` to `max`), or `off` when thinking stays
  * off. Macros resolve while the prompt is built, before the request's parameters are, so this runs the same layering
@@ -309,26 +359,7 @@ export function resolveReasoningMacroValue(args: {
     chatParameters: args.chatParameters,
     managedParameterDefinitions: [],
     modelAccessPolicy: { suppressModelParameters: false },
-    initial: {
-      temperature: undefined,
-      maxTokens: 0,
-      topP: undefined,
-      topK: 0,
-      minP: 0,
-      frequencyPenalty: 0,
-      presencePenalty: 0,
-      showThoughts: false,
-      reasoningEffort: args.baseReasoningEffort,
-      verbosity: null,
-      serviceTier: null,
-      assistantPrefill: "",
-      assistantReasoningPrefill: "",
-      customThinkingTags: [],
-      customParameters: {},
-      enabledParameters: undefined,
-      stopSequences: [],
-      effectiveMaxContext: undefined,
-    },
+    initial: { ...UNSET_PARAMETERS, reasoningEffort: args.baseReasoningEffort },
   });
   // An OpenAI-compatible connection sends Off as low to the Claude models that cannot turn thinking off there.
   if (

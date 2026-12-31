@@ -1211,6 +1211,11 @@ export interface MariWorkspaceStatus {
   history: MariDbHistoryEntry[];
   /** The newest run, or null before any run in this server process. */
   latestRun: MariWorkspaceLatestRun | null;
+  /**
+   * The newest prompt requests by the name their page gave them. One is over once all of it is saved. One that was
+   * refused, or that came before a restart, is missing.
+   */
+  requests?: Array<{ id: string; over: boolean }>;
   /** Messages the user queued for this chat while she works (or left held). Summaries only: this is polled. */
   pendingMessages?: MariPendingMessageSummary[];
   /** Whose list that is: a poll can outlive a switch to another chat. */
@@ -1303,7 +1308,8 @@ export type MariWorkspacePromptEvent =
     }
   | { type: "suggestions"; data: MariSuggestionChip[] }
   | { type: "todos"; data: MariTodoItem[] }
-  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner.
+  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner. `id` also
+  // names the request in `MariWorkspaceStatus.requests`.
   | { type: "queue_next"; data: { id: string; text: string; userMessageId?: string } }
   // Send now reached her: her reply so far and your message(s) are saved, and the same run carries on with a new reply.
   | { type: "checkpoint"; data: { ids: string[]; userMessageId: string; text: string } }

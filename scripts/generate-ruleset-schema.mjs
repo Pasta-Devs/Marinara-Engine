@@ -926,6 +926,17 @@ requireSaveEndsUntilSave(schema);
 uniqueConditionEndings(schema);
 uniqueCombatSenses(schema);
 checkedCombatStyles(schema);
+// Choose Your Action is one every client has only where the ruleset has rules for it (1.882).
+(schema.allOf ??= []).push({
+  if: { not: { required: ["cya"] } },
+  then: {
+    properties: {
+      combat: {
+        properties: { styles: { contains: { enum: BUILT_IN_GAME_COMBAT_STYLES.filter((id) => id !== "cya") } } },
+      },
+    },
+  },
+});
 widthOnlyOnALine(schema);
 cancelOnlyWhenAimed(schema);
 modifierSaysSomething(schema);

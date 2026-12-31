@@ -42,6 +42,14 @@ A list of more than 10 keys shows the first 10. Click **Show N more** to see the
 
 For example, an entry named `Silverhaven` with the keys `Silverhaven` and `the capital` and the content `Silverhaven is the mountain capital. Its people mine blue crystal and distrust outsiders.` reaches the AI whenever either key appears in the recent chat.
 
+### Write the content with the wand
+
+The wand button above **Content** writes the text for you. Give the entry a name first, and add any notes the AI should use, such as a few words in **Content** or **Description**. Marinara asks for 50–200 words, or about as many as **Content** has now if that is more. If the entry has no primary keys and is not **Constant** (see [Choose an entry type](#choose-an-entry-type)), the wand suggests keys too.
+
+The AI also reads the lorebook's name and description and its other entries. Entries that your draft's text would activate and **Constant** entries are sent with their content, as far as they fit and their own filters allow it. The rest are sent by name only, and entries that are switched off are not sent.
+
+The result saves by itself, like your own typing. If you edit **Content** while the wand works, your text stays. The wand uses the same model as the card's wand. See [Write a card field with the wand](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+
 ### Matching rules
 
 By default a key matches when it appears anywhere in the recent chat, ignoring upper and lower case. Three switches below the keys in the entry panel change that. All three are off by default. On a phone, or a tablet held upright, they are folded away: tap **Match options** under **Matching** to see them.

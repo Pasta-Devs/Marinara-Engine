@@ -44,7 +44,6 @@ import {
   MultiplayerPasswordField,
   MultiplayerPersonaFields,
   MULTIPLAYER_BUTTON_CLASS,
-  MULTIPLAYER_INPUT_CLASS,
 } from "./MultiplayerFields";
 import {
   MultiplayerAwayPlayers,
@@ -56,6 +55,7 @@ import { MultiplayerBlankSheets } from "./MultiplayerBlankSheets";
 import { MultiplayerParticipantControls } from "./MultiplayerParticipantControls";
 import { useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { Input } from "../../components/ui/Input";
 
 const ChatSetupWizard = lazy(() =>
   import("../../components/chat/ChatSetupWizard").then((module) => ({ default: module.ChatSetupWizard })),
@@ -775,7 +775,7 @@ function MultiplayerHostReview({
         <MultiplayerHostingHelp tlsAvailable={tlsAvailable} />
         <label className="block space-y-1 text-xs font-medium">
           <span>{t("multiplayer.host.origin")}</span>
-          <input
+          <Input
             type="url"
             value={publicOrigin}
             autoCapitalize="off"
@@ -785,7 +785,7 @@ function MultiplayerHostReview({
             maxLength={256}
             placeholder={t("multiplayer.host.originPlaceholder")}
             onChange={(event) => setPublicOrigin(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
           />
         </label>
         <p
@@ -797,11 +797,11 @@ function MultiplayerHostReview({
         <MultiplayerPasswordField value={password} onChange={setPassword} creating />
         <label className="block space-y-1 text-xs font-medium">
           <span>{t("multiplayer.displayName")}</span>
-          <input
+          <Input
             maxLength={80}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
           />
         </label>
         <MultiplayerPersonaFields value={persona} onChange={setPersona} game={chat.mode === "game"} />

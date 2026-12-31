@@ -125,6 +125,7 @@ import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { OvSeg } from "../overhaul/LoreEntryParts";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
+import { Input, Textarea } from "../ui/Input";
 
 /** First value "Combine older summaries automatically" offers (server: SUMMARY_AUTO_COMBINE.SUGGESTED). */
 const AUTO_COMBINE_SUGGESTED = 10;
@@ -2328,7 +2329,7 @@ export function ChatSummaryPanel({
                           if (pendingTailSaveRef.current === entry) pendingTailSaveRef.current = null;
                         });
                     }}
-                    className="w-16 rounded-md bg-[var(--secondary)] px-2 py-1 text-right text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+                    className="mari-chrome-field mari-chrome-field--compact w-16 text-right"
                   />
                 </label>
                 <p className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -2834,6 +2835,7 @@ export function ChatSummaryPanel({
             </div>
             <fieldset disabled={updateMeta.isPending} className="min-w-0">
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.summary")}
                 value={selectedSummaryConnectionId || null}
                 onChange={handleSummaryConnectionChange}
@@ -2847,7 +2849,8 @@ export function ChatSummaryPanel({
                 <span className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.summarypopover.maximumOutputSize")}
                 </span>
-                <input
+                <Input
+                  compact
                   type="number"
                   min={CHAT_SUMMARY_OUTPUT_TOKENS.MIN}
                   max={CHAT_SUMMARY_OUTPUT_TOKENS.MAX}
@@ -2869,7 +2872,7 @@ export function ChatSummaryPanel({
                     }
                   }}
                   disabled={updateMeta.isPending}
-                  className="w-full rounded-md bg-[var(--card)] px-2 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full tabular-nums"
                   aria-label={localizeUi("ui.chat.summarypopover.summaryMaximumOutputSize")}
                 />
               </label>
@@ -2889,7 +2892,7 @@ export function ChatSummaryPanel({
                       updateMeta.mutate({ id: chatId, summaryPreviousCount: next });
                     }}
                     aria-label={localizeUi("ui.chat.summarypopover.previousSummaries")}
-                    className="w-full rounded-md bg-[var(--card)] px-2 py-1.5 text-xs font-semibold tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mari-chrome-field mari-chrome-field--compact w-full tabular-nums"
                   />
                 </label>
                 <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
@@ -3264,7 +3267,8 @@ export function ChatSummaryPanel({
           {sourceMode === "last" ? (
             <label className="flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
               <span>{localizeUi("ui.chat.summarypopover.messages")}</span>
-              <input
+              <Input
+                compact
                 type="number"
                 min={MIN_SUMMARY_MESSAGES}
                 max={MAX_SUMMARY_MESSAGES}
@@ -3285,7 +3289,7 @@ export function ChatSummaryPanel({
                   setLocalSize(String(clamped));
                   persistSummaryContextSize(clamped);
                 }}
-                className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="w-16 text-center tabular-nums"
               />
             </label>
           ) : (
@@ -3320,7 +3324,8 @@ export function ChatSummaryPanel({
                           </span>
                           <label className="min-w-0 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                             <span className="sr-only">{localizeUi("ui.chat.summarypopover.from")}</span>
-                            <input
+                            <Input
+                              compact
                               type="number"
                               min={1}
                               max={Math.max(1, totalMessageCount)}
@@ -3335,12 +3340,7 @@ export function ChatSummaryPanel({
                                 setRangeInputBlurs((count) => count + 1);
                               }}
                               aria-invalid={validationMessage ? true : undefined}
-                              className={cn(
-                                "h-7 w-[5.5rem] max-w-full rounded-md bg-[var(--card)] px-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none",
-                                validationMessage || inspection?.overlaps
-                                  ? "ring-amber-500/70"
-                                  : "ring-[var(--border)]",
-                              )}
+                              className="w-[5.5rem] max-w-full px-1 text-center tabular-nums max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none"
                               aria-label={localizeUi("ui.chat.summarypopover.batchRangeFrom", {
                                 number: rangeIndex + 1,
                               })}
@@ -3354,7 +3354,8 @@ export function ChatSummaryPanel({
                           </span>
                           <label className="mr-auto min-w-0 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                             <span className="sr-only">{localizeUi("ui.chat.summarypopover.to")}</span>
-                            <input
+                            <Input
+                              compact
                               type="number"
                               min={1}
                               max={Math.max(1, totalMessageCount)}
@@ -3369,12 +3370,7 @@ export function ChatSummaryPanel({
                                 setRangeInputBlurs((count) => count + 1);
                               }}
                               aria-invalid={validationMessage ? true : undefined}
-                              className={cn(
-                                "h-7 w-[5.5rem] max-w-full rounded-md bg-[var(--card)] px-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none",
-                                validationMessage || inspection?.overlaps
-                                  ? "ring-amber-500/70"
-                                  : "ring-[var(--border)]",
-                              )}
+                              className="w-[5.5rem] max-w-full px-1 text-center tabular-nums max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none"
                               aria-label={localizeUi("ui.chat.summarypopover.batchRangeTo", {
                                 number: rangeIndex + 1,
                               })}
@@ -4036,20 +4032,22 @@ function SummaryEntryEditor({
             : localizeUi("ui.chat.summaryentryeditor.inactive")}
         </span>
       </div>
-      <input
+      <Input
+        compact
         value={draft.title}
         onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
         maxLength={120}
         placeholder={localizeUi("ui.chat.summaryentryeditor.summaryTitle")}
-        className="w-full rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+        className="w-full font-semibold"
       />
-      <input
+      <Input
+        compact
         value={draft.timeframe ?? ""}
         onChange={(event) => setDraft((current) => ({ ...current, timeframe: event.target.value }))}
         maxLength={CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH}
         placeholder={localizeUi("ui.chat.summaryentryeditor.timeframePlaceholder")}
         aria-label={localizeUi("ui.chat.summaryentryeditor.timeframe")}
-        className="w-full rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+        className="w-full"
       />
       <MacroTextarea
         textareaRef={textareaRef}
@@ -4059,7 +4057,8 @@ function SummaryEntryEditor({
         title={localizeUi("ui.chat.summaryentryeditor.summaryTitle")}
         ariaLabel={localizeUi("ui.chat.summaryentryeditor.writeOrPasteASummaryOfThisChat")}
         placeholder={localizeUi("ui.chat.summaryentryeditor.writeOrPasteASummaryOfThisChat")}
-        className="max-h-64 min-h-36 rounded-md bg-[var(--card)] text-xs leading-relaxed"
+        compact
+        className="max-h-64 min-h-36"
       />
       {notes.map((note, noteIndex) => (
         <SummaryPrivateNoteEditor
@@ -4202,14 +4201,15 @@ function SummaryPrivateNoteEditor({
           );
         })}
       </div>
-      <textarea
+      <Textarea
+        compact
         value={note.text}
         onChange={(event) => onChange({ ...note, text: event.target.value })}
         maxLength={CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH}
         rows={2}
         placeholder={localizeUi("ui.chat.summaryentryeditor.privateNotePlaceholder")}
         aria-label={localizeUi("ui.chat.summaryentryeditor.privateNotePlaceholder")}
-        className="w-full resize-y rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+        className="w-full resize-y"
       />
       {note.source && <p className="text-[0.5625rem] text-[var(--muted-foreground)]">{note.source}</p>}
     </div>

@@ -717,7 +717,7 @@ export interface BudgetSkippedLorebookEntry {
   lorebookUsedTokens: number;
   chatBudget: number;
   chatUsedTokens: number;
-  blockedBy: "lorebook" | "chat" | "both" | "location";
+  blockedBy: "lorebook" | "chat" | "both";
 }
 
 /** An entry that matched on the last reply but lost its chance roll (its Probability). */

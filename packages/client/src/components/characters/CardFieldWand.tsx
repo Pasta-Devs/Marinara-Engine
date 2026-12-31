@@ -1,6 +1,6 @@
 import { Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { cardFieldWordRange, type CardFieldGenerationKey } from "@marinara-engine/shared";
+import type { CardFieldGenerationKey } from "@marinara-engine/shared";
 import { Spinner } from "../ui/Spinner";
 
 export function CardFieldWand({
@@ -15,9 +15,9 @@ export function CardFieldWand({
   onGenerate: () => void;
   disabled: boolean;
   loading: boolean;
-  /** The field it writes. Public Face and the image tags have their own tooltips: no word range. */
+  /** The field it writes. Public Face and the image tags have their own tooltips. */
   field?: CardFieldGenerationKey;
-  /** Its own tooltip instead of the card field's (the wardrobe item wand, #10461). */
+  /** Its own tooltip instead of the card field's (Summary, and the wardrobe item wand, #10461). */
   tooltip?: string;
 }) {
   const { t } = useTranslation();
@@ -34,7 +34,9 @@ export function CardFieldWand({
           ? t("ui.cardFields.publicFace.generateTooltip")
           : field === "imageAppearance"
             ? t("ui.cardFields.imageTags.generateTooltip")
-            : t("ui.cardFields.generateTooltipRange", { field: label, ...cardFieldWordRange(field ?? "description") }))
+            : field === "summary"
+              ? t("ui.cards.summary.generateTooltip")
+              : t("ui.cardFields.wandTooltip", { field: label }))
       }
       className="mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-50"
     >

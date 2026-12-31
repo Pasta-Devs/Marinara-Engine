@@ -9,7 +9,7 @@ import { resolveIllustratorPromptRuntime } from "../generation/illustrator-promp
 import { normalizeAgentMaxTokens } from "../generation/generation-parameters.js";
 import { resolveIllustratorPromptDefaultConnectionId } from "../generation/agent-resolution.js";
 import { appendImagePromptInstructions } from "../generation/image-prompt-instructions.js";
-import type { ChatMessage } from "../llm/base-provider.js";
+import { ContextFitError, type ChatMessage } from "../llm/base-provider.js";
 import { parseChatMetadata } from "../chats/chat-records.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -68,12 +68,6 @@ export async function reviseImagePromptDraft(
       : {}),
     guidance: input.guidance ?? "",
   });
-  if (userPrompt.length > 24_000) {
-    throw new GalleryImageRequestError(
-      400,
-      "This prompt draft is too long for AI rewriting. Shorten the draft and try again.",
-    );
-  }
 
   let runtime;
   let visibleMaxTokens;
@@ -157,12 +151,19 @@ export async function reviseImagePromptDraft(
       model: runtime.model,
       ...(runtime.suppressModelParameters ? {} : runtime.resolveAgentPromptOptions(visibleMaxTokens, messages, 0.55)),
       suppressModelParameters: runtime.suppressModelParameters,
+      // The whole draft is what gets rewritten, so none of it may be left out to fit the prompt model.
       preserveContext: true,
       enableCaching: runtime.enableCaching,
       anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,
       signal,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof ContextFitError) {
+      throw new GalleryImageRequestError(
+        400,
+        "This prompt draft is too long for AI rewriting. Shorten the draft and try again.",
+      );
+    }
     throw rejectRewrite("The prompt model request failed. Try again or check its connection.");
   }
   if (result.finishReason === "length") {

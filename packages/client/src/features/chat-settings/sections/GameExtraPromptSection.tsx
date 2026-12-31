@@ -149,7 +149,7 @@ export function GameExtraPromptSection({
               ...describedSelectOptions(gmPromptTemplates),
             ]}
             onChange={(value) => onGmPromptTemplateChange(value || null)}
-            className="mari-preset-native-select w-full truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
           <span className="text-[0.575rem] leading-relaxed text-[var(--muted-foreground)]">
             {localizeUi("ui.chatSettings.gameextrapromptsection.aSelectedGmStyleReplacesOnlyTheGamePrompt")}
@@ -179,6 +179,7 @@ export function GameExtraPromptSection({
 
         <div className="mari-quick-preset-editor">
           <MacroTextarea
+            compact
             showTokenCount
             value={draft}
             onChange={setDraft}
@@ -187,7 +188,7 @@ export function GameExtraPromptSection({
             title={localizeUi("ui.chatSettings.gameextrapromptsection.editGamePrompt")}
             placeholder={localizeUi("ui.chatSettings.gameextrapromptsection.enterYourCustomGameMasterPrompt")}
             rows={6}
-            className="mari-editor-field min-h-[9rem] w-full p-3 font-mono text-xs"
+            className="min-h-[9rem] pr-8"
             spellCheck={false}
           />
         </div>
@@ -197,6 +198,7 @@ export function GameExtraPromptSection({
             {localizeUi("ui.chatSettings.gameextrapromptsection.extraInstructions")}
           </span>
           <MacroTextarea
+            compact
             value={specialInstructionsValue}
             onChange={onSpecialInstructionsChange}
             onBlur={() => onSpecialInstructionsCommit(specialInstructionsValue.trim() || null)}
@@ -206,11 +208,11 @@ export function GameExtraPromptSection({
             placeholder={localizeUi("ui.chatSettings.gameextrapromptsection.writeInTheStyleOfTerryPratchett")}
             rows={3}
             maxLength={2000}
-            className="mari-chrome-field min-h-[5rem] w-full !rounded-md px-3 py-2 pr-8 text-xs leading-relaxed"
+            className="min-h-[5rem] pr-8"
           />
         </div>
 
-        <GameStoryBoundariesFields value={storySettings} onChange={onStorySettingsCommit} />
+        <GameStoryBoundariesFields smallField value={storySettings} onChange={onStorySettingsCommit} />
 
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -232,6 +234,7 @@ export function GameExtraPromptSection({
             )}
           </div>
           <MacroTextarea
+            compact
             value={ratingDraft}
             onChange={setRatingDraft}
             onBlur={commitRatingDraft}
@@ -240,7 +243,7 @@ export function GameExtraPromptSection({
             ariaLabel={localizeUi("ui.chatSettings.gameextrapromptsection.ratingGuidelines")}
             rows={5}
             maxLength={GAME_RATING_GUIDELINES_MAX_CHARS}
-            className="mari-editor-field min-h-[7rem] w-full p-3 font-mono text-xs"
+            className="min-h-[7rem] pr-8"
             spellCheck={false}
           />
           <span className="text-[0.575rem] leading-relaxed text-[var(--muted-foreground)]">

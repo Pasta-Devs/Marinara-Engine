@@ -143,27 +143,29 @@ export interface LoreEntryText {
   content: string;
 }
 
-/** Lore entries in batches of about `budget` characters, each entry whole (a long one cut to fit). */
+/** Lore entries in batches of about `budget` characters, each entry whole: a longer one is a batch of its own. */
 export function loreBatches(entries: LoreEntryText[], budget = 12_000): LoreEntryText[][] {
   const batches: LoreEntryText[][] = [];
   let current: LoreEntryText[] = [];
   let size = 0;
   for (const entry of entries) {
-    const text = { ...entry, content: entry.content.slice(0, budget) };
-    const length = text.name.length + text.content.length;
+    const length = entry.name.length + entry.content.length;
     if (current.length > 0 && size + length > budget) {
       batches.push(current);
       current = [];
       size = 0;
     }
-    current.push(text);
+    current.push(entry);
     size += length;
   }
   if (current.length > 0) batches.push(current);
   return batches;
 }
 
-export function buildWorldCanonPrompt(kit: WorldKit, batch: LoreEntryText[]): { system: string; user: string } {
+export function buildWorldCanonPrompt(
+  kit: WorldKit,
+  batch: LoreEntryText[],
+): { system: string; user: string; texts: string[] } {
   const system = [
     `You read a player's lore for a role-playing game and list every place it states, and any place it says is held outside nature: what the lore says exists, nothing more.`,
     `Return one JSON object only: {"places": [{"name", "layer", "parent", "size", "tags", "note", "lore"}], "events": [{"yearsAgo", "kind", "text", "places", "groups", "lore"}], "environments": [{"place", "weather", "season", "light", "note", "lore"}]}. No prose, no code fences.`,
@@ -179,7 +181,7 @@ export function buildWorldCanonPrompt(kit: WorldKit, batch: LoreEntryText[]): { 
     `Lore entries:`,
     ...batch.map((entry) => `[entry ${entry.id}] ${entry.name.replace(/[[\]]/g, "")}: ${entry.content}`),
   ].join("\n");
-  return { system, user };
+  return { system, user, texts: batch.map((entry) => entry.content) };
 }
 
 /**

@@ -7,6 +7,7 @@ import type { APIProvider } from "../types/connection.js";
 import { PROVIDERS } from "./providers.js";
 import { LOCAL_SIDECAR_CONNECTION_ID } from "./defaults.js";
 import { isAtHost } from "../utils/provider-hosts.js";
+import { DEFAULT_KLING_VIDEO_BASE_URL, DEFAULT_KLING_VIDEO_MODEL } from "./video-generation-defaults.js";
 
 export interface KnownModel {
   id: string;
@@ -1386,6 +1387,14 @@ export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
     requiresApiKey: false,
   },
   {
+    id: "kling",
+    name: "Kling",
+    description: "Kling's own video models, paid with Kling API units.",
+    defaultBaseUrl: DEFAULT_KLING_VIDEO_BASE_URL,
+    requiresApiKey: true,
+    privacyUrl: "https://kling.ai/document-api/guides/protocols/privacy-policy",
+  },
+  {
     id: "comfyui",
     name: "ComfyUI",
     description: "Local API-format workflows for WAN and other video models.",
@@ -1638,6 +1647,13 @@ export const ATLAS_CLOUD_VIDEO_MODELS: KnownModel[] = [
   },
 ];
 
+export const KLING_VIDEO_MODELS: KnownModel[] = [
+  { id: DEFAULT_KLING_VIDEO_MODEL, name: "Kling 4.5 Preview", context: 0, maxOutput: 0 },
+  { id: "kling-4.0", name: "Kling 4.0", context: 0, maxOutput: 0 },
+  { id: "kling-4.0-flash", name: "Kling 4.0 Flash", context: 0, maxOutput: 0 },
+  { id: "kling-3.0-turbo", name: "Kling 3.0 Turbo", context: 0, maxOutput: 0 },
+];
+
 const IMAGE_GEN_MODELS: KnownModel[] = [
   // OpenAI
   { id: "gpt-image-2.6-flare", name: "GPT Image 2.6 Flare", context: 0, maxOutput: 0 },
@@ -1708,6 +1724,7 @@ const VIDEO_GEN_MODELS: KnownModel[] = [
   { id: "bytedance/seedance-2.5", name: "ByteDance: Seedance 2.5 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "seedance-2-0", name: "Seedance 2.0", context: 0, maxOutput: 0 },
   { id: "seedance-2-0-fast", name: "Seedance 2.0 Fast", context: 0, maxOutput: 0 },
+  ...KLING_VIDEO_MODELS,
   ...ATLAS_CLOUD_VIDEO_MODELS,
 ];
 
@@ -1785,6 +1802,7 @@ export function inferVideoSource(model: string, baseUrl: string): string {
     return "nanogpt";
   }
   if (m === "openrouter" || isProviderHost(hostname, "openrouter.ai")) return "openrouter";
+  if (m === "kling" || m.startsWith("kling-") || isProviderHost(hostname, "klingai.com")) return "kling";
   if (
     m.includes("/") &&
     (m.includes("veo") || m.includes("wan") || m.startsWith("minimax/hailuo-") || m.startsWith("bytedance/seedance-"))
@@ -2129,6 +2147,8 @@ export interface ModelCatalogPricing {
   fetchedAt?: string;
   /** LinkAPI: the base price, because the key's price group is not known. */
   beforeGroupDiscount?: true;
+  /** DeepSeek's own API: these are the half prices. In its peak hours (`deepSeekPriceAt`) the model costs twice as much. */
+  doublesAtPeak?: true;
 }
 
 /** One model of a saved catalog as `GET /connections/:id/models` serves it. */

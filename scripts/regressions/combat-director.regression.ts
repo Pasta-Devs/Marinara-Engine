@@ -70,6 +70,8 @@ const prompt = buildCombatBossPrompt(s)
 assert.match(prompt, /Fireball/);
 assert.match(prompt, /"mp":30/);
 assert.doesNotMatch(prompt, /"tasks"|"seed"|"pending"|"serial"/);
+const longGmCard = `${"The Game Master is patient. ".repeat(400)}GM_CARD_END`;
+assert.ok(buildCombatBossPrompt(s, longGmCard)[0]!.content.includes(longGmCard), "the GM card is read whole");
 commandCombatDirector(s, { type: "choose", candidateId: "pass" }, "gm");
 assert.equal(s.stage, "action");
 assert.equal(s.actorId, "hero");

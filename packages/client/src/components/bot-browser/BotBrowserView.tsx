@@ -3003,7 +3003,7 @@ export function BotBrowserView() {
               }}
               placeholder={localizeUi("ui.botBrowser.botbrowserview.searchTags")}
               compact
-              className="w-full px-2.5 py-1.5 text-xs"
+              className="w-full"
             />
           </div>
           {(includeTags.length > 0 || excludeTags.length > 0) && (
@@ -3151,9 +3151,7 @@ export function BotBrowserView() {
                           ? "ui.characterselect.searchPersonas"
                           : "ui.botBrowser.botbrowserview.searchCharactersOrPasteLink",
                     )}
-                    className={
-                      overhaulLook ? "ov-bb__query" : "mari-chrome-field h-10 w-full py-0 pl-9 pr-8 text-sm md:h-9"
-                    }
+                    className={overhaulLook ? "ov-bb__query" : "mari-chrome-field h-10 w-full pl-9 pr-8 md:h-9"}
                     data-tour="card-search"
                   />
                   {query && (
@@ -3176,7 +3174,7 @@ export function BotBrowserView() {
                   }}
                   label={localizeUi("ui.botBrowser.botbrowserview.sortBy")}
                   searchable={false}
-                  className={overhaulLook ? "ov-select ov-bb__sort" : "mari-chrome-field h-10 px-3 py-0 text-xs md:h-9"}
+                  className={overhaulLook ? "ov-select ov-bb__sort" : "mari-chrome-field h-10 md:h-9"}
                   options={sortGroups.flatMap((group) =>
                     group.options.map((opt) => ({
                       value: opt.value,
@@ -3426,7 +3424,7 @@ export function BotBrowserView() {
                             }}
                             label={localizeUi("ui.botBrowser.botbrowserview.sortDirection")}
                             searchable={false}
-                            className="mari-chrome-field mari-chrome-field--compact px-2 py-1 text-xs"
+                            className="mari-chrome-field mari-chrome-field--compact"
                             options={[
                               { value: "desc", label: localizeUi("ui.botBrowser.botbrowserview.descending") },
                               { value: "asc", label: localizeUi("ui.botBrowser.botbrowserview.ascending") },
@@ -3449,7 +3447,7 @@ export function BotBrowserView() {
                               }}
                               placeholder="50"
                               compact
-                              className="w-20 px-2 py-1 text-xs"
+                              className="w-20"
                             />
                           </div>
                           <div className="flex items-center gap-2">
@@ -3465,7 +3463,7 @@ export function BotBrowserView() {
                               }}
                               placeholder="100000"
                               compact
-                              className="w-20 px-2 py-1 text-xs"
+                              className="w-20"
                             />
                           </div>
                         </>
@@ -3562,7 +3560,7 @@ export function BotBrowserView() {
                             label={localizeUi("ui.botBrowser.botbrowserview.page")}
                             value={String(page)}
                             onChange={(next) => setPage(Number(next))}
-                            className="mari-chrome-field mari-chrome-field--compact px-2 py-1 text-xs"
+                            className="mari-chrome-field mari-chrome-field--compact"
                             options={Array.from({ length: totalPages }, (_, index) => ({
                               value: String(index + 1),
                               label: String(index + 1),
@@ -3984,7 +3982,7 @@ function LoginModal({
                   onChange={(e) => setPygTokenInput(e.target.value)}
                   disabled={isLoggedIn || loginLoading}
                   placeholder={localizeUi("ui.botBrowser.loginmodal.pasteYourPygmalionAuthTokenHere")}
-                  className="w-full px-3 py-2 font-mono text-xs disabled:opacity-50"
+                  className="w-full"
                 />
                 <p
                   id="bot-browser-pygmalion-token-help"

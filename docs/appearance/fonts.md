@@ -50,7 +50,7 @@ If it did not work, read the error message.
 
 The **Open fonts folder** button below the **Font** dropdown opens `data/fonts/` in the file explorer on the server computer, not on the device you are using. If you run Marinara on your own computer, it opens the folder for you. From a phone or a second computer, copy your font files into the server's `data/fonts/` folder yourself.
 
-While the default font is selected, the preset editor's prompt fields and a character's Example dialogue use a monospace font. Any other font applies to them too. Other prompt fields, such as an agent's prompt template, stay monospace.
+The editors use your app font in every field you write in, such as a preset's prompts or a character's example dialogue. Only fields for code, such as CSS, JSON and regular expressions, use a monospace font.
 
 ## Related guides
 

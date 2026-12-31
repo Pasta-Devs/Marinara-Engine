@@ -16,6 +16,7 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { humanizeStateKey } from "../../../lib/state-editor/state-editor-json";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
+import { Textarea } from "../../ui/Input";
 import { Select } from "../../ui/Select";
 import { SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -379,7 +380,7 @@ export function PromptOverridesEditorBody({
               ? localizeUi("ui.panels.promptoverrideseditorbody.noRegisteredPrompts")
               : undefined
         }
-        className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)] disabled:opacity-60"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
       />
     </div>
   );
@@ -428,7 +429,8 @@ export function PromptOverridesEditorBody({
             {formatEstimatedTokens(loadingPrompt ? 0 : estimateTextTokens(draft), localizeUi)}
           </span>
         </div>
-        <textarea
+        <Textarea
+          compact
           ref={textareaRef}
           value={loadingPrompt ? "" : draft}
           disabled={loadingPrompt || !selectedKey}
@@ -441,7 +443,7 @@ export function PromptOverridesEditorBody({
               ? localizeUi("ui.panels.promptoverrideseditorbody.loadingTemplate")
               : localizeUi("ui.panels.promptoverrideseditorbody.writeAPromptTemplate")
           }
-          className="min-h-52 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50 disabled:cursor-wait disabled:opacity-60"
+          className="min-h-52 resize-y"
         />
       </label>
 

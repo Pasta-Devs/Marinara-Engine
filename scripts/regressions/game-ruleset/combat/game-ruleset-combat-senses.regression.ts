@@ -398,6 +398,8 @@ try {
       if (key === "needs" && Object.keys(properties).every((one) => wearer.includes(one))) continue;
       // Nor (1.802): what a fake's tell asks of the sheet of whoever may notice it.
       if (key === "needs" && properties.says && properties.dc) continue;
+      // Nor (1.882): the condition a Choose Your Action choice is offered for.
+      if (key === "needs" && properties.versus && properties.stakes) continue;
       found[key]++;
       assert.equal(shape.minItems, 1);
       assert.equal(shape.maxItems, 4);

@@ -65,7 +65,7 @@ export function RulesetInHand({ view, busy, onDraw, onAmmo }: RulesetInHandProps
               const item = Number(next);
               if (next !== "" && Number.isInteger(item)) onDraw(actor.id, item);
             }}
-            className="min-h-8 max-w-[11rem] rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 disabled:opacity-60"
+            className="mari-chrome-field mari-chrome-field--compact min-h-8 max-w-[11rem]"
             options={hands.carried.map((one) => ({
               value: String(one.item),
               label: one.name,
@@ -88,7 +88,7 @@ export function RulesetInHand({ view, busy, onDraw, onAmmo }: RulesetInHandProps
             value={String(weapon.first)}
             disabled={busy}
             onChange={(next) => onAmmo(actor.id, weapon.weapon, Number(next))}
-            className="min-h-8 max-w-[11rem] rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 disabled:opacity-60"
+            className="mari-chrome-field mari-chrome-field--compact min-h-8 max-w-[11rem]"
             options={weapon.stacks.map((stack) => ({
               value: String(stack.item),
               label: localizeUi("game.combat.ruleset.inHand.ammoStack", { name: stack.name, left: stack.left }),

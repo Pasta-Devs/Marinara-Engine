@@ -433,6 +433,15 @@ try {
     guest.guestAction(action(guestSequence, { type: "message", text: "After kick" })),
     expectCode("revoked"),
   );
+  await until(
+    () => guest.guestState(),
+    (value) => value?.state.phase === "ended",
+  );
+  await assert.rejects(
+    guest.guestAction(action(guestSequence, { type: "message", text: "After hearing of the kick" })),
+    expectCode("revoked"),
+    "a guest whose poll already ended the room still learns the reason",
+  );
   await guest.leaveGuest();
   const queuedInvite = decodeMultiplayerInvite((await host.hostAction({ type: "invite" }))!.invite!.code);
   const queuedAdmission = await requestMultiplayerPeer(queuedInvite, {
@@ -671,7 +680,9 @@ try {
     const origin = { ...turn, anchor: "shared_fight", instanceId: "fight_row" };
     const retreat = { type: "fight-retreat" as const, origin: { ...turn, anchor: "failed_start" } };
     await assert.rejects(host.hostAction(retreat), expectCode("stale-action"), "Leave cannot skip a live fight");
-    const delayed = { type: "fight-result" as const, text: "The party fell.", origin };
+    // Longer than any move a player can type: the host's room shows its own result back.
+    const recap = `The party fell.${" Blow by blow.".repeat(700)}`;
+    const delayed = { type: "fight-result" as const, text: recap, origin };
     await assert.rejects(
       host.hostAction(delayed),
       expectCode("stale-action"),
@@ -740,7 +751,8 @@ try {
     const resumedFight = await host.hostAction({ type: "resume" });
     assert.equal(resumedFight!.snapshot.round!.phase, "collecting");
     assert.equal(gameResolutionCalls, 0);
-    await host.hostAction(delayed);
+    const resolvingFight = await host.hostAction(delayed);
+    assert.equal(resolvingFight!.snapshot.round!.ownSubmission!.text, recap);
     assert.equal(gameResolutionCalls, 1);
     const kickedWhileRunning = await host.hostAction({ type: "kick", participantId: gameGuestId });
     assert.equal(

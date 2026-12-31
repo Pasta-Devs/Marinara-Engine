@@ -1063,10 +1063,11 @@ export async function applyRetryResultEffects(args: {
             const writerStyle = writerStyleApplies
               ? removeCopiedPromptGuidance(style, writerGuidance, { allowEmpty: true, promptMode })
               : "";
+            const writerPrompt = removeCopiedPromptGuidance(imagePrompt, writerGuidance, { promptMode });
             const writerSources = buildIllustratorPromptSources({
               gameArtStylePrompt,
               generatedStyle: writerStyle,
-              imagePrompt: removeCopiedPromptGuidance(imagePrompt, writerGuidance, { promptMode }),
+              imagePrompt: writerPrompt,
               imagePositivePrompt,
               promptMode,
             });
@@ -1307,9 +1308,11 @@ export async function applyRetryResultEffects(args: {
             const pictureCheckMode = normalizePictureCheckMode(chatMeta.pictureCheck);
             const pictureCheckBackend =
               pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(db, agentContext.signal);
+            // A reviewed prompt can leave out what the written one asked for.
+            const pictureDescription = illustratorPromptReviewOverride?.prompt.trim() || writerPrompt.trim();
             const pictureCheckLines: PictureCheckLine[] = [
-              ...(imagePrompt.trim()
-                ? [{ statement: `The picture matches this description: ${imagePrompt.trim().slice(0, 300)}` }]
+              ...(pictureDescription
+                ? [{ statement: `The picture matches this description: ${pictureDescription}` }]
                 : []),
               ...parsePictureCheckLines(chatMeta.pictureCheckLines),
             ];

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, RefreshCw, Trash2, Upload } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
+import { Textarea } from "../ui/Input";
 import { toast } from "sonner";
 import {
   ADVANCED_MEMORY_SCENE_AUDIENCE as SCENE_AUDIENCE,
@@ -430,14 +431,15 @@ export function AdvancedMemoryInspector({
           {editableTimeline ? (
             <label className="block space-y-1 text-xs">
               <span>{t("chat.advancedMemory.timeframe")}</span>
-              <textarea
+              <Textarea
+                compact
                 value={draftTimeline}
                 onChange={(event) => setDraftTimeline(event.target.value)}
                 rows={2}
                 maxLength={2000}
                 disabled={action.isPending}
                 placeholder={t("chat.advancedMemory.timeframeUnknown")}
-                className="mari-chrome-field min-h-11 w-full resize-y rounded-lg px-3 py-2 text-xs leading-relaxed disabled:opacity-50"
+                className="w-full resize-y"
               />
             </label>
           ) : (
@@ -504,11 +506,12 @@ export function AdvancedMemoryInspector({
           )}
           <label className="block space-y-1 text-xs">
             <span>{t("chat.advancedMemory.summaryText")}</span>
-            <textarea
+            <Textarea
+              compact
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               rows={8}
-              className="mari-chrome-field min-h-40 w-full resize-y rounded-lg px-3 py-2 text-xs leading-relaxed"
+              className="min-h-40 w-full resize-y"
             />
           </label>
           {selected.kind === "scene" && !selected.content && selected.status === "open" && (
@@ -566,14 +569,15 @@ export function AdvancedMemoryInspector({
                   <div key={recollection.id} className="space-y-1.5">
                     <label className="block space-y-1 text-xs">
                       <span className="font-medium">{name}</span>
-                      <textarea
+                      <Textarea
+                        compact
                         value={draftText}
                         onChange={(event) =>
                           setRecollectionDrafts((current) => ({ ...current, [recollection.id]: event.target.value }))
                         }
                         rows={4}
                         aria-label={t("chat.advancedMemory.recollections.label", { name })}
-                        className="mari-chrome-field min-h-24 w-full resize-y rounded-lg px-3 py-2 text-xs leading-relaxed"
+                        className="min-h-24 w-full resize-y"
                       />
                     </label>
                     <p className="text-[0.6875rem] text-[var(--muted-foreground)]">

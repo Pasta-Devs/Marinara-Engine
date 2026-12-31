@@ -471,7 +471,7 @@ const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
 const TUTORIAL_DESKTOP_WIDTH = 340;
 export const TUTORIAL_CARD_CLASS =
-  "mari-chrome-token-scope pointer-events-auto relative rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
+  "mari-chrome-token-scope pointer-events-auto relative rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[color:var(--background)] bg-[image:linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 // The card scrolls only when its step doesn't fit. A card that was a scroller all the time lost its frame, padding
 // and shadow on the tablet walkthrough's last step in Safari/WebKit (QC panel Dec 1, p8-25, p7-21).
 const TUTORIAL_CARD_SCROLL_CLASS = "overflow-x-hidden overflow-y-auto";

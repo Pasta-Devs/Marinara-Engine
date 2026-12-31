@@ -20,8 +20,8 @@ export function useUpdateChannel() {
     channel: string;
     /** The channels the server offers, as its own copy of the list has them. */
     channels?: Array<{ id: string; label: string; branch: string; targetRef: string; warning?: string | null }>;
-    /** Only the installed desktop app's server names itself here. */
-    installType?: "desktop-app";
+    /** Only the installed desktop app's server and one in Docker name themselves here. */
+    installType?: "desktop-app" | "docker";
     /** Only the owner is told, and only when a start script runs the server. */
     launcher?: ServerLauncher;
   }>({

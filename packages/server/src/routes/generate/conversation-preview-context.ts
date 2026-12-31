@@ -56,6 +56,8 @@ export async function resolveConversationPreviewContext(args: {
   userStatus?: string | null;
   userActivity?: string | null;
   wrapFormat: WrapFormat;
+  /** Tokens for the linked chat's messages, as the reply gives them. */
+  messageBudget?: number;
 }): Promise<{
   connectedChatBlock: string | null;
   storyCommands: string | null;
@@ -93,6 +95,7 @@ export async function resolveConversationPreviewContext(args: {
       agentsStore: args.agentsStore,
       impersonate: args.impersonate,
       wrapFormat,
+      messageBudget: args.messageBudget,
     });
 
   const nowInstant = new Date();

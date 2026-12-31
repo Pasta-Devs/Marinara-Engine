@@ -138,18 +138,10 @@ export function resolveGalleryVideoNarrationSummary(
   return "Animate the latest illustrated roleplay scene with motion that fits the reference image.";
 }
 
-export function clipVerbatimVideoSource(value: unknown, maxLength: number): string {
-  if (typeof value !== "string" || maxLength <= 0) return "";
-  const trimmed = value.trim();
-  if (trimmed.length <= maxLength) return trimmed;
-  return trimmed.slice(0, maxLength).trimEnd();
-}
-
 export function resolveGalleryVideoSourceExchange(
   messages: GalleryVideoNarrationMessage[],
   swipes: GalleryVideoNarrationSwipe[],
   galleryImageId: string,
-  maxLength = 12_000,
 ): GalleryVideoSourceExchange {
   const targetGalleryImageId = galleryImageId.trim();
   const sourceSwipe = targetGalleryImageId
@@ -170,11 +162,8 @@ export function resolveGalleryVideoSourceExchange(
           .reverse()
           .find((message) => message.role === "user")
       : undefined;
-  const assistantContent = clipVerbatimVideoSource(
-    sourceSwipe?.content ?? anchor?.content,
-    Math.floor(maxLength * 0.75),
-  );
-  const userContent = clipVerbatimVideoSource(precedingUser?.content, Math.floor(maxLength * 0.25));
+  const assistantContent = (sourceSwipe?.content ?? anchor?.content ?? "").trim();
+  const userContent = (precedingUser?.content ?? "").trim();
   const content = [
     userContent ? `User:\n${userContent}` : "",
     assistantContent ? `Assistant:\n${assistantContent}` : "",
@@ -206,7 +195,7 @@ export function limitSceneVideoPromptForProvider(prompt: string, maxLength: numb
   return `${clipAtBoundary(prompt, bodyLimit)}${suffix}`;
 }
 
-function normalizePromptWhitespace(value: string): string {
+export function normalizePromptWhitespace(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
@@ -243,8 +232,7 @@ function extraReferencesGalleryImage(extra: unknown, galleryImageId: string): bo
 /**
  * The recent chat a new video should know about, the way Illustrator reads it for a picture: the last `count`
  * user and assistant messages with text, up to `endMessageId` (else the newest), each labelled with who said it.
- * Messages before the latest conversation start, and messages hidden from the AI (or from `characterId`), are left
- * out; over `maxLength`, the oldest text goes first so the latest moment is kept.
+ * Messages before the latest conversation start, and messages hidden from the AI (or from `characterId`), are left out.
  */
 export function formatRecentVideoContext(
   messages: ReadonlyArray<{ id: string; role?: string | null; content?: string | null; extra?: unknown }>,
@@ -252,7 +240,6 @@ export function formatRecentVideoContext(
     count: number;
     endMessageId?: string | null;
     speaker?: (message: { role?: string | null; extra?: unknown } & Record<string, unknown>) => string;
-    maxLength?: number;
     /** Who the clip is for: messages hidden from that character are left out, as their replies leave them out. */
     characterId?: string | null;
   },
@@ -271,20 +258,20 @@ export function formatRecentVideoContext(
       break;
     }
   }
-  const text = upTo
-    .slice(start)
-    .filter((message) => message.role === "user" || message.role === "assistant")
-    .filter((message) => !isMessageHiddenFromAIForCharacter(message, options.characterId))
-    // A message with no text (a video message, for one) says nothing here and would use up the count.
-    .filter((message) => (message.content ?? "").trim().length > 0)
-    .slice(-Math.max(1, options.count))
-    .map((message) => {
-      const speaker =
-        options.speaker?.(message as Parameters<NonNullable<typeof options.speaker>>[0]) ??
-        (message.role === "user" ? "User" : "Assistant");
-      return `${speaker}:\n${(message.content ?? "").trim()}`;
-    })
-    .join("\n\n");
-  const maxLength = options.maxLength ?? 12_000;
-  return text.length > maxLength ? text.slice(-maxLength) : text;
+  return (
+    upTo
+      .slice(start)
+      .filter((message) => message.role === "user" || message.role === "assistant")
+      .filter((message) => !isMessageHiddenFromAIForCharacter(message, options.characterId))
+      // A message with no text (a video message, for one) says nothing here and would use up the count.
+      .filter((message) => (message.content ?? "").trim().length > 0)
+      .slice(-Math.max(1, options.count))
+      .map((message) => {
+        const speaker =
+          options.speaker?.(message as Parameters<NonNullable<typeof options.speaker>>[0]) ??
+          (message.role === "user" ? "User" : "Assistant");
+        return `${speaker}:\n${(message.content ?? "").trim()}`;
+      })
+      .join("\n\n")
+  );
 }

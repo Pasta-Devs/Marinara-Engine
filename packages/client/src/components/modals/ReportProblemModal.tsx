@@ -1,15 +1,17 @@
-// "Report a problem" in the phone apps. The person writes, then sees each field of the report as it will go, and only
-// Send on that view sends it (lib/problem-report.ts). Nothing is kept: closing the form forgets what was written.
+// "Report a problem". The person writes, then sees each field of the report as it will go, and only Send on that view
+// sends it (lib/problem-report.ts). Nothing is kept: closing the form forgets what was written.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
+import { useUpdateChannel } from "../../hooks/use-update-channel";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { formatNumber } from "../../lib/format";
 import {
   characterCount,
+  IN_PHONE_APP,
   REPORT_KEPT_DAYS,
   REPORT_LIMITS,
   reportedDevice,
@@ -42,7 +44,7 @@ const FIELD_LABELS: Record<keyof ProblemReport, string> = {
   service: "reportProblem.field.service",
   model: "reportProblem.field.model",
   app: "reportProblem.field.app",
-  system: "reportProblem.field.system",
+  system: IN_PHONE_APP ? "reportProblem.field.system" : "reportProblem.field.systemElsewhere",
 };
 const FAILURES: Record<ReportFailure, string> = {
   offline: "reportProblem.failure.offline",
@@ -54,8 +56,6 @@ const FAILURES: Record<ReportFailure, string> = {
 
 const LABEL_CLASS = "block text-xs font-semibold text-[var(--foreground)] max-sm:text-sm";
 const HINT_CLASS = "text-xs leading-relaxed text-[var(--muted-foreground)] max-sm:text-sm";
-const FIELD_CLASS = "w-full px-3 py-2 text-sm max-sm:text-base";
-
 type Field = keyof typeof REPORT_LIMITS;
 const fieldId = (name: Field) => `report-problem-${name}`;
 /** Kept outside the form, so React calls it only as the element comes. */
@@ -64,7 +64,9 @@ const bringIntoView = (element: HTMLElement | null) => element?.scrollIntoView({
 export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const chatModel = useEffectiveChatModel(useChatStore((s) => s.activeChatId));
-  const [device] = useState(reportedDevice);
+  // Without an answer from the server, the report leaves out how Marinara is installed. One that comes while the form is
+  // open fills it in, unless the person has written in that field (`typed`).
+  const device = reportedDevice(useUpdateChannel().data?.installType);
   const [kind, setKind] = useState<ReportKind>("bug");
   const [typed, setTyped] = useState<Partial<Record<Field, string>>>({});
   const [asked, setAsked] = useState(false);
@@ -179,12 +181,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
         )}
         {rows ? (
           <>
-            <Textarea
-              {...shared}
-              aria-required={name === "text"}
-              rows={rows}
-              className={cn(FIELD_CLASS, "block resize-y leading-relaxed")}
-            />
+            <Textarea {...shared} aria-required={name === "text"} rows={rows} className="block w-full resize-y" />
             <p className="text-end text-xs text-[var(--muted-foreground)]">
               {t("reportProblem.count", {
                 used: formatNumber(count),
@@ -194,7 +191,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
           </>
         ) : (
           // The browser counts an emoji as two here, so what fits always fits.
-          <Input {...shared} autoComplete="off" maxLength={REPORT_LIMITS[name]} className={FIELD_CLASS} />
+          <Input {...shared} autoComplete="off" maxLength={REPORT_LIMITS[name]} className="w-full" />
         )}
         <p
           id={`${id}-problem`}
@@ -267,7 +264,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
             ))}
           </dl>
           <p className={HINT_CLASS}>
-            {t(RUNS_ON_PHONE ? "reportProblem.requestDetails" : "reportProblem.requestDetailsElsewhere")}
+            {t(RUNS_ON_PHONE ? "reportProblem.requestDetails" : "reportProblem.requestDetailsAddress")}
           </p>
           {failure && (
             <p
@@ -336,9 +333,16 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
             </div>
             {kind === "ai-reply" && field("service")}
             {kind === "ai-reply" && field("model")}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-end gap-3">
+            <div
+              className={cn(
+                "grid items-end gap-3",
+                // With a browser and an install in it, the system needs more room than the phone apps' "Android 17".
+                IN_PHONE_APP ? "grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]" : "sm:grid-cols-[1fr_2fr]",
+              )}
+            >
               {field("app")}
-              {field("system", /\d/u.test(device.system) ? undefined : t("reportProblem.hint.system"))}
+              {/* The system comes first, in front of the browser and its version. */}
+              {field("system", /^[^,]*\d/u.test(device.system) ? undefined : t("reportProblem.hint.system"))}
             </div>
           </div>
         </div>

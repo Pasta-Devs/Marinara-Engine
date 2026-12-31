@@ -26,9 +26,10 @@ export type GameGmMode = "standalone" | "character";
  * The combat styles the engine ships with.
  * - `classic`: existing cinematic JRPG menu combat (GameCombatUI + combat.service).
  * - `tactical`: Fire Emblem / FFT style grid battle (tactical-combat feature engine).
+ * - `cya`: Choose Your Action, one fighter's few choices at a time (cya-combat).
  * - `narrated`: no battle screen; the Game Master tells the fight in the story.
  */
-export const BUILT_IN_GAME_COMBAT_STYLES = ["classic", "tactical", "narrated"] as const;
+export const BUILT_IN_GAME_COMBAT_STYLES = ["classic", "tactical", "cya", "narrated"] as const;
 export type BuiltInGameCombatStyle = (typeof BUILT_IN_GAME_COMBAT_STYLES)[number];
 
 /**
@@ -588,6 +589,10 @@ export interface SkillCheckResult {
    * cover it, so a record never claims a charm that did nothing.
    */
   used?: string;
+  /** What was bought on it by the ruleset's `buys` and what that left (1.880): "Luck, 7 times (Luck 38)". */
+  bought?: string;
+  /** What the roll wrote on the sheet by itself, by the ruleset's `marks` (1.880): "Stress 5; Trauma 1". */
+  marked?: string;
   /** How many dice a bought re-throw replaced. Absent when none were. */
   rerolled?: number;
   /**
@@ -978,6 +983,8 @@ export interface CombatSummary {
   /** What a ruleset fight really ended on, in the ruleset's own numbers. Present only for a fight
    *  the ruleset resolved, and the recap is written from it instead of the shares above. */
   ruleset?: import("../features/ruleset-combat/types.js").RulesetEncounterSummary;
+  /** A Choose Your Action fight: how it ended, and the recap in its own words in place of the numbers above. */
+  cya?: { kind: import("../features/cya-combat/types.js").CyaOutcomeKind; lines: string[] };
 }
 
 // Cinematic Direction

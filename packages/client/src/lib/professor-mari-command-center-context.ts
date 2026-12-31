@@ -99,8 +99,8 @@ export function buildProfessorMariCommandCenterContext(
     ...(options.fieldDraft && options.fieldDraft.fieldId === options.fieldId
       ? {
           fieldDraft: {
-            value: options.fieldDraft.value.slice(0, 20_000),
-            ...(options.fieldDraft.selection ? { selection: options.fieldDraft.selection.slice(0, 4_000) } : {}),
+            value: options.fieldDraft.value,
+            ...(options.fieldDraft.selection ? { selection: options.fieldDraft.selection } : {}),
           },
         }
       : {}),

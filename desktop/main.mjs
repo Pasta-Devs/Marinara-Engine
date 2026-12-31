@@ -604,9 +604,9 @@ function fail(/** @type {string} */ message) {
   exitSoon(1);
 }
 
-/** Pages the window does not show (other sites, new windows) open in the system browser. */
+/** What the window does not show opens outside: other sites and new windows in the browser, an email address in the mail app. */
 function openOutside(/** @type {string} */ url) {
-  if (/^https?:/u.test(url)) void shell.openExternal(url);
+  if (/^(?:https?|mailto):/u.test(url)) void shell.openExternal(url);
 }
 
 function whenServerReady(/** @type {() => void} */ action) {

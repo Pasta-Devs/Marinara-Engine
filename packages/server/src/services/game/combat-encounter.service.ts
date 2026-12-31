@@ -12,6 +12,7 @@ import {
   TTS_SETTINGS_KEY,
   gameInventoryFightLines,
   normalizeGameInventoryStacks,
+  marinaraPlaysCya,
   rulesetCombatStyle,
   gameWorldElementSet,
   WORLD_DEFAULT_BATTLEFIELDS,
@@ -211,6 +212,8 @@ export function createCombatEncounters(db: DB) {
         resolvedRuleset?.status === "ok" ? resolvedRuleset.definition : null,
         (chatMeta?.gameCombatStyle as string | undefined) ??
           ((chatMeta?.gameSetupConfig as Record<string, unknown> | undefined)?.combatStyle as string | undefined),
+        undefined,
+        { marinara: marinaraPlaysCya(chatMeta) },
       );
       const setupConfig = chatMeta?.gameSetupConfig as Record<string, unknown> | undefined;
       const tacticalBattlefieldResult =

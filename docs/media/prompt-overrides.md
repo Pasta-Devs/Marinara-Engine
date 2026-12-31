@@ -50,7 +50,7 @@ The **Generate with AI** buttons in the character, Persona, wardrobe, sprite and
 
 | Button | Template |
 | --- | --- |
-| Avatar → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe** → an item's **Images** → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet** → **Generate with AI**, or **Gallery** → **Generate with AI** → **Character sheet** | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background** | **Character gallery Background** |

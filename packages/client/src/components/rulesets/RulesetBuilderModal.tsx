@@ -63,14 +63,13 @@ export type RulesetBuilderPageProps = {
   /** Tells the page whether the form has unsaved edits (its leave guard). */
   onDirtyChange?: (dirty: boolean) => void;
 };
+import { inputClass as INPUT } from "./RulesetTypedInput";
 
 const PRESETS: RulesetBuilderDicePreset[] = ["d20", "2d6-bands", "pool", "highest", "percentile", "duality", "no-dice"];
 /** A preset's localization key segment: keys take no dashes and start with a letter. */
 const presetKey = (preset: RulesetBuilderDicePreset) =>
   preset === "2d6-bands" ? "bands" : preset === "no-dice" ? "noDice" : preset;
 
-const INPUT =
-  "w-full min-w-0 rounded-md bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-[var(--ring)]";
 const NUMBER = cn(INPUT, "w-16 shrink-0 tabular-nums");
 
 function Group({

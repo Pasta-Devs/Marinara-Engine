@@ -977,7 +977,7 @@ export function LorebooksPanel() {
             id="lorebook-category-filter"
             value={activeCategory}
             onChange={(next) => setActiveCategory(next as LorebookPanelCategory)}
-            className="mari-chrome-field h-10 w-full min-w-0 truncate py-0 pl-3 pr-3 text-xs"
+            className="mari-chrome-field mari-chrome-field--compact h-10 w-full min-w-0"
             title={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
             label={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
             options={CATEGORIES.map((cat) => ({ value: cat.id, label: localizeUi(cat.label) }))}

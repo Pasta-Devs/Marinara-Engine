@@ -15,6 +15,7 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { SETTINGS_PRIMARY_FULL_BUTTON_CLASS } from "./SettingControls";
 import { IconButton } from "../../ui/Button";
 import { SettingsButton } from "./SettingControls";
+import { Input, Textarea } from "../../ui/Input";
 
 type DefinitionDraft = {
   id: string | null;
@@ -211,44 +212,48 @@ export function CustomGenerationParametersSettings() {
               <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                 {t("settings.customGenerationParameters.name")}
               </span>
-              <input
+              <Input
+                compact
                 value={draft.name}
                 onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
-                className="w-full rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
+                className="w-full"
               />
             </label>
             <label className="space-y-1">
               <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                 {t("settings.customGenerationParameters.value")}
               </span>
-              <input
+              <Input
+                compact
                 value={draft.requestKey}
                 onChange={(event) => setDraft((current) => ({ ...current, requestKey: event.target.value }))}
                 placeholder={t("settings.customGenerationParameters.valuePlaceholder")}
                 spellCheck={false}
-                className="w-full rounded-lg bg-[var(--secondary)] px-2.5 py-2 font-mono text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/60 focus:ring-[var(--ring)]"
+                className="w-full"
               />
             </label>
             <label className="space-y-1">
               <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                 {t("settings.customGenerationParameters.minimum")}
               </span>
-              <input
+              <Input
+                compact
                 value={draft.min}
                 onChange={(event) => setDraft((current) => ({ ...current, min: event.target.value }))}
                 inputMode="decimal"
-                className="w-full rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
+                className="w-full"
               />
             </label>
             <label className="space-y-1">
               <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                 {t("settings.customGenerationParameters.maximum")}
               </span>
-              <input
+              <Input
+                compact
                 value={draft.max}
                 onChange={(event) => setDraft((current) => ({ ...current, max: event.target.value }))}
                 inputMode="decimal"
-                className="w-full rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
+                className="w-full"
               />
             </label>
           </div>
@@ -256,11 +261,12 @@ export function CustomGenerationParametersSettings() {
             <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {t("settings.customGenerationParameters.tooltip")}
             </span>
-            <textarea
+            <Textarea
+              compact
               value={draft.tooltip}
               onChange={(event) => setDraft((current) => ({ ...current, tooltip: event.target.value }))}
               rows={3}
-              className="w-full resize-y rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
+              className="w-full resize-y"
             />
           </label>
           {validationKey && <p className="text-[0.625rem] text-amber-500">{t(validationKey)}</p>}

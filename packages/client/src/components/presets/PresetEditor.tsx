@@ -1419,7 +1419,7 @@ function PresetRegexTab({
           {t("presets.regex.defaultMode")}
           <Select
             label={t("presets.regex.defaultMode")}
-            className="mari-editor-input px-3 py-2 text-sm"
+            className="mari-editor-field"
             value={mode}
             onChange={(next) => onModeChange(next as ScopedRegexMode)}
             options={[
@@ -1444,7 +1444,7 @@ function PresetRegexTab({
             label={t("presets.regex.addExisting")}
             value={null}
             placeholder={t("presets.regex.chooseScript")}
-            className="mari-editor-input min-w-0 max-w-full px-3 py-2 text-sm"
+            className="mari-editor-field min-w-0 max-w-full"
             onChange={(next) => void openScript(next)}
             options={(scripts ?? [])
               .filter((script) => !linkedScripts.includes(script))
@@ -1623,7 +1623,7 @@ function OverviewTab({
             onFocus={(e) => e.target.select()}
             onChange={(e) => onDescriptionChange(e.target.value)}
             placeholder={localizeUi("ui.presets.overviewtab.whatDoesThisPresetDo")}
-            className="mari-editor-field min-h-[5rem] w-full p-3 text-sm"
+            className="mari-editor-field min-h-[5rem] w-full"
           />
         </MariFieldReview>
       </FieldGroup>
@@ -1950,7 +1950,7 @@ function PromptsTab({
             onChange={onConversationPromptChange}
             title={localizeUi("ui.presets.promptstab.editConversationModePrompt")}
             placeholder={localizeUi("ui.presets.promptstab.leaveEmptyToUseMarinaraSBuiltInConversation")}
-            className="mari-editor-field mari-prompt-font min-h-[12rem] w-full p-3 text-xs"
+            className="mari-editor-field min-h-[12rem]"
             formatOnChange={formatPrompt}
             showMarkdownPreview
             spellCheck={false}
@@ -1980,7 +1980,7 @@ function PromptsTab({
             onChange={onGamePromptChange}
             title={localizeUi("ui.presets.promptstab.editGameModePrompt")}
             placeholder={localizeUi("ui.presets.promptstab.leaveEmptyToUseMarinaraSBuiltInGame")}
-            className="mari-editor-field mari-prompt-font min-h-[12rem] w-full p-3 text-xs"
+            className="mari-editor-field min-h-[12rem]"
             formatOnChange={formatPrompt}
             showMarkdownPreview
             spellCheck={false}
@@ -2617,7 +2617,7 @@ function SectionsTab({
                         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                         if (e.key === "Escape") setEditingGroupId(null);
                       }}
-                      className="mari-editor-field flex-1 px-1.5 py-0.5 text-xs"
+                      className="mari-editor-field mari-chrome-field--compact flex-1"
                       autoFocus
                     />
                   ) : (
@@ -3131,6 +3131,7 @@ function SectionsTab({
                         {/* Name & Role */}
                         <div className={cn("flex gap-2", compact && "flex-col @max-[40rem]/preset-order:gap-1.5")}>
                           <SectionNameInput
+                            compact={compact}
                             value={section.name}
                             onCommit={(name) =>
                               onUpdateSection.mutate({
@@ -3167,6 +3168,7 @@ function SectionsTab({
                         {/* Content (not for markers) */}
                         {!isMarker && (
                           <SectionContentTextarea
+                            compact={compact}
                             value={section.content}
                             tokenCountFooter={positionControls}
                             sectionName={section.name}
@@ -3205,6 +3207,7 @@ function SectionsTab({
                                   </p>
                                 </div>
                                 <SectionContentTextarea
+                                  compact={compact}
                                   value={section.content || `{{agent::${mc.agentType ?? "agent"}}}`}
                                   tokenCountFooter={positionControls}
                                   sectionName={section.name}
@@ -3406,11 +3409,13 @@ function SectionsTab({
 // Locally-controlled section content textarea (commits on blur)
 function SectionContentTextarea({
   value,
+  compact,
   sectionName,
   tokenCountFooter,
   onCommit,
 }: {
   value: string;
+  compact: boolean;
   sectionName?: string;
   tokenCountFooter?: ReactNode;
   onCommit: (v: string) => void;
@@ -3484,14 +3489,23 @@ function SectionContentTextarea({
           : localizeUi("ui.presets.sectioncontenttextarea.editPrompt")
       }
       showMarkdownPreview
-      className="mari-editor-field mari-prompt-font min-h-[7.5rem] w-full p-2.5 text-xs"
+      compact={compact}
+      className="mari-editor-field min-h-[7.5rem]"
       placeholder={localizeUi("ui.presets.sectioncontenttextarea.promptContentSupportsUserCharCommentTrimMacros")}
     />
   );
 }
 
 // Locally-controlled section name input (commits on blur / Enter)
-function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+function SectionNameInput({
+  value,
+  compact,
+  onCommit,
+}: {
+  value: string;
+  compact: boolean;
+  onCommit: (v: string) => void;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
 
@@ -3518,7 +3532,7 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: st
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className="mari-editor-field min-w-0 flex-1 px-2.5 py-1.5 text-xs"
+      className={cn("mari-editor-field min-w-0 flex-1", compact && "mari-chrome-field--compact")}
       placeholder={localizeUi("ui.presets.sectionnameinput.sectionName")}
     />
   );
@@ -3604,10 +3618,7 @@ function HistoryMarkerFields({
   const { t: localizeUi } = useUiTranslation();
   const recent = markerConfig.type === "recent_history";
   const fieldId = `preset-section-history-count-${sectionId}`;
-  const fieldClass = cn(
-    "mari-editor-field w-16 px-2 py-1 text-xs",
-    compact && "max-sm:h-7 max-sm:w-14 max-sm:px-1.5 max-sm:text-[0.6875rem]",
-  );
+  const fieldClass = cn("mari-editor-field w-16", compact && "mari-chrome-field--compact max-sm:w-14");
   return (
     <div className="mt-2 space-y-1">
       <div className="flex flex-wrap items-center gap-2" data-preset-history-count>

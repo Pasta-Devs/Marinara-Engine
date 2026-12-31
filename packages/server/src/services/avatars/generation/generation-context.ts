@@ -88,20 +88,15 @@ export function avatarGenerationDebug(debugMode: boolean | undefined): boolean {
 
 // Card text
 
-const MAX_NAME_CHARS = 120;
-const MAX_APPEARANCE_CHARS = 1500;
-
-/** One line of card text, without control characters, capped. A card cannot open a new paragraph of
- *  instructions inside a prompt this way, and a long card cannot crowd out the template. */
-export function cardTextForPrompt(value: unknown, maxChars: number): string {
+/** One line of card text, without control characters: a card cannot open a new paragraph of instructions
+ *  inside a prompt this way. */
+export function cardTextForPrompt(value: unknown): string {
   if (typeof value !== "string") return "";
   return (
     value
       // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u001f\u007f]+/gu, " ")
       .replace(/\s+/gu, " ")
-      .trim()
-      .slice(0, maxChars)
       .trim()
   );
 }
@@ -135,8 +130,8 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
       persona.appearance || persona.description,
     );
     return {
-      name: cardTextForPrompt(persona.name, MAX_NAME_CHARS),
-      appearance: cardTextForPrompt(appearance, MAX_APPEARANCE_CHARS),
+      name: cardTextForPrompt(persona.name),
+      appearance: cardTextForPrompt(appearance),
       negativeTags:
         readImageNegativeTags({
           imageAppearanceEnabled: persona.imageAppearanceEnabled,
@@ -153,8 +148,8 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
     text(extensions.appearance) || text(data.appearance) || text(data.description),
   );
   return {
-    name: cardTextForPrompt(data.name, MAX_NAME_CHARS),
-    appearance: cardTextForPrompt(appearance, MAX_APPEARANCE_CHARS),
+    name: cardTextForPrompt(data.name),
+    appearance: cardTextForPrompt(appearance),
     negativeTags: readImageNegativeTags(extensions) ?? "",
   };
 }

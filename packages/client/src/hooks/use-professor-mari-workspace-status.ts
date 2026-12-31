@@ -46,6 +46,18 @@ export function useProfessorMariWorkspaceStatus(options?: { intervalMs?: number 
   });
 }
 
+/** Calls `onAnswer` with every answer the shared query gets, also one that reads the same. Returns the way to stop. */
+export function onProfessorMariStatusAnswer(
+  queryClient: QueryClient,
+  onAnswer: (status: MariWorkspaceStatus) => void,
+): () => void {
+  const queryHash = hashKey(professorMariWorkspaceStatusKeys.all);
+  return queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success" || event.query.queryHash !== queryHash) return;
+    onAnswer(event.query.state.data as MariWorkspaceStatus);
+  });
+}
+
 // The shared query asks every 5 seconds while her window is open, so these are about 15 seconds and a minute.
 const ANSWERS_PER_CHAT_READ = 3;
 const ANSWERS_PER_CHAT_READ_AT_REST = 12;
@@ -58,7 +70,6 @@ const ANSWERS_PER_CHAT_READ_AT_REST = 12;
  */
 export function followProfessorMariWorkspaceStatus(queryClient: QueryClient, readChat: () => Promise<unknown>) {
   const { all: queryKey } = professorMariWorkspaceStatusKeys;
-  const queryHash = hashKey(queryKey);
   let last = queryClient.getQueryData<MariWorkspaceStatus>(queryKey);
   let answers = 0;
   let failed = false;
@@ -74,10 +85,8 @@ export function followProfessorMariWorkspaceStatus(queryClient: QueryClient, rea
       throw error;
     }
   };
-  const stop = queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== "updated" || event.action.type !== "success" || event.query.queryHash !== queryHash) return;
+  const stop = onProfessorMariStatusAnswer(queryClient, (status) => {
     // An answer that reads the same keeps the object it had.
-    const status = event.query.state.data as MariWorkspaceStatus;
     const stillWorking = status.active && last?.active === true;
     const news = status !== last && !stillWorking;
     last = status;

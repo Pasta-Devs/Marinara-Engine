@@ -136,7 +136,7 @@ export function LorebookLintPanel({ entries, onJumpToEntry, defaultOpen = false 
                   if (Number.isFinite(parsed) && parsed >= 50) setMaxTokens(parsed);
                 }}
                 onBlur={() => setMaxTokensDraft(String(maxTokens))}
-                className="mari-editor-field w-20 px-2 py-1 text-[0.6875rem]"
+                className="mari-editor-field mari-chrome-field--compact w-20"
               />
             </label>
           </div>

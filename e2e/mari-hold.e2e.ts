@@ -72,7 +72,9 @@ test("a tap on the omnibar door opens Mari and never lifts her", async ({ page, 
   await expect(page.locator(".mari-hold-figure")).toHaveCount(0);
 });
 
-test("with reduced motion a hold only bounces her in place and shows her line", async ({ page }) => {
+test("with reduced motion she follows the pointer without swinging and is straight back on release", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const art = page.locator("[data-home-professor-art]");
@@ -82,8 +84,26 @@ test("with reduced motion a hold only bounces her in place and shows her line", 
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 - 30, { steps: 6 });
   await expect(page.locator(".mari-hold-figure__line")).toHaveText("W-What are you doing? Put me down! (>_<)");
-  await expect(page.locator(".mari-hold-figure__sprite")).toHaveCount(0);
+  const figure = page.locator(".mari-hold-figure");
+  await page.mouse.move(400, 300, { steps: 6 });
+  await expect.poll(async () => (await figure.boundingBox())?.y).toBe(300);
+  expect(await figureAngle(figure)).toBe(0);
   await page.mouse.up();
+  await expect(figure).toHaveCount(0);
+  await expect(art).toHaveCSS("opacity", "1");
+  // A second grab at once must outlast the first release's timers.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(400, 300, { steps: 6 });
+  await page.waitForTimeout(600);
+  await page.mouse.move(500, 320, { steps: 6 });
+  await expect.poll(async () => (await figure.boundingBox())?.y).toBe(320);
+  await expect(art).toHaveCSS("opacity", "0");
+  // The setting can change while she is held; the hold ends the way it began.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.mouse.up();
+  await expect(figure).toHaveCount(0);
+  await expect(art).toHaveCSS("opacity", "1");
   await expect(page.locator('[data-component="GlobalOmnibar.Mari"]')).toBeHidden();
 });
 
@@ -329,9 +349,12 @@ test("hovering the omnibar door swaps to her hover pose", async ({ page, isMobil
   const door = page.locator('[data-component="GlobalOmnibar.ProfessorMariButton"]');
   await expect(door).toBeVisible({ timeout: 30_000 });
   const hoverPose = door.locator('img[src*="portrait-hover"]');
+  const restingPose = door.locator('img[src*="portrait-idle"]');
+  await expect(restingPose).toHaveCSS("opacity", "1");
   const before = await door.boundingBox();
   await door.hover();
   await expect(hoverPose).toHaveCSS("opacity", "1");
+  await expect(restingPose, "the two poses never show together").toHaveCSS("opacity", "0");
   expect(await door.boundingBox()).toEqual(before);
 });
 

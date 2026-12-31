@@ -48,7 +48,7 @@ export function RequestTimeoutSettings() {
                 disabled={save.isPending}
                 ariaLabel={t("settings.timeouts.fieldLabel", { name: t(`settings.timeouts.${key}`) })}
                 onCommit={(value) => setDraft((current) => ({ ...(current ?? values), [key]: value }))}
-                className="w-24 shrink-0 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
+                className="mari-chrome-field mari-chrome-field--compact w-24 shrink-0"
               />
               <span className="text-[var(--muted-foreground)]" aria-hidden="true">
                 {t("settings.units.secondsAfterField")}

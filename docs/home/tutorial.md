@@ -63,6 +63,8 @@ If the card says **This step is on another screen.**, click **Take me there** to
 
 ## Reference: the steps
 
+This is the version for computers. The version for phones and tablets leaves out step 7, so it has 18 steps.
+
 | # | Card title | What it covers |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Professor Mari offers to show you around. |

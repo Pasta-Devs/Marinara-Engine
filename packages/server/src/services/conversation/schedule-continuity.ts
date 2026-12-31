@@ -5,8 +5,6 @@ import type { WeekSchedule } from "./schedule.service.js";
 type SummaryEntry = { summary: string; keyDetails: string[] };
 type CharacterMemoryEntry = { from?: string; summary?: string; createdAt?: string };
 
-const SCHEDULE_CONTINUITY_MAX_CHARS = 6000;
-
 function parseDateKeyMs(dateKey: string): number {
   const match = dateKey.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
   if (!match) return 0;
@@ -38,20 +36,14 @@ function getRecentSummaryEntries(raw: unknown, limit: number): Array<{ key: stri
     .map(({ key, entry }) => ({ key, entry }));
 }
 
-function limitText(value: string, maxChars: number): string {
-  const trimmed = value.trim().replace(/\s+/g, " ");
-  return trimmed.length > maxChars ? `${trimmed.slice(0, maxChars - 1).trim()}…` : trimmed;
+function oneLine(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
 }
 
 function formatSummaryEntry(label: string, entry: SummaryEntry): string[] {
-  const lines = [`- ${label}: ${limitText(entry.summary, 700)}`];
+  const lines = [`- ${label}: ${oneLine(entry.summary)}`];
   if (entry.keyDetails.length > 0) {
-    lines.push(
-      `  Key details: ${entry.keyDetails
-        .slice(0, 8)
-        .map((detail) => limitText(detail, 180))
-        .join("; ")}`,
-    );
+    lines.push(`  Key details: ${entry.keyDetails.slice(0, 8).map(oneLine).join("; ")}`);
   }
   return lines;
 }
@@ -100,7 +92,7 @@ export function buildScheduleContinuityContext(args: {
 
   const rollingSummary = typeof meta.summary === "string" ? meta.summary.trim() : "";
   if (rollingSummary) {
-    sections.push(``, `<rolling_chat_summary>`, limitText(rollingSummary, 1200), `</rolling_chat_summary>`);
+    sections.push(``, `<rolling_chat_summary>`, oneLine(rollingSummary), `</rolling_chat_summary>`);
   }
 
   const memories: CharacterMemoryEntry[] = Array.isArray(charData.extensions?.characterMemories)
@@ -121,10 +113,10 @@ export function buildScheduleContinuityContext(args: {
     for (const memory of recentMemories) {
       const date = memory.createdAt ? memory.createdAt.slice(0, 10) : "unknown date";
       const from = memory.from ? ` from ${memory.from}` : "";
-      sections.push(`- ${date}${from}: ${limitText(memory.summary ?? "", 350)}`);
+      sections.push(`- ${date}${from}: ${oneLine(memory.summary ?? "")}`);
     }
     sections.push(`</recent_character_memories>`);
   }
 
-  return sections.join("\n").slice(0, SCHEDULE_CONTINUITY_MAX_CHARS);
+  return sections.join("\n");
 }

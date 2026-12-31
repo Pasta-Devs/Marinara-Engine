@@ -2334,34 +2334,6 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   font-size: 0.75rem;
 }
 
-.mari-side-search {
-  display: flex;
-  height: 2.25rem;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid var(--mari-hairline);
-  border-radius: 0.65rem;
-  background: var(--mari-group-bg);
-  padding-inline: 0.75rem;
-  color: var(--muted-foreground);
-}
-
-.mari-side-search:focus-within {
-  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
-}
-
-.mari-side-search input {
-  min-width: 0;
-  flex: 1;
-  border: 0;
-  background: none;
-  color: var(--foreground);
-  font-size: 0.8125rem;
-  outline: 0;
-}
-
 /* A group whose rows open a ⋮ menu must not clip it. */
 .mari-edit--menus {
   overflow: visible;

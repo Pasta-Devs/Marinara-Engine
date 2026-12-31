@@ -7,6 +7,7 @@ import {
   type RoleplayConnectedInfluence,
 } from "@marinara-engine/shared";
 
+import { linkedTextBudget, newestLinesWithin, type PromptWindow } from "../../services/conversation/prompt-window.js";
 import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
 import { storyLinkOf } from "../../services/conversation/story-link.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
@@ -48,7 +49,6 @@ export type ConnectedInfluenceMode = "queue" | "replay" | "preview" | "none";
 
 /** The messages that led to an influence, shown with it for the one turn that uses it. */
 const INFLUENCE_EXCERPT_MESSAGES = 4;
-const INFLUENCE_EXCERPT_CHARS = 300;
 const INFLUENCES_WITH_EXCERPTS = 3;
 
 /**
@@ -85,6 +85,8 @@ export async function injectConnectedConversationPromptBlocks(args: {
   inRoom?: boolean;
   /** The reply a regenerate replaces: the pending-text hint reads the story up to it, as the reply's prompt does. */
   regenerateMessageId?: string | null;
+  /** Of the model this prompt is for. When the other chat's text is too long for it, its oldest lines are left out. */
+  window?: PromptWindow;
 }): Promise<{ influences: RoleplayConnectedInfluence[]; consume: () => Promise<void> }> {
   const { chatMode, connectedChatId, isSceneChat, chatId, chats, finalMessages } = args;
   const mode = args.influenceMode ?? "queue";
@@ -196,6 +198,7 @@ export async function injectConnectedConversationPromptBlocks(args: {
     if (rows.length > 0) {
       // The newest few carry the messages that led to them; this turn only, so they never go stale.
       const withExcerpts = new Set(rows.slice(-INFLUENCES_WITH_EXCERPTS).map((row) => row.id));
+      const excerptBudget = linkedTextBudget(finalMessages, args.window ?? {}) / withExcerpts.size;
       let storyCast: Set<string> | null = null;
       const linesFor = async (group: RoleplayConnectedInfluence[]) => {
         const influenceLines: string[] = [];
@@ -244,11 +247,13 @@ export async function injectConnectedConversationPromptBlocks(args: {
               message.role === "user"
                 ? (args.personaName ?? "User")
                 : ((await nameOf(message.characterId)) ?? "Character");
-            const clipped = body.length > INFLUENCE_EXCERPT_CHARS ? `${body.slice(0, INFLUENCE_EXCERPT_CHARS)}…` : body;
-            excerpt.push(`    [${speaker}]: ${clipped.replace(/\s*\n\s*/g, " ")}`);
+            excerpt.push(`    [${speaker}]: ${body.replace(/\s*\n\s*/g, " ")}`);
           }
           if (excerpt.length > 0)
-            influenceLines.push(`  The messages that led to it, for context only (not new events):`, ...excerpt);
+            influenceLines.push(
+              `  The messages that led to it, for context only (not new events):`,
+              ...newestLinesWithin(excerpt, excerptBudget),
+            );
         }
         return influenceLines;
       };
@@ -288,12 +293,18 @@ export async function injectConnectedConversationPromptBlocks(args: {
   if ((chatMode === "roleplay" || (chatMode === "game" && connectedChatId)) && !isSceneChat) {
     const persistentNotes = await chats.listNotes(chatId);
     if (persistentNotes.length > 0) {
-      const notes = persistentNotes
+      const allNotes = persistentNotes
         .map((n) => ({
           content: stripConversationPromptTimestamps(String(n.content ?? "")),
           sourceChatId: typeof n.sourceChatId === "string" ? n.sourceChatId : null,
         }))
         .filter((note) => note.content.length > 0);
+      const kept = newestLinesWithin(
+        allNotes.map((note) => note.content),
+        linkedTextBudget(finalMessages, args.window ?? {}),
+      );
+      const newest = allNotes.slice(allNotes.length - kept.length);
+      const notes = newest.map((note, index) => ({ ...note, content: kept[index]! }));
       // A note from a private DM chat is always texts in the story; one from the linked chat follows its link.
       const privateNote = async (note: { sourceChatId: string | null }) =>
         chatMode === "roleplay" &&

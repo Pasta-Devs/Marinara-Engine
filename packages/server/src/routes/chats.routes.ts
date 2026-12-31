@@ -77,7 +77,7 @@ import {
   isChatProvider,
   type ChatModelChoice,
   rulesetAllowsCombatStyle,
-  rulesetCombatStyles,
+  rulesetPlayedCombatStyles,
 } from "@marinara-engine/shared";
 import type {
   Chat,
@@ -160,7 +160,6 @@ import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-s
 import {
   PersonaDmError,
   findPersonaDmPartners,
-  PERSONA_DM_MAX_LENGTH,
   answersPersonaDmText,
   isPersonaDmPairRow,
   sendPersonaRoleplayDm,
@@ -1428,7 +1427,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           !rulesetAllowsCombatStyle(resolved.definition, next.gameCombatStyle as string | null | undefined)
         ) {
           return reply.status(400).send({
-            error: `This game's ruleset plays battles only as ${rulesetCombatStyles(resolved.definition)!.join(", ")}.`,
+            error: `This game's ruleset plays battles only as ${rulesetPlayedCombatStyles(resolved.definition).join(", ")}.`,
             code: "combat_style_not_allowed",
           });
         }
@@ -1728,9 +1727,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     if (typeof body.message !== "string" || !body.message.trim()) {
       return reply.status(400).send({ error: "message is required" });
-    }
-    if (body.message.length > PERSONA_DM_MAX_LENGTH) {
-      return reply.status(400).send({ error: `message is longer than ${PERSONA_DM_MAX_LENGTH} characters` });
     }
     const chat = await storage.getById(req.params.id);
     if (!chat || chat.mode !== "roleplay") return notFound(reply, "Roleplay chat not found");

@@ -1743,7 +1743,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
         </div>
         <div data-phone-toast-header className={cn(NEUTRAL_PANEL_HEADER, "shrink-0 px-4 py-2")}>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 focus-within:ring-2 focus-within:ring-[var(--primary)]">
+            <label className="mari-chrome-field flex min-h-10 min-w-0 flex-1 basis-48 items-center gap-2">
               <Search aria-hidden="true" size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" />
               <span className="text-xs font-medium">{localizeUi("ui.chat.peekpromptmodal.find.label")}</span>
               <input
@@ -1761,7 +1761,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   }
                 }}
                 aria-label={localizeUi("ui.chat.peekpromptmodal.find.input")}
-                className="min-h-10 min-w-0 flex-1 bg-transparent text-xs text-[var(--foreground)] outline-none"
+                className="min-w-0 flex-1 bg-transparent outline-none"
               />
             </label>
             <div className="ml-auto flex items-center gap-1">

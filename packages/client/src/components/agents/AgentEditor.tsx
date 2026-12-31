@@ -95,6 +95,7 @@ import {
 } from "../../hooks/use-knowledge-sources";
 import { cn } from "../../lib/utils";
 import { tabPlaceKey, useTabPlace } from "../../lib/tab-place";
+import { Input, Textarea } from "../ui/Input";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
@@ -3698,7 +3699,7 @@ export function AgentEditor() {
                         <span className="font-medium text-[var(--foreground)]">
                           {localizeUi("ui.agents.agenteditor.fixedLorebookOrder")}
                         </span>
-                        <input
+                        <Input
                           type="number"
                           step={1}
                           value={localFixedLorebookOrder}
@@ -3976,7 +3977,7 @@ export function AgentEditor() {
                             )}
                           </button>
                         </div>
-                        <textarea
+                        <Textarea
                           aria-label={localizeUi("ui.agents.agenteditor.writerReferenceInstruction")}
                           value={localWriterReferenceInstruction}
                           onChange={(event) => {
@@ -4329,7 +4330,7 @@ export function AgentEditor() {
                     {localizeUi("ui.agents.agenteditor.contextSize")}
                   </label>
                   <div className="flex items-center gap-3">
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       value={localContextSize}

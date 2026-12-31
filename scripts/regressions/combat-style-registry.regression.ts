@@ -1,5 +1,5 @@
 // The combat-style seam (issue #8109): the game surface asks the active style how to start, draw and
-// lay out a battle, and Classic, Tactical and Narrated are registered through that same seam.
+// lay out a battle, and Classic, Tactical, Choose Your Action and Narrated are registered through that same seam.
 //
 // What it pins: the built-in styles are known and cannot be replaced; an id this client has not
 // registered plays as classic; a registered style is listed, resolved and removed again by the
@@ -29,7 +29,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 const readSource = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
 
 // Built-ins.
-const builtIn = ["classic", "tactical", "narrated"];
+const builtIn = ["classic", "tactical", "cya", "narrated"];
 assert.deepEqual(listCombatStyles(), builtIn);
 assert.equal(isBuiltInCombatStyle("classic"), true);
 assert.equal(isBuiltInCombatStyle("tactical"), true);
@@ -189,8 +189,8 @@ assert.match(surface, /styleOwnedFightFromSnapshot\(snapshot, activeChatId\)/);
 // The once-per-message latch is released wherever a fight ends or a start is abandoned.
 assert.equal(
   surface.match(/combatStyleStartedMessageIdRef\.current = null;/g)?.length,
-  7,
-  "released by the five abandon paths, the end of a fight and the end of a narrated one",
+  8,
+  "released by the five abandon paths, a loaded checkpoint, the end of a fight and the end of a narrated one",
 );
 // The server enters a style-owned fight only once its snapshot is saved.
 assert.match(surface, /gameCombatState: snapshot \}\)\s*\.then\(\(\) => transitionGameState\.mutate/);

@@ -37,6 +37,7 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
   dropGameLootRepeats,
+  GAME_SPENT_LINE,
   GAME_LOOT_GIVEN_LINE,
 } from "../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
@@ -911,6 +912,13 @@ try {
       "each drop once, at its count; a second Staff and other coins stay",
     );
     assert.equal(dropGameLootRepeats(reply, "OUTCOME: VICTORY"), reply, "no loot line, nothing taken");
+    const shot = '[inventory: action="remove" item="Cartridge, pistol" count="2"]';
+    const spent = `${GAME_SPENT_LINE}Cartridge, pistol x2, 22 left in all their bags.`;
+    assert.equal(
+      dropGameLootRepeats(`${shot}${shot}`, spent),
+      shot,
+      "what was fired goes once, with a comma in its name",
+    );
   }
 
   console.log(

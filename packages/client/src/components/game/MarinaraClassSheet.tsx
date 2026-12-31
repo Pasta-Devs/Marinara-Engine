@@ -125,7 +125,7 @@ export function MarinaraClassSheet({ chatId, name, stored }: Props) {
       <span className="w-24 shrink-0 text-[var(--muted-foreground)]">{t("game.combat.marinara.sheet.primary")}</span>
       <Select
         label={t("game.combat.marinara.sheet.primary")}
-        className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2"
+        className="mari-chrome-field mari-chrome-field--compact min-h-9 min-w-0 flex-1"
         value={progression?.primary ?? null}
         placeholder={t("game.combat.marinara.sheet.primaryUnset")}
         disabled={busy}
@@ -691,7 +691,7 @@ function GearTab({
       <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{label}</span>
       <Select
         label={label}
-        className="min-h-9 min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-[0.8125rem]"
+        className="mari-chrome-field mari-chrome-field--compact min-h-9 min-w-0"
         value={value ?? ""}
         disabled={busy || progression.fallen}
         onChange={(next) => pick(next)}

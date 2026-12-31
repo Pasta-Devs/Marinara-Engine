@@ -96,6 +96,9 @@ export interface SheetCommandContext {
   /** Commands the Engine itself wrote into the reply, for what its own dice gave: a pool that only a rest gives back to
    *  the Game Master's word comes back by these. */
   engineTags?: readonly string[];
+  /** The counters a roll of this very reply brought to an end that does something (1.880), with the number each reached, by
+   *  the character's lookup name. */
+  ended?: Readonly<Record<string, Readonly<Record<string, number>>>>;
   /** The game's clock as the reply's turn began, in minutes from its start: a rest of a kind taken
    *  with none of it passed since the last is refused. Absent where the game keeps none. */
   clock?: number;
@@ -419,6 +422,23 @@ export function applySheetCommandTags(
   const restWhole = new Map<string, RulesetSheetOp>();
   const restParts = new Map<string, Set<string>>();
   const restJoined = new Set<string>();
+  // A counter that a roll of this very reply brought to its end (their Ruin) says what comes of it. A command that puts it
+  // back in the same breath was written before the dice were known, and would lose that.
+  const atTheirEnd = (card: SheetCommandCard, key: string) => {
+    const ended = ctx.ended && Object.hasOwn(ctx.ended, key) ? ctx.ended[key]! : undefined;
+    // (one that something moved away from there since is as free as any)
+    return ended
+      ? readRulesetLive(ctx.definition, card.build, live[key], card.items).tracks.filter(
+          ({ id, value }) => Object.hasOwn(ended, id) && ended[id] === value,
+        )
+      : [];
+  };
+  const justFilled = (card: SheetCommandCard, key: string, op: RulesetSheetOp): boolean => {
+    const track = op.op === "track" ? rulesetTrackNamed(atTheirEnd(card, key), op.track) : undefined;
+    if (op.op !== "track" || !track) return false;
+    const moves = op.to !== undefined ? op.to - track.value : (op.by ?? 0);
+    return (track.value >= track.max && moves < 0) || (track.value <= track.min && moves > 0);
+  };
   const applyTo = (card: SheetCommandCard, said: RulesetSheetOp): RulesetSheetOpResult => {
     const key = normalizeCharacterLookupName(card.name);
     const rest = said.op === "rest" ? restNamed(said.rest) : undefined;
@@ -435,8 +455,13 @@ export function applySheetCommandTags(
         return { ok: false, reason: ctx.advancementRefusal };
       if (op.op === "use") return useOn(card, key, op);
       if (rest && restedAlready(key, rest.id)) return { ok: false, reason: "rested-already" };
+      if (justFilled(card, key, op)) return { ok: false, reason: "just-filled" };
       // Dice spent on a rest (1.335) take the party's best extra die (Song of Rest), whoever has it.
-      const given = op.op === "rest" && op.dice && !op.extra ? { ...op, ...partyExtra(op.rest) } : op;
+      let given = op.op === "rest" && op.dice && !op.extra ? { ...op, ...partyExtra(op.rest) } : op;
+      if (given.op === "rest") {
+        const keeps = atTheirEnd(card, key).map(({ id }) => id);
+        if (keeps.length) given = { ...given, keeps };
+      }
       let result: RulesetSheetOpResult;
       if (given.op === "prepare" || given.op === "unprepare") {
         const prepared = applyRulesetPrepare(ctx.definition, card.build, ctx.catalogs ?? {}, given, card.builder);

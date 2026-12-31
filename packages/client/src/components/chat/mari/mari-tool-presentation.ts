@@ -311,6 +311,13 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
   return markReplayedNarration(items);
 }
 
+/** Her newest reply as the timeline that stands in for it. Empty when a message of yours is the newest: it has none yet. */
+export function newestReplyTimeline(messages: readonly Message[]): WorkspaceTimelineItem[] {
+  const newest = messages.at(-1);
+  const trace = newest?.role === "assistant" ? getMessageWorkspaceTrace(newest) : null;
+  return newest && trace ? timelineItemsFromTrace(trace, newest) : [];
+}
+
 /**
  * #9394: the saved trace has no narration mark, only the order. A round's words are stored right after its steps,
  * which is exactly when the live run marks them, so a text that follows a step is that round's caption.

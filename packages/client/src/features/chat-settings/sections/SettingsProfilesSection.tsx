@@ -28,6 +28,7 @@ import { parseChatMetadata } from "../../../lib/chat-display";
 import { saveIntoProfileSettings } from "../../../lib/chat-preset-apply";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
+import { Input } from "../../../components/ui/Input";
 import { ProfilePickerField } from "../../../components/chat/ProfilePickerField";
 import { useOverhaulLook } from "../../../stores/overhaul.store";
 import { openLibrarySection } from "../../../components/overhaul/library-navigation";
@@ -304,7 +305,8 @@ export function SettingsProfilesSection({
       {/* Dropdown / rename input + help */}
       <div className="flex items-center gap-2">
         {renamingPreset ? (
-          <input
+          <Input
+            compact
             value={renamePresetVal}
             onChange={(e) => setRenamePresetVal(e.target.value)}
             onBlur={handleCommitRenamePreset}
@@ -314,8 +316,7 @@ export function SettingsProfilesSection({
             }}
             autoFocus
             maxLength={120}
-            // eslint-disable-next-line marinara/focus-visible-ring -- shown only while focused (blur ends the rename), so ring-1 is its focus ring
-            className="flex-1 min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--primary)]/40"
+            className="min-w-0 flex-1"
           />
         ) : (
           <ProfilePickerField
@@ -330,7 +331,7 @@ export function SettingsProfilesSection({
                   : localizeUi("chat.settingsProfile.option.custom")
             }
             triggerTitle={localizeUi("chat.settingsProfile.action.apply")}
-            triggerClassName="mari-preset-native-select flex-1 min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus-visible:ring-[var(--primary)]/40"
+            triggerClassName="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
           />
         )}
         <button

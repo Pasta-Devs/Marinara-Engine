@@ -31,11 +31,10 @@ import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
-import {
+import { Search,
   Wand2,
   ArrowRight,
   ArrowLeft,
-  Search,
   Plus,
   X,
   Sparkles,
@@ -77,6 +76,7 @@ import {
   type GameSpotifySourceType,
   normalizeSpotifySourceType,
   resolveGameSpatialMapDraftOptions,
+  gamePlaysCya,
   rulesetCombatStyle,
   rulesetCombatStyles,
   type GenerationParameters,
@@ -711,7 +711,6 @@ function GameSetupWizardInner({
   // The chosen ruleset may name the styles its games play (1.379): only those are offered, and a pick it
   // leaves out is shown and sent as the first it lists. The pick itself is kept for another ruleset.
   const combatStyles = rulesetCombatStyles(activeRuleset?.definition);
-  const combatStyle = rulesetCombatStyle(activeRuleset?.definition, pickedCombatStyle, listCombatStyles());
   const [gmBossControl, setGmBossControl] = useState(true);
   // The named and the brilliant opponents too.
   const [gmNamedControl, setGmNamedControl] = useState(true);
@@ -720,6 +719,11 @@ function GameSetupWizardInner({
   const [marinaraClasses, setMarinaraClasses] = useState(false);
   // Every new game is on MRPG classes, an Experience too.
   const classicClasses = isNewGame || marinaraClasses;
+  // A game under way stays on the ruleset it began with, which may be one this Engine no longer has.
+  const cyaOptions = {
+    marinara: !activeRuleset?.definition && classicClasses && (isNewGame || chatMetadata?.gameRuleset == null),
+  };
+  const combatStyle = rulesetCombatStyle(activeRuleset?.definition, pickedCombatStyle, listCombatStyles(), cyaOptions);
   const [permadeath, setPermadeath] = useState(false);
   // Companions fight on their own unless the player plays them: on unless asked.
   const [companionsOnTheirOwn, setCompanionsOnTheirOwn] = useState(true);
@@ -2752,6 +2756,24 @@ function GameSetupWizardInner({
                   </div>
                 </button>
               )}
+              {gamePlaysCya(activeRuleset?.definition, cyaOptions) && (
+                <button
+                  type="button"
+                  onClick={() => setCombatStyle("cya")}
+                  aria-pressed={combatStyle === "cya"}
+                  className={cn(
+                    "min-w-0 flex-1 basis-36 rounded-lg p-3 text-left text-xs break-words transition-colors ring-1",
+                    combatStyle === "cya"
+                      ? "bg-[var(--primary)]/10 ring-[var(--primary)]/40"
+                      : "bg-[var(--secondary)] ring-[var(--border)] hover:ring-[var(--primary)]/20",
+                  )}
+                >
+                  <div className="font-medium text-[var(--foreground)]">{localizeUi("game.combat.preference.cya")}</div>
+                  <div className="mt-1 text-[var(--muted-foreground)]">
+                    {localizeUi("game.combat.preference.cyaDescription")}
+                  </div>
+                </button>
+              )}
               {(!combatStyles || combatStyles.includes("narrated")) && (
                 <button
                   type="button"
@@ -4752,8 +4774,9 @@ function GameSetupWizardInner({
       icon: value === SURPRISE_SUGGESTION ? <Sparkles size={13} aria-hidden="true" /> : undefined,
       group: localizeUi("game.setupPage.suggestions"),
     }));
+  const playsCya = gamePlaysCya(activeRuleset?.definition, cyaOptions);
   const combatStyleOptions = listCombatStyles()
-    .filter((id) => !combatStyles || combatStyles.includes(id))
+    .filter((id) => (id === "cya" ? playsCya : !combatStyles || combatStyles.includes(id)))
     .map((id) => ({
       value: id,
       label:
@@ -4761,18 +4784,22 @@ function GameSetupWizardInner({
           ? localizeUi("ui.game.gamesetupwizard.classic")
           : id === "tactical"
             ? localizeUi("ui.game.gamesetupwizard.tactical")
-            : id === "narrated"
-              ? localizeUi("game.combat.preference.narrated")
-              : (getCombatStyle(id).label ?? id),
+            : id === "cya"
+              ? localizeUi("game.combat.preference.cya")
+              : id === "narrated"
+                ? localizeUi("game.combat.preference.narrated")
+                : (getCombatStyle(id).label ?? id),
     }));
   const combatHint =
     combatStyle === "classic"
       ? localizeUi("game.combat.preference.classicDescription")
       : combatStyle === "tactical"
         ? localizeUi("game.combat.preference.tacticalDescription")
-        : combatStyle === "narrated"
-          ? localizeUi("game.combat.preference.narratedDescription")
-          : undefined;
+        : combatStyle === "cya"
+          ? localizeUi("game.combat.preference.cyaDescription")
+          : combatStyle === "narrated"
+            ? localizeUi("game.combat.preference.narratedDescription")
+            : undefined;
   const pageSwitch = (props: {
     label: string;
     description?: string;
@@ -4964,8 +4991,8 @@ function GameSetupWizardInner({
           />
         </div>
       </OvRow>
-      {/* All of these are for the battle screens, which Narrated never opens. */}
-      {combatStyle !== "narrated" && (
+      {/* All of these are for the battle screens, which Narrated and Choose Your Action never open. */}
+      {combatStyle !== "narrated" && combatStyle !== "cya" && (
         <div className="ov-gsp__nested">
           {pageSwitch({
             label: localizeUi("game.combat.director.setupLabel"),

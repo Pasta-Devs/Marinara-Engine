@@ -34,6 +34,7 @@ const SHEET_REFUSAL_KEYS: Readonly<Record<string, string>> = Object.freeze({
   "rested-already": "game.ruleset.sheet.refusal.restedAlready",
   "not-prepared": "game.ruleset.sheet.refusal.notPrepared",
   "too-many-prepared": "game.ruleset.sheet.refusal.tooManyPrepared",
+  "just-filled": "game.ruleset.sheet.refusal.justFilled",
   malformed: "game.ruleset.sheet.refusal.malformed",
   "unknown-character": "game.ruleset.sheet.refusal.unknownCharacter",
   "ambiguous-character": "game.ruleset.sheet.refusal.ambiguousCharacter",

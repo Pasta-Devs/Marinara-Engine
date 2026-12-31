@@ -17,6 +17,7 @@ import { StateJsonError, StateJsonField } from "../ui/state-editor/StateJsonFiel
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
+import { WandCardContext, useWandCard } from "../../hooks/use-wand-result";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
@@ -1625,6 +1626,19 @@ export function PersonaEditor() {
     [formDataRef, commitFormData, formatQuotes],
   );
 
+  const undoWand = useCallback(
+    (restored: PersonaFormData) => {
+      const current = formDataRef.current;
+      if (!current) return;
+      for (const key of Object.keys(restored) as Array<keyof PersonaFormData>)
+        if (restored[key] !== current[key])
+          fieldVersionsRef.current.set(key, (fieldVersionsRef.current.get(key) ?? 0) + 1);
+      commitFormData(restored);
+    },
+    [formDataRef, commitFormData],
+  );
+  const wandCard = useWandCard(formDataRef, undoWand);
+
   const handleGeneratedCharacterSheet = useCallback(
     async (dataUrl: string, metadata?: GeneratedImageMetadata) => {
       const { sourceImageId, ...uploadMetadata } = metadata ?? {};
@@ -2452,281 +2466,289 @@ export function PersonaEditor() {
     </section>
   );
   return (
-    <div
-      className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden"
-      data-card-editor={personaId ?? undefined}
-    >
-      <CardExportDialog
-        kind="persona"
-        open={exportDialogOpen}
-        cardId={personaId}
-        extraNotices={
-          // The file is made from the saved persona: unsaved edits (a new avatar crop) are not in it.
-          dirty
-            ? [
-                {
-                  id: "unsaved",
-                  text: localizeUi("ui.personas.personaeditor.exportUnsavedNotice"),
-                  actions: [
-                    {
-                      id: "save",
-                      label: localizeUi("ui.characters.charactereditor.exportSaveFirst"),
-                      disabled: saveDisabled,
-                      onClick: () => void handleSave(),
-                    },
-                  ],
-                },
-              ]
-            : []
-        }
-        onClose={() => setExportDialogOpen(false)}
-      />
-      {avatarEditImage && avatarEditImage.ownerId === personaId && (
-        <EntityAvatarLightbox
-          key={`${personaId}-${avatarEditImage.image.id}`}
-          owner={{ kind: "persona", id: personaId! }}
-          image={avatarEditImage.image}
-          onUseAvatar={handleGeneratedAvatar}
-          onClose={() => setAvatarEditImage((current) => (current === avatarEditImage ? null : current))}
+    <WandCardContext.Provider value={wandCard}>
+      <div
+        className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden"
+        data-card-editor={personaId ?? undefined}
+      >
+        <CardExportDialog
+          kind="persona"
+          open={exportDialogOpen}
+          cardId={personaId}
+          extraNotices={
+            // The file is made from the saved persona: unsaved edits (a new avatar crop) are not in it.
+            dirty
+              ? [
+                  {
+                    id: "unsaved",
+                    text: localizeUi("ui.personas.personaeditor.exportUnsavedNotice"),
+                    actions: [
+                      {
+                        id: "save",
+                        label: localizeUi("ui.characters.charactereditor.exportSaveFirst"),
+                        disabled: saveDisabled,
+                        onClick: () => void handleSave(),
+                      },
+                    ],
+                  },
+                ]
+              : []
+          }
+          onClose={() => setExportDialogOpen(false)}
         />
-      )}
-      <AvatarGenerationModal
-        open={avatarGeneratorOpen}
-        title={localizeUi("ui.personas.personaeditor.generatePersonaAvatar")}
-        entityName={formData.name}
-        defaultAppearance={personaImageAppearanceGeneratorSeed(
-          formData,
-          formData.appearance || formData.description || formData.personality,
-        )}
-        negativeTags={formData.imageAppearanceEnabled ? formData.imageNegativeTags.trim() : ""}
-        defaultAvatarUrl={avatarPreview}
-        characterSheet={characterSheet}
-        referenceGallery={{ kind: "persona", id: personaId }}
-        saveToGallery={personaId ? keepGeneratedInGallery : undefined}
-        onClose={() => setAvatarGeneratorOpen(false)}
-        onUseAvatar={handleGeneratedAvatar}
-      />
-      <AvatarGenerationModal
-        open={characterSheetGeneratorOpen}
-        mode="character-sheet"
-        title={localizeUi("ui.characters.charactersheet.createTitle")}
-        entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
-        defaultAppearance={personaImageAppearanceGeneratorSeed(
-          formData,
-          formData.appearance || formData.description || formData.personality,
-        )}
-        defaultAvatarUrl={avatarPreview}
-        referenceGallery={{ kind: "persona", id: personaId }}
-        saveToGallery={personaId ? keepGeneratedInGallery : undefined}
-        neutralFullBodyReferenceUrl={characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url}
-        onClose={() => setCharacterSheetGeneratorOpen(false)}
-        onUseAvatar={handleGeneratedCharacterSheet}
-      />
-      <AvatarGenerationModal
-        open={galleryCreateOpen}
-        title={localizeUi("ui.characters.charactersheet.createWithAi")}
-        entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
-        galleryCreate={{
-          seeds: galleryCreateSeeds(
-            personaImageAppearanceGeneratorSeed(
-              formData,
-              formData.appearance || formData.description || formData.personality,
-            ),
-            formData.scenario,
-            formData.name,
-          ),
-          onSave: handleGalleryCreation,
-        }}
-        defaultAvatarUrl={avatarPreview}
-        characterSheet={characterSheet}
-        referenceGallery={{ kind: "persona", id: personaId }}
-        saveToGallery={personaId ? keepGeneratedInGallery : undefined}
-        neutralFullBodyReferenceUrl={characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url}
-        onClose={() => setGalleryCreateOpen(false)}
-        onUseAvatar={handleGeneratedCharacterSheet}
-      />
-
-      <CardEditor
-        variant="persona"
-        onBack={handleClose}
-        busy={mutationBusy}
-        name={formData.name}
-        onNameChange={(value) => updateField("name", value)}
-        comment={formData.comment}
-        onCommentChange={(value) => updateField("comment", value)}
-        creator={formData.creator}
-        version={formData.personaVersion}
-        avatarUrl={avatarPreview}
-        avatarCropStyle={getAvatarCropStyle(formData.avatarCrop)}
-        avatarActions={
-          <EditorAvatarTileActions
-            generationAvailable={imageGenerationAvailable}
-            onGenerate={() => {
-              if (!mutationBusy) setAvatarGeneratorOpen(true);
-            }}
+        {avatarEditImage && avatarEditImage.ownerId === personaId && (
+          <EntityAvatarLightbox
+            key={`${personaId}-${avatarEditImage.image.id}`}
+            owner={{ kind: "persona", id: personaId! }}
+            image={avatarEditImage.image}
+            onUseAvatar={handleGeneratedAvatar}
+            onClose={() => setAvatarEditImage((current) => (current === avatarEditImage ? null : current))}
           />
-        }
-        fileInputRef={fileInputRef}
-        onAvatarFileChange={handleAvatarUpload}
-        tabs={CLASSIC_TABS}
-        activeTab={activeTab}
-        onTabChange={scrollToSection}
-        saveLabel={saveLabel}
-        saveDisabled={saveDisabled}
-        saveButtonClassName={saveButtonClass}
-        onSave={handleSave}
-        contentRef={contentRef}
-        workingOffscreen={workingOffscreen}
-        onRevealWorkingField={revealWorkingField}
-        wrapContent={(content) => <MariFieldReviewProvider value={mariReview.value}>{content}</MariFieldReviewProvider>}
-        menuItems={overhaulActive ? undefined : headerMenuItems}
-        hideHeader={overhaulActive}
-        wrapBody={(body) =>
-          overhaulActive ? (
-            <div className="ov-edpage">
-              {overhaulHead}
-              <div className="ov-ed">
-                {overhaulRail}
-                {body}
-                <CardInspector
-                  kind="persona"
-                  ownerId={personaId}
-                  name={formData.name}
-                  avatarUrl={avatarPreview}
-                  avatarStyle={getAvatarCropStyle(formData.avatarCrop)}
-                  data={formData as unknown as Record<string, unknown>}
-                  versions={
-                    <PersonaVersionHistoryPanel
+        )}
+        <AvatarGenerationModal
+          open={avatarGeneratorOpen}
+          title={localizeUi("ui.personas.personaeditor.generatePersonaAvatar")}
+          entityName={formData.name}
+          defaultAppearance={personaImageAppearanceGeneratorSeed(
+            formData,
+            formData.appearance || formData.description || formData.personality,
+          )}
+          negativeTags={formData.imageAppearanceEnabled ? formData.imageNegativeTags.trim() : ""}
+          defaultAvatarUrl={avatarPreview}
+          characterSheet={characterSheet}
+          referenceGallery={{ kind: "persona", id: personaId }}
+          saveToGallery={personaId ? keepGeneratedInGallery : undefined}
+          onClose={() => setAvatarGeneratorOpen(false)}
+          onUseAvatar={handleGeneratedAvatar}
+        />
+        <AvatarGenerationModal
+          open={characterSheetGeneratorOpen}
+          mode="character-sheet"
+          title={localizeUi("ui.characters.charactersheet.createTitle")}
+          entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
+          defaultAppearance={personaImageAppearanceGeneratorSeed(
+            formData,
+            formData.appearance || formData.description || formData.personality,
+          )}
+          defaultAvatarUrl={avatarPreview}
+          referenceGallery={{ kind: "persona", id: personaId }}
+          saveToGallery={personaId ? keepGeneratedInGallery : undefined}
+          neutralFullBodyReferenceUrl={
+            characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
+          }
+          onClose={() => setCharacterSheetGeneratorOpen(false)}
+          onUseAvatar={handleGeneratedCharacterSheet}
+        />
+        <AvatarGenerationModal
+          open={galleryCreateOpen}
+          title={localizeUi("ui.characters.charactersheet.createWithAi")}
+          entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
+          galleryCreate={{
+            seeds: galleryCreateSeeds(
+              personaImageAppearanceGeneratorSeed(
+                formData,
+                formData.appearance || formData.description || formData.personality,
+              ),
+              formData.scenario,
+              formData.name,
+            ),
+            onSave: handleGalleryCreation,
+          }}
+          defaultAvatarUrl={avatarPreview}
+          characterSheet={characterSheet}
+          referenceGallery={{ kind: "persona", id: personaId }}
+          saveToGallery={personaId ? keepGeneratedInGallery : undefined}
+          neutralFullBodyReferenceUrl={
+            characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
+          }
+          onClose={() => setGalleryCreateOpen(false)}
+          onUseAvatar={handleGeneratedCharacterSheet}
+        />
+
+        <CardEditor
+          variant="persona"
+          onBack={handleClose}
+          busy={mutationBusy}
+          name={formData.name}
+          onNameChange={(value) => updateField("name", value)}
+          comment={formData.comment}
+          onCommentChange={(value) => updateField("comment", value)}
+          creator={formData.creator}
+          version={formData.personaVersion}
+          avatarUrl={avatarPreview}
+          avatarCropStyle={getAvatarCropStyle(formData.avatarCrop)}
+          avatarActions={
+            <EditorAvatarTileActions
+              generationAvailable={imageGenerationAvailable}
+              onGenerate={() => {
+                if (!mutationBusy) setAvatarGeneratorOpen(true);
+              }}
+            />
+          }
+          fileInputRef={fileInputRef}
+          onAvatarFileChange={handleAvatarUpload}
+          tabs={CLASSIC_TABS}
+          activeTab={activeTab}
+          onTabChange={scrollToSection}
+          saveLabel={saveLabel}
+          saveDisabled={saveDisabled}
+          saveButtonClassName={saveButtonClass}
+          onSave={handleSave}
+          contentRef={contentRef}
+          workingOffscreen={workingOffscreen}
+          onRevealWorkingField={revealWorkingField}
+          wrapContent={(content) => (
+            <MariFieldReviewProvider value={mariReview.value}>{content}</MariFieldReviewProvider>
+          )}
+          menuItems={overhaulActive ? undefined : headerMenuItems}
+          hideHeader={overhaulActive}
+          wrapBody={(body) =>
+            overhaulActive ? (
+              <div className="ov-edpage">
+                {overhaulHead}
+                <div className="ov-ed">
+                  {overhaulRail}
+                  {body}
+                  <CardInspector
+                    kind="persona"
+                    ownerId={personaId}
+                    name={formData.name}
+                    avatarUrl={avatarPreview}
+                    avatarStyle={getAvatarCropStyle(formData.avatarCrop)}
+                    data={formData as unknown as Record<string, unknown>}
+                    versions={
+                      <PersonaVersionHistoryPanel
+                        personaId={personaId}
+                        currentData={formData}
+                        currentAvatarPath={avatarPreview}
+                        hasUnsavedChanges={dirty}
+                      />
+                    }
+                    onJump={addOverhaulSection}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="contents">{body}</div>
+            )
+          }
+        >
+          {/* Classic: Details first. New layout: Details last, in the DOM too, so Tab follows what shows (QC panel 7, p7-03). */}
+          {overhaulActive ? null : metadataSection}
+          <section data-editor-section="card">
+            <PersonaCardTab
+              avatarPreview={avatarPreview}
+              wardrobeJumps={wardrobeJumps.wardrobe}
+              formData={formData}
+              updateField={updateField}
+              overhaul={overhaulActive ? { visible: overhaulVisibleFields, onAdd: addOverhaulField } : undefined}
+            />
+          </section>
+          {showSection("convo") && (
+            <section data-editor-section="convo">
+              <PersonaConvoTab
+                key={personaId ?? "new-persona"}
+                personaId={personaId}
+                formData={formData}
+                updateField={updateField}
+              />
+            </section>
+          )}
+          {showSection("lorebook") && (
+            <LazyEditorSection key={`lorebook:${personaId}`} id="lorebook">
+              {personaId && <PersonaLorebookTab personaId={personaId} personaName={formData.name} />}
+            </LazyEditorSection>
+          )}
+          {showSection("images") && (
+            <section data-editor-section="images">
+              {personaId && (
+                <CardImagesTab
+                  variant="persona"
+                  entityKey={personaId}
+                  onJump={scrollToSection}
+                  onOpenAppearance={() => {
+                    // The overhaul hides an empty Appearance until it is added; adding it also scrolls there.
+                    if (overhaulActive) return addOverhaulField("appearance");
+                    const appearance = document.getElementById("persona-card-appearance");
+                    if (appearance) scrollToElement(appearance);
+                  }}
+                  sheet={
+                    <PersonaCharacterSheetSection
                       personaId={personaId}
-                      currentData={formData}
-                      currentAvatarPath={avatarPreview}
-                      hasUnsavedChanges={dirty}
+                      personaName={formData.name ?? ""}
+                      characterSheetImageId={formData.characterSheetImageId}
+                      useAsReference={formData.useCharacterSheetAsReference}
+                      updateField={updateField}
+                      onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
                     />
                   }
-                  onJump={addOverhaulSection}
+                  sprites={
+                    <PersonaSpritesTab
+                      personaId={personaId}
+                      personaName={formData.name}
+                      // The same look the avatar generator starts from (the image appearance when it is on).
+                      defaultAppearance={personaImageAppearanceGeneratorSeed(
+                        formData,
+                        formData.appearance || formData.description || formData.personality,
+                      )}
+                      defaultAvatarUrl={avatarPreview}
+                      characterSheetImageId={formData.characterSheetImageId}
+                      characterSheetIsReference={formData.useCharacterSheetAsReference}
+                      wardrobe={wardrobeJumps.sprites(formData.wardrobe.items)}
+                    />
+                  }
+                  gallery={
+                    <PersonaGalleryTab
+                      personaId={personaId}
+                      personaName={formData.name}
+                      onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
+                      editorBusy={mutationBusy}
+                      galleryAvatarPending={mutationKind === "gallery-avatar"}
+                      onSetAvatar={handleSetGalleryAvatar}
+                    />
+                  }
                 />
-              </div>
-            </div>
-          ) : (
-            <div className="contents">{body}</div>
-          )
-        }
-      >
-        {/* Classic: Details first. New layout: Details last, in the DOM too, so Tab follows what shows (QC panel 7, p7-03). */}
-        {overhaulActive ? null : metadataSection}
-        <section data-editor-section="card">
-          <PersonaCardTab
-            avatarPreview={avatarPreview}
-            wardrobeJumps={wardrobeJumps.wardrobe}
-            formData={formData}
-            updateField={updateField}
-            overhaul={overhaulActive ? { visible: overhaulVisibleFields, onAdd: addOverhaulField } : undefined}
-          />
-        </section>
-        {showSection("convo") && (
-          <section data-editor-section="convo">
-            <PersonaConvoTab
-              key={personaId ?? "new-persona"}
-              personaId={personaId}
-              formData={formData}
-              updateField={updateField}
-            />
-          </section>
-        )}
-        {showSection("lorebook") && (
-          <LazyEditorSection key={`lorebook:${personaId}`} id="lorebook">
-            {personaId && <PersonaLorebookTab personaId={personaId} personaName={formData.name} />}
-          </LazyEditorSection>
-        )}
-        {showSection("images") && (
-          <section data-editor-section="images">
-            {personaId && (
-              <CardImagesTab
-                variant="persona"
-                entityKey={personaId}
-                onJump={scrollToSection}
-                onOpenAppearance={() => {
-                  // The overhaul hides an empty Appearance until it is added; adding it also scrolls there.
-                  if (overhaulActive) return addOverhaulField("appearance");
-                  const appearance = document.getElementById("persona-card-appearance");
-                  if (appearance) scrollToElement(appearance);
-                }}
-                sheet={
-                  <PersonaCharacterSheetSection
-                    personaId={personaId}
-                    personaName={formData.name ?? ""}
-                    characterSheetImageId={formData.characterSheetImageId}
-                    useAsReference={formData.useCharacterSheetAsReference}
-                    updateField={updateField}
-                    onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
-                  />
-                }
-                sprites={
-                  <PersonaSpritesTab
-                    personaId={personaId}
-                    personaName={formData.name}
-                    // The same look the avatar generator starts from (the image appearance when it is on).
-                    defaultAppearance={personaImageAppearanceGeneratorSeed(
-                      formData,
-                      formData.appearance || formData.description || formData.personality,
-                    )}
-                    defaultAvatarUrl={avatarPreview}
-                    characterSheetImageId={formData.characterSheetImageId}
-                    characterSheetIsReference={formData.useCharacterSheetAsReference}
-                    wardrobe={wardrobeJumps.sprites(formData.wardrobe.items)}
-                  />
-                }
-                gallery={
-                  <PersonaGalleryTab
-                    personaId={personaId}
-                    personaName={formData.name}
-                    onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
-                    editorBusy={mutationBusy}
-                    galleryAvatarPending={mutationKind === "gallery-avatar"}
-                    onSetAvatar={handleSetGalleryAvatar}
-                  />
-                }
+              )}
+            </section>
+          )}
+          {showSection("colors") && (
+            <section data-editor-section="colors">
+              <PersonaColorsTab
+                personaId={personaId}
+                formData={formData}
+                updateField={updateField}
+                avatarUrl={avatarPreview}
               />
-            )}
-          </section>
-        )}
-        {showSection("colors") && (
-          <section data-editor-section="colors">
-            <PersonaColorsTab
-              personaId={personaId}
-              formData={formData}
-              updateField={updateField}
-              avatarUrl={avatarPreview}
-            />
-          </section>
-        )}
-        {overhaulActive && showSection("rpstats") && (
-          <section data-editor-section="rpstats">
-            <PersonaStatsTab
-              formData={formData}
-              updateField={updateField}
-              personaId={personaId}
-              avatarUrl={avatarPreview}
-              overhaul
-              part="roleplay"
-            />
-          </section>
-        )}
-        {showSection("stats") && (
-          <section data-editor-section="stats">
-            <PersonaStatsTab
-              formData={formData}
-              updateField={updateField}
-              personaId={personaId}
-              avatarUrl={avatarPreview}
-              overhaul={overhaulActive}
-              part={overhaulActive ? "game" : undefined}
-            />
-          </section>
-        )}
-        {overhaulActive ? metadataSection : null}
-      </CardEditor>
-    </div>
+            </section>
+          )}
+          {overhaulActive && showSection("rpstats") && (
+            <section data-editor-section="rpstats">
+              <PersonaStatsTab
+                formData={formData}
+                updateField={updateField}
+                personaId={personaId}
+                avatarUrl={avatarPreview}
+                overhaul
+                part="roleplay"
+              />
+            </section>
+          )}
+          {showSection("stats") && (
+            <section data-editor-section="stats">
+              <PersonaStatsTab
+                formData={formData}
+                updateField={updateField}
+                personaId={personaId}
+                avatarUrl={avatarPreview}
+                overhaul={overhaulActive}
+                part={overhaulActive ? "game" : undefined}
+              />
+            </section>
+          )}
+          {overhaulActive ? metadataSection : null}
+        </CardEditor>
+      </div>
+    </WandCardContext.Provider>
   );
 }
 

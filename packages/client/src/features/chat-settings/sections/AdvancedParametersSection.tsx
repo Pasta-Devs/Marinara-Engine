@@ -375,6 +375,7 @@ export function AdvancedParametersSection({
       )}
       <fieldset disabled={awaitingDefaults} className="min-w-0 disabled:opacity-60">
         <GenerationParametersFields
+          compact
           effectiveParameters={preview.data?.parameters}
           value={effectiveParams}
           provider={filterProvider}
@@ -438,7 +439,7 @@ export function AdvancedParametersSection({
               value={contextMessageLimit}
               onCommit={(value) => onContextMessageLimitChange(Math.max(1, Math.min(9999, value)))}
               selectOnFocus
-              className="w-20 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+              className="mari-chrome-field mari-chrome-field--compact w-20"
             />
             <span className="text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("settings.units.messagesAfterField", { count: contextMessageLimit })}
@@ -480,7 +481,7 @@ export function AdvancedParametersSection({
               value={dropStep}
               onCommit={(value) => onHistoryDropStepChange(Math.max(2, Math.min(HISTORY_DROP_STEP.MAX, value)))}
               selectOnFocus
-              className="w-20 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+              className="mari-chrome-field mari-chrome-field--compact w-20"
             />
             <span className="text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("settings.units.messagesAfterField", { count: dropStep })}
@@ -520,7 +521,7 @@ export function AdvancedParametersSection({
               value={typeof metadata.pastReasoningLimit === "number" ? metadata.pastReasoningLimit : 1}
               onCommit={(value) => onPastReasoningLimitChange(Math.max(0, Math.min(9999, Math.floor(value))))}
               selectOnFocus
-              className="w-20 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+              className="mari-chrome-field mari-chrome-field--compact w-20"
             />
             <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("chatSettings.advanced.pastReasoningLimitHint")}
@@ -561,6 +562,7 @@ export function AdvancedParametersSection({
               {localizeUi("ui.chatSettings.advancedparameterssection.captioningConnection")}
             </span>
             <ConnectionSelect
+              compact
               job={localizeUi("connections.picker.job.imageReading")}
               value={selectedCaptioningConnectionId || null}
               onChange={(connectionId) => onImageCaptioningChange({ imageCaptioningConnectionId: connectionId })}
@@ -621,7 +623,8 @@ export function AdvancedParametersSection({
               }}
               rows={5}
               spellCheck={false}
-              className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+              compact
+              className="w-full"
             />
             <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("chatSettings.advanced.imageCaptioningPromptHint")}

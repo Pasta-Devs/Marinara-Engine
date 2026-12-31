@@ -159,7 +159,7 @@ export function createRoleplayClipTools(args: {
       meta: args.chatMeta,
       setup: clipSetup,
       sourceExchange: [
-        // The cast line leads: the director keeps only the start of the exchange, so a long request must not push it out.
+        // The cast line leads, before a long request.
         withManualIllustratorCastRequest("", opts.castNames) ?? "",
         opts.request ? `Requested clip: ${opts.request}` : "",
         formatRecentVideoContext(await createChatsStorage(args.db).listMessages(args.chatId), {

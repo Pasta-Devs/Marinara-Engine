@@ -299,17 +299,25 @@ try {
     value: "An unsaved greeting",
     selection: "unsaved",
   });
-  const oversizedDraft = professorMariPromptSchema.safeParse({
+  // A long field and a long quick answer go to her whole.
+  const longDraft = `${"x".repeat(60_000)} DRAFT-END`;
+  const longAnswer = `${"y".repeat(9_000)} ANSWER-END`;
+  const longHandoff = professorMariPromptSchema.safeParse({
     chatId: "mari-workspace",
     message: "Improve this.",
     context: {
       source: "character-editor",
       capability: "edit",
       resource: { kind: "character", id: "character-1" },
-      fieldDraft: { value: "x".repeat(20_001) },
+      fieldDraft: { value: longDraft, selection: longDraft },
+      asideAnswer: { query: "Why?", answer: longAnswer, tier: "remote" },
     },
   });
-  assert.equal(oversizedDraft.success, false, "oversized field drafts are rejected at the handoff boundary");
+  assert.deepEqual(longHandoff.success ? longHandoff.data.context?.fieldDraft : undefined, {
+    value: longDraft,
+    selection: longDraft,
+  });
+  assert.equal(longHandoff.success ? longHandoff.data.context?.asideAnswer?.answer : undefined, longAnswer);
 
   const invalidHandoff = professorMariPromptSchema.safeParse({
     chatId: "mari-workspace",

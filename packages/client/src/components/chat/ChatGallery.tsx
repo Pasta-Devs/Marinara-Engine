@@ -600,7 +600,7 @@ export function ChatGallery({
         options={selfieCharacters.map((character) => ({ value: character.id, label: character.name }))}
         onChange={setSelectedSelfieCharacterId}
         disabled={isGeneratingSelfie || isGeneratingVideo}
-        className="min-w-0 rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus-visible:ring-[var(--primary)]/40 disabled:cursor-wait disabled:opacity-70"
+        className="mari-chrome-field mari-chrome-field--compact min-w-0"
         label={localizeUi("ui.chat.chatgallery.messageCharacter")}
       />
     ) : null;
@@ -807,7 +807,7 @@ export function ChatGallery({
 
         <div className="flex flex-col gap-2 @md:flex-row @md:items-center">
           <SearchInput
-            className="min-w-0 flex-1"
+            className="mari-chrome-field--compact min-w-0 flex-1"
             value={assetSearch}
             onChange={setAssetSearch}
             label={localizeUi("ui.chat.chatgallery.searchGalleryImages")}

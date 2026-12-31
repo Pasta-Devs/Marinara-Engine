@@ -115,7 +115,7 @@ Saved `[note]` facts appear in a **Conversation notes** section in the story cha
 When the link is part of the story, and in every private chat a Roleplay opened, the texts that follow a direct message count as events in that story, for [as long as the two chats are tied together](#when-the-link-is-part-of-the-story). Your next turn in the Roleplay adds the new ones to its history first:
 
 - Each chat gets one card, above your message: **Texts with Raven**, **Private texts with Raven** for a private chat, or **Texts in** and the chat's name for a group. Waiting texts from several chats are all added at once. The narrator reads the texts word for word, and summaries and memories include them like the rest of the story. This needs no extra model request.
-- A card contains the newest 20 messages since the last turn and says how many earlier ones it left out. Long messages are shortened.
+- A card contains the newest 20 messages since the last turn and says how many earlier ones it left out.
 - Other messages are not added to the story. When a character passes something on from it with `[influence]`, your message and the replies to it are also added, and nothing else. This also works when you took a Roleplay turn between your message and that reply.
 - The first time, only texts newer than the Roleplay's last reply are added, so an old chat does not flood the story.
 - Texts the story already shows are not added again: a direct message the narrator sent, a text you sent with `/dm`, and its **Text from** reply. Messages hidden from the AI, or from one of the Roleplay's characters, are not added.

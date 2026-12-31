@@ -249,6 +249,7 @@ export function ConnectionSelect({
   job,
   jobKey,
   showJobSettings,
+  compact,
   className,
   scope,
   embedding,
@@ -295,6 +296,8 @@ export function ConnectionSelect({
   /** The picker's last row opens the job's own settings (Image reading). */
   showJobSettings?: boolean;
   title?: string;
+  /** The field in the small size, for side panels, chat settings and popovers. */
+  compact?: boolean;
   className?: string;
   /** Where a picked Model is set, so the field can say so ("Set for this chat"). */
   scope?: "chat" | "agent";

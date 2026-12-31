@@ -27,6 +27,7 @@ import {
   type OnboardingCardFields,
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
+import { Input, Textarea } from "../ui/Input";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { ChoiceOptionsField, QUESTION_CARD_PACKING, QUESTION_DIALOG_WIDE } from "../presets/ChoiceOptionsField";
 import { useCardColumns, useCardPacking } from "../ui/card-packing";
@@ -35,8 +36,6 @@ import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-pre
 import { cn } from "../../lib/utils";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 
-const FIELD_CLASS =
-  "w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
 const ROW_CLASS = "flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left transition-all";
 const ROW_SELECTED_CLASS = "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30";
 const PREVIEW_FIELD_CLASS =
@@ -353,21 +352,21 @@ export function CharacterOnboardingModal({
         : name;
     const textInput = (value: string) =>
       isPlayer ? (
-        <input
+        <Input
           value={value}
           onChange={(event) => setAnswerFor(name, { text: event.target.value })}
           placeholder={localizeUi("ui.characters.onboarding.yourAnswer")}
           aria-label={question}
-          className={FIELD_CLASS}
+          className="w-full"
         />
       ) : (
-        <textarea
+        <Textarea
           value={value}
           onChange={(event) => setAnswerFor(name, { text: event.target.value })}
           placeholder={localizeUi("ui.characters.onboarding.yourAnswer")}
           aria-label={question}
           rows={3}
-          className={cn(FIELD_CLASS, "resize-y")}
+          className="w-full"
         />
       );
 

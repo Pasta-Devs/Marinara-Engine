@@ -12,7 +12,6 @@ import {
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
   wardrobeOutfitChoices,
-  TRACKER_WARDROBE_DESCRIPTION_MAX,
   activeWardrobeOutfitText,
   musicPackageSourceId,
   isPackageMusicProvider,
@@ -60,6 +59,7 @@ import {
   loadGalleryBackgroundAgentCandidates,
 } from "../background-agent-candidates.js";
 import { createPersonaGalleryStorage } from "../../storage/persona-gallery.storage.js";
+import { minContextLimit, normalizeMaxContext } from "../generation-parameters.js";
 import { injectMemoryRecallContext } from "../memory-recall-context.js";
 import { buildCommittedTrackerSections } from "../committed-tracker-context.js";
 import { loadShownTrackers } from "../shown-trackers.js";
@@ -444,7 +444,7 @@ export async function buildRetryAgentContext(args: {
       charData.extensions && typeof charData.extensions === "object" && !Array.isArray(charData.extensions)
         ? (charData.extensions as Record<string, unknown>)
         : {};
-    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
+    const outfitChoices = wardrobeOutfitChoices(charData);
     charInfo.push({
       id: cid,
       name: (charData.name as string | undefined) ?? "Unknown",
@@ -737,7 +737,12 @@ export async function buildRetryAgentContext(args: {
         currentInputMessages: latestUserMessage ? [{ role: "user", content: String(latestUserMessage.content) }] : [],
         chatId,
         embeddingSource,
-        contextLimit: undefined,
+        // The agents that read the memories share them, so the smallest of their windows counts.
+        contextLimit: minContextLimit(
+          ...resolvedAgents
+            .filter((agent) => customAgentHasCapability(agent.settings, "access_vectors"))
+            .map((agent) => normalizeMaxContext(agent.provider.maxContextValue)),
+        ),
         sendProgress: () => {},
         resolveMacros: (value) => resolveMacros(value, promptMacroContext, { trimResult: false }),
         wrapFormat,

@@ -20,6 +20,7 @@ import { useOverhaulMobile } from "../../stores/overhaul.store";
 import { SettingsSwitch, SettingsSwitchTrack } from "../panels/settings/SettingControls";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { OvMarksMenuContext } from "../overhaul/marks-menu-context";
+import { Input, Textarea } from "../ui/Input";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, useMessageActionMenu } from "./MessageActionButton";
 import { Select } from "../ui/Select";
 import { chatMessageSearchKeys } from "../../lib/chat-keys";
@@ -39,8 +40,6 @@ const POPOVER_CLASS =
   "mari-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel [--foreground:var(--marinara-chat-chrome-panel-text)] fixed z-(--mari-layer-popup) max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1rem)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-2";
 const MENU_ROW_CLASS =
   "mari-chat-style-control flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:pointer-events-none disabled:opacity-50";
-const FIELD_CLASS =
-  "w-full rounded-md border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] px-2 py-1 text-xs text-[var(--marinara-chat-chrome-panel-text)] outline-none placeholder:text-[var(--marinara-chat-chrome-panel-muted)] focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]";
 const ACTIVE_ICON_CLASS =
   "text-[var(--marinara-chat-chrome-button-text-active)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]";
 // Darken even very bright accents on light panels while retaining their hue.
@@ -193,7 +192,8 @@ export function MessageMarksAction({
                 <label htmlFor={labelId} className="sr-only">
                   {localizeUi("ui.chat.messagemarks.bookmarkLabel")}
                 </label>
-                <input
+                <Input
+                  compact
                   id={labelId}
                   value={label}
                   maxLength={MAX_BOOKMARK_LABEL_LENGTH}
@@ -206,7 +206,7 @@ export function MessageMarksAction({
                     }
                   }}
                   placeholder={localizeUi("ui.chat.messagemarks.bookmarkLabelPlaceholder")}
-                  className={cn(FIELD_CLASS, "h-7")}
+                  className="w-full"
                 />
               </div>
             )}
@@ -235,7 +235,8 @@ export function MessageMarksAction({
                 <StickyNote size="0.875rem" className={cn("shrink-0", marks.note && ACTIVE_MENU_ICON_CLASS)} />
                 {localizeUi("ui.chat.messagemarks.privateNote")}
               </label>
-              <textarea
+              <Textarea
+                compact
                 id={noteId}
                 value={note}
                 rows={3}
@@ -246,7 +247,7 @@ export function MessageMarksAction({
                     ? "ui.chat.messagemarks.privateNoteSharedPlaceholder"
                     : "ui.chat.messagemarks.privateNotePlaceholder",
                 )}
-                className={cn(FIELD_CLASS, "resize-y leading-5")}
+                className="w-full resize-y"
               />
               {noteSharing && noteSharing.characters.length > 0 && (
                 <div className="mt-1.5 space-y-1.5">
@@ -283,7 +284,7 @@ export function MessageMarksAction({
                           label: character.name,
                         }))}
                         onChange={(value) => save({ privateNoteRecipientId: value || null })}
-                        className={cn(FIELD_CLASS, "h-8")}
+                        className="mari-chrome-field mari-chrome-field--compact w-full"
                       />
                     </div>
                   )}

@@ -416,8 +416,7 @@ export const GAME_IMAGE_PROMPT_DIRECTOR: PromptOverrideKeyDef<GameImagePromptDir
     },
     {
       name: "maxCharacters",
-      description:
-        "Legacy draft-context budget, available to custom templates; returned image prompts are not clipped.",
+      description: "Legacy number, available to custom templates; nothing is shortened to it.",
       example: "1400",
     },
   ],

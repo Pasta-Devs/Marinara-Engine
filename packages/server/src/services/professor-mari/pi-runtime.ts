@@ -80,6 +80,7 @@ import {
   reviewRepeatedFailures,
   reviewRoundClaim,
   shouldDeferRoundMutations,
+  type RoundReviewState,
 } from "./workspace-round-review.js";
 
 // ponytail: a generous safety net per run, not a budget. Upgrade path: derive it from the token budget.
@@ -149,6 +150,8 @@ export type PiRunInput = {
   actionResults: MariWorkspaceActionResult[];
   /** Every command result of the run; the claim audit reads it. */
   commandResults: WorkspaceCommandResult[];
+  /** The caller's, so it can check the words of a call that broke off. */
+  reviewState?: RoundReviewState;
   onEvent: PromptEventSink;
   /** One provider call through Marinara's provider layer. */
   complete: (
@@ -419,7 +422,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
   const { InMemoryCredentialStore, createAssistantMessageEventStream, getCurrentSystemPrompt, getCurrentTools } =
     await import("@earendil-works/pi-ai");
 
-  const reviewState = newRoundReviewState();
+  const reviewState = input.reviewState ?? newRoundReviewState();
   // Decided once per connection: only these connections ever parse text as tool calls.
   const textualTools =
     isLocalSidecarConnection(input.connection) || !supportsNativeToolCalls(input.connection.provider);

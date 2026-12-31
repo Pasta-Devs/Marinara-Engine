@@ -51,8 +51,8 @@ const NAMED_FIELD_MAPS = new Set<StateEditorPath[number]>(["customFields"]);
 
 const isContainer = (value: unknown) => Array.isArray(value) || isJsonRecord(value);
 
-const INPUT =
-  "w-full min-w-0 rounded-lg bg-[var(--background)] px-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] outline-none transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-2 focus:ring-[var(--ring)] read-only:bg-[var(--secondary)]/40 read-only:text-[var(--muted-foreground)]";
+/** A value that can't be edited looks fainter, like a locked field elsewhere. */
+const INPUT = "mari-chrome-field w-full min-w-0 read-only:opacity-70";
 
 interface LeafProps<T> {
   value: T;
@@ -77,7 +77,9 @@ function TextField({ value, onChange, label, readOnly }: LeafProps<string>) {
       aria-label={label}
       readOnly={readOnly}
       rows={rows}
-      className={cn(INPUT, "block min-h-9 resize-y py-1.5 leading-snug")}
+      // One row is as tall as the inputs around it. Browsers that can fit the field to its text do so up to the
+      // six-row limit; `rows` is an estimate and falls short in a narrow window.
+      className={cn(INPUT, "block resize-y px-3 py-1.5", rows < 6 && "field-sizing-content")}
     />
   );
 }
@@ -106,11 +108,7 @@ function NumberField({ value, onChange, label, readOnly }: LeafProps<number>) {
       aria-label={label}
       readOnly={readOnly}
       aria-invalid={!valid || undefined}
-      className={cn(
-        INPUT,
-        "h-9 w-32 tabular-nums",
-        !valid && "ring-[var(--marinara-app-accent-static)] focus:ring-[var(--marinara-app-accent-static)]",
-      )}
+      className={cn(INPUT, "w-32 tabular-nums")}
     />
   );
 }
@@ -190,7 +188,7 @@ function AddFieldRow({ existingKeys, onAdd }: { existingKeys: string[]; onAdd: (
         }}
         placeholder={localizeUi("ui.stateEditor.fields.fieldName")}
         aria-label={localizeUi("ui.stateEditor.fields.fieldName")}
-        className={cn(INPUT, "h-9 w-40")}
+        className={cn(INPUT, "w-40")}
       />
       <input
         value={value}
@@ -201,7 +199,7 @@ function AddFieldRow({ existingKeys, onAdd }: { existingKeys: string[]; onAdd: (
         }}
         placeholder={localizeUi("ui.stateEditor.fields.value")}
         aria-label={localizeUi("ui.stateEditor.fields.value")}
-        className={cn(INPUT, "h-9 min-w-32 flex-1")}
+        className={cn(INPUT, "min-w-32 flex-1")}
       />
       <button type="button" onClick={add} disabled={!canAdd} className={SMALL_BUTTON}>
         <Plus className="h-3.5 w-3.5" />

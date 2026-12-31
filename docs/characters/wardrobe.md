@@ -63,10 +63,10 @@ A default outfit works like a picked outfit: the AI reads it after Appearance, a
 
 The wand at the end of an open item's **Prose** and **Image tags** row rewrites that item. It never makes a new one. Make an item, type a few notes, such as the name `outfit a for beach` and a line of prose, then click the wand.
 
-- On **Prose** it writes the name, **Description** and prose from what the item has so far, with the card's **Description** and **Appearance** as reference. For an outfit, the wand describes only what is worn and carried. For a transformation, it describes the whole changed look. It keeps a name that looks finished, such as `Beach bikini set`, and replaces a draft name.
+- On **Prose** it writes the name, **Description** and prose from what the item has so far, with the card as reference. It also reads the names and descriptions of your other items, so it does not repeat one. For an outfit, the wand describes only what is worn and carried. For a transformation, it describes the whole changed look. It keeps a name that looks finished, such as `Beach bikini set`, and replaces a draft name.
 - On **Image tags** it writes the item's tags: clothing tags for an outfit, since the card's own tags already cover the body, and the whole look for a transformation, whose tags replace the card's. Existing tags that don't come from the item's text, such as a LoRA trigger, are kept at the start, and **Negative tags** are left alone.
 
-It uses the same connection as the card's wand (see [Write a card field with the wand](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) and changes only your unsaved draft. If you edit those fields while it runs, or switch cards, the late result does not overwrite your work.
+It uses the same connection as the card's wand (see [Write a card field with the wand](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) and changes only your unsaved draft. To get the earlier item back, click **Undo** in the message that appears when it is done. If you edit those fields while it runs, or switch cards, the late result does not overwrite your work.
 
 ## Generate a picture of an item
 

@@ -95,8 +95,7 @@ export function ReplyToMessageButton({
         useChatStore.getState().setReplyDraft(message.chatId, {
           messageId: message.id,
           name: name.slice(0, 200),
-          // ponytail: quote snapshots are capped at 16k characters; longer passages can be selected separately.
-          content: (selected || message.content).slice(0, 16000),
+          content: selected || message.content,
         });
         document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]")?.focus();
       }}

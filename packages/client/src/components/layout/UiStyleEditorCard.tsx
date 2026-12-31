@@ -392,7 +392,7 @@ export function UiStyleEditorCard({
             setSelectedTarget(id);
           }}
           disabled={dirty}
-          className="min-w-0 text-xs font-semibold"
+          className="min-w-0 font-semibold"
         />
         <IconButton
           onClick={handlePickAnother}

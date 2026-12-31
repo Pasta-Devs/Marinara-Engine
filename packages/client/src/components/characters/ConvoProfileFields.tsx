@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, RotateCcw, Smile, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { useWandResult } from "../../hooks/use-wand-result";
 import {
   type ConvoBehaviorConfig,
   type ConvoBehaviorInsertionStrategy,
@@ -13,6 +14,7 @@ import {
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input } from "../ui/Input";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
@@ -89,6 +91,7 @@ export function ConvoProfileFields({
   renderVariableChips,
 }: ConvoProfileFieldsProps) {
   const { t: localizeUi } = useUiTranslation();
+  const finish = useWandResult();
   const aboutMeRef = useRef<HTMLTextAreaElement>(null);
   const behaviorRef = useRef<HTMLTextAreaElement>(null);
   // Which field last had the caret, so its chips are the ones on screen.
@@ -175,21 +178,29 @@ export function ConvoProfileFields({
     setGenerating(target);
     try {
       const result = await generateConvoProfile(target);
-      if (!result) return;
-      const text = result.text.trim();
-      if (!text) {
+      const text = result?.text.trim();
+      if (result && !text) {
         toast.error(localizeUi("ui.characters.convoprofilefields.generationReturnedNoText"));
         return;
       }
-      if (target === "aboutMe" && aboutMeValueRef.current !== aboutMe) return;
-      if (target === "behavior" && behaviorValueRef.current !== behaviorInstruction) return;
-      if (target === "behavior" && behaviorStrategyRef.current !== behaviorStrategy) return;
-      if (target === "aboutMe") {
-        captureRevert();
-        onAboutMeChange(text);
-      } else {
+      const label = localizeUi(
+        target === "aboutMe"
+          ? "ui.characters.convoprofilefields.aboutMe"
+          : "ui.characters.convoprofilefields.convoBehavior",
+      );
+      finish(label, () => {
+        if (!text) return false;
+        if (target === "aboutMe") {
+          if (aboutMeValueRef.current !== aboutMe) return false;
+          captureRevert();
+          onAboutMeChange(text);
+          return true;
+        }
+        if (behaviorValueRef.current !== behaviorInstruction) return false;
+        if (behaviorStrategyRef.current !== behaviorStrategy) return false;
         onBehaviorChange({ instruction: text, insertionStrategy: behaviorStrategy });
-      }
+        return true;
+      });
     } catch (error) {
       toastError(error, localizeUi("ui.characters.convoprofilefields.generationFailed"));
     } finally {
@@ -204,11 +215,11 @@ export function ConvoProfileFields({
           {localizeUi("ui.characters.convoprofilefields.convoDisplayName")}
           <HelpTooltip text={localizeUi("ui.characters.convoprofilefields.shownAsThisPersonSNameInConversationMode")} />
         </span>
-        <input
+        <Input
           value={displayName}
           onChange={(e) => onDisplayNameChange(e.target.value)}
           placeholder={baseName || localizeUi("ui.noodle.noodleprofilesurface.displayName")}
-          className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none transition-colors placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+          className="w-full"
         />
         {kind === "character" && onDisplayNameInCardChange && (
           <label className="flex items-start gap-2 text-xs text-[var(--muted-foreground)]">
@@ -256,7 +267,6 @@ export function ConvoProfileFields({
           placeholder={localizeUi("ui.characters.convoprofilefields.aLineOrTwoAnEmojiAJokeOr")}
           rows={5}
           title={localizeUi("ui.characters.convoprofilefields.aboutMe")}
-          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none transition-colors placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
           toolbarExtra={
             <button
               ref={emojiBtnRef}
@@ -324,7 +334,6 @@ export function ConvoProfileFields({
             placeholder={localizeUi("ui.characters.convoprofilefields.eGKeepRepliesShortAndLowercaseTextsLike")}
             rows={4}
             title={localizeUi("ui.characters.convoprofilefields.convoBehavior")}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none transition-colors placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
           />
           {chipsFor("behavior")}
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -340,7 +349,7 @@ export function ConvoProfileFields({
                   insertionStrategy: next as ConvoBehaviorInsertionStrategy,
                 })
               }
-              className="max-w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+              className="mari-chrome-field max-w-full"
               options={STRATEGY_OPTIONS.map((option) => ({
                 ...option,
                 label: localizeUi(option.label, { skipInterpolation: true }),

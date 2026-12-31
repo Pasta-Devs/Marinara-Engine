@@ -41,7 +41,7 @@ export function MultiplayerGuestPicker<T extends string | number>({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 text-start disabled:opacity-60"
+        className="mari-chrome-field flex min-h-10 w-full items-center justify-between gap-2 text-start"
       >
         <span className="min-w-0 break-words">{selected?.label ?? placeholder}</span>
         <ChevronDown aria-hidden="true" size={16} className="shrink-0" />

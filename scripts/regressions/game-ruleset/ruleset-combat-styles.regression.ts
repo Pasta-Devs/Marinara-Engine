@@ -102,6 +102,11 @@ for (const known of [["classic", "tactical"], ["classic", "tactical", "hex-board
   }
 }
 
+// Choose Your Action runs on Marinara's own classes: no ruleset plays it, whatever its list says.
+assert.equal(rulesetAllowsCombatStyle(open, "cya"), false);
+assert.equal(rulesetCombatStyle(open, "cya"), "classic");
+assert.ok(rulesetAllowsCombatStyle(null, "cya", { marinara: true }) && !rulesetAllowsCombatStyle(null, "cya"));
+
 // ── Narrated (#11583, 1.878): offered only where it is listed, by the same rule ──
 const narratedOnly = parse(fixture(["narrated"]));
 const withNarrated = parse(fixture(["tactical", "narrated"]));

@@ -9,6 +9,7 @@ import { cn } from "../../lib/utils";
 import { chatKeys, useUpdateMessageExtra } from "../../hooks/use-chats";
 import { useGenerate } from "../../hooks/use-generate";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Textarea } from "../ui/Input";
 import type { AgentConfigRow } from "../../hooks/use-agents";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -296,7 +297,8 @@ export function ContextInjectionPanel({
                   </div>
                   {expanded && (
                     <div className="border-t border-[var(--border)] px-1.5 pb-1.5">
-                      <textarea
+                      <Textarea
+                        compact
                         value={drafts[inj.agentType] ?? ""}
                         onChange={(e) =>
                           setDrafts((d) => ({
@@ -305,7 +307,7 @@ export function ContextInjectionPanel({
                           }))
                         }
                         rows={4}
-                        className="mt-1.5 min-h-24 w-full resize-y rounded-md border border-[var(--input)] bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+                        className="mt-1.5 min-h-24 w-full"
                         spellCheck={false}
                       />
                     </div>

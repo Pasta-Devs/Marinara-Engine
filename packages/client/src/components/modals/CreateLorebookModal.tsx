@@ -9,6 +9,7 @@ import type { LorebookCategory, LorebookScope } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useFeatureEnabled, useFeatureSettings } from "../../hooks/use-feature-settings";
 import { useOverhaulLook } from "../../stores/overhaul.store";
@@ -128,12 +129,12 @@ export function CreateLorebookModal({
           <span className="text-xs font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.modals.createcharactermodal.name")}
           </span>
-          <input
+          <Input
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             autoFocus
             placeholder={localizeUi("ui.modals.createlorebookmodal.myWorldLore")}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="w-full"
           />
         </label>
 
@@ -141,12 +142,12 @@ export function CreateLorebookModal({
           <span className="text-xs font-medium text-[var(--muted-foreground)]">
             {localizeUi("chat.settings.inlineEditor.fields.description")}
           </span>
-          <textarea
+          <Textarea
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             placeholder={localizeUi("ui.modals.createlorebookmodal.briefDescriptionOfThisLorebook")}
             rows={3}
-            className="resize-none rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="resize-none"
           />
         </label>
 
@@ -158,7 +159,7 @@ export function CreateLorebookModal({
             value={form.category}
             onChange={(next) => setForm((f) => ({ ...f, category: next as LorebookCategory }))}
             label={localizeUi("ui.lorebooks.lorebookeditor.category")}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="mari-chrome-field w-full"
             options={LOREBOOK_CATEGORIES.map((category) => ({ value: category.id, label: localizeUi(category.label) }))}
           />
         </div>

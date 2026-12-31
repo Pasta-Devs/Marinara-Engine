@@ -148,7 +148,7 @@ export function AvatarSetupPreview({
               value={faceFeeling ?? faceEmotion}
               onChange={(next) => setFace(next as AvatarEmotion | AvatarExtraFeeling)}
               label={t("avatars.setup.preview.face")}
-              className="min-w-0 flex-1 rounded-xl bg-[var(--secondary)] px-2 py-1.5 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
               options={[
                 ...AVATAR_EMOTIONS.map((emotion) => ({ value: emotion, label: t(`avatars.setup.slot.${emotion}`) })),
                 ...feelings.map((feeling) => ({

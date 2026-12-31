@@ -9,11 +9,7 @@ type AssetEntryWithPath = {
 };
 
 export function normalizeGameAssetFolderPath(path: string | null | undefined): string {
-  return (path ?? "")
-    .trim()
-    .replace(/\\/g, "/")
-    .replace(/^\/+|\/+$/g, "")
-    .replace(/\/+/g, "/");
+  return (path ?? "").trim().split(/[\\/]/).filter(Boolean).join("/");
 }
 
 export function isGameAssetPathInFolder(path: string, folder: string): boolean {

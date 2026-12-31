@@ -18,6 +18,7 @@ import {
 } from "../../../hooks/use-impersonate-prompt-templates";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { Select } from "../../../components/ui/Select";
+import { Input } from "../../../components/ui/Input";
 import { generateClientId } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
 
@@ -203,12 +204,13 @@ export function ImpersonatePromptTemplateField() {
           onChange={(value) => {
             void handleSelectPromptTemplate(value || null);
           }}
-          className="min-w-0 max-w-[55%] rounded-lg bg-[var(--secondary)] px-2 py-1 text-[0.6875rem] font-medium text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-2 focus:ring-[var(--ring)]"
+          className="mari-chrome-field mari-chrome-field--compact min-w-0 max-w-[55%]"
           label={localizeUi("ui.chatSettings.impersonatesection.activePromptTemplate")}
         />
       </div>
       <div className="mari-quick-preset-editor">
         <MacroTextarea
+          compact
           showTokenCount
           value={displayedPromptTemplate}
           tokenCountAlign="start"
@@ -271,14 +273,15 @@ export function ImpersonatePromptTemplateField() {
           rows={4}
           title={localizeUi("ui.chatSettings.impersonatesection.promptTemplate")}
           ariaLabel={localizeUi("ui.chatSettings.impersonatesection.promptTemplate")}
-          className="mari-editor-field min-h-20 w-full px-3 py-1.5 font-mono text-xs leading-relaxed"
+          className="min-h-20 pr-8"
           spellCheck={false}
         />
       </div>
 
       {templateNameDraft !== null && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-[var(--secondary)]/40 p-1.5 ring-1 ring-[var(--border)]">
-          <input
+          <Input
+            compact
             autoFocus
             value={templateNameDraft}
             disabled={saveAsPending}
@@ -289,7 +292,7 @@ export function ImpersonatePromptTemplateField() {
             }}
             maxLength={IMPERSONATE_PROMPT_TEMPLATE_MAX_NAME_LENGTH}
             placeholder={localizeUi("ui.chatSettings.impersonatesection.templateName")}
-            className="min-w-40 flex-1 rounded-md bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-2 focus:ring-[var(--ring)]"
+            className="min-w-40 flex-1"
           />
           <AgentSettingsActionButton
             onClick={() => {

@@ -33,7 +33,6 @@ import { mediaRowFor } from "../../../lib/media-source";
 import { Select } from "../../ui/Select";
 import {
   errorText,
-  inputClass,
   isSelfHosted,
   isSpeechModel,
   kindsOf,
@@ -532,7 +531,7 @@ export function UseForStep({
                       options={use.options.map((option) => ({ value: option.id, label: option.name || option.id }))}
                       onChange={(next) => setChosen({ ...chosen, [use.job]: next })}
                       disabled={busy}
-                      className={inputClass}
+                      className="mari-chrome-field h-11 w-full md:h-9"
                     />
                   )}
                   {use.kind === "audio" && service === "custom" && (
@@ -542,7 +541,7 @@ export function UseForStep({
                       disabled={busy}
                       aria-label={t("connections.add.voiceIdLabel")}
                       placeholder={t("connections.add.voiceIdPlaceholder")}
-                      className="h-9 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-base sm:text-sm"
+                      className="w-full"
                     />
                   )}
                   <span className="text-xs text-[var(--muted-foreground)] [overflow-wrap:anywhere]">

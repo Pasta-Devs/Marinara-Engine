@@ -408,7 +408,7 @@ try {
   assert.equal(rawApprovalAttempt.ok, false);
   assert.match(
     JSON.stringify(rawApprovalAttempt.validation),
-    /cannot mutate Personal Extensions through raw DB actions/u,
+    /cannot mutate personal extensions through raw DB actions/u,
   );
 
   const sandbox = getPersonalExtensionSandboxStatus();

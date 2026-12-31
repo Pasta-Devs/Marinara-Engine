@@ -56,6 +56,7 @@ import {
 } from "../../lib/game-asset-selection";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
+import { Input } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 
 const PROTECTED_PATHS = new Set(["", "music", "sfx", "ambient", "sprites", "backgrounds"]);
@@ -833,7 +834,8 @@ export function GameAssetsBrowserView({
         <div className="flex min-h-[28px] items-center border-b border-[var(--border)]/40 bg-[var(--card)]/30 px-4 py-1">
           {editingDescription ? (
             <div className="flex w-full items-center gap-2">
-              <input
+              <Input
+                compact
                 autoFocus
                 type="text"
                 value={descriptionValue}
@@ -843,7 +845,7 @@ export function GameAssetsBrowserView({
                   if (e.key === "Escape") setEditingDescription(false);
                 }}
                 placeholder={localizeUi("ui.gameAssets.gameassetsbrowserview.whatIsThisFolderFor")}
-                className="flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] outline-none focus:border-[var(--foreground)]/30/50"
+                className="min-w-0 flex-1"
                 maxLength={500}
               />
               <button
@@ -1234,7 +1236,7 @@ export function GameAssetsBrowserView({
               </p>
             </div>
           ) : (
-            <input
+            <Input
               autoFocus
               type="text"
               value={modalValue}
@@ -1245,7 +1247,7 @@ export function GameAssetsBrowserView({
                   ? localizeUi("ui.gameAssets.gameassetsbrowserview.folderName")
                   : localizeUi("ui.gameAssets.gameassetsbrowserview.newName")
               }
-              className="mb-4 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/30/50 focus:ring-1 focus:ring-[var(--foreground)]/20/20"
+              className="mb-4 w-full"
             />
           )}
 

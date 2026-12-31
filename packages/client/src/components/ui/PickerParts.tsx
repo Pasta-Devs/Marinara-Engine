@@ -2,7 +2,7 @@
 // headers, "Add all" and the keyboard. CharacterPickerList (personas, characters) and
 // PickerFolderList (presets, lorebooks) only bring their data; a change here reaches all of them.
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from "lucide-react";
+import { Search, Check, ChevronDown, ChevronRight, Folder, FolderOpen, X } from "lucide-react";
 import type { FolderTreeItem } from "@marinara-engine/shared";
 import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";

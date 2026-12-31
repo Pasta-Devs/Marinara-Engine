@@ -437,7 +437,7 @@ function normalizeMariHandoff(value: unknown): CommandCenterMariHandoff | null {
     asideAnswerTier && typeof rawAsideAnswer?.query === "string" && typeof rawAsideAnswer?.answer === "string"
       ? {
           query: rawAsideAnswer.query.slice(0, 500),
-          answer: rawAsideAnswer.answer.slice(0, 4_000),
+          answer: rawAsideAnswer.answer,
           tier: asideAnswerTier,
           ...(asideSources.length ? { sources: asideSources.slice(0, 3) } : {}),
         }

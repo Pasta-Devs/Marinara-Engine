@@ -185,7 +185,7 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
                   <span className="w-20 shrink-0 text-white/55">{t("game.combat.marinara.legacy.class")}</span>
                   <Select
                     label={t("game.combat.marinara.legacy.class")}
-                    className="min-h-8 min-w-0 flex-1 rounded border border-white/15 bg-black/40 px-1.5 text-white/85"
+                    className="mari-chrome-field mari-chrome-field--compact min-h-8 min-w-0 flex-1"
                     value={primary}
                     disabled={busy}
                     onChange={(next) => setPicks((was) => ({ ...was, [card.name]: next as MarinaraArchetype }))}

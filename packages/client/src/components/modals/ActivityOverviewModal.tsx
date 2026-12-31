@@ -63,7 +63,7 @@ function ActivityHeatmap({ overview }: { overview: ActivityOverview }) {
           value={String(selection)}
           onChange={(next) => setSelection(next === "recent" ? "recent" : Number(next))}
           label={t("chatInsights.activity.range")}
-          className="mb-2 ml-auto h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
+          className="mari-chrome-field mari-chrome-field--compact mb-2 ml-auto"
           options={[
             { value: "recent", label: t("chatInsights.activity.lastYear") },
             ...years.map((year) => ({ value: String(year), label: String(year) })),

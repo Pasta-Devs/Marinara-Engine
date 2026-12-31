@@ -18,6 +18,7 @@ import {
   normalizeAgentPhaseForType,
   type CustomAgentCapability,
 } from "@marinara-engine/shared";
+import { AppError } from "../lib/app-error.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { BEHOLDER_STATE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import {
@@ -29,6 +30,8 @@ import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { summarizeAgentModels } from "../services/generation/agent-model-summary.js";
+import { ContextFitError } from "../services/llm/base-provider.js";
+import { type PromptPart, userMessageFromParts } from "../services/llm/prompt-parts.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { openMediaStore } from "../platform/media-store.js";
@@ -654,40 +657,51 @@ export async function agentsRoutes(app: FastifyInstance) {
     const contextLines: string[] = [];
     if (input.agentName) contextLines.push(`Agent: ${input.agentName}`);
     if (input.dataLabel) contextLines.push(`Data: ${input.dataLabel}`);
+    // The reference texts are the parts that give way on a small window; the excerpt and the instruction stay whole.
+    const parts: PromptPart[] = contextLines.length ? [`${contextLines.join("\n")}\n\n`] : [];
     // Keep the frame intact: labels stay single-line and content can't
     // close the delimiter early (names/entries are user- or import-authored).
-    const referenceBlock = input.contextSections?.length
-      ? `Reference context selected by the user (grounding only — do not output):\n${input.contextSections
-          .map(
-            (section) =>
-              `<<<CONTEXT: ${section.label.replace(/[\r\n]+/g, " ")}\n${section.content.replace(
-                /^CONTEXT>>>/gm,
-                "CONTEXT >>>",
-              )}\nCONTEXT>>>`,
-          )
-          .join("\n")}\n\n`
-      : "";
-    const documentBlock =
-      input.documentText && input.documentText !== input.selectedText
-        ? `Full document (context only — do not output):\n<<<DOCUMENT\n${escapePromptFrameDelimiter(
-            input.documentText,
-            "DOCUMENT>>>",
-          )}\nDOCUMENT>>>\n\n`
-        : "";
-    const userContent =
-      `${contextLines.length ? `${contextLines.join("\n")}\n\n` : ""}` +
-      `${referenceBlock}` +
-      `${documentBlock}` +
+    if (input.contextSections?.length) {
+      parts.push("Reference context selected by the user (grounding only — do not output):\n");
+      for (const section of input.contextSections) {
+        parts.push(
+          `<<<CONTEXT: ${section.label.replace(/[\r\n]+/g, " ")}\n`,
+          { chatText: section.content.replace(/^CONTEXT>>>/gm, "CONTEXT >>>") },
+          "\nCONTEXT>>>\n",
+        );
+      }
+      parts.push("\n");
+    }
+    if (input.documentText && input.documentText !== input.selectedText) {
+      parts.push(
+        "Full document (context only — do not output):\n<<<DOCUMENT\n",
+        { chatText: escapePromptFrameDelimiter(input.documentText, "DOCUMENT>>>") },
+        "\nDOCUMENT>>>\n\n",
+      );
+    }
+    parts.push(
       `Excerpt to rewrite:\n<<<EXCERPT\n${escapePromptFrameDelimiter(input.selectedText, "EXCERPT>>>")}\nEXCERPT>>>\n\n` +
-      `Instruction: ${input.instruction}`;
-
-    const result = await provider.chatComplete(
-      [
-        { role: "system", content: AGENT_SUITE_REWRITE_SYSTEM_PROMPT },
-        { role: "user", content: userContent },
-      ],
-      { model: conn.model, temperature: 0.3 },
+        `Instruction: ${input.instruction}`,
     );
+
+    const result = await provider
+      .chatComplete(
+        [
+          { role: "system", content: AGENT_SUITE_REWRITE_SYSTEM_PROMPT, contextKind: "prompt" },
+          userMessageFromParts(parts, ""),
+        ],
+        // The reply replaces the excerpt, so an excerpt that does not fit stops with an error instead of losing text.
+        { model: conn.model, temperature: 0.3, keepLatestUserTurn: true },
+      )
+      .catch((err: unknown) => {
+        if (!(err instanceof ContextFitError)) throw err;
+        throw new AppError(
+          400,
+          "text_exceeds_context",
+          "This text does not fit in the model's context window. Select a shorter part, or choose a model with a larger context window.",
+          {},
+        );
+      });
 
     const rewrittenText = stripWrappingCodeFence((result.content ?? "").trim());
     if (!rewrittenText) {

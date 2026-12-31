@@ -16,6 +16,8 @@ import {
   type LLMToolCall,
   type LLMUsage,
 } from "../llm/base-provider.js";
+import { type PromptPart, userMessageFromParts } from "../llm/prompt-parts.js";
+import { systemMessageWithTexts } from "../generation/prompt-texts.js";
 import {
   attachWriterReferencePictures,
   buildReferencePictureLine,
@@ -138,14 +140,9 @@ import {
 export { compactGameStateForAgentContext } from "./agent-tracker-context.js";
 
 const EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES = 2;
-const EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT = 1200;
-const EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT = 6000;
 const DEFAULT_AGENT_TEMPERATURE = 0.7;
 const AGENT_BATCH_FALLBACK_MAX_CONCURRENT = 4;
 
-/** Per-message history cap for agent context. Beholder opts out: a truncated
- *  turn silently hides whatever state the rest of the message described. */
-const HISTORY_MESSAGE_MAX_CHARS = 2000;
 /** What a tracker backfill's step adds: tracker prompts speak of the latest reply, and a step reads many. */
 const STORY_STRETCH_INSTRUCTION =
   "The messages are one stretch of the story. Follow every change in them in order and return the state at its end.";
@@ -793,10 +790,23 @@ function debugMessages(messages: ChatMessage[]): AgentCallDebugEvent["messages"]
 
 export function prepareAgentProviderMessages(messages: ChatMessage[]): ChatMessage[] {
   return withRoleplayMaskLine(
-    messages.map((message) => ({
-      ...message,
-      content: flattenAgentConditionalMacros(message.content),
-    })),
+    messages.map((message) => {
+      let from = 0;
+      let start = 0;
+      // The marked texts move with what is flattened before and in them.
+      const scopedParts = message.scopedParts?.map((part) => {
+        start += flattenAgentConditionalMacros(message.content.slice(from, part.start)).length;
+        const moved = { ...part, start, text: flattenAgentConditionalMacros(part.text) };
+        start += moved.text.length;
+        from = part.start + part.text.length;
+        return moved;
+      });
+      return {
+        ...message,
+        content: flattenAgentConditionalMacros(message.content),
+        ...(scopedParts ? { scopedParts } : {}),
+      };
+    }),
   );
 }
 
@@ -2362,6 +2372,12 @@ function buildCustomAgentTriggeredLorebookBlock(config: AgentExecConfig, context
   return parts.join("\n");
 }
 
+/** The writer's prompt as an agent that may edit it reads it. */
+function mainPromptPreview(context: AgentContext): string {
+  const preview = context.memory._mainPromptPreview;
+  return typeof preview === "string" && preview.trim() ? escapeXml(preview) : "";
+}
+
 function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: AgentContext): string {
   const capabilities = normalizeCustomAgentCapabilities(config.settings);
   const enabled = Object.entries(capabilities)
@@ -2403,11 +2419,10 @@ function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: Agent
     parts.push(
       `Main prompt editing is enabled. Return prompt patch JSON instead of ordinary prose when you need to alter the outbound prompt.`,
     );
-    const promptPreview =
-      typeof context.memory._mainPromptPreview === "string" ? context.memory._mainPromptPreview : "";
-    if (promptPreview.trim()) {
+    const promptPreview = mainPromptPreview(context);
+    if (promptPreview) {
       parts.push(`<main_generation_prompt_preview>`);
-      parts.push(escapeXml(promptPreview));
+      parts.push(promptPreview);
       parts.push(`</main_generation_prompt_preview>`);
     }
   }
@@ -2591,13 +2606,13 @@ function buildKnowledgeRetrievalAgentMessages(
 
   const agentContextSize = normalizeAgentContextSize(config.settings.contextSize);
   const recent = context.recentMessages.slice(-agentContextSize).filter((message) => message.content.trim());
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
 
   if (recent.length > 0) {
     userParts.push(`<conversation_messages>`);
     for (const message of recent) {
       const speaker = knowledgeRetrievalSpeakerLabel(message, context);
-      userParts.push(`${speaker}: ${truncateAgentText(message.content, 2000)}`);
+      userParts.push(agentChatText(message.content, `${speaker}: `));
     }
     userParts.push(`</conversation_messages>`);
     userParts.push(``);
@@ -2616,10 +2631,7 @@ function buildKnowledgeRetrievalAgentMessages(
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemParts.join("\n"), contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemParts.join("\n"), contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 function knowledgeRetrievalSpeakerLabel(
@@ -2638,16 +2650,9 @@ function knowledgeRetrievalSpeakerLabel(
   return message.role || "Message";
 }
 
-function truncateAgentText(text: string, maxChars: number): string {
-  const cleaned = stripHtmlTags(text);
-  const chars = Array.from(cleaned);
-  if (chars.length <= maxChars) return cleaned;
-
-  const marker = "\n\n[Trimmed to keep this agent request compact]\n\n";
-  const available = Math.max(0, maxChars - marker.length);
-  const head = Math.floor(available * 0.4);
-  const tail = available - head;
-  return chars.slice(0, head).join("") + marker + chars.slice(-tail).join("");
+/** A message for an agent whose prompt holds the chat as one block: whole, without its HTML tags. */
+function agentChatText(text: string, prefix = ""): PromptPart {
+  return { chatText: `${prefix}${stripHtmlTags(text)}` };
 }
 
 function findLatestAssistantMessage(context: AgentContext): { index: number; content: string } | null {
@@ -2778,13 +2783,13 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   const latestGameTurn = context.mainResponse?.trim() || findLatestAssistantMessage(context)?.content || "";
   const agentContextSize = normalizeAgentContextSize(config.settings.contextSize);
   const recentContext = context.recentMessages.slice(-agentContextSize).filter((message) => message.content.trim());
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
 
   if (recentContext.length > 0) {
     userParts.push(`<recent_context>`);
     for (const message of recentContext) {
       const speaker = knowledgeRetrievalSpeakerLabel(message, context);
-      userParts.push(`${speaker}: ${truncateAgentText(message.content, 1200)}`);
+      userParts.push(agentChatText(message.content, `${speaker}: `));
     }
     userParts.push(`</recent_context>`);
     userParts.push(``);
@@ -2799,14 +2804,14 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
 
   if (latestUser?.content) {
     userParts.push(`<last_user_input>`);
-    userParts.push(truncateAgentText(latestUser.content, 2000));
+    userParts.push(agentChatText(latestUser.content));
     userParts.push(`</last_user_input>`);
     userParts.push(``);
   }
 
   if (latestGameTurn) {
     userParts.push(isGame ? `<last_game_turn>` : `<last_roleplay_turn>`);
-    userParts.push(truncateAgentText(latestGameTurn, 5000));
+    userParts.push(agentChatText(latestGameTurn));
     userParts.push(isGame ? `</last_game_turn>` : `</last_roleplay_turn>`);
     userParts.push(``);
   }
@@ -2834,10 +2839,7 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemPrompt, contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemPrompt, contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 function buildExpressionAgentMessages(config: AgentExecConfig, template: string, context: AgentContext): ChatMessage[] {
@@ -2874,12 +2876,12 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
     .slice(-EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES)
     .filter((message) => message.content.trim());
 
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
   if (recentContext.length > 0) {
     userParts.push(`<recent_context>`);
     for (const message of recentContext) {
       const role = message.role === "assistant" ? "assistant" : "user";
-      userParts.push(`[${role}] ${truncateAgentText(message.content, EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT)}`);
+      userParts.push(agentChatText(message.content, `[${role}] `));
     }
     userParts.push(`</recent_context>`);
     userParts.push(``);
@@ -2887,13 +2889,13 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
 
   if (latestUser) {
     userParts.push(`<latest_user_message>`);
-    userParts.push(truncateAgentText(latestUser.content, EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT));
+    userParts.push(agentChatText(latestUser.content));
     userParts.push(`</latest_user_message>`);
     userParts.push(``);
   }
 
   userParts.push(`<assistant_response>`);
-  userParts.push(truncateAgentText(responseText, EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT));
+  userParts.push(agentChatText(responseText));
   userParts.push(`</assistant_response>`);
   userParts.push(``);
   userParts.push(
@@ -2902,10 +2904,7 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemParts.join("\n"), contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemParts.join("\n"), contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 /** Extract a useful message from fetch/network errors (preserves err.cause). */
@@ -3013,7 +3012,7 @@ export function buildIllustratorLookBlocks(
 
 /**
  * The recent chat as multi-turn messages after the system message, for every agent and for the
- * manual Illustrator writer: HTML stripped, group speakers named before same-role turns merge,
+ * manual Illustrator writer: each message whole, HTML stripped, group speakers named before same-role turns merge,
  * and the committed tracker state of the last three assistant messages as read-only context.
  */
 export function appendAgentHistoryMessages(
@@ -3041,8 +3040,8 @@ export function appendAgentHistoryMessages(
     for (let msgIdx = 0; msgIdx < recent.length; msgIdx++) {
       const msg = recent[msgIdx]!;
       const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
+      // Whole messages: a cut turn silently hides what its end says. The context fit drops the oldest turns instead.
       let content = stripHtmlTags(msg.content, true);
-      if (!context.isStoryStretch) content = content.slice(0, HISTORY_MESSAGE_MAX_CHARS);
       // A turn that was only markup leaves nothing to read, and some providers reject an empty message.
       if (content.trim()) {
         // Consecutive same-role turns merge below, so group speakers must be named here.
@@ -3061,13 +3060,19 @@ export function appendAgentHistoryMessages(
 
         // Merge consecutive messages with the same role (API requirement)
         const last = messages[messages.length - 1]!;
-        if (last.role === role) {
-          messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
-        } else {
-          // Marked as history so a prompt larger than the model's window loses its oldest turns first. Unmarked,
-          // the context fit cut the agent's reply budget to its 128-token floor before dropping anything (#10452).
-          messages.push({ role, content, contextKind: "history" });
+        const merges = last.role === role;
+        // Marked as history so a prompt larger than the model's window loses its oldest turns first. Unmarked,
+        // the context fit cut the agent's reply budget to its 128-token floor before dropping anything (#10452).
+        const turn: ChatMessage = merges
+          ? { ...last, content: last.content + "\n\n" + content }
+          : { role, content, contextKind: "history" };
+        if (role === "user") {
+          // The last user turn also gets the agent's request, so the context fit has to know which part is chat text.
+          const start = merges ? last.content.length + 2 : 0;
+          turn.scopedParts = [...(turn.scopedParts ?? []), { start, text: content }];
         }
+        if (merges) messages[messages.length - 1] = turn;
+        else messages.push(turn);
       }
 
       // Tracker state is reference material, not assistant prose. Keep it in a
@@ -3133,8 +3138,9 @@ function buildAgentMessages(
     authorNotes?: string;
   } = {},
 ): ChatMessage[] {
-  // 1. System message — already contains <role>, <lore>, <agents>, and extras
-  const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
+  // 1. System message — already contains <role>, <lore>, <agents>, and extras. On a window that is too small, the
+  // preview of the writer's prompt gives way and the instructions around it stay.
+  const messages: ChatMessage[] = [systemMessageWithTexts(systemPrompt, [mainPromptPreview(context)])];
 
   // 2. Chat history as proper multi-turn messages
   appendAgentHistoryMessages(messages, context, {
@@ -3421,8 +3427,6 @@ export function agentTrackingNotes(agentType: string, context: AgentContext): st
   ].flatMap((note) => note || []);
 }
 
-const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;
-
 /**
  * The story's current Maps location for image prompts, gated by "Tracker data". The
  * prompt writer never sees the location's reference image, and image models without
@@ -3434,12 +3438,11 @@ export function buildAgentCurrentLocationBlock(
 ): string {
   const location = context.currentLocation;
   if (!sources.trackerData || !location?.path) return "";
-  const description = location.description.slice(0, MAX_CURRENT_LOCATION_DESCRIPTION_CHARS);
   return [
     "<current_location>",
     "The story's current location, from the chat's map. Use it for the image's setting and background. If it contradicts the scene, the scene wins: treat it as outdated and ignore it.",
     `Path: ${location.path}`,
-    ...(description ? [`Description: ${description}`] : []),
+    ...(location.description ? [`Description: ${location.description}`] : []),
     "</current_location>",
   ].join("\n");
 }

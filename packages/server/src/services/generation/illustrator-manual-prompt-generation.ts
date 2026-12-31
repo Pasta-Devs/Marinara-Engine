@@ -42,7 +42,7 @@ import {
   trackerSectionsForAgentTypes,
   type TrackerContextSections,
 } from "../agents/agent-tracker-context.js";
-import { measureContextBudget, type ChatMessage } from "../llm/base-provider.js";
+import { estimateMessagesTokens, measureContextBudget, type ChatMessage } from "../llm/base-provider.js";
 import { runWithFallbackAgents } from "./fallback-notification.js";
 import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-parameters.js";
 import { showRoleplayMasksIn } from "./roleplay-commands.js";
@@ -377,6 +377,21 @@ export function buildManualIllustratorPromptMessages(args: {
   return messages;
 }
 
+/**
+ * A request over the window loses its oldest chat turns first, as the automatic agents' context fit does. The last
+ * `keepLast` messages stay.
+ */
+function dropOldestHistoryTurns(messages: ChatMessage[], excessTokens: number, keepLast: number): ChatMessage[] {
+  const dropped = new Set<ChatMessage>();
+  for (const message of messages.slice(0, -keepLast)) {
+    if (excessTokens <= 0) break;
+    if (message.contextKind !== "history") continue;
+    dropped.add(message);
+    excessTokens -= estimateMessagesTokens([message]);
+  }
+  return dropped.size > 0 ? messages.filter((message) => !dropped.has(message)) : messages;
+}
+
 export async function writeManualIllustratorPromptPlan(args: {
   illustratorAgent: ResolvedAgent;
   context: AgentContext;
@@ -411,25 +426,16 @@ export async function writeManualIllustratorPromptPlan(args: {
     }),
   );
   // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.
-  const { messages, provider: writerProvider } = withWriterReferencePictures(
+  const { messages: writerMessages, provider: writerProvider } = withWriterReferencePictures(
     builtMessages,
     agent.provider,
     args.context.memory,
     writerVisionKey(agent.connectionId, agent.model),
     "[illustrate]",
   );
-  args.debugLog?.(
-    "[debug/illustrator/manual-illustration-prompt] messages:\n%s",
-    messages
-      .map((message) => `${message.role}:\n${messageTextWithImagesForLog(message.content, message.images)}`)
-      .join("\n\n"),
-  );
 
   const maxContext = normalizeMaxContext(agent.provider.maxContextValue) ?? DEFAULT_GENERATION_PARAMS.maxContext;
-  // The prompt writer keeps its own temperature; the connection decides whether one is sent (#7131).
-  const temperature = gateAgentTemperature(agent, 0.55);
-  // Measured per attempt: the repair retry carries the invalid reply too, so it must fit again.
-  const callOptions = (requestMessages: ChatMessage[]) => {
+  const measureRequest = (requestMessages: ChatMessage[]) => {
     // Thinking room only takes what the window leaves free; the writer's own budget must still fit (#7131).
     const maxTokens = resolveAgentCallMaxTokens(
       agent.provider,
@@ -437,7 +443,32 @@ export async function writeManualIllustratorPromptPlan(args: {
       normalizeAgentMaxTokens(agent.settings.maxTokens, DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS),
       { messages: requestMessages, maxContext },
     );
-    if (!measureContextBudget(requestMessages, { maxContext, maxTokens }).fits) {
+    return measureContextBudget(requestMessages, { maxContext, maxTokens });
+  };
+  const fitHistory = (requestMessages: ChatMessage[], keepLast: number) => {
+    const { estimatedTokens, inputBudget } = measureRequest(requestMessages);
+    return dropOldestHistoryTurns(requestMessages, estimatedTokens - inputBudget, keepLast);
+  };
+  // The final message is the request with the newest reply. A chat that ends on the user has no reply in it: the scene
+  // is the user's turn, which author's notes can separate from the request, so everything from that turn on stays.
+  const sceneIndex = splitNewestAssistantReply(args.context).replyText
+    ? -1
+    : writerMessages.map((message) => message.contextKind).lastIndexOf("history");
+  const keptAtEnd = sceneIndex < 0 ? 1 : writerMessages.length - sceneIndex;
+  const messages = fitHistory(writerMessages, keptAtEnd);
+  args.debugLog?.(
+    "[debug/illustrator/manual-illustration-prompt] messages:\n%s",
+    messages
+      .map((message) => `${message.role}:\n${messageTextWithImagesForLog(message.content, message.images)}`)
+      .join("\n\n"),
+  );
+
+  // The prompt writer keeps its own temperature; the connection decides whether one is sent (#7131).
+  const temperature = gateAgentTemperature(agent, 0.55);
+  // Measured per attempt: the repair retry carries the invalid reply too, so it must fit again.
+  const callOptions = (requestMessages: ChatMessage[]) => {
+    const { fits, maxTokens } = measureRequest(requestMessages);
+    if (!fits) {
       throw new Error(
         "Manual Illustrator request exceeds the connection context limit. Shorten the selected prompt, reduce the Illustrator context size or Context sources, or increase the connection context limit.",
       );
@@ -478,16 +509,19 @@ export async function writeManualIllustratorPromptPlan(args: {
           value: plan,
           retryMessages: plan
             ? null
-            : [
-                ...messages,
-                { role: "assistant", content: raw.slice(0, 7_000), contextKind: "history" },
-                {
-                  role: "user",
-                  content:
-                    'Return the requested JSON object now. "prompt" must be a non-empty string. Do not include shouldGenerate or generateBackground.',
-                  contextKind: "prompt",
-                },
-              ],
+            : fitHistory(
+                [
+                  ...messages,
+                  { role: "assistant", content: raw.slice(0, 7_000), contextKind: "history" },
+                  {
+                    role: "user",
+                    content:
+                      'Return the requested JSON object now. "prompt" must be a non-empty string. Do not include shouldGenerate or generateBackground.',
+                    contextKind: "prompt",
+                  },
+                ],
+                keptAtEnd + 2,
+              ),
         };
       },
     }),

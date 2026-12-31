@@ -3,7 +3,7 @@
 // library costs one request per book the player looks into, not one per book they own.
 import { useMemo, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { BookOpen, ChevronDown, Search, X } from "lucide-react";
+import { Search, BookOpen, ChevronDown, X } from "lucide-react";
 import {
   useEligibleLorebookEntries,
   useLorebookEntries,

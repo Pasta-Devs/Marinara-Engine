@@ -558,7 +558,6 @@ function ChatProfileBuilderBody({
           onChange={(next) => pickOne(next && "persona" in next ? next.persona : "")}
           aria-label={ariaLabel}
           title={ariaLabel}
-          className={fieldClass}
         />
       );
     if (key === "conn")
@@ -571,7 +570,6 @@ function ChatProfileBuilderBody({
           unsetIsOwn
           aria-label={ariaLabel}
           title={ariaLabel}
-          className={fieldClass}
         />
       );
     const items = library[key].map((item) => ({
@@ -1054,9 +1052,7 @@ function ChatProfileBuilderBody({
     >
       <div className={cn(bodyClass, "gap-4")}>
         <div className="flex items-center gap-2">
-          {nameInput(
-            "min-h-9 min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 text-sm font-semibold text-[var(--foreground)] ring-1 ring-transparent outline-none focus:ring-[var(--ring)]",
-          )}
+          {nameInput("mari-chrome-field min-w-0 flex-1 font-semibold")}
           {modeBadge}
         </div>
         {fields}

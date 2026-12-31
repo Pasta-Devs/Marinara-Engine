@@ -545,7 +545,7 @@ export const CompactMariMessage = memo(function CompactMariMessage({
               ariaLabel={localizeUi("ui.chat.homeprofessormarichat.editMessage")}
               showMacroReference={false}
               showMarkdownPreview={false}
-              className="w-full"
+              compact
             />
             <div className="mt-1 flex justify-end gap-2">
               {onEditAndResend ? (

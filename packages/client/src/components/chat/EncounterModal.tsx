@@ -28,6 +28,7 @@ import { LorebookPickerField } from "../ui/LibraryPickers";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
 import { translate } from "../../localization/i18n";
 
 // Sub-components
@@ -285,7 +286,7 @@ function NarrativeSelect({
             { value: "past", label: localizeUi("ui.chat.narrativeselect.pastTense") },
           ]}
           onChange={(tense) => onChange({ ...value, tense })}
-          className="rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--muted)]/30 px-2 py-1.5 text-xs text-[var(--foreground)]"
+          className="mari-chrome-field w-full min-w-0"
         />
         <Select<NarrativeStyle["person"]>
           label={localizeUi("ui.chat.narrativeselect.personLabel")}
@@ -296,7 +297,7 @@ function NarrativeSelect({
             { value: "third", label: localizeUi("ui.chat.narrativeselect.thirdPerson") },
           ]}
           onChange={(person) => onChange({ ...value, person })}
-          className="rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--muted)]/30 px-2 py-1.5 text-xs text-[var(--foreground)]"
+          className="mari-chrome-field w-full min-w-0"
         />
         <Select<NarrativeStyle["narration"]>
           label={localizeUi("ui.chat.narrativeselect.narrationLabel")}
@@ -306,13 +307,13 @@ function NarrativeSelect({
             { value: "limited", label: localizeUi("ui.chat.narrativeselect.limited") },
           ]}
           onChange={(narration) => onChange({ ...value, narration })}
-          className="rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--muted)]/30 px-2 py-1.5 text-xs text-[var(--foreground)]"
+          className="mari-chrome-field w-full min-w-0"
         />
-        <input
+        <Input
           value={value.pov}
           onChange={(e) => onChange({ ...value, pov: e.target.value })}
           placeholder={localizeUi("ui.chat.narrativeselect.narrator")}
-          className="rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--muted)]/30 px-2 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+          className="w-full min-w-0"
         />
       </div>
     </div>
@@ -387,7 +388,7 @@ function EncounterConfig() {
             lorebooks={spellbooks}
             ariaLabel={localizeUi("ui.chat.encounterconfig.spellbook")}
             onChange={(id) => setSpellbookId(id || null)}
-            triggerClassName="w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--muted)]/30 px-2 py-1.5 text-xs text-[var(--foreground)]"
+            triggerClassName="mari-chrome-field w-full"
           />
         </div>
       </div>

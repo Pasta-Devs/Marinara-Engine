@@ -117,6 +117,7 @@ export function AutomaticSummarizationSection({
               {localizeUi("ui.chat.summarypopover.summaryConnection_febe5c4")}
             </span>
             <ConnectionSelect
+              compact
               job={t("connections.picker.job.summary")}
               value={conversationSummaryConnectionId || null}
               onChange={(connectionId) => updateMeta.mutate({ id: chat.id, summaryConnectionId: connectionId })}
@@ -146,7 +147,7 @@ export function AutomaticSummarizationSection({
                 })
               }
               ariaLabel={localizeUi("ui.chat.summarypopover.summaryMaximumOutputSize")}
-              className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+              className="mari-chrome-field mari-chrome-field--compact w-full"
             />
           </div>
         </div>
@@ -167,7 +168,7 @@ export function AutomaticSummarizationSection({
               setRolloverTouchedThisSession(true);
               updateMeta.mutate({ id: chat.id, dayRolloverHour: Number(value) });
             }}
-            className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.messagesSentBeforeThisHourCountAsPartOf")}
@@ -200,7 +201,7 @@ export function AutomaticSummarizationSection({
               })
             }
             ariaLabel={t("ui.chat.summarypopover.recentMessageTail")}
-            className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.howManyRecentMessagesToKeepWordForWord")}{" "}

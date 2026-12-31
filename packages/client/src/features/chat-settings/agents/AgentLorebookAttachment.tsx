@@ -53,7 +53,7 @@ export function AgentLorebookAttachment({ chatId, agentType }: { chatId: string;
             missingLabel={selectedBook?.name ?? t("chat.agentLorebook.unavailable")}
             disabled={isLoading || isError || updateMetadata.isPending}
             onChange={(id) => save({ lorebookId: id || null })}
-            triggerClassName="mari-chrome-field min-h-10 w-full min-w-0 rounded-md px-2.5 py-2 text-base md:text-xs"
+            triggerClassName="mari-chrome-field mari-chrome-field--compact w-full min-w-0 pointer-coarse:min-h-10"
           />
           {isError ? (
             <span role="status">{t("chat.agentLorebook.loadError")}</span>

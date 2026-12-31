@@ -175,7 +175,7 @@ export function RulesetTurnOrder({
             placeholder={t("game.combat.ai.allCompanionsMixed")}
             disabled={locked}
             onChange={(next) => onControlCompanions(next as CombatController)}
-            className="h-6 min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1 text-[0.7rem] text-[var(--foreground)] disabled:opacity-60"
+            className="mari-chrome-field mari-chrome-field--compact h-6 min-h-0 min-w-0 px-1 py-0"
             options={[
               { value: "ai", label: t("game.combat.ai.allCompanionsAi") },
               { value: "manual", label: t("game.combat.ai.allCompanionsManual") },
@@ -329,7 +329,7 @@ export function RulesetTurnOrder({
                     value={unit?.controller ?? "ai"}
                     disabled={locked || combatant.down || combatant.defeated}
                     onChange={(next) => onControl(combatant.id, next as CombatController)}
-                    className="h-6 min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1 text-[0.7rem] text-[var(--foreground)] disabled:opacity-60"
+                    className="mari-chrome-field mari-chrome-field--compact h-6 min-h-0 min-w-0 px-1 py-0"
                     options={[
                       { value: "manual", label: t("game.combat.ai.manual") },
                       { value: "ai", label: t("game.combat.ai.automatic") },

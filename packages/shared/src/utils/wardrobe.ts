@@ -212,17 +212,25 @@ export function wardrobeItemFullText(
   );
 }
 
+/** What a list of saved items says about one: its one-line description, else its prose, else its ticked image tags. */
+function wardrobeItemListText(
+  item: Pick<WardrobeItem, "prose" | "description" | "imageTags" | "imageTagsEnabled">,
+): string {
+  return (
+    trimmedStringOrEmpty(item.description) ||
+    trimmedStringOrEmpty(item.prose) ||
+    (item.imageTagsEnabled === true ? trimmedStringOrEmpty(item.imageTags) : "")
+  );
+}
+
 /**
- * The short form of a worn or listed item (#10255): its description, else its prose, else its ticked image tags, cut
- * to the description's length. Used where the full look is already in Appearance: `<current_wardrobe>` and keyword hints.
+ * The short form of a worn item (#10255), cut to the description's length: only for the `<current_wardrobe>` reminder,
+ * where the full look is already in Appearance.
  */
 export function wardrobeItemShortText(
   item: Pick<WardrobeItem, "prose" | "description" | "imageTags" | "imageTagsEnabled">,
 ): string {
-  const full =
-    trimmedStringOrEmpty(item.description) ||
-    trimmedStringOrEmpty(item.prose) ||
-    (item.imageTagsEnabled === true ? trimmedStringOrEmpty(item.imageTags) : "");
+  const full = wardrobeItemListText(item);
   return full.length > WARDROBE_ITEM_DESCRIPTION_MAX
     ? `${cutWardrobeText(full, WARDROBE_ITEM_DESCRIPTION_MAX).trimEnd()}…`
     : full;
@@ -370,7 +378,7 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
 export interface WardrobeOutfitChoice {
   id: string;
   name: string;
-  /** The item's one-line description, else its prose, else its ticked image tags; cut to `maxLength`. */
+  /** The item's one-line description, else its prose, else its ticked image tags. */
   description: string;
 }
 
@@ -378,10 +386,7 @@ export interface WardrobeOutfitChoice {
  * The card's Outfits and Forms and the ids of the ones this chat has on, for the Character Tracker's
  * `<wardrobe_options>`. Reads a projected card (`getById` with the chat), whose `wardrobeActive` names the worn ones.
  */
-export function wardrobeOutfitChoices(
-  data: unknown,
-  maxLength: number,
-): {
+export function wardrobeOutfitChoices(data: unknown): {
   outfits: WardrobeOutfitChoice[];
   wornOutfitId: string | null;
   /** The worn outfit is the card's soft default (#10170), not a pick. */
@@ -394,17 +399,11 @@ export function wardrobeOutfitChoices(
   const choices = (mode: WardrobeItem["mode"]) =>
     items
       .filter((item) => item.mode === mode)
-      .map((item) => {
-        const description =
-          trimmedStringOrEmpty(item.description) ||
-          trimmedStringOrEmpty(item.prose) ||
-          (itemTagsOn(item) ? trimmedStringOrEmpty(item.imageTags) : "");
-        return {
-          id: item.id,
-          name: trimmedStringOrEmpty(item.name),
-          description: description.length > maxLength ? `${description.slice(0, maxLength).trimEnd()}…` : description,
-        };
-      });
+      .map((item) => ({
+        id: item.id,
+        name: trimmedStringOrEmpty(item.name),
+        description: wardrobeItemListText(item),
+      }));
   const worn = (slot: "outfit" | "form", list: WardrobeOutfitChoice[]) => {
     const id = trimmedStringOrEmpty(record(record(extensions.wardrobeActive)[slot]).id);
     return id && list.some((choice) => choice.id === id) ? id : null;
@@ -514,7 +513,7 @@ export interface WardrobeTriggerCandidate {
   /** Missing on candidates from before #10255: an outfit. */
   kind?: "outfit" | "form";
   name: string;
-  /** The description, else the prose, else the ticked image tags, cut like the tracker's choices. */
+  /** The description, else the prose, else the ticked image tags, like the tracker's choices. */
   description: string;
   keys: string[];
 }
@@ -536,7 +535,7 @@ export function wardrobeTriggerCandidates(data: unknown): WardrobeTriggerCandida
     const name = trimmedStringOrEmpty(item.name);
     if (!name || worn.has(item.id) || !item.triggerTags?.length) return [];
     const kind = item.mode === "transformation" ? ("form" as const) : ("outfit" as const);
-    return [{ kind, name, description: wardrobeItemShortText(item), keys: item.triggerTags }];
+    return [{ kind, name, description: wardrobeItemListText(item), keys: item.triggerTags }];
   });
 }
 

@@ -85,6 +85,7 @@ The app keeps this choice on the device you made it on. It is not in your backup
 On a phone at the larger sizes, the screens make room for the bigger text. The top bar's buttons stop growing, and the chat's title shows the mode's symbol without its short code (**CO**, **RP** or **GM**). Home's **Conversation**, **Roleplay** and **Game** buttons wrap onto more rows instead of cutting their names short. **Recent chats** shows each chat's mode as its symbol, which leaves room for the chat's name on up to two lines.
 
 - **Chat font size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px. The size shown is the size at the Default display size; a larger or smaller **Display size** scales chat text with the rest of the app.
+- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which has no height limit. At **Full**, pictures in message text also fill the message width. To size one chat on its own, point at a picture (on a phone, tap the message), select the **Picture size** button in its corner and choose a size. That chat then keeps its own size. A picture that a card styles itself stays as the card wrote it.
 
 ## Accessibility
 

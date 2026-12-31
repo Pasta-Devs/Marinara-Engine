@@ -5,12 +5,12 @@ import {
 } from "@marinara-engine/shared";
 import type { ChatMessage } from "../llm/base-provider.js";
 import { appendVideoPromptInstructions } from "../generation/image-prompt-instructions.js";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
 import { renderTemplate } from "../prompt-overrides/index.js";
-import { compactVideoPromptText } from "./prompt-context.js";
+import { compactVideoPromptText, normalizePromptWhitespace } from "./prompt-context.js";
 import type { VideoReferenceImage } from "./video-generation.js";
 
 export const STORYBOARD_ANIMATION_PROMPT_MAX_CHARS = 6_000;
-const MAX_RENDERED_PROMPT_CHARS = 18_000;
 
 const STORYBOARD_ANIMATION_REFINEMENT_VARIABLES = [
   "title",
@@ -70,26 +70,27 @@ export function buildStoryboardAnimationRefinementMessages(args: {
 }): ChatMessage[] {
   const template = resolveTemplate(args.templates, args.templateId);
   if (!template) throw new Error("The Storyboard Agent has no image-aware shot planner prompt configured.");
-  const prompt = compactVideoPromptText(
-    renderTemplate(
-      template,
-      {
-        title: compactVideoPromptText(args.title, 300),
-        motionIntent: compactVideoPromptText(args.motionIntent, 4_000),
-        imagePrompt: compactVideoPromptText(args.imagePrompt, 2_000),
-        sourceSections: compactVideoPromptText(args.sourceSections, 6_000),
-        characters: compactVideoPromptText(args.characters.join(", "), 1_200),
-        durationSeconds: args.durationSeconds,
-        aspectRatio: args.aspectRatio,
-      },
-      [...STORYBOARD_ANIMATION_REFINEMENT_VARIABLES],
-    ),
-    MAX_RENDERED_PROMPT_CHARS,
+  const texts = {
+    title: normalizePromptWhitespace(args.title),
+    motionIntent: normalizePromptWhitespace(args.motionIntent),
+    imagePrompt: normalizePromptWhitespace(args.imagePrompt),
+    sourceSections: normalizePromptWhitespace(args.sourceSections),
+    characters: normalizePromptWhitespace(args.characters.join(", ")),
+  };
+  const prompt = normalizePromptWhitespace(
+    renderTemplate(template, { ...texts, durationSeconds: args.durationSeconds, aspectRatio: args.aspectRatio }, [
+      ...STORYBOARD_ANIMATION_REFINEMENT_VARIABLES,
+    ]),
   );
   if (!prompt) throw new Error("The Storyboard Agent image-aware shot planner prompt rendered empty.");
   // Added after the template, so a custom shot planner prompt gets them too.
   const content = appendVideoPromptInstructions(prompt, args.videoPromptInstructions);
-  return [{ role: "user", content, images: [imageDataUrl(args.referenceImage)] }];
+  return [
+    {
+      ...userMessageWithTexts(content, [texts.sourceSections, texts.imagePrompt]),
+      images: [imageDataUrl(args.referenceImage)],
+    },
+  ];
 }
 
 export function resolveStoryboardAnimationRefinement(

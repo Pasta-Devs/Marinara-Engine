@@ -182,6 +182,21 @@ Where a track's length depends on how tough the character is, give it `boxes` in
 
 `boxes`, `fill`, `onFull`, `extra` and a rest step's `kind` are Capability API 1.40 for a packaged ruleset.
 
+## A track that does something at its end
+
+A plain track (not a wound track) may say what happens when it reaches its last number (`atMax`) or its first (`atMin`). Capability API 1.880.
+
+```json
+{ "id": "stress", "label": "Stress", "min": 0, "max": 9, "atMax": { "marks": [{ "track": "trauma", "by": 1 }], "resets": 0, "text": "They are out of the scene" } }
+```
+
+- `marks`: up to four other tracks it moves, each `by` a number that may be negative. A track moved this way may reach its own end in turn, once each.
+- `state`: a state it sets, `{ "state": "condition", "value": "broken" }`.
+- `resets`: the number the track goes back to.
+- `text`: what it means at the table. The Game Master is told as it happens, and a sheet command that puts the track back in the same reply is refused.
+
+It needs at least one of the four. It happens whenever the track gets there, by a check, by the Game Master's command or by hand on the sheet. See [Checks that move the sheet](ruleset-checks.md#checks-that-move-the-sheet) for tracks the dice move.
+
 ## The penalty on your rolls
 
 `resolution.penaltyFrom` names the wound track whose penalty applies to every check this ruleset rolls. The penalty applies only if you declare it, so a ruleset that leaves it out rolls without one.

@@ -8,6 +8,7 @@ import type { DB } from "../../db/connection.js";
 import { and, desc, eq } from "../../db/file-query.js";
 import { capabilityDocuments } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
+import { newestLinesWithin } from "../conversation/prompt-window.js";
 
 const EVENT_KIND = "roleplay-event";
 
@@ -20,7 +21,6 @@ export function engineEventOwner(chatId: string): string {
 /** Durable history is meant to survive, but the model only needs the recent tail — the rest is noise it
  *  learns to skip, and it costs tokens every turn. */
 const MAX_EVENTS = 6;
-const MAX_BLOCK_CHARS = 600;
 
 type StoredEvent = {
   chatId: string;
@@ -39,13 +39,15 @@ export function visibleTo(audience: StoredEvent["audience"], targetCharacterIds:
 }
 
 /**
- * The recent, in-audience roleplay events for this chat as one labelled block, or "" when there is nothing
- * to say. Read-only, best-effort: a bad row or a read failure costs the block, not the turn.
+ * The recent, in-audience roleplay events for this chat as one labelled block, newest first, or "" when there is
+ * nothing to say. Past `budget` tokens the oldest are left out. Read-only, best-effort: a bad row or a read failure
+ * costs the block, not the turn.
  */
 export async function collectRoleplayEventContext(
   db: DB,
   chatId: string,
   targetCharacterIds: string[],
+  budget = Number.POSITIVE_INFINITY,
 ): Promise<string> {
   try {
     const rows = await db
@@ -73,7 +75,8 @@ export async function collectRoleplayEventContext(
       if (text) lines.push(`- ${text}`);
     }
     if (lines.length === 0) return "";
-    return `[Recent phone activity in this scene]\n${lines.join("\n")}`.slice(0, MAX_BLOCK_CHARS);
+    const kept = newestLinesWithin(lines.reverse(), budget).reverse();
+    return `[Recent phone activity in this scene]\n${kept.join("\n")}`;
   } catch (error) {
     logger.warn(error, "[capability] roleplay-event read failed; the turn continues without it");
     return "";

@@ -8,6 +8,7 @@ import { createLorebookEntrySchema } from "../../packages/shared/src/schemas/lor
 import type { LorebookEntry } from "../../packages/shared/src/types/lorebook.js";
 import { errorHandler } from "../../packages/server/src/middleware/error-handler.js";
 import { gameRoutes } from "../../packages/server/src/routes/game.routes.js";
+import { estimateMessagesTokens, type ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
 import { processLorebooks } from "../../packages/server/src/services/lorebook/index.js";
 import {
   passesForcedEntryActivationGates,
@@ -229,14 +230,15 @@ try {
   } as Parameters<typeof connections.create>[0]);
   createdConnectionId = conn.id;
 
-  // #5943: declined forced constants cannot bypass the location reserve.
+  // The current location's own lore has no limit of its own: an entry goes in whole, and only the lorebook's and the
+  // chat's budgets, which the user sets, can leave it out.
   for (const recursiveScanning of [false, true]) {
     const book = await createBook("Location budget", { tokenBudget: 4000, recursiveScanning });
-    const blocked = await lorebooks.createEntry({
+    const place = await lorebooks.createEntry({
       lorebookId: book.id,
-      name: "Over budget",
+      name: "Long place",
       constant: true,
-      content: loreContent("LOCATIONBLOCK", 1600),
+      content: `${"Settlement history, old roads and older grudges. ".repeat(250)}PLACE-END`,
     } as Parameters<typeof lorebooks.createEntry>[0]);
     const ambient = await lorebooks.createEntry({
       lorebookId: book.id,
@@ -251,89 +253,24 @@ try {
       keys: ["recursion-key"],
       content: "Child lore",
     } as Parameters<typeof lorebooks.createEntry>[0]);
-    assert.ok(blocked && ambient && child);
-    const result = await processLorebooks(db, [], null, {
-      activeLorebookIds: [book.id],
-      forcedEntryIds: [blocked.id],
-      currentLocationTokenBudget: 100,
-    });
-    assert.equal(
-      result.activatedEntryIds.includes(blocked.id),
-      false,
-      "A dropped forced constant must not re-enter through a later scan",
-    );
+    assert.ok(place && ambient && child);
+    const scan = (tokenBudget?: number) =>
+      processLorebooks(db, [], null, { activeLorebookIds: [book.id], forcedEntryIds: [place.id], tokenBudget });
+    const whole = await scan();
+    assert.equal(whole.activatedEntryIds.filter((id) => id === place.id).length, 1);
+    assert.match(whole.activatedEntries.find((entry) => entry.id === place.id)!.content, /PLACE-END$/);
+    assert.deepEqual(whole.budgetSkippedEntries, []);
+    const result = await scan(100);
+    assert.equal(result.activatedEntryIds.includes(place.id), false, "the chat's own budget still counts");
     assert.equal(result.activatedEntryIds.includes(ambient.id), true, "Unrelated ambient lore still activates");
     assert.equal(
       result.activatedEntryIds.includes(child.id),
       recursiveScanning,
       "Ordinary recursive activation remains available",
     );
-    assert.equal(result.budgetSkippedEntries.filter((entry) => entry.id === blocked.id).length, 1);
-    assert.ok(
-      result.budgetSkippedEntries.every((entry) => !result.activatedEntryIds.includes(entry.id)),
-      "Skip diagnostics must describe entries actually omitted",
-    );
-  }
-
-  // #6143: a declined nonconstant may independently earn ordinary-budget space.
-  for (const activation of ["keyword", "sticky", "recursive"] as const) {
-    const book = await createBook(`Ordinary ${activation} after location decline`, {
-      tokenBudget: 4000,
-      recursiveScanning: activation === "recursive",
-    });
-    const declined = await lorebooks.createEntry({
-      lorebookId: book.id,
-      name: "Dragon location",
-      keys: ["dragon"],
-      content: loreContent("DRAGONLOCATION", 1600),
-      sticky: activation === "sticky" ? 2 : null,
-    } as Parameters<typeof lorebooks.createEntry>[0]);
-    if (activation === "recursive") {
-      await lorebooks.createEntry({
-        lorebookId: book.id,
-        name: "Ordinary recursive seed",
-        constant: true,
-        content: "dragon",
-        preventRecursion: false,
-      } as Parameters<typeof lorebooks.createEntry>[0]);
-    }
-    const result = await processLorebooks(
-      db,
-      activation === "keyword" ? [{ role: "user", content: "dragon" }] : [],
-      null,
-      {
-        activeLorebookIds: [book.id],
-        forcedEntryIds: [declined.id],
-        currentLocationTokenBudget: 100,
-        ...(activation === "sticky"
-          ? {
-              entryTimingStates: {
-                [declined.id]: { lastActivatedAt: 0, stickyCount: 2, cooldownRemaining: 0, delayRemaining: 0 },
-              },
-            }
-          : {}),
-      },
-    );
-    assert.equal(result.activatedEntryIds.filter((id) => id === declined.id).length, 1, activation);
-    assert.equal(
-      result.budgetSkippedEntries.some((entry) => entry.id === declined.id),
-      false,
-      activation,
-    );
-    assert.ok(
-      !result.activatedEntries
-        .find((entry) => entry.id === declined.id)!
-        .activationSources.includes("current_location"),
-    );
-    const noOrdinaryRoom = await processLorebooks(db, [{ role: "user", content: "dragon" }], null, {
-      activeLorebookIds: [book.id],
-      forcedEntryIds: [declined.id],
-      currentLocationTokenBudget: 100,
-      tokenBudget: 100,
-    });
-    assert.ok(
-      !noOrdinaryRoom.activatedEntryIds.includes(declined.id),
-      "Independent activation still pays the ordinary budget",
+    assert.deepEqual(
+      result.budgetSkippedEntries.map((entry) => [entry.id, entry.blockedBy]),
+      [[place.id, "chat"]],
     );
   }
 
@@ -690,7 +627,6 @@ try {
     const automatic = await processLorebooks(db, [], null, {
       forcedEntryIds: ids,
       activeLorebookIds: [book.id],
-      currentLocationTokenBudget: 0,
     });
     assert.equal(
       automatic.activatedEntryIds.filter((id) => ids.includes(id)).length,
@@ -793,8 +729,14 @@ try {
     providerContent = "invalid response ".repeat(300);
     const repair = await post(chat.id, BASE_BODY);
     assert.equal(repair.statusCode, 422, repair.body);
-    assert.equal(repair.json().code, "context_limit");
-    assert.equal(upstreamBodies.length, 1, "The repair's added history must be checked before a second provider call");
+    assert.equal(upstreamBodies.length, 2, "A long rejected reply is shortened, so the repair is still asked for");
+    const repairMessages = upstreamBodies[1]!.messages as Array<{ role: string; content: string }>;
+    const shown = repairMessages.at(-2)!;
+    assert.equal(shown.role, "assistant");
+    assert(shown.content.length > 0 && providerContent.startsWith(shown.content));
+    assert(shown.content.length < providerContent.trim().length, "Only the room the window has left goes to it");
+    assert(estimateMessagesTokens(repairMessages as ChatMessage[]) < 2_048, "The repair fits the window");
+    assert.match(repairMessages.at(-1)!.content, /not the requested JSON/u);
     providerContent = VALID_BRIEF;
     await connections.update(conn.id, { maxContext: 32768 });
   }

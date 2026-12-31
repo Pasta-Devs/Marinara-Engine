@@ -5030,7 +5030,7 @@ function VectorizeSection({
             }
             min={0}
             max={LIMITS.LOREBOOK_VECTOR_QUERY_DEPTH_MAX}
-            className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
+            className="mari-editor-field w-full"
           />
         </label>
         <label className="space-y-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -5051,7 +5051,7 @@ function VectorizeSection({
             onCommit={(next) => onVectorScoreThresholdChange(next ?? 0)}
             min={0}
             max={1}
-            className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
+            className="mari-editor-field w-full"
           />
         </label>
         <label className="space-y-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -5075,7 +5075,7 @@ function VectorizeSection({
             }
             min={LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MIN}
             max={LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MAX}
-            className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
+            className="mari-editor-field w-full"
           />
         </label>
       </div>

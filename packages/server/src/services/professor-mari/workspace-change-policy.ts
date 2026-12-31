@@ -121,7 +121,7 @@ export const INSTALLED_APP_FILE_REFUSAL = `The installed app has no program file
 
 /** #11270: what she is told there when she runs a raw shell command or mari code, or asks for a library. */
 export const INSTALLED_APP_COMMAND_REFUSAL =
-  "The installed app has no program files to change, so raw shell commands, mari code and dependency are off: use app_data (Personal Extension drafts included) or a mari command sent alone instead.";
+  "The installed app has no program files to change, so raw shell commands, mari code and dependency are off: use app_data (personal extension drafts included) or a mari command sent alone instead.";
 
 /** #11270: what a mari db transform is told there, where she has nowhere to keep its script. */
 export const INSTALLED_APP_TRANSFORM_REFUSAL =

@@ -53,7 +53,10 @@ import {
   resolveVideoReferencePublicUploadOptions,
 } from "../video/video-generation.js";
 import { transcribeWithSavedSpeechToTextServer } from "../speech-to-text.service.js";
-import { animateCapabilityGalleryImage } from "./capability-gallery-animation.service.js";
+import {
+  animateCapabilityGalleryImage,
+  describeCapabilityVideoConnection,
+} from "./capability-gallery-animation.service.js";
 
 /** Bind each package to the live host services, including their queues, security checks and logging. */
 export function createCapabilityIntegrationHost(
@@ -184,6 +187,9 @@ export function createCapabilityIntegrationHost(
             animateCapabilityGalleryImage(requireDb(), input),
           ),
         ),
+      ),
+      describe: guarded("network", (connectionId: string) =>
+        describeCapabilityVideoConnection(requireDb(), connectionId),
       ),
       generate: guarded("network", underAddOn(generateVideo)),
       save: guarded("storage", saveVideoToDisk),

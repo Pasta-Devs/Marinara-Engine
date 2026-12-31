@@ -3,8 +3,10 @@
 
 import { beginBackgroundWork, type BackgroundWorkHandle } from "../background-work.js";
 import { errorMessage, type DaySummaryEntry, type WeekSummaryEntry } from "@marinara-engine/shared";
-import type { BaseLLMProvider } from "../llm/base-provider.js";
+import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";
+import { userMessageFromParts } from "../llm/prompt-parts.js";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
+import { freePromptTokens } from "./prompt-window.js";
 import { stripConversationPromptTimestamps } from "./transcript-sanitize.js";
 import { formatZonedConversationDate, toZonedWallClockDate } from "./timezone.js";
 
@@ -68,7 +70,6 @@ interface GenerateMissingConversationSummariesOptions {
 
 const DEFAULT_SUMMARY_TIMEOUT_MS = 300_000;
 const DAILY_TRANSCRIPT_CHUNK_CHARS = 32_000;
-const MAX_SUMMARY_CHUNKS_PER_DAY = 12;
 const SUMMARY_TRANSIENT_RETRY_BASE_MS = 5 * 60_000;
 const SUMMARY_TRANSIENT_RETRY_MAX_MS = 60 * 60_000;
 const SUMMARY_PERMANENT_RETRY_MS = 24 * 60 * 60_000;
@@ -293,23 +294,20 @@ function chunkTranscriptLines(lines: string[], maxChars: number): string[] {
     }
   }
   if (current) chunks.push(current);
-  return chunks.slice(0, MAX_SUMMARY_CHUNKS_PER_DAY);
+  return chunks;
 }
 
 async function summarizeTranscript(
   provider: BaseLLMProvider,
   model: string,
   systemPrompt: string,
-  userContent: string,
+  text: string | ChatMessage,
   timeoutMs: number,
   maxTokens = 4096,
 ): Promise<DaySummaryEntry> {
   const result = await withTimeout(
     provider.chatComplete(
-      [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userContent },
-      ],
+      [{ role: "system", content: systemPrompt }, typeof text === "string" ? { role: "user", content: text } : text],
       { model, temperature: 0.3, maxTokens },
     ),
     timeoutMs,
@@ -351,26 +349,45 @@ async function summarizeDayBucket(
     if (partial.summary || partial.keyDetails.length > 0) partials.push(partial);
   }
 
-  const combinedInput = partials
-    .map((entry, index) => {
-      const keyDetails = entry.keyDetails.length > 0 ? `\nKey details: ${entry.keyDetails.join("; ")}` : "";
-      return `[Part ${index + 1}]\n${entry.summary}${keyDetails}`;
-    })
-    .join("\n\n");
+  const mergePrompt = [
+    `You are a conversation memory assistant. You will receive partial summaries for ${bucket.date}.`,
+    `Combine them into one final JSON object with "summary" and "keyDetails".`,
+    `Remove duplicates, preserve unresolved promises/plans, and keep only durable details that matter later.`,
+    `Respond with ONLY valid JSON. No markdown fences, no extra text.`,
+  ].join("\n");
+  const mergeInput = (entries: DaySummaryEntry[]) =>
+    userMessageFromParts(
+      entries.map((entry, index) => {
+        const keyDetails = entry.keyDetails.length > 0 ? `\nKey details: ${entry.keyDetails.join("; ")}` : "";
+        return { chatText: `[Part ${index + 1}]\n${entry.summary}${keyDetails}` };
+      }),
+      "\n\n",
+    );
+  const window = { maxContext: provider.maxContextValue ?? undefined, maxTokens };
+  const fits = (entries: DaySummaryEntry[]) =>
+    freePromptTokens([{ role: "system", content: mergePrompt }, mergeInput(entries)], window) >= 0;
+  const merge = (entries: DaySummaryEntry[]) =>
+    summarizeTranscript(provider, model, mergePrompt, mergeInput(entries), timeoutMs, maxTokens);
 
-  return summarizeTranscript(
-    provider,
-    model,
-    [
-      `You are a conversation memory assistant. You will receive partial summaries for ${bucket.date}.`,
-      `Combine them into one final JSON object with "summary" and "keyDetails".`,
-      `Remove duplicates, preserve unresolved promises/plans, and keep only durable details that matter later.`,
-      `Respond with ONLY valid JSON. No markdown fences, no extra text.`,
-    ].join("\n"),
-    combinedInput,
-    timeoutMs,
-    maxTokens,
-  );
+  // Parts that are too much for one request are merged with their neighbours first, until one merge holds all of them.
+  let parts = partials;
+  while (parts.length > 2 && !fits(parts)) {
+    const groups: DaySummaryEntry[][] = [];
+    for (const part of parts) {
+      const group = groups.at(-1);
+      // Two at least, so each round leaves fewer parts.
+      if (group && (group.length < 2 || fits([...group, part]))) group.push(part);
+      else groups.push([part]);
+    }
+    parts = [];
+    for (const group of groups) {
+      const merged = group.length === 1 ? group[0]! : await merge(group);
+      if (!merged.summary && merged.keyDetails.length === 0)
+        throw new Error("A merged part of the day came back empty");
+      parts.push(merged);
+    }
+  }
+  return merge(parts);
 }
 
 function weekSummarySystemPrompt(rangeLabel: string): string {

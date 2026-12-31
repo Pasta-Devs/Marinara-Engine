@@ -54,7 +54,7 @@ export function LanguagePicker({ id, label, value, options, onChange, disabled }
       disabled={disabled}
       placeholder={value}
       searchable
-      className="min-h-11 w-full min-w-0 touch-manipulation rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] transition-colors hover:border-[var(--primary)]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+      className="mari-chrome-field mari-chrome-field--compact w-full min-w-0 touch-manipulation pointer-coarse:min-h-11"
     />
   );
 }

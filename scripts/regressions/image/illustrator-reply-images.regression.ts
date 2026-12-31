@@ -4,6 +4,7 @@
 //   not the Illustrator's;
 // - the characters in the picture come from the user's latest message too, but the user's Persona is never added
 //   just for being named; a writer's `characters` list, when it sends one, decides whose appearance is added (#10018);
+// - a sentence of the connection's instructions that the prompt writer copied stays out of the picture's prompt (#7357);
 // - Roleplay pictures use the Illustration size, and Game pictures the Game scene size;
 // - the reply's activated lorebook entries send their pictures as references, an Outlet entry's only when a preset used
 //   its Outlet (#9698);
@@ -56,6 +57,8 @@ const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 let failIllustrator = false;
 // The image agents' `characters` list; undefined leaves the key out.
 let writerCharacters: string[] | undefined;
+// Guidance the writers copy into their prompt and style; "" copies none.
+let copiedGuidance = "";
 let storyReply = "The rain keeps falling.";
 const fallbackRequests: Array<{ prompt: string; negative_prompt: string }> = [];
 const images: Array<{ url: string; prompt: string; size: string }> = [];
@@ -105,7 +108,8 @@ const provider = await startFakeProvider((request, response, raw) => {
     prompt.includes("ILLUSTRATOR_FIXTURE") || prompt.includes("PAINTER_FIXTURE")
       ? JSON.stringify({
           shouldGenerate: true,
-          prompt: "a rainy street at dusk",
+          prompt: copiedGuidance ? `a rainy street at dusk. ${copiedGuidance}` : "a rainy street at dusk",
+          ...(copiedGuidance ? { style: `${copiedGuidance}, cel shading` } : {}),
           ...(writerCharacters ? { characters: writerCharacters } : {}),
         })
       : storyReply;
@@ -273,6 +277,46 @@ try {
     [/BRIN_LOOK/u, /PERSONA_LOOK/u],
   );
   writerCharacters = undefined;
+
+  // #7357: a sentence of the connection's instructions that the writer copied never reaches the image service, except
+  // with the Off style, which sends the writer's words as they are.
+  copiedGuidance = "Write everything in capital letters and describe the light first.";
+  for (const connection of [illustratorImages, painterImages])
+    await connections.update(connection.id, { imagePromptInstructions: copiedGuidance });
+  for (const styleProfileId of ["auto", "off"]) {
+    await chats.patchMetadata(roleplay.id, { imageStyleProfileId: styleProfileId });
+    const checkCopiedGuidance = (route: string, agents: string[]) => {
+      const label = `${route}, ${styleProfileId} style`;
+      const pictures = byConnection();
+      assert.deepEqual(Object.keys(pictures).sort(), agents, `${label}: one picture per image agent`);
+      for (const { prompt } of Object.values(pictures)) {
+        assert.match(prompt, /a rainy street at dusk/u, `${label}: the subject stays`);
+        assert.match(prompt, /cel shading/u, `${label}: the writer's own style stays`);
+        assert.equal(
+          prompt.split(copiedGuidance.slice(0, -1)).length - 1,
+          styleProfileId === "off" ? 2 : 0,
+          `${label}: copies of the guidance in the prompt and the style`,
+        );
+      }
+    };
+    await run("/api/generate/", { chatId: roleplay.id, userMessage: "Brin waits.", streaming: false });
+    checkCopiedGuidance("reply", ["painter"]);
+    const guidedReply = (await chats.listMessages(roleplay.id))
+      .filter((message) => message.role === "assistant")
+      .at(-1);
+    assert.ok(guidedReply);
+    await run("/api/generate/retry-agents", {
+      chatId: roleplay.id,
+      agentTypes: [painter.type, "illustrator"],
+      forMessageId: guidedReply.id,
+      streaming: false,
+    });
+    checkCopiedGuidance("retry", ["illustrator", "painter"]);
+  }
+  await chats.patchMetadata(roleplay.id, { imageStyleProfileId: null });
+  for (const connection of [illustratorImages, painterImages])
+    await connections.update(connection.id, { imagePromptInstructions: null });
+  copiedGuidance = "";
 
   // ── Game: pictures use the Game scene size ───────────────────────────────────
   // Game chats don't run the built-in Illustrator, but a custom image agent still draws there.

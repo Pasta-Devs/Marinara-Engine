@@ -14,10 +14,8 @@ import { getSearchHitChatDisplayParts } from "../../lib/chat-display";
 import { localDateInputToIso, splitSnippet } from "../../lib/chat-insights-display";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
 import { uiLocale } from "../../lib/format";
-
-const FIELD_CLASS =
-  "h-9 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25";
 
 function SearchResultRow({ result, onOpen }: { result: GlobalChatSearchResult; onOpen: () => void }) {
   const { t } = useTranslation();
@@ -195,7 +193,7 @@ export function GlobalSearchModal({
                 value={mode}
                 onChange={(next) => setMode(next)}
                 label={t("chatInsights.search.filterMode")}
-                className={FIELD_CLASS}
+                className="mari-chrome-field w-full min-w-0"
                 options={[
                   { value: "", label: t("chatInsights.search.anyMode") },
                   { value: "conversation", label: t("chatInsights.mode.conversation") },
@@ -210,7 +208,7 @@ export function GlobalSearchModal({
                 value={role}
                 onChange={(next) => setRole(next)}
                 label={t("chatInsights.search.filterRole")}
-                className={FIELD_CLASS}
+                className="mari-chrome-field w-full min-w-0"
                 options={[
                   { value: "", label: t("chatInsights.search.anyRole") },
                   { value: "user", label: t("chatInsights.search.speaker.user") },
@@ -225,7 +223,7 @@ export function GlobalSearchModal({
                 value={characterId}
                 onChange={(next) => setCharacterId(next)}
                 label={t("chatInsights.search.filterCharacter")}
-                className={FIELD_CLASS}
+                className="mari-chrome-field w-full min-w-0"
                 options={[
                   { value: "", label: t("chatInsights.search.anyCharacter") },
                   ...characterOptions.map((character) => ({ value: character.id, label: character.name })),
@@ -234,22 +232,22 @@ export function GlobalSearchModal({
             </div>
             <label className="flex min-w-0 flex-col gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               {t("chatInsights.search.filterFrom")}
-              <input
+              <Input
                 type="date"
                 value={fromDate}
                 max={toDate || undefined}
                 onChange={(event) => setFromDate(event.target.value)}
-                className={FIELD_CLASS}
+                className="w-full min-w-0"
               />
             </label>
             <label className="flex min-w-0 flex-col gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               {t("chatInsights.search.filterTo")}
-              <input
+              <Input
                 type="date"
                 value={toDate}
                 min={fromDate || undefined}
                 onChange={(event) => setToDate(event.target.value)}
-                className={FIELD_CLASS}
+                className="w-full min-w-0"
               />
             </label>
             {activeFilterCount > 0 && (

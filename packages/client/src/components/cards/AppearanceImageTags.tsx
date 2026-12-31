@@ -9,6 +9,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 
 import { cn } from "../../lib/utils";
 import { SettingsCheckbox } from "../panels/settings/SettingControls";
+import { Textarea } from "../ui/Input";
 import { Tabs } from "../ui/Tabs";
 
 export type AppearanceTab = "prose" | "imageTags";
@@ -154,17 +155,14 @@ export function NegativeImageTagsField({
       <label htmlFor={id} className="block text-xs font-medium text-[var(--muted-foreground)]">
         {localizeUi("ui.cards.appearanceImageTags.negativeTags")}
       </label>
-      <textarea
+      <Textarea
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={2}
         aria-label={label}
         placeholder={localizeUi("ui.cards.appearanceImageTags.negativeTagsPlaceholder")}
-        className={cn(
-          "w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20",
-          !enabled && "opacity-60",
-        )}
+        className={cn("w-full", !enabled && "opacity-60")}
       />
       <p className="text-xs text-[var(--muted-foreground)]">
         {localizeUi("ui.cards.appearanceImageTags.negativeTagsHint")}

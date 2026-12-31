@@ -62,7 +62,7 @@ With **Smart** order, the model can queue several characters. Only the first rep
 
 If you chose a [Decision model](../connections/decision-models.md), you can turn on **Also use it to pick who speaks when Response order is Smart** under it. Smart order then asks for a yes-or-no score for each candidate.
 
-- The questions share the last five messages and a roster with each candidate's name, status, activity, talkativeness and a short personality excerpt. A hosted service receives that roster too. See [What the model sees](../connections/decision-models.md#what-the-model-sees).
+- The questions share the last five messages and a roster with each candidate's name, status, activity, talkativeness and personality. A hosted service receives that roster too. See [What the model sees](../connections/decision-models.md#what-the-model-sees).
 - Speed and cost depend on the model and the candidate count.
 - In Roleplay, Marinara picks the most likely speaker. In Conversation, everyone with a reason replies, most likely first. The character who just spoke waits if someone else has a reason to answer.
 - If the decision model gives no answer, Smart order makes its usual model call.

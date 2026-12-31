@@ -9,9 +9,8 @@ import {
   useTestSpeechToText,
   useUpdateSpeechToTextConfig,
 } from "../../../hooks/use-speech-to-text";
-import { cn } from "../../../lib/utils";
 import { translate } from "../../../localization/i18n";
-import { SETTINGS_CHROME_INPUT_CLASS, ToggleSetting } from "./SettingControls";
+import { ToggleSetting } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
@@ -158,7 +157,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
             onChange={(event) =>
               change({ baseUrl: event.target.value, ...(inDictation && { enabled: !!event.target.value.trim() }) })
             }
-            className={cn(SETTINGS_CHROME_INPUT_CLASS, "pl-8 font-mono")}
+            className="w-full pl-8"
             placeholder={SERVER_URL_EXAMPLE}
             inputMode="url"
             autoComplete="off"
@@ -192,7 +191,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
             value={draft.apiKey}
             onChange={(event) => change({ apiKey: event.target.value })}
             type="password"
-            className={cn(SETTINGS_CHROME_INPUT_CLASS, "pl-8")}
+            className="w-full pl-8"
             placeholder={t("connections.speechToText.apiKeyPlaceholder")}
             autoComplete="off"
           />
@@ -206,7 +205,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         <Input
           value={draft.model}
           onChange={(event) => change({ model: event.target.value })}
-          className={cn(SETTINGS_CHROME_INPUT_CLASS, "font-mono")}
+          className="w-full"
           placeholder={defaultSpeechToTextModel(draft.baseUrl)}
           autoComplete="off"
           spellCheck={false}
@@ -220,7 +219,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         <Input
           value={draft.language}
           onChange={(event) => change({ language: event.target.value.replace(/[^A-Za-z-]/gu, "").slice(0, 16) })}
-          className={SETTINGS_CHROME_INPUT_CLASS}
+          className="w-full"
           placeholder={t("connections.speechToText.languagePlaceholder")}
           autoComplete="off"
           spellCheck={false}

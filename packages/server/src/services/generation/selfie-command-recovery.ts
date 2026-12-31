@@ -40,8 +40,7 @@ function inferSelfieContext(part: string): string | undefined {
   const context = part
     .replace(/^\[|\]$/g, "")
     .replace(/^.*?\b(?:selfie|photo|pic|picture)\b[:\s-]*/i, "")
-    .trim()
-    .slice(0, 240);
+    .trim();
   return /[\p{L}\p{N}]/u.test(context) ? context : undefined;
 }
 

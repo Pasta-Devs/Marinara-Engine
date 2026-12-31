@@ -6,6 +6,7 @@ import {
   type GameSetupConfig,
   readPersonaFields,
   extractLeadingThinkingBlocks,
+  sliceTextToTokenBudget,
 } from "@marinara-engine/shared";
 import {
   type ResponseAbortSignal,
@@ -31,7 +32,7 @@ import { getStoredPartyCharacterIds } from "./game-party-roster.js";
 import { buildPromptMacroContext, setLorebookEntryCounts, resolveMacrosWithVariableSnapshot } from "../prompt/index.js";
 import { resolveLorebookScopeExclusions } from "../lorebook/game-lorebook-scope.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
-import type { ChatMessage } from "../llm/base-provider.js";
+import { measureContextBudget, type ChatMessage } from "../llm/base-provider.js";
 import { getChatGenerationTimeoutMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { clampGenerationMaxOutputTokens } from "../generation/output-token-limits.js";
 import { fitMessagesToModelAccessContext } from "../generation/model-access-policy.js";
@@ -196,11 +197,9 @@ export function createExperienceGeneration(db: DB) {
     const baseMessages: ChatMessage[] = [
       {
         role: "system",
-        // The system slot, never userContent: the lore must not compete with the
-        // player's own preferences against that field's separate 8,000 cap. The
-        // append happens AFTER gameRouteExperienceGenerationSchema.parse because only the
-        // server can resolve macros, so the lore never passes the 16,000-char
-        // `instructions` cap — the completed prompt is checked against model context.
+        // The system slot, never userContent: that field is the player's own preferences.
+        // The append happens AFTER gameRouteExperienceGenerationSchema.parse because only the
+        // server can resolve macros. The completed prompt is checked against model context.
         content: lorebookContext
           ? `${input.instructions}\n\n## Lorebook entries selected for this world\n\n${lorebookContext}`
           : input.instructions,
@@ -426,15 +425,28 @@ export function createExperienceGeneration(db: DB) {
           if (attempt === 1) {
             // Repair round-trip: showing the model its own bad output plus a
             // correction converges far better than a blind re-run.
-            attemptMessages = [
+            const correction: ChatMessage = {
+              role: "user",
+              content:
+                "That response was not the requested JSON. Reply again with ONLY the corrected JSON object — no prose, no fences.",
+            };
+            const repairTurn = (reply: string): ChatMessage[] => [
               ...baseMessages,
-              { role: "assistant", content: raw.slice(0, 4_000) },
-              {
-                role: "user",
-                content:
-                  "That response was not the requested JSON. Reply again with ONLY the corrected JSON object — no prose, no fences.",
-              },
+              { role: "assistant", content: reply },
+              correction,
             ];
+            const maxContext = modelAccessPolicy.effectiveMaxContext;
+            // A long reply may take only the room this window has left, or the repair itself would be refused above.
+            const room = maxContext
+              ? measureContextBudget(repairTurn(""), {
+                  maxContext,
+                  maxTokens: options.maxTokens,
+                  responseFormat: options.responseFormat,
+                })
+              : null;
+            attemptMessages = repairTurn(
+              room ? sliceTextToTokenBudget(raw, room.inputBudget - room.estimatedTokens) : raw,
+            );
           }
         }
       }

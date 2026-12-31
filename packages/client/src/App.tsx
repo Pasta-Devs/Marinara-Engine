@@ -1600,11 +1600,8 @@ export function App() {
     const family = fontFamily ? stripFontFamilyQuotes(fontFamily) : "";
     if (family) {
       setRootVar("--font-user", toCssFontFamilyValue(family));
-      // Prompt fields (mari-prompt-font) stay monospace until a font is picked, then use the full app stack.
-      setRootVar("--font-prompt", "var(--font-y2k)");
     } else {
       removeRootVar("--font-user");
-      removeRootVar("--font-prompt");
     }
   }, [fontFamily]);
 

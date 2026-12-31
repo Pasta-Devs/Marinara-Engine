@@ -942,7 +942,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
           {/* No Touch gestures button by the title: it repeated the General chip, and Search finds it (QC panel 8,
               V-35). */}
           {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
-          {tablet && canReportProblem() ? (
+          {canReportProblem() ? (
             <button
               type="button"
               className="ov-chip ml-auto shrink-0"

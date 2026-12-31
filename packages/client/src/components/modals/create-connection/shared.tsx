@@ -386,7 +386,6 @@ export const jobSourceOf = (row: ConnectionRowLite) =>
 
 export type TestResult = { success: boolean; message?: string; errorCode?: ConnectionTestErrorCode | null };
 
-export const inputClass = "mari-chrome-field h-11 w-full px-3 text-xs md:h-9";
 export const labelClass = "text-xs font-medium text-[var(--muted-foreground)]";
 export { PRIMARY_CLASS, SECONDARY_CLASS } from "./dialog-buttons";
 export const BADGE_CLASS = "mari-connection-pill";
@@ -416,6 +415,7 @@ export const MEDIA_KEY_URLS: Record<string, string> = {
   runpod_comfyui: "https://www.runpod.io/console/user/settings",
   blockentropy: "https://blockentropy.ai/",
   seedance: "https://seedance2.ai/",
+  kling: "https://kling.ai/dev/api-key",
   elevenlabs: "https://elevenlabs.io/app/settings/api-keys",
   sunoapi: "https://sunoapi.org/",
 };

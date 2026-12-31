@@ -346,7 +346,7 @@ function ModelStep({
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="h-11 w-full px-3 text-xs font-normal max-sm:text-base md:h-9"
+                className="w-full pointer-coarse:min-h-11"
               />
             </label>
           )}

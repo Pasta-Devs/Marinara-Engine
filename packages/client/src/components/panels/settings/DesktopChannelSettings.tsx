@@ -71,7 +71,7 @@ export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
           options={options}
           onChange={setPicked}
           label={label}
-          className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+          className="mari-chrome-field mari-chrome-field--compact w-full normal-case tracking-normal"
         />
       </div>
       {warning ? (

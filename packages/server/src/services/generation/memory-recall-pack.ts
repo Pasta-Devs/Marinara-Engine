@@ -1,9 +1,6 @@
 import { estimateTextTokens, sliceTextToTokenBudget } from "@marinara-engine/shared";
 
-const DEFAULT_MEMORY_RECALL_BUDGET_TOKENS = 1024;
 const MIN_MEMORY_RECALL_BUDGET_TOKENS = 384;
-const MAX_MEMORY_RECALL_BUDGET_TOKENS = 1536;
-const MAX_RECALLED_MEMORY_TOKENS = 384;
 const MIN_RECALLED_MEMORY_TOKENS = 96;
 const MEMORY_RECALL_CONTEXT_SHARE = 0.15;
 const RECALL_TRUNCATION_MARKER = "\n...[recalled memory truncated]...\n";
@@ -17,14 +14,13 @@ export function truncateRecalledMemory(content: string, tokenBudget: number): st
   return `${head}${RECALL_TRUNCATION_MARKER}${tail}`;
 }
 
-/** The most tokens recalled memories may take in a prompt for this context window. */
+/** The most tokens recalled memories may take: a share of the context window, or no limit when it is unknown. */
 export function memoryRecallBudgetTokens(maxContext?: number): number {
-  const targetBudget = maxContext
-    ? Math.floor(maxContext * MEMORY_RECALL_CONTEXT_SHARE)
-    : DEFAULT_MEMORY_RECALL_BUDGET_TOKENS;
-  return Math.max(MIN_MEMORY_RECALL_BUDGET_TOKENS, Math.min(MAX_MEMORY_RECALL_BUDGET_TOKENS, targetBudget));
+  if (!maxContext) return Number.POSITIVE_INFINITY;
+  return Math.max(MIN_MEMORY_RECALL_BUDGET_TOKENS, Math.floor(maxContext * MEMORY_RECALL_CONTEXT_SHARE));
 }
 
+/** Whole memories in rank order; only the one that reaches the budget is shortened, and the rest are left out. */
 export function packRecalledMemories(
   recalled: Array<{ content: string }>,
   maxContext?: number,
@@ -42,7 +38,7 @@ export function packRecalledMemories(
       break;
     }
 
-    const packed = truncateRecalledMemory(memory.content, Math.min(MAX_RECALLED_MEMORY_TOKENS, remainingTokens));
+    const packed = truncateRecalledMemory(memory.content, remainingTokens);
     const packedTokens = estimateTextTokens(packed.trim());
     if (packedTokens <= 0 || packedTokens > remainingTokens) {
       trimmed = true;

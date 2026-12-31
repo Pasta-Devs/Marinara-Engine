@@ -609,11 +609,28 @@ When you report a connection error, include the mode, platform, visible error an
 
 ## Get more help
 
+### Report a problem in the app
+
+You do not need a GitHub or Discord account for this form, but nobody can answer the report.
+
+1. Open **Settings** and click **Report a problem** at the bottom. On Home, it is also in the bookmarks, next to **FAQ**.
+2. Choose the kind of problem and write what happened. Do not include passwords, keys or personal details.
+3. Click **Check before sending**. You see everything the report contains. To change something, click **Go back**.
+4. Click **Send**.
+
+If it did not work, the form says why and keeps what you wrote. Click **Try again**.
+
+The report goes to Marinara's team on Discord and is deleted after 90 days. As with any website you open, the request also shows your internet address and the address you open Marinara at.
+
+### Ask the community
+
+On GitHub and Discord, people can answer you. Prepare your question first:
+
 1. Open **Settings → Advanced → Troubleshooting** and turn on **Debug mode**. It logs the prompt and response to the server console.
 2. Note your operating system, Node.js version and the full error text from the console.
 3. Remove API keys, access tokens, admin secrets and private chat content before you share anything.
 
-Then ask the community:
+Then choose where to ask:
 
 - Read the [open issues](https://github.com/Pasta-Devs/Marinara-Engine/issues).
 - Join the [Discord](https://discord.com/invite/KdAkTg94ME).

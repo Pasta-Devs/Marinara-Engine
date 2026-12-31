@@ -310,9 +310,9 @@ export function createOmnibarKeyHandlers({
         flipToggleControl(activeResult, activeResult.control.value !== true);
       else if (activeResult.control?.type === "choice")
         setExpandedChoiceId((current) => (current === activeResult.id ? null : activeResult.id));
-      else if (activeResult.id === "ask-professor-mari") {
+      else if (activeResult.id === "ask-professor-mari" && activeResult.group !== "continue") {
         // An answer grown inside the promoted row goes along with the question.
-        if (asideSettled && activeResult.group !== "continue") escalateAside();
+        if (asideSettled) escalateAside();
         else openProfessorMari(null, { submitDraft: true });
       } else choose(activeResult);
     } else if (pane === "results" && event.key === "ArrowLeft" && activeResult && expandedPreviewId) {

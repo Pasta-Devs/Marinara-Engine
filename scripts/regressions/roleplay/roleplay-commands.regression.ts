@@ -1216,10 +1216,13 @@ assert.equal(
 );
 assert.equal(parseHtmlArtifactOutput("<artifact>  </artifact>", "a sign"), null);
 assert.equal(parseHtmlArtifactOutput("no blocks", "a sign"), null);
-assert.equal(
-  parseHtmlArtifactOutput(`<artifact>x</artifact><memory>${"m".repeat(1_500)}</memory>`, "a sign")?.memory.length,
-  1_000,
-);
+const longArtifactMemory = `${"m ".repeat(3_000)}LAST LINE`;
+for (const [answer, request] of [
+  [`<artifact>x</artifact><memory>${longArtifactMemory}</memory>`, "a sign"],
+  ["<artifact>x</artifact>", longArtifactMemory],
+] as const) {
+  assert.equal(parseHtmlArtifactOutput(answer, request)?.memory, longArtifactMemory, "the narrator reads it whole");
+}
 // Models copy the narrator's label; the prompt adds its own, so it must not appear twice.
 assert.equal(
   parseHtmlArtifactOutput("<artifact>x</artifact><memory>Artifact: a worn book</memory>", "a sign")?.memory,

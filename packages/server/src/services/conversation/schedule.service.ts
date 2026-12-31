@@ -2,7 +2,8 @@
 // Generates and manages weekly schedules for characters in Conversation mode.
 // Schedules are stored in chat metadata and drive the status system.
 
-import type { BaseLLMProvider } from "../llm/base-provider.js";
+import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";
+import { fitSystemPrompt } from "./prompt-window.js";
 import { z } from "zod";
 import { logDebugOverride } from "../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -44,7 +45,7 @@ export type LinkedSchedulePartner = {
   relation: "together" | "follows";
   notes: string[];
   routineSummary?: string | null;
-  /** The card's summary or a description excerpt, for a partner without a routine summary. */
+  /** The card's summary or description, for a partner without a routine summary. */
   about?: string;
   schedule?: WeekSchedule;
 };
@@ -67,7 +68,7 @@ export type SharedPlanForPrompt = { days: string[]; time: string; activity: stri
 export type ScheduleGroupMember = {
   id: string;
   name: string;
-  /** What the member's days look like: routine summary, card summary or a description excerpt. */
+  /** What the member's days look like: routine summary, card summary or description. */
   summary: string;
   /** Links to other group members; `id` is the partner's character id. */
   links: Array<{ id: string; name: string; relation: "together" | "follows" | "leads"; notes: string[] }>;
@@ -193,6 +194,11 @@ function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSched
   return [...lines, ``];
 }
 
+/** What `buildLinkedSchedulesPrompt` takes from the linked characters' cards. */
+function linkedTexts(partners: LinkedSchedulePartner[] = []): string[] {
+  return partners.map((partner) => partner.routineSummary?.trim() || partner.about?.trim() || "");
+}
+
 function buildSharedPlansPrompt(characterName: string, plans: SharedPlanForPrompt[], day?: string): string[] {
   const relevant = day ? plans.filter((plan) => plan.days.includes(day)) : plans;
   if (relevant.length === 0) return [];
@@ -264,7 +270,7 @@ export async function generateCharacterSchedule(
   options: WeekScheduleDraftOptions = {},
 ): Promise<{ schedule: Omit<WeekSchedule, "weekStart">; raw: string }> {
   const draftMode = options.draftMode ?? "rewrite";
-  const systemPrompt = [
+  const wholePrompt = [
     `You are a schedule generator. Create a realistic weekly schedule for a character based on their personality and description.`,
     ``,
     `Character: ${characterName}`,
@@ -343,6 +349,18 @@ export async function generateCharacterSchedule(
   ].join("\n");
 
   const scheduleMaxTokens = provider.maxTokensOverrideValue ?? 8192;
+  const request: ChatMessage = { role: "user", content: "Generate the schedule now." };
+  const systemPrompt = fitSystemPrompt(
+    wholePrompt,
+    [
+      characterDescription,
+      characterPersonality,
+      recentContinuityContext?.trim() ?? "",
+      ...linkedTexts(options.linkedSchedules),
+    ].map((text) => ({ text })),
+    [request],
+    { maxContext: provider.maxContextValue ?? undefined, maxTokens: scheduleMaxTokens },
+  );
   logDebugOverride(
     options.debugMode === true || isDebugAgentsEnabled(),
     "[schedule] %s / %s system:\n%s\nUser: Generate the schedule now.",
@@ -350,13 +368,12 @@ export async function generateCharacterSchedule(
     model,
     systemPrompt,
   );
-  const result = await provider.chatComplete(
-    [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: "Generate the schedule now." },
-    ],
-    { model, temperature: getWeekScheduleTemperature(draftMode), maxTokens: scheduleMaxTokens, signal: options.signal },
-  );
+  const result = await provider.chatComplete([{ role: "system", content: systemPrompt }, request], {
+    model,
+    temperature: getWeekScheduleTemperature(draftMode),
+    maxTokens: scheduleMaxTokens,
+    signal: options.signal,
+  });
 
   const content = result.content ?? "";
   try {
@@ -381,7 +398,7 @@ export async function generateCharacterDaySchedule(
   const draftMode = options.draftMode ?? "vary";
   const globalGuidance = userSchedulePreferences?.trim() ?? "";
   const dayGuidance = daySchedulePreferences?.trim() ?? "";
-  const systemPrompt = [
+  const wholePrompt = [
     `You are a schedule editor. Replace exactly one day of a fictional character's weekly routine.`,
     ``,
     `Character: ${characterName}`,
@@ -411,6 +428,13 @@ export async function generateCharacterDaySchedule(
   ].join("\n");
 
   const userPrompt = dayGuidance ? `Apply this ${day} guidance: ${dayGuidance}` : `${draftMode} ${day}.`;
+  const maxTokens = Math.min(provider.maxTokensOverrideValue ?? 4096, 4096);
+  const systemPrompt = fitSystemPrompt(
+    wholePrompt,
+    [characterDescription, characterPersonality, ...linkedTexts(options.linkedSchedules)].map((text) => ({ text })),
+    [{ role: "user", content: userPrompt }],
+    { maxContext: provider.maxContextValue ?? undefined, maxTokens },
+  );
   logDebugOverride(
     options.debugMode === true || isDebugAgentsEnabled(),
     "[schedule] %s / %s / %s system:\n%s\nUser: %s",
@@ -431,7 +455,7 @@ export async function generateCharacterDaySchedule(
     {
       model,
       temperature: getWeekScheduleTemperature(draftMode),
-      maxTokens: Math.min(provider.maxTokensOverrideValue ?? 4096, 4096),
+      maxTokens,
       signal: options.signal,
     },
   );
@@ -585,20 +609,26 @@ export async function generateScheduleGroupPlan(
     `{ "sharedPlans": [ { "days": ["Monday", "Tuesday"], "time": "07:00-08:00", "activity": "team training", "members": ["Name A", "Name B"] } ] }`,
     `Use the exact character names above, 24-hour "HH:MM-HH:MM" times, and full English day names. An empty list is fine when they share nothing regular.`,
   );
-  const systemPrompt = lines.join("\n");
+  const maxTokens = provider.maxTokensOverrideValue ?? 4096;
+  const request: ChatMessage = { role: "user", content: "Plan the shared week now." };
+  const systemPrompt = fitSystemPrompt(
+    lines.join("\n"),
+    members.map((member) => ({ text: member.summary.trim() })),
+    [request],
+    { maxContext: provider.maxContextValue ?? undefined, maxTokens },
+  );
   logDebugOverride(
     options.debugMode === true || isDebugAgentsEnabled(),
     "[schedule] group plan / %s system:\n%s\nUser: Plan the shared week now.",
     model,
     systemPrompt,
   );
-  const result = await provider.chatComplete(
-    [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: "Plan the shared week now." },
-    ],
-    { model, temperature: 0.7, maxTokens: provider.maxTokensOverrideValue ?? 4096, signal: options.signal },
-  );
+  const result = await provider.chatComplete([{ role: "system", content: systemPrompt }, request], {
+    model,
+    temperature: 0.7,
+    maxTokens,
+    signal: options.signal,
+  });
   const content = result.content ?? "";
   const idByName = new Map(members.map((member) => [labelOf.get(member.id)!.toLowerCase(), member.id]));
   try {

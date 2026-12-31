@@ -250,7 +250,7 @@ A setting marked **This device only** next to its name is saved in this browser 
 
 | Setting                                                             | Where                                         |
 | ------------------------------------------------------------------- | --------------------------------------------- |
-| **Display size**, **Chat font size**                                | **Settings → Appearance → Fonts & text size** |
+| **Display size**, **Chat font size**, **Chat picture size**         | **Settings → Appearance → Fonts & text size** |
 | **Desktop sidebar width** (also set by dragging the sidebar's edge) | **Settings → Appearance → Layout**            |
 | **New layout**, **Accent pulse**, **RGB mode**                      | **Settings → Appearance → Theme**             |
 | **Reduced paint effects**                                           | **Settings → Appearance → Effects**           |

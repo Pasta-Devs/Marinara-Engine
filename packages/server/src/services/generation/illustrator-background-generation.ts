@@ -12,6 +12,7 @@ import { normalizePictureCheckMode, resolvePictureDecisionBackend } from "../dec
 import type { DB } from "../../db/connection.js";
 import { debugJson, logger } from "../../lib/logger.js";
 import type { ResolvedAgent } from "../agents/agent-pipeline.js";
+import type { ChatMessage } from "../llm/base-provider.js";
 import {
   agentRequestOptions,
   gateAgentTemperature,
@@ -39,6 +40,7 @@ import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { appendImagePromptInstructions, resolveImagePromptWriterInstructions } from "./image-prompt-instructions.js";
+import { userMessageWithTexts } from "./prompt-texts.js";
 import { resolveImageConnectionFallback, resolveReferenceImageConnection } from "./media-connection-fallback.js";
 import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 
@@ -181,7 +183,7 @@ export function buildIllustratorBackgroundPlanUserPrompt(args: {
     .filter((location, index) => trackedLocations.lastIndexOf(location) === index)
     .slice(-3);
   const recentContext = args.recentMessages
-    .map((message) => `${message.role}: ${message.content.replace(/\s+/gu, " ").trim().slice(0, 1_500)}`)
+    .map((message) => `${message.role}: ${message.content.replace(/\s+/gu, " ").trim()}`)
     .filter((line) => !line.endsWith(": "))
     .join("\n");
   const currentTrackerSummary = trackerSummary(args.gameState);
@@ -195,7 +197,7 @@ export function buildIllustratorBackgroundPlanUserPrompt(args: {
       ? `Recent committed tracker locations: ${previousTrackedLocations.join(" -> ")}`
       : "",
     args.decisionReason ? `First-stage Illustrator reason: ${args.decisionReason}` : "",
-    `Latest assistant scene:\n${args.assistantResponse.trim().slice(0, 8_000)}`,
+    `Latest assistant scene:\n${args.assistantResponse.trim()}`,
     recentContext ? `Recent context:\n${recentContext}` : "",
   ]
     .filter(Boolean)
@@ -238,7 +240,7 @@ async function writeIllustratorBackgroundPlan(args: {
   args.debugLog?.("[debug/illustrator/background-prompt] system:\n%s", systemPrompt);
   args.debugLog?.("[debug/illustrator/background-prompt] user:\n%s", userPrompt);
 
-  const callPromptWriter = async (messages: Array<{ role: "system" | "user" | "assistant"; content: string }>) =>
+  const callPromptWriter = async (messages: ChatMessage[]) =>
     args.illustratorAgent.provider.chatComplete(messages, {
       model: args.illustratorAgent.model,
       // The prompt writer keeps its own temperature; the connection decides whether one is sent (#7131).
@@ -258,9 +260,12 @@ async function writeIllustratorBackgroundPlan(args: {
       signal: args.signal,
     });
 
-  const messages = [
-    { role: "system" as const, content: systemPrompt },
-    { role: "user" as const, content: userPrompt },
+  const messages: ChatMessage[] = [
+    { role: "system", content: systemPrompt },
+    userMessageWithTexts(userPrompt, [
+      args.assistantResponse.trim(),
+      ...recentMessages.map((message) => message.content.replace(/\s+/gu, " ").trim()),
+    ]),
   ];
   let response = await callPromptWriter(messages);
   let raw = response.content ?? "";
@@ -269,7 +274,7 @@ async function writeIllustratorBackgroundPlan(args: {
     logger.warn("[illustrator-background] Prompt writer returned invalid JSON; retrying once");
     response = await callPromptWriter([
       ...messages,
-      { role: "assistant", content: raw.slice(0, 5_000) },
+      { role: "assistant", content: raw },
       {
         role: "user",
         content:

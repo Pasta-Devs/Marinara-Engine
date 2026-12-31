@@ -76,6 +76,7 @@ import { ChatWindowWelcomeModal } from "../modals/ChatWindowWelcomeModal";
 import { useGameModeStore } from "../../stores/game-mode.store";
 import { useGenerate } from "../../hooks/use-generate";
 import { useGenerateGallerySelfie, type ChatImage, galleryKeys } from "../../hooks/use-gallery";
+import { ChatPictureSizeControl } from "./ChatPictureSizeControl";
 import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import {
   characterKeys,
@@ -280,6 +281,7 @@ import { findGroupGreetingIds, GroupGreetingIdsContext } from "../../lib/group-g
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
 import { generationTargetMessageId } from "../../stores/chat.store";
+import { Textarea } from "../ui/Input";
 
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
   const createdAtCompare = left.createdAt.localeCompare(right.createdAt);
@@ -5023,79 +5025,81 @@ const LocalChatArea = memo(function LocalChatArea({
         {resourceDropOverlay}
         <Suspense fallback={surfaceFallback}>
           <ChatContextQuickPickersProvider chat={chat} chatMode={chatMode} chatCharIds={chatCharIds}>
-            <ChatConversationSurface
-              activeChatId={activeChatId}
-              chat={chat}
-              messages={messages}
-              isLoading={isLoading}
-              hasNextPage={!!hasNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-              fetchNextPage={fetchNextPage}
-              pageCount={pageCount}
-              totalMessageCount={totalMessageCount}
-              characterMap={characterMap}
-              characterNames={characterNames}
-              personaInfo={personaInfo}
-              chatMeta={chatMeta}
-              chatCharIds={chatCharIds}
-              connectedChatName={connectedChatName}
-              sceneInfo={conversationSceneInfo}
-              settingsOpen={settingsOpen}
-              settingsAnchor={settingsAnchor}
-              settingsInitialSection={settingsInitialSection}
-              wizardOpen={wizardOpen}
-              peekPromptData={peekPromptData}
-              deleteDialogMessageId={deleteDialogMessageId}
-              deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
-              deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
-              deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
-              deleteDialogSwipeCount={deleteDialogSwipeCount}
-              multiSelectMode={multiSelectMode}
-              selectedMessageIds={selectedMessageIds}
-              spriteArrangeMode={spriteArrangeMode}
-              onDelete={handleDelete}
-              onRegenerate={handleRegenerate}
-              onEdit={handleEdit}
-              failedReplyMessageId={failedReplyMessageId}
-              failedReplyReason={failedReply.reason}
-              onRetryFailedReply={handleRetryFailedReply}
-              replyCheckupMessageId={replyCheckup?.messageId ?? null}
-              replyCheckup={replyCheckupNode}
-              onSetActiveSwipe={handleSetActiveSwipe}
-              onToggleHiddenFromAI={handleToggleHiddenFromAI}
-              onPeekPrompt={handlePeekPrompt}
-              onBranch={isSceneChat ? undefined : handleBranch}
-              onToggleSelectMessage={handleToggleSelectMessage}
-              onSwitchChat={chat?.connectedChatId ? () => setActiveChatId(chat.connectedChatId!) : undefined}
-              onConcludeScene={chatMeta.sceneStatus === "active" ? () => concludeScene(activeChatId) : undefined}
-              onAbandonScene={chatMeta.sceneStatus === "active" ? () => abandonScene(activeChatId) : undefined}
-              onOpenSettings={handleOpenSettingsPanel}
-              onOpenScheduleEditor={handleOpenScheduleEditor}
-              onCloseSettings={handleCloseSettingsPanel}
-              onIllustrate={handleIllustrate}
-              onIllustrateWithAgent={handleIllustrateWithAgent}
-              onGenerateSelfie={handleGenerateConversationSelfie}
-              onGenerateVideo={handleConversationGalleryVideo}
-              onAnimateImage={handleConversationAnimateImage}
-              onWizardFinish={handleWizardFinish}
-              onClosePeekPrompt={() => setPeekPromptData(null)}
-              onResetSpritePlacements={handleResetSpritePlacements}
-              onSpriteSideChange={handleSetSpritePosition}
-              onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
-              onDeleteConfirm={handleDeleteConfirm}
-              onDeleteSwipe={handleDeleteSwipe}
-              onDeleteOtherSwipes={handleDeleteOtherSwipes}
-              onDeleteMore={handleDeleteMore}
-              onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
-              onBulkDelete={exportSelection ? undefined : handleBulkDelete}
-              onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
-              multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
-              onCancelMultiSelect={handleCancelMultiSelect}
-              onUnselectAllMessages={handleUnselectAllMessages}
-              onSelectAllAboveSelection={handleSelectAllAboveSelection}
-              onSelectAllBelowSelection={handleSelectAllBelowSelection}
-              lastAssistantMessageId={lastAssistantMessageId}
-            />
+            <ChatPictureSizeControl chatId={activeChatId} chatSize={chatMeta.pictureSize} selecting={multiSelectMode}>
+              <ChatConversationSurface
+                activeChatId={activeChatId}
+                chat={chat}
+                messages={messages}
+                isLoading={isLoading}
+                hasNextPage={!!hasNextPage}
+                isFetchingNextPage={isFetchingNextPage}
+                fetchNextPage={fetchNextPage}
+                pageCount={pageCount}
+                totalMessageCount={totalMessageCount}
+                characterMap={characterMap}
+                characterNames={characterNames}
+                personaInfo={personaInfo}
+                chatMeta={chatMeta}
+                chatCharIds={chatCharIds}
+                connectedChatName={connectedChatName}
+                sceneInfo={conversationSceneInfo}
+                settingsOpen={settingsOpen}
+                settingsAnchor={settingsAnchor}
+                settingsInitialSection={settingsInitialSection}
+                wizardOpen={wizardOpen}
+                peekPromptData={peekPromptData}
+                deleteDialogMessageId={deleteDialogMessageId}
+                deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
+                deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
+                deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
+                deleteDialogSwipeCount={deleteDialogSwipeCount}
+                multiSelectMode={multiSelectMode}
+                selectedMessageIds={selectedMessageIds}
+                spriteArrangeMode={spriteArrangeMode}
+                onDelete={handleDelete}
+                onRegenerate={handleRegenerate}
+                onEdit={handleEdit}
+                failedReplyMessageId={failedReplyMessageId}
+                failedReplyReason={failedReply.reason}
+                onRetryFailedReply={handleRetryFailedReply}
+                replyCheckupMessageId={replyCheckup?.messageId ?? null}
+                replyCheckup={replyCheckupNode}
+                onSetActiveSwipe={handleSetActiveSwipe}
+                onToggleHiddenFromAI={handleToggleHiddenFromAI}
+                onPeekPrompt={handlePeekPrompt}
+                onBranch={isSceneChat ? undefined : handleBranch}
+                onToggleSelectMessage={handleToggleSelectMessage}
+                onSwitchChat={chat?.connectedChatId ? () => setActiveChatId(chat.connectedChatId!) : undefined}
+                onConcludeScene={chatMeta.sceneStatus === "active" ? () => concludeScene(activeChatId) : undefined}
+                onAbandonScene={chatMeta.sceneStatus === "active" ? () => abandonScene(activeChatId) : undefined}
+                onOpenSettings={handleOpenSettingsPanel}
+                onOpenScheduleEditor={handleOpenScheduleEditor}
+                onCloseSettings={handleCloseSettingsPanel}
+                onIllustrate={handleIllustrate}
+                onIllustrateWithAgent={handleIllustrateWithAgent}
+                onGenerateSelfie={handleGenerateConversationSelfie}
+                onGenerateVideo={handleConversationGalleryVideo}
+                onAnimateImage={handleConversationAnimateImage}
+                onWizardFinish={handleWizardFinish}
+                onClosePeekPrompt={() => setPeekPromptData(null)}
+                onResetSpritePlacements={handleResetSpritePlacements}
+                onSpriteSideChange={handleSetSpritePosition}
+                onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
+                onDeleteConfirm={handleDeleteConfirm}
+                onDeleteSwipe={handleDeleteSwipe}
+                onDeleteOtherSwipes={handleDeleteOtherSwipes}
+                onDeleteMore={handleDeleteMore}
+                onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
+                onBulkDelete={exportSelection ? undefined : handleBulkDelete}
+                onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
+                multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
+                onCancelMultiSelect={handleCancelMultiSelect}
+                onUnselectAllMessages={handleUnselectAllMessages}
+                onSelectAllAboveSelection={handleSelectAllAboveSelection}
+                onSelectAllBelowSelection={handleSelectAllBelowSelection}
+                lastAssistantMessageId={lastAssistantMessageId}
+              />
+            </ChatPictureSizeControl>
           </ChatContextQuickPickersProvider>
           {chatWindowIntro}
         </Suspense>
@@ -5136,6 +5140,7 @@ const LocalChatArea = memo(function LocalChatArea({
       <Suspense fallback={surfaceFallback}>
         <ChatContextQuickPickersProvider chat={chat} chatMode={chatMode} chatCharIds={chatCharIds}>
           <GroupGreetingIdsContext.Provider value={groupGreetingIds}>
+          <ChatPictureSizeControl chatId={activeChatId} chatSize={chatMeta.pictureSize} selecting={multiSelectMode}>
             <ChatRoleplaySurface
               activeChatId={activeChatId}
               chat={chat}
@@ -5262,6 +5267,7 @@ const LocalChatArea = memo(function LocalChatArea({
               onSelectAllBelowSelection={handleSelectAllBelowSelection}
               isGrouped={isGrouped}
             />
+          </ChatPictureSizeControl>
           </GroupGreetingIdsContext.Provider>
         </ChatContextQuickPickersProvider>
         {chatWindowIntro}
@@ -5337,18 +5343,14 @@ function AgentInjectionReviewModal({
         </p>
         <div className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto pr-1">
           {request.injections.map((injection) => (
-            <div key={injection.agentType} className="rounded-lg border border-[var(--border)] bg-[var(--card)]/60">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[var(--foreground)]">{injection.agentName}</div>
-                  <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{injection.agentType}</div>
-                </div>
-              </div>
-              <textarea
+            <div key={injection.agentType}>
+              <div className="truncate text-xs font-semibold text-[var(--foreground)]">{injection.agentName}</div>
+              <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{injection.agentType}</div>
+              <Textarea
                 value={drafts[injection.agentType] ?? injection.text}
                 onChange={(event) => onDraftChange(injection.agentType, event.target.value)}
                 rows={6}
-                className="min-h-32 w-full resize-y rounded-b-lg border-0 bg-[var(--secondary)]/35 px-3 py-2 font-mono text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--ring)]"
+                className="mt-1.5 min-h-32 w-full resize-y"
                 spellCheck={false}
               />
             </div>

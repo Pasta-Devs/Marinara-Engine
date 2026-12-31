@@ -739,7 +739,7 @@ assert.match(
 // whenever those differ, which is what a regenerate and a swipe are. One reader, used twice.
 assert.match(
   generateRoutes,
-  /loadSkillCheckModifierContext\(\s*db,\s*input\.chatId,\s*await turnStartRulesetLive\(\),\s*input\.regenerateMessageId,\s*\)/u,
+  /loadSkillCheckModifierContext\(\s*db,\s*input\.chatId,\s*(?:gameChanceSession\?\.spentLive\s*\?\s*\{ \.\.\.\(await turnStartRulesetLive\(\)\), \.\.\.gameChanceSession\.spentLive \}\s*:\s*)?await turnStartRulesetLive\(\),\s*input\.regenerateMessageId,\s*\)/u,
   "the check pass reads the turn's own starting state, not the newest stored one",
 );
 assert.match(

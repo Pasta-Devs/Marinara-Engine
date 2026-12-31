@@ -408,7 +408,7 @@ const ALL_FAQ_ITEMS: readonly FaqItem[] = [
     category: "other",
     questionKey: "ui.faq.bugReports.question",
     answerKey: "ui.faq.bugReports.answer",
-    bulletKeys: ["ui.faq.bugReports.discord", "ui.faq.bugReports.phone"],
+    bulletKeys: ["ui.faq.bugReports.discord", "ui.faq.bugReports.form"],
   },
 ];
 

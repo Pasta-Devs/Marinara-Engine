@@ -1552,6 +1552,18 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     kind: "Toggle",
   },
   {
+    id: "chat-picture-size",
+    sectionId: "text-scale",
+    labelKey: "chat.pictureSize.setting",
+    label: "Chat picture size",
+    description:
+      "How large pictures appear in messages and greetings. A chat you sized from a picture keeps its own size.",
+    descriptionKey: "chat.pictureSize.help",
+    aliases: ["image size", "greeting image size"],
+    keywords: ["picture size", "photo size"],
+    kind: "Select",
+  },
+  {
     id: "chat-text-color",
     sectionId: "text-colors",
     labelKey: "settings.colors.chatText",

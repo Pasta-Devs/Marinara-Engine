@@ -439,3 +439,4 @@ export {
 export * from "./notes.js";
 export * from "./in-hand.js";
 export * from "./fight-told.js";
+export * from "./told-arms.js";
