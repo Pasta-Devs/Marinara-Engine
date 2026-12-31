@@ -34,6 +34,12 @@ import { TranscriptWindowControls } from "./TranscriptWindowControls";
 import { PinnedImageOverlay } from "./PinnedImageOverlay";
 import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
+import {
+  keepTranscriptPlace,
+  markTranscriptPlace,
+  passTranscriptPlaceholders,
+  type TranscriptPlace,
+} from "../../lib/transcript-place";
 import { useConversationGamesStore } from "../../stores/conversation-games.store";
 import { DEFAULT_CONVO_GRADIENT, useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
@@ -694,7 +700,7 @@ export function ConversationView({
   const [mobileHistoryComposerCollapsed, setMobileHistoryComposerCollapsed] = useState(false);
   const { map: conversationEmojiMap } = useConversationCustomEmojis();
   const { map: conversationStickerMap } = useConversationCustomStickers();
-  const prevScrollHeightRef = useRef(0);
+  const loadMorePlaceRef = useRef<TranscriptPlace | null>(null);
   const isLoadingMoreRef = useRef(false);
   const isNearBottomRef = useRef(true);
   const userScrolledAwayRef = useRef(false);
@@ -822,16 +828,18 @@ export function ConversationView({
 
   // Preserve scroll on load-more
   useLayoutEffect(() => {
-    if (isLoadingMoreRef.current && scrollRef.current && !isFetchingNextPage) {
-      const newScrollHeight = scrollRef.current.scrollHeight;
-      scrollRef.current.scrollTop += newScrollHeight - prevScrollHeightRef.current;
-      isLoadingMoreRef.current = false;
+    if (!isLoadingMoreRef.current || !scrollRef.current) return;
+    if (isFetchingNextPage) {
+      loadMorePlaceRef.current = passTranscriptPlaceholders(scrollRef.current, loadMorePlaceRef.current);
+      return;
     }
+    keepTranscriptPlace(scrollRef.current, loadMorePlaceRef.current);
+    isLoadingMoreRef.current = false;
   }, [pageCount, isFetchingNextPage]);
 
   const handleLoadMore = useCallback(() => {
     if (!scrollRef.current || !hasNextPage || isFetchingNextPage) return;
-    prevScrollHeightRef.current = scrollRef.current.scrollHeight;
+    loadMorePlaceRef.current = markTranscriptPlace(scrollRef.current);
     isLoadingMoreRef.current = true;
     fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
