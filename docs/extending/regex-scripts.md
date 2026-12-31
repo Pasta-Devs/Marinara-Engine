@@ -143,7 +143,7 @@ This applies to **Only prompt** and **Both** in a **Roleplay** chat with **Indiv
 
 ## Show HTML in a message
 
-A script can turn part of a message into HTML, such as a status panel with tabs. Roleplay messages show that HTML, in your own messages and in the replies. Keep **Apply mode** on **Only display**, so the model does not read the HTML.
+A script can turn part of a message into HTML, such as a status panel with tabs. Roleplay messages show that HTML. A new script changes only the replies, so select **User input** in **Apply to** as well for your own messages. Keep **Apply mode** on **Only display**, so the model does not read the HTML.
 
 This **Replace with** text puts the captured text in a box with a dropdown that changes the colors:
 
@@ -163,11 +163,11 @@ This **Replace with** text puts the captured text in a box with a dropdown that 
 | Pop-ups, and the buttons for them   | An element with `popover` and an `id`, and `<button popovertarget="the-id">` |
 | Colors and layout                   | A `<style>` block or a `style` attribute                                    |
 
-The CSS decides what a checkbox, a tab or a dropdown changes, with `:checked` and `:has()` as in the example.
+The CSS decides what a checkbox, a tab or a dropdown changes, with `:checked` and `:has()` as in the example. Card CSS can't use `:has()`, but a message can.
 
 These parts are removed from a message:
 
-- Scripts and anything that runs code, such as `onclick`.
+- JavaScript and anything else that runs code, such as `onclick`.
 - Forms, text fields, sliders and all other kinds of `<input>`.
 - `!important`, `position: fixed` and other CSS that could cover the app.
 
