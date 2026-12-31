@@ -505,6 +505,15 @@ function namesOtherChecks(one: RulesetCheckNames, other: RulesetCheckNames): boo
   return limited(one) && limited(other) && !kinds.some((kind) => one[kind]?.some((id) => other[kind]?.includes(id)));
 }
 
+/** Whether a rule names its checks and each of them rolls by an override whatever the sheet says. */
+function alwaysOverridden(rule: RulesetCheckNames, overrides: RulesetResolutionOverride[] | undefined): boolean {
+  const kinds = ["skills", "saves", "abilities"] as const;
+  return (
+    kinds.some((kind) => rule[kind]) &&
+    kinds.every((kind) => rule[kind]?.every((id) => overrides?.some((o) => !o.when && o[kind]?.includes(id))) ?? true)
+  );
+}
+
 /** The resolution keys an override may not replace: the kind, the sheet math every check shares,
  *  the ladder the Game Master names steps from, and the overrides themselves. */
 export const RULESET_OVERRIDE_LOCKED_KEYS = Object.freeze([
@@ -18527,7 +18536,9 @@ function refineRulesetDefinition(
   });
   const throwsPool = ["dice-pool", "dice-highest", "symbol-pool"].includes(resolution.kind);
   // While an override is read, a buy that is only for checks the override does not name.
-  const elsewhere = (buy: RulesetCheckNames) => !!overriding && namesOtherChecks(buy, overriding);
+  // While the base is read, one whose every check always rolls by an override: that one is read on its own.
+  const elsewhere = (buy: RulesetCheckNames) =>
+    overriding ? namesOtherChecks(buy, overriding) : alwaysOverridden(buy, resolution.overrides);
   resolution.buys?.forEach((buy, index) => {
     const path = ["resolution", "buys", index];
     if (buy.dice !== undefined && !throwsPool)

@@ -3295,8 +3295,17 @@ export async function resolveSkillCheckTagsInContent(
               start: entry.start,
               end: entry.end,
               text: () => {
-                const done = resolveSkillCheckWithContext(context, { ...request, rolled }, undefined, onSpend);
-                return done.bought || done.marked
+                // A check before it may have moved the sheet its numbers were read from. They no longer hold then, and
+                // it is rolled as it would be at its place, with the dice a player threw for it.
+                const holds = rulesetVouchesFor(ruleset, tag, issued !== null);
+                const faces = issued ? [...rolled.rolls] : [];
+                const done = resolveSkillCheckWithContext(
+                  context,
+                  holds ? { ...request, rolled } : request,
+                  holds ? undefined : () => faces.shift() ?? rollDieSecurely(20),
+                  onSpend,
+                );
+                return !holds || done.bought || done.marked
                   ? serializeResolvedSkillCheckTag(done)
                   : content.slice(entry.start, entry.end);
               },
