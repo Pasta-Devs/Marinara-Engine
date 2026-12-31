@@ -252,7 +252,9 @@ export function neutralizeGameDmTags(text: string): string {
 /** A player message as the other players see it: only the action. The DM's scene reaches them as the Game Master's
  *  staged reply, and DM directions are the DM's secret. */
 export function gameDmPublicText(content: string): string {
-  return readGameDmTurn(content).action;
+  const { action } = readGameDmTurn(content);
+  // In a DM's message any ((note)) is the DM's too, even one left in the action.
+  return hasGameDmTag(content) ? splitGameDmAsides(action).text : action;
 }
 
 /**

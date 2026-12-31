@@ -27287,5 +27287,8 @@
   "game.dm.tools.startFight": "Start this fight",
   "game.dm.tools.titleCoDm": "Co-DM tools",
   "game.dm.tools.titleDm": "DM tools",
-  "game.dm.tools.useIdeas": "Add to my notes"
+  "game.dm.tools.useIdeas": "Add to my notes",
+  "game.dm.tools.draftTitle": "A draft of the next scene",
+  "game.dm.tools.polishTitle": "Your scene, polished",
+  "game.dm.tools.useText": "Use this instead of my text"
 }

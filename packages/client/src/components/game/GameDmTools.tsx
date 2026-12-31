@@ -13,6 +13,8 @@ import { Spinner } from "../ui/Spinner";
 
 /** The DM's message as it stands in the composer, so the DM screen can show and change the moves queued in it. */
 export interface GameDmDraft {
+  /** The chat whose composer this is. */
+  chatId: string | null;
   text: string;
   setText: (text: string) => void;
 }
@@ -22,33 +24,37 @@ function publishDmDraft(next: GameDmDraft | null) {
   dmDraft = next;
   dmDraftListeners.forEach((listener) => listener());
 }
-/** The composer's DM message, or null when no composer is on screen. */
-export function useGameDmDraft(): GameDmDraft | null {
+const draftFor = (chatId: string) => (dmDraft && dmDraft.chatId === chatId ? dmDraft : null);
+/** This chat's composer DM message, or null when its composer is not on screen. */
+export function useGameDmDraft(chatId: string): GameDmDraft | null {
   return useSyncExternalStore(
     (listener) => {
       dmDraftListeners.add(listener);
       return () => dmDraftListeners.delete(listener);
     },
-    () => dmDraft,
+    () => draftFor(chatId),
   );
 }
-/** Adds a move to the DM's message: straight into the composer when it is on screen, else through its move form. */
-export function addGameDmMove(move: GameDmMove): boolean {
+/** Adds a move to the DM's message in this chat: straight into the composer when it is on screen, else through its
+ *  move form once this chat's composer opens. */
+export function addGameDmMove(move: GameDmMove, chatId: string): boolean {
   if (!writeGameDmMove(move)) return false;
-  if (dmDraft) {
-    dmDraft.setText(appendGameDmMove(dmDraft.text, move));
+  const draft = draftFor(chatId);
+  if (draft) {
+    draft.setText(appendGameDmMove(draft.text, move));
     return true;
   }
-  openGameDmMove(move);
+  openGameDmMove(move, chatId);
   return true;
 }
 
-/** Adds a plain secret note for the GM to the composer. False when the composer is closed. */
-export function addGameDmNote(text: string): boolean {
+/** Adds a plain secret note for the GM to this chat's composer. False when that composer is closed. */
+export function addGameDmNote(text: string, chatId: string): boolean {
   const note = text.replace(/\(\(|\)\)/gu, "").trim();
-  if (!note || !dmDraft) return false;
-  const current = dmDraft.text.trimEnd();
-  dmDraft.setText(`${current}${current ? "\n" : ""}((${note}))`);
+  const draft = draftFor(chatId);
+  if (!note || !draft) return false;
+  const current = draft.text.trimEnd();
+  draft.setText(`${current}${current ? "\n" : ""}((${note}))`);
   return true;
 }
 
@@ -58,15 +64,21 @@ export type GameDmAssist = (kind: GameDmAssistKind, text: string) => Promise<str
 
 /** Opens the DM's move form above the composer from elsewhere (the DM screen), with these fields filled in. */
 export const GAME_DM_MOVE_EVENT = "marinara:game-dm-move";
-/** A move asked for while the composer (and these tools) were not on screen, opened when they next are. */
-let pendingMove: Partial<GameDmMove> | null = null;
-export function openGameDmMove(move: Partial<GameDmMove> & { kind: GameDmMoveKind }) {
-  pendingMove = move;
-  window.dispatchEvent(new CustomEvent<Partial<GameDmMove>>(GAME_DM_MOVE_EVENT, { detail: move }));
+/** A move asked for while a chat's composer (and these tools) were not on screen, opened when that chat's next are. */
+let pendingMove: { chatId: string; move: Partial<GameDmMove> } | null = null;
+export function openGameDmMove(move: Partial<GameDmMove> & { kind: GameDmMoveKind }, chatId: string) {
+  pendingMove = { chatId, move };
+  window.dispatchEvent(
+    new CustomEvent<{ chatId: string; move: Partial<GameDmMove> }>(GAME_DM_MOVE_EVENT, { detail: pendingMove }),
+  );
 }
 
 interface GameDmToolsProps {
   dmMode: "co" | "player";
+  /** The chat whose composer these tools sit above. */
+  chatId: string | null;
+  /** Keep the tools mounted (the DM screen still reaches the composer) but show nothing. */
+  hidden?: boolean;
   /** What the composer holds: the notes for a draft, the scene to polish. */
   text: string;
   /** The party members a move can name. */
@@ -257,6 +269,8 @@ export function GameDmMoveForm({
 /** The human DM's AI tools and moves above the game composer: nothing they write is sent until the DM sends it. */
 export function GameDmTools({
   dmMode,
+  chatId,
+  hidden,
   text,
   partyNames = [],
   disabled,
@@ -274,14 +288,20 @@ export function GameDmTools({
   const [move, setMove] = useState<GameDmMove | null>(null);
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
+  const textRef = useRef(text);
+  textRef.current = text;
   useEffect(() => {
-    publishDmDraft({ text, setText: (next) => onTextRef.current(next) });
-  }, [text]);
+    publishDmDraft({ chatId, text, setText: (next) => onTextRef.current(next) });
+  }, [chatId, text]);
   useEffect(() => () => publishDmDraft(null), []);
 
   useEffect(() => {
-    const show = (detail: Partial<GameDmMove> | null | undefined) => {
+    // A move left for another chat is dropped, never opened here.
+    if (pendingMove && pendingMove.chatId !== chatId) pendingMove = null;
+    const show = (pending: { chatId: string; move: Partial<GameDmMove> } | null | undefined) => {
+      if (!pending || pending.chatId !== chatId) return;
       pendingMove = null;
+      const detail = pending.move;
       if (!detail?.kind) return;
       setMovesOpen(true);
       setMove({
@@ -292,11 +312,11 @@ export function GameDmTools({
         detail: detail.detail ?? "",
       });
     };
-    const open = (event: Event) => show((event as CustomEvent<Partial<GameDmMove>>).detail);
+    const open = (event: Event) => show((event as CustomEvent<{ chatId: string; move: Partial<GameDmMove> }>).detail);
     if (pendingMove) show(pendingMove);
     window.addEventListener(GAME_DM_MOVE_EVENT, open);
     return () => window.removeEventListener(GAME_DM_MOVE_EVENT, open);
-  }, []);
+  }, [chatId]);
 
   const run = async (kind: GameDmAssistKind) => {
     if (busy) return;
@@ -306,9 +326,10 @@ export function GameDmTools({
       const { text: scene, asides } = kind === "polish" ? splitGameDmAsides(text) : { text, asides: [] };
       const result = await onAssist(kind, kind === "polish" ? scene.trim() : text);
       if (!result) return;
-      if (kind === "polish") onText([result.trim(), ...asides.map((aside) => `((${aside}))`)].join("\n"));
-      else if (kind === "draft") onText(result);
-      else setAnswer({ kind, text: result });
+      const next = kind === "polish" ? [result.trim(), ...asides.map((aside) => `((${aside}))`)].join("\n") : result;
+      // Text typed while the AI wrote is never thrown away: the result is shown to use by choice instead.
+      if ((kind === "polish" || kind === "draft") && textRef.current === text) onText(next);
+      else setAnswer({ kind, text: next });
     } finally {
       setBusy(null);
     }
@@ -333,7 +354,12 @@ export function GameDmTools({
     </button>
   );
   return (
-    <div className={cn("flex flex-col gap-1", inline ? "px-0 pb-1" : "border-b border-foreground/10 px-3 py-1.5")}>
+    <div
+      className={cn(
+        hidden ? "hidden" : "flex flex-col gap-1",
+        inline ? "px-0 pb-1" : "border-b border-foreground/10 px-3 py-1.5",
+      )}
+    >
       {answer && (
         <div className={cn(PANEL, "leading-relaxed")} role="status">
           <p className="mb-1 text-[0.625rem] font-semibold uppercase tracking-wide text-foreground/50">
@@ -341,6 +367,18 @@ export function GameDmTools({
           </p>
           <p className="whitespace-pre-wrap">{answer.text}</p>
           <div className="mt-1.5 flex flex-wrap gap-1">
+            {(answer.kind === "draft" || answer.kind === "polish") && (
+              <button
+                type="button"
+                className={TOOL_BUTTON}
+                onClick={() => {
+                  onText(answer.text);
+                  setAnswer(null);
+                }}
+              >
+                {t("game.dm.tools.useText")}
+              </button>
+            )}
             {answer.kind === "ideas" && onNote && (
               <button
                 type="button"

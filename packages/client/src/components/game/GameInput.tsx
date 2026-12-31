@@ -799,9 +799,12 @@ export function GameInput({
         </div>
       )}
 
-      {dmMode && onDmAssist && (addressMode === "dmNarrate" || addressMode === "dmDirect" || dmMode === "co") && (
+      {/* Kept mounted while the DM talks to the party or the GM, so the DM screen still reaches the composer. */}
+      {dmMode && onDmAssist && (
         <GameDmTools
           dmMode={dmMode}
+          chatId={activeChat?.id ?? null}
+          hidden={dmMode === "player" && addressMode !== "dmNarrate" && addressMode !== "dmDirect"}
           inline={inline}
           text={text}
           partyNames={dmPartyNames}
