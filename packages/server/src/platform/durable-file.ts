@@ -201,7 +201,7 @@ function* textWriteSlices(content: string, sliceChars = WRITE_SLICE_CHARS): Gene
 
 async function atomicWriteFile(
   path: string,
-  content: string,
+  content: string | Iterable<string>,
   options: { refreshBackup?: boolean; requireFlush?: boolean } = {},
 ) {
   mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
@@ -242,7 +242,9 @@ async function atomicWriteFile(
     }
     // Sliced: writeFile encodes and writes one slice at a time and awaits each write, so other requests run between.
     const data =
-      isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS ? textWriteSlices(content) : content;
+      typeof content === "string" && isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS
+        ? textWriteSlices(content)
+        : content;
     await writeFile(tmpPath, data, { mode: PRIVATE_FILE_MODE });
     await flushFile(tmpPath, options.requireFlush);
     await rename(tmpPath, path);
