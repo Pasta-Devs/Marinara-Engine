@@ -614,11 +614,30 @@ Nenn bei der Meldung eines Verbindungsfehlers den Modus, die Plattform, die sich
 
 ## Weitere Hilfe bekommen
 
+<a id="report-a-problem-in-the-app"></a>
+
+### In der App ein Problem melden
+
+Du brauchst für dieses Formular kein Konto bei GitHub oder Discord, aber niemand kann auf die Meldung antworten.
+
+1. Öffne **Settings** (Einstellungen) und klick ganz unten auf **Report a problem** (Problem melden). Auf Home steht der Eintrag auch in den Lesezeichen, neben **FAQ**.
+2. Wähl die Art des Problems und schreib, was passiert ist. Gib keine Passwörter, Keys oder persönlichen Daten an.
+3. Klick auf **Check before sending** (vor dem Senden prüfen). Du siehst alles, was die Meldung enthält. Wenn du etwas ändern willst, klick auf **Go back** (zurück).
+4. Klick auf **Send** (Senden).
+
+Wenn es nicht geklappt hat, nennt das Formular den Grund und behält, was du geschrieben hast. Klick dann auf **Try again** (erneut versuchen).
+
+Die Meldung geht an das Marinara-Team auf Discord und wird nach 90 Tagen gelöscht. Wie bei jeder Website, die du öffnest, zeigt die Anfrage auch deine Internetadresse und die Adresse, unter der du Marinara öffnest.
+
+### Die Community fragen
+
+Auf GitHub und Discord können dir andere antworten. Bereite zuerst deine Frage vor:
+
 1. Öffne **Settings → Advanced → Debug & support** und schalte den **Debug mode** ein. Er schreibt Prompt und Antwort in die Server-Konsole.
 2. Notier dein Betriebssystem, deine Node.js-Version und den vollständigen Fehlertext aus der Konsole.
 3. Entfern API-Keys, Zugriffstokens, Admin-Secrets und private Chat-Inhalte, bevor du etwas teilst.
 
-Dann frag die Community:
+Dann wähl, wo du fragen willst:
 
 - Lies die [offenen Issues](https://github.com/Pasta-Devs/Marinara-Engine/issues).
 - Komm in den [Discord](https://discord.com/invite/KdAkTg94ME).

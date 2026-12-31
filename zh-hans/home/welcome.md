@@ -52,7 +52,7 @@ Marinara Engine 仅供成年人使用。它会最先问你是否已满 18 岁，
 
 - **标签页。**点击 **Professor**(教授) 会打开 Professor Mari。有些已安装的智能体会添加自己的标签页。想从任意标签页回到主页面，点击顶栏左上角的 **Home**(主页)。在 **Settings → Appearance → App style**(设置 → 外观 → 应用样式) 中把 **Sidebar side**(侧边栏位置) 设为 **Left**(左侧) 时，**Home** 在右上角。
 - **搜索栏。**Marinara 的搜索功能叫作万能搜索栏（omnibar）。在电脑上，点击标签页下方的搜索栏，或者按 <kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac 上是 <kbd>⌘</kbd>+<kbd>K</kbd>)，即可查找聊天、角色、世界书、设置、消息等内容。窄窗口上不显示这个搜索栏，但快捷键仍然可用。手机和平板上也不显示，要搜索的话，从应用顶栏的左半边往下拉。从右半边往下拉会打开 Professor Mari。
-- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**Introduction to AI roleplay**(AI 角色扮演入门)、**FAQ**(常见问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。手机应用还有 **Report a problem**(报告问题)。手机应用在手机本机上运行 Marinara 时，没有 **Support** 链接。书签只在主页面上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
+- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**Introduction to AI roleplay**(AI 角色扮演入门)、**FAQ**(常见问题)、**Report a problem**(报告问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。手机应用在手机本机上运行 Marinara 时，没有 **Support** 链接。书签只在主页面上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
 
 中间是应用图标、**Marinara Engine** 字样和版本号。下面的 **Conversation**(对话模式)、**Roleplay**(角色扮演) 和 **Game**(游戏模式) 按钮，分别以对应模式新建一个聊天。
 
