@@ -1044,7 +1044,8 @@ export class FileTableDiskStore extends FileTableStore {
     const orphans = join(files.dir, ORPHAN_ROWS_FILE);
     if (existsSync(orphans) || existsSync(`${orphans}.bak`)) {
       const { value } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
-      rows.push(...(value ?? []).filter(isRecord).map((row) => normalizeRow(meta, row as Row)));
+      // Not spread into push: a whole table's rows overflow the call stack.
+      for (const row of value ?? []) if (isRecord(row)) rows.push(normalizeRow(meta, row as Row));
     }
     // Key order, as the row files load: a query without an order must not change with the layout.
     const names = new Map(
@@ -1214,7 +1215,7 @@ export class FileTableDiskStore extends FileTableStore {
         try {
           const value: unknown = JSON.parse(await readFile(path, "utf8"));
           if (!Array.isArray(value)) continue;
-          rows.push(...value.filter(isRecord).map((row) => JSON.stringify(row)));
+          for (const row of value) if (isRecord(row)) rows.push(JSON.stringify(row));
           break;
         } catch {
           // Gone since it was listed, or damaged: the .bak, and failing that the row was never loaded.
