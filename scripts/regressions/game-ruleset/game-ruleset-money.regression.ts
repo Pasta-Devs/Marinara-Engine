@@ -734,6 +734,13 @@ const withoutMarket = (doc: Record<string, any>) => {
     { item: "coin:n", name: "ns", value: 99_998 },
     { item: "coin:unit", name: "units", value: 1 },
   ];
+  const three = [
+    { item: "coin:a", name: "as", value: 40005 },
+    { item: "coin:b", name: "bs", value: 40004 },
+    { item: "coin:c", name: "cs", value: 20002 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  assert.ok(!gameInventoryCoinsSaid(800_160_008, three, ["coin:a", "coin:b", "coin:c"]).includes("units"));
   assert.ok(gameInventoryCoinsSaid(999_999_000_001, wide, ["coin:m", "coin:h", "coin:n"]).length > 0);
   assert.ok(performance.now() - started < 500, "the split is bounded");
   // Where a layer took out the coin prices are written in, they count in the coin they are now said in.

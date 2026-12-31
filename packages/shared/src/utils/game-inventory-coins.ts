@@ -21,6 +21,8 @@ export interface GameInventoryPayment {
   change: Array<{ name: string; count: number }>;
 }
 
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
 /** The most of `big` (and the rest in `small`) that make `worth` exactly, or none: big * x + small * y = worth. */
 function twoCoins(worth: number, big: number, small: number): [number, number] | undefined {
   const egcd = (a: bigint, b: bigint): [bigint, bigint, bigint] => {
@@ -67,8 +69,16 @@ export function gameInventoryCoinsSaid(
         const counts = twoCoins(left, sorted[index]!.value, sorted[index + 1]!.value);
         return counts;
       }
-      for (let count = Math.floor(left / sorted[index]!.value); count >= 0; count -= 1) {
-        const rest = from(index + 1, left - count * sorted[index]!.value);
+      // Only counts that leave a rest the coins after can divide are tried: the most such count, then every
+      // (their common divisor / its common divisor with this coin) fewer, so coins 40005, 40004 and 20002 make
+      // 800160008 as 20002 of 40004 without trying every count of 40005.
+      const value = sorted[index]!.value;
+      const after = sorted.slice(index + 1).reduce((g, coin) => gcd(g, coin.value), 0);
+      const first = twoCoins(left, value, after);
+      if (!first) return undefined;
+      const step = after / gcd(value, after);
+      for (let count = first[0]; count >= 0; count -= step) {
+        const rest = from(index + 1, left - count * value);
         if (rest) return [count, ...rest];
         if (tries > 10_000) return undefined;
       }
