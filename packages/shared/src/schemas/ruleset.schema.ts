@@ -20729,6 +20729,7 @@ function refineRulesetDefinition(
             (catalog.entries ?? []).flatMap((entry) => (entry.item ? [`${catalog.id}/${entry.id}`] : [])),
           ),
         ),
+        files: idsOf((def.catalogs ?? []).filter((one) => one.asset !== undefined && one.holds !== "creatures")),
         steps: new Set(
           "difficultyLadder" in def.resolution ? def.resolution.difficultyLadder?.map((s) => s.label) : [],
         ),

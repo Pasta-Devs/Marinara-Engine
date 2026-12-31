@@ -2,7 +2,7 @@
 // by the numbers the ruleset gives its kind. Everything the rules ask of either goes through here, so an action never
 // needs to know which of the two it is about.
 import type { CombatTemperament } from "../combat-ai.js";
-import { cyaLeanWords } from "./throws.js";
+import { cyaLeanWords, cyaRulesOf, rollsOver } from "./throws.js";
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
 import type {
   RulesetCya,
@@ -353,41 +353,43 @@ export class CyaFighters {
     );
   }
 
-  /** Rolls an amount. `most` counts every die at its best; the words name what was thrown. */
+  /** Rolls an amount. `edge` counts every die at what makes the whole least or most; the words name what was thrown. */
   amount(
     unit: CyaUnit,
     amount: string,
     margin: number,
     roll: (sides: number) => number,
-    most = false,
+    edge?: "least" | "most",
   ): { total: number; faces: number[] } {
     const faces: number[] = [];
-    const dice = (count: number, sides: number) => {
+    const dice = (count: number, sides: number, sign: number) => {
       let sum = 0;
+      // A die that is taken off makes the whole greatest where it shows least.
+      const high = (edge === "most") === count * sign >= 0;
       for (let at = 0; at < Math.min(40, Math.abs(count)); at++) {
-        const face = sides < 1 ? 0 : most ? sides : roll(sides);
+        const face = sides < 1 ? 0 : edge ? (high ? sides : 1) : roll(sides);
         faces.push(face);
         sum += face;
       }
       return count < 0 ? -sum : sum;
     };
-    const one = (term: string): number => {
+    const one = (term: string, sign: number): number => {
       const half = /^half\((.+)\)$/u.exec(term);
-      if (half) return Math.floor(one(half[1]!) / 2);
+      if (half) return Math.floor(one(half[1]!, sign) / 2);
       if (/^\d+$/u.test(term)) return Number(term);
       const thrown = /^(\d*)d(\d+)$/u.exec(term);
-      if (thrown) return dice(Number(thrown[1] || 1), Number(thrown[2]));
+      if (thrown) return dice(Number(thrown[1] || 1), Number(thrown[2]), sign);
       if (term === "margin") return margin;
       const word = this.cya.amounts?.[term];
       if (!word) return 0;
       return (
         (word.sides === undefined
           ? 0
-          : dice(Math.round(this.value(unit, word.count ?? 1)), Math.round(this.value(unit, word.sides)))) +
+          : dice(Math.round(this.value(unit, word.count ?? 1)), Math.round(this.value(unit, word.sides)), sign)) +
         Math.round(this.value(unit, word.flat ?? 0))
       );
     };
-    const total = amountTerms(amount).reduce((sum, { term, sign }) => sum + sign * one(term), 0);
+    const total = amountTerms(amount).reduce((sum, { term, sign }) => sum + sign * one(term, sign), 0);
     return { total, faces };
   }
 
@@ -402,6 +404,8 @@ export class CyaFighters {
         value: this.value(unit, { [type]: id } as RulesetCyaNumber) + own,
         ...this.over(unit, type, id),
       }));
+    // Where a throw must reach the number, the lower one is the better.
+    const good = (one: CyaCheckOf) => (rollsOver(cyaRulesOf(this.definition, one)) ? -one.value : one.value);
     const all = [
       ...(check.weapon && arm ? of("skill", [arm.skill]) : []),
       ...of("skill", check.skills),
@@ -410,7 +414,7 @@ export class CyaFighters {
       ...of("derived", check.derived),
     ]
       .filter((one, at, all) => all.findIndex((other) => other.type === one.type && other.id === one.id) === at)
-      .sort((a, b) => b.value - a.value);
+      .sort((a, b) => good(b) - good(a));
     // What somebody never learned is no choice beside what serves as well: a burglar was asked whether to face it as a
     // fighter, a soldier or a brute, each for the same die.
     const skill = (one: CyaCheckOf) => one.type === "skill";
@@ -418,7 +422,7 @@ export class CyaFighters {
       (one) =>
         !skill(one) ||
         !all.some(
-          (other) => skill(other) && other.value >= one.value && this.taken(unit, other.id) > this.taken(unit, one.id),
+          (other) => skill(other) && good(other) >= good(one) && this.taken(unit, other.id) > this.taken(unit, one.id),
         ),
     );
   }

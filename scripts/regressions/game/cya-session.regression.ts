@@ -1,21 +1,19 @@
 // A Choose Your Action fight on the server: put together from the story once, saved after every step, its wounds on the
 // sheets as they fall, a late click shown what is there now, and its end told to the Game Master once.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
   readRulesetLive,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "cya-session-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "files");
-process.env.MARINARA_ENV_FILE = join(dir, ".env");
+const store = makeTempStore("cya-session");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 process.env.MARINARA_LITE = "true";
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { resolveVisibleGameStateAnchor } =
   await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
@@ -245,14 +243,14 @@ try {
   assert.equal(cyaStoryBefore({ messages: waiting, anchor: "a" }).at(-1)?.content, "I attack Vic.");
 
   // Whoever is down already takes no part, and with nobody left to fight nothing starts.
-  const down = async (who: string) => {
+  const down = async (who: string, value = 0) => {
     const sheets = createGameStateStorage(db);
     const anchored = resolveVisibleGameStateAnchor(await chats.listMessages(chat.id));
     const row = await sheets.getForGeneration(chat.id, { preferLatestVisible: true, visibleAnchor: anchored });
     const lives = parseStoredRulesetLive(row?.rulesetLive) ?? {};
     await writeGameRulesetLive(db, chat.id, anchored, {
       ...lives,
-      [who.toLowerCase()]: { pools: { hp: { value: 0 } } },
+      [who.toLowerCase()]: { pools: { hp: { value } } },
     });
   };
   const next = await say("Another comes. [combat]");
@@ -264,13 +262,18 @@ try {
     ["down", undefined, undefined],
   );
   assert.notEqual(short.fight.turn?.unit, short.fight.units[0]!.id);
+  // Brought round on the sheet between two steps, she stands in the next one, and keeps what was written.
+  await down("Ada", 5);
+  const { revision, turn } = short.fight;
+  const stood = await sessions.command(chat.id, next, revision, { type: "pass", unit: turn!.unit });
+  assert.ok(stood.ok && stood.fight);
+  assert.equal(stood.fight.units[0]!.out, undefined);
   const last = await say("And another. [combat]");
   await down("Ada");
   await down("Bo");
   const nobody = await sessions.start(chat.id, last);
   assert.ok(!nobody.ok && /fit to fight/u.test(nobody.error));
 } finally {
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 console.log("cya session: ok");

@@ -744,7 +744,9 @@ export function rulesetCyaIssues(
     | "items"
     /** Tracks of boxes, and what is written on the sheet in play. */
     | "wounds"
-    | "notes",
+    | "notes"
+    /** Catalogs whose entries lie in a file that is not read yet. */
+    | "files",
     Set<string>
   > & {
     states: Map<string, readonly string[]>;
@@ -790,6 +792,8 @@ export function rulesetCyaIssues(
   };
   const marked = (one: RulesetCyaMark | undefined, path: Array<string | number>) => {
     need(known.tracks, one?.track, "track", path);
+    if (one?.track && known.wounds.has(one.track))
+      issue(["cya", ...path], `"${one.track}" is a wound track: only harm marks its boxes`);
     need(known.pools, one?.pool, "pool", path);
   };
   const stated = (states: Record<string, string> | undefined, path: Array<string | number>) => {
@@ -817,8 +821,10 @@ export function rulesetCyaIssues(
       if (list.findIndex((other) => other.id === one.id) !== at)
         issue(["cya", ...path, at, "id"], `Duplicate id "${one.id}"`);
     });
-  const done = (one: RulesetCyaAction, path: Array<string | number>) => {
-    checked(one.check, [...path, "check"]);
+  const done = (one: RulesetCyaAction, path: Array<string | number>, unarmed = false) => {
+    (unarmed ? alone : checked)(one.check, [...path, "check"]);
+    need(known.tracks, one.stands?.track, "track", [...path, "stands"]);
+    if (kinds.size) all(kinds, Object.values(one.kinds ?? {}), "kind of harm", [...path, "kinds"]);
     all(answers, one.answers, "answer", [...path, "answers"]);
     number(one.versus?.number, [...path, "versus"]);
     befell(one.win, [...path, "win"]);
@@ -871,24 +877,28 @@ export function rulesetCyaIssues(
     column(list, [name, skill, damage], ["weapons", "list"]);
     [bare, ...table].forEach((one, at) => {
       need(known.skills, one.skill, "skill", ["weapons", "known", at - 1]);
-      need(known.items, one.ammo, "item", ["weapons", "known", at - 1, "ammo"]);
+      if (kinds.size) need(kinds, one.kind, "kind of harm", ["weapons", "known", at - 1, "kind"]);
+      if (!known.files.has(one.ammo?.split("/")[0] ?? ""))
+        need(known.items, one.ammo, "item", ["weapons", "known", at - 1, "ammo"]);
       if (one.ammo && !one.shots) issue(["cya", "weapons", "known", at - 1, "ammo"], "It holds no shots to load");
     });
     twice([bare, ...table], ["weapons", "known"]);
     checked(cya.weapons.clear?.check, ["weapons", "clear"]);
   }
   all(known.steps, cya.range?.steps, "difficulty step", ["range", "steps"]);
-  cya.actions.forEach((one, at) => {
-    done(one, ["actions", at]);
-    need(known.tracks, one.stands?.track, "track", ["actions", at, "stands"]);
-  });
-  for (const [kind, one] of Object.entries(cya.places ?? {})) done(one, ["places", kind]);
+  cya.actions.forEach((one, at) => done(one, ["actions", at]));
+  // (nobody uses what lies in a place with a weapon in hand)
+  for (const [kind, one] of Object.entries(cya.places ?? {})) done(one, ["places", kind], true);
   cya.answers.forEach((one, at) => {
     checked(one.check, ["answers", at, "check"]);
     number(one.when, ["answers", at, "when"]);
     befell(one.win, ["answers", at, "win"]);
     befell(one.always, ["answers", at, "always"]);
   });
+  twice(
+    cya.spends.map((one, at) => ("id" in one ? one : { id: `${at}~` })),
+    ["spends"],
+  );
   cya.spends.forEach((one, at) => {
     if ("buy" in one) need(known.buys, one.buy, "buy", ["spends", at]);
     else marked(one.cost, ["spends", at]);
@@ -936,6 +946,7 @@ export function rulesetCyaIssues(
       foe.moves.forEach((move, index) => {
         need(actions, move.action, "action", [...path, "moves", index, "action"]);
         need(known.skills, move.skill, "skill", [...path, "moves", index, "skill"]);
+        if (kinds.size) need(kinds, move.kind, "kind of harm", [...path, "moves", index, "kind"]);
         befell(move.also, [...path, "moves", index, "also"]);
       });
     });

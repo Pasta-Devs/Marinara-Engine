@@ -33,6 +33,8 @@ export interface CyaThrow {
   dark: number;
   darkHighest?: boolean;
   complication?: boolean;
+  /** How many dice showed exactly the target, where the ruleset names that. */
+  exact?: number;
   /** Extra dice it was thrown with, for a throw made again. */
   extra: number;
   /** Something was paid to better it: luck, a point, another try. */
@@ -66,6 +68,10 @@ export function cyaRulesOf(definition: RulesetDefinition, of: { over?: number } 
 export const rollsUnder = (definition: RulesetDefinition) =>
   definition.resolution.kind === "roll-against" && definition.resolution.against === "at-most";
 
+/** Whether a check lands at its number or over it, so that the lower number is the better one to have. */
+export const rollsOver = (definition: RulesetDefinition) =>
+  definition.resolution.kind === "roll-against" && definition.resolution.against === "at-least";
+
 /** The first number of the ladder, for a throw nothing else says one for. */
 function usual(definition: RulesetDefinition): number {
   const { resolution } = definition;
@@ -77,10 +83,12 @@ function usual(definition: RulesetDefinition): number {
 export function throwCya(ruleset: RulesetDefinition, input: CyaThrowInput, roll: (sides: number) => number): CyaThrow {
   const definition = cyaRulesOf(ruleset, input);
   const { resolution } = definition;
-  const { value, dice = 0, bonus = 0, dark = 0, divide = 1, isSave = false } = input;
+  const { value, dice = 0, dark = 0, divide = 1, isSave = false } = input;
+  // What helps a throw that must reach its number lowers the number.
+  const bonus = rollsOver(definition) ? -(input.bonus ?? 0) : (input.bonus ?? 0);
   const against = resolution.kind === "roll-against";
   const dc = input.dc ?? (against ? 0 : usual(definition));
-  let made: RulesetCheckRoll & { darkHighest?: boolean; dark?: number; complication?: boolean };
+  let made: RulesetCheckRoll & { darkHighest?: boolean; dark?: number; complication?: boolean; exact?: number };
   let read = dc;
   if (resolution.kind === "roll-against") {
     const one = rollAgainstCheck(definition, { modifier: value, dc: dc + bonus, isSave, tens: dice }, roll);
@@ -114,6 +122,7 @@ export function throwCya(ruleset: RulesetDefinition, input: CyaThrowInput, roll:
     dark: made.dark ?? 0,
     ...(made.darkHighest ? { darkHighest: true } : {}),
     ...(made.complication ? { complication: true } : {}),
+    ...(made.exact ? { exact: made.exact } : {}),
     extra: dice,
     notes: [],
     ...(input.over === undefined ? {} : { over: input.over }),
@@ -145,7 +154,7 @@ export function readCyaThrow(
     ...thrown,
     total,
     dc,
-    modifier: thrown.modifier + (under ? 0 : add),
+    modifier: thrown.modifier + (definition.resolution.kind === "roll-against" ? 0 : add),
     success: forced ? forced === "best" : margin >= 0,
     usedRoll: total,
     rollMode: "normal" as const,
@@ -203,7 +212,11 @@ export function contestCya(
   if (compare === "totals") {
     const one = readCyaThrow(definition, actor, { dc: target.total });
     const other = readCyaThrow(definition, target, { dc: actor.total });
-    const margin = actor.total - target.total;
+    const rules = cyaRulesOf(definition, actor);
+    const lead = rollsUnder(rules) ? target.total - actor.total : actor.total - target.total;
+    // Read against a number, the best and the worst throw there is stay that, whatever the other side shows.
+    const forced = rules.resolution.kind === "roll-against" ? cyaRank(definition, other) - cyaRank(definition, one) : 0;
+    const margin = forced && Math.sign(forced) !== Math.sign(lead) ? forced : lead;
     return { stands: margin > 0 ? "actor" : margin < 0 ? "target" : ties, margin, actor: one, target: other };
   }
   const made = (one: CyaThrow) => (rollsUnder(cyaRulesOf(definition, one)) ? one.dc - one.total : one.total - one.dc);
@@ -263,6 +276,7 @@ export const cyaAsCheck = (thrown: CyaThrow): SkillCheckResult =>
     ...(thrown.outcome ? { outcome: thrown.outcome } : {}),
     ...(thrown.darkHighest ? { darkHighest: true } : {}),
     ...(thrown.complication ? { complication: true } : {}),
+    ...(thrown.exact ? { exact: thrown.exact } : {}),
   }) as unknown as SkillCheckResult;
 
 /** What is added to a roll or taken off it, as the dice are spoken of: "−1d + 1 Dark". */
@@ -309,7 +323,9 @@ export function cyaChance(definition: RulesetDefinition, value: number, dice = 0
   const beside = dice ? ` ${dice > 0 ? "+" : "−"}${Math.abs(dice)}d` : "";
   if (resolution.kind === "roll-against") {
     const target = Math.floor(value / divide);
-    return `${target}${resolution.dice.sides === 100 && resolution.dice.count === 1 ? "%" : ""}${beside}`;
+    if (resolution.dice.sides !== 100 || resolution.dice.count !== 1) return `${target}${beside}`;
+    // A number to reach is no chance yet: what lies at it and over it is.
+    return `${rollsOver(definition) ? Math.min(100, Math.max(0, 101 - target)) : target}%${beside}`;
   }
   if (resolution.kind === "dice-highest") {
     const { sides } = resolution.die;

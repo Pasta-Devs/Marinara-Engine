@@ -1033,8 +1033,9 @@ function dropGameSpentRepeats(reply: string, recap: string): string {
   if (!spent.length) return reply;
   return reply.replace(/\[inventory:([^\][]*)\]/gi, (tag, body: string) => {
     const asked = parseInventoryTagBody(body);
-    if (asked?.action !== "remove" || asked.items.length !== 1 || /\bresult\s*=/iu.test(body)) return tag;
-    const item = asked.items[0]!.toLowerCase();
+    // (a name with a comma in it reads as two things, and as the whole of what was written)
+    const item = (asked?.items.length === 1 ? asked.items[0] : asked?.whole)?.toLowerCase();
+    if (asked?.action !== "remove" || !item || /\bresult\s*=/iu.test(body)) return tag;
     const { count } = asked;
     const found = spent.findIndex(
       (one) => one.count === count && (one.item === item || `${one.item}s` === item || one.item === `${item}s`),

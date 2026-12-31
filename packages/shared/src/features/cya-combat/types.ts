@@ -285,6 +285,8 @@ export interface CyaProvider {
   act(ctx: CyaContext, unit: CyaUnit, action: CyaAction, pick: CyaPick): void;
   /** Goes on with the option picked. May ask again. */
   answer(ctx: CyaContext, asking: CyaAsking, option: CyaOption, words?: string): void;
+  /** Whether an option that was offered can still be paid for. Without it, it can. */
+  payable?(ctx: CyaContext, asking: CyaAsking, option: CyaOption): boolean;
   /** What somebody not run by the player answers. */
   decide(ctx: CyaContext, asking: CyaAsking, options: CyaOption[]): string;
   /** Whether the fight is over. Asked after every step; without it, a side with nobody left ends it. */

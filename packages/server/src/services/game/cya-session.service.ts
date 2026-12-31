@@ -107,7 +107,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
   };
 
   /** Saves a step with what it did to the sheets: both or neither. False, with nothing done, where the fight is no longer
-   *  the one this step was made on: a checkpoint loaded meanwhile. */
+   *  the one this step was made on, or a sheet no longer what it read. */
   const save = (
     game: CyaGame,
     table: CyaTable,
@@ -120,7 +120,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
         const rows = createGameEngineStateStorage(tx);
         const now = await rows.getByChatAndMessage(game.chatId, game.anchor, 0, CYA_NAMESPACE);
         if (now?.id !== from?.id || now?.state !== from?.state) return false;
-        await table.keep?.(tx, state);
+        if ((await table.keep?.(tx, state)) === false) return false;
         if (state.outcome && !state.data?.closed) {
           await close(tx, table, state);
           state.data = { ...state.data, closed: true };

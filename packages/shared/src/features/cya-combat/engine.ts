@@ -203,7 +203,9 @@ function settle(provider: CyaProvider, ctx: CyaContext): void {
     if (state.asking) {
       const asking = state.asking;
       const unit = ctx.unit(asking.unit);
-      const options = asking.options.filter((option) => !option.off);
+      const options = asking.options.filter(
+        (option) => !option.off && provider.payable?.(ctx, asking, option) !== false,
+      );
       if (unit?.run === "player" && options.length > 1) return;
       const picked: CyaOption | undefined =
         options.find((option) => option.id === (options.length > 1 ? provider.decide(ctx, asking, options) : "")) ??
@@ -344,7 +346,7 @@ export function commandCya(
     if (!asking || asking.id !== command.asking) return no("not-asked");
     const option = asking.options.find((entry) => entry.id === command.option);
     if (!option) return no("not-offered");
-    if (option.off) return no("off");
+    if (option.off || provider.payable?.(ctx, asking, option) === false) return no("off");
     next.asking = null;
     provider.answer(ctx, asking, option, option.words && command.words?.trim() ? command.words.trim() : undefined);
   } else {
@@ -356,7 +358,8 @@ export function commandCya(
     } else {
       if (next.asking) return no("waiting");
       if (next.turn?.unit !== unit.id || unit.run !== "player") return no("not-their-turn");
-      if (command.type === "pass") {
+      // (somebody whose sheet has taken them out of it since has no turn any more)
+      if (command.type === "pass" || unit.out) {
         next.turn.data = { ...next.turn.data, passed: true };
       } else {
         const read = readPick(affordable(next, provider.actions(ctx, unit)), command);

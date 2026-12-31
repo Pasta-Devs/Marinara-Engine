@@ -54,8 +54,9 @@ export interface CyaTable {
   /** Brings the saved fight up to the sheets, which may have changed since: before every step. */
   refresh?(state: CyaState): void;
   /** Writes what a step changed back to the game, inside the step's own save. The chat's metadata queue is held there
-   *  and in `finish`: a patchMetadata takes `metadataQueueHeld: true`. */
-  keep?(db: DB, state: CyaState): Promise<void>;
+   *  and in `finish`: a patchMetadata takes `metadataQueueHeld: true`. False, with nothing written, where a sheet has
+   *  changed since the step read it. */
+  keep?(db: DB, state: CyaState): Promise<boolean | void>;
   /** Once, as the fight ends: what it earns and leaves behind. Its lines go on the Game Master's recap. */
   finish?(db: DB, state: CyaState): Promise<string[]>;
 }
