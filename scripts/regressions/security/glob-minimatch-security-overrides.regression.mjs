@@ -1,4 +1,4 @@
-// GHSA-3g3m-2fjr-6pw4 (glob) and GHSA-g3hv-75wg-m249 (minimatch) are fixed only in the glob 14 and
+// The glob advisories up to GHSA-w4g8-mp59-hhc3 and minimatch's GHSA-g3hv-75wg-m249 are fixed only in the glob 15 and
 // minimatch 11 majors, which pnpm-workspace.yaml forces under every consumer. Guard the resolutions
 // and the exact calls each consumer makes, so a reverted override or a broken major shows up here.
 // GHSA-fc5q-39xc-vjpf (picomatch) has no fixed release, so pnpm-workspace.yaml ignores it; see the end.
@@ -13,7 +13,7 @@ import { resolvePnpmRunner } from "../../pnpm-runner.mjs";
 
 const lock = readFileSync(new URL("../../../pnpm-lock.yaml", import.meta.url), "utf8");
 for (const [name, fixed] of [
-  ["glob", [14, 0, 2]],
+  ["glob", [15, 0, 14]],
   ["minimatch", [11, 0, 25]],
 ]) {
   const versions = [...lock.matchAll(new RegExp(`^  ${name}@(\\d+)\\.(\\d+)\\.(\\d+)[:(]`, "gmu"))];
