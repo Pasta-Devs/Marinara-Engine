@@ -623,6 +623,15 @@ function isPersonalMobileSpotifyDeviceType(type: string | null | undefined): boo
   return normalized === "smartphone" || normalized === "tablet";
 }
 
+/** A chat's saved metadata as the server has it now, for appending to it; what this screen last saw if that fails. */
+async function readFreshDmMeta(chatId: string, fallback: Record<string, unknown>): Promise<Record<string, unknown>> {
+  try {
+    return parseChatMetadata((await api.get<Chat>(`/chats/${encodeURIComponent(chatId)}`)).metadata);
+  } catch {
+    return fallback;
+  }
+}
+
 /** A player message that carries a DM part, as the game shows it: the player's action, and the DM's directions as a
  *  note. The DM's scene itself is shown by the Game Master's staged reply, so a scene alone shows nothing. */
 function gameDmDisplayText(content: string, t: (key: string, options?: Record<string, unknown>) => string): string {
@@ -9253,11 +9262,14 @@ function GameSurfaceComponent({
         const parts = readGameDmTurn(original);
         // The editor starts from the action alone (editContent), so the edited text is the whole new action. A
         // ((note)) typed into it joins the DM's notes.
-        const { text: action, asides } = splitGameDmAsides(content);
+        const { text: typed, asides } = splitGameDmAsides(content);
+        // A turn with no action (only the DM's scene or notes) gets no public words from an edit: what the DM types
+        // there is one more note.
+        const keepsPrivate = !parts.action.trim();
         content = writeGameDmTurn({
-          action,
+          action: keepsPrivate ? "" : typed,
           narration: parts.narration,
-          directions: [...parts.directions, ...asides],
+          directions: [...parts.directions, ...(keepsPrivate && typed ? [typed] : []), ...asides],
         });
       } else if (dmInputMode && edited?.role === "user" && findGameDmAsides(content).length) {
         // A ((note)) the DM adds while editing a plain message is a secret note too, the same as in the composer:
@@ -9551,8 +9563,10 @@ function GameSurfaceComponent({
     // True once saved, so the tools keep the answer when the save fails.
     async (text: string): Promise<boolean> => {
       if (!activeChatId || !text.trim()) return false;
-      const current = typeof chatMeta.gameDmNotes === "string" ? chatMeta.gameDmNotes.trim() : "";
       try {
+        // Added to what is saved now, not to what this screen last saw: another open tab may have added notes.
+        const meta = await readFreshDmMeta(activeChatId, chatMeta);
+        const current = typeof meta.gameDmNotes === "string" ? meta.gameDmNotes.trim() : "";
         await updateChatMetadata.mutateAsync({
           id: activeChatId,
           gameDmNotes: current ? `${current}\n\n${text.trim()}` : text.trim(),
@@ -9564,7 +9578,7 @@ function GameSurfaceComponent({
         return false;
       }
     },
-    [activeChatId, chatMeta.gameDmNotes, t, updateChatMetadata],
+    [activeChatId, chatMeta, t, updateChatMetadata],
   );
   // The DM screen opens over the whole game; Shift+D opens it and Esc closes it.
   const [dmScreenOpen, setDmScreenOpen] = useState(false);
@@ -9592,9 +9606,10 @@ function GameSurfaceComponent({
   const handleKeepDmFight = useCallback(
     async (text: string): Promise<boolean> => {
       if (!activeChatId || !text.trim()) return false;
-      const current = Array.isArray(chatMeta.gameDmFights) ? (chatMeta.gameDmFights as GameDmFight[]) : [];
       const fight = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: text.trim() };
       try {
+        const meta = await readFreshDmMeta(activeChatId, chatMeta);
+        const current = Array.isArray(meta.gameDmFights) ? (meta.gameDmFights as GameDmFight[]) : [];
         await updateChatMetadata.mutateAsync({ id: activeChatId, gameDmFights: [...current, fight].slice(-12) });
         toast.success(t("game.dm.tools.fightKept"));
         return true;
@@ -9603,7 +9618,7 @@ function GameSurfaceComponent({
         return false;
       }
     },
-    [activeChatId, chatMeta.gameDmFights, t, updateChatMetadata],
+    [activeChatId, chatMeta, t, updateChatMetadata],
   );
   useEffect(() => {
     if (gameDm.mode === "ai") return;

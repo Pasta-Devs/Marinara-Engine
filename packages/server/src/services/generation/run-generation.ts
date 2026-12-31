@@ -1874,7 +1874,7 @@ export function createGenerationRunner(
       // notes are secret.
       pendingUserDiscordMsg =
         discordWebhookUrl && input.userMessage
-          ? hasGameDmTag(input.userMessage)
+          ? requestChatMode === "game" && hasGameDmTag(input.userMessage)
             ? gameDmPublicText(input.userMessage)
             : input.userMessage
           : "";

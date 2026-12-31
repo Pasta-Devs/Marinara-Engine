@@ -4046,7 +4046,9 @@ export function GameNarration({
       if (!editingLogSeg || !options.sourceMessageId) return;
 
       const content = logEditDraftRef.current.content.trim();
-      if (!content) {
+      // A DM turn's action may be emptied: its scene and notes stay.
+      const keepsOtherParts = sourceMessagesById.get(options.sourceMessageId)?.editContent !== undefined;
+      if (!content && !(options.canEditMessage && keepsOtherParts)) {
         setEditingLogSeg(null);
         return;
       }
@@ -4073,7 +4075,7 @@ export function GameNarration({
 
       setEditingLogSeg(null);
     },
-    [editingLogSeg, onEditMessage, onEditSegment],
+    [editingLogSeg, onEditMessage, onEditSegment, sourceMessagesById],
   );
 
   const nextSegment = useCallback(() => {
