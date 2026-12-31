@@ -1075,7 +1075,7 @@ await api.registerRoutes(
 
 `context.app.db._fileStore.registerTables(tables, { groupRows: true })` keeps each listed table's rows in 32 files instead of one file per row, which opens much faster for a large table. An older Engine ignores the second argument and keeps one file per row, so the package needs no version declaration. A package that uses `groupRows` must always `await` `registerTables`, because it may answer a promise on a computer too.
 
-The first registration with the option converts an existing table in the background and keeps an archive of the old rows. A converted table stays converted when a later package version leaves the option out. An Engine older than storage format 14 refuses to start on the converted data. See `docs/development/file-storage.md`.
+The Engine converts an existing table in the background when it registers the table with the option, and keeps an archive of the old rows. A package that is updated while the Engine runs is converted at the next Engine start. A converted table stays converted when a later package version leaves the option out. An Engine older than storage format 14 refuses to start on the converted data. See `docs/development/file-storage.md`.
 
 ### Capability API 1.882: a ruleset's Choose Your Action fights
 
@@ -2477,16 +2477,12 @@ const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === 
 if (item) {
   save.villagers[villagerId].outfitId = item.id;
   const picture = await sprites?.resolve(villagerId, {
-    kind: "expression",
-    expression: "happy",
-    wardrobeItem: item.id,
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
   });
   if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
-  const references = (
-    await Promise.all(item.pictures.map(({ index }) => wardrobe!.readPicture(villagerId, item.id, index)))
-  )
-    .filter((image) => image !== null)
-    .map((image) => image.base64);
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
   // Pass `referenceImages: references` when generating the missing happy picture.
 }
 ```

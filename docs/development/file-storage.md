@@ -69,7 +69,7 @@ The folder decides the layout: a grouped folder is read and written as grouped e
 
 A table with no files is grouped from its first save. The conversion and the deletion of row files wait while a ZIP or folder backup copies the storage folder, and a ZIP backup takes a growing group file as it is when opened.
 
-To restore an archive, stop the server, empty `tables/<table>/`, put a copy of the archive in it under a name ending in `.json`, and start. The archive is never deleted automatically.
+To restore an archive, stop the server, empty `tables/<table>/`, put a copy of the archive in it as `restored_archive.json`, and start. Use exactly that name: no row key produces it, a row file wins over it, and the Engine removes the copy once every row is a row file again. The Engine reads a file as one string, so an archive over about 512 MB cannot be restored this way. The archive itself is never deleted automatically.
 
 ## Runtime model
 
