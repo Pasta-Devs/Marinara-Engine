@@ -118,10 +118,19 @@ const STANCE_COLOR: Record<ReturnType<typeof stance>, string> = {
   close: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
 };
 
+/** A place name as words: lowercase, punctuation gone, no leading "the". */
+const placeWords = (name: string | null | undefined) =>
+  ` ${(name ?? "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/^the /u, "")} `;
+/** Whether two place names are the same place, or one is a part of the other ("Thrushwick" and "Thrushwick
+ *  Market"). Whole words only: "Dock" is not "Dockside Warehouse". */
 const same = (a: string | null | undefined, b: string | null | undefined) => {
-  const x = (a ?? "").trim().toLowerCase();
-  const y = (b ?? "").trim().toLowerCase();
-  return !!x && !!y && (x.includes(y) || y.includes(x));
+  const x = placeWords(a);
+  const y = placeWords(b);
+  return x.trim() !== "" && y.trim() !== "" && (x.includes(y) || y.includes(x));
 };
 
 /** The DM screen: the party, the scene and story plan, the moves queued for the next message, the people met,
@@ -139,7 +148,7 @@ export function GameDmScreen({
 }: GameDmScreenProps) {
   const { t } = useTranslation();
   const updateChatMetadata = useUpdateChatMetadata();
-  const draft = useGameDmDraft();
+  const draft = useGameDmDraft(chatId);
   const [tab, setTab] = useState<"scene" | "party" | "people" | "notes">("scene");
   const [move, setMove] = useState<GameDmMove | null>(null);
   const [notesDraft, setNotesDraft] = useState(notes);
@@ -216,12 +225,17 @@ export function GameDmScreen({
     </button>
   );
 
-  const save = (patch: Record<string, unknown>) =>
-    updateChatMetadata.mutateAsync({ id: chatId, ...patch }).catch((error: unknown) => {
-      toast.error(error instanceof Error ? error.message : t("game.dm.panel.saveFailed"));
-    });
+  /** Saves to the game; false (after saying why) when the save failed. */
+  const save = (patch: Record<string, unknown>): Promise<boolean> =>
+    updateChatMetadata.mutateAsync({ id: chatId, ...patch }).then(
+      () => true,
+      (error: unknown) => {
+        toast.error(error instanceof Error ? error.message : t("game.dm.panel.saveFailed"));
+        return false;
+      },
+    );
   const queue = (next: GameDmMove) => {
-    if (!addGameDmMove(next)) return;
+    if (!addGameDmMove(next, chatId)) return;
     setMove(null);
     if (draft) toast.success(t("game.dm.screen.queuedToast"));
   };
@@ -251,7 +265,7 @@ export function GameDmScreen({
       notes: [],
     };
     const others = current.filter((npc) => String(npc.name ?? "").toLowerCase() !== name.toLowerCase());
-    await save({ gameNpcs: [...others, entry] });
+    if (!(await save({ gameNpcs: [...others, entry] }))) return;
     if (person.bring) {
       const detail = [
         about.replace(/[.!?]?$/u, "."),
@@ -274,11 +288,13 @@ export function GameDmScreen({
   };
   const unqueue = (aside: string) => {
     if (!draft) return;
-    const at = draft.text.indexOf(`((${aside}))`);
-    const text =
-      at >= 0
-        ? draft.text.slice(0, at) + draft.text.slice(at + aside.length + 4)
-        : draft.text.replace(/\(\(([\s\S]*?)\)\)/u, (match, inner: string) => (inner.trim() === aside ? "" : match));
+    // The same notes the queue lists (an unclosed "((" runs to the end); only the first that matches goes.
+    let gone = false;
+    const text = draft.text.replace(/\(\(([\s\S]*?)(?:\)\)|$)/gu, (match, inner: string) => {
+      if (gone || inner.trim() !== aside) return match;
+      gone = true;
+      return "";
+    });
     draft.setText(text.replace(/\n{3,}/gu, "\n\n").trim());
   };
   const fights = screen.fights ?? [];
@@ -302,18 +318,18 @@ export function GameDmScreen({
   };
   // The fight tracker of a told fight: the DM's own numbers, which the AI GM narrates from every turn.
   const tracker = screen.tracker ?? null;
-  const saveTracker = (next: GameDmFightTracker | null) => void save({ gameDmFight: next });
+  const saveTracker = (next: GameDmFightTracker | null) => save({ gameDmFight: next });
   const seedTracker = (text: string) => {
     if (!screen.narratedFights || tracker?.foes.length) return;
     const foes = gameDmFoesFromText(text);
-    if (foes.length) saveTracker({ round: 1, foes });
+    if (foes.length) void saveTracker({ round: 1, foes });
   };
   const setFoe = (id: string, patch: Partial<GameDmFoe> | null) => {
     if (!tracker) return;
     const foes = patch
       ? tracker.foes.map((foe) => (foe.id === id ? { ...foe, ...patch } : foe))
       : tracker.foes.filter((foe) => foe.id !== id);
-    saveTracker({ ...tracker, foes });
+    void saveTracker({ ...tracker, foes });
   };
   const [newFoe, setNewFoe] = useState("");
   const addFoe = () => {
@@ -321,7 +337,7 @@ export function GameDmScreen({
     if (!foes.length) return;
     const base = tracker ?? { round: 1, foes: [] };
     const taken = new Set(base.foes.map((foe) => foe.id));
-    saveTracker({
+    void saveTracker({
       ...base,
       foes: [
         ...base.foes,
@@ -330,13 +346,18 @@ export function GameDmScreen({
     });
     setNewFoe("");
   };
-  const endFight = (how: "won" | "fled" | "yielded" | "lost") => {
-    if (!addGameDmNote(t(`game.dm.fight.endNote.${how}`))) {
+  // The tracker is cleared first: the fight is only told as over once the game has saved that.
+  const endFight = async (how: "won" | "fled" | "yielded" | "lost") => {
+    if (!draft) {
+      toast.error(t("game.dm.screen.noComposer"));
+      return;
+    }
+    if (!(await saveTracker(null))) return;
+    if (!addGameDmNote(t(`game.dm.fight.endNote.${how}`), chatId)) {
       toast.error(t("game.dm.screen.noComposer"));
       return;
     }
     toast.success(t("game.dm.screen.queuedToast"));
-    saveTracker(null);
   };
 
   const dropFight = (id: string) => void save({ gameDmFights: fights.filter((fight) => fight.id !== id) });
@@ -510,7 +531,8 @@ export function GameDmScreen({
       ) : (
         <ol className="flex flex-col gap-0.5">
           {steps.map((step, index) => {
-            const at = screen.beat ?? -1;
+            // A step from before the story was shortened marks nothing.
+            const at = (screen.beat ?? -1) < steps.length ? (screen.beat ?? -1) : -1;
             const done = index < at;
             const now = index === at;
             return (
@@ -934,7 +956,7 @@ export function GameDmScreen({
           <button
             type="button"
             className={cn(BUTTON, "min-h-7 px-2")}
-            onClick={() => saveTracker({ ...tracker, round: tracker.round + 1 })}
+            onClick={() => void saveTracker({ ...tracker, round: tracker.round + 1 })}
           >
             {t("game.dm.fight.nextRound")}
           </button>
@@ -1045,7 +1067,7 @@ export function GameDmScreen({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">{t("game.dm.fight.end")}</span>
           {(["won", "yielded", "fled", "lost"] as const).map((how) => (
-            <button key={how} type="button" className={cn(BUTTON, "min-h-7 px-2")} onClick={() => endFight(how)}>
+            <button key={how} type="button" className={cn(BUTTON, "min-h-7 px-2")} onClick={() => void endFight(how)}>
               {t(`game.dm.fight.endButton.${how}`)}
             </button>
           ))}

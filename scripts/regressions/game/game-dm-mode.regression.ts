@@ -144,6 +144,11 @@ const cases: RegressionCase[] = [
         directions: ["Make the guard a traitor."],
       });
       assert.equal(gameDmPublicText(message), "I wave.", "the other players see only the action");
+      assert.equal(
+        gameDmPublicText(`I wave. ((she lies))\n${writeGameDmTurn({ directions: ["x"] })}`),
+        "I wave.",
+        "a note left in a DM message's action stays secret too",
+      );
       assert.deepEqual(readGameDmTurn("Just a move."), { action: "Just a move.", narration: null, directions: [] });
     },
   },

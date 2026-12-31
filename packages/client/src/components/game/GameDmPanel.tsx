@@ -61,14 +61,15 @@ export function GameDmPanel({
     setDraft((current) => (JSON.stringify(current) === before ? (JSON.parse(savedKey) as GameDmFieldsValue) : current));
   }, [savedKey]);
   const humanDm = resolveGameDmMode(setupConfig) !== "ai";
-  const [view, setView] = useState<"screen" | "settings">(() => {
+  // Read here, cleared in the effect: React may run this initializer twice, and the second run must still see it.
+  const [view, setView] = useState<"screen" | "settings">(() =>
+    settingsAsked || !(humanDm && screen) ? "settings" : "screen",
+  );
+  useEffect(() => {
     if (settingsAsked) {
       settingsAsked = false;
-      return "settings";
+      setView("settings");
     }
-    return humanDm && screen ? "screen" : "settings";
-  });
-  useEffect(() => {
     const listener = () => {
       settingsAsked = false;
       setView("settings");
