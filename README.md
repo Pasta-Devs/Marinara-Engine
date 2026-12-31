@@ -211,7 +211,7 @@ Professor Mari can draft personal extensions for you. They stay off until you re
 - **Subscription logins:** use your Claude Pro or Max plan, your ChatGPT account (through Codex), or SuperGrok / X Premium+ (through the Grok CLI) instead of an API key. You sign in once on the computer that runs Marinara.
 - **Built-in local model:** a small model Marinara downloads and runs on your own machine for helper jobs such as trackers, lorebook search, and call transcription. No API key needed.
 - **Images:** cloud services such as OpenAI, NovelAI, OpenRouter, and fal.ai, your ChatGPT login, free Pollinations and Stable Horde, and local ComfyUI, SD Web UI, SwarmUI, and Draw Things.
-- **Video:** Google AI Studio (Gemini Omni), xAI Imagine, OpenRouter, NanoGPT, Atlas Cloud, Seedance 2.0, and local ComfyUI or SwarmUI workflows.
+- **Video:** Google AI Studio (Gemini Omni), xAI Imagine, OpenRouter, NanoGPT, Atlas Cloud, Seedance 2.0, Kling, and local ComfyUI or SwarmUI workflows.
 - **Voice and audio:** text-to-speech through the built-in voices, OpenAI-compatible servers, ElevenLabs, OpenRouter, Mistral, PocketTTS, or xAI Voice, plus optional sound effects and music in Game mode from ElevenLabs, SunoAPI, or your own server.
 - **Decision models:** an optional fast model that answers yes-or-no questions about the story, so agents, lorebook entries, and prompt sections switch on only when they should. Use a local model, a hosted TypeSafe, OpenRouter, NanoGPT, or Google Gemini connection, or a server you run.
 

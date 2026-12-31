@@ -87,6 +87,7 @@ const BRANDS: Record<string, string> = {
   togetherai: "together",
   atlas: "atlascloud",
   seedance: "bytedance",
+  kling: "kling",
   elevenlabs: "elevenlabs",
   swarmui: "swarmui",
   spicyapi: "spicyapi",

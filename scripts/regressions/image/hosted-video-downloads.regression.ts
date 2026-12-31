@@ -1,11 +1,13 @@
 // Hosted video providers' requests and clip downloads: the JSON headers each API's calls carry, which clip downloads
-// get the provider key, and the errors a failed or non-MP4 download gives. The six providers once had a downloader
-// each; they now share one. OpenRouter's content URLs are covered by openrouter-video-polling.regression.ts.
+// get the provider key, and the errors a failed or non-MP4 download gives. The providers once had a downloader
+// each; they now share one. OpenRouter's content URLs are covered by openrouter-video-polling.regression.ts. Kling's
+// request bodies, limits and errors are here too.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 
-for (const name of ["GOOGLE_VEO", "XAI", "NANOGPT", "SEEDANCE"]) process.env[`${name}_VIDEO_POLL_INTERVAL_MS`] = "1";
+for (const name of ["GOOGLE_VEO", "XAI", "NANOGPT", "SEEDANCE", "KLING"])
+  process.env[`${name}_VIDEO_POLL_INTERVAL_MS`] = "1";
 process.env.LOG_LEVEL = "silent";
 
 const KEY = "synthetic-fixture-key";
@@ -28,6 +30,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 }) as typeof fetch;
 
 const { generateVideo } = await import("../../../packages/server/src/services/video/video-generation.js");
+const { resolveGameVideoRuntime } = await import("../../../packages/server/src/services/video/game-video-runtime.js");
 
 type Provider = {
   name: string;
@@ -98,6 +101,23 @@ const providers: Provider[] = [
     downloadKey: { sameOrigin: bearer, otherOrigin: {} },
   },
   {
+    name: "Kling",
+    service: "kling",
+    baseUrl: "https://api-singapore.klingai.com",
+    api: (clipUrl) => ({
+      "POST https://api-singapore.klingai.com/text-to-video/kling-4.5-preview": {
+        code: 0,
+        data: { id: "fixture", status: "submitted" },
+      },
+      "GET https://api-singapore.klingai.com/tasks?task_ids=fixture": {
+        code: 0,
+        data: [{ id: "fixture", status: "succeeded", outputs: [{ type: "video", url: clipUrl }] }],
+      },
+    }),
+    startKey: bearer,
+    downloadKey: { sameOrigin: {}, otherOrigin: {} },
+  },
+  {
     name: "Atlas Cloud",
     service: "atlas",
     baseUrl: "https://api.atlascloud.ai/api/v1",
@@ -131,6 +151,33 @@ function generate(provider: Provider) {
 
 function keyHeaders(headers: Headers): Record<string, string> {
   return Object.fromEntries(KEY_HEADERS.flatMap((name) => (headers.has(name) ? [[name, headers.get(name)!]] : [])));
+}
+
+const KLING = "https://api-singapore.klingai.com";
+const klingRequest = { prompt: "A banner moving in the wind", durationSeconds: 5, aspectRatio: "9:16" as const };
+const picture = (text: string) => ({ base64: Buffer.from(text).toString("base64"), mimeType: "image/png" });
+
+/** Makes a clip with a stand-in for Kling whose task goes through `tasks`, and returns the calls it got. */
+async function kling(
+  request: Partial<Parameters<typeof generateVideo>[4]>,
+  tasks: object[] = [{ status: "succeeded", outputs: [{ type: "video", url: `${CDN}/kling.mp4` }] }],
+  start: () => Response = () => Response.json({ code: 0, data: { id: "job", status: "submitted" } }),
+) {
+  sent.length = 0;
+  const waiting = [...tasks];
+  replies = new Map<string, () => Response>([
+    ...["text", "image"].map(
+      (kind) => [`POST ${KLING}/${kind}-to-video/${request.model ?? "kling-4.5-preview"}`, start] as const,
+    ),
+    [
+      `GET ${KLING}/tasks?task_ids=job`,
+      () => Response.json({ code: 0, data: [{ id: "job", ...(waiting.length > 1 ? waiting.shift() : waiting[0]) }] }),
+    ],
+    [`GET ${CDN}/kling.mp4`, () => new Response(MP4)],
+  ]);
+  const { base64 } = await generateVideo("kling", "", KEY, "kling", { ...klingRequest, ...request });
+  assert.equal(base64, MP4.toString("base64"));
+  return { url: sent[0]!.url, body: JSON.parse(sent[0]!.body), polls: sent.filter((call) => /tasks/.test(call.url)) };
 }
 
 const cases: RegressionCase[] = [
@@ -226,6 +273,177 @@ const cases: RegressionCase[] = [
         const start = sent.find((call) => call.method === "POST")!;
         assert.equal((JSON.parse(start.body) as { resolution: string }).resolution, expected, `${model} ${chosen}`);
       }
+    },
+  },
+  {
+    name: "Kling gets a prompt alone, a first picture, or a first and last picture where the model takes both",
+    async run() {
+      const options = { watermark_info: { enabled: false } };
+      const text = await kling({ resolution: "1080p" });
+      assert.equal(text.url, `${KLING}/text-to-video/kling-4.5-preview`);
+      assert.deepEqual(text.body, {
+        prompt: klingRequest.prompt,
+        settings: { duration: 5, resolution: "1080p", aspect_ratio: "9:16" },
+        options,
+      });
+      const [first, last] = [picture("first"), picture("last")];
+      const frames = (...images: Array<[string, string]>) => [
+        { type: "prompt", text: klingRequest.prompt },
+        ...images.map(([type, url]) => ({ type, url })),
+      ];
+      // Kling reads bare Base64, and the clip keeps the first picture's shape.
+      const asDataUrl = { ...first, base64: `data:image/png;base64,${first.base64}` };
+      const image = await kling({ referenceImage: asDataUrl, resolution: "1080p" });
+      assert.equal(image.url, `${KLING}/image-to-video/kling-4.5-preview`);
+      assert.deepEqual(image.body, {
+        contents: frames(["first_frame", first.base64]),
+        settings: { duration: 5, resolution: "1080p" },
+        options,
+      });
+      for (const [model, takesLast] of [
+        ["kling-4.5-preview", true],
+        ["kling-4.0", true],
+        ["kling-4.0-flash", false],
+        ["kling-3.0-turbo", false],
+      ] as const) {
+        const { body } = await kling({ model, referenceImage: first, lastFrameImage: last });
+        assert.deepEqual(
+          body.contents,
+          frames(
+            ["first_frame", first.base64],
+            ...(takesLast ? [["last_frame", last.base64] as [string, string]] : []),
+          ),
+          model,
+        );
+      }
+    },
+  },
+  {
+    name: "Kling gets the nearest length and size its model makes, and only 3.0 Turbo's prompt is cut",
+    async run() {
+      const prompt = "wind, ".repeat(1000);
+      const uncut = resolveGameVideoRuntime({ videoGenerationSource: "gemini_omni" }).promptLimits;
+      for (const [model, longest, sizes, promptLimit] of [
+        ["kling-4.5-preview", 45, { "480p": "480p", "720p": "480p", "768p": "480p", "1080p": "1080p" }, null],
+        ["kling-4.0", 30, { "480p": "720p", "720p": "720p", "768p": "720p", "1080p": "1080p" }, null],
+        ["kling-4.0-flash", 20, { "480p": "720p", "720p": "720p", "768p": "720p", "1080p": "720p" }, null],
+        ["kling-3.0-turbo", 15, { "480p": "720p", "720p": "720p", "768p": "720p", "1080p": "1080p" }, 2500],
+      ] as const) {
+        for (const [resolution, expected] of Object.entries(sizes)) {
+          const { body } = await kling({ model, prompt, durationSeconds: 60, resolution: resolution as "480p" });
+          assert.deepEqual(body.settings, { duration: longest, resolution: expected, aspect_ratio: "9:16" }, model);
+          if (promptLimit) assert.ok(body.prompt.length <= promptLimit && body.prompt.length > 2000, model);
+          else assert.equal(body.prompt, prompt, model);
+        }
+        assert.equal((await kling({ model, durationSeconds: 1 })).body.settings.duration, 3, model);
+        const runtime = resolveGameVideoRuntime({ videoGenerationSource: "kling", videoService: "kling", model });
+        assert.equal(runtime.fitDuration(60), longest, model);
+        assert.equal(runtime.fitDuration(1), 3, model);
+        assert.equal(runtime.resolution, sizes["1080p"], model);
+        assert.equal(runtime.baseUrl, KLING);
+        assert.deepEqual(runtime.promptLimits, { ...uncut, finalPrompt: promptLimit }, model);
+      }
+      // A model Marinara does not know goes out with the chosen values.
+      for (const model of ["constructor", "toString", "__proto__"]) {
+        assert.equal((await kling({ model, durationSeconds: 50 })).body.settings.duration, 50, model);
+        assert.equal(resolveGameVideoRuntime({ videoGenerationSource: "kling", model }).model, model);
+      }
+      const { body } = await kling({ model: "kling-9", durationSeconds: 50, resolution: "768p" });
+      assert.deepEqual(body.settings, { duration: 50, resolution: "768p", aspect_ratio: "9:16" });
+      assert.equal(resolveGameVideoRuntime({ videoGenerationSource: "kling" }).model, "kling-4.5-preview");
+    },
+  },
+  {
+    name: "a Kling job is asked for until it is done, and its problems come in plain words without the key",
+    async run() {
+      const done = { status: "succeeded", outputs: [{ type: "video", url: `${CDN}/kling.mp4` }] };
+      const { polls } = await kling({}, [{ status: "submitted" }, { status: "processing" }, done]);
+      assert.equal(polls.length, 3);
+      await assert.rejects(kling({}, [{ status: "failed", message: "The picture is too small" }]), {
+        message: "Kling could not make this clip: The picture is too small",
+      });
+      for (const [status, code, expected] of [
+        [401, 1002, "Kling did not accept this API key."],
+        [429, 1102, "The units on this Kling account are used up or expired."],
+        [403, 1103, "This Kling account has no access to this model."],
+        [400, 1301, "Kling's content rules blocked this clip."],
+        [429, 1303, "Kling is already making as many clips as this account allows."],
+        [403, 1305, "This API key does not accept requests from this IP address."],
+        [503, 5001, "Something went wrong on Kling's side."],
+        // Kling can also answer 200 with an error number.
+        [200, 1201, "Kling could not use this request."],
+      ] as const) {
+        const answer = () => Response.json({ code, message: `Reason for ${KEY}` }, { status });
+        await assert.rejects(kling({}, undefined, answer), {
+          message: `${expected} Kling says: Reason for [redacted] (${code})`,
+        });
+        assert.equal(sent.length, 1, "a refused clip is not asked for again");
+      }
+      // Long answers are cut short, and no part of the key may be left at the cut.
+      for (const [status, limit] of [
+        [500, 500],
+        [200, 300],
+      ] as const) {
+        const answer = () => new Response("x".repeat(limit - 10) + KEY, { status });
+        await assert.rejects(kling({}, undefined, answer), (error: Error) => !error.message.includes(KEY.slice(0, 6)));
+      }
+    },
+  },
+  {
+    name: "a Kling clip that is being made survives a short outage, but not a refusal or a long one",
+    async run() {
+      const answers = (replacements: Array<() => Response>, download: Array<() => Response> = []) => {
+        const task = `GET ${KLING}/tasks?task_ids=job`;
+        // The stand-in is set up inside kling(), so these take its place when the clip has started.
+        return kling({}, undefined, () => {
+          const ready = replies.get(task)!;
+          const clip = replies.get(`GET ${CDN}/kling.mp4`)!;
+          replies.set(task, () => (replacements.shift() ?? ready)());
+          replies.set(`GET ${CDN}/kling.mp4`, () => (download.shift() ?? clip)());
+          return Response.json({ code: 0, data: { id: "job", status: "submitted" } });
+        });
+      };
+      const dropped = () => {
+        throw new TypeError("fetch failed");
+      };
+      const busy = () => Response.json({ code: 1302, message: "Too fast" }, { status: 429 });
+      const down = () => new Response("Bad gateway", { status: 502 });
+      const says = (code: number, status: number) => () => Response.json({ code, message: "No" }, { status });
+      const asked = () => sent.filter((call) => /tasks/.test(call.url)).length;
+      const downloads = () => sent.filter((call) => call.url === `${CDN}/kling.mp4`).length;
+
+      assert.equal((await answers([dropped, busy, down, says(5001, 200)])).polls.length, 5);
+      assert.equal((await answers([], [down, dropped])).polls.length, 1);
+      assert.equal(downloads(), 3, "a dropped download is tried again, without asking about the clip again");
+
+      // Kling can refuse by status or, with status 200, by its error number.
+      for (const refused of [says(1002, 401), says(1201, 200)]) {
+        await assert.rejects(answers([refused]), /Kling (did not accept|could not use)/);
+        assert.equal(asked(), 1, "a refusal ends the wait at once");
+      }
+      for (const lost of [() => new Response("gone", { status: 403 }), () => new Response("not a clip at all")]) {
+        await assert.rejects(answers([], [lost]), /\(403\)|non-MP4/);
+        assert.equal(downloads(), 1, "an address that hands over no clip is not asked again");
+      }
+      await assert.rejects(answers(Array(20).fill(down)), /Kling returned an error \(502\)/);
+      assert.equal(asked(), 6, "a long outage ends the wait after six attempts");
+      await assert.rejects(answers([], Array(20).fill(dropped)), /fetch failed/);
+      assert.deepEqual([asked(), downloads()], [1, 6]);
+    },
+  },
+  {
+    name: "stopping a Kling clip ends the wait",
+    async run() {
+      const controller = new AbortController();
+      const stopped = new Error("stopped by the player");
+      const processing = {
+        get status() {
+          controller.abort(stopped);
+          return "processing";
+        },
+      };
+      await assert.rejects(kling({ signal: controller.signal }, [processing]), stopped);
+      assert.equal(sent.length, 2, "nothing is asked after the stop");
     },
   },
   {
