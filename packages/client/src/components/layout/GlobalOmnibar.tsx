@@ -23,6 +23,7 @@ import type {
 } from "@marinara-engine/shared";
 import { LOCAL_SIDECAR_CONNECTION_ID, matchOmnibarCapabilityAgentPackageIds } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { MARI_QUICK_CONNECTION, marisConnectionFor } from "../../lib/omnibar-aside-text";
 import { ChevronLeft, PanelBottom, PanelLeft, PictureInPicture2, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -128,7 +129,13 @@ import { isMariEditorKind } from "../../lib/mari-editor-fields";
 import { cn } from "../../lib/utils";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { selectFloatInFront, selectSettingsInView, useUIStore } from "../../stores/ui.store";
+import {
+  isEditorFloating,
+  isMobileShellViewport,
+  selectFloatInFront,
+  selectSettingsInView,
+  useUIStore,
+} from "../../stores/ui.store";
 import { InlineGhostText } from "../ui/InlineGhostText";
 import {
   getCommandCenterCategoryVisual,
@@ -1350,6 +1357,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // The chat sidebar applies the same rule.
   const leavePrompt = () => t("commandCenter.dirtyEditor", "You have unsaved changes. Leave this editor?");
   const confirmLeaveEditor = () => confirmEditorLeave(ui(), leavePrompt());
+  /** For a row that shows something in the chat: closes a full-page editor over it, as the chat list does. */
+  const uncoverChat = async () => {
+    if (!ui().hasAnyDetailOpen()) return true;
+    if (!isEditorFloating(ui(), isMobileShellViewport())) return requestCloseAllSurfaces();
+    ui().revealChat();
+    return true;
+  };
   const navigate = async (target: ProfessorMariNavigationTarget) => {
     // A setting that lives in this omnibar opens its settings view here, so the omnibar stays
     // open and nothing is left behind (no editor-leave prompt, no close).
@@ -1357,9 +1371,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       openSettings(target.controlId ?? null);
       return false;
     }
-    if (!(await confirmLeaveEditor())) return false;
-    // As in the chat list: a full-page editor closes, or it would stay over the picked chat.
-    if (target.kind === "chat" && ui().hasAnyDetailOpen()) ui().revealChat();
+    if (!(await (target.kind === "chat" ? uncoverChat() : confirmLeaveEditor()))) return false;
     executeStateNavigation(target);
     return true;
   };
@@ -1980,6 +1992,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       setActiveResultId,
       setMariOpenChatId,
       confirmLeaveEditor,
+      uncoverChat,
       navigate,
       recordUse,
       openProfessorMari,

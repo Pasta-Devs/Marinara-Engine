@@ -300,6 +300,10 @@ for (const theme of ONE_THEME) {
         data: { name: "Pull arrival chat", mode: "conversation", characterIds: [] },
       });
       chatId = ((await chat.json()) as { id: string }).id;
+      const said = await request.post(`/api/chats/${chatId}/messages`, {
+        data: { role: "user", content: "The lantern by the harbor" },
+      });
+      expect(said.ok(), await said.text()).toBeTruthy();
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
@@ -380,13 +384,17 @@ for (const theme of ONE_THEME) {
       await page.screenshot({ path: `test-results/mari-pull-arrival-proof/pull-chat-${theme}-390.png` });
 
       // From an editor.
+      const nameField = page.getByRole("textbox", { name: "Character name", exact: true });
+      const openEditor = async () => {
+        await page.evaluate(async (id) => {
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          useUIStore.getState().openCharacterDetail(id);
+        }, characterId);
+        // The first "Pull Gandalf" text is the closed sections drawer's heading, so wait for Basics' name field.
+        await expect(nameField).toHaveValue("Pull Gandalf");
+      };
       await closeMari();
-      await page.evaluate(async (id) => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        useUIStore.getState().openCharacterDetail(id);
-      }, characterId);
-      // The first "Pull Gandalf" text is the closed sections drawer's heading, so wait for Basics' name field.
-      await expect(page.getByRole("textbox", { name: "Character name", exact: true })).toHaveValue("Pull Gandalf");
+      await openEditor();
       await pullDownAndAskMari();
       await expect(mariPane).toBeVisible();
       await expect(appended.getByRole("button", { name: "Continue here" })).toBeVisible();
@@ -394,16 +402,21 @@ for (const theme of ONE_THEME) {
       await expect.poll(drawnOpacity, { timeout: 6_000 }).toEqual({ opacity: 1, landing: null });
       await page.screenshot({ path: `test-results/mari-pull-arrival-proof/pull-editor-${theme}-390.png` });
 
-      // The search leaves the editor open, and a chat picked there takes its place.
+      // The search leaves the editor open. The chat, or a message in it, takes its place once picked there.
       await closeMari();
-      const nameField = page.getByRole("textbox", { name: "Character name", exact: true });
-      await expect(nameField).toBeVisible();
-      await pullDown();
-      await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill("Pull arrival chat");
-      await omnibar.locator(`[data-result-id="chat:${chatId}"]`).tap();
-      await expect(omnibar).toBeHidden();
-      await expect(nameField).toHaveCount(0);
-      await expect(page.locator('[data-component="ChatArea.Conversation"]')).toBeVisible();
+      for (const [query, row] of [
+        ["Pull arrival chat", `chat:${chatId}`],
+        ["lantern by the harbor", `message:${chatId}:1`],
+      ] as const) {
+        await openEditor();
+        await pullDown();
+        await expect(nameField).toHaveCount(1);
+        await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill(query);
+        await omnibar.locator(`[data-result-id="${row}"]`).tap();
+        await expect(omnibar).toBeHidden();
+        await expect(nameField).toHaveCount(0);
+        await expect(page.locator('[data-component="ChatArea.Conversation"]')).toBeVisible();
+      }
     } finally {
       fixture.server.close();
       if (chatId) await request.delete(`/api/chats/${chatId}?force=true`).catch(() => undefined);

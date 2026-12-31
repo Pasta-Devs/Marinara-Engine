@@ -51,6 +51,8 @@ type OmnibarResultActionInput = {
   setActiveResultId: (id: string | null) => void;
   setMariOpenChatId: Dispatch<SetStateAction<string | null>>;
   confirmLeaveEditor: () => Promise<boolean>;
+  /** Closes a full-page editor over the chat. False when the user keeps editing. */
+  uncoverChat: () => Promise<boolean>;
   navigate: (target: ProfessorMariNavigationTarget) => Promise<boolean>;
   recordUse: (id: string) => void;
   openProfessorMari: () => void;
@@ -74,6 +76,7 @@ export function createOmnibarResultActions({
   setActiveResultId,
   setMariOpenChatId,
   confirmLeaveEditor,
+  uncoverChat,
   navigate,
   recordUse,
   openProfessorMari,
@@ -206,6 +209,7 @@ export function createOmnibarResultActions({
       case "slash": {
         const chatId = activeChatId;
         const command = `/${action.command} `;
+        if (!(await uncoverChat())) return;
         recordUse(result.id);
         onClose();
         // After the dialog unmounts, so the chat input keeps the focus it takes.
@@ -215,7 +219,10 @@ export function createOmnibarResultActions({
       case "goto-message":
         // The request is keyed by chat id and survives the switch, so a hit in
         // another chat opens that chat and the jump is picked up on arrival.
-        if (action.chatId !== activeChatId && !(await navigate({ kind: "chat", chatId: action.chatId }))) return;
+        if (
+          !(await (action.chatId === activeChatId ? uncoverChat() : navigate({ kind: "chat", chatId: action.chatId })))
+        )
+          return;
         useChatStore.getState().requestGotoMessage(action.chatId, action.messageNumber);
         onClose();
         return;
@@ -282,7 +289,7 @@ export function createOmnibarResultActions({
         onClose();
         return;
       case "start-chat":
-        if (!(await confirmLeaveEditor())) return;
+        if (!(await uncoverChat())) return;
         recordUse(result.id);
         // Closing unmounts this dialog (and the mutation hook inside
         // `startNewChatMode`), so wait for it to settle first — otherwise the
@@ -300,6 +307,7 @@ export function createOmnibarResultActions({
         onClose();
         return;
       case "open-chat-tool":
+        if (!(await uncoverChat())) return;
         recordUse(result.id);
         onClose();
         // After the dialog unmounts, so the panel it opens can anchor to a button
