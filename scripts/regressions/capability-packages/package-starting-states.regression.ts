@@ -31,6 +31,7 @@ const shapes: Record<string, { permissions: string[]; kind?: string[] }> = {
   "conversation-calls": { permissions: ["agent-runtime"] },
   "my-experience": { permissions: ["ui"] },
   "long-term-memory": { permissions: ["agent-runtime"] },
+  illustrator: { permissions: ["agent-runtime"] },
 };
 // World Maps releases before file-native storage are refused at start.
 const VERSION = "9.0.0";
@@ -85,7 +86,9 @@ const install = (...ids: string[]) => {
   writeFileSync(join(packagesRoot, "installed.json"), JSON.stringify({ schemaVersion: 1, packages: records }), "utf8");
 };
 
+let asked = 0;
 const provider = await startFakeProvider((_body, response) => {
+  asked++;
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Fine reply." } }] }));
 });
@@ -372,6 +375,35 @@ async function checkChatRules() {
   await chats.remove(doomed);
   await releaseAgent();
   assert.equal((await preview).status, 404);
+
+  // An Illustrator retry goes on after the client left, as a running one does.
+  await createAgentsStorage(db).create({
+    type: "illustrator",
+    name: "Illustrator",
+    description: "",
+    phase: "post_processing",
+    enabled: true,
+    connectionId: connection!.id,
+    promptTemplate: "Describe the picture.",
+    imagePath: null,
+    settings: {},
+  });
+  const releaseIllustrator = await startHeld("illustrator");
+  const drawing = await newChat("roleplay", { enableAgents: true, activeAgentIds: ["illustrator"] });
+  await chats.createMessage({ chatId: drawing, role: "assistant", content: "A hill.", characterId: null });
+  const gone = new AbortController();
+  const retried = call(
+    "POST",
+    "/api/generate/retry-agents",
+    { chatId: drawing, agentTypes: ["illustrator"] },
+    gone.signal,
+  );
+  await held(retried, "an Illustrator retry");
+  gone.abort();
+  await assert.rejects(retried);
+  const before = asked;
+  await releaseIllustrator();
+  await until(() => asked > before);
 
   // An automatic backup that is due waits for every package.
   install(other);
