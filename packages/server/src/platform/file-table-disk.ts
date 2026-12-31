@@ -1112,7 +1112,10 @@ export class FileTableDiskStore extends FileTableStore {
       // A save does the switch. One that can't yet (a backup, a transaction) leaves it to the next.
       while (this.conversions.get(table) === conversion && (await this.waitForStorageCopies())) {
         await this.flush(true, false, true);
-        if (this.conversions.get(table) === conversion) await new Promise((resolve) => setTimeout(resolve, 100));
+        // A save that fails elsewhere keeps the switch from happening: force one only as rarely as saves retry.
+        let waited = 0;
+        do await new Promise((resolve) => setTimeout(resolve, 100));
+        while ((waited += 100) < (this.lastFlushError ? SAFETY_SAVE_MS : 100) && !this.writesClosed);
       }
     } catch (error) {
       // Once switched, the group files are the rows: there is nothing left to abandon.
