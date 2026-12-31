@@ -241,6 +241,8 @@ try {
 } finally {
   releaseInject();
   for (const resolve of Object.values(release)) resolve();
+  // A failed check leaves requests open, which would keep close() waiting and hide the failure.
+  app.server.closeAllConnections();
   await app.close();
   await provider.close();
   await runtime.stop();
