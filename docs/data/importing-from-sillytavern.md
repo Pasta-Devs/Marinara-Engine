@@ -12,7 +12,7 @@ Bring your SillyTavern data into Marinara Engine. Import one file at a time, or 
 | World Info            | Lorebooks (notes the AI reads when certain words come up)                                |
 | Backgrounds           | Chat backgrounds                                                                         |
 | Personas              | Personas (the profile that stands in for you)                                            |
-| Regex scripts         | Regex scripts (find-and-replace rules for text): each card's own, and the global ones from `settings.json` (folder import) |
+| Regex scripts         | Regex scripts (find-and-replace rules for text): each card's own, each preset's own, and the global ones from `settings.json` (folder import) |
 
 ## Quick single-file imports
 
@@ -85,6 +85,7 @@ If it did not work:
 - A preset keeps SillyTavern's two World Info positions. **World Info (before)** and **World Info (after)** become their own sections, so entries set after the character still come after it. A preset that turns one of them off leaves those entries out, as SillyTavern does. A preset with only one World Info position gets one **World Info** section that sends both kinds of entries. A preset imported by an older version may have one **World Info** section. To split it, import it again, or in its sections add **Lorebook marker (before)** and **Lorebook marker (after)** where you want them and remove the old **World Info** section.
 - World Info entries placed around SillyTavern's Author's Note are inserted as system messages at depth 4, where the Author's Note is. Entries that were set after the note come directly after the entries set before it. Entries placed around the example messages go after the character definitions. The import says how many moved.
 - A preset is imported with its sampler settings: temperature, Top P, Top K, Min P, frequency and presence penalty, and reasoning effort. They are the starting values for chats that use the preset; a connection's or chat's own values still win. Max response length and context size stay on your connection. Top A and repetition penalty have no setting here and are left out.
+- A preset's own regex scripts are imported with it and run only while you use that preset. See [Regex Scripts](../extending/regex-scripts.md#import-from-sillytavern).
 
 ## What does not transfer
 
