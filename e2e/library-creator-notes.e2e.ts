@@ -320,6 +320,30 @@ for (const early of [false, true]) {
   });
 }
 
+test("Escape from a window that opens in its name field returns focus to the button that opened it", async ({
+  page,
+}) => {
+  await prepareApp(page);
+  await page.goto("/");
+  for (const [panel, button] of [
+    ["lorebooks", "Create lorebook"],
+    ["characters", "Create character"],
+  ] as const) {
+    await page.evaluate(async (next) => {
+      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      useUIStore.getState().openRightPanel(next);
+    }, panel);
+    const create = page.getByRole("button", { name: button, exact: true });
+    await create.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator("input").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(create).toBeFocused();
+  }
+});
+
 test("The grid's size slider resizes one sidebar's pictures and is remembered", async ({ page, request }, info) => {
   const name = `Picture size ${info.testId}`;
   const cards: Array<{ kind: Kind; id: string }> = [];

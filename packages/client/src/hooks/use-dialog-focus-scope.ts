@@ -40,13 +40,19 @@ export function useDialogFocusScope(
   const containFocusRef = useRef(containFocus);
   containFocusRef.current = containFocus;
   const restoreFrameRef = useRef(0);
+  // Read while the dialog is being drawn: a field with autoFocus has focus before any effect runs.
+  const wasOpenRef = useRef(false);
+  const focusedBeforeRef = useRef<Element | null>(null);
+  if (open && !wasOpenRef.current) focusedBeforeRef.current = document.activeElement;
+  wasOpenRef.current = open;
   useEffect(() => {
     if (!open) return;
     // Open again before focus went back: it stays. React's development double mount gets here on every opening.
     window.cancelAnimationFrame(restoreFrameRef.current);
 
     const dialog = containerRef.current;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focused = dialog?.contains(document.activeElement) ? focusedBeforeRef.current : document.activeElement;
+    const opener = focused instanceof HTMLElement ? focused : null;
     const focusInitial = window.requestAnimationFrame(() => {
       const container = containerRef.current;
       // A dialog opened above this one before the frame came (WebKit can hold frames back) owns focus now.
