@@ -32,6 +32,16 @@ export function useCyaStart() {
   });
 }
 
+/** Leaves a fight that is still being set up to the story. The fight, where it had begun after all: then it is played. */
+export async function leaveCyaSetup(chatId: string, anchor: string): Promise<CyaFightView | null> {
+  try {
+    return (await api.post<{ fight: CyaFightView | null }>("/game/cya/leave", { chatId, anchor })).fight;
+  } catch {
+    // Out of reach, or its rules are gone: there is nothing to play, so the story has it.
+    return null;
+  }
+}
+
 /** Plays one command on the fight as it was seen (`revision`). */
 export function useCyaCommand() {
   const queryClient = useQueryClient();

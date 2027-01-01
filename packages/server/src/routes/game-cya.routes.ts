@@ -43,6 +43,11 @@ export async function gameCyaRoutes(app: FastifyInstance) {
     if (!query.success) return reply.code(400).send({ error: "A fight is read by its chat and message." });
     return send(reply, await sessions.state(query.data.chatId, query.data.anchor));
   });
+  app.post("/leave", async (req, reply) => {
+    const body = fight.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "A fight is left by its chat and message." });
+    return send(reply, await sessions.leave(body.data.chatId, body.data.anchor));
+  });
   app.post("/command", async (req, reply) => {
     const body = fight.extend({ revision: z.number().int(), command }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "That is no command of a fight." });
