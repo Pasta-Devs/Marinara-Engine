@@ -269,37 +269,56 @@ test("Creator notes without HTML keep their Markdown look, short or long", async
   }
 });
 
-test("Escape from the preview's More actions menu returns focus to the card", async ({ page, request }, info) => {
-  const name = `Focus return ${info.testId}`;
-  const id = await createCard(request, "characters", name, "");
-  try {
-    await prepareApp(page);
-    await page.goto("/");
-    await page.evaluate(async () => {
-      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
-      useUIStore.getState().openRightPanel("characters");
-      if (!useUIStore.getState().libraryGridView.characters) useUIStore.getState().toggleLibraryGridView("characters");
-    });
-    // Only this card: rows other tests add would move the tile, and a remounted tile cannot take focus back.
-    await page.getByPlaceholder("Search characters/tags").fill(name);
-    // The search has landed once the heading counts one card; until then the list can still replace the tile.
-    await expect(page.getByText("Characters (1)", { exact: true })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    const tile = page.locator('[data-touch-drag-card="character"]').filter({ hasText: name });
-    await tile.focus();
-    await page.keyboard.press("Enter");
-    const more = page.locator('[data-component="CardPreviewModal"]').getByRole("button", { name: "More actions" });
-    await more.focus();
-    await page.keyboard.press("Enter");
-    const menu = page.locator(".mari-menu");
-    await expect(menu).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(menu).toHaveCount(0);
-    await expect(tile).toBeFocused();
-  } finally {
-    await request.delete(`/api/characters/${id}`);
-  }
-});
+// Focus can reach the preview before the preview has noted which card opened it: a slow page, or a quick hand.
+for (const early of [false, true]) {
+  test(`Escape from the preview's More actions menu returns focus to the card${early ? ", focused as it appears" : ""}`, async ({
+    page,
+    request,
+  }, info) => {
+    const name = `Focus return ${info.testId}`;
+    const id = await createCard(request, "characters", name, "");
+    try {
+      await prepareApp(page);
+      await page.goto("/");
+      await page.evaluate(async () => {
+        const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+        useUIStore.getState().openRightPanel("characters");
+        if (!useUIStore.getState().libraryGridView.characters)
+          useUIStore.getState().toggleLibraryGridView("characters");
+      });
+      // Only this card: rows other tests add would move the tile, and a remounted tile cannot take focus back.
+      await page.getByPlaceholder("Search characters/tags").fill(name);
+      // The search has landed once the heading counts one card; until then the list can still replace the tile.
+      await expect(page.getByText("Characters (1)", { exact: true })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const tile = page.locator('[data-touch-drag-card="character"]').filter({ hasText: name });
+      await tile.focus();
+      if (early)
+        await page.evaluate(() => {
+          new MutationObserver((_, observer) => {
+            const button = document.querySelector<HTMLElement>(
+              '[data-component="CardPreviewModal"] button[aria-haspopup="menu"]',
+            );
+            if (!button) return;
+            observer.disconnect();
+            button.focus();
+          }).observe(document.body, { childList: true, subtree: true });
+        });
+      await page.keyboard.press("Enter");
+      const more = page.locator('[data-component="CardPreviewModal"]').getByRole("button", { name: "More actions" });
+      if (early) await expect(more).toBeFocused();
+      else await more.focus();
+      await page.keyboard.press("Enter");
+      const menu = page.locator(".mari-menu");
+      await expect(menu).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(tile).toBeFocused();
+    } finally {
+      await request.delete(`/api/characters/${id}`);
+    }
+  });
+}
 
 test("The grid's size slider resizes one sidebar's pictures and is remembered", async ({ page, request }, info) => {
   const name = `Picture size ${info.testId}`;
