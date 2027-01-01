@@ -298,7 +298,7 @@ export function convertStRegexScripts(
     const flags = Array.from(new Set((delimited?.[2] ?? "").replace(/[^gimsuy]/g, ""))).join("");
     try {
       // Macros are filled in before a script runs; with the u flag their braces alone would not compile.
-      new RegExp(source.replace(/\{\{[^}]*\}\}/g, "x"), flags);
+      new RegExp(source.replace(/\{\{[^{}]*\}\}/g, "x"), flags);
     } catch {
       continue;
     }
