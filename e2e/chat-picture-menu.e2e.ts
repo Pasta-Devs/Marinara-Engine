@@ -47,6 +47,11 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const picture = (await first.boundingBox())!;
       const sheet = (await menu.boundingBox())!;
       expect(picture.y + picture.height, "the sheet leaves the picture in view").toBeLessThanOrEqual(sheet.y);
+      // An Android keyboard that closes as the sheet opens resizes the window.
+      const { width: wide, height } = page.viewportSize()!;
+      await page.setViewportSize({ width: wide, height: height - 120 });
+      await page.setViewportSize({ width: wide, height });
+      await expect(menu).toBeVisible();
     }
 
     // The whole chat first: both pictures shrink, and the menu stays open while the page moves under it.

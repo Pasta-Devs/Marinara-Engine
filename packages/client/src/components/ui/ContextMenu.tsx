@@ -145,7 +145,8 @@ export function ContextMenu({
     win.addEventListener("keydown", onKey, true);
     const raf = win.requestAnimationFrame(() => {
       win.addEventListener(hasHeader ? "wheel" : "scroll", onScroll, true);
-      win.addEventListener("resize", onClose);
+      // A sheet hangs on no point, and an Android keyboard that closes as it opens resizes the window.
+      if (!sheet) win.addEventListener("resize", onClose);
     });
     return () => {
       win.cancelAnimationFrame(raf);
@@ -153,7 +154,7 @@ export function ContextMenu({
       win.removeEventListener(hasHeader ? "wheel" : "scroll", onScroll, true);
       win.removeEventListener("resize", onClose);
     };
-  }, [onClose, doc, hasHeader, win]);
+  }, [onClose, doc, hasHeader, sheet, win]);
 
   return createPortal(
     <>

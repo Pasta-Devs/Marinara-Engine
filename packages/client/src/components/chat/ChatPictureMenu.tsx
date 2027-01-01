@@ -16,7 +16,6 @@ import {
   prepareImageSave,
   sharePreparedImage,
   shouldUseIosImageShare,
-  type PreparedImageSave,
 } from "../../lib/file-download";
 import { canCopyPicture, copyPicture, pictureFileName } from "../../lib/picture-actions";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
@@ -67,19 +66,20 @@ export function ChatPictureMenu({
   const iosShare = shouldUseIosImageShare();
   const canShare = iosShare || (touch && typeof navigator.share === "function");
 
-  // Sharing has to start in the tap itself, so the file is fetched when the menu opens.
-  const [prepared, setPrepared] = useState<PreparedImageSave | null>(null);
+  // Sharing has to start in the tap itself, so the file is fetched when the menu opens. Some websites let a page show
+  // their picture but not read it: then the link is shared.
+  const [prepared, setPrepared] = useState<{ file?: File; url: string } | null>(null);
   useEffect(() => {
     if (!canShare) return;
     let active = true;
     prepareImageSave(src, filename).then(
       (file) => active && setPrepared(file),
-      () => active && toast.error(t("chat.picture.loadFailed")),
+      () => active && setPrepared({ url: src }),
     );
     return () => {
       active = false;
     };
-  }, [canShare, src, filename, t]);
+  }, [canShare, src, filename]);
 
   // React's onChange runs on every step of a drag; the browser's own `change` event comes once, at the end.
   const sliderRef = useRef<HTMLInputElement>(null);
@@ -117,10 +117,7 @@ export function ChatPictureMenu({
         label: t("chat.picture.copy"),
         icon: <Copy size="1rem" />,
         onSelect: () =>
-          void copyPicture(image).then(
-            () => toast.success(t("chat.picture.copied")),
-            failed("chat.picture.copyFailed"),
-          ),
+          void copyPicture(src).then(() => toast.success(t("chat.picture.copied")), failed("chat.picture.copyFailed")),
       });
     }
     // Browsers refuse to open a picture that is stored inside the message (a data: address) in a tab.
@@ -177,8 +174,8 @@ export function ChatPictureMenu({
                 onChange={(next) => onSize(sliderToPictureSize(next, phone))}
                 aria-label={t("chat.pictureSize.title")}
                 aria-valuetext={valueText}
-                // The thumb shows at rest too: without it the track reads as a progress bar.
-                className="h-9 min-w-0 flex-1 rounded-full focus-visible:outline-2 focus-visible:outline-[var(--ring)] pointer-coarse:h-12 pointer-coarse:[--range-thumb-size:1.625rem] [&::-moz-range-thumb]:!opacity-100 [&::-webkit-slider-thumb]:!opacity-100"
+                // The thumb shows at rest too, and has an edge on a light menu: without it the track reads as a progress bar.
+                className="h-9 min-w-0 flex-1 rounded-full focus-visible:outline-2 focus-visible:outline-[var(--ring)] pointer-coarse:h-12 [--range-thumb-shadow:0_0_0_1px_rgb(0_0_0/0.2),0_1px_4px_rgb(0_0_0/0.35)]! [--range-track-color:color-mix(in_srgb,var(--foreground)_20%,transparent)]! pointer-coarse:[--range-thumb-size:1.625rem]! [&::-moz-range-thumb]:!opacity-100 [&::-webkit-slider-thumb]:!opacity-100"
               />
               <Image size="1.25rem" aria-hidden="true" className="shrink-0" />
             </div>

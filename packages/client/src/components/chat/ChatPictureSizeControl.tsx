@@ -35,6 +35,8 @@ const HOLD_MS = 500;
 const HOLD_MOVE_PX = 10;
 /** Below this width the Picture options button shows its icon alone. */
 const LABEL_MIN_WIDTH = 190;
+/** A held arrow key moves the slider many times a second; only where it stops is saved. */
+const SAVE_DELAY_MS = 250;
 
 interface MenuPicture {
   image: HTMLImageElement;
@@ -60,7 +62,11 @@ const pictureFocused = (target: EventTarget | null) =>
 /** What the keyboard lands on for a picture: the button around an attached one, else the picture. */
 const focusTarget = (image: HTMLImageElement) => image.closest("button") ?? image;
 
-const messageIdOf = (image: Element) => image.closest<HTMLElement>("[data-message-id]")?.dataset.messageId ?? null;
+/** Rows that are still being written have a placeholder id, such as `__streaming__`, that the server does not know. */
+const messageIdOf = (image: Element) => {
+  const id = image.closest<HTMLElement>("[data-message-id]")?.dataset.messageId;
+  return id && !id.startsWith("__") ? id : null;
+};
 const keyOf = (image: HTMLImageElement) => pictureKey(image.getAttribute("src") ?? "");
 
 /** The outermost box that hugs the picture: globals.css limits that one. */
@@ -96,7 +102,7 @@ export function ChatPictureSizeControl({
 }: {
   chatId: string;
   chatSize: unknown;
-  messages: readonly { id: string; extra?: unknown }[] | undefined;
+  messages: readonly { id: string; activeSwipeIndex?: number; extra?: unknown }[] | undefined;
   /** While messages are being selected, a click on a picture only selects. */
   selecting: boolean;
   children: ReactNode;
@@ -112,6 +118,9 @@ export function ChatPictureSizeControl({
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [viewed, setViewed] = useState<ChatImage | null>(null);
   const [draft, setDraft] = useState<DraftSize | null>(null);
+
+  // What the slider shows but has not saved.
+  const unsaved = useRef<{ draft: DraftSize | null; timer: number }>({ draft: null, timer: 0 });
 
   const { menu, open, openAt, close, enabled } = useContextMenu<MenuPicture>({ surface: "chat", disabled: selecting });
   const target = menu?.data ?? null;
@@ -178,6 +187,7 @@ export function ChatPictureSizeControl({
 
   useEffect(() => {
     const root = rootRef.current;
+    const unsavedSize = unsaved.current;
     if (!root) return;
     const onPointerOver = (event: PointerEvent) => {
       if (event.pointerType === "mouse") setPicture(pictureAt(event.target));
@@ -256,6 +266,8 @@ export function ChatPictureSizeControl({
       root.removeEventListener("pointerup", stopPress);
       root.removeEventListener("pointercancel", stopPress);
       setPicture(null);
+      window.clearTimeout(unsavedSize.timer);
+      unsavedSize.draft = null;
       setDraft(null);
       close();
     };
@@ -320,7 +332,7 @@ export function ChatPictureSizeControl({
       placeRef.current = null;
     };
   }, [targetImage]);
-  useLayoutEffect(() => {
+  const keepInView = useCallback(() => {
     const place = placeRef.current;
     if (!place || !targetImage?.isConnected) return;
     const box = targetImage.getBoundingClientRect();
@@ -328,7 +340,13 @@ export function ChatPictureSizeControl({
     if (place.sheetHeight) by += Math.max(0, box.bottom - by - (window.innerHeight - place.sheetHeight - 16));
     if (by) place.scroller.scrollBy({ top: by, behavior: "instant" });
     place.top = targetImage.getBoundingClientRect().top;
-  }, [targetImage, size, draft]);
+  }, [targetImage]);
+  useLayoutEffect(keepInView, [keepInView, size, draft]);
+  useEffect(() => {
+    if (!targetImage) return;
+    window.addEventListener("resize", keepInView);
+    return () => window.removeEventListener("resize", keepInView);
+  }, [targetImage, keepInView]);
 
   const save = (next: DraftSize) => {
     setDraft(next);
@@ -344,7 +362,16 @@ export function ChatPictureSizeControl({
     const pictureSizes = { ...savedSizes.get(messageId) };
     if (next.size === null) delete pictureSizes[key];
     else pictureSizes[key] = next.size;
-    updateExtra.mutate({ messageId, extra: { pictureSizes } }, callbacks);
+    const swipeIndex = messages?.find((message) => message.id === messageId)?.activeSwipeIndex;
+    updateExtra.mutate({ messageId, extra: { pictureSizes }, swipeIndex }, callbacks);
+  };
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const flush = () => {
+    window.clearTimeout(unsaved.current.timer);
+    const pending = unsaved.current.draft;
+    unsaved.current.draft = null;
+    if (pending) saveRef.current(pending);
   };
   /** The draft that gives the open menu's picture, or else the chat, this size. */
   const draftFor = (next: ChatPictureSize): DraftSize =>
@@ -409,11 +436,21 @@ export function ChatPictureSizeControl({
           size={targetOwnSize ?? size}
           own={targetOwnSize !== null}
           controlsRef={controlsRef}
-          onSize={(next) => setDraft(draftFor(next))}
-          onSizeCommit={() => draft && save(draft)}
+          onSize={(next) => {
+            window.clearTimeout(unsaved.current.timer);
+            unsaved.current.draft = draftFor(next);
+            setDraft(unsaved.current.draft);
+          }}
+          onSizeCommit={() => {
+            window.clearTimeout(unsaved.current.timer);
+            unsaved.current.timer = window.setTimeout(flush, SAVE_DELAY_MS);
+          }}
           onOwnChange={
             target.messageId
-              ? (own) => save({ size: own ? size : null, picture: { messageId: target.messageId!, key: target.key } })
+              ? (own) => {
+                  flush();
+                  save({ size: own ? size : null, picture: { messageId: target.messageId!, key: target.key } });
+                }
               : undefined
           }
           onView={() => view(target.image)}
@@ -422,7 +459,10 @@ export function ChatPictureSizeControl({
               ? () => openMessageMenu(target.image, menu.x, menu.y)
               : undefined
           }
-          onClose={close}
+          onClose={() => {
+            flush(); // Escape can close the menu in the middle of a drag
+            close();
+          }}
         />
       )}
       {viewed && <ChatImageLightbox image={viewed} pinEnabled={false} onClose={() => setViewed(null)} />}

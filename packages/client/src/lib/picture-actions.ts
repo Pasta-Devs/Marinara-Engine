@@ -14,15 +14,23 @@ export function pictureFileName(src: string): string {
 export const canCopyPicture = () =>
   window.isSecureContext && typeof ClipboardItem === "function" && typeof navigator.clipboard?.write === "function";
 
-/** Copies the picture as a PNG, the one format every browser accepts. Fails for a picture from another website. */
-export async function copyPicture(image: HTMLImageElement): Promise<void> {
+async function toPng(src: string): Promise<Blob> {
+  // Loaded anew, because a narrow window shows a small preview of a gallery picture.
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  image.src = src;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  canvas.getContext("2d")?.drawImage(image, 0, 0);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The picture is empty"))), "image/png"),
+  );
+}
+
+/** Copies the picture as a PNG, the one format every browser accepts. Fails if its website does not let pages read it. */
+export async function copyPicture(src: string): Promise<void> {
   // The promise goes into the item as it is, because Safari refuses a write that starts after the click.
-  const png = new Promise<Blob>((resolve, reject) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    canvas.getContext("2d")?.drawImage(image, 0, 0);
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The picture is empty"))), "image/png");
-  });
-  await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": toPng(src) })]);
 }

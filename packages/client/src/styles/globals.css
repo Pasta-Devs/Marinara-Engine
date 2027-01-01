@@ -5610,7 +5610,7 @@ img[data-picture-target] {
 }
 /* Press and hold opens our sheet, so iOS must not show its own menu or pick the picture up. */
 @media (hover: none) {
-  [data-picture-menu="true"] img[data-chat-picture] {
+  [data-picture-menu="true"] img[data-chat-picture]:not(a[href] *) {
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
     -webkit-user-select: none;

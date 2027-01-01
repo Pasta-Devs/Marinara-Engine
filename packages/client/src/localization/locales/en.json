@@ -1291,7 +1291,6 @@
   "chat.picture.copyFailed": "Couldn't copy the picture. Download it instead.",
   "chat.picture.download": "Download picture",
   "chat.picture.downloadFailed": "Couldn't download the picture. Try again.",
-  "chat.picture.loadFailed": "Couldn't load the picture for sharing. Close the menu and try again.",
   "chat.picture.messageActions": "Message actions…",
   "chat.picture.openFullScreen": "Open full screen",
   "chat.picture.openInNewTab": "Open in new tab",
