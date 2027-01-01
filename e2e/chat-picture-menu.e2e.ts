@@ -107,3 +107,62 @@ test("Message actions opens the message's own menu @desktop-only", async ({ page
   await expect(page.locator('[data-component="MessageActionsContextMenu"]')).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Picture options" })).toHaveCount(0);
 });
+
+for (const mode of ["conversation", "roleplay"] as const) {
+  test(`A ${mode} message asks before a picture, video or file is removed`, async ({ page, request }) => {
+    const chat = await createChat(request, {
+      name: "Remove attachments",
+      mode,
+      messages: [
+        {
+          role: "user",
+          content: "Three attachments",
+          extra: {
+            attachments: [
+              image("teal"),
+              { type: "video", url: "/api/none.mp4", videoId: "none" },
+              { type: "text/plain", data: "data:text/plain,hi", filename: "notes.txt" },
+            ],
+          },
+        },
+      ],
+    });
+    await openChat(page, chat.id);
+    const picture = page.locator("img[data-chat-picture]");
+    const types = async () => {
+      const [message] = (await (await request.get(`/api/chats/${chat.id}/messages`)).json()) as { extra: unknown }[];
+      const extra = (typeof message!.extra === "string" ? JSON.parse(message!.extra) : message!.extra) as {
+        attachments: { type: string }[];
+      };
+      return extra.attachments.map(({ type }) => type);
+    };
+    const confirm = (name: string) => page.getByRole("button", { name, exact: true }).click();
+
+    // A picture has no button of its own on it: removing it is in its menu.
+    await expect(picture.locator("xpath=ancestor::div[1]").getByRole("button")).toHaveCount(1);
+    const fromMenu = async () => {
+      await picture.locator("xpath=ancestor::button").focus();
+      await page.getByRole("button", { name: "Picture options" }).click();
+      await confirm("Remove from message");
+    };
+    await fromMenu();
+    await expect(page.getByText("This picture is saved only in this message.")).toBeVisible();
+    await confirm("Cancel");
+    await expect(picture).toBeVisible();
+    expect(await types()).toEqual(["image", "video", "text/plain"]);
+    await fromMenu();
+    await confirm("Remove picture");
+    await expect(picture).toHaveCount(0);
+    await expect.poll(types).toEqual(["video", "text/plain"]);
+
+    await page.getByRole("button", { name: "Remove video from message" }).click({ force: true });
+    await expect(page.getByText("It does not delete the video from the Gallery.")).toBeVisible();
+    await confirm("Remove video");
+    await expect.poll(types).toEqual(["text/plain"]);
+
+    await page.getByTitle("Remove from message").click({ force: true });
+    await expect(page.getByText("This file is saved only in this message.")).toBeVisible();
+    await confirm("Remove file");
+    await expect.poll(types).toEqual([]);
+  });
+}
