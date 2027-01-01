@@ -397,8 +397,6 @@ class CapabilityModuleRuntime {
     this.serverPackageIds = new Set(this.queue.map(({ installed }) => installed.id));
     for (const { installed } of this.queue) {
       capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
-      // This is the restart it was waiting for.
-      if (installed.status === "restart-required") capabilityPackageManager.markRuntimeStatus(installed.id, "active");
       capabilityPackageManager.startingIds.add(installed.id);
       let settle = () => {};
       const settled = new Promise<void>((resolve) => (settle = resolve));
