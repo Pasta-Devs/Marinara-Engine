@@ -79,7 +79,7 @@ export function resolveReputationModifier(change: ReputationChangeInput): number
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
-  return ACTION_MODIFIERS[key] ?? 0;
+  return Object.hasOwn(ACTION_MODIFIERS, key) ? ACTION_MODIFIERS[key]! : 0;
 }
 
 export type ReputationTier = "devoted" | "allied" | "friendly" | "neutral" | "unfriendly" | "hostile" | "enemy";

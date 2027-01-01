@@ -358,7 +358,6 @@ import {
   type MusicEnemyTier,
   scoreAmbient,
   normalizeCharacterLookupName,
-  readReputationTags,
   uniqueCharacterKeyFor,
   partyHealthWidgetUpdates,
   readRulesetSheetEnvelope,
@@ -6492,16 +6491,15 @@ function GameSurfaceComponent({
     if (!hostedRoom && result.reputationChanges?.length) {
       // The GM's own [reputation:] tags speak for the people they name this turn; the Scene Analyzer only fills in
       // for people the GM left untagged, so one beat never counts twice.
-      const tagged = readReputationTags(msg.content ?? "").map((tag) => normalizeCharacterLookupName(tag.npcName));
-      const sameName = (left: string, right: string) =>
-        !!left &&
-        !!right &&
-        (left === right || ` ${left} `.includes(` ${right} `) || ` ${right} `.includes(` ${left} `));
+      // Only the tags the inline path applied count, matched by the whole name, so "Ann" never hides "Ann Smith".
+      const tagged = new Set(
+        parseTurnTags(msg.content ?? "").reputationActions.map((tag) => normalizeCharacterLookupName(tag.npcName)),
+      );
       const counted = new Set<string>();
       const repActions = result.reputationChanges.flatMap((rc) => {
         const name = typeof rc?.npcName === "string" ? rc.npcName.trim() : "";
         const key = normalizeCharacterLookupName(name);
-        if (!key || counted.has(key) || tagged.some((other) => sameName(other, key))) return [];
+        if (!key || counted.has(key) || tagged.has(key)) return [];
         const impact = typeof rc.impact === "string" ? rc.impact : undefined;
         const reason = typeof rc.reason === "string" ? rc.reason.slice(0, 200) : undefined;
         const action = typeof rc.action === "string" ? rc.action.slice(0, 200) : undefined;
