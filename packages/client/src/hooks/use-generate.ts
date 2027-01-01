@@ -1822,6 +1822,8 @@ export function useGenerate() {
       let videosPending = 0;
       let passiveStreamRecovered = false;
       let spatialTransitionCommitted = false;
+      // The server saves nothing while it waits for a package: a Stop then gives the text back.
+      let heldForPackages = false;
       let committedSpatialTravel: ResolvedSpatialTravel | undefined;
       let spatialCapabilityRefreshDispatched = false;
       let agentEventGenerationId: string | null = null;
@@ -2497,8 +2499,9 @@ export function useGenerate() {
             }
 
             case "packages_starting": {
-              if (!isActiveChat()) break;
               const { packages } = event.data as { packages: { id: string; name: string }[] };
+              heldForPackages = packages.length > 0;
+              if (!isActiveChat()) break;
               useChatStore
                 .getState()
                 .setGenerationPhase(
@@ -3834,6 +3837,10 @@ export function useGenerate() {
             }
 
             case "error": {
+              // A move refused after a wait for packages arrives here instead of as an HTTP error.
+              if (typeof event.code === "string" && event.code.startsWith("spatial_")) {
+                throw new ApiError(Number(event.status), String(event.data), { code: event.code });
+              }
               // Flush pending text so the user sees what arrived before the error
               flushLeadingSpeakerPrefix();
               flushTypewriterBuffer();
@@ -3920,7 +3927,7 @@ export function useGenerate() {
                 .clearPendingSpatialTransition(params.chatId, params.pendingSpatialTransition.commandId);
             }
           }
-          return submittedUserTurn || receivedContent || spatialTransitionCommitted;
+          return (submittedUserTurn && !heldForPackages) || receivedContent || spatialTransitionCommitted;
         }
         if (isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, abortController.signal)) {
           passiveStreamRecovered = true;
@@ -3973,7 +3980,7 @@ export function useGenerate() {
             }
           }
           return abortController.signal.aborted
-            ? submittedUserTurn || receivedContent || spatialTransitionCommitted
+            ? (submittedUserTurn && !heldForPackages) || receivedContent || spatialTransitionCommitted
             : true;
         }
         if (params.pendingSpatialTransition) {

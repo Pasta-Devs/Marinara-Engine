@@ -56,6 +56,32 @@ const MASK_AGENT_LINE = "In [mask: ...], use show in anything the user sees and 
 /** A bare `<commands>` or `</commands>`: the prompt's block wrapper, which some models copy into the reply (#10820). */
 const COMMANDS_WRAPPER = /<\/?commands\s*>/giu;
 
+/** Whether a Game chat plays music, also while its agents are off. "youtube" is the Music DJ's old id. */
+export function usesGameMusicDj(mode: string, metadata: Record<string, unknown>): boolean {
+  return (
+    mode === "game" &&
+    (metadata.gameUseMusicDj === true ||
+      metadata.gameUseSpotifyMusic === true ||
+      (Array.isArray(metadata.activeAgentIds) && metadata.activeAgentIds.includes("youtube")))
+  );
+}
+
+/** The agents a chat's Roleplay commands and Game music use, also while its agents are off. */
+export function commandAgentIds(mode: string, metadata: Record<string, unknown>): string[] {
+  if (usesGameMusicDj(mode, metadata)) return ["spotify"];
+  if (mode !== "roleplay") return [];
+  const ids: string[] = [];
+  if (isRoleplayCommandAllowed(metadata, "illustrate", null)) ids.push("illustrator");
+  if (
+    isRoleplayCommandEnabled(metadata, "combat") &&
+    Array.isArray(metadata.activeAgentIds) &&
+    metadata.activeAgentIds.includes("combat")
+  )
+    ids.push("combat");
+  if (isRoleplayCommandAllowed(metadata, "music", null)) ids.push("spotify");
+  return ids;
+}
+
 /** Drop the wrapper from reply text, never from inside a DM's values (the DM parser reads those later). */
 function stripCommandsWrapper(text: string): string {
   let out = "";

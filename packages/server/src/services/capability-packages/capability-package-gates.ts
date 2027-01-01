@@ -4,6 +4,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { isConversationCommandEnabled } from "../generation/conversation-command-runtime.js";
+import { commandAgentIds } from "../generation/roleplay-commands.js";
 import { isHierarchicalMapsEnabledForChat } from "../spatial-context/activation.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
@@ -32,7 +33,7 @@ async function chatUsesPackage(
   if (manifest.permissions?.includes("agent-runtime")) {
     const active =
       metadata.enableAgents === true && Array.isArray(metadata.activeAgentIds) ? metadata.activeAgentIds : [];
-    if (await providesAny(id, [...active, ...agentTypes])) return true;
+    if (await providesAny(id, [...active, ...commandAgentIds(chat.mode, metadata), ...agentTypes])) return true;
   }
   // Features the Engine reaches by name. Long-Term Memory needs no line: it is a listed agent.
   if (metadata.gameExperienceId === id) return true;
@@ -190,9 +191,11 @@ export const waitForAllPackages = waitFor(() => null);
 export const waitForWorldMaps = waitFor(() => ["hierarchical-maps"]);
 /** A branch also tells Long-Term Memory about the new chat. */
 export const waitForChatBranchPackages = waitFor(() => ["hierarchical-maps", "long-term-memory"]);
-/** For a manual edit of a chat's trackers: World Maps owns the location while the chat has it on. */
+/** For routes that use a chat's location, which World Maps owns while the chat has it on. */
 export const waitForChatWorldMaps = waitFor(async (request) => {
-  const chat = await createChatsStorage(request.server.db).getById((request.params as GateRequest).id!);
+  const params = (request.params ?? {}) as { id?: string; chatId?: string };
+  const chatId = params.id ?? params.chatId ?? parseJsonRecord(request.body).chatId;
+  const chat = typeof chatId === "string" ? await createChatsStorage(request.server.db).getById(chatId) : null;
   return isHierarchicalMapsEnabledForChat(chat?.metadata) ? ["hierarchical-maps"] : [];
 });
 /** For routes whose `:id` is a package id. */

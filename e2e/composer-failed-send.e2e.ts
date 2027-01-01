@@ -338,3 +338,37 @@ test("roleplay: a reply that fails after coming back keeps both files for the ne
     await request.delete(`/api/chats/${otherChatId}?force=true`);
   }
 });
+
+for (const mode of ["roleplay", "conversation"] as const) {
+  test(`${mode}: Stop while the message waits for a package gives the text and file back`, async ({
+    page,
+    request,
+  }) => {
+    const { chatId } = await createChat(request, mode);
+    await page.addInitScript(() => {
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (new URL(url, location.origin).pathname !== "/api/generate") return nativeFetch(input, init);
+        const waiting = { type: "packages_starting", data: { packages: [{ id: "slow", name: "Slow package" }] } };
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(waiting)}\n\n`));
+              init?.signal?.addEventListener("abort", () => controller.error(init.signal!.reason));
+            },
+          }),
+          { headers: { "Content-Type": "text/event-stream" } },
+        );
+      };
+    });
+    await openChat(page, chatId);
+    await attachAndType(page, "kept.txt", "Sent too early.");
+    await page.getByRole("button", { name: /^Send/ }).last().click();
+    await expect(page.getByText(/Slow package/).first()).toBeVisible();
+    await page.getByRole("button", { name: /stop/i }).last().click();
+
+    await expect(page.locator("textarea[data-chat-composer]")).toHaveValue("Sent too early.");
+    await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(1);
+  });
+}

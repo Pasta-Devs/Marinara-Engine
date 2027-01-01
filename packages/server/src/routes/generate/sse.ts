@@ -173,7 +173,8 @@ export function rejectGenerationOutput(reply: GenerationOutput, statusCode: numb
   if (isEventSink(reply)) return reply.finish(statusCode, body);
   // A stream that has started can only carry the refusal as an event.
   if (reply.raw.headersSent) {
-    sendSseEvent(reply, { type: "error", data: (body as { error?: unknown }).error });
+    const { error, code } = body as { error?: unknown; code?: unknown };
+    sendSseEvent(reply, { type: "error", data: error, status: statusCode, code });
     return void reply.raw.end();
   }
   return reply.status(statusCode).send(body);

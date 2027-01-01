@@ -332,6 +332,9 @@ async function checkLoading() {
   await until(() => gone.events.length > 0, "the second waiting event");
   leaving.abort();
 
+  const invalid = { chatId: left, agentTypes: ["my-agent"], illustratorStillOnly: true };
+  const refused = await send("POST", "/api/generate/retry-agents", { json: invalid });
+  assert.equal(refused.status, 400, "an invalid retry is refused before it waits");
   const retried = await newChat();
   await chats.createMessage({ chatId: retried, role: "assistant", content: "A hill.", characterId: null });
   const retry = stream("/api/generate/retry-agents", { chatId: retried, agentTypes: ["my-agent"] });

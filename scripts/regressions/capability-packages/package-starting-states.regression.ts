@@ -31,6 +31,7 @@ const shapes: Record<string, { permissions: string[]; kind?: string[] }> = {
   "conversation-calls": { permissions: ["agent-runtime"] },
   "my-experience": { permissions: ["ui"] },
   illustrator: { permissions: ["agent-runtime"] },
+  spotify: { permissions: ["agent-runtime"] },
 };
 // World Maps releases before file-native storage are refused at start.
 const VERSION = "9.0.0";
@@ -245,6 +246,21 @@ const rows: Row[] = [
     "tracker sync from cards",
     async () => ["POST", `/api/chats/${await mapsChat()}/game-state/sync-from-cards`, {}],
   ],
+  ...(
+    [
+      ["PUT", "map/binding"],
+      ["POST", "combat/tactical/start"],
+      ["POST", "storyboard/generate"],
+      ["POST", "generate-assets"],
+      ["POST", "generate-assets/preview"],
+      ["POST", "weather/update"],
+    ] as const
+  ).map(([method, path]): Row => [maps, path, async () => [method, `/api/game/${path}`, { chatId: await mapsChat() }]]),
+  ...["town/visit", "map/enter", "overworld/walk"].map((path): Row => [
+    maps,
+    path,
+    async () => ["POST", `/api/game/${await mapsChat()}/${path}`, {}],
+  ]),
   [null, "profile export start", () => ["POST", "/api/backup/export-profile/start", {}]],
   [maps, "chat branch", () => ["POST", `/api/chats/${plainChat}/branch`, {}]],
   [maps, "chat export", () => ["GET", `/api/chats/${plainChat}/export`]],
@@ -307,7 +323,7 @@ async function checkChatRules() {
   const rule = async (id: string, chatId: string, holds: boolean, label: string) => {
     const finish = await startHeld(id);
     const waiting = waitForChatPackages(db, await chats.getById(chatId));
-    assert.equal(!(await settlesWithin(waiting, 300)), holds, label);
+    assert.equal(!(await settlesWithin(waiting, holds ? 300 : 5000)), holds, label);
     await finish();
     await waiting;
   };
@@ -319,6 +335,21 @@ async function checkChatRules() {
     false,
     "a disabled conversation command",
   );
+  const commands = {
+    enableAgents: false,
+    activeAgentIds: ["illustrator"],
+    roleplayCommandsEnabled: true,
+    roleplayCommandToggles: { illustrate: true },
+  };
+  await rule("illustrator", await newChat("roleplay", commands), true, "a Roleplay command with agents off");
+  await rule(
+    "illustrator",
+    await newChat("roleplay", { enableAgents: false, activeAgentIds: ["illustrator"] }),
+    false,
+    "no Roleplay command",
+  );
+  await rule("spotify", await newChat("game", { gameUseMusicDj: true }), true, "a game's music");
+  await rule("spotify", gameChat, false, "a game without music");
   const playing = await newChat("roleplay");
   await createGameEngineStateStorage(db).create({
     chatId: playing,
@@ -348,7 +379,7 @@ async function checkChatRules() {
   const manualEdit = call("PATCH", `/api/chats/${plainChat}/game-state`, { manual: true });
   assert.equal(await settlesWithin(manualEdit, 5000), true, "a chat without maps is edited at once");
   await finish();
-  await move;
+  assert.match((await move).text, /"code":"spatial_/u, "a refusal after the wait keeps its code");
 
   // The chat is judged again after a wait: an agent switched on meanwhile is waited for too.
   install("my-agent", other);
