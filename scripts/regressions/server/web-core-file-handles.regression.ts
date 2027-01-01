@@ -21,6 +21,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as nodeFs from "node:fs";
+import { crc32 } from "node:zlib";
 import * as nodeFsPromises from "node:fs/promises";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -1603,7 +1604,12 @@ await runNamedCases([
       );
       assert.deepEqual(omitted, []);
       await phone.deviceFiles.flushDeviceFiles();
-      const zip = openZipArchive(Buffer.from(backend.files.get("backup.zip")!));
+      const bytes = Buffer.from(backend.files.get("backup.zip")!);
+      // The one entry's local header: no data descriptor follows (bit 3), so it holds checksum and size itself.
+      assert.equal(bytes.readUInt16LE(6) & 8, 0);
+      assert.equal(bytes.readUInt32LE(14), crc32(Buffer.from("one\ntwo\n")));
+      assert.deepEqual([bytes.readUInt32LE(18), bytes.readUInt32LE(22)], [8, 8]);
+      const zip = openZipArchive(bytes);
       assert.equal(zip.getEntry("group_0000.jsonl")!.read(1024).toString(), "one\ntwo\n");
     },
   },
