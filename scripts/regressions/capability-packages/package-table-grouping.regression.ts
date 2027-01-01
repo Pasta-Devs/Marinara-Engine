@@ -851,6 +851,19 @@ async function loadsAWholeTableWithoutTextKeys() {
   await db._fileStore.close();
 }
 
+async function setsAsideDamagedRowsWithoutTextKeys() {
+  const dir = join(sandbox, "damaged-orphans");
+  const name = "package_grouping_damaged_orphans";
+  mkdirSync(folder(dir, name), { recursive: true });
+  for (const file of ["layout.marker", "orphaned-rows.json", "orphaned-rows.json.bak"]) {
+    writeFileSync(join(folder(dir, name), file), "{damaged");
+  }
+  const db = await open(dir);
+  await db._fileStore.registerTables([define(name)]);
+  await db._fileStore.close();
+  assert.equal(listed(dir, name).filter((file) => file.includes(".corrupt")).length, 2);
+}
+
 async function keepsBothCopiesWhenNeitherCanBeTrusted() {
   const dir = join(sandbox, "one-unreadable");
   const name = "package_grouping_one_unreadable";
@@ -974,6 +987,7 @@ try {
   await restoresALargeArchiveWithoutRowFiles();
   await loadsAWholeTableWithoutTextKeys();
   await keepsBothCopiesWhenNeitherCanBeTrusted();
+  await setsAsideDamagedRowsWithoutTextKeys();
   await removesALeftConversionFile();
   await readsPastAnUnreadableCopy();
   await repairsADamagedGroupOnce();

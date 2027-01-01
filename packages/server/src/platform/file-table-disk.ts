@@ -144,7 +144,13 @@ function tableFolderLayout(entries: string[]) {
 
 /** Read strictly: an archive taken for empty would be written over the table and then deleted. */
 function readRestoredArchive(path: string): Row[] {
-  const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+  const text = readFileSync(path, "utf8");
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON.`, { cause: error });
+  }
   if (!Array.isArray(value)) throw new Error(`${path} is not a JSON array of rows.`);
   return value.filter(isRecord) as Row[];
 }
@@ -897,19 +903,6 @@ export class FileTableDiskStore extends FileTableStore {
     }));
   }
 
-  /**
-   * Reads a package table's existing shards, before the table is registered. Deliberately thinner than
-   * the boot loader: the self-heal machinery there (re-home detection, duplicate
-   * arbitration, malformed-row quarantine) exists to repair histories of format
-   * migrations and interrupted flushes that a table the Engine has never written
-   * cannot have. Corrupt-file recovery still applies, because that comes from
-   * parseJsonFile and applies to any file on disk.
-   *
-   * With waitForShardFiles, a file the host's storage refuses to read, or a damaged file's .bak it refuses, throws out
-   * of here before anything is moved or marked. Without the step such a file is recovered from its .bak or moved aside,
-   * as a damaged one is with or without it: on a phone the refusal may be over by the next start, and nobody there can
-   * put a moved file back.
-   */
   protected override packageTableBackups(table: string): ShardFileRef[] {
     const layout = tableFolderLayout(this.shardDirEntries(table));
     if (!layout.grouped || layout.restore) return [];
@@ -923,6 +916,19 @@ export class FileTableDiskStore extends FileTableStore {
     return new GroupedTableFiles(dir, table, primaryKey, this.testHooks?.beforeTableWrite);
   }
 
+  /**
+   * Reads a package table's existing shards, before the table is registered. Deliberately thinner than
+   * the boot loader: the self-heal machinery there (re-home detection, duplicate
+   * arbitration, malformed-row quarantine) exists to repair histories of format
+   * migrations and interrupted flushes that a table the Engine has never written
+   * cannot have. Corrupt-file recovery still applies, because that comes from
+   * parseJsonFile and applies to any file on disk.
+   *
+   * With waitForShardFiles, a file the host's storage refuses to read, or a damaged file's .bak it refuses, throws out
+   * of here before anything is moved or marked. Without the step such a file is recovered from its .bak or moved aside,
+   * as a damaged one is with or without it: on a phone the refusal may be over by the next start, and nobody there can
+   * put a moved file back.
+   */
   protected loadRegisteredTableRows(meta: TableMeta): Row[] {
     const dir = shardDirPath(this.rootDir, meta.name);
     const entries = this.shardDirEntries(meta.name);
@@ -1042,7 +1048,12 @@ export class FileTableDiskStore extends FileTableStore {
     }
     const orphans = join(files.dir, ORPHAN_ROWS_FILE);
     if (existsSync(orphans) || existsSync(`${orphans}.bak`)) {
-      const { value } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
+      const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
+      // Both copies damaged: set aside, or the next save would write over them.
+      if (recoveredFromFallback && unreadablePaths.length > 0) {
+        const kept = quarantineUnrecoverableFilesSync(unreadablePaths, `table ${meta.name} orphaned rows`);
+        if (kept.length > 0) this.quarantinedTables.push({ table: meta.name, files: kept });
+      }
       // Not spread into push: a whole table's rows overflow the call stack.
       for (const row of value ?? []) if (isRecord(row)) rows.push(normalizeRow(meta, row as Row));
     }
@@ -1199,7 +1210,7 @@ export class FileTableDiskStore extends FileTableStore {
 
   /**
    * Keeps the rows of the row files, as they are on disk, in `<table>.json.pre-v14`. To restore, stop the server,
-   * empty the table's folder, put a copy of the archive in it as restored_archive.json, and start.
+   * empty the table's folder but keep orphaned-rows.json and orphaned-rows.json.bak, put a copy of the archive in it as restored_archive.json, and start.
    * ponytail: a file is loaded as one string, so an archive over about 512 MB cannot be restored by copying it.
    */
   private async archiveRowFiles(table: string, rowFiles: string[]) {
@@ -1309,7 +1320,7 @@ export class FileTableDiskStore extends FileTableStore {
     const aside = `${path}.unused-${corruptionTimestamp()}`;
     const warn = () =>
       logger.warn(
-        "[file-storage] %s already has rows, so the restored archive was not read and is now %s. To restore it, stop the server and empty the folder first.",
+        "[file-storage] %s already has rows, so the restored archive was not read and is now %s. To restore it, stop the server and empty the folder first, but keep orphaned-rows.json and orphaned-rows.json.bak.",
         table,
         aside,
       );
@@ -1375,6 +1386,7 @@ export class FileTableDiskStore extends FileTableStore {
     await files.writeAll(rows, async () => true);
     await files.writeMarker();
     this.restoring.delete(table);
+    logger.info("[file-storage] Restored package table %s from its archive into %d files", table, GROUP_COUNT);
     dirtyKeys.clear();
     this.queueStorageWork(table, () => this.deleteRestoredArchive(table));
     return GROUP_COUNT;
