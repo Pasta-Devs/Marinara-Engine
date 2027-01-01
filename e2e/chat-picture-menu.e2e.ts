@@ -197,8 +197,11 @@ test("Removing a picture leaves the message's other version alone", async ({ pag
     await page.getByRole("button", { name: "Picture options" }).click();
   } else await openPictureMenu(page, pictures.nth(1), false);
   await page.getByRole("button", { name: "Remove from message", exact: true }).click();
+  // A picture that is saved while the dialog is open stays.
+  extra.attachments.push(image("gold"));
+  expect((await request.patch(`${api}/${message!.id}/extra?swipeIndex=1`, { headers, data: extra })).ok()).toBe(true);
   await page.getByRole("button", { name: "Remove picture", exact: true }).click();
-  await expect(pictures).toHaveCount(1);
+  await expect(pictures).toHaveCount(2);
   await expect
     .poll(async () =>
       ((await (await request.get(swipes)).json()) as { extra: unknown }[]).map((swipe) => {
@@ -208,5 +211,5 @@ test("Removing a picture leaves the message's other version alone", async ({ pag
         return saved.attachments?.map(({ filename }) => filename);
       }),
     )
-    .toEqual([["teal.svg"], ["plum.svg"]]);
+    .toEqual([["teal.svg"], ["plum.svg", "gold.svg"]]);
 });

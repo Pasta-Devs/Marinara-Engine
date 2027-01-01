@@ -31,12 +31,10 @@ export function findAttachment(attachments: readonly MessageAttachment[], wanted
 /** Asks first, then takes one attachment out of a message. */
 export async function removeAttachment(qc: QueryClient, chatId: string, messageId: string, index: number) {
   const queryKey = chatKeys.messages(chatId);
-  const read = () =>
-    qc
-      .getQueryData<InfiniteData<Message[]>>(queryKey)
-      ?.pages.flat()
-      .find((message) => message.id === messageId);
-  const asked = read();
+  const asked = qc
+    .getQueryData<InfiniteData<Message[]>>(queryKey)
+    ?.pages.flat()
+    .find((message) => message.id === messageId);
   const attachment = asked && attachmentsOf(asked)[index];
   if (!attachment) return;
 
@@ -47,35 +45,37 @@ export async function removeAttachment(qc: QueryClient, chatId: string, messageI
     confirmLabel: translate(`chat.attachment.remove.${kind}.confirm`),
     tone: "destructive",
   });
-  const message = confirmed ? read() : undefined;
-  if (!message || message.activeSwipeIndex !== asked.activeSwipeIndex) return;
-  const current = attachmentsOf(message);
-  const at = findAttachment(current, attachment, index);
-  if (at < 0) return;
-  const attachments = current.filter((_, i) => i !== at);
+  if (!confirmed) return;
 
-  await qc.cancelQueries({ queryKey });
-  const previous = qc.getQueryData(queryKey);
-  qc.setQueryData<InfiniteData<Message[]>>(
-    queryKey,
-    (old) =>
-      old && {
-        ...old,
-        pages: old.pages.map((page) =>
-          page.map((item) =>
-            item.id === messageId
-              ? ({ ...item, extra: { ...parseMessageExtraRecord(item.extra), attachments } } as unknown as Message)
-              : item,
-          ),
-        ),
-      },
-  );
+  let previous: unknown;
   try {
-    await api.patch(`/chats/${chatId}/messages/${messageId}/extra?swipeIndex=${message.activeSwipeIndex}`, {
-      attachments,
-    });
+    // The save replaces the whole list, and a picture may have been added since this page last read it.
+    const message = await api.get<Message>(`/chats/${chatId}/messages/${messageId}`);
+    if (message.activeSwipeIndex !== asked.activeSwipeIndex) return;
+    const current = attachmentsOf(message);
+    const at = findAttachment(current, attachment, index);
+    if (at < 0) return;
+    const attachments = current.filter((_, i) => i !== at);
+
+    await qc.cancelQueries({ queryKey });
+    previous = qc.getQueryData(queryKey);
+    qc.setQueryData<InfiniteData<Message[]>>(
+      queryKey,
+      (old) =>
+        old && {
+          ...old,
+          pages: old.pages.map((page) =>
+            page.map((item) =>
+              item.id === messageId
+                ? ({ ...item, extra: { ...parseMessageExtraRecord(item.extra), attachments } } as unknown as Message)
+                : item,
+            ),
+          ),
+        },
+    );
+    await api.patch(`/chats/${chatId}/messages/${messageId}/extra`, { attachments });
   } catch (error) {
-    qc.setQueryData(queryKey, previous);
+    if (previous) qc.setQueryData(queryKey, previous);
     toastError(error, translate("ui.chat.conversationmessage.failedToRemoveAttachment"));
   } finally {
     void invalidateChatMessages(qc, chatId);

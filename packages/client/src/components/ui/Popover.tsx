@@ -402,6 +402,7 @@ export function MenuItems({
             // The parent row is gone while its submenu shows, so a row you can press is always closed.
             aria-expanded={item.opensSubmenu ? false : undefined}
             data-menu-item-id={item.id}
+            data-menu-destructive={item.destructive ? "" : undefined}
             data-menu-submenu={item.opensSubmenu ? "" : undefined}
             disabled={item.disabled}
             aria-disabled={item.unavailable || undefined}
