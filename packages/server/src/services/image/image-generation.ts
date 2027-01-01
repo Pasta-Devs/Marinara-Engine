@@ -141,6 +141,53 @@ async function resizeBase64ToExactSize(b64: string, width: number, height: numbe
   }
 }
 
+/**
+ * A cut-out keeps its old backdrop's colour in its see-through pixels, and a service that reads only the colours draws
+ * with it (#12295). Give those pixels `fill` instead (0 black, 255 white); they stay see-through. A picture without
+ * any, or one that can't be read, comes back byte for byte.
+ */
+export async function fillSeeThroughPixels(reference: string, fill: 0 | 255): Promise<string> {
+  const sharpFn = await getSharp();
+  if (!sharpFn) return reference;
+  try {
+    const start = reference.indexOf(",") + 1;
+    const source = Buffer.from(reference.slice(start), "base64");
+    const options = { limitInputPixels: NOVELAI_REFERENCE_MAX_INPUT_PIXELS };
+    if (!(await sharpFn(source, options).metadata()).hasAlpha) return reference;
+    const { data, info } = await sharpFn(source, options).autoOrient().raw().toBuffer({ resolveWithObject: true });
+    let changed = false;
+    for (let pixel = 0; pixel < data.length; pixel += 4) {
+      if (data[pixel + 3] !== 0) continue;
+      if (data[pixel] === fill && data[pixel + 1] === fill && data[pixel + 2] === fill) continue;
+      data[pixel] = data[pixel + 1] = data[pixel + 2] = fill;
+      changed = true;
+    }
+    if (!changed) return reference;
+    const png = await sharpFn(data, { raw: info }).png().toBuffer();
+    return `${start ? "data:image/png;base64," : ""}${png.toString("base64")}`;
+  } catch (err) {
+    logger.warn(err, "[image-gen] Could not clear a reference's see-through pixels, sending it as it is");
+    return reference;
+  }
+}
+
+/** The request with `fillSeeThroughPixels` run once on each picture it sends. */
+async function withFilledReferences(request: ImageGenRequest, fill: 0 | 255): Promise<ImageGenRequest> {
+  const { referenceImage, referenceImages, sourceImage } = request;
+  const pictures = new Set([referenceImage, sourceImage, ...(referenceImages ?? [])].filter((picture) => !!picture));
+  const filled = new Map(
+    await Promise.all(
+      [...pictures].map(async (picture) => [picture, await fillSeeThroughPixels(picture!, fill)] as const),
+    ),
+  );
+  return {
+    ...request,
+    referenceImage: filled.get(referenceImage) ?? referenceImage,
+    referenceImages: referenceImages?.map((picture) => filled.get(picture) ?? picture),
+    sourceImage: filled.get(sourceImage) ?? sourceImage,
+  };
+}
+
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Strip HTML tags and collapse whitespace — keeps error messages readable when APIs return HTML error pages. */
@@ -532,7 +579,8 @@ async function generateImageResult(
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {
-          ...request,
+          // Black on NovelAI, as its own client sends them; white elsewhere, for models that ignore transparency.
+          ...(await withFilledReferences(request, resolvedSource === "novelai" ? 0 : 255)),
           prompt: flattenedPrompt ?? request.prompt,
           characterPrompts: flattenedPrompt ? undefined : request.characterPrompts,
           fallback: undefined,
@@ -2208,7 +2256,9 @@ async function shrinkReference(reference: string, maxBytes: number, service: str
         [1024, 75],
         [768, 70],
       ] as const) {
+        // Resizing turns see-through pixels black, so they get the white backdrop here.
         const shrunk: Buffer = await sharpFn(source)
+          .flatten({ background: "#ffffff" })
           .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
           .webp({ quality })
           .toBuffer();
@@ -3475,7 +3525,7 @@ function selectNovelAiV5ReferenceBucket(width: number, height: number): { width:
 }
 
 /**
- * Fit each reference to what the model reads: V4.5 pads it onto black at one of its three sizes; V5 fills its nearest
+ * Fit each reference to what the model reads: V4.5 lays it on black at one of its three sizes; V5 fills its nearest
  * bucket, cropping the overflow from the centre and keeping any transparency, as NovelAI's client does.
  */
 async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], v5 = false): Promise<string[]> {
@@ -3501,6 +3551,7 @@ async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], 
           ? selectNovelAiV5ReferenceBucket(metadata.width, metadata.height)
           : selectNovelAiDirectorReferenceSize(metadata.width, metadata.height);
         const resized = await sharpFn(buffer, { limitInputPixels: NOVELAI_REFERENCE_MAX_INPUT_PIXELS })
+          .flatten(v5 ? false : { background: "#000000" })
           .resize(
             size.width,
             size.height,
@@ -3785,7 +3836,11 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
     const budget = defaults.referenceBudget;
     const stylePicture = novelAiStylePicture(baseModel, defaults);
     styleReferenceImage = stylePicture
-      ? collectNovelAiReferenceImages({ ...request, referenceImage: stylePicture, referenceImages: [] })[0]
+      ? collectNovelAiReferenceImages({
+          ...request,
+          referenceImage: await fillSeeThroughPixels(stylePicture, 0),
+          referenceImages: [],
+        })[0]
       : undefined;
     const collected = collectNovelAiReferences(request).filter((reference) => reference.image !== styleReferenceImage);
     const room = Math.max(0, Math.min(budget ?? 16, 16) - (styleReferenceImage ? 1 : 0));
@@ -3886,8 +3941,10 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       legacy_uc: false,
     }));
     parameters.director_reference_information_extracted = directorReferenceImages.map(() => 1);
+    // V5's strength runs to 5, V4.5's to 1.
+    const referenceStrength = isV5 ? defaults.referenceStrength : Math.min(defaults.referenceStrength, 1);
     parameters.director_reference_strength_values = directorReferenceImages.map((_, index) =>
-      index < styleReferenceOffset ? defaults.styleReferenceStrength : 1,
+      index < styleReferenceOffset ? defaults.styleReferenceStrength : referenceStrength,
     );
     // V5 has no Fidelity: NovelAI's client sends it as 1, a secondary strength of 0.
     parameters.director_reference_secondary_strength_values = directorReferenceImages.map((_, index) =>
@@ -5751,7 +5808,8 @@ async function generateAutomatic1111(
     const initImage = isDrawThings
       ? await resizeBase64ToExactSize(rawInit, body.width as number, body.height as number)
       : rawInit;
-    body.init_images = [initImage];
+    // A resize above turns see-through pixels black.
+    body.init_images = [await fillSeeThroughPixels(initImage, 255)];
     body.denoising_strength = editInputs ? (request.strength ?? 0.7) : defaults.denoisingStrength;
     if (editInputs?.maskBase64) {
       body.mask = editInputs.maskBase64;

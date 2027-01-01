@@ -577,7 +577,7 @@ try {
     return chat;
   };
   const plate = { picture: "plate", caption: "style", strength: 0.6 };
-  const likeness = (picture: string) => ({ picture, caption: "character&style_anyoutfit", strength: 1 });
+  const likeness = (picture: string) => ({ picture, caption: "character&style_anyoutfit", strength: 2 });
   const drawn = async (url: string, payload: Record<string, unknown>, count = 1) => {
     novelAi.length = 0;
     await run(url, { streaming: false, ...payload });

@@ -2582,6 +2582,26 @@ try {
     assert.ok(Buffer.byteLength(JSON.stringify(body), "utf8") <= 4 * 1024 * 1024);
     if (referenceImages[0] === light) assert.equal(sent![0], light, "a small picture goes as it is");
   }
+  // A cut-out made smaller lies on white, for a model that ignores transparency (#12295).
+  const cutout = randomBytes(1024 * 1536 * 4);
+  for (let pixel = 0; pixel < 1024 * 1536; pixel++) cutout[pixel * 4 + 3] = pixel % 1024 < 128 ? 0 : 255;
+  await generateImage("nanogpt", baseUrl, "nanogpt-secret", "nanogpt", {
+    prompt: "one person",
+    model: "qwen-image",
+    referenceImage: (
+      await sharp(cutout, { raw: { width: 1024, height: 1536, channels: 4 } })
+        .png()
+        .toBuffer()
+    ).toString("base64"),
+    allowLocalUrls: true,
+  });
+  const shrunk = String(nanoGPTRequests.at(-1)!.imageDataUrl);
+  assert.match(shrunk, /^data:image\/webp;/u);
+  const shrunkPixels = await sharp(Buffer.from(shrunk.split(",")[1]!, "base64"))
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  assert.deepEqual([...shrunkPixels.subarray(0, 4)], [255, 255, 255, 255]);
 } finally {
   await new Promise<void>((resolve, reject) =>
     nanoGPTImageServer.close((error) => (error ? reject(error) : resolve())),

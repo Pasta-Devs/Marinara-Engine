@@ -178,15 +178,21 @@ try {
   assert.equal(reads, 1);
 
   type Request = Parameters<typeof generateVideo>[4];
-  const generate = (baseUrl: string, model: string, durationSeconds: number, resolution: Request["resolution"]) =>
+  const generate = (
+    baseUrl: string,
+    model: string,
+    durationSeconds: number,
+    resolution: Request["resolution"],
+    picture: Request["referenceImage"] = { base64: "iVBORw0KGgo=", mimeType: "image/png" },
+  ) =>
     generateVideo("openrouter", baseUrl, "fixture-key", "openrouter", {
       model,
       prompt: "rain above a forest",
       durationSeconds,
       aspectRatio: "9:16",
       resolution,
-      referenceImage: { base64: "iVBORw0KGgo=", mimeType: "image/png" },
-      lastFrameImage: { base64: "iVBORw0KGgo=", mimeType: "image/png" },
+      referenceImage: picture,
+      lastFrameImage: picture,
     });
   const sentRequest = async (...args: Parameters<typeof generate>) => {
     const result = await generate(...args);
@@ -220,6 +226,25 @@ try {
   }
   const landscapeOnly = await sentRequest("https://openrouter.ai/api/v1", "minimax/hailuo-2.3", 8, "720p");
   assert.ok(!("aspect_ratio" in landscapeOnly), "a shape the model has not got is left out");
+  // A cut-out sprite starts the clip on white, not on the backdrop colour left in its see-through pixels (#12295).
+  const sharp = requireServer("sharp") as typeof import("sharp").default;
+  const cutout = await sharp({
+    create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 177, b: 64, alpha: 0 } },
+  })
+    .png()
+    .toBuffer();
+  const image = { base64: cutout.toString("base64"), mimeType: "image/png" } as const;
+  await generate("https://openrouter.ai/api/v1", "google/veo-3.1", 8, "720p", image);
+  const frames = requests.filter((entry) => entry.body).at(-1)!.body!.frame_images as Array<{
+    image_url: { url: string };
+  }>;
+  for (const frame of frames) {
+    const pixels = await sharp(Buffer.from(frame.image_url.url.split(",")[1]!, "base64"))
+      .raw()
+      .toBuffer();
+    assert.deepEqual([...pixels.subarray(0, 4)], [255, 255, 255, 0]);
+  }
+  assert.equal(frames.length, 2, "both the first and the last frame");
   // Without the list, requests go out with the built-in values.
   for (const [model, duration, resolution, expectedDuration, expectedResolution] of [
     ["minimax/hailuo-3-max", 1, "720p", 5, "768p"],
