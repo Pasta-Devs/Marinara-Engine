@@ -7,7 +7,7 @@ import { LogOut, MessageCircle, Package, ScanEye, Sparkles, Swords, type LucideI
 import type { CyaAction, CyaCommand, CyaMeter, CyaRoll, CyaView } from "@marinara-engine/shared";
 import { useRulesetStrings } from "../../hooks/use-capability-packages";
 import { createEmptyGameState } from "../../hooks/use-game-state-patcher";
-import { useCyaCommand, useCyaStart, type CyaFightView as Fight } from "../../hooks/use-cya-fight";
+import { leaveCyaSetup, useCyaCommand, useCyaStart, type CyaFightView as Fight } from "../../hooks/use-cya-fight";
 import { ApiError } from "../../lib/api-client";
 import { useCyaText } from "../../lib/cya-text";
 import { formatNumber } from "../../lib/format";
@@ -32,6 +32,10 @@ type Unit = CyaView["units"][number];
 
 /** How long a line stays the newest while a round is told, in ms. */
 const TELLING = 650;
+/** How long a fight is set up before the way out of it shows. */
+const LONG_SETUP = 20_000;
+/** How many lost requests in a row are made again before the player is told. */
+const LOST_SETUPS = 3;
 const GROUPS: ReadonlyArray<{ id: CyaAction["group"]; icon: LucideIcon }> = [
   { id: "attack", icon: Swords },
   { id: "act", icon: Sparkles },
@@ -103,12 +107,75 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
   const { mutate: startFight, isPending: starting } = useCyaStart();
   const { mutate: sendCommand, isPending: sending } = useCyaCommand();
   const busy = starting || sending;
+  // How often in a row the setup's request never reached the Engine: a few times it is made again by itself.
+  const lost = useRef(0);
   const start = useCallback(() => {
     if (!anchor) return;
     setError(null);
-    startFight({ chatId, anchor }, { onSuccess: (next) => show(next, false), onError: refused });
+    startFight(
+      { chatId, anchor },
+      {
+        onSuccess: (next) => show(next, false),
+        onError: (failed) => {
+          if (!(failed instanceof ApiError) && lost.current++ < LOST_SETUPS) return;
+          lost.current = 0;
+          refused(failed);
+        },
+      },
+    );
   }, [anchor, chatId, refused, show, startFight]);
   useEffect(() => start(), [start]);
+  // Nothing on its way and nothing said: the request was lost, so it is made again. One that is on its way has no time
+  // limit, for a slow model may take minutes: the player leaves that one to the story.
+  const [leaving, setLeaving] = useState(false);
+  const stalled = !fight && !error && !starting && !leaving;
+  useEffect(() => {
+    if (!stalled) return;
+    const wait = setTimeout(start, 3000);
+    return () => clearTimeout(wait);
+  }, [stalled, start]);
+  // A setup that takes long can be left to the story, as a failed one can.
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    setLong(false);
+    if (fight || error) return;
+    const wait = setTimeout(() => setLong(true), LONG_SETUP);
+    return () => clearTimeout(wait);
+  }, [fight, error, anchor]);
+
+  const visit = useRef(0);
+  useEffect(() => {
+    setLeaving(false);
+    return () => void visit.current++;
+  }, [chatId, anchor]);
+  const leave = async () => {
+    const from = visit.current;
+    setLeaving(true);
+    // The Engine gives the setup up as soon as it hears of this, before it answers: a slow answer holds nobody here.
+    const begun = await Promise.race([
+      anchor ? leaveCyaSetup(chatId, anchor) : null,
+      new Promise<null>((done) => setTimeout(done, 5000, null)),
+    ]);
+    // (another fight, or none, has the screen by now)
+    if (visit.current !== from) return;
+    if (begun) {
+      setLeaving(false);
+      return show(begun, false);
+    }
+    ctx.onCombatEnd("flee", {
+      outcome: "flee",
+      rounds: 0,
+      party: [],
+      enemies: [],
+      cya: {
+        kind: "ended",
+        lines: [
+          "The fight could not be played on its own screen, so nothing of it has happened yet: nobody has won, lost or got away.",
+          "Go on from what the player last said their character does, and play the fight out in the story.",
+        ],
+      },
+    });
+  };
 
   const send = (command: CyaCommand) => {
     if (!fight || busy) return;
@@ -149,47 +216,33 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
     [ctx.portraits, fight],
   );
 
-  if (!fight)
+  if (!fight) {
+    const toStory = (
+      <button type="button" className="gm-button" disabled={leaving} onClick={() => void leave()}>
+        {t("game.cya.toStory")}
+      </button>
+    );
     return (
       <div className="gm-cya" data-testid="cya-fight">
         <div className="gm-cya-wait">
           {error ? (
             <FightNotice alert text={error}>
-              <button type="button" className="gm-button is-primary" disabled={busy} onClick={start}>
+              <button type="button" className="gm-button is-primary" disabled={busy || leaving} onClick={start}>
                 {t("game.cya.retry")}
               </button>
-              <button
-                type="button"
-                className="gm-button"
-                onClick={() =>
-                  ctx.onCombatEnd("flee", {
-                    outcome: "flee",
-                    rounds: 0,
-                    party: [],
-                    enemies: [],
-                    cya: {
-                      kind: "ended",
-                      lines: [
-                        "The fight could not be played on its own screen, so nothing of it has happened yet: nobody has won, lost or got away.",
-                        "Go on from what the player last said their character does, and play the fight out in the story.",
-                      ],
-                    },
-                  })
-                }
-              >
-                {t("game.cya.toStory")}
-              </button>
+              {toStory}
             </FightNotice>
           ) : (
             <>
               {ctx.story ? <p className="gm-cya-told">{ctx.story}</p> : null}
-              <FightNotice text={t("game.cya.starting")} />
+              <FightNotice text={t("game.cya.starting")}>{long && toStory}</FightNotice>
             </>
           )}
         </div>
         <div className="gm-fighttools">{ctx.controlsSlot}</div>
       </div>
     );
+  }
 
   const { outcome, summary } = fight;
   return (

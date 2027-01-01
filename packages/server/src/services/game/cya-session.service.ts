@@ -50,6 +50,10 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
   const store = createGameEngineStateStorage(db);
   /** One step at a time for a chat, and one start: a second request waits and sees what the first one did. */
   const lines = new Map<string, Promise<unknown>>();
+  /** The requests that left a setup to the story, by their ids: one begun before the last of them is not kept, a later one
+   *  is, also where a request is sent again. */
+  const left = new Map<string, Set<string>>();
+  const setupOf = (chatId: string, anchor: string) => `${chatId}\n${anchor}`;
   const inLine = <T>(chatId: string, run: () => Promise<T>): Promise<T> => {
     const next = (lines.get(chatId) ?? Promise.resolve()).then(run, run);
     const held = next.catch(() => {});
@@ -117,6 +121,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
     withChatMetadataPatchQueue(game.chatId, () =>
       db.transaction(async (tx) => {
         if (checkpointLoads(game.chatId) !== game.loads) return false;
+        if (!from && game.left?.()) return false;
         const rows = createGameEngineStateStorage(tx);
         const now = await rows.getByChatAndMessage(game.chatId, game.anchor, 0, CYA_NAMESPACE);
         if (now?.id !== from?.id || now?.state !== from?.state) return false;
@@ -150,11 +155,25 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
     }
   };
 
+  const state = (chatId: string, anchor: string) =>
+    answered(chatId, async () => {
+      const saved = await load(chatId, anchor);
+      if (!saved) return { ok: true, fight: null };
+      const game = await gameOf(chatId, anchor);
+      const table = game && (await rulesOf(game, saved.state)?.table(game, saved.state));
+      if (!table) return { ok: false, code: 409, error: "This fight's rules are no longer there." };
+      return { ok: true, fight: shown(table, saved.state, anchor) };
+    });
+
   return {
     /** The fight that message started: the one saved, or a new one. */
-    start: (chatId: string, anchor: string, debugMode = false) =>
-      inLine(chatId, () =>
+    start: (chatId: string, anchor: string, debugMode = false) => {
+      const setup = setupOf(chatId, anchor);
+      const before = left.get(setup)?.size ?? 0;
+      const gone = () => (left.get(setup)?.size ?? 0) !== before;
+      return inLine(chatId, () =>
         answered(chatId, async () => {
+          if (gone()) return MOVED_ON;
           const game = await gameOf(chatId, anchor, debugMode);
           if (!game || !game.messages.some((one) => one.id === anchor))
             return { ok: false, code: 404, error: "The story this fight starts from is gone." };
@@ -166,6 +185,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
             if (!table) return { ok: false, code: 409, error: "This fight's rules are no longer there." };
             return { ok: true, fight: shown(table, saved.state, anchor) };
           }
+          game.left = gone;
           const made = await rules.begin(game);
           const fields = gameWorldBattlefields(game.meta) ?? WORLD_DEFAULT_BATTLEFIELDS;
           const look = worldSceneLike(
@@ -188,16 +208,17 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
           logger.info("[game/cya] chatId=%s started %s with %d", chatId, rules.id, state.units.length);
           return { ok: true, fight: shown(table, state, anchor) };
         }),
-      ),
-    state: (chatId: string, anchor: string) =>
-      answered(chatId, async () => {
-        const saved = await load(chatId, anchor);
-        if (!saved) return { ok: true, fight: null };
-        const game = await gameOf(chatId, anchor);
-        const table = game && (await rulesOf(game, saved.state)?.table(game, saved.state));
-        if (!table) return { ok: false, code: 409, error: "This fight's rules are no longer there." };
-        return { ok: true, fight: shown(table, saved.state, anchor) };
-      }),
+      );
+    },
+    state,
+    /** The player leaves the setup to the story: what is still being made is thrown away. A fight that was saved first
+     *  is answered instead, for it has begun and its first turns may stand on the sheets. */
+    leave: async (chatId: string, anchor: string, leaving: string): Promise<CyaAnswer> => {
+      const setup = setupOf(chatId, anchor);
+      left.set(setup, (left.get(setup) ?? new Set()).add(leaving));
+      // After any save that is under way: it either stands by now or finds the mark.
+      return withChatMetadataPatchQueue(chatId, () => state(chatId, anchor));
+    },
     command: (chatId: string, anchor: string, revision: number, command: CyaCommand) =>
       inLine(chatId, () =>
         answered(chatId, async () => {
