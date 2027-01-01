@@ -965,10 +965,13 @@ export function readReputationTags(text: string): ReputationTag[] {
     );
     const npcName = values.get("npc") ?? "";
     const id = values.get("id");
-    const impact = values.get("impact") || undefined;
-    const reason = values.get("reason") || undefined;
-    const action = values.get("action") || reason || impact;
-    if (!action || (!npcName && !id)) continue;
+    // Kept within what the reputation route takes, so one long field never costs a whole turn's changes.
+    const impact = values.get("impact")?.slice(0, 40) || undefined;
+    const reason = values.get("reason")?.slice(0, 500) || undefined;
+    const given = values.get("action")?.slice(0, 500) || undefined;
+    // A reason alone moves nobody: the tag needs an impact or an action word.
+    if ((!given && !impact) || (!npcName && !id)) continue;
+    const action = (given || reason || impact)!;
     tags.push({ npcName, action, ...(impact ? { impact } : {}), ...(reason ? { reason } : {}), ...(id ? { id } : {}) });
   }
   return tags;

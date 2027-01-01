@@ -386,6 +386,16 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   const prose = run({ action: "Impressed by skilled repair" });
   assert.equal(prose.reputation, 0);
   assert.deepEqual(prose.notes, ["kept"], "no +0 line");
+  assert.equal(run({ action: "CONSTRUCTOR" }).reputation, 0, "an inherited name is no action word");
+  assert.deepEqual(
+    readReputationTags('[reputation: npc="Ada" reason="shared a meal"]'),
+    [],
+    "a reason alone moves nobody",
+  );
+  assert.equal(
+    readReputationTags(`[reputation: npc="Ada" action="helped" reason="${"x".repeat(900)}"]`)[0]!.reason!.length,
+    500,
+  );
 }
 
 // A party member's bond with the player is its own tracking ([bond:]), never an NPC's reputation.
