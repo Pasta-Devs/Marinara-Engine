@@ -69,7 +69,7 @@ API 格式的工作流和可视化编辑器里的普通工作流不是一回事�
 
 LTX 2.3 分镜工作流还可以使用 `%global_prompt%`、`%local_prompts%` 和 `%segment_lengths%`。见 [LTX 2.3 分镜](ltx-2-3-storyboards.md#placeholders)。
 
-Marinara 通过 `/api/prompt` 把工作流排进队列，轮询 `/api/history`，再下载 `gifs` 或 `images` 输出里指定的 MP4。图生视频的操作会提供 `%reference_image_name%`，纯文本的连接测试不会，所以同一个工作流要同时应付两种情况时，把这个输入设成可选。
+Marinara 把工作流排进队列，等它完成后，再下载 `gifs` 或 `images` 输出里指定的 MP4。图生视频的操作会提供 `%reference_image_name%`，纯文本的连接测试不会，所以同一个工作流要同时应付两种情况时，把这个输入设成可选。
 
 本地 WAN 渲染在中端显卡上可能超过 30 分钟。ComfyUI 视频任务用的是 `VIDEO_GEN_TIMEOUT_MS`，不是只管图像的 `COMFYUI_GEN_TIMEOUT`。如果有效的工作流被提前中断，在 **Settings → Advanced → Request timeouts**(设置 → 高级 → 请求超时) 里调高 **Video generation**(视频生成)，然后重启 Marinara。
 
