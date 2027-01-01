@@ -73,7 +73,9 @@ export async function removeAttachment(qc: QueryClient, chatId: string, messageI
           ),
         },
     );
-    await api.patch(`/chats/${chatId}/messages/${messageId}/extra`, { attachments });
+    await api.patch(`/chats/${chatId}/messages/${messageId}/extra?swipeIndex=${message.activeSwipeIndex}`, {
+      attachments,
+    });
   } catch (error) {
     if (previous) qc.setQueryData(queryKey, previous);
     toastError(error, translate("ui.chat.conversationmessage.failedToRemoveAttachment"));
