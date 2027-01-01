@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "650a4dbcc4ce174c78f451aaeb408828361cd957",
+  "sourceCommit": "7d6aeb852d76d547034dcf3378cc416ebaf6155c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -664,8 +664,8 @@
     },
     {
       "path": "media/comfyui.md",
-      "sha256": "a52e9c5b0508c96cd50bf9d43e6bed5c8341e2ae4e51b8f34efd0066a11b9ff8",
-      "bytes": 15544
+      "sha256": "60b7b6bf4612e1a685cdf7bdc91c3bfde75af21bdee1f2933a0528dda75de1e7",
+      "bytes": 15525
     },
     {
       "path": "media/illustrator-agent.md",
