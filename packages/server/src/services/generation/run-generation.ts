@@ -1280,7 +1280,11 @@ import {
 import { pickFromRandomPool } from "../connections/random-pool.js";
 import { rollDieSecurely } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { holdGeneration, stopHeldGenerations, waitForChatPackages } from "../capability-packages/capability-package-gates.js";
+import {
+  holdGeneration,
+  stopHeldGenerations,
+  waitForChatPackages,
+} from "../capability-packages/capability-package-gates.js";
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";

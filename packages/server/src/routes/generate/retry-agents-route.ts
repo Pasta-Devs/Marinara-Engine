@@ -13,7 +13,11 @@ import {
   createTrackerBackfillRunner,
   parseTrackerBackfillRequest,
 } from "../../services/generation/agent-retry/tracker-backfill.js";
-import { clientGoneSignal, holdGeneration, waitForChatPackages } from "../../services/capability-packages/capability-package-gates.js";
+import {
+  clientGoneSignal,
+  holdGeneration,
+  waitForChatPackages,
+} from "../../services/capability-packages/capability-package-gates.js";
 
 // Moved to services/generation/agent-retry; kept here for the routes that import it from this file.
 export type { ActiveAgentRun } from "../../services/generation/agent-retry/run-agent-retry.js";

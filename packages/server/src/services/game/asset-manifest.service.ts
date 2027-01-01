@@ -9,7 +9,14 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { isLinkSync, makeFolderSync, pathExists, renameFileSync, fileInfo, listFolderEntries } from "../../platform/files.js";
+import {
+  isLinkSync,
+  makeFolderSync,
+  pathExists,
+  renameFileSync,
+  fileInfo,
+  listFolderEntries,
+} from "../../platform/files.js";
 import {
   GAME_ASSETS_DIR,
   listFolder,

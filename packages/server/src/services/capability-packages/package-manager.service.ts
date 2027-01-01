@@ -1879,7 +1879,8 @@ export const capabilityPackageManager = {
         // its agent definitions visible until restart, just like the active client module.
         servable = await resolveServableInstalledPackage(installed);
         // A package still starting is listed with the version about to run.
-        if (this.startingIds.has(installed.id) && !(await isCodeFromElsewhere(installed.manifest))) servable = installed;
+        if (this.startingIds.has(installed.id) && !(await isCodeFromElsewhere(installed.manifest)))
+          servable = installed;
         if (!servable) continue;
         parsed = await readInstalledAgentDefinitions(servable);
       } catch (error) {
