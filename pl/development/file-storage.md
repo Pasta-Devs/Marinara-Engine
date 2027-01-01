@@ -49,7 +49,27 @@ Format 11 i starsze przechowywały persony w `personas`, `persona_card_versions`
 
 ### Wpisy podsumowania czatu (format 13)
 
-`STORAGE_VERSION` wynosi 13. Wpisy podsumowania czatu znajdują się w tabeli `chat_summary_entries`, po jednym wierszu na wpis, podzielonej na fragmenty według `chatId`, zamiast w `metadata.summaryEntries` wiersza czatu. Funkcja `moveSummaryEntriesOutOfChatRows()` w pliku `db/summary-entries-migration.ts` przenosi wpisy pozostałe w metadanych czatu do wierszy, scalając je po identyfikatorze wpisu. Uruchamia się przy każdym starcie, a nie tylko raz, bo kompilacja formatu 12 po przejściu na starszą wersję zapisuje wpisy z powrotem w metadanych. Błąd przenoszenia czatu jest zapisywany w logach, a próba ponawiana przy następnym starcie. Kompilacja formatu 12 pokazywałaby złożone podsumowanie jako jeden sztuczny wpis, dlatego numer formatu został podniesiony.
+Format 13 przeniósł wpisy podsumowania czatu: znajdują się w tabeli `chat_summary_entries`, po jednym wierszu na wpis, podzielonej na fragmenty według `chatId`, zamiast w `metadata.summaryEntries` wiersza czatu. Funkcja `moveSummaryEntriesOutOfChatRows()` w pliku `db/summary-entries-migration.ts` przenosi wpisy pozostałe w metadanych czatu do wierszy, scalając je po identyfikatorze wpisu. Uruchamia się przy każdym starcie, a nie tylko raz, bo kompilacja formatu 12 po przejściu na starszą wersję zapisuje wpisy z powrotem w metadanych. Błąd przenoszenia czatu jest zapisywany w logach, a próba ponawiana przy następnym starcie. Kompilacja formatu 12 pokazywałaby złożone podsumowanie jako jeden sztuczny wpis, dlatego numer formatu został podniesiony.
+
+### Grupowane tabele pakietów (format 14)
+
+`STORAGE_VERSION` wynosi 14. Pakiet funkcji może zarejestrować swoje tabele za pomocą `registerTables(tables, { groupRows: true })`. Taka tabela trzyma wiersze w 32 plikach na tabelę zamiast w jednym pliku na wiersz, ponieważ otwieranie dużej tabeli pakietu plik po pliku jest powolne. Bez tej opcji tabela jest przechowywana jak dotąd. Kompilacja z formatem 13 nie odczytałaby nowych plików i pokazałaby tabelę jako pustą, dlatego podniesiono numer formatu.
+
+`tables/<table>/` zawiera wtedy pliki od `group_0000.jsonl` do `group_0031.jsonl`, każdy z plikiem `.bak` o tej samej treści, oraz `layout.marker` z jego kopią `layout.marker.bak`. Plik wiersza wyznacza skrót FNV-1a jego klucza głównego modulo 32 (`platform/grouped-table-files.ts`). Wiersze z brakującym, pustym lub nietekstowym kluczem zostają w `orphaned-rows.json`.
+
+Każda linia to jeden rekord: CRC-32, tabulator oraz JSON z rosnącym numerem `n`, kluczem `k` i wierszem `r`. Rekord bez wiersza oznacza usunięcie. Przepisany plik zaczyna się linią podającą `n`, do którego jest kompletny. Zapis dopisuje do pliku, synchronizuje go, a potem robi to samo z plikiem `.bak`. Plik jest przepisywany z pamięci, obie kopie atomowo, gdy przekroczyłby dwukrotność rozmiaru swoich aktualnych danych (lub 64 KB), po nieudanym zapisie lub synchronizacji oraz po tym, jak wczytywanie wykryło uszkodzenie. Wczytywanie bierze najwyższe `n` dla każdego klucza, pomija uszkodzoną linię, czyta plik `.bak`, gdy plik główny jest uszkodzony, ucięty lub ma inny rozmiar, i zachowuje kopię `.corrupt` pliku z uszkodzoną linią, której nie zastępuje żadna inna kopia. Pliki grup nigdy nie są usuwane.
+
+O układzie decyduje folder: folder zgrupowany jest odczytywany i zapisywany jako zgrupowany, nawet gdy pakiet rejestruje tabelę bez tej opcji. Opcja jedynie uruchamia konwersję, która działa w tle, po jednej tabeli naraz:
+
+1. Sprawdź wolne miejsce. Jeśli jest go za mało, tabela zostaje w plikach wierszy, a następne uruchomienie spróbuje ponownie.
+2. Podnieś `manifest.json` i `manifest.json.bak` do 14 i zapisz `layout.converting`.
+3. Zapisz archiwum `tables/<table>.json.pre-v14` z plików wierszy w takim stanie, w jakim są na dysku, a następnie wszystkie 32 pliki grup z zatwierdzonych wierszy. W tym czasie zapisy nadal tworzą pliki wierszy.
+4. Podczas zapisu bez otwartej transakcji dopisz do plików grup to, co zmieniło się od tamtej pory, a potem zapisz znacznik. Od tej chwili obowiązują pliki grup.
+5. Usuń pliki wierszy. Plik wiersza nowszy niż znacznik zostaje zachowany, nie jest czytany i jest zgłaszany w logu.
+
+Tabela bez plików jest grupowana od pierwszego zapisu. Konwersja i usuwanie plików wierszy czekają, gdy kopia zapasowa ZIP lub folderowa kopiuje folder pamięci, a kopia ZIP bierze rosnący plik grupy w takim stanie, w jakim jest w chwili otwarcia.
+
+Aby przywrócić archiwum, zatrzymaj serwer i opróżnij `tables/<table>/`, ale zachowaj `orphaned-rows.json` i `orphaned-rows.json.bak`, które zawierają wiersze bez klucza tekstowego i nie ma ich w archiwum. Umieść kopię archiwum w folderze pod nazwą `restored_archive.json` i uruchom serwer. Aplikacja Engine czyta tę kopię tylko wtedy, gdy w folderze nie ma znacznika układu ani plików wierszy. Zapisuje wiersze od razu do plików grup, także dla tabeli bez `groupRows`, a potem usuwa kopię. Dopóki znacznik nie zostanie zapisany, wczytywana jest kopia, więc przerwane przywracanie zaczyna się od nowa. Jeśli obok leży znacznik lub pliki wierszy, kopia nie jest czytana: aplikacja Engine zmienia jej nazwę na `restored_archive.json.unused-<time>` i zapisuje ostrzeżenie w logu. Aplikacja Engine czyta plik jako jeden ciąg znaków, więc archiwum większego niż około 512 MB nie da się przywrócić w ten sposób. Samo archiwum nigdy nie jest usuwane automatycznie.
 
 ## Model działania
 

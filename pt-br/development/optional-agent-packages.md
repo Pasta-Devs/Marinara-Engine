@@ -1,6 +1,6 @@
 # Pacotes opcionais de agentes e capacidades
 
-Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.882 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
+Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.883 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
 
 ## Objetivo
 
@@ -696,6 +696,12 @@ await api.registerRoutes(
 - Um pacote não precisa declarar a versão 1.869. Um Engine anterior à 1.869 ignora `media` e mantém a verificação de administrador, então o arquivo só carrega onde as outras rotas do pacote funcionam.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.883: tabelas de pacotes em um número fixo de arquivos
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` mantém as linhas de cada tabela listada em 32 arquivos, em vez de um arquivo por linha, o que abre muito mais rápido em uma tabela grande. Um Engine mais antigo ignora o segundo argumento e mantém um arquivo por linha, então o pacote não precisa declarar uma versão. Um pacote que usa `groupRows` deve sempre aguardar `registerTables` com `await`, porque a chamada também pode responder com uma promise em um computador.
+
+O Engine converte em segundo plano uma tabela existente quando a registra com a opção, e mantém um arquivo histórico das linhas antigas. Um pacote atualizado enquanto o Engine está em execução é convertido na próxima inicialização do Engine. Uma tabela convertida continua convertida quando uma versão posterior do pacote deixa a opção de fora. Um Engine anterior ao formato de armazenamento 14 se recusa a iniciar com os dados convertidos. Veja `docs/development/file-storage.md`.
+
 ### Capability API 1.882: lutas Choose Your Action de um conjunto de regras
 
 Uma definição de conjunto de regras pode ter `cya`: como ele luta em Choose Your Action, um estilo por turnos sem tabuleiro. Alguém escolhe uma ação, o alvo pode responder, os dados do próprio conjunto de regras são rolados, e o arquivo diz o que acontece. Um conjunto de regras com `cya` e sem `combat` é jogado nesse estilo; ao lado de `combat`, é mais um estilo para escolher. Só `actions`, `health` e `foes` são obrigatórios, e nenhuma parte pertence a um sistema específico.
@@ -787,7 +793,7 @@ Ela não verifica uma função lida do que `require()` retorna, nem um nome que 
 - `fetch` chega à API do próprio Engine como em um computador, em `http://127.0.0.1` ou `http://localhost` com a porta de `process.env.PORT`, ou 7860 quando ela não está definida. O próprio app responde à requisição e a verifica como um computador faz, então envie os mesmos cabeçalhos. Não pegue a porta de uma requisição que suas rotas recebem: em um celular, essa não é a porta em que o Engine responde.
 - O Engine só responde no próprio endereço depois de iniciar. Uma requisição feita em `activate` enquanto o Engine inicia falha ali, como em um computador.
 - `fetch` chega a qualquer outro endereço pelo app.
-- Aguarde `context.app.db._fileStore.registerTables(tables)`. Em um celular, a chamada retorna uma promise e lê primeiro os arquivos das tabelas, então uma consulta a uma delas falha até a promise ser resolvida. Em um computador, ela registra as tabelas antes de retornar.
+- Aguarde `context.app.db._fileStore.registerTables(tables)`. Em um celular, a chamada retorna uma promise e lê primeiro os arquivos das tabelas, então uma consulta a uma delas falha até a promise ser resolvida. Em um computador, hoje ela registra as tabelas antes de retornar; um pacote que passa `groupRows` não deve depender disso (veja Capability API 1.883).
 - `api.files.adoptLegacyFolder` copia uma pasta antiga que veio com um perfil ou um backup de um computador. Cada cópia tem a hora em que foi feita, não a data do original, porque o armazenamento de um celular define ele mesmo a hora dos arquivos.
 
 <a id="compatibility-migration"></a>
