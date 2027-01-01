@@ -1053,7 +1053,19 @@ export class FileTableDiskStore extends FileTableStore {
     const orphans = join(files.dir, ORPHAN_ROWS_FILE);
     if (existsSync(orphans) || existsSync(`${orphans}.bak`)) {
       if (this.waitForShardFiles) throwIfRefused(orphans);
-      const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
+      const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
+        orphans,
+        [],
+        Array.isArray,
+      );
+      // Repaired at the next save, which must not copy the damaged primary over the .bak it was read from.
+      if (recoveredFromBackup) {
+        this.backupRecoveredPaths.add(orphans);
+        this.dirty = true;
+        this.dirtyTables.add(meta.name);
+        const dirty = this.dirtyShards.get(meta.name) ?? new Set<string>();
+        this.dirtyShards.set(meta.name, dirty.add(UNASSIGNED_SHARD_KEY));
+      }
       // Both copies damaged: set aside, or the next save would write over them.
       if (recoveredFromFallback && unreadablePaths.length > 0) {
         const kept = quarantineUnrecoverableFilesSync(unreadablePaths, `table ${meta.name} orphaned rows`);
@@ -1352,7 +1364,12 @@ export class FileTableDiskStore extends FileTableStore {
     }
   }
 
-  private async saveGroupedTable(table: string, rows: Row[], dirtyKeys: Set<string>): Promise<number> {
+  private async saveGroupedTable(
+    table: string,
+    rows: Row[],
+    dirtyKeys: Set<string>,
+    recoveredPaths: ReadonlySet<string>,
+  ): Promise<number> {
     const files = this.grouped.get(table)!;
     const restoring = this.restoring.has(table);
     if (dirtyKeys.size === 0 && !files.needsRewrite && !restoring) return GROUP_COUNT;
@@ -1372,7 +1389,7 @@ export class FileTableDiskStore extends FileTableStore {
       if (orphans.length > 0) {
         const text = serializeTableRows(table, orphans);
         await this.writeSnapshotFile(path, text, () => contentFingerprint(text), {
-          recoveredFromBackup: false,
+          recoveredFromBackup: recoveredPaths.has(path),
           hookLabel: `${table}/${UNASSIGNED_SHARD_KEY}`,
           skipUnchanged: false,
         });
@@ -2314,13 +2331,14 @@ export class FileTableDiskStore extends FileTableStore {
     stale: Set<string> | undefined,
     recoveredPaths: ReadonlySet<string>,
   ): Promise<number> {
-    if (this.grouped.has(table)) return this.saveGroupedTable(table, rows, dirtyKeys);
+    if (this.grouped.has(table)) return this.saveGroupedTable(table, rows, dirtyKeys, recoveredPaths);
     const conversion = this.conversions.get(table);
     if (conversion) {
       for (const key of dirtyKeys) conversion.noted.add(key);
       // writesClosed: closing saves row files, and the next start converts again.
       if (conversion.ready && this.activeTransactionCount === 0 && !this.writesClosed) {
-        if (await this.switchToGroups(table, rows, dirtyKeys)) return this.saveGroupedTable(table, rows, dirtyKeys);
+        if (await this.switchToGroups(table, rows, dirtyKeys))
+          return this.saveGroupedTable(table, rows, dirtyKeys, recoveredPaths);
       }
     }
     const known = this.knownShardFiles.get(table) ?? new Set<string>();

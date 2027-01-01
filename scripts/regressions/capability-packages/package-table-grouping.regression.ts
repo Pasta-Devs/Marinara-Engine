@@ -868,6 +868,22 @@ async function setsAsideDamagedRowsWithoutTextKeys() {
   assert.equal(listed(dir, name).filter((file) => file.includes(".corrupt")).length, 2);
 }
 
+async function repairsRowsWithoutTextKeysFromTheirBackup() {
+  const dir = join(sandbox, "recovered-orphans");
+  const name = "package_grouping_recovered_orphans";
+  mkdirSync(folder(dir, name), { recursive: true });
+  writeFileSync(join(folder(dir, name), "layout.marker"), "{}");
+  const primary = join(folder(dir, name), "orphaned-rows.json");
+  const kept = '[{"id":"","body":"kept"}]';
+  writeFileSync(primary, "{damaged");
+  writeFileSync(`${primary}.bak`, kept);
+  const db = await open(dir);
+  await db._fileStore.registerTables([define(name)]);
+  await db._fileStore.close();
+  assert.equal(readFileSync(`${primary}.bak`, "utf8"), kept, "the damaged primary is not copied over it");
+  assert.match(readFileSync(primary, "utf8"), /"kept"/, "repaired without an edit");
+}
+
 /** A host that waits for its files can refuse to read one that is intact. */
 async function keepsRowsWithoutTextKeysWhenAReadIsRefused() {
   class WaitingStore extends FileTableDiskStore {
@@ -1031,6 +1047,7 @@ try {
       loadsAWholeTableWithoutTextKeys,
       keepsBothCopiesWhenNeitherCanBeTrusted,
       setsAsideDamagedRowsWithoutTextKeys,
+      repairsRowsWithoutTextKeysFromTheirBackup,
       keepsRowsWithoutTextKeysWhenAReadIsRefused,
       removesALeftConversionFile,
       readsPastAnUnreadableCopy,
