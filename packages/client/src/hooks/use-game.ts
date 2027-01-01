@@ -1096,7 +1096,14 @@ export function useUpdateReputation() {
   return useMutation({
     mutationFn: (data: {
       chatId: string;
-      actions: Array<{ npcId: string; npcName?: string; action: string; modifier?: number }>;
+      actions: Array<{
+        npcId: string;
+        npcName?: string;
+        action?: string;
+        impact?: string;
+        reason?: string;
+        modifier?: number;
+      }>;
     }) => api.post<{ npcs: unknown[]; changes: unknown[] }>("/game/reputation/update", data),
     onSuccess: (res, variables) => {
       store.getState().setNpcs(res.npcs as any[]);

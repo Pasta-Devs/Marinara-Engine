@@ -188,6 +188,28 @@ export interface GameCharacterCard {
 
 // NPCs
 
+/** How much a turn shifts an NPC's stance, in words a model can pick in any genre or language. The tag, the Scene
+ *  Analyzer and the route all carry one of these; the server turns it into points. */
+export const REPUTATION_IMPACTS = [
+  "slight_up",
+  "moderate_up",
+  "major_up",
+  "slight_down",
+  "moderate_down",
+  "major_down",
+] as const;
+export type ReputationImpact = (typeof REPUTATION_IMPACTS)[number];
+
+/** A text as a reputation impact, spelling forgiven ("Moderate Up", "moderate-up"), or undefined. */
+export function readReputationImpact(value: unknown): ReputationImpact | undefined {
+  if (typeof value !== "string") return undefined;
+  const key = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return (REPUTATION_IMPACTS as readonly string[]).includes(key) ? (key as ReputationImpact) : undefined;
+}
+
 /** A tracked NPC in the game world. */
 export interface GameNpc {
   id: string;

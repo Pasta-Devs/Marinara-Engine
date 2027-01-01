@@ -3,7 +3,12 @@
 // Deterministic reputation adjustments from tagged
 // player actions. No LLM needed for the math.
 
-import { normalizeCharacterLookupName, type GameNpc } from "@marinara-engine/shared";
+import {
+  normalizeCharacterLookupName,
+  readReputationImpact,
+  type GameNpc,
+  type ReputationImpact,
+} from "@marinara-engine/shared";
 
 /** Action tags and their default reputation modifiers. */
 const ACTION_MODIFIERS: Record<string, number> = {
@@ -37,6 +42,45 @@ const ACTION_MODIFIERS: Record<string, number> = {
   persuaded: 2,
   bribed: -3,
 };
+
+/** Points for each impact a tag or the Scene Analyzer picks. */
+const IMPACT_MODIFIERS: Record<ReputationImpact, number> = {
+  slight_up: 3,
+  moderate_up: 8,
+  major_up: 18,
+  slight_down: -3,
+  moderate_down: -8,
+  major_down: -18,
+};
+
+/** The largest change one given number may make. */
+const MAX_CUSTOM_MODIFIER = 30;
+
+/** A reputation change as tags, the Scene Analyzer and the route give it. */
+export interface ReputationChangeInput {
+  /** An older action word ("helped"), or a note on what happened. */
+  action?: string;
+  /** One of REPUTATION_IMPACTS. */
+  impact?: string;
+  /** Why the stance moved. */
+  reason?: string;
+  modifier?: number;
+}
+
+/** The points a change is worth: a given number (clamped), else its impact, else a known action word in any case or
+ *  spacing ("Traded Fair"). Anything else is worth nothing. */
+export function resolveReputationModifier(change: ReputationChangeInput): number {
+  if (typeof change.modifier === "number" && Number.isFinite(change.modifier)) {
+    return Math.round(Math.max(-MAX_CUSTOM_MODIFIER, Math.min(MAX_CUSTOM_MODIFIER, change.modifier)));
+  }
+  const impact = readReputationImpact(change.impact);
+  if (impact) return IMPACT_MODIFIERS[impact];
+  const key = (change.action ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return ACTION_MODIFIERS[key] ?? 0;
+}
 
 export type ReputationTier = "devoted" | "allied" | "friendly" | "neutral" | "unfriendly" | "hostile" | "enemy";
 
@@ -111,23 +155,32 @@ function detectMilestone(npcName: string, oldReputation: number, newReputation: 
 
 export function applyReputationChange(
   npc: GameNpc,
-  action: string,
+  change: string | ReputationChangeInput,
   customModifier?: number,
+  options: { noteNoChange?: boolean } = {},
 ): { npc: GameNpc; change: number; newTier: ReputationTier; milestone: RelationshipMilestone | null } {
-  const modifier = customModifier ?? ACTION_MODIFIERS[action] ?? 0;
+  const input: ReputationChangeInput =
+    typeof change === "string" ? { action: change, modifier: customModifier } : { ...change };
+  if (input.modifier === undefined && customModifier !== undefined) input.modifier = customModifier;
+  const modifier = resolveReputationModifier(input);
   const oldReputation = npc.reputation;
   const newReputation = Math.max(-100, Math.min(100, oldReputation + modifier));
   const newTier = getReputationTier(newReputation);
   const milestone = detectMilestone(npc.name, oldReputation, newReputation);
 
+  // A change worth nothing leaves no "+0" line, unless the caller needs one (a person just met).
+  const label = (input.reason || input.action || "").trim();
+  const noted = modifier !== 0 || options.noteNoChange;
   const updated: GameNpc = {
     ...npc,
     reputation: newReputation,
-    notes: [
-      ...npc.notes,
-      `[${action}] reputation ${modifier >= 0 ? "+" : ""}${modifier} → ${newReputation} (${newTier})`,
-      ...(milestone ? [`🏛️ Milestone: ${milestone.description}`] : []),
-    ],
+    notes: noted
+      ? [
+          ...npc.notes,
+          `[${modifier >= 0 ? "+" : ""}${modifier} → ${newReputation} (${newTier})]${label ? ` ${label}` : ""}`,
+          ...(milestone ? [`🏛️ Milestone: ${milestone.description}`] : []),
+        ]
+      : npc.notes,
   };
 
   return { npc: updated, change: modifier, newTier, milestone };
@@ -174,7 +227,7 @@ export function describeSkippedReputation(skipped: ReturnType<typeof processRepu
   return skipped.map((entry) => `"${entry.npc}" (${entry.action}): ${entry.reason}`).join("; ");
 }
 
-export type ReputationAction = { npcId: string; npcName?: string; action: string; modifier?: number };
+export type ReputationAction = { npcId: string; npcName?: string } & ReputationChangeInput;
 
 /** Batch-apply reputation changes to multiple NPCs from an actions list. A named NPC the game does not track yet
  *  is added to it, as the Journal promises (#11785); `excludedNames` (the party) never are. What is left out is
@@ -198,7 +251,9 @@ export function processReputationActions(
   const skipped: Array<{ npc: string; action: string; reason: "party" | "not-a-name" | "ambiguous" }> = [];
   const excluded = new Set((options.excludedNames ?? []).map(normalizeCharacterLookupName).filter(Boolean));
 
-  for (const { npcId, npcName, action, modifier } of actions) {
+  for (const entry of actions) {
+    const { npcId, npcName } = entry;
+    const action = (entry.action || entry.reason || entry.impact || "").trim();
     // Support ID-based, world-id-based (a person the game's world drew) and name-based lookup
     const found =
       npcMap.get(npcId) ??
@@ -209,6 +264,7 @@ export function processReputationActions(
       continue;
     }
     let npc = found;
+    let isNew = false;
     if (!npc) {
       const name = (npcName || npcId).trim();
       const key = normalizeCharacterLookupName(name);
@@ -234,9 +290,11 @@ export function processReputationActions(
       };
       npcMap.set(npc.id, npc);
       added.push(name);
+      isNew = true;
     }
 
-    const result = applyReputationChange(npc, action, modifier);
+    // A person just met keeps a first note even when it moved nothing, so the Journal lists them (#11785).
+    const result = applyReputationChange(npc, entry, undefined, { noteNoChange: isNew });
     npcMap.set(npc.id, result.npc);
     changes.push({
       npcId: npc.id,

@@ -116,7 +116,7 @@ export interface ParsedGmTags {
   /** State transition command */
   stateChange: string | null;
   /** NPC reputation changes */
-  reputationActions: Array<{ npcName: string; action: string; id?: string }>;
+  reputationActions: ReputationTag[];
   /** Combat encounter with enemy data */
   combatEncounter: CombatEncounterTag | null;
   /** Cinematic direction commands */
@@ -1044,13 +1044,24 @@ export function resolveMessageWeatherAction(state: string, content: string): "tr
 // every start scan to the end of the text.
 const REPUTATION_TAG = /\[reputation:([^[\]]*)\]/gi;
 
+/** One `[reputation: ...]` tag: an impact (one of REPUTATION_IMPACTS) with a reason, or an older action word. */
+export interface ReputationTag {
+  npcName: string;
+  /** The action word, or the reason when the tag gave only an impact and a reason (kept for older readers). */
+  action: string;
+  impact?: string;
+  reason?: string;
+  id?: string;
+}
+
 /**
- * Every `[reputation: npc="Name" action="helped"]` tag in a text, its attributes in any order. A
- * world's person may also be named by `id="..."`, which wins over the name when two
- * tracked people share one. A tag without an action, or with neither a name nor an id, is skipped.
+ * Every `[reputation: npc="Name" impact="moderate_up" reason="..."]` tag in a text, its attributes in any order.
+ * Older tags say `action="helped"`. A world's person may also be named by `id="..."`, which wins over the name
+ * when two tracked people share one. A tag with no impact and no action, or with neither a name nor an id, is
+ * skipped.
  */
-export function readReputationTags(text: string): Array<{ npcName: string; action: string; id?: string }> {
-  const tags: Array<{ npcName: string; action: string; id?: string }> = [];
+export function readReputationTags(text: string): ReputationTag[] {
+  const tags: ReputationTag[] = [];
   for (const match of text.matchAll(REPUTATION_TAG)) {
     const values = new Map(
       readGmTagAttributes(match[1] ?? "").map((attribute) => [
@@ -1063,9 +1074,11 @@ export function readReputationTags(text: string): Array<{ npcName: string; actio
     );
     const npcName = values.get("npc") ?? "";
     const id = values.get("id");
-    const action = values.get("action");
+    const impact = values.get("impact") || undefined;
+    const reason = values.get("reason") || undefined;
+    const action = values.get("action") || reason || impact;
     if (!action || (!npcName && !id)) continue;
-    tags.push({ npcName, action, ...(id ? { id } : {}) });
+    tags.push({ npcName, action, ...(impact ? { impact } : {}), ...(reason ? { reason } : {}), ...(id ? { id } : {}) });
   }
   return tags;
 }

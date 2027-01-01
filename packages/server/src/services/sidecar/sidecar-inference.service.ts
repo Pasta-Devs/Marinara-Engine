@@ -3,7 +3,7 @@
 // Talks to a spawned llama-server subprocess via
 // its OpenAI-compatible localhost HTTP API.
 
-import type { SceneAnalysis } from "@marinara-engine/shared";
+import { REPUTATION_IMPACTS, type SceneAnalysis } from "@marinara-engine/shared";
 import { fitMessagesToContext, llmFetch, sanitizeApiError, type ChatMessage } from "../llm/base-provider.js";
 import { sidecarModelService } from "./sidecar-model.service.js";
 import { sidecarProcessService } from "../../platform/local-models/sidecar-process.service.js";
@@ -525,9 +525,10 @@ const SCENE_ANALYSIS_SCHEMA = {
         type: "object" as const,
         properties: {
           npcName: { type: "string" as const },
-          action: { type: "string" as const },
+          impact: { type: "string" as const, enum: [...REPUTATION_IMPACTS] },
+          reason: { type: "string" as const },
         },
-        required: ["npcName", "action"] as const,
+        required: ["npcName", "impact", "reason"] as const,
         additionalProperties: false as const,
       },
     },

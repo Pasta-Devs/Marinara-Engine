@@ -287,6 +287,8 @@ export async function applyRoomGameTurn(
       npcId: action.id ?? action.npcName,
       npcName: action.npcName,
       action: action.action,
+      impact: action.impact,
+      reason: action.reason,
     })),
     { excludedNames: [...gamePartyNames(metadata), ...players.map((player) => player.name)] },
   );

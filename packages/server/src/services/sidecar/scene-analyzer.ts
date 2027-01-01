@@ -262,7 +262,7 @@ export function buildSceneAnalyzerUserPrompt(
       : [
           `2. AUDIO DIRECTION — Choose compact musicGenre/musicIntensity/locationKind hints. Do NOT choose music or ambient file tags; Marinara maps these hints to assets deterministically. Do NOT output spotifyTrack.`,
         ]),
-    `3. REPUTATION — If an NPC relationship shifted, note it. Otherwise empty array.`,
+    `3. REPUTATION — Only when this turn really shifts a tracked NPC's stance towards the player's side (not routine talk), add one entry for that NPC: impact is exactly one of slight_up, moderate_up, major_up, slight_down, moderate_down, major_down, and reason is a short English phrase. At most one entry per NPC. Otherwise an empty array.`,
     `4. PER-BEAT EFFECTS — Scan the provided narration beats using their original indices [0]-[${maxSegmentIndex}]. For each beat you can optionally add:`,
     `   - "sfx": ${
       generateSoundEffects
@@ -352,7 +352,9 @@ export function buildSceneAnalyzerUserPrompt(
   // NPC names for reputation
   const npcNames = ctx?.trackedNpcs?.length ? ctx.trackedNpcs.map((n) => n.name) : [];
   const reputationHint =
-    npcNames.length > 0 ? `[{"npcName":"<${npcNames.join(" | ")}>","action":"<what changed>"}] or []` : `[]`;
+    npcNames.length > 0
+      ? `[{"npcName":"<${npcNames.join(" | ")}>","impact":"<slight_up|moderate_up|major_up|slight_down|moderate_down|major_down>","reason":"<short phrase>"}] or []`
+      : `[]`;
 
   // SFX options for segment effects
   const sfxLine = generateSoundEffects
@@ -376,6 +378,18 @@ export function buildSceneAnalyzerUserPrompt(
   );
   segmentFields.push(bgLine);
   const segmentBody = segmentFields.join(",\n");
+
+  // What the analyzer needs to judge a shift: where each tracked NPC stands now (-100 hostile to 100 devoted).
+  const trackedNpcLine = ctx?.trackedNpcs?.length
+    ? ctx.trackedNpcs
+        .slice(0, 24)
+        .map(
+          (npc) =>
+            `${npc.name} (rep ${Number.isFinite(npc.reputation) ? npc.reputation : 0}${npc.role ? `, ${compactPromptLabel(npc.role)}` : ""})`,
+        )
+        .join("; ")
+    : "";
+  if (trackedNpcLine) parts.push(`TRACKED NPCS: ${trackedNpcLine}`, ``);
 
   parts.push(
     `BACKGROUND OPTIONS: <${bgOptions}>`,

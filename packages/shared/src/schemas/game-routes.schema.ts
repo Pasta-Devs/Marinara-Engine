@@ -830,13 +830,22 @@ export const gameRouteEncounterRollBodySchema = z.object({
 export const gameRouteReputationUpdateBodySchema = z.object({
   chatId: z.string().min(1),
   actions: z.array(
-    z.object({
-      npcId: z.string(),
-      /** The tag's npc="..." when it also gave an id, so an unknown id still finds or adds the named NPC. */
-      npcName: z.string().max(200).optional(),
-      action: z.string().min(1).max(GAME_REPUTATION_ACTION_MAX_LENGTH),
-      modifier: z.number().optional(),
-    }),
+    z
+      .object({
+        npcId: z.string(),
+        /** The tag's npc="..." when it also gave an id, so an unknown id still finds or adds the named NPC. */
+        npcName: z.string().max(200).optional(),
+        /** A known action word ("helped"); a reason when the change comes as an impact. */
+        action: z.string().max(GAME_REPUTATION_ACTION_MAX_LENGTH).optional(),
+        /** One of REPUTATION_IMPACTS. */
+        impact: z.string().max(40).optional(),
+        /** Why the stance moved, kept in the NPC's notes. */
+        reason: z.string().max(GAME_REPUTATION_ACTION_MAX_LENGTH).optional(),
+        modifier: z.number().finite().optional(),
+      })
+      .refine((entry) => !!entry.action?.trim() || !!entry.impact?.trim() || entry.modifier !== undefined, {
+        message: "A reputation change needs an action, an impact or a modifier",
+      }),
   ),
 });
 
