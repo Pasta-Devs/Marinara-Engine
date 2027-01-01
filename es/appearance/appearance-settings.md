@@ -157,13 +157,25 @@ En **Text & scale** (texto y escala):
 | **Maximum** | 34 px |
 
 - **Chat font size** (tamaño de fuente del chat) es un control deslizante para el texto de los mensajes del chat, de 12 px a 72 px. El predeterminado es 16 px.
-- **Chat picture size** (tamaño de las imágenes del chat) define el tamaño de las imágenes en los mensajes de Conversation y Roleplay: **Small**, **Medium**, **Large** (el predeterminado) o **Full**, que ocupa el ancho del mensaje sin límite de altura. Para ajustar un solo chat, pon el cursor sobre una imagen (en un teléfono, toca el mensaje), selecciona el botón **Picture size** (tamaño de imagen) de su esquina y elige un tamaño. Ese chat conserva entonces su propio tamaño. Una imagen a la que la tarjeta da su propio estilo se queda como la tarjeta la escribió. Con **Full**, solo las imágenes del texto del mensaje ocupan todo el ancho; las adjuntas no se amplían.
+- **Chat picture size** (tamaño de las imágenes del chat) define el tamaño de las imágenes en los mensajes de Conversation y Roleplay: **Small**, **Medium**, **Large** (el predeterminado) o **Full**, que ocupa el ancho del mensaje sin límite de altura. Un chat o una imagen que ajustas por separado conserva ese tamaño. Consulta [Cambiar el tamaño de las imágenes de un chat](#change-the-size-of-pictures-in-one-chat). Con **Full**, solo las imágenes del texto del mensaje ocupan todo el ancho; las adjuntas no se amplían.
 - **Bold dialogue in quotes** (Diálogo en negrita entre comillas), activado de forma predeterminada, pone en negrita el diálogo entrecomillado de los mensajes del chat, como las palabras dentro de las comillas en `"I missed you," she said.` Los colores de resaltado del diálogo se siguen aplicando. Desactívalo para conservar el color del diálogo sin la negrita.
 - **Quote style** (Estilo de comillas) elige cómo se unifican las comillas rectas y tipográficas en el cuadro de mensaje y en las respuestas de la IA. **Straight** (Rectas), la opción predeterminada, conserva las comillas simples. **Typographic** (Tipográficas) las reescribe como comillas y apóstrofos curvos. A diferencia de los dos interruptores de visualización, cambia el texto que escribes y guardas.
 - **Convert LaTeX symbols** (Convertir símbolos LaTeX), activado de forma predeterminada, muestra los comandos LaTeX que escriben los modelos como símbolos normales: `\rightarrow`, `\neq`, `\times` y `\alpha` se muestran como `→`, `≠`, `×` y `α`. El código se queda como está, y los mensajes guardados conservan su texto original.
 - **Use solid colors for inline names** (Forzar colores sólidos en los nombres dentro del texto) usa el color más brillante de cada degradado de nombre. Necesita que los colores de nombres dentro del texto estén activados en **Chat settings → Card theming** (Ajustes del chat → Temas de tarjeta).
 
 El menú desplegable **Font** (fuente) está en la misma sección. Consulta [Fuentes personalizadas y Google Fonts](fonts.md).
+
+<a id="change-the-size-of-pictures-in-one-chat"></a>
+
+#### Cambiar el tamaño de las imágenes de un chat
+
+1. Haz clic derecho en una imagen de un mensaje. En un teléfono o una tableta, mantén pulsada la imagen.
+2. Para ajustar solo esta imagen, selecciona **Only this picture** (solo esta imagen). Desmárcala más adelante para que la imagen vuelva a tener el tamaño del chat.
+3. Arrastra el control deslizante **Picture size** (tamaño de imagen). Al final del control, el tamaño es **Full width** (ancho completo).
+
+El mismo menú se abre con el botón **Picture options** (opciones de la imagen). Pon el cursor sobre una imagen para ver el botón o, en un teléfono, toca el mensaje. El menú también abre, descarga y comparte la imagen. En un ordenador también puede copiarla, si abres Marinara Engine en ese mismo ordenador o por HTTPS.
+
+Una imagen a la que la tarjeta da su propio estilo conserva el tamaño de la tarjeta. Para recuperar el menú de imágenes del navegador, desactiva **Chat messages & avatars** en **Settings → General → Input & editing → Right-click context menus**. En un ordenador también puedes mantener pulsada la tecla `Shift` mientras haces clic derecho.
 
 ### Colores y contorno del texto del chat
 

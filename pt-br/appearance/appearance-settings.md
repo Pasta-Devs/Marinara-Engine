@@ -156,13 +156,25 @@ Em **Text & scale**:
 | **Maximum** | 34 px |
 
 - **Chat font size** (tamanho da fonte do chat) é um controle deslizante para o texto das mensagens do chat, de 12 px a 72 px. O padrão é 16 px.
-- **Chat picture size** (tamanho das imagens do chat) define o tamanho das imagens nas mensagens de Conversation e Roleplay: **Small**, **Medium**, **Large** (o padrão) ou **Full**, que preenche a largura da mensagem sem limite de altura. Para ajustar um único chat, aponte para uma imagem (no celular, toque na mensagem), selecione o botão **Picture size** (tamanho da imagem) no canto dela e escolha um tamanho. Esse chat passa a manter o próprio tamanho. Uma imagem que o card estiliza por conta própria continua como o card a escreveu. Em **Full**, só as imagens no texto da mensagem preenchem a largura; as anexadas não são ampliadas.
+- **Chat picture size** (tamanho das imagens do chat) define o tamanho das imagens nas mensagens de Conversation e Roleplay: **Small**, **Medium**, **Large** (o padrão) ou **Full**, que preenche a largura da mensagem sem limite de altura. Um chat ou uma imagem que você ajusta separadamente mantém esse tamanho. Veja [Mudar o tamanho das imagens de um chat](#change-the-size-of-pictures-in-one-chat). Em **Full**, só as imagens no texto da mensagem preenchem a largura; as anexadas não são ampliadas.
 - **Bold dialogue in quotes** (diálogo entre aspas em negrito, ativado por padrão) coloca em negrito as falas entre aspas nas mensagens do chat, como as palavras dentro das aspas em `"I missed you," she said.` As cores de destaque do diálogo continuam valendo. Desative para manter a cor do diálogo sem o negrito.
 - **Quote style** (estilo das aspas) escolhe como as aspas retas e curvas são unificadas na caixa de mensagens e nas respostas da IA. **Straight** (retas, o padrão) mantém as aspas simples. **Typographic** as reescreve como aspas curvas e apóstrofos. Diferentemente dos dois botões liga/desliga de exibição, esta opção muda o texto que você digita e salva.
 - **Convert LaTeX symbols** (converter símbolos LaTeX, ativado por padrão) mostra os comandos LaTeX que os modelos escrevem como símbolos normais: `\rightarrow`, `\neq`, `\times` e `\alpha` aparecem como `→`, `≠`, `×` e `α`. O código fica como está, e as mensagens salvas mantêm o texto original.
 - **Use solid colors for inline names** (forçar cores sólidas nos nomes no texto) usa a cor mais brilhante do gradiente de cada nome. Precisa das cores de nomes no texto ativadas em **Chat settings → Card theming** (Configurações do chat → Temas de card).
 
 O menu suspenso **Font** fica na mesma seção. Veja [Fontes personalizadas e Google Fonts](fonts.md).
+
+<a id="change-the-size-of-pictures-in-one-chat"></a>
+
+#### Mudar o tamanho das imagens de um chat
+
+1. Clique com o botão direito em uma imagem de uma mensagem. No celular ou tablet, mantenha a imagem pressionada.
+2. Para ajustar só esta imagem, selecione **Only this picture** (só esta imagem). Desmarque a opção depois para que a imagem volte ao tamanho do chat.
+3. Arraste o controle deslizante **Picture size** (tamanho da imagem). No fim do controle, o tamanho é **Full width** (largura total).
+
+O mesmo menu abre pelo botão **Picture options** (opções da imagem). Aponte para uma imagem para ver o botão ou, no celular, toque na mensagem. O menu também abre, baixa e compartilha a imagem. No computador, ele também pode copiá-la, se você abrir o Marinara Engine no mesmo computador ou por HTTPS.
+
+Uma imagem que o card estiliza por conta própria mantém o tamanho do card. Para voltar a usar o menu de imagens do navegador, desative **Chat messages & avatars** em **Settings → General → Input & editing → Right-click context menus**. No computador, você também pode segurar `Shift` enquanto clica com o botão direito.
 
 ### Cores e contorno do texto do chat
 

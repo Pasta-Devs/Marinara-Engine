@@ -156,13 +156,25 @@ W sekcji **Text & scale**:
 | **Maximum** | 34 px |
 
 - **Chat font size** (rozmiar czcionki czatu) to suwak rozmiaru tekstu wiadomości w czacie, od 12 px do 72 px. Domyślnie jest to 16 px.
-- **Chat picture size** (rozmiar obrazów w czacie) określa, jak duże są obrazy w wiadomościach w trybach Conversation i Roleplay: **Small**, **Medium**, **Large** (domyślnie) lub **Full**, który wypełnia szerokość wiadomości bez limitu wysokości. Aby zmienić rozmiar tylko w jednym czacie, wskaż obraz (na telefonie stuknij wiadomość), wybierz przycisk **Picture size** (rozmiar obrazu) w jego rogu i wybierz rozmiar. Ten czat zachowa wtedy własny rozmiar. Obraz, któremu styl nadaje sama karta, pozostaje taki, jak zapisano go w karcie. Przy **Full** szerokość wypełniają tylko obrazy w treści wiadomości; załączone obrazy nie są powiększane.
+- **Chat picture size** (rozmiar obrazów w czacie) określa, jak duże są obrazy w wiadomościach w trybach Conversation i Roleplay: **Small**, **Medium**, **Large** (domyślnie) lub **Full**, który wypełnia szerokość wiadomości bez limitu wysokości. Czat lub obraz, którego rozmiar ustawisz osobno, zachowuje ten rozmiar. Zobacz [Zmiana rozmiaru obrazów w jednym czacie](#change-the-size-of-pictures-in-one-chat). Przy **Full** szerokość wypełniają tylko obrazy w treści wiadomości; załączone obrazy nie są powiększane.
 - **Pogrubiaj dialogi w cudzysłowie** (domyślnie włączone) pogrubia dialog w cudzysłowie w wiadomościach czatu, na przykład słowa wewnątrz cudzysłowu w `"I missed you," she said.` Kolory wyróżnienia dialogów nadal obowiązują. Wyłącz tę opcję, żeby zachować kolor dialogu bez pogrubienia.
 - **Styl cudzysłowów** określa, jak proste i typograficzne cudzysłowy są ujednolicane w polu wiadomości i odpowiedziach AI. **Straight** (proste, domyślnie) zachowuje proste znaki. **Typographic** (typograficzne) zamienia je na typograficzne cudzysłowy i apostrofy. W odróżnieniu od dwóch przełączników wyświetlania zmienia wpisywany i zapisywany tekst.
 - **Konwertuj symbole LaTeX** (domyślnie włączone) wyświetla komendy LaTeX pisane przez modele jako zwykłe symbole: `\rightarrow`, `\neq`, `\times` i `\alpha` pojawiają się jako `→`, `≠`, `×` i `α`. Kod pozostaje bez zmian, a zapisane wiadomości zachowują oryginalny tekst.
 - **Use solid colors for inline names** (jednolite kolory imion w tekście) używa najjaśniejszego koloru z gradientu każdego imienia. Wymaga włączonych kolorów imion w tekście w sekcji **Chat settings → Card theming** (ustawienia czatu, stylowanie kart).
 
 W tej samej sekcji jest lista rozwijana **Font** (czcionka). Zobacz [Własne czcionki i Google Fonts](fonts.md).
+
+<a id="change-the-size-of-pictures-in-one-chat"></a>
+
+#### Zmiana rozmiaru obrazów w jednym czacie
+
+1. Kliknij obraz w wiadomości prawym przyciskiem myszy. Na telefonie lub tablecie przytrzymaj obraz.
+2. Aby zmienić rozmiar tylko tego obrazu, zaznacz **Only this picture** (tylko ten obraz). Odznacz tę opcję później, aby obraz znów miał rozmiar ustawiony dla czatu.
+3. Przeciągnij suwak **Picture size** (rozmiar obrazu). Na końcu suwaka rozmiar to **Full width** (pełna szerokość).
+
+To samo menu otwiera przycisk **Picture options** (opcje obrazu). Aby go zobaczyć, wskaż obraz lub stuknij wiadomość na telefonie. W tym menu można też otworzyć, pobrać i udostępnić obraz. Na komputerze można go również skopiować, jeśli otwierasz aplikację Marinara Engine na tym samym komputerze lub przez HTTPS.
+
+Obraz, któremu styl nadaje sama karta, zachowuje rozmiar z karty. Aby przywrócić menu obrazu z przeglądarki, wyłącz **Chat messages & avatars** w **Settings → General → Input & editing → Right-click context menus**. Na komputerze możesz też przytrzymać `Shift` podczas klikania prawym przyciskiem myszy.
 
 ### Kolory tekstu czatu i obrys
 

@@ -154,13 +154,25 @@
 | **Maximum**(最大) | 34 px |
 
 - **Chat font size**(聊天字号) 是一个滑块，控制聊天消息正文的大小，范围从 12 px 到 72 px，默认 16 px。
-- **Chat picture size**(聊天图片大小) 决定 Conversation 和 Roleplay 消息中图片的显示大小：**Small**、**Medium**、**Large**（默认）或 **Full**，**Full** 会占满消息宽度，且不限高度。如果只想调整某个聊天，请把指针移到图片上（手机上点按消息），选择图片角落的 **Picture size**(图片大小) 按钮，再选一个大小。之后该聊天会保留自己的大小。由角色卡自行设定样式的图片保持卡片中的写法。在 **Full** 下，只有消息正文中的图片会撑满宽度，附件图片不会放大。
+- **Chat picture size**(聊天图片大小) 决定 Conversation 和 Roleplay 消息中图片的显示大小：**Small**、**Medium**、**Large**（默认）或 **Full**，**Full** 会占满消息宽度，且不限高度。单独调整过大小的聊天或图片会保留自己的大小。请参阅[更改单个聊天的图片大小](#change-the-size-of-pictures-in-one-chat)。在 **Full** 下，只有消息正文中的图片会撑满宽度，附件图片不会放大。
 - **Bold dialogue in quotes**(加粗引号内的对话) 默认开启，会加粗聊天消息中引号内的对白，例如 `"I missed you," she said.` 中引号内的文字。对白高亮色仍然生效。关闭它可保留对白颜色，但不加粗。
 - **Quote style**(引号样式) 选择如何统一消息框和 AI 回复中的直引号与弯引号。**Straight**(直引号) 是默认选项，保留普通引号。**Typographic**(排版引号) 会改为弯引号和弯撇号。与两个显示开关不同，它会改变输入和保存的文字。
 - **Convert LaTeX symbols**(转换 LaTeX 符号) 默认开启，将模型写出的 LaTeX 命令显示为普通符号：`\rightarrow`、`\neq`、`\times` 和 `\alpha` 分别显示为 `→`、`≠`、`×` 和 `α`。代码保持原样，已保存的消息保留原始文本。
 - **Use solid colors for inline names**(行内名称强制使用纯色) 使用每个名字渐变中最亮的颜色。需要先在 **Chat settings → Card theming**(聊天设置 → 卡片主题) 中开启行内名字颜色。
 
 **Font**(字体) 下拉菜单也在这个板块。见[自定义字体与 Google Fonts](fonts.md)。
+
+<a id="change-the-size-of-pictures-in-one-chat"></a>
+
+#### 更改单个聊天的图片大小
+
+1. 右键点击消息中的图片。在手机或平板上，请长按图片。
+2. 如果只想调整这张图片，请选择 **Only this picture**(仅此图片)。之后取消勾选，图片就会恢复为聊天的大小。
+3. 拖动 **Picture size**(图片大小) 滑块。拖到末端时，大小为 **Full width**(占满宽度)。
+
+**Picture options**(图片选项) 按钮也会打开同一个菜单。把指针移到图片上，或在手机上点按消息，就能看到这个按钮。你还可以用这个菜单打开、下载和分享图片。在电脑上，如果你在同一台电脑上或通过 HTTPS 打开 Marinara Engine，还可以复制图片。
+
+由角色卡自行设定样式的图片保持卡片设定的大小。如果想恢复浏览器自带的图片菜单，请在 **Settings → General → Input & editing → Right-click context menus** 中关闭 **Chat messages & avatars**。在电脑上，也可以按住 `Shift` 再点击右键。
 
 ### 聊天文字的颜色和描边
 
