@@ -10,8 +10,6 @@ import {
   extractLeadingThinkingBlocks,
   readReputationTags,
   stripReputationTags,
-  gameBondBook,
-  gameBondsAfterReplies,
 } from "@marinara-engine/shared";
 import {
   type ResponseAbortSignal,
@@ -27,6 +25,7 @@ import { createCharactersStorage } from "../storage/characters.storage.js";
 import { parseMeta, mirrorGameMessageToDiscord } from "./game-chat-records.js";
 import { getStoredPartyCharacterIds, buildPartyNpcId } from "./game-party-roster.js";
 import { isPartyNpcId } from "../generation/game-party-utils.js";
+import { GAME_BOND_TAGS_EXTRA } from "./game-bonds.service.js";
 import { buildPartySystemPrompt } from "./party-prompts.js";
 import { gameTtsEmotionIndicatorsEnabled } from "../tts-emotion-guidance.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
@@ -271,23 +270,6 @@ export function createPartyTurn(db: DB) {
       }
     }
 
-    // Bonds a party turn tells (a party turn's reply is never read again for its tags, so they are kept here).
-    if (/\[bond:/i.test(raw)) {
-      try {
-        const freshChat = await chats.getById(input.chatId);
-        const freshMeta = freshChat ? parseMeta(freshChat.metadata) : meta;
-        const names = [...gamePartyNames(freshMeta), ...(playerName && playerName !== "Player" ? [playerName] : [])];
-        const before = gameBondBook(freshMeta);
-        const after = gameBondsAfterReplies(before, [raw], names);
-        if (JSON.stringify(after) !== JSON.stringify(before)) {
-          await chats.updateMetadata(input.chatId, { ...freshMeta, gameBonds: after });
-          logger.info(`[party-turn] Applied bond change(s)`);
-        }
-      } catch (err) {
-        logger.warn(err, "[party-turn] Failed to apply bonds");
-      }
-    }
-
     const cleanRaw = stripReputationTags(raw)
       .replace(/\[bond:[^[\]]*\]/gi, "")
       .trim();
@@ -298,8 +280,14 @@ export function createPartyTurn(db: DB) {
       characterId: null,
       content: `[party-turn]\n${cleanRaw}`,
     });
-    if (partyMsg?.id && partyTurnExtraction.thinking) {
-      await chats.updateMessageExtra(partyMsg.id, { thinking: partyTurnExtraction.thinking });
+    // The bonds this turn told are kept with its message and read in turn order with the Game Master's replies
+    // (game-bonds.service.ts), against the party roster of the moment they are read.
+    const bondTags = (raw.match(/\[bond:[^[\]]*\]/gi) ?? []).join("\n");
+    if (partyMsg?.id && (partyTurnExtraction.thinking || bondTags)) {
+      await chats.updateMessageExtra(partyMsg.id, {
+        ...(partyTurnExtraction.thinking ? { thinking: partyTurnExtraction.thinking } : {}),
+        ...(bondTags ? { [GAME_BOND_TAGS_EXTRA]: bondTags } : {}),
+      });
     }
     mirrorGameMessageToDiscord(meta, cleanRaw, "Party");
 

@@ -4,6 +4,8 @@
 // player actions. No LLM needed for the math.
 
 import {
+  findNpcByName,
+  namesShareWords,
   normalizeCharacterLookupName,
   resolveReputationModifier,
   type GameNpc,
@@ -126,24 +128,6 @@ function readsAsName(value: string): boolean {
     !/^[a-z]+(?:-[a-z]+)+$/.test(name) &&
     !!normalizeCharacterLookupName(name)
   );
-}
-
-/** Two normalized names where one holds the other as whole words, three letters or more. */
-function namesShareWords(left: string, right: string): boolean {
-  const holds = (outer: string, inner: string) => inner.length >= 3 && ` ${outer} `.includes(` ${inner} `);
-  return !!left && !!right && (left === right || holds(left, right) || holds(right, left));
-}
-
-/** The one tracked NPC a name means: exactly, else the only one whose name holds it as whole words ("Bram" is
- *  "Elder Bram", "Гилберт" is "Старый Гилберт", and "Sam" is never "Samantha"). */
-function findNpcByName(npcs: Iterable<GameNpc>, requested: string): GameNpc | "ambiguous" | undefined {
-  const wanted = normalizeCharacterLookupName(requested);
-  if (!wanted) return undefined;
-  const all = [...npcs];
-  const exact = all.find((npc) => normalizeCharacterLookupName(npc.name ?? "") === wanted);
-  if (exact) return exact;
-  const partial = all.filter((npc) => namesShareWords(normalizeCharacterLookupName(npc.name ?? ""), wanted));
-  return partial.length > 1 ? "ambiguous" : partial[0];
 }
 
 /** The party's names in a game's metadata: a reputation tag about one of them adds no NPC. */

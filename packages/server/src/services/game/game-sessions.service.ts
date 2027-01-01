@@ -264,12 +264,7 @@ export function createGameSessions(
           worldLedgerCarry(prevMeta.gameLedgerCarry),
           latestSessionMessages.filter(isGameMasterReply).map((message) => message.content),
         ),
-        gameBonds: await carriedGameBonds(
-          db,
-          latestSession.id,
-          prevMeta,
-          latestSessionMessages.filter(isGameMasterReply).map((message) => message.content),
-        ),
+        gameBonds: await carriedGameBonds(db, latestSession.id, prevMeta, latestSessionMessages),
         gameDialogueChatId: null,
         gameCombatChatId: null,
         gameSceneBackground: null,

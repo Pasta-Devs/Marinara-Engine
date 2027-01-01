@@ -269,12 +269,16 @@ export function GameJournal({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestNotesRef = useRef("");
 
+  // Only the newest read of the bonds is shown: a slow first read never puts back bonds a turn has moved since.
+  const bondsReadRef = useRef(0);
+
   useEffect(() => {
+    const read = ++bondsReadRef.current;
     api
       .get<{ journal: Journal; playerNotes?: string; bonds?: GameBondPair[] }>(`/game/${chatId}/journal`)
       .then((res) => {
         setJournal(res.journal);
-        setBonds(Array.isArray(res.bonds) ? res.bonds : []);
+        if (read === bondsReadRef.current) setBonds(Array.isArray(res.bonds) ? res.bonds : []);
         if (res.playerNotes) setPlayerNotes(res.playerNotes);
       })
       .catch((error) => toastError(error, translate("ui.game.gamejournal.loadFailed")));
@@ -283,14 +287,13 @@ export function GameJournal({
   // A turn can move a bond: read the bonds again after each one, leaving the entries and notes being edited alone.
   useEffect(() => {
     if (!worldTurnKey) return;
-    let live = true;
+    const read = ++bondsReadRef.current;
     api
       .get<{ bonds?: GameBondPair[] }>(`/game/${chatId}/journal`)
-      .then((res) => live && setBonds(Array.isArray(res.bonds) ? res.bonds : []))
+      .then((res) => {
+        if (read === bondsReadRef.current) setBonds(Array.isArray(res.bonds) ? res.bonds : []);
+      })
       .catch(() => undefined);
-    return () => {
-      live = false;
-    };
   }, [chatId, worldTurnKey]);
 
   const saveNotes = useCallback(
