@@ -2882,8 +2882,10 @@ export function GameNarration({
   useEffect(() => {
     if (!active) return;
     const prev = prevActiveRef.current;
-    const edited = prev.content !== undefined && prev.content !== active.content && !prev.waitedForRegex;
-    if (prev.index === activeIndex && edited) {
+    const edited = prev.content !== undefined && prev.content !== active.content;
+    // A turn whose slow regexes have run now goes on typing, unless it was all there already.
+    const goesOn = prev.waitedForRegex && position.getState() < effectDisplayLength(prev.content ?? "");
+    if (prev.index === activeIndex && edited && !goesOn) {
       const dispLen = effectDisplayLength(active.content);
       setVisibleChars(dispLen);
     }
@@ -2892,7 +2894,7 @@ export function GameNarration({
       content: active.content,
       waitedForRegex: isWaitingForRegex(segmentTextKey(active.sourceMessageId, active.sourceSegmentIndex ?? 0)),
     };
-  }, [active, activeIndex, isWaitingForRegex, setVisibleChars]);
+  }, [active, activeIndex, isWaitingForRegex, position, setVisibleChars]);
 
   const activeCanEditSegment = !!(
     doneTyping &&

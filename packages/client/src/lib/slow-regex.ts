@@ -1,7 +1,7 @@
 // A display script with a pattern isPatternSafe refuses may take a millisecond or minutes, depending on the text. Such a
 // pattern never runs on the page's own thread: a worker finds its matches, and is replaced when it takes too long.
-// The script loop (hooks/use-apply-regex.ts) is a generator that hands each such pattern out and takes the matches back,
-// so a text is drawn in one synchronous pass once the worker's answers for it are here.
+// The script loop (hooks/use-apply-regex.ts) is a generator that hands each such pattern out and takes the matches back.
+// A text without such a pattern runs through it at once. The others are drawn one after another, and then shown.
 import { useCallback, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { RegexMatch } from "@marinara-engine/shared";
@@ -20,8 +20,7 @@ export type RegexSteps = Generator<SlowRegex, string, Matches>;
 const LIMIT_MS = 1_000;
 /** A pattern stopped on this many finished texts stays off until the page is loaded again. */
 const MAX_STOPS = 3;
-/** A text is held back, or keeps its earlier drawing, until no text was finished for this long. Then it shows without
- * the scripts that are not ready. */
+/** When no text was finished for this long, those still held back show without the scripts that are not ready. */
 const HOLD_MS = 800;
 /** Runs one after another for a text whose macros give something else every time. */
 const MAX_ROUNDS = 3;
@@ -31,7 +30,8 @@ const REDRAW_MS = 250;
 const DRAWN_CHARACTERS = 20_000_000;
 
 // WebKit (Safari, every iOS browser) lets a regex run to its end after terminate(), so a stopped worker is only ended
-// once its regex is done, and no slow pattern runs while this many are still busy. The others end it within two seconds.
+// once its regex is done. Until then that script does not run, and no slow one does while this many are still busy.
+// The other browsers end it within a few seconds.
 const KEEPS_RUNNING = typeof navigator !== "undefined" && /AppleWebKit\/(?!537\.36)/u.test(navigator.userAgent);
 const MAX_LEFT_RUNNING = 3;
 
@@ -67,7 +67,8 @@ export function useRegexTookTooLong(findRegex: string, flags: string): boolean {
 
 let worker: Promise<Worker | null> | null = null;
 let workerUnusable = typeof Worker === "undefined";
-const leftRunning = new Set<Worker>();
+/** Stopped workers that are still busy, each with the script it is at. */
+const leftRunning = new Map<Worker, string>();
 
 /** The worker, started by the first call. Null where the page may not have one. */
 function startWorker(): Promise<Worker | null> {
@@ -100,11 +101,11 @@ export function expectSlowRegexes(slow: boolean) {
   writeStoredText(EXPECTED_KEY, String(slow));
 }
 
-function replaceWorker(stopped: Worker) {
+function replaceWorker(stopped: Worker, script: SlowScript) {
   worker = null;
   void startWorker();
   if (!KEEPS_RUNNING) return stopped.terminate();
-  leftRunning.add(stopped);
+  leftRunning.set(stopped, scriptKey(script));
   stopped.onmessage = stopped.onerror = () => {
     leftRunning.delete(stopped);
     stopped.terminate();
@@ -129,7 +130,7 @@ async function askWorker({ script, source, text }: SlowRegex): Promise<Matches |
         late = true;
         return;
       }
-      replaceWorker(asked);
+      replaceWorker(asked, script);
       finish("stopped");
     }, 100);
     asked.onmessage = ({ data }: MessageEvent<Matches>) => finish(data);
@@ -155,9 +156,10 @@ export const runWithoutSlowRegexes = (steps: RegexSteps): string => runHere(step
 
 /** Whether a slow pattern is not to run on this text, now or any more. */
 function isOff({ script, text }: SlowRegex): boolean {
-  const stoppedOn = stops.get(scriptKey(script));
-  const off = !!stoppedOn && (stoppedOn.size >= MAX_STOPS || stoppedOn.has(text));
-  return off || workerUnusable || leftRunning.size >= MAX_LEFT_RUNNING;
+  const key = scriptKey(script);
+  const stoppedOn = stops.get(key);
+  if (stoppedOn && (stoppedOn.size >= MAX_STOPS || stoppedOn.has(text))) return true;
+  return workerUnusable || leftRunning.size >= MAX_LEFT_RUNNING || [...leftRunning.values()].includes(key);
 }
 
 type Run = { place: Place; draw: () => Promise<void> };
