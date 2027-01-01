@@ -261,7 +261,7 @@ Fehlgeschlagene Löschungen bleiben ausgewählt, damit du es erneut versuchen ka
 
 ## Sicherheit und Geschwindigkeit
 
-Manche Muster sind bei den meisten Texten schnell, können bei anderen aber minutenlang suchen. Marinara führt sie mit einem Zeitlimit aus, damit sie die App nicht zum Einfrieren bringen. Während du ein solches Muster bearbeitest, steht diese Zeile unter **Find pattern (regex)**:
+Manche Muster sind bei den meisten Texten schnell, können bei anderen aber minutenlang suchen. Marinara erkennt die üblichen an ihrer Form und führt sie mit einem Zeitlimit aus, damit sie die App nicht zum Einfrieren bringen. Ein langsames Muster, das Marinara nicht erkennt, hat im Chat kein Limit. Während du ein Muster mit Zeitlimit bearbeitest, steht diese Zeile unter **Find pattern (regex)**:
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.

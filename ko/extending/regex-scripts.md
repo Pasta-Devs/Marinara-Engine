@@ -261,7 +261,7 @@ SillyTavern 프리셋에도 자체 정규식 스크립트가 들어 있을 수 �
 
 ## 안전성과 성능
 
-어떤 패턴은 대부분의 텍스트에서 빠르게 끝나지만, 텍스트에 따라서는 검색에 몇 분씩 걸릴 수 있습니다. Marinara는 이런 패턴을 시간 제한을 두고 실행하므로 앱이 멈추지 않습니다. 이런 패턴을 편집하는 동안에는 **Find pattern (regex)** 아래에 다음 문구가 표시됩니다.
+어떤 패턴은 대부분의 텍스트에서 빠르게 끝나지만, 텍스트에 따라서는 검색에 몇 분씩 걸릴 수 있습니다. Marinara는 그중 흔한 패턴을 형태로 알아보고, 앱이 멈추지 않도록 시간 제한을 두고 실행합니다. 알아보지 못한 느린 패턴에는 채팅에서 제한이 없습니다. 시간 제한이 있는 패턴을 편집하는 동안에는 **Find pattern (regex)** 아래에 다음 문구가 표시됩니다.
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.

@@ -261,7 +261,7 @@ As exclusões que falharem continuam selecionadas para você tentar de novo. Os 
 
 ## Segurança e desempenho
 
-Alguns padrões são rápidos na maioria dos textos, mas podem passar minutos buscando em outros. Marinara os executa com um tempo limite, então eles não conseguem travar o aplicativo. Enquanto você edita um padrão assim, esta linha aparece abaixo de **Find pattern (regex)**:
+Alguns padrões são rápidos na maioria dos textos, mas podem passar minutos buscando em outros. O Marinara reconhece os mais comuns pela forma e os executa com um tempo limite, para que não travem o aplicativo. Um padrão lento que ele não reconhece não tem limite no chat. Enquanto você edita um padrão com tempo limite, esta linha aparece abaixo de **Find pattern (regex)**:
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.

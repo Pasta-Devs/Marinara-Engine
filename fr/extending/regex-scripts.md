@@ -261,7 +261,7 @@ Les suppressions qui échouent restent sélectionnées pour que tu puisses rées
 
 ## Sécurité et performances
 
-Certains motifs sont rapides sur la plupart des textes, mais peuvent chercher pendant plusieurs minutes sur d'autres. Marinara les exécute avec une limite de durée, pour qu'ils ne puissent pas figer l'application. Pendant que tu modifies un motif de ce type, cette ligne s'affiche sous **Find pattern (regex)** :
+Certains motifs sont rapides sur la plupart des textes, mais peuvent chercher pendant plusieurs minutes sur d'autres. Marinara reconnaît les plus courants à leur forme et les exécute avec une limite de durée, pour qu'ils ne figent pas l'application. Un motif lent qui n'est pas reconnu n'a pas de limite dans le chat. Pendant que tu modifies un motif soumis à cette limite, cette ligne s'affiche sous **Find pattern (regex)** :
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.

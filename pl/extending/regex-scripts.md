@@ -261,7 +261,7 @@ Wpisy, których nie udało się usunąć, pozostają zaznaczone, żeby dało si�
 
 ## Bezpieczeństwo i wydajność
 
-Niektóre wzorce szybko radzą sobie z większością tekstów, ale przy innych mogą szukać dopasowań całymi minutami. Marinara uruchamia je z limitem czasu, więc nie mogą zawiesić aplikacji. Gdy edytujesz taki wzorzec, pod polem **Find pattern (regex)** widać ten tekst:
+Niektóre wzorce szybko radzą sobie z większością tekstów, ale przy innych mogą szukać dopasowań całymi minutami. Marinara rozpoznaje te typowe po kształcie i uruchamia je z limitem czasu, żeby nie zawieszały aplikacji. Powolny wzorzec, którego nie rozpozna, nie ma w czacie limitu. Gdy edytujesz wzorzec z limitem czasu, pod polem **Find pattern (regex)** widać ten tekst:
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.

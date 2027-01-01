@@ -251,7 +251,7 @@ SillyTavern 预设也可能自带正则脚本。[导入预设](../data/importing
 <a id="safety-and-performance"></a>
 ## 安全与性能
 
-有些模式处理大多数文字都很快，遇到个别文字却可能要搜索好几分钟。Marinara 运行这类模式时设有时间上限，因此它们不会卡住应用。编辑这类模式时，**Find pattern (regex)** 下方会显示这行文字：
+有些模式处理大多数文字都很快，遇到个别文字却可能要搜索好几分钟。Marinara 能从写法上认出其中常见的，并在运行时设置时间上限，以免它们卡住应用。没有认出的慢模式在聊天中没有上限。编辑有时间上限的模式时，**Find pattern (regex)** 下方会显示这行文字：
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.

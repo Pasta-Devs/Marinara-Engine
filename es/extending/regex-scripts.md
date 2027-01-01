@@ -261,7 +261,7 @@ Los scripts que no se pudieron eliminar siguen seleccionados para que puedas rei
 
 ## Seguridad y rendimiento
 
-Algunos patrones son rápidos con la mayoría de los textos, pero con otros pueden pasar minutos buscando. Marinara los ejecuta con un límite de tiempo, así que no pueden congelar la app. Mientras editas un patrón así, aparece esta línea bajo **Find pattern (regex)**:
+Algunos patrones son rápidos con la mayoría de los textos, pero con otros pueden pasar minutos buscando. Marinara reconoce los más comunes por su forma y los ejecuta con un límite de tiempo, para que no congelen la app. Un patrón lento que no reconoce no tiene límite en el chat. Mientras editas un patrón con límite de tiempo, aparece esta línea bajo **Find pattern (regex)**:
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.
