@@ -60,7 +60,8 @@ export const DEFAULT_NOVELAI_DEFAULTS: NovelAiDefaults = {
   styleReferenceStrength: 0.6,
   styleReferenceFidelity: 0.5,
   referenceType: "character&style",
-  referenceStrength: 1,
+  // NovelAI advises a fairly high strength on V5, past its middle of 1; V4.5 is held to its own top of 1.
+  referenceStrength: 2,
   referenceBudget: null,
   settingsVersion: 2,
 };
