@@ -700,7 +700,7 @@ try {
       params.director_reference_descriptions.map((entry: any) => entry.caption.base_caption),
       ["character&style_anyoutfit", "character&style_anyoutfit"],
     );
-    assert.deepEqual(params.director_reference_strength_values, [1, 1]);
+    assert.deepEqual(params.director_reference_strength_values, [2, 2]);
     assert.deepEqual(params.director_reference_secondary_strength_values, [0, 0]);
     assert.equal(params.director_reference_images, undefined, "the pictures travel as multipart parts");
     assert.equal(params.director_reference_images_cached.length, 2);
