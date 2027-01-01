@@ -57,7 +57,7 @@ overrides:
   "@earendil-works/pi-coding-agent>undici@>=8 <8.14.1": "8.14.1"
   "@fastify/busboy@<3.2.3": "3.2.3"
   "@hono/node-server": "2.1.6"
-  "@modelcontextprotocol/sdk": "1.32.2"
+  "@modelcontextprotocol/sdk": "1.32.3"
   "adm-zip@<0.6.1": "0.6.1"
   "body-parser": "2.4.0"
   "brace-expansion@>=2 <2.1.7": "2.1.7"
@@ -78,8 +78,10 @@ overrides:
   # glob 14.0.6 and minimatch 11.0.10 also fix the ignore-pattern brace-expansion limit (glob), the
   # quadratic wildcard compile and unbounded pattern cache (Dependabot #129-#131), and GHSA-3924-r96c-gp9w.
   # minimatch 11.0.25 fixes the repeated key matrix in mergeRows (GHSA-p9q2-3w37-w9wr).
-  "glob@>=9 <14.0.6": "14.0.6"
-  "minimatch@>=5 <11.0.25": "11.0.30"
+  # glob 15.0.14 fixes four ignore-pattern bypasses (GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq,
+  # GHSA-w4g8-mp59-hhc3). @fastify/static asks for glob 14 and only calls glob(), which 15 keeps.
+  "glob@>=9 <15.0.14": "15.0.20"
+  "minimatch@>=5 <11.0.31": "11.0.31"
   # 4.13.26 fixes GHSA-fchq-xxfc-3c5m (AWS Lambda adapters, which nothing here uses).
   "hono": "4.13.27"
   "ip-address": "10.7.4"
@@ -94,5 +96,6 @@ overrides:
   "semver@>=6 <6.3.2": "6.3.2"
   "semver@>=7 <7.8.6": "7.8.6"
   "source-map-js@<1.2.2": "1.2.2"
-  # GHSA-37g9-w4hg-h9qr: memory exhaustion through unbounded automatic pong replies.
-  "ws": "8.23.0"
+  # GHSA-37g9-w4hg-h9qr: memory exhaustion through unbounded automatic pong replies. 8.23.4 fixes four more ways to
+  # exhaust or crash a connection (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525).
+  "ws": "8.23.4"

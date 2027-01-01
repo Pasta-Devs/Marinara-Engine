@@ -273,7 +273,8 @@ test("two fast hits on opposite edges make her dizzy", async ({ page }) => {
   await page.goto("/");
   const { figure, startY } = await holdWidgetAndDrag(page);
   const width = page.viewportSize()!.width;
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  // The clock runs on until the pause arrives, which takes a slow runner more than a moment.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5_000));
   for (const x of [2, width - 2]) {
     await page.mouse.move(x, startY, { steps: 2 });
     await page.clock.runFor(200);

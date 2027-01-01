@@ -252,9 +252,9 @@ test("mobile: Ctrl+J in a chat with existing Mari history appends the arrival", 
 });
 
 /**
- * The phone's pull-down door (a real touch drag on the right half of the top bar) is an arrival
- * like ⌘J. From a chat, and from an editor, that has no Mari thread of its own while another thread has
- * messages, she continues that thread and offers "Continue here" / "New about <context>".
+ * The phone's way to her, a pull-down (a real touch drag on the top bar) that opens search and then her head in its
+ * header, is an arrival like ⌘J. From a chat, and from an editor, that has no Mari thread of its own while another
+ * thread has messages, she continues that thread and offers "Continue here" / "New about <context>".
  */
 for (const theme of ONE_THEME) {
   test(`mobile: the pull-down from a chat or an editor offers where to continue (${theme})`, async ({
@@ -300,6 +300,10 @@ for (const theme of ONE_THEME) {
         data: { name: "Pull arrival chat", mode: "conversation", characterIds: [] },
       });
       chatId = ((await chat.json()) as { id: string }).id;
+      const said = await request.post(`/api/chats/${chatId}/messages`, {
+        data: { role: "user", content: "The lantern by the harbor" },
+      });
+      expect(said.ok(), await said.text()).toBeTruthy();
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
@@ -321,7 +325,7 @@ for (const theme of ONE_THEME) {
       );
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
-      // A real touch drag (touch pointer events) down from the right half of the bar: Mari's side.
+      // A real touch drag (touch pointer events) down from the right half of the bar opens search too.
       const cdp = await page.context().newCDPSession(page);
       const pullDown = async () => {
         await expect(page.locator(".mari-pull-overlay")).toHaveCount(0);
@@ -336,7 +340,15 @@ for (const theme of ONE_THEME) {
         }
         await page.waitForTimeout(150);
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect(omnibar.getByRole("searchbox", { name: "Search Marinara" })).toBeFocused();
+        await expect(mariPane).toHaveCount(0);
+        await expect(page.locator(".mari-pull-overlay")).toHaveCount(0);
       };
+      const pullDownAndAskMari = async () => {
+        await pullDown();
+        await omnibar.locator('[data-component="GlobalOmnibar.ProfessorMariButton"]').tap();
+      };
+      const omnibar = page.locator('[data-component="GlobalOmnibar"]');
       const mariPane = page.locator('[data-component="GlobalOmnibar.Mari"]');
       const appended = mariPane.locator('[data-component="HomeProfessorMariChat.AppendedArrival"]');
       // "Visible" in Playwright ignores opacity; the offer must really be drawn, not held at its first frame.
@@ -357,7 +369,7 @@ for (const theme of ONE_THEME) {
       };
 
       // From the chat.
-      await pullDown();
+      await pullDownAndAskMari();
       await expect(mariPane).toBeVisible();
       await expect(appended).toContainText("Pull arrival chat");
       await expect(appended.getByRole("button", { name: "Continue here" })).toBeVisible();
@@ -369,19 +381,39 @@ for (const theme of ONE_THEME) {
       await page.screenshot({ path: `test-results/mari-pull-arrival-proof/pull-chat-${theme}-390.png` });
 
       // From an editor.
+      const nameField = page.getByRole("textbox", { name: "Character name", exact: true });
+      const openEditor = async () => {
+        await page.evaluate(async (id) => {
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          useUIStore.getState().openCharacterDetail(id);
+        }, characterId);
+        // The first "Pull Gandalf" text is the closed sections drawer's heading, so wait for Basics' name field.
+        await expect(nameField).toHaveValue("Pull Gandalf");
+      };
       await closeMari();
-      await page.evaluate(async (id) => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        useUIStore.getState().openCharacterDetail(id);
-      }, characterId);
-      // The first "Pull Gandalf" text is the closed sections drawer's heading, so wait for Basics' name field.
-      await expect(page.getByRole("textbox", { name: "Character name", exact: true })).toHaveValue("Pull Gandalf");
-      await pullDown();
+      await openEditor();
+      await pullDownAndAskMari();
       await expect(mariPane).toBeVisible();
       await expect(appended.getByRole("button", { name: "Continue here" })).toBeVisible();
       await expect(appended.getByRole("button", { name: "New about Pull Gandalf" })).toBeVisible();
       await expect.poll(drawnOpacity, { timeout: 6_000 }).toEqual({ opacity: 1, landing: null });
       await page.screenshot({ path: `test-results/mari-pull-arrival-proof/pull-editor-${theme}-390.png` });
+
+      // The search leaves the editor open. The chat, or a message in it, takes its place once picked there.
+      await closeMari();
+      for (const [query, row] of [
+        ["Pull arrival chat", `chat:${chatId}`],
+        ["lantern by the harbor", `message:${chatId}:1`],
+      ] as const) {
+        await openEditor();
+        await pullDown();
+        await expect(nameField).toHaveCount(1);
+        await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill(query);
+        await omnibar.locator(`[data-result-id="${row}"]`).tap();
+        await expect(omnibar).toBeHidden();
+        await expect(nameField).toHaveCount(0);
+        await expect(page.locator('[data-component="ChatArea.Conversation"]')).toBeVisible();
+      }
     } finally {
       fixture.server.close();
       if (chatId) await request.delete(`/api/chats/${chatId}?force=true`).catch(() => undefined);

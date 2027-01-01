@@ -10,6 +10,7 @@ import {
   scopeAnchor,
   type CssPolicy,
 } from "./css-browser-confine";
+import { renameMessageAttr, renameMessageSelector } from "./message-names";
 import { remoteImageHref } from "./remote-images";
 
 function cssTokenPattern(urlStart: string, ...names: string[]): RegExp {
@@ -45,24 +46,28 @@ function cssTokenIn(css: string): RegExp {
 }
 
 const MAX_SANITIZE_PASSES = 8;
-/** Who wrote the CSS: a message, or the creator notes of a card or persona. */
-export type CssSurface = "message" | "card";
+/**
+ * Where the CSS comes from: a chat message, the creator notes of a card or persona, or other HTML in the chat, such as an
+ * [html] artifact.
+ */
+export type CssSurface = "chat" | "card" | "message";
 /**
  * The values that `position` may keep, and whose CSS may use them. Everything else becomes static, because only the
  * browser knows, and only later, whether a var() or an env() stands for `fixed`.
  */
-const SAFE_POSITION_VALUES: ReadonlyMap<string, "both" | CssSurface> = new Map([
-  ["absolute", "both"],
-  ["relative", "both"],
-  ["static", "both"],
-  ["sticky", "card"],
-  ["-webkit-sticky", "card"],
+const SAFE_POSITION_VALUES: ReadonlyMap<string, readonly CssSurface[]> = new Map([
+  ["absolute", ["chat", "card", "message"]],
+  ["relative", ["chat", "card", "message"]],
+  ["static", ["chat", "card", "message"]],
+  // The box around a chat message clips and contains it, so what sticks cannot leave the box either.
+  ["sticky", ["chat", "card"]],
+  ["-webkit-sticky", ["chat", "card"]],
   // A card's CSS also styles elements of the app, where these could bring back a position that the app has fixed.
-  ["inherit", "message"],
-  ["initial", "message"],
-  ["revert", "message"],
-  ["revert-layer", "message"],
-  ["unset", "message"],
+  ["inherit", ["chat", "message"]],
+  ["initial", ["chat", "message"]],
+  ["revert", ["chat", "message"]],
+  ["revert-layer", ["chat", "message"]],
+  ["unset", ["chat", "message"]],
 ]);
 const GLOBAL_AT_RULES = new Set([
   "charset",
@@ -582,6 +587,8 @@ function splitRule(rule: Rule | AtRule, restore: (text: string) => string): void
 }
 
 export type ScopeCssRulesOptions = {
+  /** Rewrites the names in a selector before it goes into the scope. Its strings and escapes are held. */
+  renameSelector?: (heldSelector: string) => string;
   /** Rewrites one trimmed selector to sit inside the scope. Defaults to message scoping. */
   mapSelector?: (selector: string, scopeSelector: string) => string;
   /** At-rules kept outside the scope because they hold no selectors (fonts, animations). */
@@ -597,6 +604,7 @@ export type ScopeCssRulesOptions = {
  */
 export function scopeCssRules(css: string, scopeSelector: string, options: ScopeCssRulesOptions = {}): string {
   const mapSelector = options.mapSelector ?? scopeMessageSelector;
+  const renameSelector = options.renameSelector ?? ((selector: string) => selector);
   const globalAtRules = options.globalAtRules ?? PRESERVED_GLOBAL_AT_RULES;
   try {
     const { text, restore } = holdInertCss(flattenCssLineBreaks(css), scopeSelector);
@@ -609,6 +617,7 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
         // Inside a rule, `@scope (& ~ .x)` picks elements outside its parent, as a nested rule does.
         (name === "scope" && isInsideStyleRule(atRule));
       if (!known || misplaced || !atRule.nodes || !pairsBrackets(atRule.params)) atRule.remove();
+      else if (name === "scope") atRule.params = renameSelector(atRule.params);
     });
     root.walkDecls((declaration) => {
       // Outside a style rule, `--x:{} .y{}` is one declaration to PostCSS, but browsers read `.y{}` as a rule. In
@@ -641,7 +650,7 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
       // In an author's own @scope, `:scope` is that rule's element, not the message or card.
       const anchor = isInsideAtRule(rule, AUTHOR_SCOPE) ? scopeSelector : (options.anchor ?? scopeSelector);
       const selectors = splitSelectors(rule.selector)
-        .map((selector) => mapSelector(selector, anchor))
+        .map((selector) => mapSelector(renameSelector(selector), anchor))
         .filter((selector) => !selectsScopeSibling(selector, anchor));
       if (selectors.length === 0) rule.remove();
       else rule.selector = selectors.join(/,[ \t]*/.exec(rule.selector)?.[0]);
@@ -728,11 +737,10 @@ function stripForbiddenStatementAtRules(css: string): string {
   return result + css.slice(cursor);
 }
 
-/** The position to use for the one that was asked for: nothing may leave the chat, and nothing in a message may stick. */
+/** The position to use for the one that was asked for: nothing may leave the chat. */
 export function safePosition(position: string, surface: CssSurface): string {
   const value = position.toLowerCase();
-  const allowed = SAFE_POSITION_VALUES.get(value);
-  if (allowed === "both" || allowed === surface) return value;
+  if (SAFE_POSITION_VALUES.get(value)?.includes(surface)) return value;
   return value === "fixed" || value === "sticky" ? "absolute" : "static";
 }
 
@@ -744,6 +752,65 @@ export function sanitizePositionDeclarations(css: string, surface: CssSurface, k
       const position = safePosition(trimCss(value.replace(/![ \t]*important/gi, "")), surface);
       return keepSpacing && position === value ? match : `${boundary}${spacing}position:${position}`;
     },
+  );
+}
+
+/** A `content` declaration, up to its end. Only for `replaceInCss`: a `;` or `}` in the quoted text is not that end. */
+const CONTENT_DECLARATION = /(?<![-\w\u0080-\uffff])content[ \t]*:([^;}]*)([;}]?)/gi;
+const MAX_CONTENT_TEXT = 200;
+const QUOTED_TEXT = /(['"])((?:\\.|(?!\1)[^])*)\1/g;
+const CONTENT_TOKEN_RE =
+  /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:counter|counters|attr)[ \t]*\([^)]*\)|open-quote|close-quote|no-open-quote|no-close-quote|none|normal)[ \t]*/gi;
+
+function sanitizeContentText(text: string): string {
+  let result = "";
+  // An escape stays or goes as a whole. Half of one could escape the quote after it, and the text would not end there.
+  for (const [character] of text.matchAll(/\\(?:[0-9a-f]{1,6}[ \t]?|[^])|[^\\]/gi)) {
+    if (result.length + character.length > MAX_CONTENT_TEXT) break;
+    // Without a `<`, no text can end a `<style>` element.
+    if (!character.endsWith("<")) result += character;
+  }
+  return result;
+}
+
+function isAllowedContentExpression(value: string): boolean {
+  return trimCss(value.replace(CONTENT_TOKEN_RE, "")).length === 0;
+}
+
+/** Text of a limited length, counters and attributes. No address, and nothing that a browser only knows later. */
+export function isAllowedContent(value: string): boolean {
+  return (
+    isAllowedContentExpression(value) &&
+    [...value.matchAll(QUOTED_TEXT)].every(([, , text]) => decodeCssEscapes(text!).length <= MAX_CONTENT_TEXT)
+  );
+}
+
+function sanitizeContentValue(value: string): string {
+  const normalized = trimCss(value);
+  // Allow empty string content (pseudo-element clearing)
+  if (/^(['"])[ \t]*\1$/.test(normalized)) return normalized;
+  // Allow quoted text with sanitization
+  const quoted = normalized.match(/^(['"])((?:\\.|(?!\1).)*)\1$/);
+  if (quoted) {
+    // Text that holds a double quote keeps its own quotes, or it would end early.
+    const text = quoted[2]!;
+    const quote = text.includes('"') ? quoted[1]! : '"';
+    return `${quote}${sanitizeContentText(text)}${quote}`;
+  }
+  // Allow CSS functions like counter(), attr(), etc.
+  if (!isAllowedContentExpression(normalized)) return "''";
+  return normalized.replace(
+    QUOTED_TEXT,
+    (_match, quote: string, text: string) => `${quote}${sanitizeContentText(text)}${quote}`,
+  );
+}
+
+/** Keep `content` as a decorative label: its text is cleaned and has a limited length. */
+export function sanitizeContentDeclarations(css: string): string {
+  return replaceInCss(
+    css,
+    CONTENT_DECLARATION,
+    (_match, value, terminator) => `content: ${sanitizeContentValue(value!)}${terminator}`,
   );
 }
 
@@ -897,7 +964,14 @@ export function cachedCss(css: string, key: string, compute: () => string): stri
 export type ChatMessageCssOptions = {
   /** False drops url() and image-set() sources on other sites. Defaults to true. */
   remoteUrls?: boolean;
+  /**
+   * For the HTML that `sanitizeChatHtml` has cleaned with a `controlIdPrefix`: selectors find the names it has rewritten,
+   * and the CSS may use `content` and `position: sticky`.
+   */
+  controls?: boolean;
 };
+
+const surfaceOf = (options: ChatMessageCssOptions): CssSurface => (options.controls ? "chat" : "message");
 
 /** What `sanitizeChatMessageText` enforces, for the browser's reading of the result. */
 export function messageCssPolicy(options: ChatMessageCssOptions, salt = ""): CssPolicy {
@@ -906,9 +980,10 @@ export function messageCssPolicy(options: ChatMessageCssOptions, salt = ""): Css
   return {
     loadsOnlyAllowed: (css) =>
       loadsOnlyAllowedUrls(css, otherSitesAllowed ? isWebUrlStart : isLocalUrlStart, otherSitesAllowed),
-    allowsDeclaration: (property) => property !== "content",
+    allowsDeclaration: (property, value) =>
+      property !== "content" || (options.controls === true && isAllowedContent(value)),
     refusesCustomProperties: false,
-    safePosition: (value) => safePosition(value, "message"),
+    safePosition: (value) => safePosition(value, surfaceOf(options)),
     allowsFontFace: () => true,
     names: messageCssNames(salt),
   };
@@ -929,28 +1004,44 @@ function removeUnsafeText(css: string, options: ChatMessageCssOptions): string {
     .replace(/(?<!x)-moz-binding[ \t]*:/gi, "x-moz-binding:")
     .replace(/url[ \t]*\([ \t]*(?!['"]?(?:data:image\/|https?:\/\/))(['"]?)[^)]+\)/gi, "none")
     .replace(/![ \t]*important/gi, " ")
-    .replace(/(?<![-\w\u0080-\uffff])content[ \t]*:[^;}]*/gi, " ")
-    .replace(/</g, "\\3c ");
-  return options.remoteUrls === false ? dropRemoteCssUrls(sanitized) : dropCssUrls(sanitized, isAllowedCssUrl);
+    // In `@media (width<600px)` it compares. With a space behind it, that one cannot start a tag either.
+    .replace(/@(?:media|container)(?![-\w])[^{};]*|</gi, (part) =>
+      part === "<" ? "\\3c " : part.replace(/<(?![= ])/g, "< "),
+    );
+  const labelled = options.controls
+    ? sanitizeContentDeclarations(sanitized)
+    : replaceInCss(sanitized, CONTENT_DECLARATION, (_match, _value, terminator) => ` ${terminator}`);
+  return options.remoteUrls === false ? dropRemoteCssUrls(labelled) : dropCssUrls(labelled, isAllowedCssUrl);
 }
 
 function sanitizeChatMessageText(css: string, options: ChatMessageCssOptions, keepSpacing = false): string {
   return sanitizeUntilStable(css, (current) =>
-    trimCss(sanitizePositionDeclarations(removeUnsafeText(current, options), "message", keepSpacing)),
+    trimCss(sanitizePositionDeclarations(removeUnsafeText(current, options), surfaceOf(options), keepSpacing)),
   );
 }
 
 /** Text that a url(), src(), image() or image-set() could come from. The checks add none of it to a text without it. */
 const MAYBE_ADDRESS = /\\|url|src|image(?!:)/i;
+/** The same for what a chat message may use and other HTML may not. */
+const MAYBE_CHAT_ONLY = /\\|content|sticky|attr/i;
+
+/** Let `attr(data-x)` read the attribute that has taken the place of `data-x`. */
+function renameAttrs(css: string, options: ChatMessageCssOptions): string {
+  if (!options.controls || !/attr\(/i.test(css)) return css;
+  const { text, restore } = holdInertCss(css);
+  return restore(renameMessageAttr(text));
+}
 
 /** Clean the text of a style attribute. */
 export function sanitizeChatMessageCss(css: string, options: ChatMessageCssOptions = {}): string {
   // Whether other sites are allowed only matters to CSS with an address in it.
   const keyOf = (text: string) =>
-    MAYBE_ADDRESS.test(text) ? `attribute\0${options.remoteUrls !== false}` : "attribute";
+    "attribute" +
+    (MAYBE_ADDRESS.test(text) ? `\0${options.remoteUrls !== false}` : "") +
+    (options.controls && MAYBE_CHAT_ONLY.test(text) ? "\0chat" : "");
   return cachedCss(css, keyOf(css), () => {
     // Where the browser writes the result, the spacing of the text it reads does not show.
-    const clean = (text: string) => sanitizeChatMessageText(text, options, canConfine());
+    const clean = (text: string) => renameAttrs(sanitizeChatMessageText(text, options, canConfine()), options);
     const result = confineDeclarations(clean(css), messageCssPolicy(options));
     // ChatMessage cleans its HTML twice, so these results come here again. The browser has read this one already, and if
     // the checks leave it alone as well, it is its own result.
@@ -961,14 +1052,17 @@ export function sanitizeChatMessageCss(css: string, options: ChatMessageCssOptio
 
 /** Clean the text of a message's `<style>` blocks and keep it inside the element that `scopeSelector` names. */
 export function scopeChatMessageCss(css: string, scopeSelector: string, options: ChatMessageCssOptions = {}): string {
-  return cachedCss(css, `message\0${options.remoteUrls !== false}\0${scopeSelector}`, () => {
-    const sanitized = sanitizeChatMessageText(css, options);
+  return cachedCss(css, `${surfaceOf(options)}\0${options.remoteUrls !== false}\0${scopeSelector}`, () => {
+    const sanitized = renameAttrs(sanitizeChatMessageText(css, options), options);
     const salt = hashCssScope(`${scopeSelector}\\0${sanitized}`);
     // Only at-rules bring names that the whole document shares.
     const namespaced = sanitized.includes("@") ? namespaceMessageCssGlobals(sanitized, salt) : sanitized;
     // The checks read text, so they see the CSS that is really used: the renamed one.
     const checked = namespaced === sanitized ? sanitized : sanitizeChatMessageText(namespaced, options);
-    const scoped = scopeCssRules(checked, scopeSelector, { anchor: scopeAnchor(scopeSelector) });
+    const scoped = scopeCssRules(checked, scopeSelector, {
+      anchor: scopeAnchor(scopeSelector),
+      renameSelector: options.controls ? renameMessageSelector : undefined,
+    });
     return confineCss(trimCss(scoped), scopeSelector, messageCssPolicy(options, salt));
   });
 }

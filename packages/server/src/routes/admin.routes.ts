@@ -57,6 +57,7 @@ import {
 } from "../services/image/avatar-file-lifecycle.js";
 import { removeAvatarOwnersOfType } from "../services/avatars/storage.js";
 import { TRIPO_API_KEY_SETTING } from "../services/avatars/generation/tripo-key.js";
+import { DELETED_BUILT_IN_REGEXES_KEY } from "../services/storage/regex-scripts.storage.js";
 import { LOREBOOK_ITEM_SCOPES } from "../services/storage/library-folders.storage.js";
 
 type ExpungeScope =
@@ -527,6 +528,10 @@ export async function adminRoutes(app: FastifyInstance) {
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "functions")).run(),
       );
       await runDelete("regex_scripts", () => db.delete(schema.regexScripts).run());
+      // The built-in scripts come back at the next start, also those the user had deleted.
+      await runDelete("app_settings", () =>
+        db.delete(schema.appSettings).where(eq(schema.appSettings.key, DELETED_BUILT_IN_REGEXES_KEY)).run(),
+      );
       await runDelete("library_folders:regex", () =>
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "regex")).run(),
       );

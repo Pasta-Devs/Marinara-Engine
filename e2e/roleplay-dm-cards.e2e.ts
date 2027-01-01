@@ -616,7 +616,7 @@ test("Story phone opens at the tapped text and preserves an older story window",
   const target = "Which platform?";
   const earlier = "Meet me at the station.";
   try {
-    // At 45 per page, the first Load more pins rows 6–85. The five oldest are still on the server.
+    // At 45 per page, the first older page pins rows 6–85. The five oldest are still on the server.
     const texts = new Map([
       [2, earlier],
       [9, "Outbound\n".repeat(650)],
@@ -660,7 +660,14 @@ test("Story phone opens at the tapped text and preserves an older story window",
     page.setDefaultTimeout(10_000);
     await page.goto("/");
     const storyWindow = page.locator("#roleplay-chat-history");
-    await storyWindow.getByRole("button", { name: "Load more", exact: true }).click();
+    await expect(storyWindow.getByRole("button", { name: "Load more", exact: true })).toBeEnabled();
+    // Reaching the top loads the page. A click on Load more would load two: scrolling to the button is the first.
+    await storyWindow.evaluate(async (element) => {
+      element.dispatchEvent(new WheelEvent("wheel", { deltaY: -100 }));
+      element.scrollTop = 300;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      element.scrollTop = 0;
+    });
     await expect(storyWindow.getByRole("button", { name: "Latest", exact: true })).toBeVisible();
     const card = storyWindow.locator('[data-linked-chat-card="you-texted"]').filter({ hasText: target });
     const mounted = () =>

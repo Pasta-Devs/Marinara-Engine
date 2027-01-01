@@ -25,7 +25,7 @@ import {
   type ReactNode,
 } from "react";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
-import { ChevronUp, Puzzle } from "lucide-react";
+import { Puzzle } from "lucide-react";
 import { ConversationMessage } from "./ConversationMessage";
 import { IMAGE_URL_RE, type ConversationMessagePart } from "./ConversationMessageShared";
 import { ConversationInput } from "./ConversationInput";
@@ -40,11 +40,18 @@ import { ConversationOfflineReplyRow, ConversationReplyNowRow } from "./Conversa
 import { useConversationReplyNow } from "../../hooks/use-conversation-reply-now";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { RateLimitPause } from "./RateLimitPause";
-import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
+import { HistoryPullLoader } from "./HistoryPullLoader";
+import { TranscriptWindowControls } from "./TranscriptWindowControls";
 import { PinnedImageOverlay } from "./PinnedImageOverlay";
 import { useChatStore } from "../../stores/chat.store";
 import { useConversationRevealStore } from "../../stores/conversation-reveal.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
+import {
+  keepTranscriptPlace,
+  markTranscriptPlace,
+  passTranscriptPlaceholders,
+  type TranscriptPlace,
+} from "../../lib/transcript-place";
 import { useConversationGamesStore } from "../../stores/conversation-games.store";
 import { DEFAULT_CONVO_GRADIENT, useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
@@ -102,6 +109,7 @@ interface ConversationViewProps {
   isLoading: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   fetchNextPage: () => void;
   pageCount: number;
   totalMessageCount: number;
@@ -488,6 +496,7 @@ export function ConversationView({
   isLoading,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   fetchNextPage,
   pageCount,
   totalMessageCount,
@@ -713,7 +722,7 @@ export function ConversationView({
   const [mobileHistoryComposerCollapsed, setMobileHistoryComposerCollapsed] = useState(false);
   const { map: conversationEmojiMap } = useConversationCustomEmojis();
   const { map: conversationStickerMap } = useConversationCustomStickers();
-  const prevScrollHeightRef = useRef(0);
+  const loadMorePlaceRef = useRef<TranscriptPlace | null>(null);
   const isLoadingMoreRef = useRef(false);
   const isNearBottomRef = useRef(true);
   const userScrolledAwayRef = useRef(false);
@@ -844,16 +853,18 @@ export function ConversationView({
 
   // Preserve scroll on load-more
   useLayoutEffect(() => {
-    if (isLoadingMoreRef.current && scrollRef.current && !isFetchingNextPage) {
-      const newScrollHeight = scrollRef.current.scrollHeight;
-      scrollRef.current.scrollTop += newScrollHeight - prevScrollHeightRef.current;
-      isLoadingMoreRef.current = false;
+    if (!isLoadingMoreRef.current || !scrollRef.current) return;
+    if (isFetchingNextPage) {
+      loadMorePlaceRef.current = passTranscriptPlaceholders(scrollRef.current, loadMorePlaceRef.current);
+      return;
     }
+    keepTranscriptPlace(scrollRef.current, loadMorePlaceRef.current);
+    isLoadingMoreRef.current = false;
   }, [pageCount, isFetchingNextPage]);
 
   const handleLoadMore = useCallback(() => {
     if (!scrollRef.current || !hasNextPage || isFetchingNextPage) return;
-    prevScrollHeightRef.current = scrollRef.current.scrollHeight;
+    loadMorePlaceRef.current = markTranscriptPlace(scrollRef.current);
     isLoadingMoreRef.current = true;
     fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
@@ -880,6 +891,14 @@ export function ConversationView({
     transcriptWindowStart !== null || gotoRequest?.chatId === chatId || Boolean(multiSelectMode),
   );
   const staging = stagedCap !== null;
+  // A pinned window is an index, so move it with an older page that lands before it: the reader keeps their place.
+  const oldestMessageId = messages?.[0]?.id;
+  const [knownOldestId, setKnownOldestId] = useState(oldestMessageId);
+  if (oldestMessageId !== knownOldestId) {
+    setKnownOldestId(oldestMessageId);
+    const added = messages?.findIndex((message) => message.id === knownOldestId) ?? -1;
+    if (added > 0) setTranscriptWindowStart((start) => (start === null ? null : start + added));
+  }
   const transcriptWindow = useMemo(
     () =>
       getTranscriptRenderWindow(messages, {
@@ -913,12 +932,15 @@ export function ConversationView({
     }
   }, [chatId, gotoRequest, messages, totalMessageCount]);
 
-  const showOlderTranscriptMessages = useCallback(() => {
-    setTranscriptWindowStart((current) => {
-      const start = current ?? transcriptWindow.startIndex;
-      return Math.max(0, start - TRANSCRIPT_RENDER_WINDOW_STEP);
-    });
-  }, [transcriptWindow.startIndex]);
+  const showOlderTranscriptMessages = useCallback(
+    (step = TRANSCRIPT_RENDER_WINDOW_STEP) => {
+      setTranscriptWindowStart((current) => {
+        const start = current ?? transcriptWindow.startIndex;
+        return Math.max(0, start - step);
+      });
+    },
+    [transcriptWindow.startIndex],
+  );
 
   const showNewerTranscriptMessages = useCallback(() => {
     setTranscriptWindowStart((current) => {
@@ -1487,20 +1509,15 @@ export function ConversationView({
         {/* Floating header — character info + action buttons */}
         {renderHeader()}
 
-        {/* Load More */}
-        {hasNextPage && !staging && (
-          <div className="mari-chat-load-more flex justify-center py-3">
-            <button onClick={handleLoadMore} disabled={isFetchingNextPage} className={HISTORY_PAGER_BUTTON_CLASS}>
-              {isFetchingNextPage ? <Spinner size="sm" /> : <ChevronUp size="0.75rem" />}
-              {localizeUi("ui.chat.chatroleplaysurface.loadMore")}
-            </button>
-          </div>
-        )}
-
-        <TranscriptWindowControls
-          hiddenBeforeCount={staging ? 0 : transcriptWindow.hiddenBeforeCount}
-          hiddenAfterCount={transcriptWindow.hiddenAfterCount}
-          onShowOlder={!staging && transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : undefined}
+        <HistoryPullLoader
+          key={chatId}
+          scrollRef={scrollRef}
+          hiddenCount={staging ? 0 : transcriptWindow.hiddenBeforeCount}
+          hasNextPage={!!hasNextPage && !staging}
+          isFetching={!!isFetchingNextPage}
+          isError={isFetchNextPageError}
+          pageCount={pageCount}
+          onLoad={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : handleLoadMore}
         />
 
         {isLoading && (
@@ -1624,7 +1641,6 @@ export function ConversationView({
         {liveStreamMessage && renderDraft(liveStreamMessage, 0)}
 
         <TranscriptWindowControls
-          hiddenBeforeCount={transcriptWindow.hiddenBeforeCount}
           hiddenAfterCount={transcriptWindow.hiddenAfterCount}
           onShowNewer={transcriptWindow.hiddenAfterCount > 0 ? showNewerTranscriptMessages : undefined}
           onJumpToLatest={transcriptWindow.hiddenAfterCount > 0 ? jumpToLatestTranscriptMessages : undefined}

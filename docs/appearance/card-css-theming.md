@@ -244,7 +244,7 @@ The sanitizer strips these for security.
 | `:has()` selectors | They could check elements outside the chat. |
 | Nested rules, `@scope` inside a rule, declarations placed directly in `@scope`, and selectors that start with `~` or `+` | Dropped, so card CSS cannot reach outside its scope. Write ordinary selectors. |
 | Square brackets, braces or a semicolon in the condition of `@media`, `@supports` or `@container`, outside quotes | The whole block is dropped, as with `@supports selector([data-grouped])`. Round brackets are fine. |
-| HTML in `content:` | Decorative text is allowed, but `<` and `>` are stripped and the text is capped at 200 characters. `attr()` and `counter()` are allowed. |
+| HTML in `content:` | Decorative text is allowed, but `<` is stripped and the text is capped at 200 characters. `attr()` and `counter()` are allowed. |
 | `position: fixed`, or a `position` that is not a plain value | `fixed` becomes `absolute`, so no full-screen overlays. A variable, a function or a keyword such as `inherit` becomes `static`. Write `static`, `relative`, `absolute` or `sticky`. |
 | `!important` | Stripped, so card CSS cannot force-override app styles. |
 | App theme tokens | Tokens such as `--primary` and `--background` are stripped, so card CSS cannot change the colors of the app UI. |

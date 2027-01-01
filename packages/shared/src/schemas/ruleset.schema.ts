@@ -20730,6 +20730,7 @@ function refineRulesetDefinition(
           ),
         ),
         files: idsOf((def.catalogs ?? []).filter((one) => one.asset !== undefined && one.holds !== "creatures")),
+        borrowed: idsOf((def.catalogs ?? []).filter((one) => one.from !== undefined)),
         steps: new Set(
           "difficultyLadder" in def.resolution ? def.resolution.difficultyLadder?.map((s) => s.label) : [],
         ),

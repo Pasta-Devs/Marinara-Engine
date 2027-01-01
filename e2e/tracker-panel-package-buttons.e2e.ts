@@ -127,17 +127,20 @@ test("a narrow docked Tracker panel gives the button its own row", async ({ page
     const header = panel.locator(".mari-tracker-panel-header");
     const dockButton = header.getByRole("button", { name: "Open fixture dock", exact: true });
     await expect(dockButton).toBeVisible();
-    const [panelBox, buttonBox, closeBox, settingsBox] = await Promise.all([
-      panel.boundingBox(),
-      dockButton.boundingBox(),
-      header.getByRole("button", { name: "Close tracker panel", exact: true }).boundingBox(),
-      header.getByRole("button", { name: "Display options", exact: true }).boundingBox(),
-    ]);
-    for (const box of [buttonBox!, closeBox!, settingsBox!]) {
-      expect(box.x).toBeGreaterThanOrEqual(panelBox!.x - 1);
-      expect(box.x + box.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
-    }
-    expect(buttonBox!.y).toBeGreaterThanOrEqual(closeBox!.y + closeBox!.height - 1);
+    // While the chat loads, the panel can be drawn anew between finding a button and measuring it.
+    await expect(async () => {
+      const [panelBox, buttonBox, closeBox, settingsBox] = await Promise.all([
+        panel.boundingBox(),
+        dockButton.boundingBox(),
+        header.getByRole("button", { name: "Close tracker panel", exact: true }).boundingBox(),
+        header.getByRole("button", { name: "Display options", exact: true }).boundingBox(),
+      ]);
+      for (const box of [buttonBox!, closeBox!, settingsBox!]) {
+        expect(box.x).toBeGreaterThanOrEqual(panelBox!.x - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
+      }
+      expect(buttonBox!.y).toBeGreaterThanOrEqual(closeBox!.y + closeBox!.height - 1);
+    }).toPass({ timeout: 15_000 });
     await dockButton.click();
     await expect(dockButton).toHaveAttribute("aria-pressed", "true");
   } finally {

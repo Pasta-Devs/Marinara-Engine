@@ -2082,6 +2082,44 @@ try {
       },
     },
     {
+      name: "someone who left and came back keeps what an incremental reply leaves out (#12243)",
+      run: async () => {
+        const garrick = {
+          characterId: "npc-garrick",
+          name: "Garrick",
+          emoji: "🔨",
+          mood: "tired",
+          appearance: "Broad, grey beard",
+          outfit: "Leather apron",
+          thoughts: "Time to close the forge",
+        };
+        for (const origin of ["generate", "retry"] as const) {
+          const tracker = await trackerChat();
+          const turn = (presentCharacters: unknown, history: Array<Record<string, unknown>> = []) =>
+            applyAgentResultEffect(
+              result({ ...characterResult, data: { presentCharacters } }),
+              fakeDeps({ origin }, { chatId: tracker.chatId, history }).deps,
+            );
+          await turn([{ name: "Mira", mood: "wary" }]);
+          const [mira] = await presentCharactersOf(tracker);
+          const history = [garrick, { ...mira, outfit: "Red coat" }];
+
+          await turn({ updates: [{ name: "Garrick", mood: "angry", outfit: null }] }, history);
+          const [miraAfter, garrickAfter] = await presentCharactersOf(tracker);
+          for (const [field, value] of Object.entries({ ...garrick, mood: "angry", outfit: null }))
+            assert.equal(garrickAfter![field], value, `${origin}: ${field}`);
+          assert.equal(miraAfter!.outfit, undefined, `${origin}: someone still there keeps their stored row`);
+
+          // A full list says everything about everyone on it, so nothing is filled in.
+          await turn({ removed: ["Garrick"] }, history);
+          await turn([{ name: "Garrick", mood: "calm" }], history);
+          const [listed] = await presentCharactersOf(tracker);
+          assert.equal(listed!.mood, "calm", origin);
+          assert.equal(listed!.appearance, undefined, origin);
+        }
+      },
+    },
+    {
       name: "default custom fields seed only characters tracked for the first time (#10266)",
       run: async () => {
         const tracker = await trackerChat();

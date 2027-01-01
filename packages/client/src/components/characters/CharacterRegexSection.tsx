@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Download, Pencil, Plus, Regex, Trash2, Upload } from "lucide-react";
 import {
   useRegexScripts,
-  useImportRegexScript,
+  useImportRegexScripts,
   useDeleteRegexScript,
   useUpdateRegexScript,
   type RegexScriptRow,
@@ -21,7 +21,7 @@ import { isPatternSafe } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import {
   createRegexScriptExport,
-  describeImportError,
+  describeImportProblem,
   getNextRegexOrderBase,
   getRegexImportEntries,
   getUnsupportedStRegexPlacements,
@@ -41,7 +41,7 @@ export function CharacterRegexSection({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { data: regexScripts } = useRegexScripts();
-  const importRegex = useImportRegexScript();
+  const importRegexes = useImportRegexScripts();
   const updateRegex = useUpdateRegexScript();
   const deleteRegex = useDeleteRegexScript();
   const openRegexDetail = useUIStore((s) => s.openRegexDetail);
@@ -123,9 +123,15 @@ export function CharacterRegexSection({
         const failed: string[] = [];
         const warnings: string[] = [];
         const orderBase = getNextRegexOrderBase((regexScripts ?? []) as RegexScriptRow[]);
+        // Force-scope every imported script to this character.
+        const scripts = entries.map((entry, index) => {
+          const script = normalizeRegexImportEntry(entry, orderBase + index);
+          return script && { ...script, targetCharacterIds: [characterId] };
+        });
+        const results = await importRegexes.mutateAsync(scripts.filter((script) => script !== null));
         for (const [index, entry] of entries.entries()) {
           const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-          const normalized = normalizeRegexImportEntry(entry, orderBase + index);
+          const normalized = scripts[index];
           if (!normalized) {
             const skipReason = regexImportSkipReason(entry);
             failed.push(
@@ -136,33 +142,32 @@ export function CharacterRegexSection({
             );
             continue;
           }
-          try {
-            // Force-scope every imported script to this character.
-            await importRegex.mutateAsync({ ...normalized, targetCharacterIds: [characterId] });
-            imported++;
-            if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-              warnings.push(
-                localizeUi("ui.regex.importUnsafePatternWarning", {
-                  value1: index + 1,
-                  value2: normalized.name,
-                }),
-              );
-            }
-            if (unsupportedPlacements.length > 0) {
-              warnings.push(
-                localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-                  count: unsupportedPlacements.length,
-                  value1: index + 1,
-                  value2: unsupportedPlacements.join(", "),
-                }),
-              );
-            }
-          } catch (error) {
+          const result = results.shift()!;
+          if ("details" in result) {
             failed.push(
               localizeUi("ui.characters.characterregexsection.importEntryFailed", {
                 number: index + 1,
                 name: normalized.name,
-                reason: describeImportError(error),
+                reason: describeImportProblem(result),
+              }),
+            );
+            continue;
+          }
+          imported++;
+          if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
+            warnings.push(
+              localizeUi("ui.regex.importUnsafePatternWarning", {
+                value1: index + 1,
+                value2: normalized.name,
+              }),
+            );
+          }
+          if (unsupportedPlacements.length > 0) {
+            warnings.push(
+              localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                count: unsupportedPlacements.length,
+                value1: index + 1,
+                value2: unsupportedPlacements.join(", "),
               }),
             );
           }
@@ -192,7 +197,7 @@ export function CharacterRegexSection({
 
       event.target.value = "";
     },
-    [characterId, importRegex, regexScripts, localizeUi],
+    [characterId, importRegexes, regexScripts, localizeUi],
   );
 
   const handleDelete = useCallback(

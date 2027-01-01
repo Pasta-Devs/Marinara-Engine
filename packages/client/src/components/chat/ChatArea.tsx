@@ -54,7 +54,14 @@ import { useSavedMessageRegex } from "../../hooks/use-saved-message-regex";
 
 import { getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
 import { useContinueMessageStore } from "../../stores/continue-message.store";
+import { isMessageControl, scrollsSidewaysInMessage } from "../../lib/message-controls";
 import { hasActiveTextSelection } from "../../lib/text-selection";
+import {
+  keepTranscriptPlace,
+  markTranscriptPlace,
+  passTranscriptPlaceholders,
+  type TranscriptPlace,
+} from "../../lib/transcript-place";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { useChatWindowLayout } from "../../hooks/use-chat-window-layout";
 import { connectionListQuery } from "../../hooks/use-connections";
@@ -423,7 +430,7 @@ const shouldIgnoreIntuitiveSwipeTarget = (
   target: EventTarget | null,
   { allowEmptyMainComposer = false }: { allowEmptyMainComposer?: boolean } = {},
 ): boolean => {
-  if (hasActiveTextSelection()) return true;
+  if (hasActiveTextSelection() || isMessageControl(target)) return true;
   if (!(target instanceof Element)) return false;
   if (
     allowEmptyMainComposer &&
@@ -911,7 +918,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const lastAppError = useUIStore((s) => s.lastAppError);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const prevScrollHeightRef = useRef(0);
+  const loadMorePlaceRef = useRef<TranscriptPlace | null>(null);
   const isLoadingMoreRef = useRef(false);
   const intuitiveTouchStartRef = useRef<{ x: number; y: number; target: EventTarget | null } | null>(null);
   const swipeActionSeq = useRef(0);
@@ -1193,6 +1200,7 @@ const LocalChatArea = memo(function LocalChatArea({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useChatMessages(activeChatId, messagePageSize, !!chat);
   const messages = useMemo<MessageWithSwipes[] | undefined>(
     () => flattenLoadedMessagePages(msgData?.pages, messagePageSize),
@@ -3873,6 +3881,7 @@ const LocalChatArea = memo(function LocalChatArea({
       const target = event.target;
       // On a message, ↑ moves to the message above (lib/message-keys.ts).
       if (target instanceof Element && target.closest("[data-message-id]")) return;
+      if (isMessageControl(target)) return;
       if (target instanceof Element) {
         // Allow recall when the chat input textarea is focused but empty
         // (shell-style). Otherwise leave typing/editing alone.
@@ -3964,7 +3973,12 @@ const LocalChatArea = memo(function LocalChatArea({
       const target = event.target;
       const surface = closestChatScrollSurface(target);
       axisLocked = false;
-      if (event.touches.length !== 1 || !surface || shouldIgnoreIntuitiveSwipeTarget(target)) {
+      if (
+        event.touches.length !== 1 ||
+        !surface ||
+        shouldIgnoreIntuitiveSwipeTarget(target) ||
+        scrollsSidewaysInMessage(target)
+      ) {
         intuitiveTouchStartRef.current = null;
         return;
       }
@@ -4670,17 +4684,19 @@ const LocalChatArea = memo(function LocalChatArea({
   // Preserve scroll position when older messages are prepended
   const pageCount = msgData?.pages.length ?? 0;
   useLayoutEffect(() => {
-    if (isLoadingMoreRef.current && scrollRef.current && !isFetchingNextPage) {
-      const newScrollHeight = scrollRef.current.scrollHeight;
-      scrollRef.current.scrollTop += newScrollHeight - prevScrollHeightRef.current;
-      isLoadingMoreRef.current = false;
+    if (!isLoadingMoreRef.current || !scrollRef.current) return;
+    if (isFetchingNextPage) {
+      loadMorePlaceRef.current = passTranscriptPlaceholders(scrollRef.current, loadMorePlaceRef.current);
+      return;
     }
+    keepTranscriptPlace(scrollRef.current, loadMorePlaceRef.current);
+    isLoadingMoreRef.current = false;
   }, [pageCount, isFetchingNextPage]);
 
   const handleLoadMore = useCallback(() => {
     if (!hasNextPage || isFetchingNextPage) return;
     if (scrollRef.current) {
-      prevScrollHeightRef.current = scrollRef.current.scrollHeight;
+      loadMorePlaceRef.current = markTranscriptPlace(scrollRef.current);
       isLoadingMoreRef.current = true;
     }
     fetchNextPage();
@@ -4781,7 +4797,7 @@ const LocalChatArea = memo(function LocalChatArea({
       // Only engage the roleplay-surface scroll-preservation handshake when that
       // surface is actually mounted; otherwise the flag would be set forever.
       if (scrollRef.current) {
-        prevScrollHeightRef.current = scrollRef.current.scrollHeight;
+        loadMorePlaceRef.current = markTranscriptPlace(scrollRef.current);
         isLoadingMoreRef.current = true;
       }
       // Everything back to the target (and a few above it) in one request, not a page at a time: 20 per page took
@@ -5033,6 +5049,7 @@ const LocalChatArea = memo(function LocalChatArea({
                 isLoading={isLoading}
                 hasNextPage={!!hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}
+                isFetchNextPageError={isFetchNextPageError}
                 fetchNextPage={fetchNextPage}
                 pageCount={pageCount}
                 totalMessageCount={totalMessageCount}
@@ -5140,134 +5157,136 @@ const LocalChatArea = memo(function LocalChatArea({
       <Suspense fallback={surfaceFallback}>
         <ChatContextQuickPickersProvider chat={chat} chatMode={chatMode} chatCharIds={chatCharIds}>
           <GroupGreetingIdsContext.Provider value={groupGreetingIds}>
-          <ChatPictureSizeControl chatId={activeChatId} chatSize={chatMeta.pictureSize} selecting={multiSelectMode}>
-            <ChatRoleplaySurface
-              activeChatId={activeChatId}
-              chat={chat}
-              connectedChatName={connectedChatName}
-              chatMeta={chatMeta}
-              chatMode={chatMode}
-              isRoleplay={isRoleplay}
-              centerCompact={centerCompact}
-              chatBackground={chatBackground}
-              weatherEffects={weatherEffects}
-              expressionAgentEnabled={expressionAgentEnabled}
-              combatAgentEnabled={combatAgentEnabled}
-              encounterActive={encounterActive}
-              spritePosition={spritePosition}
-              spriteCharacterIds={spriteCharacterIds}
-              spriteWardrobeLinks={spriteWardrobeLinks}
-              spriteWardrobeLoadingIds={spriteWardrobeLoadingIds}
-              spriteDisplayModes={visibleSpriteDisplayModes}
-              spriteExpressions={spriteExpressions}
-              visibleExpressionSpriteIds={
-                chatMeta.expressionOnlyActiveSprites === true ? visibleExpressionTurn?.characterIds : undefined
-              }
-              expressionAvatarResolver={expressionAvatarResolver}
-              spritePlacements={spritePlacements}
-              spriteScale={spriteScale}
-              expressionSpriteScale={expressionSpriteScale}
-              fullBodySpriteScale={fullBodySpriteScale}
-              spriteOpacity={spriteOpacity}
-              expressionSpriteOpacity={expressionSpriteOpacity}
-              fullBodySpriteOpacity={fullBodySpriteOpacity}
-              spriteArrangeMode={spriteArrangeMode}
-              enabledAgentTypes={enabledAgentTypes}
-              manualTrackersActive={hasManualTrackerAgents}
-              chatCharIds={chatCharIds}
-              characterMap={characterMap}
-              characterNames={characterNames}
-              personaInfo={personaInfo}
-              messages={messages}
-              msgPayload={msgPayload}
-              isLoading={isLoading}
-              hasNextPage={!!hasNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-              isStreaming={isTextStreaming}
-              generationVisualsPaused={isStreaming || agentProcessing}
-              agentProcessing={agentProcessing}
-              regenerateMessageId={regenerateMessageId}
-              summaryContextSize={summaryContextSize}
-              totalMessageCount={totalMessageCount}
-              lastAssistantMessageId={lastAssistantMessageId}
-              settingsOpen={settingsOpen}
-              settingsAnchor={settingsAnchor}
-              settingsInitialSection={settingsInitialSection}
-              wizardOpen={wizardOpen}
-              peekPromptData={peekPromptData}
-              deleteDialogMessageId={deleteDialogMessageId}
-              deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
-              deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
-              deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
-              deleteDialogSwipeCount={deleteDialogSwipeCount}
-              multiSelectMode={multiSelectMode}
-              selectedMessageIds={selectedMessageIds}
-              groupChatMode={groupChatMode}
-              scrollRef={scrollRef}
-              messagesEndRef={messagesEndRef}
-              onLoadMore={handleLoadMore}
-              onDelete={handleDelete}
-              onRegenerate={handleRegenerate}
-              onEdit={handleRoleplayEdit}
-              failedReplyMessageId={failedReplyMessageId}
-              failedReplyReason={failedReply.reason}
-              onRetryFailedReply={handleRetryFailedReply}
-              replyCheckupMessageId={replyCheckup?.messageId ?? null}
-              replyCheckup={replyCheckupNode}
-              onSetActiveSwipe={handleSetActiveSwipe}
-              onToggleConversationStart={handleToggleConversationStart}
-              onToggleHiddenFromAI={handleToggleHiddenFromAI}
-              onPeekPrompt={handlePeekPrompt}
-              onBranch={isSceneChat ? undefined : handleBranch}
-              onCloneSceneFromHere={isSceneChat ? handleCloneSceneFromHere : undefined}
-              isCloneSceneFromHereDisabled={isForking || isStreaming}
-              onToggleSelectMessage={handleToggleSelectMessage}
-              onRerunTrackers={handleRerunTrackers}
-              onRerunSingleTracker={handleRerunSingleTracker}
-              onStartEncounter={() => startEncounter()}
-              onConcludeScene={() => concludeScene(activeChatId)}
-              onAbandonScene={() => abandonScene(activeChatId)}
-              onForkScene={forkScene}
-              isForkingScene={isForking || isStreaming}
-              onCloseSettings={handleCloseSettingsPanel}
-              onOpenScheduleEditor={handleOpenScheduleEditor}
-              onIllustrate={handleIllustrate}
-              onIllustrateWithAgent={handleIllustrateWithAgent}
-              onHtml={handleHtml}
-              onGenerateBackground={handleGenerateRoleplayBackground}
-              // The Gallery's Video button makes a clip of the latest reply, like /video. The Gallery waits for it (its
-              // busy state blocks a second click) and shows any error.
-              onGenerateVideo={async () => void (await handleRoleplayVideo())}
-              onRoleplayVideo={handleRoleplayVideo}
-              onAnimateImage={(image) => handleGenerateRoleplaySceneVideo({ galleryImageId: image.id })}
-              onWizardFinish={handleWizardFinish}
-              onClosePeekPrompt={() => setPeekPromptData(null)}
-              onResetSpritePlacements={handleResetSpritePlacements}
-              onResetSpriteCharacterVisualSettings={handleResetSpriteCharacterVisualSettings}
-              onSpriteSideChange={handleSetSpritePosition}
-              onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
-              spriteVisualSettings={effectiveSpriteVisualSettings}
-              onSpriteVisualSettingsChange={patchLocalSpriteVisualSettings}
-              onExpressionChange={handleExpressionChange}
-              onSpritePlacementChange={handleSpritePlacementChange}
-              onFinishSpritePlacement={() => setSpriteArrangeMode(false)}
-              avatarLayout={avatarLayout}
-              onAvatarsShown={handleStageAvatarsChange}
-              onDeleteConfirm={handleDeleteConfirm}
-              onDeleteSwipe={handleDeleteSwipe}
-              onDeleteOtherSwipes={handleDeleteOtherSwipes}
-              onDeleteMore={handleDeleteMore}
-              onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
-              onBulkDelete={exportSelection ? undefined : handleBulkDelete}
-              onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
-              multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
-              onCancelMultiSelect={handleCancelMultiSelect}
-              onUnselectAllMessages={handleUnselectAllMessages}
-              onSelectAllAboveSelection={handleSelectAllAboveSelection}
-              onSelectAllBelowSelection={handleSelectAllBelowSelection}
-              isGrouped={isGrouped}
-            />
-          </ChatPictureSizeControl>
+            <ChatPictureSizeControl chatId={activeChatId} chatSize={chatMeta.pictureSize} selecting={multiSelectMode}>
+              <ChatRoleplaySurface
+                activeChatId={activeChatId}
+                chat={chat}
+                connectedChatName={connectedChatName}
+                chatMeta={chatMeta}
+                chatMode={chatMode}
+                isRoleplay={isRoleplay}
+                centerCompact={centerCompact}
+                chatBackground={chatBackground}
+                weatherEffects={weatherEffects}
+                expressionAgentEnabled={expressionAgentEnabled}
+                combatAgentEnabled={combatAgentEnabled}
+                encounterActive={encounterActive}
+                spritePosition={spritePosition}
+                spriteCharacterIds={spriteCharacterIds}
+                spriteWardrobeLinks={spriteWardrobeLinks}
+                spriteWardrobeLoadingIds={spriteWardrobeLoadingIds}
+                spriteDisplayModes={visibleSpriteDisplayModes}
+                spriteExpressions={spriteExpressions}
+                visibleExpressionSpriteIds={
+                  chatMeta.expressionOnlyActiveSprites === true ? visibleExpressionTurn?.characterIds : undefined
+                }
+                expressionAvatarResolver={expressionAvatarResolver}
+                spritePlacements={spritePlacements}
+                spriteScale={spriteScale}
+                expressionSpriteScale={expressionSpriteScale}
+                fullBodySpriteScale={fullBodySpriteScale}
+                spriteOpacity={spriteOpacity}
+                expressionSpriteOpacity={expressionSpriteOpacity}
+                fullBodySpriteOpacity={fullBodySpriteOpacity}
+                spriteArrangeMode={spriteArrangeMode}
+                enabledAgentTypes={enabledAgentTypes}
+                manualTrackersActive={hasManualTrackerAgents}
+                chatCharIds={chatCharIds}
+                characterMap={characterMap}
+                characterNames={characterNames}
+                personaInfo={personaInfo}
+                messages={messages}
+                msgPayload={msgPayload}
+                isLoading={isLoading}
+                hasNextPage={!!hasNextPage}
+                isFetchingNextPage={isFetchingNextPage}
+                isFetchNextPageError={isFetchNextPageError}
+                pageCount={pageCount}
+                isStreaming={isTextStreaming}
+                generationVisualsPaused={isStreaming || agentProcessing}
+                agentProcessing={agentProcessing}
+                regenerateMessageId={regenerateMessageId}
+                summaryContextSize={summaryContextSize}
+                totalMessageCount={totalMessageCount}
+                lastAssistantMessageId={lastAssistantMessageId}
+                settingsOpen={settingsOpen}
+                settingsAnchor={settingsAnchor}
+                settingsInitialSection={settingsInitialSection}
+                wizardOpen={wizardOpen}
+                peekPromptData={peekPromptData}
+                deleteDialogMessageId={deleteDialogMessageId}
+                deleteDialogCanDeleteSwipe={deleteDialogCanDeleteSwipe}
+                deleteDialogCanDeleteOtherSwipes={deleteDialogCanDeleteOtherSwipes}
+                deleteDialogActiveSwipeIndex={deleteDialogActiveSwipeIndex}
+                deleteDialogSwipeCount={deleteDialogSwipeCount}
+                multiSelectMode={multiSelectMode}
+                selectedMessageIds={selectedMessageIds}
+                groupChatMode={groupChatMode}
+                scrollRef={scrollRef}
+                messagesEndRef={messagesEndRef}
+                onLoadMore={handleLoadMore}
+                onDelete={handleDelete}
+                onRegenerate={handleRegenerate}
+                onEdit={handleRoleplayEdit}
+                failedReplyMessageId={failedReplyMessageId}
+                failedReplyReason={failedReply.reason}
+                onRetryFailedReply={handleRetryFailedReply}
+                replyCheckupMessageId={replyCheckup?.messageId ?? null}
+                replyCheckup={replyCheckupNode}
+                onSetActiveSwipe={handleSetActiveSwipe}
+                onToggleConversationStart={handleToggleConversationStart}
+                onToggleHiddenFromAI={handleToggleHiddenFromAI}
+                onPeekPrompt={handlePeekPrompt}
+                onBranch={isSceneChat ? undefined : handleBranch}
+                onCloneSceneFromHere={isSceneChat ? handleCloneSceneFromHere : undefined}
+                isCloneSceneFromHereDisabled={isForking || isStreaming}
+                onToggleSelectMessage={handleToggleSelectMessage}
+                onRerunTrackers={handleRerunTrackers}
+                onRerunSingleTracker={handleRerunSingleTracker}
+                onStartEncounter={() => startEncounter()}
+                onConcludeScene={() => concludeScene(activeChatId)}
+                onAbandonScene={() => abandonScene(activeChatId)}
+                onForkScene={forkScene}
+                isForkingScene={isForking || isStreaming}
+                onCloseSettings={handleCloseSettingsPanel}
+                onOpenScheduleEditor={handleOpenScheduleEditor}
+                onIllustrate={handleIllustrate}
+                onIllustrateWithAgent={handleIllustrateWithAgent}
+                onHtml={handleHtml}
+                onGenerateBackground={handleGenerateRoleplayBackground}
+                // The Gallery's Video button makes a clip of the latest reply, like /video. The Gallery waits for it (its
+                // busy state blocks a second click) and shows any error.
+                onGenerateVideo={async () => void (await handleRoleplayVideo())}
+                onRoleplayVideo={handleRoleplayVideo}
+                onAnimateImage={(image) => handleGenerateRoleplaySceneVideo({ galleryImageId: image.id })}
+                onWizardFinish={handleWizardFinish}
+                onClosePeekPrompt={() => setPeekPromptData(null)}
+                onResetSpritePlacements={handleResetSpritePlacements}
+                onResetSpriteCharacterVisualSettings={handleResetSpriteCharacterVisualSettings}
+                onSpriteSideChange={handleSetSpritePosition}
+                onToggleSpriteArrange={() => setSpriteArrangeMode((prev) => !prev)}
+                spriteVisualSettings={effectiveSpriteVisualSettings}
+                onSpriteVisualSettingsChange={patchLocalSpriteVisualSettings}
+                onExpressionChange={handleExpressionChange}
+                onSpritePlacementChange={handleSpritePlacementChange}
+                onFinishSpritePlacement={() => setSpriteArrangeMode(false)}
+                avatarLayout={avatarLayout}
+                onAvatarsShown={handleStageAvatarsChange}
+                onDeleteConfirm={handleDeleteConfirm}
+                onDeleteSwipe={handleDeleteSwipe}
+                onDeleteOtherSwipes={handleDeleteOtherSwipes}
+                onDeleteMore={handleDeleteMore}
+                onCloseDeleteDialog={() => setDeleteDialogMessageId(null)}
+                onBulkDelete={exportSelection ? undefined : handleBulkDelete}
+                onExportSelected={exportSelection ? () => void handleExportSelection() : undefined}
+                multiSelectHint={exportSelection ? localizeUi("chat.rangeExport.hint") : undefined}
+                onCancelMultiSelect={handleCancelMultiSelect}
+                onUnselectAllMessages={handleUnselectAllMessages}
+                onSelectAllAboveSelection={handleSelectAllAboveSelection}
+                onSelectAllBelowSelection={handleSelectAllBelowSelection}
+                isGrouped={isGrouped}
+              />
+            </ChatPictureSizeControl>
           </GroupGreetingIdsContext.Provider>
         </ChatContextQuickPickersProvider>
         {chatWindowIntro}

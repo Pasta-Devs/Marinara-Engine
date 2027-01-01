@@ -123,7 +123,9 @@ test("Home widgets: Daily Encounter empty state fits and Professor Mari is shown
     .toBe(true);
 });
 
-test("Home widgets: switching Mari keeps the Guide heading and action on their own fixed lines", async ({ page }) => {
+test("Home widgets: switching Mari keeps the Guide heading and action on their own fixed lines", async ({
+  page,
+}, testInfo) => {
   await page.clock.setFixedTime(new Date(2027, 5, 15, 12));
   await page.goto("/");
   const guide = page.locator("[data-home-professor-content]");
@@ -162,7 +164,9 @@ test("Home widgets: switching Mari keeps the Guide heading and action on their o
         (await import("/src/lib/command-center.ts" as string)).isApplePlatform(),
       );
       await expect(guide.locator("[data-home-professor-description]")).toHaveText(
-        `Press ${apple ? "⌘" : "CTRL"}+K. I'll fix it.`,
+        testInfo.project.name.includes("mobile")
+          ? "Pull down from the top bar. I'll fix it."
+          : `Press ${apple ? "⌘" : "CTRL"}+K. I'll fix it.`,
       );
     }
     await expect.poll(layout, { message: pack }).toEqual(classic);

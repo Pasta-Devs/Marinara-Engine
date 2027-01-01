@@ -18,7 +18,7 @@ import { useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import {
   useRegexScripts,
   useDeleteRegexScript,
-  useImportRegexScript,
+  useImportRegexScripts,
   useUpdateRegexScript,
   useReorderRegexScripts,
   useSetRegexScriptsEnabled,
@@ -106,7 +106,7 @@ import {
 } from "../../lib/custom-tool-transfer";
 import {
   createRegexScriptExport,
-  describeImportError,
+  describeImportProblem,
   getNextRegexOrderBase,
   getRegexImportEntries,
   getUnsupportedStRegexPlacements,
@@ -130,7 +130,7 @@ import {
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
-import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -205,7 +205,7 @@ export function PresetsPanel() {
   const setDefaultPreset = useSetDefaultPreset();
   const uploadPresetImage = useUploadPresetImage();
   const deleteRegex = useDeleteRegexScript();
-  const importRegexScript = useImportRegexScript();
+  const importRegexScripts = useImportRegexScripts();
   const updateRegex = useUpdateRegexScript();
   const reorderRegexScripts = useReorderRegexScripts();
   const createCustomTool = useCreateCustomTool();
@@ -552,9 +552,11 @@ export function PresetsPanel() {
           let maxSavedOrder = orderBase - 1;
           const failed: string[] = [];
           const warnings: string[] = [];
+          const scripts = entries.map((entry, index) => normalizeRegexImportEntry(entry, orderBase + index));
+          const results = await importRegexScripts.mutateAsync(scripts.filter((script) => script !== null));
           for (const [index, entry] of entries.entries()) {
             const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-            const normalized = normalizeRegexImportEntry(entry, orderBase + index);
+            const normalized = scripts[index];
             if (!normalized) {
               const skipReason = regexImportSkipReason(entry);
               failed.push(
@@ -565,36 +567,34 @@ export function PresetsPanel() {
               );
               continue;
             }
-            try {
-              await importRegexScript.mutateAsync(normalized);
-              imported++;
-              lastName = normalized.name;
-              if (typeof normalized.order === "number" && normalized.order > maxSavedOrder) {
-                maxSavedOrder = normalized.order;
-              }
-              if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-                warnings.push(
-                  localizeUi("ui.regex.importUnsafePatternWarning", {
-                    value1: index + 1,
-                    value2: normalized.name,
-                  }),
-                );
-              }
-              if (unsupportedPlacements.length > 0) {
-                warnings.push(
-                  localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-                    count: unsupportedPlacements.length,
-                    value1: index + 1,
-                    value2: unsupportedPlacements.join(", "),
-                  }),
-                );
-              }
-            } catch (error) {
+            const result = results.shift()!;
+            if ("details" in result) {
               failed.push(
                 localizeUi("ui.panels.regexsection.importEntryFailed", {
                   number: index + 1,
                   name: normalized.name,
-                  error: describeImportError(error),
+                  error: describeImportProblem(result),
+                }),
+              );
+              continue;
+            }
+            imported++;
+            lastName = normalized.name;
+            maxSavedOrder = Math.max(maxSavedOrder, normalized.order);
+            if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
+              warnings.push(
+                localizeUi("ui.regex.importUnsafePatternWarning", {
+                  value1: index + 1,
+                  value2: normalized.name,
+                }),
+              );
+            }
+            if (unsupportedPlacements.length > 0) {
+              warnings.push(
+                localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                  count: unsupportedPlacements.length,
+                  value1: index + 1,
+                  value2: unsupportedPlacements.join(", "),
                 }),
               );
             }
@@ -639,7 +639,7 @@ export function PresetsPanel() {
       if (allWarnings.length > 0) setRegexImportWarning(allWarnings.join(" "));
       return nextResults;
     },
-    [importRegexScript, localizeUi, regexScripts],
+    [importRegexScripts, localizeUi, regexScripts],
   );
 
   const handleExportFunctions = useCallback(
@@ -1352,11 +1352,7 @@ export function PresetsPanel() {
           onMove={() => void handleMovePresetFolder(folder)}
           onDelete={() => void handleDeletePresetFolder(folder)}
         />
-        <SmoothFolderContent
-          open={isExpanded}
-          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
-        >
+        <TreeFolderContent open={isExpanded} className="pb-1">
           {subfolders}
           {folderItems.length > 0 ? (
             <VirtualRows
@@ -1372,7 +1368,7 @@ export function PresetsPanel() {
               {localizeUi("ui.panels.presetspanel.dropPresetsHere")}
             </p>
           ) : null}
-        </SmoothFolderContent>
+        </TreeFolderContent>
       </div>
     );
   };

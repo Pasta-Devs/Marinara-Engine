@@ -186,6 +186,7 @@ import { PickerWindow } from "../ui/PickerWindow";
 import { PickerFolderList } from "../ui/PickerFolderList";
 import { useProfilePickerItems } from "../chat/ProfilePickerField";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { MobileChatsHomeButton, MobileLibraryButton } from "../overhaul/MobileTopBar";
 import { useMatchMedia } from "../../hooks/use-match-media";
@@ -2579,6 +2580,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           subfolders.length > 0 ? (
             // Every level shares the folder order: Reorder writes a group's new order into its own folders' slots.
             <Reorder.Group
+              data-tree-group
               axis="y"
               values={folderOrder}
               onReorder={handleFolderReorder}
@@ -4080,14 +4082,10 @@ function FolderRow({
           {localizeUi("ui.layout.folderrow.empty")}
         </p>
       ) : null}
-      <SmoothFolderContent
-        open={isExpanded && (entries.length > 0 || subfolders != null)}
-        className="ml-4 border-l border-[var(--border)]/20 pl-1"
-        innerClassName="flex flex-col gap-0.5"
-      >
+      <TreeFolderContent open={isExpanded && (entries.length > 0 || subfolders != null)}>
         {subfolders}
         {entries.map(renderChatRow)}
-      </SmoothFolderContent>
+      </TreeFolderContent>
     </Reorder.Item>
   );
 }

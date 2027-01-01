@@ -329,6 +329,13 @@ async function exerciseColorControls(page: Page, preset: Preset, theme: "dark" |
   );
   await expect(field).toHaveCSS("-webkit-text-fill-color", await resolvedStyle(page, "color", "#6c5ce7"));
   await expect(field).toHaveCSS("color", await resolvedStyle(page, "color", "#6c5ce7"));
+  // The search field is a box around its input: the box takes the paint, once.
+  const search = page.getByRole("searchbox", { name: "Search Chat settings", exact: true });
+  await expect(settings.locator("div.mari-chrome-field", { has: search })).toHaveCSS(
+    "background-image",
+    await resolvedStyle(page, "background-image", GRADIENT_COLORS.background),
+  );
+  await expect(search).toHaveCSS("background-image", "none");
   await expect(settings.locator(".mari-window__title-row > svg")).toHaveCSS(
     "color",
     await resolvedStyle(page, "color", "#ff6b6b"),

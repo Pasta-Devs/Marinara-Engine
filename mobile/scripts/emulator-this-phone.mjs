@@ -373,6 +373,17 @@ async function openAdvanced(/** @type {string} */ origin) {
   await click("button", "All settings");
   return id;
 }
+/**
+ * The buttons that close what the client opens by itself, by name. The last one closes the help of a first chat. That
+ * help can lie over Settings here, because a click by script reaches a button under it, and then it takes every tap.
+ */
+const CLOSE = js([
+  "Skip tutorial",
+  "No",
+  "Got it",
+  "Keep it",
+  "Tap a section you want to learn more about or this button to exit the help overlay.",
+]);
 /** The section's link, in view with no welcome over it: its name and middle, in the page's pixels. */
 const changeLink = () =>
   waitFor(
@@ -380,7 +391,7 @@ const changeLink = () =>
     () =>
       shown().run(`(async () => {
         const welcome = [...document.querySelectorAll("button")].find((one) =>
-          one.getClientRects().length && ["Skip tutorial", "No", "Got it", "Keep it"].includes(one.innerText.trim()));
+          one.getClientRects().length && ${CLOSE}.includes(one.innerText.trim()));
         if (welcome) return welcome.click(), null;
         const link = document.querySelector('a[href="${CHANGE}"]');
         if (!link) return null;
@@ -970,7 +981,7 @@ await part("the app's icon: the one chosen in Settings is the app's one entry in
             one?.click();
             return Boolean(one);
           };
-          if (click("button", "Skip tutorial", "No", "Got it", "Keep it")) return null;
+          if (click("button", ...${CLOSE})) return null;
           const icons = [...document.querySelectorAll("#settings-control-app-icon input")];
           if (icons[0]?.parentElement.getClientRects().length)
             return { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };

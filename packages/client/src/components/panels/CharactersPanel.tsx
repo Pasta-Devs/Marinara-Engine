@@ -81,7 +81,7 @@ import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExportModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
-import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
 import { PanelListSkeleton } from "../ui/PanelStates";
@@ -285,6 +285,7 @@ export function CharactersPanel() {
   });
   const folderStatus = visibleFolderMembers?.isError ? (
     <button
+      data-tree-skip
       type="button"
       onClick={() => void folderMembers.refetch()}
       className="px-2 py-2 text-left text-[0.625rem] text-[var(--destructive)]"
@@ -292,7 +293,7 @@ export function CharactersPanel() {
       {localizeUi("ui.panels.characterspanel.folderMembersLoadFailed")}
     </button>
   ) : visibleFolderMembers?.isFetching && (!visibleFolderMembers.data || visibleFolderMembers.isPlaceholderData) ? (
-    <div className="px-2 py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
+    <div data-tree-skip className="px-2 py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
       {localizeUi("ui.panels.characterspanel.folderMembersLoading")}
     </div>
   ) : null;
@@ -1051,11 +1052,7 @@ export function CharactersPanel() {
         />
 
         {/* Expanded: show members */}
-        <SmoothFolderContent
-          open={isExpanded}
-          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
-        >
+        <TreeFolderContent open={isExpanded} className="pb-1">
           {subfolders.map(renderFolder)}
           {/* Loading shows only in a folder whose cards have not arrived yet, not in the open ones already shown. */}
           {!folderFilterActive &&
@@ -1066,7 +1063,7 @@ export function CharactersPanel() {
             subfolders.length === 0 &&
             !visibleFolderMembers?.isError &&
             !visibleFolderMembers?.isFetching && (
-              <div className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
+              <div data-tree-skip className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
                 {localizeUi("ui.panels.characterspanel.dropCharactersHere")}
               </div>
             )}
@@ -1375,7 +1372,7 @@ export function CharactersPanel() {
               );
             }}
           />
-        </SmoothFolderContent>
+        </TreeFolderContent>
       </div>
     );
   };

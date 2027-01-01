@@ -3,7 +3,8 @@ import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 type TranscriptWindowControlsProps = {
-  hiddenBeforeCount: number;
+  /** Earlier messages not drawn yet, and how to show them (Professor Mari's chat; the others use HistoryPullLoader). */
+  hiddenBeforeCount?: number;
   hiddenAfterCount: number;
   onShowOlder?: () => void;
   onShowNewer?: () => void;
@@ -12,12 +13,12 @@ type TranscriptWindowControlsProps = {
   buttonClassName?: string;
 };
 
-/** Buttons that page through chat history, such as Load More and Show older. They follow the chat style switches. */
+/** Buttons that page through chat history, such as Load more and Show newer. They follow the chat style switches. */
 export const HISTORY_PAGER_BUTTON_CLASS =
   "mari-chat-history-pager mari-chat-style-control mari-chrome-control mari-chrome-control--small px-3 text-xs";
 
 export function TranscriptWindowControls({
-  hiddenBeforeCount,
+  hiddenBeforeCount = 0,
   hiddenAfterCount,
   onShowOlder,
   onShowNewer,

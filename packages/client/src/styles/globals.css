@@ -5798,6 +5798,94 @@ strong {
   }
 }
 
+/* Controls in a message's own HTML. `:where()` gives these rules no weight, so every rule of the author wins. */
+:where([data-message-html]) :where(button, input, label, select, summary) {
+  cursor: pointer;
+}
+:where([data-message-html]) :where(input) {
+  width: 1rem;
+  height: 1rem;
+  margin: 0 0.25rem;
+  vertical-align: middle;
+  accent-color: var(--marinara-chat-chrome-accent);
+}
+:where([data-message-html]) :where(button, select) {
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  background-color: color-mix(in srgb, currentcolor 8%, transparent);
+}
+:where([data-message-html]) :where(option, optgroup) {
+  background-color: var(--mari-modal-opaque-bg, var(--background));
+  color: var(--foreground);
+}
+:where([data-message-html]) :where(fieldset) {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: 0.5rem;
+}
+:where([data-message-html]) :where(legend) {
+  padding: 0 0.25rem;
+}
+:where([data-message-html]) :where(:disabled) {
+  cursor: default;
+  opacity: 0.5;
+}
+:where([data-message-html]) :where(button, input, select, summary):where(:focus-visible) {
+  outline: 2px solid var(--marinara-chat-chrome-accent);
+  outline-offset: 1px;
+}
+:where([data-message-html]) :where([popover]) {
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  background-color: var(--mari-modal-opaque-bg, var(--background));
+  color: var(--foreground);
+}
+/* Other browsers give these no round corners, so an author who styles them does not write that down. */
+:where([data-message-html]) :where(button, select, [popover]):where(:not([class], [style])) {
+  border-radius: 0.5rem;
+}
+/* The browser draws an open pop-up above the whole app. A message has no `!important`, so whatever the author wrote, there is
+   always a strip beside the pop-up to press, which closes it. What does not fit is cut off at its edge. A message can change
+   the app's variables inside itself: at worst it loses the strip below this way, never those above and at the sides. */
+[data-message-html] [popover]:popover-open {
+  position: fixed !important;
+  top: calc(1rem + env(safe-area-inset-top, 0px)) !important;
+  right: 1rem !important;
+  bottom: calc(1rem + max(0px, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)))) !important;
+  left: 1rem !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: calc(100% - 2rem) !important;
+  min-height: 0 !important;
+  max-height: calc(
+    100% - 2rem - env(safe-area-inset-top, 0px) -
+      max(0px, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)))
+  ) !important;
+  margin: auto !important;
+  offset: none !important;
+  position-area: none !important;
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+  zoom: 1 !important;
+  contain: paint !important;
+}
+/* A pop-up opens and closes at once. A transition of `overlay` would keep a closed one above the app, without the rules
+   above, and one of its size would take as long as it likes to get to them. An animation can't change what they set. */
+[data-message-html] [popover] {
+  transition: none !important;
+}
+/* A phone turned sideways has its camera at one of these sides. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  [data-message-html] [popover]:popover-open {
+    right: 4.5rem !important;
+    left: 4.5rem !important;
+    max-width: calc(100% - 9rem) !important;
+  }
+}
+
 /* Chat picture size: ChatPictureSizeControl sets the attribute for the open chat. */
 [data-picture-size] {
   --chat-picture-width: 100%;
@@ -10471,4 +10559,120 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
   :root[data-mari-large-text] :is([data-chat-row-time], [data-chat-row-messages]) {
     display: none !important;
   }
+}
+
+/* Folder tree lines (TreeFolderContent). The trunk sits under the folder's chevron. Solid colors, so the trunk and an
+   elbow do not add up where they overlap. */
+.mari-tree {
+  --mari-tree-line: color-mix(in srgb, var(--border) 45%, var(--sidebar));
+  margin-left: 0.875rem;
+  padding-left: 0.4375rem;
+}
+.mari-tree
+  :is(
+    .mari-tree-list > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p),
+    .mari-tree-list > [data-tree-group] > *,
+    .mari-tree-list > [data-virtual-list] > [data-index]
+  ) {
+  --mari-tree-elbow: 1.125rem;
+  position: relative;
+}
+.mari-tree .mari-tree-list > [data-virtual-list] > [data-index] {
+  --mari-tree-elbow: 1.5rem;
+}
+.mari-tree
+  :is(
+    .mari-tree-list > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p),
+    .mari-tree-list > [data-tree-group] > *,
+    .mari-tree-list > [data-virtual-list] > [data-index]
+  )::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -0.4375rem;
+  width: 0.3125rem;
+  height: var(--mari-tree-elbow);
+  border-bottom: 1px solid var(--mari-tree-line);
+  border-left: 1px solid var(--mari-tree-line);
+  border-bottom-left-radius: 0.25rem;
+  pointer-events: none;
+}
+/* The trunk runs on past a row only while another row follows it. Trunk and elbow are both drawn by ::before (a
+   masked fill), because the drag insertion marker owns ::after. "Another row follows" is not :has(~ …): with that,
+   Safari checks all earlier siblings of every element added anywhere in the app, and long lists take seconds. */
+.mari-tree
+  :is(
+    .mari-tree-list
+      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):not(
+        :nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))
+      ),
+    .mari-tree-list > [data-tree-group]:not(:nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))) > *,
+    .mari-tree-list > [data-tree-group] > :not(:last-child),
+    .mari-tree-list > [data-virtual-list] > [data-index]:not([data-last])
+  )::before {
+  height: auto;
+  bottom: -0.125rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--mari-tree-line);
+  -webkit-mask:
+    linear-gradient(#000, #000) left top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M.5 0V1A3.5 3.5 0 0 0 4 4.5H5' fill='none' stroke='black'/%3E%3C/svg%3E")
+      left calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
+  mask:
+    linear-gradient(#000, #000) left top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M.5 0V1A3.5 3.5 0 0 0 4 4.5H5' fill='none' stroke='black'/%3E%3C/svg%3E")
+      left calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
+}
+/* A grid of tiles has no rows to join: a plain line beside it. */
+.mari-tree .mari-tree-list > [data-virtual-list]:not([data-count="0"], :has(> [data-index]))::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.4375rem;
+  border-left: 1px solid var(--mari-tree-line);
+}
+[dir="rtl"] .mari-tree {
+  margin-left: 0;
+  margin-right: 0.875rem;
+  padding-left: 0;
+  padding-right: 0.4375rem;
+}
+[dir="rtl"]
+  .mari-tree
+  :is(
+    .mari-tree-list > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p),
+    .mari-tree-list > [data-tree-group] > *,
+    .mari-tree-list > [data-virtual-list] > [data-index],
+    .mari-tree-list > [data-virtual-list]:not([data-count="0"], :has(> [data-index]))
+  )::before {
+  left: auto;
+  right: -0.4375rem;
+  border-left: 0;
+  border-right: 1px solid var(--mari-tree-line);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0.25rem;
+}
+[dir="rtl"]
+  .mari-tree
+  :is(
+    .mari-tree-list
+      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):not(
+        :nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))
+      ),
+    .mari-tree-list > [data-tree-group]:not(:nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))) > *,
+    .mari-tree-list > [data-tree-group] > :not(:last-child),
+    .mari-tree-list > [data-virtual-list] > [data-index]:not([data-last])
+  )::before {
+  border: 0;
+  border-radius: 0;
+  -webkit-mask:
+    linear-gradient(#000, #000) right top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M4.5 0V1A3.5 3.5 0 0 1 1 4.5H0' fill='none' stroke='black'/%3E%3C/svg%3E")
+      right calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
+  mask:
+    linear-gradient(#000, #000) right top / 1px 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Cpath d='M4.5 0V1A3.5 3.5 0 0 1 1 4.5H0' fill='none' stroke='black'/%3E%3C/svg%3E")
+      right calc(var(--mari-tree-elbow) - 0.3125rem) / 0.3125rem 0.3125rem no-repeat;
 }

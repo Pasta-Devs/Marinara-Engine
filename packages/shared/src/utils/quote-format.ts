@@ -11,7 +11,8 @@ const RIGHT_SINGLE_QUOTE = "\u2019";
 const DOUBLE_QUOTE_RE = /["\u201c\u201d\u201e\u201f]/g;
 const SINGLE_QUOTE_RE = /['\u2018\u2019\u201a\u201b]/g;
 const QUOTE_RE = /["'\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f]/;
-const PROTECTED_TEXT_RE = /```[\s\S]*?```|`[^`\n]*`|<\/?[A-Za-z][^<>]*>/g;
+/** Code, the text of a style sheet (where a changed quote can break the whole sheet) and HTML tags. */
+const PROTECTED_TEXT_RE = /```[\s\S]*?```|`[^`\n]*`|<style\b[^<>]*>[\s\S]*?(?:<\/style\s*>|$)|<\/?[A-Za-z][^<>]*>/gi;
 
 export function normalizeQuoteFormat(value: unknown): QuoteFormat {
   return value === "typographic" ? "typographic" : "straight";

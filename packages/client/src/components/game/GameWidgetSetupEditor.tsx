@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Copy, Download, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
@@ -137,8 +137,16 @@ function nextStatBlockName(stats: readonly { name?: unknown }[]) {
   return candidate;
 }
 
-function buildInventoryGridContentsFromText(
-  value: string,
+/** The entries of a text with one on each line. */
+function parseLines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function buildInventoryGridContents(
+  names: string[],
   previousContents: NonNullable<HudWidgetConfig["contents"]>,
 ): NonNullable<HudWidgetConfig["contents"]> {
   const previousByName = new Map<string, NonNullable<HudWidgetConfig["contents"]>>();
@@ -150,26 +158,14 @@ function buildInventoryGridContentsFromText(
     previousByName.set(key, bucket);
   }
 
-  return value
-    .split(/\r?\n/)
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .map((name) => {
-      const previous = previousByName.get(normalizeTextForMatch(name))?.shift();
-      return {
-        ...previous,
-        name,
-        quantity: previous?.quantity ?? 1,
-      };
-    });
-}
-
-function parseListItemsDraft(value: string): string[] {
-  return value
-    .split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .slice(0, 5);
+  return names.map((name) => {
+    const previous = previousByName.get(normalizeTextForMatch(name))?.shift();
+    return {
+      ...previous,
+      name,
+      quantity: previous?.quantity ?? 1,
+    };
+  });
 }
 
 function defaultWidgetConfig(type: HudWidgetType): HudWidgetConfig {
@@ -438,7 +434,8 @@ export function GameWidgetSetupEditor({
 }: GameWidgetSetupEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const [newWidgetType, setNewWidgetType] = useState<HudWidgetType>("progress_bar");
-  const normalizedWidgets = useMemo(() => normalizeGameHudWidgets(widgets), [widgets]);
+  // The texts stay as typed, an empty one and a space at the end too. Whoever saves the widgets cleans them.
+  const normalizedWidgets = useMemo(() => normalizeGameHudWidgets(widgets, { mode: "draft" }), [widgets]);
   const canAddWidget = normalizedWidgets.length < MAX_GAME_SETUP_WIDGETS;
 
   const replaceWidget = (widgetId: string, patch: Partial<HudWidget>) => {
@@ -794,7 +791,14 @@ function WidgetConfigFields({
   if (widget.type === "list") {
     const items = Array.isArray(widget.config.items) ? widget.config.items : [];
     return (
-      <ListItemsField items={items.map((item) => String(item))} disabled={disabled} onConfigChange={onConfigChange} />
+      <LinesField
+        label={localizeUi("ui.game.widgeteditormodal.items")}
+        lines={items.map((item) => String(item))}
+        max={5}
+        disabled={disabled}
+        onChange={(items) => onConfigChange({ items })}
+        className="mt-2 block"
+      />
     );
   }
 
@@ -820,23 +824,12 @@ function WidgetConfigFields({
             className={WIDGET_FIELD_CLASS}
           />
         </label>
-        <label className="space-y-1">
-          <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-            {localizeUi("ui.game.widgetconfigfields.contents")}
-          </span>
-          <Textarea
-            value={contents.map((item) => item.name).join("\n")}
-            disabled={disabled}
-            rows={3}
-            onChange={(event) =>
-              onConfigChange({
-                contents: buildInventoryGridContentsFromText(event.target.value, contents),
-              })
-            }
-            compact
-            className="w-full"
-          />
-        </label>
+        <LinesField
+          label={localizeUi("ui.game.widgetconfigfields.contents")}
+          lines={contents.map((item) => item.name)}
+          disabled={disabled}
+          onChange={(names) => onConfigChange({ contents: buildInventoryGridContents(names, contents) })}
+        />
       </div>
     );
   }
@@ -869,37 +862,39 @@ function WidgetConfigFields({
   );
 }
 
-function ListItemsField({
-  items,
+/** One entry on each line. The text stays as typed, with the spaces and empty lines that the entries don't have. */
+function LinesField({
+  label,
+  lines,
+  max,
   disabled,
-  onConfigChange,
+  onChange,
+  className,
 }: {
-  items: string[];
+  label: string;
+  lines: string[];
+  /** The most entries it takes. */
+  max?: number;
   disabled?: boolean;
-  onConfigChange: (patch: Partial<HudWidgetConfig>) => void;
+  onChange: (lines: string[]) => void;
+  className?: string;
 }) {
-  const { t: localizeUi } = useUiTranslation();
-  const externalValue = items.join("\n");
-  const [draft, setDraft] = useState(externalValue);
-
-  useEffect(() => {
-    setDraft(externalValue);
-  }, [externalValue]);
+  const parse = (text: string) => parseLines(text).slice(0, max);
+  const saved = lines.join("\n");
+  const [draft, setDraft] = useState(saved);
+  // Entries that changed elsewhere (another widget type, Reset) take the place of what was typed.
+  const value = parse(draft).join("\n") === saved ? draft : saved;
 
   return (
-    <label className="mt-2 block space-y-1">
-      <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-        {localizeUi("ui.game.widgeteditormodal.items")}
-      </span>
+    <label className={cn("space-y-1", className)}>
+      <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
       <Textarea
-        value={draft}
+        value={value}
         disabled={disabled}
         rows={3}
         onChange={(event) => {
-          const nextDraft = event.target.value;
-          const nextItems = parseListItemsDraft(nextDraft);
-          setDraft(nextDraft);
-          onConfigChange({ items: nextItems });
+          setDraft(event.target.value);
+          onChange(parse(event.target.value));
         }}
         compact
         className="w-full"

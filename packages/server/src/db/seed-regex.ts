@@ -5,6 +5,7 @@ import type { DB } from "./connection.js";
 import { regexScripts } from "./schema/index.js";
 import { now } from "../utils/id-generator.js";
 import { eq } from "./file-query.js";
+import { listDeletedBuiltInRegexes } from "../services/storage/regex-scripts.storage.js";
 
 export const LEGACY_CLEAN_HTML_FIND_REGEX = String.raw`[ \t]?<(?!--)(?!\/?(?:font|lie|filter)\b)(?:"[^"]*"|'[^']*'|[^'">])*>`;
 
@@ -17,7 +18,7 @@ export function shouldMigrateCleanHtmlPattern(row: { id: string; findRegex: stri
 export async function seedDefaultRegexScripts(db: DB) {
   const existing = await db.select({ id: regexScripts.id, findRegex: regexScripts.findRegex }).from(regexScripts);
 
-  const existingIds = new Set(existing.map((r) => r.id));
+  const settledIds = new Set([...existing.map((r) => r.id), ...(await listDeletedBuiltInRegexes(db))]);
   const timestamp = now();
 
   const defaults = [
@@ -61,7 +62,7 @@ export async function seedDefaultRegexScripts(db: DB) {
     },
   ];
 
-  const toInsert = defaults.filter((d) => !existingIds.has(d.id));
+  const toInsert = defaults.filter((d) => !settledIds.has(d.id));
   if (toInsert.length > 0) {
     await db.insert(regexScripts).values(toInsert);
   }

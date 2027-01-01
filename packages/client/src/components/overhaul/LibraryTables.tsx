@@ -96,7 +96,7 @@ import { useAgentConfigs, type AgentConfigRow } from "../../hooks/use-agents";
 import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import {
   useDeleteRegexScript,
-  useImportRegexScript,
+  useImportRegexScripts,
   useRegexScripts,
   useReorderRegexScripts,
   useSetRegexEnabledMany,
@@ -113,6 +113,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { keepSessionOrder, sortItemsByTokens } from "../../lib/panel-sort";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import {
+  describeImportProblem,
   getNextRegexOrderBase,
   getRegexImportEntries,
   normalizeRegexImportEntry,
@@ -1662,7 +1663,7 @@ export const REGEX_PLACEMENT_LABEL: Record<string, string> = {
 export function useRegexImport() {
   const localize = useLocalizedUiText();
   const { data } = useRegexScripts();
-  const importRegex = useImportRegexScript();
+  const importRegex = useImportRegexScripts();
   return async (files: File[]): Promise<RegexImportFileResult[]> => {
     let base = getNextRegexOrderBase((data ?? []) as RegexScriptRow[]);
     const results: RegexImportFileResult[] = [];
@@ -1672,6 +1673,7 @@ export function useRegexImport() {
       try {
         const entries = getRegexImportEntries(JSON.parse(await file.text()));
         if (entries.length === 0) result.skipped.push(localize("No valid regex scripts found in file."));
+        const scripts: NonNullable<ReturnType<typeof normalizeRegexImportEntry>>[] = [];
         for (const [index, entry] of entries.entries()) {
           const normalized = normalizeRegexImportEntry(entry, base + index);
           const name = isJsonRecord(entry) ? String(entry.scriptName ?? entry.name ?? "") : "";
@@ -1680,12 +1682,13 @@ export function useRegexImport() {
             result.skipped.push(name ? `${name}: ${reason}` : reason);
             continue;
           }
-          try {
-            await importRegex.mutateAsync(normalized);
-            result.imported += 1;
-          } catch (error) {
-            result.skipped.push(`${normalized.name}: ${error instanceof Error ? error.message : String(error)}`);
-          }
+          scripts.push(normalized);
+        }
+        // One request for the whole file, so a big bundle doesn't refresh the list once per script.
+        const saved = scripts.length ? await importRegex.mutateAsync(scripts) : [];
+        for (const [index, item] of saved.entries()) {
+          if ("details" in item) result.skipped.push(`${scripts[index]!.name}: ${describeImportProblem(item)}`);
+          else result.imported += 1;
         }
         base += entries.length;
       } catch (error) {
@@ -1703,7 +1706,7 @@ export function useRegexKitActions(allScripts: RegexScriptRow[], selection: KitS
   const localize = useLocalizedUiText();
   const updateRegex = useUpdateRegexScript();
   const deleteRegex = useDeleteRegexScript();
-  const importRegex = useImportRegexScript();
+  const importRegex = useImportRegexScripts();
   const exportScripts = exportRegexScripts;
   const setEnabledMany = (ids: string[], enabled: boolean) =>
     void Promise.all(ids.map((id) => updateRegex.mutateAsync({ id, enabled })));
@@ -1731,11 +1734,13 @@ export function useRegexKitActions(allScripts: RegexScriptRow[], selection: KitS
           getNextRegexOrderBase(allScripts),
         );
         if (entry)
-          void importRegex
-            .mutateAsync(entry)
-            .then((copy) =>
-              toastDuplicated(script.name, copy?.id ? () => useUIStore.getState().openRegexDetail(copy.id) : null),
-            );
+          void importRegex.mutateAsync([entry]).then(([copy]) => {
+            if (!copy || "details" in copy) {
+              toast.error(copy ? describeImportProblem(copy) : translate("ui.regex.failedToImport"));
+              return;
+            }
+            toastDuplicated(script.name, () => useUIStore.getState().openRegexDetail(copy.id));
+          });
       },
     },
     ...(folders ? [moveToFolderAction(folders, () => [script.id], folders.folderOf(script.id))] : []),
@@ -1797,7 +1802,7 @@ function regexEntriesFromFile(parsed: unknown): unknown[] {
  */
 function useRegexFolderImport(allScripts: RegexScriptRow[], folders: KitFolders) {
   const localize = useLocalizedUiText();
-  const importRegex = useImportRegexScript();
+  const importRegex = useImportRegexScripts();
   const updateRegex = useUpdateRegexScript();
   return async (file: File, target: RegexImportTarget) => {
     try {
@@ -1808,7 +1813,7 @@ function useRegexFolderImport(allScripts: RegexScriptRow[], folders: KitFolders)
       let added = 0;
       let failed = 0;
       let valid = 0;
-      const newIds: string[] = [];
+      const newScripts: Record<string, unknown>[] = [];
       for (const [index, entry] of entries.entries()) {
         const normalized = normalizeRegexImportEntry(entry, base + index);
         if (!normalized) continue;
@@ -1844,18 +1849,21 @@ function useRegexFolderImport(allScripts: RegexScriptRow[], folders: KitFolders)
             });
             updated += 1;
           } else {
-            const created = await importRegex.mutateAsync({
+            newScripts.push({
               ...normalized,
               order: base + index,
               ...(target.presetId ? { targetPromptPresetIds: [target.presetId], targetCharacterIds: [] } : {}),
             });
-            if (created?.id) newIds.push(created.id);
-            added += 1;
           }
         } catch {
           failed += 1;
         }
       }
+      // The new ones go in one request.
+      const saved = newScripts.length ? await importRegex.mutateAsync(newScripts) : [];
+      const newIds = saved.flatMap((item) => ("details" in item ? [] : [item.id]));
+      added = newIds.length;
+      failed += saved.length - newIds.length;
       if (target.folderId && newIds.length) folders.move(newIds, target.folderId);
       if (!valid) {
         toast.error(localize("No valid regex scripts found in file."));

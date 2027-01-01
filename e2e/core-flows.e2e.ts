@@ -4057,6 +4057,10 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await expect(gameWizard.getByText(characterName, { exact: true }).first()).toBeVisible();
     await gameWizard.getByRole("button", { name: "Close setup", exact: true }).click();
     await expect(gameWizard).toHaveCount(0);
+    // On a phone this notice lies over the More menu, and a pointer resting on it keeps it there.
+    const setupNotice = page.locator("[data-sonner-toast]").filter({ hasText: "Game setup dismissed." });
+    await setupNotice.getByRole("button", { name: "Close toast", exact: true }).click();
+    await expect(setupNotice).toHaveCount(0);
 
     await ensureCharacterPanelOpen();
     // The row actions belong to the list; the preview was opened from the grid.
@@ -21781,7 +21785,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   });
   await expect(
     page.getByText(
-      `Feeling a little lost? It's not a skill issue yet, I am here to help! Ask me about the app, your setup, or what to do next. I can also create characters, lorebooks, agents, and extensions for you! Looking for a page? Press ${shortcutModifier}+K and type it.`,
+      `Feeling a little lost? It's not a skill issue yet, I am here to help! Ask me about the app, your setup, or what to do next. I can also create characters, lorebooks, agents, and extensions for you! Looking for a page? ${mobile ? "Pull down from the top bar" : `Press ${shortcutModifier}+K`} and type it.`,
       { exact: true },
     ),
   ).toBeVisible();
@@ -22921,7 +22925,7 @@ test("mobile reopening Echo Chamber and editing older Roleplay messages restore 
     await transcript.evaluate((element) => {
       element.scrollTop = 0;
     });
-    await page.getByRole("button", { name: "Load more", exact: true }).tap();
+    // Reaching the top loads the older page by itself.
     const older = page.locator(`[data-message-id="${olderMessageId}"]`);
     await expect(older).toBeAttached();
     await older.dispatchEvent("click");
@@ -23029,7 +23033,8 @@ test("mobile Load more stays reachable beside the collapsed Echo Chamber", async
       data: { enableAgents: true, activeAgentIds: ["echo-chamber"] },
     });
     expect(metadataResponse.ok()).toBeTruthy();
-    for (let index = 0; index < 24; index += 1) {
+    // Reaching the top loads two pages of 10 by itself; 40 messages leave one over, so Load more stays.
+    for (let index = 0; index < 40; index += 1) {
       const messageResponse = await page.request.post(`/api/chats/${chat.id}/messages`, {
         data: {
           role: index % 2 === 0 ? "user" : "assistant",

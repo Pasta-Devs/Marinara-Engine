@@ -131,12 +131,14 @@ function findEffects(options: { inputs: readonly MessageCssInput[]; mode: Mode; 
 
   const clean = (css: string, kind: string) => {
     if (mode === "raw") return css;
-    const policy = kind === "card" ? lib.CARD_CSS_POLICY : lib.messageCssPolicy({ remoteUrls });
-    if (kind === "attribute") {
-      return mode === "alone" ? lib.confineDeclarations(css, policy) : lib.sanitizeChatMessageCss(css, { remoteUrls });
+    // Only chat messages may hold controls. Other HTML, such as creator notes, may do less in its CSS.
+    const options = { remoteUrls, controls: kind.startsWith("chat") };
+    const policy = kind === "card" ? lib.CARD_CSS_POLICY : lib.messageCssPolicy(options);
+    if (kind.endsWith("attribute")) {
+      return mode === "alone" ? lib.confineDeclarations(css, policy) : lib.sanitizeChatMessageCss(css, options);
     }
     if (mode === "alone") return lib.confineCss(css, SCOPE, policy);
-    if (kind === "message") return lib.scopeChatMessageCss(css, SCOPE, { remoteUrls });
+    if (kind !== "card") return lib.scopeChatMessageCss(css, SCOPE, options);
     return lib.scopeChatCss(lib.filterCssByMode(css, "roleplay"), SCOPE);
   };
 
@@ -169,15 +171,17 @@ function findEffects(options: { inputs: readonly MessageCssInput[]; mode: Mode; 
   for (const { name, sheet, style } of inputs) {
     const outputs = [
       ...(sheet === undefined ? [] : [{ kind: "message", input: sheet }]),
+      ...(sheet === undefined ? [] : [{ kind: "chat", input: sheet }]),
       ...(sheet === undefined || remoteUrls ? [] : [{ kind: "card", input: sheet }]),
       ...(style === undefined ? [] : [{ kind: "attribute", input: style }]),
+      ...(style === undefined ? [] : [{ kind: "chat attribute", input: style }]),
     ];
     for (const { kind, input } of outputs) {
       const css = clean(input, kind);
       const found: string[] = [];
       let element: HTMLStyleElement | null = null;
-      if (kind === "attribute") attributeHolder.setAttribute("style", css);
-      else if (kind === "message") {
+      if (kind.endsWith("attribute")) attributeHolder.setAttribute("style", css);
+      else if (kind !== "card") {
         // A message's CSS is written as HTML.
         const holder = document.createElement("div");
         holder.innerHTML = `<style>${css}</style>`;
@@ -201,8 +205,9 @@ function findEffects(options: { inputs: readonly MessageCssInput[]; mode: Mode; 
       void document.body.offsetWidth;
       for (const target of [...inside, ...outside]) {
         const position = getComputedStyle(target).position;
-        // The base style is absolute. A card may use sticky.
-        if (position === "fixed" || (position === "sticky" && kind !== "card")) found.push(`position ${position}`);
+        // The base style is absolute. A card and a chat message may use sticky.
+        const maySticky = kind === "card" || kind.startsWith("chat");
+        if (position === "fixed" || (position === "sticky" && !maySticky)) found.push(`position ${position}`);
       }
       attributeHolder.removeAttribute("style");
       if (element) {
@@ -382,6 +387,7 @@ test("ordinary CSS looks the same with and without the browser's help", async ({
     return [messageCss, scoperOnly].map((lib) => [
       lib.scopeChatMessageCss(css, ".scope"),
       lib.scopeChatMessageCss(css, ".scope", { remoteUrls: false }),
+      lib.scopeChatMessageCss(css, ".scope", { controls: true }),
       lib.scopeChatCss(css, ".scope"),
       // The cards of a chat share one <style>: in Exclusive mode each with its own scope, in Chat mode with the same.
       ["one", "two"]
@@ -420,6 +426,7 @@ test("ordinary CSS looks the same with and without the browser's help", async ({
   for (const [index, surface] of [
     "message",
     "message, other sites off",
+    "chat message",
     "card in Chat mode",
     "two cards in Exclusive mode",
     "two cards in Chat mode",
@@ -452,6 +459,7 @@ test("a browser that fails the probe gets the scoper's own output", async ({ pag
     const { scoperOnly: lib } = globalThis as unknown as PageGlobals;
     return all.map(({ sheet, style }) => [
       lib.scopeChatMessageCss(sheet ?? "", ".scope"),
+      lib.scopeChatMessageCss(sheet ?? "", ".scope", { controls: true }),
       lib.scopeChatCss(sheet ?? "", ".scope"),
       lib.sanitizeChatMessageCss(style ?? ""),
     ]);
@@ -460,6 +468,7 @@ test("a browser that fails the probe gets the scoper's own output", async ({ pag
   expect(outputs).toEqual(
     inputs.map(({ sheet, style }) => [
       scopeChatMessageCss(sheet ?? "", ".scope"),
+      scopeChatMessageCss(sheet ?? "", ".scope", { controls: true }),
       scopeChatCss(sheet ?? "", ".scope"),
       sanitizeChatMessageCss(style ?? ""),
     ]),

@@ -746,7 +746,7 @@
       "version": "0.32.0",
       "sure": "medium: a search found Symbol.dispose with a stand-in for an engine without it, and nothing else"
     },
-    "ws": { "version": "8.23.0", "sure": "high: the browser entry, which throws when it is used" },
+    "ws": { "version": "8.23.4", "sure": "high: the browser entry, which throws when it is used" },
     "zod": {
       "version": "4.6.7",
       "sure": "medium: a search found URL.canParse and Error.captureStackTrace, each behind a test for it, and nothing else"

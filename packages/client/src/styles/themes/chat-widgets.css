@@ -505,27 +505,6 @@
     box-shadow: 0 0 0 2px var(--mari-window-focus-ring, var(--mari-widget-custom-border-solid));
   }
 
-  /* Native fields must follow the chosen surface when their text does too.
-     An image layer also covers existing utility background colors. */
-  :root[data-chat-widget-colors~="background"]
-    .mari-window
-    :is(
-      input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
-      textarea,
-      select
-    ):not([data-chat-widget-preview] *),
-  [data-chat-widget-preview][data-chat-widget-colors~="background"]
-    .mari-window
-    :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select) {
-    background-image: var(--mari-widget-custom-background-image);
-  }
-
-  .mari-window :is(option, optgroup) {
-    background-color: var(--mari-widget-field-option-bg);
-    color: var(--mari-widget-field-option-text);
-    -webkit-text-fill-color: currentColor;
-  }
-
   /* Text gradients belong on captions, never on a container: inherited
      transparent text fill would hide editable fields and unrelated controls. */
   :root[data-chat-widget-colors~="text"]
@@ -555,10 +534,10 @@
 
   /* Gradient text on text-only leaves: chat-widget-text-leaves.css, added only while a text color is set. */
 
-  :root[data-chat-widget-colors~="text"] .mari-window :is(input, textarea, select):not([data-chat-widget-preview] *),
-  [data-chat-widget-preview][data-chat-widget-colors~="text"] .mari-window :is(input, textarea, select) {
-    color: var(--mari-window-text, var(--mari-widget-custom-text-solid));
-    -webkit-text-fill-color: var(--mari-window-text, var(--mari-widget-custom-text-solid));
+  .mari-window :is(option, optgroup) {
+    background-color: var(--mari-widget-field-option-bg);
+    color: var(--mari-widget-field-option-text);
+    -webkit-text-fill-color: currentColor;
   }
 
   .mari-widget-style-preview {
@@ -590,6 +569,29 @@
 :root[data-chat-widget-colors~="border"] .mari-window__title-row > svg:not([data-chat-widget-preview] *),
 [data-chat-widget-preview][data-chat-widget-colors~="border"] .mari-window__title-row > svg {
   color: var(--mari-window-control-color, var(--mari-widget-custom-border-solid));
+}
+
+/* Fields must follow the chosen surface when their text does too. An image layer also covers a field's own background
+   color. A box around an input, such as the search field, paints for the input inside it. Outside the layer, so that the
+   look every field shares (.mari-chrome-field) does not win. */
+:root[data-chat-widget-colors~="background"]
+  .mari-window
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+    textarea,
+    select,
+    div.mari-chrome-field
+  ):not(div.mari-chrome-field *, [data-chat-widget-preview] *),
+[data-chat-widget-preview][data-chat-widget-colors~="background"]
+  .mari-window
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select) {
+  background-image: var(--mari-widget-custom-background-image);
+}
+
+:root[data-chat-widget-colors~="text"] .mari-window :is(input, textarea, select):not([data-chat-widget-preview] *),
+[data-chat-widget-preview][data-chat-widget-colors~="text"] .mari-window :is(input, textarea, select) {
+  color: var(--mari-window-text, var(--mari-widget-custom-text-solid));
+  -webkit-text-fill-color: var(--mari-window-text, var(--mari-widget-custom-text-solid));
 }
 
 /* Small phone trackers reuse the editable tracker content. Keep its local surface

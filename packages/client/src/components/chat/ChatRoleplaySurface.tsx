@@ -111,7 +111,8 @@ import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store"
 import { PHONE_BUBBLE_SIZE_PX, WINDOW_BUBBLE_SIZE_PX, WINDOW_MARGIN_PX } from "../../lib/floating-window-layout";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { CHAT_TOOLBAR_ICON_GAP_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
-import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
+import { HistoryPullLoader } from "./HistoryPullLoader";
+import { TranscriptWindowControls } from "./TranscriptWindowControls";
 import { EndSceneBar } from "./SceneBanner";
 import { ChatCommonOverlays, type ChatSettingsTools } from "./ChatCommonOverlays";
 import { useProvideChatGalleryActions } from "../../hooks/use-chat-gallery-actions";
@@ -962,6 +963,8 @@ type RoleplaySurfaceProps = {
   isLoading: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
+  pageCount: number;
   isStreaming: boolean;
   generationVisualsPaused: boolean;
   agentProcessing: boolean;
@@ -1115,6 +1118,8 @@ function RoleplayContent({
   isLoading,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
+  pageCount,
   isStreaming,
   generationVisualsPaused,
   agentProcessing,
@@ -1686,18 +1691,10 @@ function RoleplayContent({
     // /continue targets the latest reply, even when the reader was browsing an older window.
     if (continuationMessageId) setTranscriptAnchor(null);
   }, [continuationMessageId]);
-  const pendingLoadMoreRevealRef = useRef<{
-    previousLength: number;
-    previousStartIndex: number;
-    previousEndIndex: number;
-  } | null>(null);
-
   useLayoutEffect(() => {
     setTranscriptAnchor(null);
-    pendingLoadMoreRevealRef.current = null;
   }, [activeChatId]);
 
-  const messagesLength = messages?.length ?? 0;
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const maxMountedMessages = resolveTranscriptRenderWindowSize(messagesPerPage);
   // The window size follows the "Messages per page" setting, which can change while
@@ -1705,13 +1702,12 @@ function RoleplayContent({
   // re-anchor to the latest messages the same way a chat switch does.
   useLayoutEffect(() => {
     setTranscriptAnchor(null);
-    pendingLoadMoreRevealRef.current = null;
   }, [maxMountedMessages]);
   const gotoRequest = useChatStore((state) => state.gotoRequest);
   // Opening a chat mounts its newest rows first, then the older loaded ones (use-staged-transcript.ts).
   const stagedCap = useStagedTranscriptCap(
     activeChatId,
-    messagesLength,
+    messages?.length ?? 0,
     transcriptAnchor !== null || gotoRequest?.chatId === activeChatId || multiSelectMode || visualNovel,
   );
   const staging = stagedCap !== null;
@@ -1831,8 +1827,8 @@ function RoleplayContent({
     }
   }, [activeChatId, gotoRequest, messages, pinTranscriptWindow, totalMessageCount]);
 
-  const showOlderTranscriptMessages = () =>
-    pinTranscriptWindow(transcriptWindow.startIndex - TRANSCRIPT_RENDER_WINDOW_STEP);
+  const showOlderTranscriptMessages = (step = TRANSCRIPT_RENDER_WINDOW_STEP) =>
+    pinTranscriptWindow(transcriptWindow.startIndex - step);
   const showNewerTranscriptMessages = () =>
     pinTranscriptWindow(transcriptWindow.startIndex + TRANSCRIPT_RENDER_WINDOW_STEP);
 
@@ -1849,34 +1845,6 @@ function RoleplayContent({
     if (transcriptWindow.hiddenAfterCount > 0) jumpToLatestTranscriptMessages();
     stickToBottom.jumpToLatest();
   };
-
-  const handleLoadMoreClick = () => {
-    if (transcriptWindow.hiddenBeforeCount > 0) {
-      showOlderTranscriptMessages();
-      return;
-    }
-    pendingLoadMoreRevealRef.current = {
-      previousLength: messagesLength,
-      previousStartIndex: transcriptWindow.startIndex,
-      previousEndIndex: transcriptWindow.endIndex,
-    };
-    onLoadMore();
-  };
-
-  useLayoutEffect(() => {
-    const pending = pendingLoadMoreRevealRef.current;
-    if (!pending || isFetchingNextPage) return;
-    if (messagesLength <= pending.previousLength) {
-      pendingLoadMoreRevealRef.current = null;
-      return;
-    }
-
-    const addedCount = messagesLength - pending.previousLength;
-    const previousVisibleCount = Math.max(1, pending.previousEndIndex - pending.previousStartIndex);
-    const previousVisibleStart = pending.previousStartIndex + addedCount;
-    pinTranscriptWindow(previousVisibleStart - previousVisibleCount);
-    pendingLoadMoreRevealRef.current = null;
-  }, [isFetchingNextPage, messagesLength, pinTranscriptWindow]);
 
   useEffect(() => {
     if (!messages) return;
@@ -2458,26 +2426,15 @@ function RoleplayContent({
                 <h1 id={transcriptHeadingId} className="sr-only">
                   {chat?.name?.trim() || localizeUi("chat.transcript.label")}
                 </h1>
-                {hasNextPage && !staging && (
-                  <div className="mari-chat-load-more mb-3 flex justify-center">
-                    <button
-                      onClick={handleLoadMoreClick}
-                      disabled={isFetchingNextPage}
-                      className={HISTORY_PAGER_BUTTON_CLASS}
-                    >
-                      {isFetchingNextPage ? <Spinner size="sm" /> : <ChevronUp size="0.75rem" />}
-                      {localizeUi("ui.chat.chatroleplaysurface.loadMore")}
-                    </button>
-                  </div>
-                )}
-
-                <TranscriptWindowControls
-                  hiddenBeforeCount={staging ? 0 : transcriptWindow.hiddenBeforeCount}
-                  hiddenAfterCount={transcriptWindow.hiddenAfterCount}
-                  onShowOlder={
-                    !staging && transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : undefined
-                  }
-                  className="pt-0"
+                <HistoryPullLoader
+                  key={activeChatId}
+                  scrollRef={scrollRef}
+                  hiddenCount={staging ? 0 : transcriptWindow.hiddenBeforeCount}
+                  hasNextPage={!!hasNextPage && !staging}
+                  isFetching={!!isFetchingNextPage}
+                  isError={isFetchNextPageError}
+                  pageCount={pageCount}
+                  onLoad={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : onLoadMore}
                 />
 
                 {isLoading && (
@@ -2612,7 +2569,6 @@ function RoleplayContent({
                 })}
 
                 <TranscriptWindowControls
-                  hiddenBeforeCount={transcriptWindow.hiddenBeforeCount}
                   hiddenAfterCount={transcriptWindow.hiddenAfterCount}
                   onShowNewer={transcriptWindow.hiddenAfterCount > 0 ? showNewerTranscriptMessages : undefined}
                   onJumpToLatest={transcriptWindow.hiddenAfterCount > 0 ? jumpToLatestTranscriptMessages : undefined}

@@ -1035,7 +1035,7 @@ function dropGameSpentRepeats(reply: string, recap: string): string {
     const asked = parseInventoryTagBody(body);
     // (a name with a comma in it reads as two things, and as the whole of what was written)
     const item = (asked?.items.length === 1 ? asked.items[0] : asked?.whole)?.toLowerCase();
-    if (asked?.action !== "remove" || !item || /\bresult\s*=/iu.test(body)) return tag;
+    if (asked?.action !== "remove" || !item) return tag;
     const { count } = asked;
     const found = spent.findIndex(
       (one) => one.count === count && (one.item === item || `${one.item}s` === item || one.item === `${item}s`),
@@ -1058,12 +1058,12 @@ function dropLootRepeats(reply: string, recap: string): string {
   // heavy"), so a drop is found where its own words are, not by splitting the line.
   let left = `, ${line.toLowerCase()},`;
   return reply.replace(/\[inventory:([^\][]*)\]/gi, (tag, body: string) => {
-    const attributes = new Map<string, string>();
-    for (const match of body.matchAll(/(\w+)="([^"]*)"/g)) attributes.set(match[1]!.toLowerCase(), match[2]!);
-    const action = attributes.get("action")?.toLowerCase();
-    const item = attributes.get("item")?.trim().toLowerCase();
-    if ((action !== "add" && action !== "earn") || !item || attributes.has("result")) return tag;
-    const count = Number(attributes.get("count") ?? 1);
+    const asked = parseInventoryTagBody(body);
+    const item = (asked?.items.length === 1 ? asked.items[0] : asked?.whole)?.toLowerCase();
+    if (!asked || (asked.action !== "add" && asked.action !== "earn") || !item) return tag;
+    // An add to somebody hands over what is already in a bag.
+    if (asked.action === "add" && asked.to) return tag;
+    const { count } = asked;
     const drop = `, ${count > 1 ? `${item} ×${count}` : item},`;
     const found = left.indexOf(drop);
     if (found < 0) return tag;

@@ -172,7 +172,7 @@ Three switches below the color pickers extend the style. Each starts off and wor
 | **Use widget shape in chat**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
 | **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own dialogue highlight color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
 
-The history buttons (**Load more**, **Show older**) follow the switches like other chat controls. In Game mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
+The history buttons (**Load more**, **Show older**, **Show newer**) follow the switches like other chat controls. In Game mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
 
 A custom theme can still override the styles. The window and drawer variables in [Styling chat windows and drawers](#styling-chat-windows-and-drawers) take precedence over the style's colors. Use `--mari-window-font-family` for window lettering, `--mari-drawer-radius` for section corners, and `--mari-window-ornament: none` to hide the title ornament. To remove all style decoration, choose **Default** first.
 
@@ -405,7 +405,7 @@ The three **Use widget … in chat** switches also let a custom theme use the wi
 | Conversation messages (font and colors only)                                                                                                                                              | `.mari-chat-style-conversation`              |
 | Unboxed Conversation message text                                                                                                                                                         | `.mari-chat-style-text`                      |
 | Chat controls, including Calls and Conversation group controls                                                                                                                            | `.mari-chat-style-control`                   |
-| History buttons: **Load more**, **Show older**, **Show newer**, **Latest**, and the Game logs' **Older**, **All** and **Show more older logs**. They also have `.mari-chat-style-control` | `.mari-chat-history-pager`                   |
+| History buttons: **Load more**, **Show older** (Professor Mari's chat), **Show newer**, **Latest**, and the Game logs' **Older**, **All** and **Show more older logs**. They also have `.mari-chat-style-control` | `.mari-chat-history-pager`                   |
 | A message made of HTML, such as an agent's styled card. Text colors set inside it are kept when **Use widget colors in chat** is on                                                             | `.mari-html-content`                         |
 
 | Variable                                                  | What it controls                            |

@@ -10,6 +10,8 @@ import {
   scopeChatMessageCss,
   scopeCssRules,
 } from "../../packages/client/src/lib/chat-message-css.js";
+import { messageStyleSheet } from "../../packages/client/src/lib/message-style-sheets.js";
+import { formatTextQuotes } from "../../packages/shared/src/utils/quote-format.js";
 import {
   BRACKET_AND_SPACE_INPUTS,
   LINE_BREAK_INPUTS,
@@ -296,8 +298,9 @@ for (const [name, path, expected] of [
   ["escape made of two escapes", attribute, "position:absolute"],
   ["url( made of two escapes", attribute, "background:none"],
   ["content made of two escapes", block, ".message-scope .a::before{ }"],
-  ["content that ends inside a string, in an attribute", attribute, '; position:absolute; --y:"'],
-  ["remote url in a string cut open", attribute, '; background:none; --y:"'],
+  // The string is the whole value, so the declaration goes with all of its text.
+  ["content that ends inside a string, in an attribute", attribute, ""],
+  ["remote url in a string cut open", attribute, ""],
   [
     "double quote in single-quoted content",
     "card",
@@ -444,6 +447,19 @@ for (const [style, loads] of [
     else assert.equal(second, first, text);
   }
 }
+// A `;` or a `}` in quoted text is part of the text. Ending the declaration there left a loose quote, and the whole sheet
+// went as malformed.
+for (const text of ["a; b", "a } b", "a{;}b", `\\"; b`]) {
+  for (const quote of [`"`, `'`]) {
+    const css = `.a::after { content: ${quote}${text}${quote}; color: red } .b { color: blue }`;
+    assert.equal(
+      scopeChatMessageCss(css, SCOPE),
+      `${SCOPE} .a::after {  ; color: red } ${SCOPE} .b { color: blue }`,
+      `content with ${text}`,
+    );
+    assert.match(scopeChatCss(css, SCOPE), /content: ["'][^]*b["']; color: red \} [^]*color: blue/u, `card, ${text}`);
+  }
+}
 // CSS white space is the space, the tab and the line breaks. JavaScript's `trim()` and `\s` take more.
 for (const space of ["\u00a0", "\ufeff", "\u2028", "\u3000", "\v"]) {
   const label = `U+${space.charCodeAt(0).toString(16)}`;
@@ -543,12 +559,147 @@ for (const [declaration, expected] of [
   }
 }
 
-const chatMessageSource = readFileSync(
-  new URL("../../packages/client/src/components/chat/ChatMessage.tsx", import.meta.url),
+// The CSS of a chat message, which may hold controls: `sanitizeChatHtml` gives its names a prefix and renames its
+// `data-*` attributes, and the selectors have to find them where they are now.
+const idSelector = (name: string) => `:is([data-msgid="${name}"], #mari-none)`;
+const chatCss = (css: string) => scopeChatMessageCss(css, SCOPE, { controls: true });
+for (const [selector, expected] of [
+  ["#tab", idSelector("tab")],
+  ["div#tab.on::before", `div${idSelector("tab")}.on::before`],
+  ["#tab-1\\:a > b", `${idSelector("tab-1\\:a")} > b`],
+  [".a:is(#x, .b)", `.a:is(${idSelector("x")}, .b)`],
+  [".a:not(#x)", `.a:not(${idSelector("x")})`],
+  [".a:has(> #x:checked) ~ .b", `.a:has(> ${idSelector("x")}:checked) ~ .b`],
+  ["[data-tab]", "[data-msg-tab]"],
+  ["[ data-tab = world ]", "[ data-msg-tab = world ]"],
+  ['[data-tab="world" i]', '[data-msg-tab="world" i]'],
+  ["[*|data-tab='a'][DATA-Kind$=b s]", "[*|data-msg-tab='a'][data-msg-kind$=b s]"],
+  ['.a:is([data-x="1"], .b):not([data-y])', '.a:is([data-msg-x="1"], .b):not([data-msg-y])'],
+  ['.a:has(input[data-tab="w"]:checked) .p', '.a:has(input[data-msg-tab="w"]:checked) .p'],
+  ['[id="x"] [id^=x i]', '[data-msgid="x"] [data-msgid^=x i]'],
+  ['input[name="n"]:checked', 'input[data-msgname="n"]:checked'],
+  ['label[for="x"]', 'label[data-msgfor="x"]'],
+  ["[popovertarget=x]", "[data-msgpopovertarget=x]"],
+  ["[aria-controls~=x]", "[data-msgaria-controls~=x]"],
+  ['a[href="#x"]', 'a:is([href="#x"], [data-msghref="#x"])'],
+  // Text is no name, and neither is a color or an attribute that stays.
+  ['[title="#x [data-y]"]', '[title="#x [data-y]"]'],
+  ["[title=a\\#x]", "[title=a\\#x]"],
+  [".a\\#x", ".a\\#x"],
+  ['[aria-label="x"][value="y"][checked]', '[aria-label="x"][value="y"][checked]'],
+  // The names our own pipeline writes and reads.
+  ["[data-spk] [data-chat-picture]", "[data-spk] [data-chat-picture]"],
+] as const) {
+  assert.equal(chatCss(`${selector} { color: #abc }`), `${SCOPE} ${expected} { color: #abc }`, selector);
+  assert.equal(
+    scopeChatMessageCss(`${selector} { color: #abc }`, SCOPE),
+    `${SCOPE} ${selector} { color: #abc }`,
+    `${selector} outside a chat message`,
+  );
+}
+assert.equal(
+  chatCss("@scope (#a) to (.b) { :scope { color: red } }"),
+  `@scope (${idSelector("a")}) to (.b) { ${SCOPE} :scope { color: red } }`,
+  "the elements an author's own @scope names",
+);
+assert.equal(
+  chatCss('.a::after { content: attr(data-label) " attr(data-x)"; }'),
+  `${SCOPE} .a::after { content: attr(data-msg-label) " attr(data-x)"; }`,
+  "attr() reads the renamed attribute, and its name in a string is text",
+);
+
+// `content` is a decorative text here, and stays out of all other HTML.
+for (const [value, expected] of [
+  ['"Open"', '"Open"'],
+  ['"a; b } c"', '"a; b } c"'],
+  ["'say \"x\"; }'", "'say \"x\"; }'"],
+  ['">"', '">"'],
+  ['"<3"', '"\\3c 3"'],
+  ['counter(step) ". "', 'counter(step) ". "'],
+  ["url(https://e.example/x)", "''"],
+  ["var(--x)", "''"],
+] as const) {
+  assert.equal(
+    chatCss(`.a::before { content: ${value}; color: red } .b { color: blue }`),
+    `${SCOPE} .a::before { content: ${expected}; color: red } ${SCOPE} .b { color: blue }`,
+    `content: ${value}`,
+  );
+}
+assert.ok(chatCss(`.a::before { content: "${"x".repeat(500)}" }`).length < 300, "a long content is cut");
+// Half an escape at the cut would escape the closing quote, and the rest of the sheet would be text.
+for (const [text, expected] of [
+  [`${"x".repeat(199)}\\41 b`, "x".repeat(199)],
+  [`${"x".repeat(195)}\\1f600 b`, "x".repeat(195)],
+  [`${"x".repeat(198)}\\\\b`, `${"x".repeat(198)}\\\\`],
+  ["a\\<", null],
+  ["a\\\\<", null],
+] as const) {
+  const css = `.a::before { content: "${text}"; color: red } .b { color: blue }`;
+  for (const clean of [chatCss, (sheet: string) => scopeChatCss(sheet, SCOPE)]) {
+    const once = clean(css);
+    if (expected !== null) assert.ok(once.includes(`content: "${expected}";`), `${once} holds ${expected}`);
+    assert.match(once, /"; color: red \} [^"]*\.b \{ color: blue \}$/u, `the text ${text.slice(-6)} ends where it did`);
+  }
+}
+for (const [position, elsewhere] of [
+  ["sticky", "absolute"],
+  ["-webkit-sticky", "static"],
+] as const) {
+  assert.equal(chatCss(`.a { position: ${position} }`), `${SCOPE} .a { position:${position}}`);
+  assert.equal(scopeChatMessageCss(`.a { position: ${position} }`, SCOPE), `${SCOPE} .a { position:${elsewhere}}`);
+}
+for (const position of ["fixed", "FIXED", "var(--p)", "\\66ixed"]) {
+  assert.doesNotMatch(chatCss(`.a { position: ${position} }`), /fixed|var/iu, `position ${position} in a chat message`);
+}
+const chatStyle = (css: string) => sanitizeChatMessageCss(css, { controls: true });
+assert.equal(chatStyle("position: sticky; top: 0"), "position:sticky; top: 0");
+for (const css of ['content: "a; b"; position: sticky', "--x: attr(data-x)", "position: fixed", "color: #abc"]) {
+  assert.equal(chatStyle(chatStyle(css)), chatStyle(css), `a second pass leaves ${css} alone`);
+}
+
+// A `<` between two sizes compares them. Written as an escape, it made browsers drop the rule.
+for (const [query, expected] of [
+  ["@media (width<600px)", "@media (width< 600px)"],
+  ["@media (100px<=width<=600px)", "@media (100px<=width<=600px)"],
+  ["@container card (width <= 440px)", "@container card (width <= 440px)"],
+  ["@media (width</style>600px)", "@media (width< /style>600px)"],
+] as const) {
+  for (const options of [{}, { controls: true }]) {
+    assert.equal(
+      scopeChatMessageCss(`${query} { .a { color: red } }`, SCOPE, options),
+      `${expected} { ${SCOPE} .a { color: red } }`,
+      query,
+    );
+  }
+}
+assert.doesNotMatch(chatCss('.a { --x: "@media </style>" }'), /<\//u, "no text can end the style element");
+
+// Curly quotes in a style sheet are the author's text, and a straight one there would end the string.
+const quotedSheet = '<style>.a::before{content:"“"}</style>';
+assert.equal(formatTextQuotes(`${quotedSheet} “hi”`, "straight"), `${quotedSheet} "hi"`);
+assert.equal(formatTextQuotes(`"hi" <STYLE>.a{--x:"b"}`, "typographic"), '“hi” <STYLE>.a{--x:"b"}');
+
+// Messages with the same sheet share it: it is cleaned once and has one class.
+const sheetText = ".a { color: red }";
+const chatSheet = { remoteUrls: false, controls: true };
+const sharedSheet = messageStyleSheet(sheetText, chatSheet)!;
+assert.equal(messageStyleSheet(sheetText, chatSheet), sharedSheet, "the same text gives the same sheet");
+assert.notEqual(messageStyleSheet(sheetText, { ...chatSheet, remoteUrls: true })!.scopeClass, sharedSheet.scopeClass);
+assert.notEqual(messageStyleSheet(`${sheetText} `, chatSheet)!.scopeClass, sharedSheet.scopeClass);
+assert.notEqual(messageStyleSheet(sheetText, { ...chatSheet, controls: false })!.scopeClass, sharedSheet.scopeClass);
+assert.match(sharedSheet.css, new RegExp(`^\\.${sharedSheet.scopeClass} \\.a`, "u"));
+// A sheet that streams in is a longer text each time, and only the last ones are kept.
+for (let size = 0; size < 60; size += 1) {
+  messageStyleSheet(`.a { --x: "${"y".repeat(100_000 + size)}" }`, chatSheet);
+}
+assert.notEqual(messageStyleSheet(sheetText, chatSheet), sharedSheet, "an old sheet is dropped");
+
+const messageBoxSource = readFileSync(
+  new URL("../../packages/client/src/components/chat/MessageHtml.tsx", import.meta.url),
   "utf8",
 );
 assert.match(
-  chatMessageSource,
+  messageBoxSource,
   /relative !overflow-hidden !contain-paint/u,
   "the rendered message box enforces clipping and a fixed-position containing block",
 );

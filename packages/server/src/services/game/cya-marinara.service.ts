@@ -13,6 +13,7 @@ import {
   cyaSummary,
   gameInventoryCoinWorth,
   gameWorldKitFromMetadata,
+  marinaraBestiaryBeyond,
   marinaraBestiaryMenu,
   marinaraFoeXp,
   marinaraBestiarySetting,
@@ -129,17 +130,25 @@ export function marinaraCyaCastPrompt(
   note?: string,
   /** Things in the bags whose use the rules do not know. */
   things: readonly string[] = [],
+  /** The setting's families that are not on the menu, for a story that has one all the same. */
+  others: readonly MenuEntry[] = [],
 ): ChatMessage[] {
-  const kinds = menu.map(
-    (one) => `- ${one.familyId}: ${one.name} (${one.kind}, ${one.tiers.join("/")}) ${one.summary}`,
-  );
+  const listed = (entries: readonly MenuEntry[]) =>
+    entries
+      .map((one) => `- ${one.familyId}: ${one.name} (${one.kind}, ${one.tiers.join("/")}) ${one.summary}`)
+      .join("\n");
   return [
     {
       role: "system",
       content: [
         "You set up a fight for a role-playing game. Read the story and answer with one JSON object and nothing else.",
         `"foes": who the party fights, one entry each, at most ${FOES_MAX}: {"family": an id from the list below, "tier": one of that family's tiers, "name": what the story calls them, "listens": true only for one the story makes willing to talk or deal before they are beaten}. Take exactly those the story says are there, and the family that fits what each one is; a minion is weak, a standard foe a match for one of the party, an elite a hard one, a boss the fight's head.`,
-        `Families:\n${kinds.join("\n")}`,
+        `Families:\n${listed(menu)}`,
+        ...(others.length
+          ? [
+              `Rarer families. Take one of these only when the story names a creature that none above is, such as a troll where the list has a giant only here:\n${listed(others)}`,
+            ]
+          : []),
         `"scene": where it happens, in one sentence.`,
         `"openings": up to four things of the place that could be used in the fight: {"label": two to five words, "kind": one of ${CYA_PLACE_OPENINGS.join(", ")}, "hidden": true if nobody has noticed it yet}. Only what the story has or what must be there.`,
         ...(things.length
@@ -347,13 +356,15 @@ async function purseMarks(db: DB, meta: Record<string, unknown>, stacks: readonl
 const cardsOf = (meta: Record<string, unknown>) =>
   (Array.isArray(meta.gameCharacterCards) ? meta.gameCharacterCards : []) as Array<Record<string, unknown>>;
 
-/** The bestiary's families for this party, by its average level. */
-function menuOf(meta: Record<string, unknown>, setting: MarinaraBestiarySetting): MenuEntry[] {
+/** The bestiary's families for this party, by its average level, and the setting's others. */
+function menuOf(meta: Record<string, unknown>, setting: MarinaraBestiarySetting) {
   const levels = cardsOf(meta).flatMap((card) => {
     const progression = readMarinaraCardProgression(card.marinara);
     return progression && !progression.fallen ? [progression.level] : [];
   });
-  return marinaraBestiaryMenu(setting, levels.length ? levels.reduce((sum, one) => sum + one, 0) / levels.length : 1);
+  const level = levels.length ? levels.reduce((sum, one) => sum + one, 0) / levels.length : 1;
+  const menu = marinaraBestiaryMenu(setting, level);
+  return { menu, others: marinaraBestiaryBeyond(setting, level, menu) };
 }
 
 async function playerNameOf(db: DB, chatId: string): Promise<string | null> {
@@ -408,17 +419,18 @@ export const cyaMarinaraRules: CyaRules = {
     let cast = cyaCastKept<MarinaraCyaCast>(game);
     if (cast) logger.debug("[game/cya:marinara] chatId=%s: the fight begins again with the same foes", chatId);
     else {
-      const menu = menuOf(meta, setting);
+      const { menu, others } = menuOf(meta, setting);
       const prompt = marinaraCyaCastPrompt(
         menu,
         cyaStoryBefore(game),
         members.map((one) => one.name),
         story ? storyFightPromptText(story, []) : undefined,
         thingsOf(meta, stacks, await moneyOf(db, meta)),
+        others,
       );
       for (let times = 0; times < 2 && !cast; times++) {
         const asked = await game.ask(db, chatId, prompt);
-        if (asked.ok) cast = readMarinaraCyaCast(asked.answer, menu);
+        if (asked.ok) cast = readMarinaraCyaCast(asked.answer, [...menu, ...others]);
         else logger.warn("[game/cya:marinara] chatId=%s: %s", chatId, asked.error);
       }
     }

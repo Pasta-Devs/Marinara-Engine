@@ -520,7 +520,11 @@ function fallenBefore({ health, ends }: RulesetCya, live: ReturnType<CyaFighters
 export function refreshCyaUnit(cya: RulesetCya, fighters: CyaFighters, unit: CyaUnit, live: unknown): void {
   const data = fighterData(unit);
   const before = fallenBefore(cya, fighters.live(unit));
+  const held = fighters.live(unit)?.conditions.filter((one) => one.active) ?? [];
   data.live = live as typeof data.live;
+  // What was taken off the sheet is off them in the fight too.
+  const on = new Set(fighters.live(unit)?.conditions.flatMap((one) => (one.active ? [one.id] : [])));
+  for (const { id } of held) if (!on.has(id)) delete data.on?.[id];
   const now = fallenBefore(cya, fighters.live(unit));
   const felled = (out: CyaUnit["out"]) => out === "down" || out === "dying" || out === "dead";
   if (before !== now && (unit.out === before || (felled(unit.out) && felled(before)))) {

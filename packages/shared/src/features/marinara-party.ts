@@ -47,6 +47,7 @@ import {
 import {
   marinaraEnemyFamily,
   marinaraEnemyName,
+  marinaraEnemySettingCap,
   marinaraEnemySpec,
   marinaraFamilyAttackType,
   marinaraFitEncounter,
@@ -857,12 +858,19 @@ function marinaraBestiaryFoes(input: {
 }): { fighters: MarinaraFighter[]; left: string[]; notes: string[] } {
   const level = marinaraPartyLevel(input.partyLevels);
   const asked: Array<MarinaraEncounterFoe & { brief: MarinaraFoeBrief }> = input.foes.map((brief) => {
-    const family = brief.marinara!.family!;
+    const { familyId, ...asks } = brief.marinara!.family!;
+    const family = marinaraEnemyFamily(familyId);
+    // A place's own foe has its level already, which the party's does not change.
+    const at = asks.level ?? brief.marinara?.level ?? level + (brief.marinara?.levelOffset ?? 0);
     return {
       brief,
-      familyId: family.familyId,
-      tier: family.tier ?? brief.marinara?.tier ?? "standard",
-      level: family.level ?? brief.marinara?.level ?? level + (brief.marinara?.levelOffset ?? 0),
+      familyId,
+      tier: asks.tier ?? brief.marinara?.tier ?? "standard",
+      // A story's own foes are not fitted below, so a kind that starts above the party is raised to its first level here.
+      level:
+        family && !brief.marinara?.region
+          ? Math.max(family.levels[0], Math.min(marinaraEnemySettingCap(family, input.setting), at))
+          : at,
     };
   });
   const notes: string[] = [];

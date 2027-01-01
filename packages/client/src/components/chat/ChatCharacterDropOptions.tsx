@@ -281,6 +281,7 @@ export function ChatCharacterDropOptions({
                           selfCharacterId={characterId}
                           answerValues={answerValues}
                           answerTemplate={greeting.text}
+                          controls={false}
                         />
                       </button>
                     );
