@@ -37,6 +37,7 @@ const { FileTableDiskStore, StorageFormatTooNewError } =
   await import("../../../packages/server/src/platform/file-table-disk.js");
 const { GroupedTableFiles, rowGroup, groupFileName } =
   await import("../../../packages/server/src/platform/grouped-table-files.js");
+const { drain } = await import("../../../packages/server/src/db/file-table-rows.js");
 const { whileCopyingStorage } = await import("../../../packages/server/src/db/storage-copy-hold.js");
 const { setMigrationFreeSpaceProbeForTests } = await import("../../../packages/server/src/db/migration-free-space.js");
 const { writeStoredZipArchive } = await import("../../../packages/server/src/platform/backup/stored-zip.js");
@@ -462,7 +463,7 @@ async function survivesCutAndDamagedFiles() {
   const primary = join(dir, groupFileName(0));
   const backup = `${primary}.bak`;
   const row = (id: string, body: string) => ({ id, body });
-  const read = (store = files()) => Object.fromEntries(store.load([]).map((r) => [r.id, r.body]));
+  const read = (store = files()) => Object.fromEntries(drain(store.load([])).map((r) => [r.id, r.body]));
 
   const store = files();
   await store.save(
@@ -518,7 +519,7 @@ async function survivesCutAndDamagedFiles() {
   damage(primary, 2);
   damage(backup, 2);
   const quarantined: Parameters<InstanceType<typeof GroupedTableFiles>["load"]>[0] = [];
-  files().load(quarantined);
+  drain(files().load(quarantined));
   assert.ok(quarantined.length > 0, "a line no copy can replace leaves a copy of the file");
 
   // Deleted before a rewrite that only reached the first copy: the older copy must not bring the row back.
@@ -526,7 +527,7 @@ async function survivesCutAndDamagedFiles() {
   writeFileSync(primary, Buffer.concat([after, Buffer.from("cut")]));
   writeFileSync(backup, after);
   const rewriting = files();
-  rewriting.load([]);
+  drain(rewriting.load([]));
   await rewriting.save([row(a, "old"), row(b, "new"), row(e, "new")], new Set([d]));
   writeFileSync(backup, after);
   assert.deepEqual(read(), { [a]: "old", [b]: "new", [e]: "new" });
@@ -905,15 +906,11 @@ async function readsTheOtherCopyAfterARewriteStoppedBetweenThem() {
   stop = false;
   assert.notEqual(statSync(primary).size, statSync(`${primary}.bak`).size);
   const again = files();
-  again.load([]);
+  drain(again.load([]));
   await again.save([...rows("new"), { id: b, body: "later" }], new Set([b]));
   rmSync(primary);
   assert.deepEqual(
-    Object.fromEntries(
-      files()
-        .load([])
-        .map((row) => [row.id, row.body]),
-    ),
+    Object.fromEntries(drain(files().load([])).map((row) => [row.id, row.body])),
     { [a]: "new", [b]: "later" },
     "the .bak was brought up to date",
   );
@@ -931,7 +928,7 @@ async function keepsTheOlderRowsWhenARewrittenFileIsCut() {
   const later = new GroupedTableFiles(dir, "package_grouping_cut_rewrite", "id", (label) => {
     if (label.endsWith("group_0000.jsonl.bak:rewrite")) throw new Error("stopped");
   });
-  later.load([]);
+  drain(later.load([]));
   // A fourth row moves `upTo` past what the older copy is complete to.
   await assert.rejects(() => later.writeAll([...rows, { id: keys[3]!, body: "new" }], async () => true), /stopped/);
   const text = readFileSync(primary, "utf8");
@@ -939,7 +936,7 @@ async function keepsTheOlderRowsWhenARewrittenFileIsCut() {
   const end = text.indexOf("\n", text.indexOf("\n") + 1) + 1;
   for (const length of [end, end + 5]) {
     writeFileSync(primary, text.slice(0, length));
-    const loaded = new GroupedTableFiles(dir, "package_grouping_cut_rewrite", "id").load([]);
+    const loaded = drain(new GroupedTableFiles(dir, "package_grouping_cut_rewrite", "id").load([]));
     assert.deepEqual(loaded.map((row) => row.id).sort(), keys.slice(0, 3).sort(), `cut at ${length}`);
   }
 }
@@ -1080,6 +1077,223 @@ async function keepsRowOrder() {
   assert.deepEqual(await read(`${name}_converting`, `${name}_grouped`), perRow);
 }
 
+/** Runs `work` with a clock that ends every read stretch after one step, and `during` at each pause. */
+async function atEveryPause(work: () => unknown, during: () => unknown) {
+  const now = performance.now;
+  let clock = 0;
+  let pauses = 0;
+  let done = false;
+  const ran: unknown[] = [];
+  performance.now = () => (clock += 1000);
+  const beat = () =>
+    setImmediate(() => {
+      if (done) return;
+      pauses += 1;
+      ran.push(during());
+      beat();
+    });
+  try {
+    const working = work();
+    beat();
+    await working;
+  } finally {
+    done = true;
+    performance.now = now;
+  }
+  await Promise.all(ran);
+  return pauses;
+}
+
+/** A grouped or per-row folder copied under a name this process has not registered, so registering it reads it. */
+function unread(dir: string, from: string) {
+  const name = `${from}_unread${(reads += 1)}`;
+  cpSync(folder(dir, from), folder(dir, name), { recursive: true });
+  return { name, table: define(name) };
+}
+
+const snapshot = (dir: string, name: string) =>
+  listed(dir, name)
+    .sort()
+    .map((file) => `${file}:${readFileSync(join(folder(dir, name), file), "utf8")}`);
+
+async function pausesOnlyWithTheOption() {
+  const dir = join(sandbox, "paused");
+  const name = "package_grouping_paused";
+  await perRowTable(dir, name);
+  const db = await open(dir);
+  const plain = unread(dir, name);
+  assert.equal(db._fileStore.registerTables([plain.table]), undefined, "without the option it stays synchronous");
+  const { table, name: as } = unread(dir, name);
+  let early = 0;
+  const pauses = await atEveryPause(
+    () => db._fileStore.registerTables([table], { groupRows: true }),
+    () => {
+      try {
+        void db.select().from(table);
+      } catch {
+        early += 1;
+      }
+    },
+  );
+  assert.ok(pauses >= 40, `a pause between row files, got ${pauses}`);
+  assert.ok(early >= 40, "the table is not usable before it has all its rows");
+  assert.deepEqual(await contents(db, table), fortyRows());
+  await until(() => isConverted(dir, as), "the conversion");
+  await db._fileStore.close();
+
+  // A large group file is paused inside, not only between files.
+  const large = await open(dir);
+  await large._fileStore.registerTables([define("package_grouping_large")], { groupRows: true });
+  const many = define("package_grouping_large");
+  for (let i = 0; i < 8000; i += 1) await large.insert(many).values({ id: `row-${i}`, body: "x" });
+  await large._fileStore.close();
+  const again = await open(dir);
+  const copy = unread(dir, "package_grouping_large");
+  const inside = await atEveryPause(
+    () => again._fileStore.registerTables([copy.table], { groupRows: true }),
+    () => {},
+  );
+  assert.ok(inside > 100, `pauses inside the 32 group files, got ${inside}`);
+  assert.equal((await again.select().from(copy.table)).length, 8000);
+  await again._fileStore.close();
+}
+
+async function aPlainCallTakesTheNameDuringAPause() {
+  const dir = join(sandbox, "taken");
+  const name = "package_grouping_taken";
+  await perRowTable(dir, name);
+  const copy = unread(dir, name);
+  const db = await open(dir);
+  let taken = false;
+  await atEveryPause(
+    () => db._fileStore.registerTables([copy.table], { groupRows: true }),
+    async () => {
+      if (taken) return;
+      taken = true;
+      db._fileStore.registerTables([copy.table]);
+      await db.insert(copy.table).values({ id: "meanwhile", body: "kept" });
+    },
+  );
+  assert.equal((await contents(db, copy.table)).meanwhile, "kept", "the paused read must not replace the rows");
+  await db._fileStore.close();
+}
+
+async function twoCallsTakeTurns() {
+  const dir = join(sandbox, "turns");
+  const name = "package_grouping_turns";
+  await perRowTable(dir, name);
+  const copy = unread(dir, name);
+  const other = define(copy.name);
+  const db = await open(dir);
+  await atEveryPause(
+    () =>
+      Promise.all([
+        db._fileStore.registerTables([copy.table], { groupRows: true }),
+        db._fileStore.registerTables([other], { groupRows: true }),
+      ]),
+    () => {},
+  );
+  assert.deepEqual(await contents(db, copy.table), fortyRows());
+  await db._fileStore.close();
+}
+
+async function aFlushDuringAPauseLosesNoRepair() {
+  const dir = join(sandbox, "untouched");
+  const name = "package_grouping_untouched";
+  await perRowTable(dir, name);
+  // One primary is cut, so the read recovers it from its .bak and has something to repair.
+  cpSync(join(folder(dir, name), "row-1.json"), join(folder(dir, name), "row-1.json.bak"));
+  writeFileSync(join(folder(dir, name), "row-1.json"), "[{");
+  const copy = unread(dir, name);
+  const db = await open(dir);
+  await atEveryPause(
+    () => db._fileStore.registerTables([copy.table], { groupRows: true }),
+    async () => {
+      let registered = true;
+      try {
+        void db.select().from(copy.table);
+      } catch {
+        registered = false;
+      }
+      if (registered) return;
+      await db.transaction(async () => {});
+      await db._fileStore.flush();
+    },
+  );
+  assert.deepEqual(await contents(db, copy.table), fortyRows());
+  await db._fileStore.flush();
+  assert.equal(
+    readFileSync(join(folder(dir, copy.name), "row-1.json"), "utf8"),
+    readFileSync(join(folder(dir, copy.name), "row-1.json.bak"), "utf8"),
+    "a flush during a pause must not use up the repair the read left for later",
+  );
+  await db._fileStore.close();
+}
+
+async function closeEndsAPausedRead() {
+  const dir = join(sandbox, "closed");
+  const name = "package_grouping_closed";
+  await perRowTable(dir, name);
+  const copy = unread(dir, name);
+  const before = snapshot(dir, copy.name);
+  const db = await open(dir);
+  let closing: Promise<void> | undefined;
+  let registration: Promise<unknown> | undefined;
+  await atEveryPause(
+    () =>
+      (registration = assert.rejects(
+        db._fileStore.registerTables([copy.table], { groupRows: true }) as Promise<void>,
+        /closing or closed/,
+      )),
+    () => (closing ??= db._fileStore.close()),
+  );
+  await registration;
+  await closing;
+  assert.deepEqual(snapshot(dir, copy.name), before);
+  assert.ok(!existsSync(join(dir, ".writer-lease")), "the lease is released");
+}
+
+async function conversionWaitsForTheRead() {
+  const dir = join(sandbox, "held");
+  await perRowTable(dir, "package_grouping_held_a");
+  await perRowTable(dir, "package_grouping_held_b");
+  const first = unread(dir, "package_grouping_held_a");
+  const second = unread(dir, "package_grouping_held_b");
+  const db = await open(dir);
+  let converting = 0;
+  await atEveryPause(
+    () => db._fileStore.registerTables([first.table, second.table], { groupRows: true }),
+    () => {
+      try {
+        void db.select().from(second.table);
+      } catch {
+        converting += listed(dir, first.name).includes("layout.converting") ? 1 : 0;
+        converting += groupFiles(dir, first.name).length;
+      }
+    },
+  );
+  assert.equal(converting, 0, "no conversion while a later table is still being read");
+  await until(() => isConverted(dir, second.name), "the conversions");
+  await db._fileStore.close();
+}
+
+async function aFailedReadKeepsEarlierTablesGrouped() {
+  const dir = join(sandbox, "failed-read");
+  await perRowTable(dir, "package_grouping_good");
+  const good = unread(dir, "package_grouping_good");
+  const bad = define("package_grouping_bad");
+  mkdirSync(folder(dir, "package_grouping_bad"), { recursive: true });
+  writeFileSync(join(folder(dir, "package_grouping_bad"), "restored_archive.json"), "[");
+  const db = await open(dir);
+  await assert.rejects(
+    db._fileStore.registerTables([good.table, bad], { groupRows: true }) as Promise<void>,
+    /not valid JSON/,
+  );
+  assert.throws(() => db.select().from(bad));
+  await until(() => isConverted(dir, good.name), "the earlier table's conversion");
+  await db._fileStore.close();
+}
+
 try {
   await runNamedCases(
     [
@@ -1116,6 +1330,13 @@ try {
       repairsADamagedGroupOnce,
       keepsGroupFilesWhenDeletionFails,
       keepsRowOrder,
+      pausesOnlyWithTheOption,
+      aPlainCallTakesTheNameDuringAPause,
+      twoCallsTakeTurns,
+      aFlushDuringAPauseLosesNoRepair,
+      closeEndsAPausedRead,
+      conversionWaitsForTheRead,
+      aFailedReadKeepsEarlierTablesGrouped,
     ].map((run) => ({ name: run.name, run })),
   );
 } finally {

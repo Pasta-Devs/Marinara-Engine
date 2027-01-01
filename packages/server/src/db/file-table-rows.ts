@@ -1201,3 +1201,11 @@ export function projectRow(ctx: RowContext, projection?: Projection, options?: S
   }
   return output;
 }
+
+/** Runs a stepped read to its end without pausing. */
+export function drain<T>(steps: Generator<void, T>): T {
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}

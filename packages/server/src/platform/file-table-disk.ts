@@ -76,6 +76,7 @@ import {
   serializeTableRows,
   SHARDED_TABLE_SET,
   SHARDED_TABLES,
+  drain,
   UNASSIGNED_SHARD_KEY,
   unpackVectorColumns,
   VECTOR_TEXT_COLUMNS,
@@ -128,6 +129,7 @@ const ORPHAN_ROWS_FILE = `${UNASSIGNED_SHARD_KEY}.json`;
 const RESTORED_ARCHIVE_FILE = "restored_archive.json";
 /** Row files handled before requests get a turn, and deleted before the next chance for a backup to start. */
 const ROW_FILES_PER_STRETCH = 100;
+const ROWS_PER_STEP = 1000;
 
 /** How a package table's folder is laid out. The folder decides; `groupRows` only starts a conversion. */
 function tableFolderLayout(entries: string[]) {
@@ -938,12 +940,14 @@ export class FileTableDiskStore extends FileTableStore {
    * as a damaged one is with or without it: on a phone the refusal may be over by the next start, and nobody there can
    * put a moved file back.
    */
-  protected loadRegisteredTableRows(meta: TableMeta): Row[] {
+  protected *loadRegisteredTableRows(meta: TableMeta): Generator<void, Row[]> {
+    // No store state changes before the last yield: a read dropped at a pause leaves no marks behind.
     const dir = shardDirPath(this.rootDir, meta.name);
     const entries = this.shardDirEntries(meta.name);
+    yield;
     const layout = tableFolderLayout(entries);
     if (layout.archive && !layout.restore) this.setArchiveAside(meta.name);
-    if (layout.grouped) return this.loadGroupedTableRows(meta);
+    if (layout.grouped) return yield* this.loadGroupedTableRows(meta);
     const primaries = discoverShardPrimaries(entries);
     if (this.waitForShardFiles) {
       for (const fileName of primaries) throwIfRefused(join(dir, fileName));
@@ -952,7 +956,9 @@ export class FileTableDiskStore extends FileTableStore {
     const rows: Row[] = [];
     const recoveredKeys = new Set<string>();
     const staleFiles = new Set<string>();
+    const healed: string[] = [];
     for (const fileName of primaries) {
+      yield;
       const encoded = fileName.slice(0, -".json".length);
       const path = join(dir, fileName);
       const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
@@ -985,9 +991,7 @@ export class FileTableDiskStore extends FileTableStore {
         // are now the good copy, so rewrite this shard from memory on the next
         // flush, with .bak refresh suppressed for that write so a corrupt
         // primary is never copied over the recovery source.
-        this.backupRecoveredPaths.add(path);
-        this.dirty = true;
-        this.dirtyTables.add(meta.name);
+        healed.push(path);
         for (const row of normalized) {
           // shardKeyForRow knows only registered tables; a package table's shard key is its primary key.
           const key = row[meta.primaryKey!];
@@ -1019,6 +1023,11 @@ export class FileTableDiskStore extends FileTableStore {
       // boot loader: counting a quarantined shard would report a phantom file.
       if (!quarantinedAway && existsSync(path)) known.add(encoded);
     }
+    for (const path of healed) this.backupRecoveredPaths.add(path);
+    if (healed.length > 0) {
+      this.dirty = true;
+      this.dirtyTables.add(meta.name);
+    }
     this.knownShardFiles.set(meta.name, known);
     if (entries.length > 0) this.shardDirsCreated.add(meta.name);
     if (recoveredKeys.size > 0) {
@@ -1035,13 +1044,18 @@ export class FileTableDiskStore extends FileTableStore {
   }
 
   /** The group files, and the orphaned rows beside them. Row files still there are leftovers, never read. */
-  private loadGroupedTableRows(meta: TableMeta): Row[] {
+  private *loadGroupedTableRows(meta: TableMeta): Generator<void, Row[]> {
     const files = this.groupedFiles(meta.name, meta.primaryKey!);
     const { restore } = tableFolderLayout(this.shardDirEntries(meta.name));
     const stored = restore
       ? readRestoredArchive(join(files.dir, RESTORED_ARCHIVE_FILE))
-      : files.load(this.quarantinedTables);
-    const rows = stored.map((row) => normalizeRow(meta, row));
+      : yield* files.load(this.quarantinedTables);
+    const rows: Row[] = [];
+    for (const row of stored) {
+      if (rows.length % ROWS_PER_STEP === 0) yield;
+      rows.push(normalizeRow(meta, row));
+    }
+    yield;
     this.grouped.set(meta.name, files);
     // Damage found by the load is repaired by the next save, not only once a row of the group changes.
     if (restore) this.restoring.add(meta.name);
@@ -1088,6 +1102,10 @@ export class FileTableDiskStore extends FileTableStore {
       this.markerPending.add(meta.name);
     }
     return rows;
+  }
+
+  protected override holdStorageWork(turn: Promise<void>) {
+    this.conversionRun = this.conversionRun.then(() => turn);
   }
 
   protected override groupPackageTables(tables: readonly unknown[]) {
@@ -1962,7 +1980,7 @@ export class FileTableDiskStore extends FileTableStore {
         if (this.waitForShardFiles) {
           await this.waitForShardFiles([...this.packageTableFiles(table), ...this.packageTableBackups(table)]);
         }
-        const rows = this.loadRegisteredTableRows(meta);
+        const rows = drain(this.loadRegisteredTableRows(meta));
         this.tables.set(table, rows);
         counts[table] = rows.length;
         continue;
