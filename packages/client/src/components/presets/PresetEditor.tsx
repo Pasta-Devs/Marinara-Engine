@@ -54,6 +54,7 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
+  Download,
   Hash,
   Type,
   Eye,
@@ -101,7 +102,7 @@ import { resolvePresetArtwork } from "../../lib/preset-artwork";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { estimateEnabledStaticPresetTokens, estimatePresetSectionTokens } from "../../lib/preset-section-tokens";
-import { useRegexScripts } from "../../hooks/use-regex-scripts";
+import { useImportRegexFile, useRegexScripts } from "../../hooks/use-regex-scripts";
 import { AddSectionPicker, type AddSectionChoice } from "./AddSectionPicker";
 import { PresetVariablesEditor, reorderIdsByOffset, reorderIdsToGap } from "./PresetVariablesEditor";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
@@ -869,6 +870,7 @@ export function PresetEditor() {
         </EditorSection>
         <EditorSection id="regex">
           <PresetRegexTab
+            key={presetDetailId}
             presetId={presetDetailId}
             mode={localScopedRegexMode}
             onModeChange={(mode) => {
@@ -919,6 +921,23 @@ function PresetRegexTab({
     }
     openRegexDetail(id, { defaultPresetIds: [presetId], returnTo: { presetId } });
   };
+  const { importFile, isPending: importing } = useImportRegexFile();
+  const [importNotes, setImportNotes] = useState<string[]>([]);
+  const importRegexes = async (file: File) => {
+    setImportNotes([]);
+    try {
+      const { imported, failed, warnings } = await importFile(file, { targetPromptPresetIds: [presetId] });
+      setImportNotes([
+        ...(imported.length > 0 ? [t("ui.characters.characterregexsection.imported", { count: imported.length })] : []),
+        ...(failed.length > 0
+          ? [t("ui.characters.characterregexsection.skipped", { count: failed.length, reason: failed[0] })]
+          : []),
+        ...warnings,
+      ]);
+    } catch (error) {
+      toastError(error, t("ui.characters.characterregexsection.failedToImportRegexScripts"));
+    }
+  };
 
   return (
     <div className="mari-editor-grid" data-preset-regex>
@@ -942,10 +961,26 @@ function PresetRegexTab({
       <div className="mari-editor-card">
         <h3 className="mari-editor-card-title">{t("ui.characters.characterregexsection.regexScripts")}</h3>
         <p className="mari-editor-hint">{t("presets.regex.linkedHelp")}</p>
-        <button type="button" className="mari-editor-action inline-flex" onClick={() => void openScript("__new__")}>
-          <Plus size="1rem" />
-          {t("ui.characters.characterregexsection.createRegex")}
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="mari-editor-action inline-flex" onClick={() => void openScript("__new__")}>
+            <Plus size="1rem" />
+            {t("ui.characters.characterregexsection.createRegex")}
+          </button>
+          <button
+            type="button"
+            className="mari-editor-action inline-flex"
+            disabled={importing}
+            onClick={() => pickFiles({ accept: ".json", onSelect: (files) => void importRegexes(files[0]!) })}
+          >
+            <Download size="1rem" />
+            {t("ui.librarytoolbar.import")}
+          </button>
+        </div>
+        <div role="status" className="space-y-1 text-xs empty:hidden">
+          {importNotes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {t("presets.regex.addExisting")}
           <Select
@@ -962,17 +997,20 @@ function PresetRegexTab({
         {linkedScripts.length === 0 && (
           <p className="text-xs text-[var(--marinara-editor-muted)]">{t("presets.regex.noScripts")}</p>
         )}
-        {linkedScripts.map((script) => (
-          <button
-            key={script.id}
-            type="button"
-            className="mari-editor-action flex w-full items-center justify-between gap-2 text-left"
-            onClick={() => void openScript(script.id)}
-          >
-            <span className="min-w-0 truncate">{script.name}</span>
-            <Pencil size="1rem" className="shrink-0" />
-          </button>
-        ))}
+        {/* A preset can bring hundreds of scripts: they scroll here, so the section stays short. */}
+        <div className="max-h-96 space-y-2 overflow-y-auto p-0.5 empty:hidden">
+          {linkedScripts.map((script) => (
+            <button
+              key={script.id}
+              type="button"
+              className="mari-editor-action flex w-full items-center gap-2 text-left"
+              onClick={() => void openScript(script.id)}
+            >
+              <span className="min-w-0 flex-1 truncate">{script.name}</span>
+              <Pencil size="1rem" className="shrink-0" />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
