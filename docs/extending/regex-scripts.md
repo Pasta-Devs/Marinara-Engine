@@ -241,7 +241,7 @@ Failed deletions stay selected so you can retry. Unselected scripts stay in plac
 
 ## Safety and performance
 
-Some patterns are quick on most texts but can search for minutes on others. Marinara runs them with a time limit, so they cannot freeze the app. While you edit such a pattern, this line shows under **Find pattern (regex)**:
+Some patterns are quick on most texts but can search for minutes on others. Marinara recognizes the common ones by their shape and runs them with a time limit, so they don't freeze the app. A slow pattern that it doesn't recognize has no limit in the chat. While you edit a pattern that gets the limit, this line shows under **Find pattern (regex)**:
 
 ```text
 This regex can take long on some texts. Marinara then stops it and shows the text without it.

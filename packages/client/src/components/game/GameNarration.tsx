@@ -172,6 +172,8 @@ export interface NarrationSegment {
   color?: string;
   sourceMessageId?: string | null;
   sourceSegmentIndex?: number | null;
+  /** Its line in the party chat, side lines counted. The story box leaves them out of sourceSegmentIndex. */
+  partyLineIndex?: number;
   sourceRole?: Message["role"] | null;
   /** Party dialogue delivery subtype for visual styling */
   partyType?: "main" | "side" | "extra" | "action" | "thought" | "whisper";
@@ -182,9 +184,13 @@ export interface NarrationSegment {
   readableContent?: string;
 }
 
-/** Names one segment's text: it seeds its macros, and the slow regexes are run once for it. */
+/** Names one segment's text, and seeds its macros. */
 const segmentTextKey = (sourceMessageId: string | null | undefined, segment: string | number) =>
   `${sourceMessageId ?? "game-segment"}:${segment}`;
+
+/** Where the slow regexes of this segment are drawn (lib/slow-regex.ts). Two lines never share a place. */
+const segmentDrawingPlace = (segment: NarrationSegment, part = "") =>
+  segmentTextKey(segment.sourceMessageId, `${segment.partyLineIndex ?? segment.sourceSegmentIndex ?? 0}${part}`);
 
 function narrationSegmentAnchorKey(segment: NarrationSegment): string {
   if (segment.sourceMessageId && segment.sourceSegmentIndex != null) {
@@ -1918,6 +1924,7 @@ export function GameNarration({
       seedKey: string | number,
       depth: number | undefined,
       characterId: string | null | undefined,
+      place = segmentTextKey(sourceMessageId, seedKey),
     ) => {
       const macroContext = {
         userName: personaInfo?.name || "You",
@@ -1930,14 +1937,7 @@ export function GameNarration({
       // chunk (visible churn) and on every edit.
       const macroRandomSeed = segmentTextKey(sourceMessageId, seedKey);
       const resolveMacrosForText = createMessageMacroResolver(macroContext, { randomSeed: macroRandomSeed });
-      const regexApplied = applyOutputRegexAt(
-        text,
-        sourceRole,
-        depth,
-        characterId,
-        resolveMacrosForText,
-        macroRandomSeed,
-      );
+      const regexApplied = applyOutputRegexAt(text, sourceRole, depth, characterId, resolveMacrosForText, place);
       return formatTextQuotes(resolveMacrosForText(regexApplied), quoteFormat);
     },
     [applyOutputRegexAt, macroCharacters, personaInfo, quoteFormat, resolveMacroCharacter],
@@ -1978,6 +1978,7 @@ export function GameNarration({
         segment.sourceSegmentIndex ?? 0,
         depth,
         characterId,
+        segmentDrawingPlace(segment),
       );
       const readableContent =
         segment.readableContent == null
@@ -1990,6 +1991,7 @@ export function GameNarration({
               `${segment.sourceSegmentIndex ?? 0}:readable`,
               depth,
               characterId,
+              segmentDrawingPlace(segment, ":readable"),
             );
 
       if (content === segment.content && readableContent === segment.readableContent) return segment;
@@ -2153,6 +2155,7 @@ export function GameNarration({
               content: line.content,
               sourceMessageId: pcMsgId,
               sourceSegmentIndex: currentPartySegmentIndex,
+              partyLineIndex: pdIdx,
               sourceRole: partySourceRole,
             });
             origIndices.push(-1);
@@ -2183,6 +2186,7 @@ export function GameNarration({
             whisperTarget: line.target,
             sourceMessageId: pcMsgId,
             sourceSegmentIndex: currentPartySegmentIndex,
+            partyLineIndex: pdIdx,
             sourceRole: partySourceRole,
           });
           origIndices.push(-1);
@@ -2395,13 +2399,11 @@ export function GameNarration({
   // The turn starts once its slow regexes have run, as it does once its scene is prepared: typing, voices, a note's
   // text and the next step would otherwise begin on text that is about to change.
   const heldForRegex =
-    segments.some(({ sourceMessageId, sourceSegmentIndex, readableContent }) => {
-      const index = sourceSegmentIndex ?? 0;
-      return (
-        isHeldForRegex(segmentTextKey(sourceMessageId, index)) ||
-        (readableContent != null && isHeldForRegex(segmentTextKey(sourceMessageId, `${index}:readable`)))
-      );
-    }) ||
+    segments.some(
+      (segment) =>
+        isHeldForRegex(segmentDrawingPlace(segment)) ||
+        (segment.readableContent != null && isHeldForRegex(segmentDrawingPlace(segment, ":readable"))),
+    ) ||
     [...sideLineMap.values()].some((lines) =>
       lines.some((line) =>
         isHeldForRegex(segmentTextKey(line.voiceSourceMessageId, line.voiceSourceSegmentIndex ?? 0)),
@@ -2902,7 +2904,7 @@ export function GameNarration({
     prevActiveRef.current = {
       index: activeIndex,
       content: active.content,
-      waitedForRegex: isWaitingForRegex(segmentTextKey(active.sourceMessageId, active.sourceSegmentIndex ?? 0)),
+      waitedForRegex: isWaitingForRegex(segmentDrawingPlace(active)),
     };
   }, [active, activeIndex, isWaitingForRegex, position, setVisibleChars]);
 
@@ -3241,6 +3243,7 @@ export function GameNarration({
               content: line.content,
               sourceMessageId: partyChatMessageId,
               sourceSegmentIndex: partyChatMessageId ? partySegmentIndex : null,
+              partyLineIndex: idx,
               sourceRole: partySourceRole,
             });
             partySegmentIndex += 1;
@@ -3264,6 +3267,7 @@ export function GameNarration({
             whisperTarget: line.target,
             sourceMessageId: partyChatMessageId,
             sourceSegmentIndex: partyChatMessageId ? partySegmentIndex : null,
+            partyLineIndex: idx,
             sourceRole: partySourceRole,
           });
           partySegmentIndex += 1;
