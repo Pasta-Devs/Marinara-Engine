@@ -69,7 +69,7 @@ Workflow wideo może korzystać z tych symboli zastępczych, trzymanych wewnątr
 
 Workflow storyboardów LTX 2.3 mogą też używać `%global_prompt%`, `%local_prompts%` i `%segment_lengths%`. Zobacz [Storyboardy LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 
-Marinara ustawia workflow w kolejce przez `/prompt`, odpytuje `/history` i pobiera plik MP4 wskazany w wyjściu `gifs` lub `images`. Akcje typu obraz-na-wideo dostarczają `%reference_image_name%`, a testy połączenia z samym tekstem już nie – dlatego to wejście powinno być opcjonalne, gdy jeden workflow ma obsłużyć oba przypadki.
+Marinara ustawia workflow w kolejce przez `/api/prompt`, odpytuje `/api/history` i pobiera plik MP4 wskazany w wyjściu `gifs` lub `images`. Akcje typu obraz-na-wideo dostarczają `%reference_image_name%`, a testy połączenia z samym tekstem już nie – dlatego to wejście powinno być opcjonalne, gdy jeden workflow ma obsłużyć oba przypadki.
 
 Lokalne renderowanie WAN na kartach graficznych ze średniej półki potrafi przekroczyć 30 minut. Zadania wideo w ComfyUI korzystają ze zmiennej `VIDEO_GEN_TIMEOUT_MS`, a nie z `COMFYUI_GEN_TIMEOUT`, który dotyczy tylko obrazów. Jeśli poprawny workflow zostaje przerwany za wcześnie, zwiększ **Video generation** (generowanie wideo) w **Settings → Advanced → Request timeouts** (ustawienia, zaawansowane, limity czasu żądań) i uruchom aplikację Marinara Engine ponownie.
 

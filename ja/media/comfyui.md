@@ -69,7 +69,7 @@ API形式のワークフローは、通常のビジュアルエディターの�
 
 LTX 2.3の絵コンテワークフローでは、`%global_prompt%`、`%local_prompts%`、`%segment_lengths%`も使えます。[LTX 2.3絵コンテ](ltx-2-3-storyboards.md#placeholders)を参照してください。
 
-Marinaraは`/prompt`でワークフローをキューに入れ、`/history`を監視して、`gifs`または`images`の出力に記載されたMP4をダウンロードします。画像から動画を作る操作では`%reference_image_name%`が渡されますが、テキストだけの接続テストでは渡されません。同じワークフローで両方に対応させたいときは、この入力を必須にしないでください。
+Marinaraは`/api/prompt`でワークフローをキューに入れ、`/api/history`を監視して、`gifs`または`images`の出力に記載されたMP4をダウンロードします。画像から動画を作る操作では`%reference_image_name%`が渡されますが、テキストだけの接続テストでは渡されません。同じワークフローで両方に対応させたいときは、この入力を必須にしないでください。
 
 ローカルのWANのレンダリングは、中位クラスのGPUだと30分を超えることがあります。ComfyUIの動画ジョブは、画像専用の`COMFYUI_GEN_TIMEOUT`ではなく`VIDEO_GEN_TIMEOUT_MS`を使います。正しいワークフローが途中で打ち切られる場合は、**Settings → Advanced → Request timeouts**(設定 → 詳細設定 → リクエストのタイムアウト)の**Video generation**(動画生成)を延ばしてMarinaraを再起動します。
 
