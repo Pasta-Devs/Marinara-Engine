@@ -202,9 +202,14 @@ export function ChatPictureSizeControl({
       if (element.closest("button, a")) return;
       const image = pictureAt(element);
       if (image) return live.current.selecting ? undefined : live.current.view(image);
-      // Touch has no hover: a tap on a message offers the button on its first picture.
+      // Touch has no hover: a tap on a message offers the button on the picture nearest to the finger.
       if (window.matchMedia("(pointer: coarse)").matches) {
-        setPicture(element.closest("[data-message-id]")?.querySelector<HTMLImageElement>(PICTURE) ?? null);
+        const distance = (picture: HTMLImageElement) => {
+          const { top, bottom } = picture.getBoundingClientRect();
+          return Math.max(top - event.clientY, event.clientY - bottom);
+        };
+        const pictures = element.closest("[data-message-id]")?.querySelectorAll<HTMLImageElement>(PICTURE) ?? [];
+        setPicture([...pictures].sort((a, b) => distance(a) - distance(b))[0] ?? null);
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {

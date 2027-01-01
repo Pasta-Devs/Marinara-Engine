@@ -26,7 +26,7 @@ Before you start: add the Illustrator agent to the chat and turn on **Illustrati
 
 A character can ask for an image with `[illustrate: subject="..." characters="..."]`. The image uses the chat's Illustrator settings and appears below the message.
 
-Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt, or use **X** to remove it. The setting applies to new images only. Images the Illustrator agent makes on its own, and the visual novel layout, do not change.
+Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt. To remove an image, right-click it, or press and hold it on a phone, and select **Remove from message**. The setting applies to new images only. Images the Illustrator agent makes on its own, and the visual novel layout, do not change.
 
 You can also make an illustration yourself with `/illustrate`. In Roleplay it needs the Illustrator agent.
 
@@ -36,10 +36,10 @@ Turn on **Sound cues** to let a character play a short sound with `[sound: descr
 
 **Sound source** sets what happens when no sound matches:
 
-| Option                               | When no sound effect matches                                                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects account** and saves it in Game assets, where later cues can find it.    |
-| **Library only**                     | No sound plays. Marinara generates nothing, so you need no account.                                                             |
+| Option                               | When no sound effect matches                                                                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects account** and saves it in Game assets, where later cues can find it. |
+| **Library only**                     | No sound plays. Marinara generates nothing, so you need no account.                                                          |
 
 If it did not work: with **Library only**, upload a sound whose file name says what it is, or turn on **Match assets by meaning**.
 

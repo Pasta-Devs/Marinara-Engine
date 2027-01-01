@@ -4,6 +4,7 @@ import { chatKeys } from "../hooks/use-chats";
 import { translate } from "../localization/i18n";
 import { api } from "./api-client";
 import { showConfirmDialog } from "./app-dialogs";
+import { invalidateChatMessages } from "./chat-keys";
 import { parseMessageExtraRecord } from "./chat-message-extra";
 import { toastError } from "./error-text";
 
@@ -77,7 +78,7 @@ export async function removeAttachment(qc: QueryClient, chatId: string, messageI
     qc.setQueryData(queryKey, previous);
     toastError(error, translate("ui.chat.conversationmessage.failedToRemoveAttachment"));
   } finally {
-    void qc.invalidateQueries({ queryKey });
+    void invalidateChatMessages(qc, chatId);
     void qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) });
   }
 }
