@@ -277,8 +277,11 @@ try {
   );
   assert.equal(withFightLeftToStory(snarl, "I shout at the dog."), snarl);
   assert.equal(
-    withFightLeftToStory('The dog snarls.\n[combat: enemies="Dog:2:12:3:2:3"]', "[combat_result]\nOUTCOME: NOT PLAYED"),
-    "The dog snarls.",
+    withFightLeftToStory(
+      'The dog snarls.[combat: enemies="Dog:2:12:3:2:3] It waits. [choices: run]',
+      "[combat_result]\nOUTCOME: NOT PLAYED",
+    ),
+    "The dog snarls. It waits. [choices: run]",
   );
 
   // Whoever is down already takes no part, and with nobody left to fight nothing starts.
