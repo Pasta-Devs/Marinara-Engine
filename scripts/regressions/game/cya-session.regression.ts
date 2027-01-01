@@ -149,9 +149,11 @@ try {
       { kind: "dragon", name: "Ash" },
     ],
   };
+  let meanwhile: (() => Promise<unknown>) | undefined;
   const sessions = createCyaSessions(db, {
     ask: async () => {
       asked += 1;
+      await meanwhile?.();
       return { ok: true, answer } as never;
     },
   });
@@ -167,15 +169,39 @@ try {
   asked = 0;
   assert.equal((await sessions.start(chat.id, "no-such")).ok, false);
 
+  // Left to the story while it is being made: nothing of it is kept, and it can still be begun anew.
+  // A second request that came before it was left is no new beginning.
+  let gone: unknown;
+  let second: ReturnType<typeof sessions.start> | undefined;
+  meanwhile = async () => {
+    second = sessions.start(chat.id, anchor);
+    gone = await sessions.leave(chat.id, anchor, "first");
+    // Sent again, an older one does not take that back.
+    await sessions.leave(chat.id, anchor, "older");
+  };
+  await sessions.leave(chat.id, anchor, "older");
+  const leftAlone = await sessions.start(chat.id, anchor);
+  meanwhile = undefined;
+  assert.deepEqual(gone, { ok: true, fight: null });
+  assert.equal((await second)?.ok, false);
+  assert.ok(!leftAlone.ok && leftAlone.code === 409);
+  assert.deepEqual(await sessions.state(chat.id, anchor), { ok: true, fight: null });
+  asked = 0;
+
   // Two requests at once are one fight.
   // Its dice are the same every time, and it is one the party wins.
   const { random } = Math;
   Math.random = () => 0.5;
+  // (the request that left the first one, sent again, does not reach these)
+  meanwhile = () => sessions.leave(chat.id, anchor, "first");
   const [one, two] = await Promise.all([sessions.start(chat.id, anchor), sessions.start(chat.id, anchor)]);
+  meanwhile = undefined;
   Math.random = random;
   assert.ok(one.ok && two.ok && one.fight && two.fight);
   assert.equal(asked, 1, "the story is read once");
   assert.equal(one.fight.id, two.fight.id);
+  const late = await sessions.leave(chat.id, anchor, "late");
+  assert.ok(late.ok && late.fight?.id === one.fight.id, "one that has begun is answered, to be played");
   assert.equal(one.fight.revision, two.fight.revision);
   assert.deepEqual(
     one.fight.units.map((unit) => unit.name),
@@ -263,7 +289,8 @@ try {
   );
   assert.notEqual(short.fight.turn?.unit, short.fight.units[0]!.id);
   // Brought round on the sheet between two steps, she stands in the next one, and keeps what was written.
-  await down("Ada", 5);
+  // (with more than one blow of Vic's takes)
+  await down("Ada", 9);
   const { revision, turn } = short.fight;
   const stood = await sessions.command(chat.id, next, revision, { type: "pass", unit: turn!.unit });
   assert.ok(stood.ok && stood.fight);
