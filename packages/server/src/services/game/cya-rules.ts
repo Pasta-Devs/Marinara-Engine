@@ -80,5 +80,6 @@ export class CyaRefused extends Error {}
  */
 export function withFightLeftToStory(reply: string, player: string | null | undefined): string {
   if (!/\[combat_result\][^[]*OUTCOME: NOT PLAYED/u.test(player ?? "")) return reply;
-  return reply.replace(/[ \t]*\[state:\s*combat\s*\]/giu, "").trimEnd();
+  // (`[combat: enemies="..."]` is the older tag that begins one)
+  return reply.replace(/[ \t]*\[(?:state:\s*combat\s*|combat:(?:[^\]"]|"[^"]*")*)\]/giu, "").trimEnd();
 }

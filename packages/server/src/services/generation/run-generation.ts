@@ -11135,13 +11135,16 @@ export function createGenerationRunner(
           }
 
           // A fight left to the story does not open its screen again with the reply that goes on telling it.
-          if (chatMode === "game" && !input.impersonate && /\[state:\s*combat\s*\]/iu.test(fullResponse)) {
-            const { player } = await gameRepliesBefore(db, input.chatId, input.regenerateMessageId ?? null);
-            const told = withFightLeftToStory(fullResponse, player);
-            if (told !== fullResponse) {
-              fullResponse = told;
-              contentReplaced = true;
-            }
+          const leftToStory = async (text: string): Promise<string> => {
+            if (chatMode !== "game" || input.impersonate || !/\[(?:state:\s*combat\s*\]|combat:)/iu.test(text))
+              return text;
+            const replacing = input.regenerateMessageId ?? input.continueMessageId ?? null;
+            return withFightLeftToStory(text, (await gameRepliesBefore(db, input.chatId, replacing)).player);
+          };
+          const keptInStory = await leftToStory(fullResponse);
+          if (keptInStory !== fullResponse) {
+            fullResponse = keptInStory;
+            contentReplaced = true;
           }
 
           // ── LOG_LEVEL=debug or Settings -> Advanced -> Debug mode: log full response + usage to server console ──
@@ -11929,6 +11932,7 @@ export function createGenerationRunner(
                 persona ? personaName : null,
                 chatMeta.gameRuleset != null,
               ).trim();
+              narration = await leftToStory(narration);
               fullResponse = [narration, ...records].join("\n");
               if (hierarchicalMapsEnabledForChat) {
                 const spatial = extractAssistantSpatialDirective(fullResponse);
