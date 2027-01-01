@@ -1,0 +1,109 @@
+import { expect, test, type Locator } from "@playwright/test";
+import { createChat, openChat } from "./chat-fixture.js";
+
+const SVG = (fill: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${fill}"/></svg>`,
+  )}`;
+// Taller than wide, because a tall picture's height also limits its width.
+const image = (fill: string) => ({ type: "image", url: SVG(fill), filename: `${fill}.svg` });
+
+const width = async (picture: Locator) => (await picture.boundingBox())!.width;
+
+for (const mode of ["conversation", "roleplay"] as const) {
+  test(`A ${mode} picture's menu sizes the chat or only that picture`, async ({ page, request, isMobile }) => {
+    const chat = await createChat(request, {
+      name: "Picture menu",
+      mode,
+      messages: [
+        { role: "user", content: "First picture", extra: { attachments: [image("teal")] } },
+        { role: "user", content: "Second picture", extra: { attachments: [image("plum")] } },
+      ],
+    });
+    await openChat(page, chat.id);
+    const pictures = page.locator("img[data-chat-picture]");
+    await expect(pictures).toHaveCount(2);
+    const [first, second] = [pictures.nth(0), pictures.nth(1)];
+    const menu = page.getByRole("dialog", { name: "Picture options" });
+    const slider = menu.getByRole("slider", { name: "Picture size" });
+
+    const openMenu = async () => {
+      await first.scrollIntoViewIfNeeded();
+      if (!isMobile) return first.click({ button: "right" });
+      // A hold: the finger goes down and stays. The click that iOS sends on lift must not open the picture.
+      const box = (await first.boundingBox())!;
+      const finger = { pointerType: "touch", isPrimary: true, clientX: box.x + 40, clientY: box.y + 40, bubbles: true };
+      await first.dispatchEvent("pointerdown", finger);
+      await expect(menu).toBeVisible();
+      await first.dispatchEvent("pointerup", finger);
+      await first.dispatchEvent("click");
+    };
+
+    await openMenu();
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close image" })).toHaveCount(0);
+    await expect(menu.getByRole("button", { name: "Message actions…" })).toHaveCount(isMobile ? 0 : 1);
+    if (isMobile) {
+      const picture = (await first.boundingBox())!;
+      const sheet = (await menu.boundingBox())!;
+      expect(picture.y + picture.height, "the sheet leaves the picture in view").toBeLessThanOrEqual(sheet.y);
+      // An Android keyboard that closes as the sheet opens resizes the window.
+      const { width: wide, height } = page.viewportSize()!;
+      await page.setViewportSize({ width: wide, height: height - 120 });
+      await page.setViewportSize({ width: wide, height });
+      await expect(menu).toBeVisible();
+    }
+
+    // The whole chat first: both pictures shrink, and the menu stays open while the page moves under it.
+    const before = await width(second);
+    await slider.focus();
+    await page.keyboard.press("Home");
+    await expect.poll(() => width(first)).toBeLessThan(before * 0.6);
+    await expect.poll(() => width(second)).toBeLessThan(before * 0.6);
+    const small = await width(second);
+    await expect(menu).toBeVisible();
+
+    // Then only this picture: the other one keeps the chat's size.
+    await menu.getByRole("checkbox", { name: /Only this picture/ }).click();
+    await slider.focus();
+    for (let step = 0; step < 6; step += 1) await page.keyboard.press("ArrowRight");
+    await expect.poll(() => width(first)).toBeGreaterThan(small * 1.5);
+    expect(await width(second)).toBeCloseTo(small, 0);
+    const own = await width(first);
+    // Twice the size on the slider is about twice the width: no box around the picture shrinks it again.
+    expect(own / small).toBeCloseTo(55 / 25, 1);
+
+    // Both choices are saved.
+    await expect
+      .poll(async () => {
+        const messages = (await (await request.get(`/api/chats/${chat.id}/messages`)).json()) as { extra: unknown }[];
+        const extra = messages[0]!.extra;
+        const parsed = (typeof extra === "string" ? JSON.parse(extra) : extra) as object;
+        return Object.entries(parsed).flatMap(([field, size]) => (field.startsWith("pictureSize:") ? [size] : []));
+      })
+      .toEqual([55]);
+    await page.reload();
+    await expect.poll(async () => Math.round(await width(first)), { timeout: 30_000 }).toBe(Math.round(own));
+    expect(await width(second)).toBeCloseTo(small, 0);
+
+    // Turning it off gives the picture the chat's size again.
+    await openMenu();
+    await menu.getByRole("checkbox", { name: /Only this picture/ }).click();
+    await expect.poll(() => width(first)).toBeCloseTo(small, 0);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+  });
+}
+
+test("Message actions opens the message's own menu @desktop-only", async ({ page, request }) => {
+  const chat = await createChat(request, {
+    name: "Picture menu",
+    mode: "conversation",
+    messages: [{ role: "user", content: "A picture", extra: { attachments: [image("teal")] } }],
+  });
+  await openChat(page, chat.id);
+  await page.locator("img[data-chat-picture]").click({ button: "right" });
+  await page.getByRole("button", { name: "Message actions…" }).click();
+  await expect(page.locator('[data-component="MessageActionsContextMenu"]')).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Picture options" })).toHaveCount(0);
+});

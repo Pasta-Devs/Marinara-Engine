@@ -114,10 +114,15 @@ export async function prepareImageSave(url: string, filename: string): Promise<P
 /** Share from the tap; a failed iOS share must never fall back to a PWA-trapping download preview. */
 export function savePreparedImageToDevice(prepared: PreparedImageSave): Promise<void> {
   if (!shouldUseIosImageShare()) return saveBlobToDevice(prepared.blob, prepared.filename);
+  return sharePreparedImage(prepared);
+}
 
-  const shareData = navigator.canShare?.({ files: [prepared.file] })
-    ? { files: [prepared.file] }
-    : { url: prepared.url };
+/** Open the system's share sheet with the picture, or its link without a file. Closing the sheet is not a failure. */
+export function sharePreparedImage(prepared: { file?: File; url: string }): Promise<void> {
+  const shareData =
+    prepared.file && navigator.canShare?.({ files: [prepared.file] })
+      ? { files: [prepared.file] }
+      : { url: prepared.url };
   return navigator.share(shareData).catch((error: unknown) => {
     if (error instanceof DOMException && error.name === "AbortError") return;
     throw error;

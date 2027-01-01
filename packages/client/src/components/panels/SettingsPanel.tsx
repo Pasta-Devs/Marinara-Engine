@@ -31,7 +31,7 @@ import {
 import { UILanguageSetting } from "./settings/UILanguageSetting";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { Select } from "../ui/Select";
-import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, resolveChatPictureSize } from "../../lib/chat-picture-size";
+import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, type NamedPictureSize } from "../../lib/chat-picture-size";
 import { Slider } from "../ui/Slider";
 import { Tabs } from "../ui/Tabs";
 import { MultiplayerSettings } from "../../features/multiplayer/MultiplayerSettings";
@@ -4080,7 +4080,7 @@ function AppearanceSettings() {
                 value,
                 label: localizeUi(CHAT_PICTURE_SIZE_LABEL_KEYS[value]),
               }))}
-              onChange={(value) => setChatPictureSize(resolveChatPictureSize(value, "l"))}
+              onChange={(value) => setChatPictureSize(value as NamedPictureSize)}
               label={localizeUi("chat.pictureSize.setting")}
               className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
             />

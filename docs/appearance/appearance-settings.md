@@ -149,13 +149,23 @@ In **Text & scale**:
 | **Maximum**           | 34 px |
 
 - **Chat font size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px.
-- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which has no height limit. At **Full**, pictures in message text also fill the message width. To size one chat on its own, point at a picture (on a phone, tap the message), select the **Picture size** button in its corner and choose a size. That chat then keeps its own size. A picture that a card styles itself stays as the card wrote it.
+- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which has no height limit. At **Full**, pictures in message text also fill the message width. A chat or a picture that you size on its own keeps that size. See [Change the size of pictures in one chat](#change-the-size-of-pictures-in-one-chat).
 - **Bold dialogue in quotes** (on by default) bolds quoted dialogue in chat messages, such as the words inside the quotation marks in `"I missed you," she said.` Dialogue highlight colors still apply. Turn it off to keep the dialogue color without the bold.
 - **Quote style** chooses how straight and curly quotation marks are unified in the message box and in AI replies. **Straight** (the default) keeps plain marks. **Typographic** rewrites them as curved quotation marks and apostrophes. Unlike the two display switches, it changes the text you type and save.
 - **Convert LaTeX symbols** (on by default) shows LaTeX commands that models write as normal symbols: `\rightarrow`, `\neq`, `\times` and `\alpha` show as `→`, `≠`, `×` and `α`. Code stays as it is, and saved messages keep their original text.
 - **Use solid colors for inline names** uses the brightest color of each name gradient. It needs inline name colors turned on in **Chat settings → Card theming**.
 
 The **Font** dropdown is in the same section. See [Custom Fonts and Google Fonts](fonts.md).
+
+#### Change the size of pictures in one chat
+
+1. Right-click a picture in a message. On a phone or tablet, press and hold the picture.
+2. To size only this picture, select **Only this picture**. Clear it later to give the picture the chat's size again.
+3. Drag the **Picture size** slider. At the end of the slider, the size is **Full width**.
+
+The same menu opens from the **Picture options** button. Point at a picture to see the button, or tap the message on a phone. The menu also opens and downloads the picture. On a phone or tablet it can share the picture, if the browser supports sharing. On a computer it can copy the picture too, if you open Marinara Engine on the same computer or over HTTPS.
+
+A picture that a card styles itself keeps the card's size. To get the browser's own picture menu back, turn off **Chat messages & avatars** in **Settings → General → Input & editing → Right-click context menus**. On a computer, you can also hold `Shift` while you right-click.
 
 ### Chat text colors and outline
 
