@@ -227,8 +227,9 @@ export async function backupRoutes(app: FastifyInstance) {
   // Once the app is ready, so the first check sees the packages that start() marks. Start-up does not wait for it.
   app.addHook("onReady", async () => automaticBackups.start());
 
+  const backupOptions = { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } };
   // Create a full backup folder
-  app.post("/", { preHandler: waitForAllPackages }, async (req, reply) => {
+  app.post("/", backupOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup creation" })) return;
     try {
       const backupName = await createBackup(app.db);
@@ -245,7 +246,7 @@ export async function backupRoutes(app: FastifyInstance) {
   // Download a full backup as a single zip — client-side saves to a
   // user-chosen location via the browser's Save dialog / File System Access
   // API. Preferred on Android where the on-disk data folder isn't reachable.
-  app.post("/download", { preHandler: waitForAllPackages }, async (req, reply) => {
+  app.post("/download", backupOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
     try {
       return sendDownload(reply, await writeDownload(backupDownload(app.db)));

@@ -1117,8 +1117,9 @@ export async function importRoutes(app: FastifyInstance) {
     return scanSTFolder(resolved.path);
   });
 
+  const bulkRunOptions = { preHandler: waitForWorldMaps, config: { rateLimit: { max: 20, timeWindow: 60_000 } } };
   /** Run a bulk import from a SillyTavern installation folder (SSE stream with progress). */
-  app.post("/st-bulk/run", { preHandler: waitForWorldMaps }, async (req, reply) => {
+  app.post("/st-bulk/run", bulkRunOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "SillyTavern bulk import" })) return;
     const { options } = (req.body ?? {}) as {
       folderPath?: string;

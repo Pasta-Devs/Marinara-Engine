@@ -339,13 +339,42 @@ test("roleplay: a reply that fails after coming back keeps both files for the ne
   }
 });
 
+const STARTING = {
+  id: "slow",
+  version: "1.0.0",
+  status: "active",
+  readiness: "pending",
+  readinessError: null,
+  error: null,
+  legacy: false,
+  installedAt: "2026-10-13T00:00:00.000Z",
+  manifest: {
+    schemaVersion: 2,
+    id: "slow",
+    name: "Slow package",
+    version: "1.0.0",
+    description: "Starts slowly.",
+    engine: { min: "2.5.0", maxExclusive: "4.0.0" },
+    capabilityApi: { major: 1, minor: 73 },
+    kind: ["agent"],
+    entrypoints: { server: "server.mjs" },
+    files: [{ path: "server.mjs", sha256: "0".repeat(64), bytes: 1 }],
+    permissions: ["ui"],
+    restartRequired: false,
+  },
+};
+
 for (const [mode, when] of [
   ["roleplay", "right after the message waited"],
   ["conversation", "while the message waits"],
+  ["roleplay", "before the first notice of the wait"],
 ] as const) {
   test(`${mode}: Stop ${when} for a package gives the text and file back`, async ({ page, request }) => {
     const { chatId } = await createChat(request, mode);
-    await page.addInitScript(() => {
+    const silent = when.startsWith("before");
+    if (silent)
+      await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [STARTING] }));
+    await page.addInitScript((silent) => {
       const nativeFetch = window.fetch.bind(window);
       window.fetch = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input);
@@ -354,7 +383,7 @@ for (const [mode, when] of [
         return new Response(
           new ReadableStream<Uint8Array>({
             start(controller) {
-              controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(waiting)}\n\n`));
+              if (!silent) controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(waiting)}\n\n`));
               Object.assign(window, { heldReply: controller });
               init?.signal?.addEventListener("abort", () => controller.error(init.signal!.reason));
             },
@@ -362,11 +391,11 @@ for (const [mode, when] of [
           { headers: { "Content-Type": "text/event-stream" } },
         );
       };
-    });
+    }, silent);
     await openChat(page, chatId);
     await attachAndType(page, "kept.txt", "Sent too early.");
     await page.getByRole("button", { name: /^Send/ }).last().click();
-    await expect(page.getByText(/Slow package/).first()).toBeVisible();
+    if (!silent) await expect(page.getByText(/Slow package/).first()).toBeVisible();
     if (when.startsWith("right after")) {
       await page.evaluate(() => {
         const { heldReply } = window as unknown as { heldReply: ReadableStreamDefaultController };

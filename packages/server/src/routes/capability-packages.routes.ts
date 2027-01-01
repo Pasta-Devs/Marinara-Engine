@@ -13,6 +13,7 @@ import {
 } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import {
+  DEFAULT_API_RATE_LIMIT,
   EXPERIENCE_FILE_IMPORT_RATE_LIMIT,
   PACKAGE_INSTALL_RATE_LIMIT,
   PACKAGE_UPDATE_DECLINE_RATE_LIMIT,
@@ -400,7 +401,8 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
       throw error;
     }
   });
-  app.delete<{ Params: { id: string } }>("/:id", { preHandler: waitForThatPackage }, async (request, reply) => {
+  const removeOptions = { preHandler: waitForThatPackage, config: { rateLimit: DEFAULT_API_RATE_LIMIT } };
+  app.delete<{ Params: { id: string } }>("/:id", removeOptions, async (request, reply) => {
     if (!requirePrivilegedAccess(request, reply, { feature: "Agent package removal" })) return;
     const { id } = packageParams.parse(request.params);
     await capabilityModuleRuntime.deactivatePackage(id);

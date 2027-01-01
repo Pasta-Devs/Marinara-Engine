@@ -58,6 +58,7 @@ import {
 import { translate } from "../localization/i18n";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 import { agentKeys } from "./use-agents";
+import { capabilityPackageKeys, isInstalledCapabilityStarting } from "./use-capability-packages";
 import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
 import { advancedMemoryKeys, invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
@@ -89,6 +90,7 @@ import {
   type EditableCharacterCardField,
   type FeatureModelConnections,
   type GenerationFallbackNotice,
+  type InstalledCapabilityPackage,
   type MariGuidedPlanStep,
   type MariSuggestionChip,
   type PendingSpatialTransition,
@@ -1823,7 +1825,9 @@ export function useGenerate() {
       let passiveStreamRecovered = false;
       let spatialTransitionCommitted = false;
       // Until the run's first own event, a Stop can end a message that waited for packages before it is saved.
-      let heldForPackages = false;
+      let heldForPackages = !!qc
+        .getQueryData<InstalledCapabilityPackage[]>(capabilityPackageKeys.installed())
+        ?.some(isInstalledCapabilityStarting);
       const keepsSubmittedTurn = async () => {
         if (!heldForPackages) return submittedUserTurn;
         await waitForServerGenerationToSettle(params.chatId, AbortSignal.timeout(5_000));

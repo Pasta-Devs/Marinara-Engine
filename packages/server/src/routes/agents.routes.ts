@@ -20,7 +20,7 @@ import {
 } from "@marinara-engine/shared";
 import { AppError } from "../lib/app-error.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
-import { BEHOLDER_STATE_RATE_LIMIT } from "../middleware/rate-limit.js";
+import { BEHOLDER_STATE_RATE_LIMIT, DEFAULT_API_RATE_LIMIT } from "../middleware/rate-limit.js";
 import {
   getCustomAgentImportPolicy,
   setCustomAgentImportsEnabled,
@@ -240,7 +240,8 @@ export async function agentsRoutes(app: FastifyInstance) {
     return setCustomAgentImportsEnabled(app.db, enabled);
   });
 
-  app.post("/import", { preHandler: waitForAgentPackage }, async (req, reply) => {
+  const importOptions = { preHandler: waitForAgentPackage, config: { rateLimit: DEFAULT_API_RATE_LIMIT } };
+  app.post("/import", importOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom agent import" })) return;
     if (!(await getCustomAgentImportPolicy(app.db)).enabled) {
       return reply.status(403).send({
