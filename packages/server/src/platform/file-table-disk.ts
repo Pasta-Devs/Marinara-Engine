@@ -941,7 +941,8 @@ export class FileTableDiskStore extends FileTableStore {
    * put a moved file back.
    */
   protected *loadRegisteredTableRows(meta: TableMeta): Generator<void, Row[]> {
-    // No store state changes before the last yield: a read dropped at a pause leaves no marks behind.
+    // Rows, dirty marks and shard bookkeeping change only after the last yield. A dropped read can still leave
+    // what it did to files (damaged copies, an archive set aside) and its quarantine entries.
     const dir = shardDirPath(this.rootDir, meta.name);
     const entries = this.shardDirEntries(meta.name);
     yield;
