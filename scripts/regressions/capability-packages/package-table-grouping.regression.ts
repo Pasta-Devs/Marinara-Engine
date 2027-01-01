@@ -941,6 +941,76 @@ async function keepsTheOlderRowsWhenARewrittenFileIsCut() {
   }
 }
 
+/** Without fsync a rewritten file can also keep its length and lose its end to zero bytes, or match the .bak's size. */
+async function readsTheBackupWhenARewrittenFileIsNotAllThere() {
+  // Keys of one length, so that equally many lines are equally many bytes.
+  const [a, b, c, d, e] = Array.from({ length: 2000 }, (_, i) => `k${1000 + i}`).filter((key) => rowGroup(key) === 0);
+  const row = (id: string | undefined) => ({ id: id!, body: "old" });
+  const old = [a, b, c].map(row);
+  for (const damage of ["zeroes", "same size"]) {
+    const dir = join(sandbox, `not-whole-${damage.replace(" ", "-")}`);
+    mkdirSync(dir);
+    const table = "package_grouping_not_whole";
+    const primary = join(dir, groupFileName(0));
+    await new GroupedTableFiles(dir, table, "id").save(old, new Set([a!, b!, c!]));
+    const later = new GroupedTableFiles(dir, table, "id", (label) => {
+      if (label.endsWith("group_0000.jsonl.bak:rewrite")) throw new Error("stopped");
+    });
+    drain(later.load([]));
+    await assert.rejects(() => later.writeAll([row(d), row(e), ...old], async () => true), /stopped/);
+    const bytes = readFileSync(primary);
+    // The first line and the rows of d, e and a.
+    let end = 0;
+    for (let line = 0; line < 4; line += 1) end = bytes.indexOf(10, end) + 1;
+    if (damage === "zeroes") writeFileSync(primary, Buffer.from(bytes).fill(0, end - 5));
+    else {
+      writeFileSync(primary, bytes.subarray(0, end));
+      assert.equal(statSync(primary).size, statSync(`${primary}.bak`).size);
+    }
+    const loaded = new GroupedTableFiles(dir, table, "id");
+    const found = drain(loaded.load([])).map((stored) => stored.id as string);
+    assert.deepEqual(
+      [a, b, c].filter((key) => !found.includes(key!)),
+      [],
+      `${damage}: every row saved before is there`,
+    );
+    assert.ok(loaded.needsRewrite, "and the group is written again");
+  }
+}
+
+/** A rewrite that drops a row and stops before the .bak. Returns the files, and what a load finds. */
+async function droppedBeforeTheBackup(sub: string, added: number) {
+  const [a, b, c] = Array.from({ length: 400 }, (_, i) => `k${i}`).filter((key) => rowGroup(key) === 0);
+  const dir = join(sandbox, sub);
+  mkdirSync(dir);
+  const table = "package_grouping_dropped";
+  const row = (id: string | undefined) => ({ id: id!, body: "old" });
+  await new GroupedTableFiles(dir, table, "id").save([row(a), row(b)], new Set([a!, b!]));
+  const later = new GroupedTableFiles(dir, table, "id", (label) => {
+    if (label.endsWith("group_0000.jsonl.bak:rewrite")) throw new Error("stopped");
+  });
+  drain(later.load([]));
+  const rows = [row(a), ...[row(c)].slice(0, added)];
+  await assert.rejects(() => later.writeAll(rows, async () => true), /stopped/);
+  const load = () =>
+    drain(new GroupedTableFiles(dir, table, "id").load([]))
+      .map((stored) => stored.id as string)
+      .sort();
+  return { primary: join(dir, groupFileName(0)), load, kept: rows.map((kept) => kept.id).sort() };
+}
+
+async function keepsARowDroppedByARewriteThatStopped() {
+  const { load, kept } = await droppedBeforeTheBackup("dropped", 0);
+  assert.deepEqual(load(), kept);
+}
+
+async function keepsADroppedRowGoneWhenALaterLineIsDamaged() {
+  // With a row added too, so that `upTo` moves whatever a rewrite that only drops rows does.
+  const { primary, load, kept } = await droppedBeforeTheBackup("dropped-damaged", 1);
+  appendFileSync(primary, "damaged line\n");
+  assert.deepEqual(load(), kept);
+}
+
 /** A host that waits for its files can refuse to read one that is intact. */
 async function keepsRowsWithoutTextKeysWhenAReadIsRefused() {
   class WaitingStore extends FileTableDiskStore {
@@ -993,6 +1063,12 @@ async function keepsBothCopiesWhenNeitherCanBeTrusted() {
   await assert.rejects(async () => db._fileStore.registerTables([define(fresh)]), /EISDIR/);
   await db._fileStore.close();
   assert.equal(readFileSync(`${primary}.bak`, "utf8"), damaged);
+
+  // The same with a copy that is cut short, not damaged.
+  const cut = damaged.slice("damaged line\n".length, -20);
+  writeFileSync(`${primary}.bak`, cut);
+  assert.throws(() => drain(new GroupedTableFiles(join(folder(dir, fresh)), fresh, "id").load([])), /EISDIR/);
+  assert.equal(readFileSync(`${primary}.bak`, "utf8"), cut);
 }
 
 async function removesALeftConversionFile() {
@@ -1324,6 +1400,9 @@ try {
       repairsRowsWithoutTextKeysFromTheirBackup,
       readsTheOtherCopyAfterARewriteStoppedBetweenThem,
       keepsTheOlderRowsWhenARewrittenFileIsCut,
+      readsTheBackupWhenARewrittenFileIsNotAllThere,
+      keepsARowDroppedByARewriteThatStopped,
+      keepsADroppedRowGoneWhenALaterLineIsDamaged,
       keepsRowsWithoutTextKeysWhenAReadIsRefused,
       removesALeftConversionFile,
       readsPastAnUnreadableCopy,

@@ -210,7 +210,7 @@ async function writeStoredZipFileEntry(
       localHeaderOffset: position,
       dosTime,
       dosDate,
-      usesDataDescriptor: tolerateSourceChanges,
+      usesDataDescriptor: tolerateSourceChanges && !sourceData,
       forceZip64,
     };
     const header = buildLocalFileHeader(record);
