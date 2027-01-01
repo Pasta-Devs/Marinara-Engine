@@ -333,8 +333,8 @@
     },
     {
       "path": "development/file-storage.md",
-      "sha256": "7be8eba77bcae536b48669528852faae6449a76a4b7cff0b045e25e1577cf439",
-      "bytes": 16055
+      "sha256": "f0f8f84651e9abeffb9307679d7e6c6aebf9b2562d8ac4e81825181e4686958b",
+      "bytes": 20561
     },
     {
       "path": "development/frontend.md",
@@ -378,8 +378,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "d67cc4c5ba94358550f4e8f4a3e912fe4b3222604579156e59a52e582ed707f9",
-      "bytes": 284233
+      "sha256": "5e997f2c59fc7002fe9c8b2920964932702a45e80826e15ab8e3bfd9c84b43d2",
+      "bytes": 285484
     },
     {
       "path": "development/overworld-games.md",

@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.882）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.883）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -672,6 +672,12 @@ await api.registerRoutes(
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.883：把包数据表存放在固定数量的文件中
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` 把所列每张表的数据行存放在 32 个文件里，而不是每个数据行一个文件，大表这样打开要快得多。旧版 Engine 会忽略第二个参数，仍然每个数据行一个文件，所以包无需声明版本。使用 `groupRows` 的包必须始终用 `await` 等待 `registerTables`，因为在电脑上它同样返回一个 Promise。这时 Engine 会分成多个小步读取数据行，期间照常响应请求。
+
+Engine 在带着该选项注册表时，会在后台转换已有的表，并保留旧数据行的归档。在 Engine 运行期间更新的包，会在下一次启动 Engine 时转换。即使包的后续版本去掉了该选项，已转换的表仍保持转换后的状态。早于存储格式 14 的 Engine 会拒绝在转换后的数据上启动。参见 `docs/development/file-storage.md`。
+
 ### Capability API 1.882：规则集的 Choose Your Action 战斗
 
 规则集定义可以包含 `cya`，说明如何进行 Choose Your Action 战斗，也就是没有棋盘的回合制战斗。一个角色选择行动，目标可以应对，再掷规则集自己的骰子，由文件规定结果。包含 `cya` 而没有 `combat` 的规则集采用这种样式；与 `combat` 并用时，它就是另一种可选样式。只有 `actions`、`health` 和 `foes` 是必需的，所有部分都不专属于某个系统。
@@ -763,7 +769,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `fetch` 和在电脑上一样能访问 Engine 自己的 API，地址是 `http://127.0.0.1` 或 `http://localhost`，端口取 `process.env.PORT`，未设置时为 7860。应用自己回答这个请求，并像电脑一样检查它，所以要发送相同的请求头。不要从路由收到的请求中取端口：在手机上，那不是 Engine 应答的端口。
 - Engine 只有在启动完成后才会在自己的地址上应答。Engine 启动期间在 `activate` 中发出的请求会在那里失败。
 - `fetch` 通过应用访问其他所有地址。
-- 等待 `context.app.db._fileStore.registerTables(tables)` 完成。在手机上，它返回一个 Promise，并先读取这些表的文件，所以在 Promise 完成之前，对其中任何一个表的查询都会失败。在电脑上，它在返回之前就会注册这些表。
+- 等待 `context.app.db._fileStore.registerTables(tables)` 完成。在手机上，它返回一个 Promise，并先读取这些表的文件，所以在 Promise 完成之前，对其中任何一个表的查询都会失败。在电脑上，它在返回之前就会注册这些表，除非包传入了 `groupRows`（参见 Capability API 1.883）。
 - `api.files.adoptLegacyFolder` 会复制随电脑上的档案或备份带来的旧文件夹。每个副本的时间是复制时的时间，而不是原文件的日期，因为手机的存储会自行设置文件时间。
 
 <a id="compatibility-migration"></a>
