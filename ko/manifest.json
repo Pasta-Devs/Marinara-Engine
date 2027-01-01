@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "7d6aeb852d76d547034dcf3378cc416ebaf6155c",
+  "sourceCommit": "dad919b72ffc023c91be5da3deef2df1bdb2b3f3",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -674,8 +674,8 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "44d1e817921bded9864a934084e2ced070bd3fabce2289d5b27b7e400726cc62",
-      "bytes": 36259
+      "sha256": "b54487e07f64c0e76e97da47ccb62dee3f342834fe7b91491c859cbad2402dc4",
+      "bytes": 36962
     },
     {
       "path": "media/ltx-2-3-storyboards.md",
