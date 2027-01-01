@@ -846,6 +846,8 @@ The manifest may declare `restartRequired` only when the host cannot safely relo
 
 Turn-game packages are hot-reloadable: installation registers their server engine and manual slash launcher immediately, and uninstallation detaches the runtime without an Engine restart. Per-chat Conversation commands settings control only whether characters may emit the package's hidden command; they do not gate the user's slash launcher. Current official turn-game manifests retain their conservative legacy restart marker for Engine versions before 2.3.2; since 2.3.2 the Engine recognizes the `turn-game` kind, performs the safe hot activation, and returns the package as active and ready.
 
+On a computer the server starts listening first and then activates the installed packages one at a time, those with the `agent-runtime` permission first. Until a package has settled, requests under `/api/<package id>` answer 503 with the code `CAPABILITY_PACKAGE_STARTING`, and a chat message that needs the package waits for it. Activation, from checking the files to the end of `selfCheck`, may take two minutes. After that the package counts as failed until the next start, and its version stays installed. Long synchronous work in `activate()` stops the whole Engine from answering, so split it up or do it after activation.
+
 ### Disk use: runtime copies and kept versions
 
 A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<version>`. Each activation verifies the installed files, copies them into a new folder under `DATA_DIR/capability-runtime-snapshots`, and imports the copy. The copy is deleted when that runtime stops.
@@ -857,7 +859,7 @@ A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<
 
 ### Capability API 1.866: package files and web routes
 
-A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is the Fastify instance, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the phone app does not have (#11270), so new code uses two members that take and return only web-standard values:
+A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is a Fastify instance of the package's own, whose routes the Engine serves, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the phone app does not have (#11270), so new code uses two members that take and return only web-standard values:
 
 - `api.files`: access to the package's own folder, `DATA_DIR/package-data/<package id>`.
 - `api.registerRoutes(routes, { prefix })`: routes on standard `Request` and `Response`.
@@ -1160,7 +1162,7 @@ It does not check a function read from what `require()` returns, or a name only 
 - Whatever the server holds during one call, such as a chat lock or an `AsyncLocalStorage` value, stays in effect across `await`, promises and timers. A callback that the web view calls itself does not get it, such as the `pull` of a `ReadableStream` or an event listener. Do not wait there for work on a chat the same call has locked: the two would wait for each other.
 - Read files with `node:fs/promises` or `api.files`. `readFileSync` throws, because a phone reads its storage only asynchronously.
 - `fetch` reaches the Engine's own API as on a computer, at `http://127.0.0.1` or `http://localhost` with the port in `process.env.PORT`, or 7860 when that is not set. The app answers the request itself and checks it as a computer does, so send the same headers. Do not take the port from a request your routes receive: on a phone that is not the port the Engine answers on.
-- The Engine answers its own address only once it has started. A request made in `activate` while the Engine starts fails there, as on a computer.
+- The Engine answers its own address only once it has started. A request made in `activate` while the Engine starts fails there.
 - `fetch` reaches every other address through the app.
 - Await `context.app.db._fileStore.registerTables(tables)`. On a phone it returns a promise and reads the tables' files first, so a query on one of the tables fails until the promise resolves. On a computer it registers them before it returns.
 - `api.files.adoptLegacyFolder` copies an old folder that came with a profile or a backup from a computer. Each copy has the time it was made, not the date of the original, because a phone's storage sets file times itself.
