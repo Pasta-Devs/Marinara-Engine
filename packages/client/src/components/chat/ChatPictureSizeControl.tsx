@@ -181,7 +181,7 @@ export function ChatPictureSizeControl({
   // Before the browser paints, so a picture never shows at the chat's size first.
   useLayoutEffect(() => live.current.applyOwnSizes(), [savedSizes, draft]);
 
-  const press = useRef<{ timer: number; x: number; y: number; touch: boolean }>({ timer: 0, x: 0, y: 0, touch: false });
+  const press = useRef({ timer: 0, pointerId: 0, x: 0, y: 0, touch: false });
   const openFromPress = useCallback((image: HTMLImageElement) => {
     window.clearTimeout(press.current.timer);
     if (live.current.menuOpen) return;
@@ -231,13 +231,19 @@ export function ChatPictureSizeControl({
     const onPointerDown = (event: PointerEvent) => {
       stopPress();
       const image = pictureAt(event.target);
-      press.current = { timer: 0, x: event.clientX, y: event.clientY, touch: event.pointerType === "touch" };
+      const { pointerId, clientX: x, clientY: y } = event;
+      press.current = { timer: 0, pointerId, x, y, touch: event.pointerType === "touch" };
       if (!image || !press.current.touch || !event.isPrimary || !live.current.enabled || image.closest("a[href]"))
         return;
       press.current.timer = window.setTimeout(() => openFromPress(image), HOLD_MS);
     };
+    // Only the finger that pressed ends the hold: Safari reports a resting mouse as moved when the chat scrolls under it.
     const onPointerMove = (event: PointerEvent) => {
-      if (Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > HOLD_MOVE_PX) stopPress();
+      const { pointerId, x, y } = press.current;
+      if (event.pointerId === pointerId && Math.hypot(event.clientX - x, event.clientY - y) > HOLD_MOVE_PX) stopPress();
+    };
+    const onPointerEnd = (event: PointerEvent) => {
+      if (event.pointerId === press.current.pointerId) stopPress();
     };
     const drawPictures = () => {
       root.querySelectorAll<HTMLElement>(PICTURE).forEach((image) => {
@@ -260,8 +266,8 @@ export function ChatPictureSizeControl({
     root.addEventListener("keydown", onKeyDown);
     root.addEventListener("pointerdown", onPointerDown);
     root.addEventListener("pointermove", onPointerMove);
-    root.addEventListener("pointerup", stopPress);
-    root.addEventListener("pointercancel", stopPress);
+    root.addEventListener("pointerup", onPointerEnd);
+    root.addEventListener("pointercancel", onPointerEnd);
     return () => {
       stopPress();
       observer.disconnect();
@@ -272,8 +278,8 @@ export function ChatPictureSizeControl({
       root.removeEventListener("keydown", onKeyDown);
       root.removeEventListener("pointerdown", onPointerDown);
       root.removeEventListener("pointermove", onPointerMove);
-      root.removeEventListener("pointerup", stopPress);
-      root.removeEventListener("pointercancel", stopPress);
+      root.removeEventListener("pointerup", onPointerEnd);
+      root.removeEventListener("pointercancel", onPointerEnd);
       setPicture(null);
       window.clearTimeout(unsavedSize.timer);
       unsavedSize.draft = null;

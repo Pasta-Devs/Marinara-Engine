@@ -17,6 +17,14 @@ async function openPictureMenu(page: Page, picture: Locator, isMobile: boolean) 
   const box = (await picture.boundingBox())!;
   const finger = { pointerType: "touch", isPrimary: true, clientX: box.x + 40, clientY: box.y + 40, bubbles: true };
   await picture.dispatchEvent("pointerdown", finger);
+  // Safari reports a resting mouse as moved when the chat scrolls under it. That is not the finger.
+  await picture.dispatchEvent("pointermove", {
+    pointerType: "mouse",
+    pointerId: 7,
+    clientX: 1,
+    clientY: 1,
+    bubbles: true,
+  });
   await expect(page.getByRole("dialog", { name: "Picture options" })).toBeVisible();
   await picture.dispatchEvent("pointerup", finger);
   await picture.dispatchEvent("click");
