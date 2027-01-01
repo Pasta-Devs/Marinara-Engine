@@ -44,6 +44,8 @@ export function rowGroup(key: string): number {
   return (hash >>> 0) % GROUP_COUNT;
 }
 
+/** A rewritten file's first line: complete up to record `upTo` once the `rest` bytes after it are all there. */
+type Header = { upTo: number; rest: number };
 type Line = { n: number; k: string; r?: Row };
 type ReadLine = Line & { bytes: number };
 type ReadFile = {
@@ -54,6 +56,8 @@ type ReadFile = {
   maxN: number;
   bad: number;
   torn: boolean;
+  /** Everything its last rewrite put there is still there. */
+  whole: boolean;
   /** Why the file could not be read at all. */
   error?: unknown;
 };
@@ -63,16 +67,16 @@ type Group = { size: number; live: number; rows: Map<string, Kept>; rewrite: boo
 
 const crcHex = (bytes: Buffer) => crc32Buffer(bytes).toString(16).padStart(8, "0");
 
-function encodeLine(record: Line | { upTo: number }, padding = ""): Buffer {
+function encodeLine(record: Line | Header, padding = ""): Buffer {
   const json = Buffer.from(JSON.stringify(record) + padding);
   return Buffer.concat([Buffer.from(`${crcHex(json)}\t`), json, Buffer.from("\n")]);
 }
 
-function decodeLine(bytes: Buffer): Line | { upTo: number } | null {
+function decodeLine(bytes: Buffer): Line | Header | null {
   if (bytes[8] !== 9 || bytes.toString("latin1", 0, 8) !== crcHex(bytes.subarray(9))) return null;
   try {
     const value = JSON.parse(bytes.toString("utf8", 9)) as Record<string, unknown>;
-    if (typeof value.upTo === "number") return { upTo: value.upTo };
+    if (typeof value.upTo === "number") return { upTo: value.upTo, rest: Number(value.rest) };
     if (typeof value.n !== "number" || !isGroupKey(value.k)) return null;
     return isRecord(value.r) ? { n: value.n, k: value.k, r: value.r as Row } : { n: value.n, k: value.k };
   } catch {
@@ -89,9 +93,9 @@ function readGroupFile(path: string): ReadFile | null {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     if (error instanceof ShardFilesNotReadyError) throw error;
     // An unreadable copy counts as damaged, so the other one is read.
-    return { path, size: -1, lines: [], upTo: 0, maxN: 0, bad: 1, torn: false, error };
+    return { path, size: -1, lines: [], upTo: 0, maxN: 0, bad: 1, torn: false, whole: false, error };
   }
-  const file: ReadFile = { path, size: bytes.length, lines: [], upTo: 0, maxN: 0, bad: 0, torn: false };
+  const file: ReadFile = { path, size: bytes.length, lines: [], upTo: 0, maxN: 0, bad: 0, torn: false, whole: true };
   for (let start = 0; start < bytes.length;) {
     const newline = bytes.indexOf(10, start);
     const end = newline < 0 ? bytes.length : newline;
@@ -102,6 +106,7 @@ function readGroupFile(path: string): ReadFile | null {
       if (newline >= 0) file.bad += 1;
     } else if ("upTo" in line) {
       file.upTo = line.upTo;
+      file.whole = bytes.length - end - 1 >= line.rest;
       file.maxN = Math.max(file.maxN, line.upTo);
     } else {
       file.lines.push({ ...line, bytes: end - start + 1 });
@@ -174,7 +179,7 @@ export class GroupedTableFiles {
       // A rewritten file is complete up to `upTo`: what only an older copy still says from before then was
       // dropped on purpose (a delete leaves no record behind). Kept when the newer file is damaged.
       const upTo = Math.max(...files.map((file) => file.upTo));
-      const complete = files.some((file) => file.upTo === upTo && file.bad === 0);
+      const complete = files.some((file) => file.upTo === upTo && file.bad === 0 && file.whole);
       const newest = new Map<string, ReadLine>();
       for (const file of files) {
         for (const line of file.lines) {
@@ -341,8 +346,9 @@ export class GroupedTableFiles {
     const name = groupFileName(index);
     const bytes = lines.reduce((sum, line) => sum + line.length, 0);
     // A rewrite that stops between the two copies must leave them different sizes, or the .bak is never read again.
-    let first = encodeLine({ upTo: this.counter });
-    if (sizeOf(join(this.dir, `${name}.bak`)) === first.length + bytes) first = encodeLine({ upTo: this.counter }, " ");
+    const header = { upTo: this.counter, rest: bytes };
+    let first = encodeLine(header);
+    if (sizeOf(join(this.dir, `${name}.bak`)) === first.length + bytes) first = encodeLine(header, " ");
     lines.unshift(first);
     const text = Buffer.concat(lines).toString();
     const group: Group = { size: Buffer.byteLength(text), live, rows: kept, rewrite: false };

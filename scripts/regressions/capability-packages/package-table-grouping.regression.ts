@@ -919,6 +919,31 @@ async function readsTheOtherCopyAfterARewriteStoppedBetweenThem() {
   );
 }
 
+/** A file system without fsync can leave a rewritten file cut anywhere, also between two of its lines. */
+async function keepsTheOlderRowsWhenARewrittenFileIsCut() {
+  const dir = join(sandbox, "cut-rewrite");
+  mkdirSync(dir);
+  const files = new GroupedTableFiles(dir, "package_grouping_cut_rewrite", "id");
+  const keys = Array.from({ length: 400 }, (_, i) => `k${i}`).filter((key) => rowGroup(key) === 0);
+  const rows = keys.slice(0, 3).map((id) => ({ id, body: "old" }));
+  const primary = join(dir, groupFileName(0));
+  await files.writeAll(rows, async () => true);
+  const later = new GroupedTableFiles(dir, "package_grouping_cut_rewrite", "id", (label) => {
+    if (label.endsWith("group_0000.jsonl.bak:rewrite")) throw new Error("stopped");
+  });
+  later.load([]);
+  // A fourth row moves `upTo` past what the older copy is complete to.
+  await assert.rejects(() => later.writeAll([...rows, { id: keys[3]!, body: "new" }], async () => true), /stopped/);
+  const text = readFileSync(primary, "utf8");
+  // The first line and one row, cut at a line's end and then inside the next line.
+  const end = text.indexOf("\n", text.indexOf("\n") + 1) + 1;
+  for (const length of [end, end + 5]) {
+    writeFileSync(primary, text.slice(0, length));
+    const loaded = new GroupedTableFiles(dir, "package_grouping_cut_rewrite", "id").load([]);
+    assert.deepEqual(loaded.map((row) => row.id).sort(), keys.slice(0, 3).sort(), `cut at ${length}`);
+  }
+}
+
 /** A host that waits for its files can refuse to read one that is intact. */
 async function keepsRowsWithoutTextKeysWhenAReadIsRefused() {
   class WaitingStore extends FileTableDiskStore {
@@ -1084,6 +1109,7 @@ try {
       setsAsideDamagedRowsWithoutTextKeys,
       repairsRowsWithoutTextKeysFromTheirBackup,
       readsTheOtherCopyAfterARewriteStoppedBetweenThem,
+      keepsTheOlderRowsWhenARewrittenFileIsCut,
       keepsRowsWithoutTextKeysWhenAReadIsRefused,
       removesALeftConversionFile,
       readsPastAnUnreadableCopy,
