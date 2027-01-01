@@ -80,7 +80,7 @@ assert.ok(!versionInRange("2.5.1", ">2.5.1"));
 
 // ── Owner-only endpoint, fed by a local notices file ──
 const fileServer = await startFakeProvider((_req, res) =>
-  res.end(JSON.stringify([{ ...valid, versions: `=${APP_VERSION}` }])),
+  res.end(JSON.stringify([{ ...valid, versions: `=${APP_VERSION}`, expires: "9999-12-31" }])),
 );
 process.env.MARINARA_NOTICES_URL = `${fileServer.origin}/notices.json`;
 process.env.ADMIN_SECRET = "admin-secret";
