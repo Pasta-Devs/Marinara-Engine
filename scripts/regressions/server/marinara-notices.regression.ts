@@ -79,8 +79,10 @@ assert.ok(versionInRange("2.5.1", ">2.5.0"));
 assert.ok(!versionInRange("2.5.1", ">2.5.1"));
 
 // ── Owner-only endpoint, fed by a local notices file ──
+// The endpoint reads the real clock, so its notice runs out tomorrow.
+const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const fileServer = await startFakeProvider((_req, res) =>
-  res.end(JSON.stringify([{ ...valid, versions: `=${APP_VERSION}` }])),
+  res.end(JSON.stringify([{ ...valid, expires, versions: `=${APP_VERSION}` }])),
 );
 process.env.MARINARA_NOTICES_URL = `${fileServer.origin}/notices.json`;
 process.env.ADMIN_SECRET = "admin-secret";
