@@ -3886,8 +3886,10 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       legacy_uc: false,
     }));
     parameters.director_reference_information_extracted = directorReferenceImages.map(() => 1);
+    // V5's strength runs to 5, V4.5's to 1.
+    const referenceStrength = isV5 ? defaults.referenceStrength : Math.min(defaults.referenceStrength, 1);
     parameters.director_reference_strength_values = directorReferenceImages.map((_, index) =>
-      index < styleReferenceOffset ? defaults.styleReferenceStrength : 1,
+      index < styleReferenceOffset ? defaults.styleReferenceStrength : referenceStrength,
     );
     // V5 has no Fidelity: NovelAI's client sends it as 1, a secondary strength of 0.
     parameters.director_reference_secondary_strength_values = directorReferenceImages.map((_, index) =>
