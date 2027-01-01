@@ -160,8 +160,8 @@ The **Font** dropdown is in the same section. See [Custom Fonts and Google Fonts
 #### Change the size of pictures in one chat
 
 1. Right-click a picture in a message. On a phone or tablet, press and hold the picture.
-2. Drag the **Picture size** slider. At the end of the slider, the size is **Full width**.
-3. To change this picture and no other, select **Only this picture** first. Clear it to give the picture the chat's size again.
+2. To size only this picture, select **Only this picture**. Clear it later to give the picture the chat's size again.
+3. Drag the **Picture size** slider. At the end of the slider, the size is **Full width**.
 
 The same menu opens from the **Picture options** button. Point at a picture to see the button, or tap the message on a phone. The menu also opens, downloads and shares the picture. On a computer it can copy the picture too, if you open Marinara Engine on the same computer or over HTTPS.
 
