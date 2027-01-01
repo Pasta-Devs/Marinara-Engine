@@ -1025,7 +1025,7 @@ async function superviseServer() {
     opened = null;
     if (copy) runner?.watch(() => serverReady || server !== child, askServerToStop);
     blocked = false;
-    child.on("message", (/** @type {{ type?: unknown, blocked?: unknown, folders?: any, loading?: unknown } | null} */ message) => {
+    child.on("message", (/** @type {{ type?: any, blocked?: any, folders?: any, loading?: any } | null} */ message) => {
       if (message?.type === "marinara:request" || message?.type === "marinara:said")
         return void answerServer(child, message);
       if (message?.type === "marinara:loaded") return void (packagesLoaded = true);

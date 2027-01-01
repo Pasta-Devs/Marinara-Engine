@@ -412,7 +412,7 @@ export async function startCoreServices(
   // the local model then works while packages load.
   await startExtensions();
   startChatModel();
-  app.addHook("onListen", () => {
+  app.server.once("listening", () => {
     let assets = assetFoldersStamp();
     const afterPackage = async () => {
       await refreshCapabilityAgentRegistry();
