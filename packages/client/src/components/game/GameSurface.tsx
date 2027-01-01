@@ -358,6 +358,7 @@ import {
   type MusicEnemyTier,
   scoreAmbient,
   normalizeCharacterLookupName,
+  findNpcByName,
   resolveReputationModifier,
   uniqueCharacterKeyFor,
   partyHealthWidgetUpdates,
@@ -6492,16 +6493,22 @@ function GameSurfaceComponent({
     if (!hostedRoom && result.reputationChanges?.length) {
       // The GM's own [reputation:] tags speak for the people they name this turn; the Scene Analyzer only fills in
       // for people the GM left untagged, so one beat never counts twice.
-      // Only the tags the inline path applied and that moved someone count, matched by the whole name, so "Ann" never hides "Ann Smith".
+      // Only the tags the inline path applied and that moved someone count. Names are read as the server reads
+      // them: "Bram" is the tracked "Elder Bram", while tracked "Ann" and "Ann Smith" stay two people.
+      const trackedNpcs = useGameModeStore.getState().npcs ?? [];
+      const personKey = (name: string) => {
+        const npc = findNpcByName(trackedNpcs, name);
+        return normalizeCharacterLookupName(npc && npc !== "ambiguous" ? (npc.name ?? name) : name);
+      };
       const tagged = new Set(
         parseTurnTags(msg.content ?? "")
           .reputationActions.filter((tag) => resolveReputationModifier(tag) !== 0)
-          .map((tag) => normalizeCharacterLookupName(tag.npcName)),
+          .map((tag) => personKey(tag.npcName)),
       );
       const counted = new Set<string>();
       const repActions = result.reputationChanges.flatMap((rc) => {
         const name = typeof rc?.npcName === "string" ? rc.npcName.trim() : "";
-        const key = normalizeCharacterLookupName(name);
+        const key = personKey(name);
         if (!key || counted.has(key) || tagged.has(key)) return [];
         const impact = typeof rc.impact === "string" ? rc.impact : undefined;
         const reason = typeof rc.reason === "string" ? rc.reason.slice(0, 200) : undefined;

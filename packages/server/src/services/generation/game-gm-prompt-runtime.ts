@@ -30,7 +30,7 @@ import {
   gameBondsAfterReplies,
   gameBondsText,
 } from "@marinara-engine/shared";
-import { isGameMasterReply } from "../game/game-market.service.js";
+import { gameBondTellings } from "../game/game-bonds.service.js";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
@@ -103,7 +103,7 @@ type CharactersStore = {
 type ChatsStore = {
   getById(id: string, chatId?: string): Promise<{ metadata?: unknown } | null>;
   updateMetadata(chatId: string, metadata: Record<string, unknown>): Promise<unknown>;
-  listMessages?(chatId: string): Promise<Array<{ id?: string; role: string; content: unknown }>>;
+  listMessages?(chatId: string): Promise<Array<{ id?: string; role: string; content: unknown; extra?: unknown }>>;
 };
 
 type ChatLike = {
@@ -247,6 +247,8 @@ export async function injectGameGmPromptRuntime(args: {
   personaName: string;
   /** The reply a regeneration replaces, whose tags the bonds must not read. */
   replacingMessageId?: string | null;
+  /** The reply being continued, when it is: bonds are read up to and with it. */
+  continuingMessageId?: string | null;
   /** Whether the chat has a persona or a character playing the player. Absent counts as having one. */
   hasPlayerIdentity?: boolean;
   resolvePromptMacros(value: string): string;
@@ -520,12 +522,17 @@ export async function injectGameGmPromptRuntime(args: {
       ];
       if (names.length < 2) return undefined;
       const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
-      // A reply being regenerated or continued is not read: its telling is the one being replaced.
-      const end = args.replacingMessageId ? stored.findIndex((message) => message.id === args.replacingMessageId) : -1;
-      const replies = (end >= 0 ? stored.slice(0, end) : stored)
-        .filter(isGameMasterReply)
-        .map((message) => message.content);
-      return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), replies, names), names) || undefined;
+      // A reply being regenerated is not read: its telling is the one being replaced. A reply being continued is
+      // read, and nothing after it.
+      const replaced = args.replacingMessageId
+        ? stored.findIndex((message) => message.id === args.replacingMessageId)
+        : -1;
+      const continued = args.continuingMessageId
+        ? stored.findIndex((message) => message.id === args.continuingMessageId)
+        : -1;
+      const end = replaced >= 0 ? replaced : continued >= 0 ? continued + 1 : stored.length;
+      const tellings = gameBondTellings(stored.slice(0, end));
+      return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names) || undefined;
     })(),
     moraleContext: (() => {
       const morale = (args.chatMetadata.gameMorale as number) ?? 50;

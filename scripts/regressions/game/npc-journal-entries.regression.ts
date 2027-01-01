@@ -402,7 +402,8 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
 
 // A party member's bond with the player is its own tracking ([bond:]), never an NPC's reputation.
 {
-  const { gameBondsAfterReplies, gameBondPairs } = await import("../../../packages/shared/src/features/game-bonds.js");
+  const { gameBondsAfterReplies, gameBondPairs, gameBondKey } =
+    await import("../../../packages/shared/src/features/game-bonds.js");
   const names = ["Mira", "Vane", "Ash"];
   const book = gameBondsAfterReplies({}, ['[bond: a="Mira" b="Ash" by="12" why="she took the blow for him"]'], names);
   const [pair] = gameBondPairs(book, names);
@@ -411,4 +412,19 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   const prompt = buildPartySystemPrompt({ partyCards: [], playerName: "Ash", gameActiveState: "exploration" } as never);
   assert.ok(prompt.includes('[bond: a="Party Member" b="Ash or another party member"'));
   assert.ok(!prompt.includes("[reputation:"), "the party never tags its own bonds as reputation");
+  // A party turn's bonds and the Game Master's are read in turn order, so near the top a +20 then a -20 gives 80.
+  const { gameBondTellings } = await import("../../../packages/server/src/services/game/game-bonds.service.js");
+  const tellings = gameBondTellings([
+    { role: "assistant", content: '[bond: a="Mira" b="Ash" by="20"]' },
+    {
+      role: "assistant",
+      content: "[party-turn]\nMira sulks.",
+      extra: JSON.stringify({ gameBondTags: '[bond: a="Mira" b="Ash" by="-20"]' }),
+    },
+  ]);
+  const [top] = gameBondPairs(
+    gameBondsAfterReplies({ [gameBondKey("Mira", "Ash")]: { value: 95 } }, tellings, names),
+    names,
+  );
+  assert.equal(top?.value, 80, "a later party turn's change lands after the Game Master's earlier one");
 }
