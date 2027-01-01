@@ -14,9 +14,9 @@ import { useUIStore } from "../stores/ui.store";
 import { useChatStore } from "../stores/chat.store";
 import { usePresets } from "./use-presets";
 import {
+  expectSlowRegexes,
   RegexDrawings,
-  runWithKnownMatches,
-  warmUpRegexWorker,
+  runWithoutSlowRegexes,
   type RegexDrawing,
   type RegexSteps,
 } from "../lib/slow-regex";
@@ -91,8 +91,7 @@ export function parseScripts(rows: readonly RegexScriptRow[]): ParsedRegexScript
   if (!parsed) {
     parsed = rows.map(parseScript);
     parsedScriptLists.set(rows, parsed);
-    if (parsed.some((script) => script.enabledBool && script.applyMode !== "prompt" && isSlow(script)))
-      void warmUpRegexWorker();
+    expectSlowRegexes(parsed.some((script) => script.enabledBool && script.applyMode !== "prompt" && isSlow(script)));
   }
   return parsed;
 }
@@ -181,8 +180,8 @@ export function* regexReplacementSteps(
 }
 
 /**
- * Applies all enabled regex scripts for a given placement to the input text. A pattern the safety check refuses takes
- * part only where the worker has found its matches before.
+ * Applies all enabled regex scripts for a given placement to the input text, without the patterns the safety check
+ * refuses: those need useRegexDrawings.
  * @param depth — message depth (0 = latest message, 1 = one before, etc.). When
  *   undefined, depth range filtering is skipped (all scripts apply).
  */
@@ -192,7 +191,7 @@ export function applyScripts(
   placement: RegexPlacement,
   options?: ApplyScriptsOptions,
 ): string {
-  return runWithKnownMatches(applyScriptsSteps(text, scripts, placement, options));
+  return runWithoutSlowRegexes(applyScriptsSteps(text, scripts, placement, options));
 }
 
 function* applyScriptsSteps(
@@ -255,7 +254,8 @@ export function useRegexDrawings() {
     // A new round is a new function, so the memos that call it ask again.
     () => ({
       round,
-      show: (drawing: RegexDrawing, steps: () => RegexSteps) => drawings.show(drawing, steps),
+      show: drawings.show,
+      showBeforeScripts: drawings.showBeforeScripts,
       isWaiting: drawings.isWaiting,
       isHeld: drawings.isHeld,
     }),
@@ -289,17 +289,44 @@ export function useApplyRegex() {
 
   // Parsed once per fetch (sorted by order, which is done server-side)
   const parsedScripts = regexScripts ? parseScripts(regexScripts) : NO_SCRIPTS;
+  const scriptsPending = !regexScripts;
+
+  // Depth counts back from the newest message, so a new message changes it for every older one. Callers
+  // that keep finished text per message only need to rebuild on a new message when some script uses it.
+  // An Only Prompt script draws nothing.
+  const usesDepthRange = useMemo(
+    () =>
+      parsedScripts.some(
+        (script) =>
+          script.enabledBool && script.applyMode !== "prompt" && (script.minDepth != null || script.maxDepth != null),
+      ),
+    [parsedScripts],
+  );
 
   const draw = useCallback(
-    (text: string, placement: RegexPlacement, { place = "text", live, raw, ...options }: DrawOptions = {}) =>
-      drawings.show({ place, text, order: options.depth ?? 0, live, raw }, () =>
+    (text: string, placement: RegexPlacement, { place = "text", live, raw, ...options }: DrawOptions = {}) => {
+      const { depth, resolveMacros, characterId } = options;
+      const scopedMode = resolveScopedRegexMode(options.scopedMode, presetScopedRegexMode);
+      const inputs = [
+        parsedScripts,
+        placement,
+        usesDepthRange ? depth : null,
+        scopedMode,
+        characterId,
+        activePromptPresetId,
+      ];
+      const drawing = { place, text, order: depth ?? 0, live, raw, inputs, resolveMacros };
+      if (scriptsPending) return drawings.showBeforeScripts(drawing);
+      return drawings.show(drawing, (resolveMacros) =>
         applyScriptsSteps(text, parsedScripts, placement, {
           ...options,
-          scopedMode: resolveScopedRegexMode(options.scopedMode, presetScopedRegexMode),
+          resolveMacros,
+          scopedMode,
           promptPresetId: activePromptPresetId,
         }),
-      ),
-    [activePromptPresetId, drawings, parsedScripts, presetScopedRegexMode],
+      );
+    },
+    [activePromptPresetId, drawings, parsedScripts, presetScopedRegexMode, scriptsPending, usesDepthRange],
   );
 
   const applyToAIOutput = useCallback(
@@ -332,13 +359,6 @@ export function useApplyRegex() {
     (text: string, extra: unknown, options?: DrawOptions) =>
       userMessageTakesDisplayRegex(extra) ? draw(text, "user_input", options) : text,
     [draw],
-  );
-
-  // Depth counts back from the newest message, so a new message changes it for every older one. Callers
-  // that keep finished text per message only need to rebuild on a new message when some script uses it.
-  const usesDepthRange = useMemo(
-    () => parsedScripts.some((script) => script.enabledBool && (script.minDepth != null || script.maxDepth != null)),
-    [parsedScripts],
   );
 
   return {

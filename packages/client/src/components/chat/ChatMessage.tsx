@@ -1611,6 +1611,9 @@ function colorNamesInNodes(
   return mapRenderedText(nodes, processString, keepsItsText);
 }
 
+/** The same list every time, so a message without commands is not rendered again whenever a new message arrives. */
+const NO_INLINE_COMMANDS: never[] = [];
+
 /**
  * Render message content, handling both plain text with dialogue highlighting
  * and HTML blocks that should be rendered as actual HTML.
@@ -3643,6 +3646,7 @@ export const ChatMessage = memo(function ChatMessage({
             (a, b) => a.offset - b.offset || Number(a.kind === "mask") - Number(b.kind === "mask") || a.index - b.index,
           )
       : [];
+    if (commands.length === 0) return NO_INLINE_COMMANDS;
     let paragraphStart = 0;
     let nextParagraphStart = Number.POSITIVE_INFINITY;
     if (visualNovel) {

@@ -6,9 +6,11 @@ import { useCallback, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { RegexMatch } from "@marinara-engine/shared";
 import { translate } from "../localization/i18n";
+import { readStoredText, writeStoredText } from "./stored-settings";
 
-/** The matches, or null when the script is left out of this text. */
+/** Null leaves the script out of this text. */
 type Matches = readonly RegexMatch[] | null;
+type ResolveMacros = (value: string) => string;
 type SlowScript = { name: string; findRegex: string; flags: string };
 /** One pattern to run on one text. `source` is the script's pattern with its macros resolved. */
 type SlowRegex = { script: SlowScript; source: string; text: string };
@@ -18,14 +20,15 @@ export type RegexSteps = Generator<SlowRegex, string, Matches>;
 const LIMIT_MS = 1_000;
 /** A pattern stopped on this many finished texts stays off until the page is loaded again. */
 const MAX_STOPS = 3;
-/** How long a text is held back, or keeps its earlier drawing, before it shows without the scripts that are not ready. */
+/** A text is held back, or keeps its earlier drawing, until no text was finished for this long. Then it shows without
+ * the scripts that are not ready. */
 const HOLD_MS = 800;
-/** Runs for a text whose macros give another text every time. */
+/** Runs one after another for a text whose macros give something else every time. */
 const MAX_ROUNDS = 3;
 /** A component that draws many texts (Game mode's log) is redrawn at most this often while more of them are coming. */
 const REDRAW_MS = 250;
-/** Characters of matches that are remembered. Thirty large panels take about two million. */
-const ANSWER_CHARACTERS = 20_000_000;
+/** Characters of finished drawings that are remembered. A reply made of large panels takes up to 400,000. */
+const DRAWN_CHARACTERS = 20_000_000;
 
 // WebKit (Safari, every iOS browser) lets a regex run to its end after terminate(), so a stopped worker is only ended
 // once its regex is done, and no slow pattern runs while this many are still busy. The others end it within two seconds.
@@ -35,18 +38,19 @@ const MAX_LEFT_RUNNING = 3;
 // ── Scripts that were stopped ──
 
 const scriptKey = ({ findRegex, flags }: Pick<SlowScript, "findRegex" | "flags">) => `${flags}\u0000${findRegex}`;
-/** Stops on finished texts, by script. A script stopped only while a reply was written is here with 0. */
-const stops = new Map<string, number>();
+/** The finished texts each script was stopped on. A script stopped only while a reply was written is here with none. */
+const stops = new Map<string, Set<string>>();
 const stopListeners = new Set<() => void>();
 const subscribeToStops = (listener: () => void) => {
   stopListeners.add(listener);
   return () => void stopListeners.delete(listener);
 };
 
-function noteStop(script: SlowScript, finishedText: boolean) {
+function noteStop({ script, text }: SlowRegex, live: boolean) {
   const first = stops.size === 0;
   const key = scriptKey(script);
-  stops.set(key, (stops.get(key) ?? 0) + (finishedText ? 1 : 0));
+  const texts = stops.get(key) ?? new Set();
+  stops.set(key, live ? texts : texts.add(text));
   for (const listener of stopListeners) listener();
   if (first) toast(translate("ui.regex.tookTooLongToast", { name: script.name }));
 }
@@ -59,52 +63,14 @@ export function useRegexTookTooLong(findRegex: string, flags: string): boolean {
   );
 }
 
-// ── Answers ──
-
-const answers = new Map<string, Matches>();
-let answerCharacters = 0;
-const sizeOf = (answer: Matches) =>
-  (answer ?? []).reduce((sum, { match, captures }) => sum + 100 + match.length + captures.join("").length, 500);
-
-/** Two hashes and the length stand for the text: dozens of patterns ask about texts of hundreds of kilobytes. */
-function answerKey({ script, source, text }: SlowRegex): string {
-  let a = 0xdeadbeef;
-  let b = 0x41c6ce57;
-  for (let index = 0; index < text.length; index += 1) {
-    const unit = text.charCodeAt(index);
-    a = Math.imul(a ^ unit, 2654435761);
-    b = Math.imul(b ^ unit, 1597334677);
-  }
-  return `${script.flags}\u0000${source}\u0000${text.length}:${a}:${b}`;
-}
-
-function remember(key: string, answer: Matches) {
-  answers.set(key, answer);
-  answerCharacters += sizeOf(answer);
-  for (const [oldest, old] of answers) {
-    if (answerCharacters <= ANSWER_CHARACTERS) break;
-    answers.delete(oldest);
-    answerCharacters -= sizeOf(old);
-  }
-}
-
-function recall(key: string): Matches | undefined {
-  const answer = answers.get(key);
-  if (answer !== undefined) {
-    answers.delete(key);
-    answers.set(key, answer);
-  }
-  return answer;
-}
-
 // ── The worker ──
 
 let worker: Promise<Worker | null> | null = null;
 let workerUnusable = typeof Worker === "undefined";
 const leftRunning = new Set<Worker>();
 
-/** Starts the worker ahead of the first message that needs it. Null where the page may not have one. */
-export function warmUpRegexWorker(): Promise<Worker | null> {
+/** The worker, started by the first call. Null where the page may not have one. */
+function startWorker(): Promise<Worker | null> {
   worker ??= new Promise((resolve) => {
     const fail = () => {
       workerUnusable = true;
@@ -122,9 +88,21 @@ export function warmUpRegexWorker(): Promise<Worker | null> {
   return worker;
 }
 
+/** Whether this browser's last look at the scripts found slow ones. Their texts wait for the scripts after a reload. */
+const EXPECTED_KEY = "marinara-slow-regexes";
+let expected = readStoredText(EXPECTED_KEY) === "true";
+
+/** Says whether the scripts hold slow patterns, and starts the worker ahead of the first message that needs it. */
+export function expectSlowRegexes(slow: boolean) {
+  if (slow) void startWorker();
+  if (slow === expected) return;
+  expected = slow;
+  writeStoredText(EXPECTED_KEY, String(slow));
+}
+
 function replaceWorker(stopped: Worker) {
   worker = null;
-  void warmUpRegexWorker();
+  void startWorker();
   if (!KEEPS_RUNNING) return stopped.terminate();
   leftRunning.add(stopped);
   stopped.onmessage = stopped.onerror = () => {
@@ -135,7 +113,7 @@ function replaceWorker(stopped: Worker) {
 
 /** One at a time: the queue below waits for each answer. */
 async function askWorker({ script, source, text }: SlowRegex): Promise<Matches | "stopped"> {
-  const asked = await warmUpRegexWorker();
+  const asked = await startWorker();
   if (!asked) return null;
   return new Promise((resolve) => {
     const started = performance.now();
@@ -162,34 +140,32 @@ async function askWorker({ script, source, text }: SlowRegex): Promise<Matches |
 
 // ── Drawing ──
 
-/** Runs the scripts with what `answer` knows. Undefined when it does not know one of them. */
-function runNow(steps: RegexSteps, answer: (asked: SlowRegex) => Matches | undefined): string | undefined {
+/** Runs the scripts here, without the slow ones `leaveOut` names. Undefined when it meets another one. */
+function runHere(steps: RegexSteps, leaveOut: (asked: SlowRegex) => boolean): string | undefined {
   let step = steps.next();
   while (!step.done) {
-    const matches = answer(step.value);
-    if (matches === undefined) return undefined;
-    step = steps.next(matches);
+    if (!leaveOut(step.value)) return undefined;
+    step = steps.next(null);
   }
   return step.value;
 }
 
-/** What is known without the worker: the earlier answer under `key`, or null for a pattern that is not to run. */
-function knownMatches({ script }: SlowRegex, key?: string, leftOut?: ReadonlySet<string>): Matches | undefined {
-  const scriptId = scriptKey(script);
-  if (leftOut?.has(scriptId)) return null;
-  const answer = key === undefined ? undefined : recall(key);
-  if (answer !== undefined) return answer;
-  const off = workerUnusable || leftRunning.size >= MAX_LEFT_RUNNING || (stops.get(scriptId) ?? 0) >= MAX_STOPS;
-  return off ? null : undefined;
+/** The scripts' result without the slow ones. */
+export const runWithoutSlowRegexes = (steps: RegexSteps): string => runHere(steps, () => true)!;
+
+/** Whether a slow pattern is not to run on this text, now or any more. */
+function isOff({ script, text }: SlowRegex): boolean {
+  const stoppedOn = stops.get(scriptKey(script));
+  const off = !!stoppedOn && (stoppedOn.size >= MAX_STOPS || stoppedOn.has(text));
+  return off || workerUnusable || leftRunning.size >= MAX_LEFT_RUNNING;
 }
 
-/** The scripts' result with the slow patterns that have an answer, and without the others. */
-export const runWithKnownMatches = (steps: RegexSteps): string =>
-  runNow(steps, (asked) => knownMatches(asked, answerKey(asked)) ?? null)!;
-
-type Run = { order: number; owner: RegexDrawings; place: Place; draw: () => Promise<void> };
+type Run = { place: Place; draw: () => Promise<void> };
 const queue = new Set<Run>();
 let working = false;
+/** When the queue last finished a text. */
+let workedAt = 0;
+const orderOf = ({ place: { wanted } }: Run) => (wanted!.drawing.live ? -1 : wanted!.drawing.order);
 
 async function work() {
   if (working) return;
@@ -198,17 +174,29 @@ async function work() {
   await null;
   while (queue.size > 0) {
     let next: Run | undefined;
-    for (const run of queue) if (!next || run.order < next.order) next = run;
+    for (const run of queue) if (!next || orderOf(run) < orderOf(next)) next = run;
     queue.delete(next!);
     await next!.draw();
+    workedAt = performance.now();
   }
   working = false;
 }
 
-type Drawn = { text: string; result: string; byWorker?: boolean };
+type Drawn = {
+  text: string;
+  result: string;
+  live?: boolean;
+  at: number;
+  /** What a finished text's drawing depended on besides the text. With the same again it is the same drawing. */
+  inputs?: readonly unknown[];
+  macros?: readonly (readonly [macro: string, value: string])[];
+};
 type Place = {
   drawn?: Drawn;
-  running: boolean;
+  /** The last one asked for. The worker starts with it when its turn comes. */
+  wanted?: { drawing: RegexDrawing; steps: (resolveMacros?: ResolveMacros) => RegexSteps };
+  /** Waiting for the worker, or in it. */
+  run?: Run;
   rounds: number;
   /** When the text began to wait for the worker, 0 when it is drawn. */
   waitingSince: number;
@@ -217,6 +205,21 @@ type Place = {
   /** Scripts stopped while this reply was written. They are tried again on the finished text. */
   leftOut: Set<string>;
 };
+
+/** Finished drawings by text, so a chat that is opened again does not wait. */
+const remembered = new Map<string, Drawn>();
+let rememberedCharacters = 0;
+
+function remember(drawn: Drawn) {
+  rememberedCharacters += drawn.result.length - (remembered.get(drawn.text)?.result.length ?? 0);
+  remembered.delete(drawn.text);
+  remembered.set(drawn.text, drawn);
+  for (const [text, { result }] of remembered) {
+    if (rememberedCharacters <= DRAWN_CHARACTERS) break;
+    remembered.delete(text);
+    rememberedCharacters -= result.length;
+  }
+}
 
 /** The last drawing of a reply that was being written. The saved message starts with it, in another component. */
 let lastLive: Drawn | undefined;
@@ -231,6 +234,9 @@ export type RegexDrawing = {
   live?: boolean;
   /** Answer with the text without the missing scripts, rather than with nothing, while it is held back. */
   raw?: boolean;
+  /** Everything the result depends on besides the text and its macros. */
+  inputs: readonly unknown[];
+  resolveMacros?: ResolveMacros;
 };
 
 /** One component's texts. `redraw` has to make it ask for them again. */
@@ -248,11 +254,9 @@ export class RegexDrawings {
     this.closed = false;
     return () => {
       this.closed = true;
-      for (const place of this.places.values()) this.settle(place);
-      for (const run of queue) {
-        if (run.owner !== this) continue;
-        queue.delete(run);
-        this.finish(run.place);
+      for (const place of this.places.values()) {
+        this.settle(place);
+        if (place.run && queue.delete(place.run)) this.finish(place);
       }
     };
   };
@@ -262,57 +266,81 @@ export class RegexDrawings {
   /** It was never drawn either, and is still held back. */
   isHeld = (place: string) => this.places.get(place)?.held === true;
 
-  show({ place: name, text, order, live = false, raw = false }: RegexDrawing, steps: () => RegexSteps): string {
-    const place = this.places.get(name) ?? { running: false, rounds: 0, waitingSince: 0, leftOut: new Set() };
-    this.places.set(name, place);
+  show = (drawing: RegexDrawing, steps: (resolveMacros?: ResolveMacros) => RegexSteps): string => {
+    const { text, order, live = false, raw = false, resolveMacros } = drawing;
+    const place = this.place(drawing.place);
     if (!live) place.leftOut.clear();
-    else if (place.drawn?.byWorker && place.drawn.text === text) return place.drawn.result;
-
-    // A reply that is being written is another text a moment later, so its answers are not kept.
-    const known = (asked: SlowRegex) => knownMatches(asked, live ? undefined : answerKey(asked), place.leftOut);
-    const result = runNow(steps(), known);
+    const drawn = this.current(place, drawing);
+    if (drawn) {
+      place.drawn = drawn;
+      this.settle(place);
+      return drawn.result;
+    }
+    const result = runHere(steps(resolveMacros), (asked) => place.leftOut.has(scriptKey(asked.script)) || isOff(asked));
     if (result !== undefined) {
-      place.drawn = { text, result };
-      place.rounds = 0;
+      place.drawn = { text, result, at: 0 };
       this.settle(place);
       return result;
     }
 
-    if (!place.running) {
-      if (!live && ++place.rounds > MAX_ROUNDS) {
-        this.settle(place);
-        return place.drawn?.text === text ? place.drawn.result : runWithKnownMatches(steps());
-      }
-      place.running = true;
+    place.wanted = { drawing, steps };
+    if (!place.run) {
+      place.run = { place, draw: () => this.draw(place) };
+      queue.add(place.run);
       this.running += 1;
-      queue.add({
-        order: live ? -1 : order,
-        owner: this,
-        place,
-        draw: () => this.draw(place, text, live, steps()),
-      });
       void work();
     }
-
-    const now = performance.now();
-    place.waitingSince ||= now;
+    place.waitingSince ||= performance.now();
     if (!live && !place.drawn && order === 0 && lastLive && startsLike(text, lastLive.text)) place.drawn = lastLive;
-    if (live && place.drawn) return place.drawn.result;
-    const waited = now - place.waitingSince;
-    place.held = waited < HOLD_MS && !place.drawn;
-    if (waited < HOLD_MS) {
-      place.timer ??= setTimeout(() => {
-        place.timer = undefined;
-        this.redraw();
-      }, HOLD_MS - waited);
-      if (place.drawn) return place.drawn.result;
-      if (!raw) return "";
+    if (place.drawn && (live || this.holdBack(place))) return place.drawn.result;
+    if (this.holdBack(place) && !raw) return "";
+    return runWithoutSlowRegexes(steps(resolveMacros));
+  };
+
+  /** The text while the scripts are still on their way from the server. */
+  showBeforeScripts = ({ place: name, text, live, raw }: RegexDrawing): string => {
+    const place = this.place(name);
+    if (expected && !live) {
+      void startWorker();
+      place.waitingSince ||= performance.now();
+      if (this.holdBack(place)) return raw ? text : "";
     }
-    return runNow(steps(), (asked) => known(asked) ?? null)!;
+    // From here on the text is on the page, and stays there until it is drawn with every script.
+    place.drawn = { text, result: text, at: 0 };
+    return text;
+  };
+
+  private place(name: string): Place {
+    let place = this.places.get(name);
+    if (!place) this.places.set(name, (place = { rounds: 0, waitingSince: 0, leftOut: new Set() }));
+    return place;
+  }
+
+  /** The worker's drawing, when running the scripts again would only repeat it. */
+  private current(place: Place, { text, live, inputs, resolveMacros }: RegexDrawing): Drawn | undefined {
+    const drawn = place.drawn?.text === text ? place.drawn : live ? undefined : remembered.get(text);
+    if (live) return drawn?.live ? drawn : undefined;
+    if (!drawn?.macros || !drawn.inputs?.every((input, index) => input === inputs[index])) return undefined;
+    if (drawn.macros.every(([macro, value]) => resolveMacros?.(macro) === value)) return drawn;
+    if (performance.now() - drawn.at > HOLD_MS) place.rounds = 0;
+    place.rounds += 1;
+    return place.rounds < MAX_ROUNDS ? undefined : drawn;
+  }
+
+  /** Whether the text is still held back, or keeps its earlier drawing. It is asked for again when that is over. */
+  private holdBack(place: Place): boolean {
+    const waited = performance.now() - Math.max(place.waitingSince, workedAt);
+    place.held = waited < HOLD_MS && !place.drawn;
+    if (waited >= HOLD_MS) return false;
+    place.timer ??= setTimeout(() => {
+      place.timer = undefined;
+      this.redraw();
+    }, HOLD_MS - waited);
+    return true;
   }
 
   private finish(place: Place) {
-    place.running = false;
+    place.run = undefined;
     this.running -= 1;
   }
 
@@ -323,30 +351,38 @@ export class RegexDrawings {
     place.timer = undefined;
   }
 
-  private async draw(place: Place, text: string, live: boolean, steps: RegexSteps) {
+  private async draw(place: Place) {
+    const { drawing, steps: makeSteps } = place.wanted!;
+    const { text, live = false, inputs, resolveMacros } = drawing;
+    const macros: [string, string][] = [];
+    const steps = makeSteps(
+      resolveMacros &&
+        ((macro) => {
+          const value = resolveMacros(macro);
+          macros.push([macro, value]);
+          return value;
+        }),
+    );
     let step = steps.next();
     while (!step.done && !this.closed) {
       const asked = step.value;
-      const key = live ? undefined : answerKey(asked);
-      let matches = knownMatches(asked, key, place.leftOut);
-      if (matches === undefined) {
+      let matches: Matches = null;
+      if (!place.leftOut.has(scriptKey(asked.script)) && !isOff(asked)) {
         const answer = await askWorker(asked);
-        matches = answer === "stopped" ? null : answer;
         if (answer === "stopped") {
-          noteStop(asked.script, !live);
+          noteStop(asked, live);
           if (live) place.leftOut.add(scriptKey(asked.script));
-        }
-        if (key !== undefined && !workerUnusable) remember(key, matches);
+        } else matches = answer;
       }
       step = steps.next(matches);
     }
     this.finish(place);
     if (!step.done || this.closed) return;
-    place.drawn = { text, result: step.value, byWorker: true };
+    place.drawn = { text, result: step.value, at: performance.now(), ...(live ? { live } : { inputs, macros }) };
     if (live) {
       lastLive = place.drawn;
       this.settle(place);
-    }
+    } else if (!workerUnusable) remember(place.drawn);
     if (this.running > 0 && performance.now() - this.redrawnAt < REDRAW_MS) return;
     this.redrawnAt = performance.now();
     this.redraw();

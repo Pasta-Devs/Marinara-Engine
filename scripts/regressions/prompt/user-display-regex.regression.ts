@@ -92,7 +92,9 @@ async function drawn(text: string, script: ReturnType<typeof parseScript>, optio
   let redraws = 0;
   const message = new RegexDrawings(() => void (redraws += 1));
   const show = () =>
-    message.show({ place: "text", text, order: 0, ...options }, () => regexReplacementSteps(text, script));
+    message.show({ place: "text", text, order: 0, inputs: [script], ...options }, () =>
+      regexReplacementSteps(text, script),
+    );
   const shown = [show()];
   for (let waits = 0; message.isWaiting("text") || redraws > 0; waits += 1) {
     assert.ok(waits < 1_000, "the message is drawn in the end");
@@ -114,8 +116,7 @@ assert.equal(asked.length, 0, "and the worker is not asked");
 
 assert.deepEqual(await drawn("a cab", slow), ["", "a c<a>"], "it is held back, then drawn with what the worker found");
 assert.deepEqual(asked, [{ source: "(a+)+b", text: "a cab" }]);
-assert.equal(applyScripts("a cab", [slow], "user_input"), "a c<a>", "the answer is remembered");
-assert.deepEqual(await drawn("a cab", slow), ["a c<a>"]);
+assert.deepEqual(await drawn("a cab", slow), ["a c<a>"], "a chat that is opened again does not wait");
 assert.equal(asked.length, 1);
 
 // A slow text while the reply is written: left out until it is finished, when it gets another try.
@@ -136,18 +137,36 @@ assert.equal(asked.length, 0);
 const changed = parseScript(row("display", "(a+)+b+", "<$1>"));
 assert.deepEqual(await drawn("a third cab", changed), ["", "a third c<a>"]);
 
-// A macro that gives another pattern every time is not asked about for ever.
+// Another name for the speaker draws the message again. A macro with a new value every time does not do so for ever.
 asked.length = 0;
-let roll = 0;
-const rolling = parseScript(row("display", "({{roll}}?a+)+b", "x"));
-const rollingMessage = new RegexDrawings(() => {});
-for (let round = 0; round < 20; round += 1) {
-  rollingMessage.show({ place: "text", text: "a cab", order: 0 }, () =>
-    regexReplacementSteps("a cab", rolling, () => String((roll += 1))),
+let speaker = () => "Mira";
+let redraws = 0;
+const named = parseScript(row("display", "(?:a+)+b", "{{char}}"));
+const message = new RegexDrawings(() => void (redraws += 1));
+const show = () =>
+  message.show(
+    { place: "text", text: "a cab", order: 0, inputs: [named], resolveMacros: () => speaker() },
+    (resolveMacros) => regexReplacementSteps("a cab", named, resolveMacros),
   );
-  await new Promise((resolve) => realTimeout(resolve, 5));
+async function redrawnUntilDone() {
+  show();
+  for (let waits = 0; waits < 20; waits += 1) {
+    await new Promise((resolve) => realTimeout(resolve, 2));
+    if (redraws === 0) continue;
+    redraws = 0;
+    show();
+  }
+  return show();
 }
-assert.ok(asked.length > 0 && asked.length <= 3, `asked ${asked.length} times`);
+assert.equal(await redrawnUntilDone(), "a cMira");
+assert.equal(asked.length, 1);
+speaker = () => "Juno";
+assert.equal(await redrawnUntilDone(), "a cJuno");
+assert.equal(asked.length, 2);
+let roll = 0;
+speaker = () => String((roll += 1));
+await redrawnUntilDone();
+assert.ok(asked.length <= 6, `asked ${asked.length} times`);
 
 Object.assign(globalThis, { setInterval: realInterval, setTimeout: realTimeout });
 performance.now = realNow;

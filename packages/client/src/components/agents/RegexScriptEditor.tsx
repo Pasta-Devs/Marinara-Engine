@@ -371,8 +371,15 @@ export function RegexScriptEditor() {
       trimScope: localTrimScope,
     };
     const macroContext = createLiveTestMacroContext(testInput);
-    const result = testDrawing.show({ place: "test", text: testInput, order: -1 }, () =>
-      regexReplacementSteps(testInput, script, (value) => resolveLiveTestMacros(value, macroContext)),
+    const drawing = {
+      place: "test",
+      text: testInput,
+      order: -1,
+      inputs: Object.values(script),
+      resolveMacros: (value: string) => resolveLiveTestMacros(value, macroContext),
+    };
+    const result = testDrawing.show(drawing, (resolveMacros) =>
+      regexReplacementSteps(testInput, script, resolveMacros),
     );
     return formatTextQuotes(result, quoteFormat);
   }, [
