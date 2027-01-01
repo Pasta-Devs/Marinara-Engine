@@ -48,6 +48,12 @@ assert.equal(readType("character"), "character");
 assert.equal(readType("costume"), "character&style");
 assert.equal(readType(undefined), "character&style");
 
+// The reference strength defaults to 1 and stays within V5's 0 to 5.
+const readStrength = (referenceStrength: unknown) =>
+  normalizeImageGenerationProfile({ version: 1, service: "novelai", novelai: { referenceStrength } }, "novelai").profile
+    .novelai?.referenceStrength;
+assert.deepEqual([undefined, "x", 2.5, 9, -1].map(readStrength), [1, 1, 2.5, 5, 0]);
+
 // On the wire: roles follow their pictures past the style plate and a duplicate, and V4.5 ignores them.
 {
   const sharp = await getSharp();
@@ -89,6 +95,11 @@ assert.equal(readType(undefined), "character&style");
     ]);
     await paint("nai-diffusion-5-full", { referenceType: "character" });
     assert.deepEqual(captions(), ["character", "character_mainoutfit", "costume", "character&style"]);
+    assert.deepEqual(sent.at(-1)!.director_reference_strength_values, [1, 1, 1, 1]);
+    // A raised strength reaches every picture but the style plate; V4.5 takes at most 1.
+    await paint("nai-diffusion-5-full", { styleReferenceImage: style, referenceStrength: 2.5 });
+    assert.deepEqual(sent.at(-1)!.director_reference_strength_values, [0.6, 2.5, 2.5, 2.5, 2.5]);
+    await paint("nai-diffusion-4-5-full", { referenceStrength: 2.5 });
     assert.deepEqual(sent.at(-1)!.director_reference_strength_values, [1, 1, 1, 1]);
     await paint("nai-diffusion-4-5-full", { referenceType: "character" });
     assert.deepEqual(captions(), ["character&style", "character&style", "character&style", "character&style"]);

@@ -17005,6 +17005,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "Reference pictures per image",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI charges 5 Anlas for each reference picture, on every image. The style reference counts. Over the limit, chat pictures drop lorebook pictures first, then the location, then outfit pictures; the characters' own pictures go last. Empty sends them all.",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "No limit",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "Reference strength",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "How closely a picture follows its reference pictures. Raise it when characters don't look like themselves. V5 goes up to 5, and NovelAI says it often works best above 1. V4.5 goes up to 1, so a higher number counts as 1.",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "NovelAI style plate preview",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "NovelAI style plate",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "Prompt guidance",
