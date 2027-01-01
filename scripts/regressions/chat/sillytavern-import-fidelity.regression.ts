@@ -23,6 +23,8 @@ import { createPromptsStorage } from "../../../packages/server/src/services/stor
 import { importSTLorebook } from "../../../packages/server/src/services/import/st-lorebook.importer.js";
 import { createLorebooksStorage } from "../../../packages/server/src/services/storage/lorebooks.storage.js";
 import { createRegexScriptsStorage } from "../../../packages/server/src/services/storage/regex-scripts.storage.js";
+import { createLibraryFoldersStorage } from "../../../packages/server/src/services/storage/library-folders.storage.js";
+import { importSTCharacter } from "../../../packages/server/src/services/import/st-character.importer.js";
 
 // ── SillyTavern's dates, read in local time like SillyTavern wrote them ──
 const local = (...parts: [number, number, number, number, number, number?]) =>
@@ -186,6 +188,85 @@ try {
   assert.equal(storedParameters.temperature, 0.6);
   assert.equal(storedParameters.topP, 0.9);
 
+  // ── A preset's own regexes come along, linked to it, in its own folder ──
+  const regexStorage = createRegexScriptsStorage(db);
+  const regexFolders = createLibraryFoldersStorage(db);
+  assert.equal(preset.regexImported, 0, "a preset without regexes brings none");
+  assert.equal(preset.regexSkipped, 0);
+  assert.deepEqual(await regexStorage.list(), []);
+  assert.deepEqual(await regexFolders.list("regex"), [], "and makes no folder");
+  await regexStorage.create({ name: "Mine", findRegex: "a", placement: ["ai_output"], order: 40 } as never);
+  // Three open-ended parts: the pattern check refuses this shape, though it is quick.
+  const refused = "<a>(.*?)</a>(.*?)<b>(.*?)</b>";
+  const stRegex = (scriptName: string, findRegex: string, rest: Record<string, unknown> = {}) => ({
+    id: scriptName,
+    scriptName,
+    findRegex,
+    replaceString: "$1",
+    trimStrings: [],
+    placement: [2],
+    disabled: false,
+    markdownOnly: false,
+    promptOnly: false,
+    minDepth: null,
+    maxDepth: null,
+    ...rest,
+  });
+  const storedRegex = [
+    stRegex("On", "/one/gi", { markdownOnly: true }),
+    stRegex("Off", "/two/g", { disabled: true, promptOnly: true }),
+    stRegex("Refused", `/${refused}/gs`, { minDepth: 1, maxDepth: 4 }),
+    stRegex("Broken", "/(three/g"),
+    stRegex("Lore only", "/four/g", { placement: [5] }),
+    stRegex("Empty", ""),
+    stRegex("No flags", "/five/", { placement: [1, 2] }),
+    stRegex("Name", "/\\b{{char}}\\b/gu"),
+  ];
+  const packed = await importSTPreset({ name: "Packed", prompts: [], extensions: { regex_scripts: storedRegex } }, db);
+  assert.ok("presetId" in packed && packed.presetId);
+  assert.equal(packed.regexImported, 5);
+  assert.equal(packed.regexSkipped, 3, "a broken pattern, an empty one and a script that runs nowhere here");
+  const packedRows = (await regexStorage.list()).filter((row) => row.name !== "Mine");
+  assert.deepEqual(
+    packedRows.map((row) => [row.name, row.enabled, row.findRegex, row.flags, row.applyMode, row.minDepth]),
+    [
+      ["On", "true", "one", "gi", "display", null],
+      ["Off", "false", "two", "g", "prompt", null],
+      ["Refused", "true", refused, "gs", "both", 1],
+      ["No flags", "true", "five", "", "both", null],
+      ["Name", "true", "\\b{{char}}\\b", "gu", "both", null],
+    ],
+    "in the file's order, on or off as in the file",
+  );
+  assert.ok(
+    packedRows.every((row) => row.order > 40),
+    "after every script already here",
+  );
+  assert.ok(packedRows.every((row) => row.targetPromptPresetIds === JSON.stringify([packed.presetId])));
+  assert.ok(packedRows.every((row) => row.targetCharacterIds === "[]"));
+  const [packedFolder, ...otherFolders] = await regexFolders.list("regex");
+  assert.deepEqual(otherFolders, []);
+  assert.equal(packedFolder?.name, "Packed");
+  assert.equal(packedFolder?.collapsed, true);
+  assert.deepEqual(
+    packedFolder?.itemIds,
+    packedRows.map((row) => row.id),
+  );
+
+  // A character card keeps a pattern the check refuses too.
+  const card = await importSTCharacter(
+    {
+      spec: "chara_card_v2",
+      data: { name: "Alder", extensions: { regex_scripts: [storedRegex[2], storedRegex[3]] } },
+    },
+    db,
+  );
+  assert.equal("regexSkipped" in card && card.regexSkipped, 1, "only the broken one is left out");
+  assert.equal(
+    (await regexStorage.list()).find((row) => row.targetCharacterIds.includes(String(card.characterId)))?.findRegex,
+    refused,
+  );
+
   // ── A SillyTavern folder: persona lock, dates, notes and preset settings in the report ──
   const dataDir = join(scratch, "SillyTavern", "data", "default-user");
   await mkdir(join(dataDir, "characters"), { recursive: true });
@@ -211,7 +292,13 @@ try {
   );
   await writeFile(
     join(dataDir, "OpenAI Settings", "Mine.json"),
-    JSON.stringify({ temperature: 0.7, top_a: 0.2, openai_max_tokens: 500, prompts: [] }),
+    JSON.stringify({
+      temperature: 0.7,
+      top_a: 0.2,
+      openai_max_tokens: 500,
+      prompts: [],
+      extensions: { regex_scripts: [stRegex("From the folder", "/six/g"), stRegex("Broken", "/(six/g")] },
+    }),
   );
   const result = await runSTBulkImport(
     join(scratch, "SillyTavern"),
@@ -233,6 +320,11 @@ try {
   assert.equal(result.report?.personasLinked, 1, JSON.stringify(result.report));
   assert.equal(result.report?.authorsNotes, 1);
   assert.equal(result.report?.presetsWithSettings, 1);
+  assert.equal(result.report?.regexSkipped, 1, "a preset's broken regex is counted");
+  assert.ok(
+    (await regexStorage.list()).some((row) => row.name === "From the folder"),
+    "the folder's preset brought its regex",
+  );
   assert.deepEqual(new Set(result.report?.presetSettingsLeftOut), new Set(["topA", "maxTokens"]));
 
   const robin = (await characters.listPersonas()).find((persona) => persona.data.name === "Robin");

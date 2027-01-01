@@ -143,7 +143,8 @@ export function PausableLibraryFolder({
       : deleteConfirmMessage;
   return (
     <div className="rounded-lg border border-[var(--border)]" {...{ [dataAttribute]: folder.id }}>
-      <div className="flex items-center gap-1.5 px-2 py-1">
+      {/* The buttons move below the name as a group when a narrow panel would leave it less than min-w-40. */}
+      <div className="flex flex-wrap items-center gap-x-1.5 px-2 py-1">
         {editing ? (
           <Input
             compact
@@ -159,7 +160,7 @@ export function PausableLibraryFolder({
               if (name && name !== folder.name) updateFolder.mutate({ id: folder.id, name }, { onError });
             }}
             onKeyDown={(event) => handleFolderRenameInputKeyDown(event, () => setEditingFolder(null))}
-            className="min-w-0 flex-1"
+            className="min-w-40 flex-1"
           />
         ) : (
           <button
@@ -167,7 +168,7 @@ export function PausableLibraryFolder({
             aria-expanded={searching || !folder.collapsed}
             aria-label={folder.name}
             onClick={() => updateFolder.mutate({ id: folder.id, collapsed: !folder.collapsed }, { onError })}
-            className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-semibold"
+            className="flex min-h-9 min-w-40 flex-1 items-center gap-1.5 text-left text-xs font-semibold"
           >
             {folder.collapsed && !searching ? (
               <ChevronRight size="0.75rem" className="shrink-0" />
@@ -186,65 +187,67 @@ export function PausableLibraryFolder({
             </span>
           </button>
         )}
-        {switchLabel && (
-          <SettingsSwitch
-            ariaLabel={switchLabel}
-            title={switchHint}
-            checked={!paused}
-            disabled={busy || updateFolder.isPending || parentPaused}
-            onChange={(checked) => updateFolder.mutate({ id: folder.id, paused: !checked }, { onError })}
-            className="min-h-9 p-0 hover:bg-transparent"
-          />
-        )}
-        {!selectionMode && (
-          <>
-            <IconButton
-              onClick={() => setEditingFolder({ id: folder.id, name: folder.name })}
-              label={localizeUi("ui.panels.backgroundpicker.renameFolder")}
-              size="small"
-              className="min-h-8 shrink-0 p-1.5"
-            >
-              <Pencil size="0.75rem" />
-            </IconButton>
-            {tree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {switchLabel && (
+            <SettingsSwitch
+              ariaLabel={switchLabel}
+              title={switchHint}
+              checked={!paused}
+              disabled={busy || updateFolder.isPending || parentPaused}
+              onChange={(checked) => updateFolder.mutate({ id: folder.id, paused: !checked }, { onError })}
+              className="min-h-9 p-0 hover:bg-transparent"
+            />
+          )}
+          {!selectionMode && (
+            <>
               <IconButton
-                onClick={() => void createSubfolder()}
-                label={localizeUi("ui.folders.newSubfolder")}
+                onClick={() => setEditingFolder({ id: folder.id, name: folder.name })}
+                label={localizeUi("ui.panels.backgroundpicker.renameFolder")}
                 size="small"
                 className="min-h-8 shrink-0 p-1.5"
               >
-                <FolderPlus size="0.75rem" />
+                <Pencil size="0.75rem" />
               </IconButton>
-            )}
-            <IconButton
-              onClick={() => void moveFolder()}
-              label={localizeUi("ui.folders.moveFolder")}
-              size="small"
-              className="min-h-8 shrink-0 p-1.5"
-            >
-              <FolderInput size="0.75rem" />
-            </IconButton>
-            <IconButton
-              onClick={async () => {
-                if (
-                  !(await confirmNonEmptyFolderDelete(itemCount + subfolderCount, {
-                    title: localizeUi("ui.panels.backgroundpicker.deleteFolder"),
-                    message: deleteMessage,
-                    confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                    tone: "destructive",
-                  }))
-                )
-                  return;
-                deleteFolder.mutate(folder.id, { onError });
-              }}
-              label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-              size="small"
-              className="min-h-8 shrink-0 p-1.5"
-            >
-              <Trash2 size="0.75rem" />
-            </IconButton>
-          </>
-        )}
+              {tree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
+                <IconButton
+                  onClick={() => void createSubfolder()}
+                  label={localizeUi("ui.folders.newSubfolder")}
+                  size="small"
+                  className="min-h-8 shrink-0 p-1.5"
+                >
+                  <FolderPlus size="0.75rem" />
+                </IconButton>
+              )}
+              <IconButton
+                onClick={() => void moveFolder()}
+                label={localizeUi("ui.folders.moveFolder")}
+                size="small"
+                className="min-h-8 shrink-0 p-1.5"
+              >
+                <FolderInput size="0.75rem" />
+              </IconButton>
+              <IconButton
+                onClick={async () => {
+                  if (
+                    !(await confirmNonEmptyFolderDelete(itemCount + subfolderCount, {
+                      title: localizeUi("ui.panels.backgroundpicker.deleteFolder"),
+                      message: deleteMessage,
+                      confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                      tone: "destructive",
+                    }))
+                  )
+                    return;
+                  deleteFolder.mutate(folder.id, { onError });
+                }}
+                label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+                size="small"
+                className="min-h-8 shrink-0 p-1.5"
+              >
+                <Trash2 size="0.75rem" />
+              </IconButton>
+            </>
+          )}
+        </div>
       </div>
       {/* A search opens matching folders for the view only; the saved collapse state is untouched. */}
       <SmoothFolderContent open={searching || !folder.collapsed} innerClassName="px-1 pb-1">

@@ -534,51 +534,25 @@ assert.match(
   "unsupported placement warnings must use the localized message",
 );
 
-const characterRegexSectionSource = readFileSync(
-  join(repositoryRoot, "packages/client/src/components/characters/CharacterRegexSection.tsx"),
+// A character's and a preset's own import share one hook.
+const scopedRegexImportSource = readFileSync(
+  join(repositoryRoot, "packages/client/src/hooks/use-regex-scripts.ts"),
   "utf8",
 );
-const scopedUnsupportedRegexPlacementGate =
-  /const unsupportedPlacements = getUnsupportedStRegexPlacements\(entry\);[\s\S]*?const normalized =/u.exec(
-    characterRegexSectionSource,
+const scopedRegexImportLoop =
+  /for \(const \[index, entry\] of entries\.entries\(\)\) \{[\s\S]*?return \{ imported, failed, warnings \};/u.exec(
+    scopedRegexImportSource,
   )?.[0];
-assert.ok(scopedUnsupportedRegexPlacementGate, "the character-scoped regex placement branch remains discoverable");
-assert.doesNotMatch(
-  scopedUnsupportedRegexPlacementGate,
-  /continue;/u,
-  "unsupported SillyTavern placements must not discard an entire character-scoped regex entry",
-);
-const scopedRegexBeforeSuccessfulImport =
-  /const unsupportedPlacements = getUnsupportedStRegexPlacements\(entry\);[\s\S]*?imported\+\+;/u.exec(
-    characterRegexSectionSource,
-  )?.[0];
-assert.ok(scopedRegexBeforeSuccessfulImport, "the character-scoped regex pre-import path remains discoverable");
-assert.doesNotMatch(
-  scopedRegexBeforeSuccessfulImport,
-  /warnings\.push/u,
-  "character-scoped placement warnings must not be emitted before the regex imports successfully",
-);
-const scopedSupportedImportPath = scopedRegexBeforeSuccessfulImport.replace(
-  /if \((?:!normalized|"details" in result)\) \{[\s\S]*?continue;\s*\}/gu,
-  "",
-);
-assert.doesNotMatch(
-  scopedSupportedImportPath,
-  /continue;/u,
-  "supported character-scoped regex entries must reach the import even when some placements are unsupported",
-);
-const successfulScopedRegexImportWarning =
-  /imported\+\+;[\s\S]*?warnings\.push\([\s\S]*?ignoredUnsupportedRegexPlacements"/u.exec(
-    characterRegexSectionSource,
-  )?.[0];
-assert.ok(
-  successfulScopedRegexImportWarning,
-  "the successful character-scoped regex import warning remains discoverable",
-);
+assert.ok(scopedRegexImportLoop, "the scoped regex import loop remains discoverable");
 assert.match(
-  successfulScopedRegexImportWarning,
-  /localizeUi\("ui\.panels\.presetspanel\.ignoredUnsupportedRegexPlacements"/u,
-  "character-scoped imports use the localized unsupported-placement warning",
+  scopedRegexImportLoop,
+  /imported\+\+;[\s\S]*?getUnsupportedStRegexPlacements\(entry\)[\s\S]*?ignoredUnsupportedRegexPlacements"/u,
+  "unsupported placements produce a localized warning only after the scoped regex imports successfully",
+);
+assert.doesNotMatch(
+  scopedRegexImportLoop.slice(scopedRegexImportLoop.indexOf("getUnsupportedStRegexPlacements")),
+  /continue;/u,
+  "unsupported SillyTavern placements must not discard an entire scoped regex entry",
 );
 
 const gameSetupWizardSource = readFileSync(

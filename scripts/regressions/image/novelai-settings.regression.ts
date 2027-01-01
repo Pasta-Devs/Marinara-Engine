@@ -650,6 +650,8 @@ try {
   const sent: Array<{
     request: Record<string, any>;
     references: Array<{ width?: number; height?: number; alpha?: boolean }>;
+    /** Each picture's top left pixel, see-through in the cut-outs below. */
+    corners: number[][];
   }> = [];
   const referenceDns = mock.method(dns, "lookup", async () => [{ address: "8.8.8.8", family: 4 }]);
   const referenceFetch = mock.method(
@@ -659,18 +661,19 @@ try {
       const form = init?.body;
       if (typeof form === "string") {
         // No reference left (a budget of 0): a plain JSON request.
-        sent.push({ request: JSON.parse(form), references: [] });
+        sent.push({ request: JSON.parse(form), references: [], corners: [] });
         return new Response(new Uint8Array(sampleSource), { status: 200, headers: { "content-type": "image/png" } });
       }
       assert.ok(form instanceof FormData, "Precise Reference requests are multipart");
       const references = [];
+      const corners = [];
       for (let index = 0; form.has(`director_ref_${index}`); index++) {
-        const meta = await sharp(
-          Buffer.from(await (form.get(`director_ref_${index}`) as Blob).arrayBuffer()),
-        ).metadata();
+        const file = Buffer.from(await (form.get(`director_ref_${index}`) as Blob).arrayBuffer());
+        const meta = await sharp(file).metadata();
         references.push({ width: meta.width, height: meta.height, alpha: meta.hasAlpha });
+        corners.push([...(await sharp(file).raw().toBuffer()).subarray(0, meta.channels)]);
       }
-      sent.push({ request: JSON.parse(await (form.get("request") as Blob).text()), references });
+      sent.push({ request: JSON.parse(await (form.get("request") as Blob).text()), references, corners });
       return new Response(new Uint8Array(sampleSource), { status: 200, headers: { "content-type": "image/png" } });
     },
   );
@@ -772,6 +775,42 @@ try {
     assert.equal(sentCount(), 0, "a budget of 0 sends no reference at all");
     await paint("nai-diffusion-5-full", { referenceImages: [portrait, cutout, third] }, { referenceBudget: null });
     assert.equal(sentCount(), 3, "no budget: every picture, as before");
+
+    // A cut-out that already has the size NovelAI reads isn't resized, so its old backdrop must be cleared (#12295).
+    const sprite = await picture(832, 1216, 0);
+    await paint(
+      "nai-diffusion-5-full",
+      { referenceImage: undefined, referenceImages: [sprite] },
+      { styleReferenceImage: await picture(1024, 1024, 0) },
+    );
+    assert.deepEqual(
+      sent.at(-1)!.references,
+      [
+        { width: 1024, height: 1024, alpha: true },
+        { width: 832, height: 1216, alpha: true },
+      ],
+      "V5 keeps the transparency",
+    );
+    assert.deepEqual(
+      sent.at(-1)!.corners,
+      [
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ],
+      "V5: the style reference and the character hold black where they are see-through",
+    );
+    await paint("nai-diffusion-4-5-full", {
+      referenceImage: undefined,
+      referenceImages: [sprite, await picture(1024, 1536, 0)],
+    });
+    assert.deepEqual(
+      sent.at(-1)!.corners,
+      [
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+      "V4.5 gets a cut-out lying on black, resized or not",
+    );
   } finally {
     referenceFetch.mock.restore();
     referenceDns.mock.restore();

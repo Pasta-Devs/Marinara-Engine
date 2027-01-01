@@ -210,7 +210,7 @@ Below the modes, the panel lists each character's scoped scripts with a switch f
 A script can also run only while certain prompt presets are in use. There are two ways.
 
 - In the editor, turn on **Specific prompt presets** in the **Apply to** card and pick one or more presets with **Add prompt preset…**. The script then runs only while one of those presets is active. With the toggle off, the script "Applies to all prompt presets". Pick at least one preset when it is on.
-- On the preset: open the preset and go to its **Regex** section. Its **Regex scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, or use **Add existing script** to link one you already have.
+- On the preset: open the preset and go to its **Regex** section. Its **Regex scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, **Import** to link every script from a regex file, or use **Add existing script** to link one you already have.
 
 Linking a global script to a preset stops it from running with other presets. The same section holds the preset's **Scoped regex default**; see [Presets](../prompts/presets.md).
 
@@ -223,7 +223,9 @@ Marinara reads regex scripts bundled in a SillyTavern character card. When you i
 - **Character only** (default): the scripts stay scoped to that character.
 - **Global**: the scripts go to **Presets → Regexes** and can run across chats.
 
-The choice appears in the single-character import dialog and in the bulk **Import from SillyTavern folder** flow. Scripts with an empty pattern or a mistake in the pattern are skipped. To import a plain JSON file of scripts, click **Import / Export** in **Regexes**, then **Import**. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
+The choice appears in the single-character import dialog and in the bulk **Import from SillyTavern folder** flow. Marinara leaves out scripts whose pattern is empty or broken, and scripts that run only on slash commands, World Info or reasoning. To import a plain JSON file of scripts, click **Import / Export** in **Regexes**, then **Import**. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
+
+A SillyTavern preset can also bring its own regex scripts. When you [import the preset](../data/importing-from-sillytavern.md), its scripts are linked to it, so they run only while you use that preset. Each script stays on or off, as in the file. They go into a folder with the preset's name in **Presets → Regexes**. Use the folder's switch to pause or resume them together.
 
 **Export regexes to JSON** in **More actions** (**…**) saves all global scripts to one file. To save only some, click **Import / Export**, then **Export**, or use **Export** while selecting scripts. A regex JSON export keeps individual script settings. Use **Export profile** with **Marinara native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
 

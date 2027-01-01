@@ -15,7 +15,6 @@ import {
   containsDecisionStatements,
   dropUnreadableOnboarding,
   isJsonRecord,
-  isPatternSafe,
   ONBOARDING_MAX_QUESTIONS,
   splitCharacterDescription,
   withoutScheduleRunState,
@@ -249,8 +248,8 @@ function convertStPlacements(placement: unknown): RegexPlacement[] | null {
 
 /**
  * How many SillyTavern regex scripts the importers leave out and report: ones that run only on slash commands (3),
- * World Info (5) or reasoning (6), which regex scripts here don't cover, and ones whose pattern is empty, unsafe
- * or won't compile.
+ * World Info (5) or reasoning (6), which regex scripts here don't cover, and ones whose pattern is empty or won't
+ * compile.
  */
 export function countStRegexScriptsLeftOut(stScripts: unknown): number {
   if (!Array.isArray(stScripts)) return 0;
@@ -276,8 +275,9 @@ function convertStRegexApplyMode(s: Record<string, unknown>): "prompt" | "displa
 /**
  * Convert a SillyTavern card's embedded `regex_scripts` into CreateRegexScriptInput
  * rows scoped to the imported character. ST stores the pattern as `/source/flags`
- * (or a bare source) and placements as numbers; scripts with an empty or
- * ReDoS-prone source, or one that won't compile, are skipped.
+ * (or a bare source) and placements as numbers; scripts with an empty source,
+ * or one that won't compile, are skipped. A pattern the safety check refuses is
+ * kept: whatever runs it decides how.
  */
 export function convertStRegexScripts(
   stScripts: unknown,
@@ -294,10 +294,11 @@ export function convertStRegexScripts(
     // ST patterns are usually `/source/flags`; fall back to treating the whole string as the source.
     const delimited = /^\/(.*)\/([a-z]*)$/is.exec(rawFind);
     const source = delimited ? delimited[1]! : rawFind;
-    if (!source || !isPatternSafe(source)) continue;
+    if (!source) continue;
     const flags = Array.from(new Set((delimited?.[2] ?? "").replace(/[^gimsuy]/g, ""))).join("");
     try {
-      new RegExp(source, flags);
+      // Macros are filled in before a script runs; with the u flag their braces alone would not compile.
+      new RegExp(source.replace(/\{\{[^{}]*\}\}/g, "x"), flags);
     } catch {
       continue;
     }
