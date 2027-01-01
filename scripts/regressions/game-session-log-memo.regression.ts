@@ -71,16 +71,16 @@ pass([first[0]!], inputs);
 pass(first, inputs);
 assert.equal(builds, 3, "an entry for a message that left the pass is dropped");
 
-// Compiled patterns are shared, unsafe or invalid ones are refused, and flags are part of the key.
+// Compiled patterns are shared, unsafe ones are left to the worker, and flags are part of the key.
 const bold = compileRegexScriptPattern("\\*\\*(.+?)\\*\\*", "g");
-assert.ok(bold);
+assert.ok(bold instanceof RegExp);
 assert.equal(compileRegexScriptPattern("\\*\\*(.+?)\\*\\*", "g"), bold, "the same pattern compiles once");
 assert.notEqual(compileRegexScriptPattern("\\*\\*(.+?)\\*\\*", "gi"), bold, "flags are part of the key");
 // A pattern over the safety check's length limit stands in for an unsafe one.
 assert.equal(
   compileRegexScriptPattern("a".repeat(1001), "g"),
-  null,
-  "a pattern the safety check refuses stays refused",
+  "slow",
+  "a pattern the safety check refuses is not compiled for the page",
 );
 assert.equal(compileRegexScriptPattern("(unclosed", "g"), null, "an invalid pattern is refused");
 

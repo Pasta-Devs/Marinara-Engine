@@ -2,7 +2,10 @@
 // saved message keeps the text as typed; they used to be written into it at send. A message sent
 // before this change already holds its display scripts' rewrite: it carries no displayRegexAtRender flag and is
 // drawn as saved, so the scripts are not applied twice. SillyTavern chats are imported as typed and take them.
+// A pattern the safety check turns down runs in a worker, never on the page's own thread, and is stopped there when it
+// takes too long (packages/client/src/lib/slow-regex.ts). A stand-in for the browser's Worker shows what it is asked.
 import assert from "node:assert/strict";
+import { findRegexMatches, isPatternSafe } from "../../../packages/shared/src/index.js";
 
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -10,8 +13,35 @@ process.env.LOG_LEVEL = "silent";
 process.env.DISABLE_REQUEST_LOGGING = "true";
 process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 
-const { applyScripts, parseScript, parseScripts, userMessageTakesDisplayRegex } =
+const asked: { source: string; text: string }[] = [];
+let workersEnded = 0;
+/** Answers like workers/regex-matches.worker.ts. A run of a's keeps it busy for good. */
+class StandInWorker {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  constructor() {
+    queueMicrotask(() => this.onmessage?.({ data: "ready" }));
+  }
+  postMessage({ source, flags, text }: { source: string; flags: string; text: string }) {
+    asked.push({ source, text });
+    if (text.includes("aaaaaa")) return;
+    const data = structuredClone(findRegexMatches(text, new RegExp(source, flags)));
+    queueMicrotask(() => this.onmessage?.({ data }));
+  }
+  terminate() {
+    workersEnded += 1;
+  }
+}
+(globalThis as { Worker?: unknown }).Worker = StandInWorker;
+// Ten times as fast a clock, so a stop takes a tenth of a second.
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() * 10;
+const { setInterval: realInterval, setTimeout: realTimeout } = globalThis;
+globalThis.setInterval = ((run: () => void, ms = 0) => realInterval(run, ms / 10)) as typeof setInterval;
+globalThis.setTimeout = ((run: () => void, ms = 0) => realTimeout(run, ms / 10)) as typeof setTimeout;
+
+const { applyScripts, parseScript, parseScripts, regexReplacementSteps, userMessageTakesDisplayRegex } =
   await import("../../../packages/client/src/hooks/use-apply-regex.js");
+const { RegexDrawings } = await import("../../../packages/client/src/lib/slow-regex.js");
 
 const row = (applyMode: string, findRegex: string, replaceString: string) => ({
   id: `script-${applyMode}`,
@@ -54,6 +84,73 @@ assert.equal(userMessageTakesDisplayRegex({ displayRegexAtRender: true }), true)
 assert.equal(userMessageTakesDisplayRegex('{"displayRegexAtRender":true}'), true);
 assert.equal(userMessageTakesDisplayRegex({}), false, "a message sent before the change is drawn as saved");
 assert.equal(userMessageTakesDisplayRegex(null), false);
+
+// ── Patterns the safety check turns down ──
+
+/** One message on the page: what it shows each time it is drawn, until it has nothing left to wait for. */
+async function drawn(text: string, script: ReturnType<typeof parseScript>, options: { live?: boolean } = {}) {
+  let redraws = 0;
+  const message = new RegexDrawings(() => void (redraws += 1));
+  const show = () =>
+    message.show({ place: "text", text, order: 0, ...options }, () => regexReplacementSteps(text, script));
+  const shown = [show()];
+  for (let waits = 0; message.isWaiting("text") || redraws > 0; waits += 1) {
+    assert.ok(waits < 1_000, "the message is drawn in the end");
+    await new Promise((resolve) => realTimeout(resolve, 5));
+    if (redraws === 0) continue;
+    redraws = 0;
+    shown.push(show());
+  }
+  return shown;
+}
+const LONG_RUN = "a".repeat(40);
+const slow = parseScript(row("display", "(a+)+b", "<$1>"));
+assert.equal(isPatternSafe(slow.findRegex), false);
+
+assert.deepEqual(await drawn("frown", scripts[0]!), ["smile"], "a pattern the check accepts is drawn at once");
+assert.equal(applyScripts("a cab", [slow], "user_input"), "a cab", "nothing waits where a text is made in one go");
+assert.equal(applyScripts(`${LONG_RUN}!`, [slow], "user_input"), `${LONG_RUN}!`, "the page does not run it itself");
+assert.equal(asked.length, 0, "and the worker is not asked");
+
+assert.deepEqual(await drawn("a cab", slow), ["", "a c<a>"], "it is held back, then drawn with what the worker found");
+assert.deepEqual(asked, [{ source: "(a+)+b", text: "a cab" }]);
+assert.equal(applyScripts("a cab", [slow], "user_input"), "a c<a>", "the answer is remembered");
+assert.deepEqual(await drawn("a cab", slow), ["a c<a>"]);
+assert.equal(asked.length, 1);
+
+// A slow text while the reply is written: left out until it is finished, when it gets another try.
+const live = await drawn(`${LONG_RUN}1`, slow, { live: true });
+assert.equal(live.at(-1), `${LONG_RUN}1`, "the reply shows without the script");
+assert.equal(workersEnded, 1, "the worker that was too slow is ended");
+assert.equal(asked.length, 2);
+assert.equal((await drawn(`${LONG_RUN}1`, slow)).at(-1), `${LONG_RUN}1`);
+assert.equal(asked.length, 3, "the finished reply asks once more");
+// Three finished texts that took too long, and the script is off. Changing it is another script.
+await drawn(`${LONG_RUN}2`, slow);
+assert.deepEqual(await drawn("another cab", slow), ["", "another c<a>"], "two stops leave it on");
+await drawn(`${LONG_RUN}3`, slow);
+assert.equal(workersEnded, 4);
+asked.length = 0;
+assert.deepEqual(await drawn("a third cab", slow), ["a third cab"], "three stops turn it off");
+assert.equal(asked.length, 0);
+const changed = parseScript(row("display", "(a+)+b+", "<$1>"));
+assert.deepEqual(await drawn("a third cab", changed), ["", "a third c<a>"]);
+
+// A macro that gives another pattern every time is not asked about for ever.
+asked.length = 0;
+let roll = 0;
+const rolling = parseScript(row("display", "({{roll}}?a+)+b", "x"));
+const rollingMessage = new RegexDrawings(() => {});
+for (let round = 0; round < 20; round += 1) {
+  rollingMessage.show({ place: "text", text: "a cab", order: 0 }, () =>
+    regexReplacementSteps("a cab", rolling, () => String((roll += 1))),
+  );
+  await new Promise((resolve) => realTimeout(resolve, 5));
+}
+assert.ok(asked.length > 0 && asked.length <= 3, `asked ${asked.length} times`);
+
+Object.assign(globalThis, { setInterval: realInterval, setTimeout: realTimeout });
+performance.now = realNow;
 
 const { closeDB, getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");

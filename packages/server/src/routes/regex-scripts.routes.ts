@@ -30,9 +30,6 @@ export async function regexScriptsRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  // Imports keep patterns flagged by the conservative safety heuristic so the
-  // user can inspect and repair them instead of losing entries from a bundle.
-  // Runtime application still skips unsafe patterns.
   // A whole file comes as a list in one request, and gets one result per script:
   // its new ID, or what is wrong with it.
   app.post("/import", async (req) => {
