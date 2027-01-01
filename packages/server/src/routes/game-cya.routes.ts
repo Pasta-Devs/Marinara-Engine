@@ -44,9 +44,9 @@ export async function gameCyaRoutes(app: FastifyInstance) {
     return send(reply, await sessions.state(query.data.chatId, query.data.anchor));
   });
   app.post("/leave", async (req, reply) => {
-    const body = fight.safeParse(req.body);
+    const body = fight.extend({ leaving: id }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "A fight is left by its chat and message." });
-    return send(reply, await sessions.leave(body.data.chatId, body.data.anchor));
+    return send(reply, await sessions.leave(body.data.chatId, body.data.anchor, body.data.leaving));
   });
   app.post("/command", async (req, reply) => {
     const body = fight.extend({ revision: z.number().int(), command }).safeParse(req.body);

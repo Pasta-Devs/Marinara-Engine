@@ -4,6 +4,7 @@ import type { CombatSummary, CyaCommand, CyaView, Message, RulesetLiveStates } f
 import { api, ApiError } from "../lib/api-client";
 import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { invalidateChatRecords } from "../lib/chat-keys";
+import { generateClientId } from "../lib/utils";
 import { useUIStore } from "../stores/ui.store";
 
 export type CyaFightView = CyaView & {
@@ -34,9 +35,10 @@ export function useCyaStart() {
 
 /** Leaves a fight that is still being set up to the story. The fight, where it had begun after all: then it is played. */
 export async function leaveCyaSetup(chatId: string, anchor: string): Promise<CyaFightView | null> {
+  const leaving = generateClientId();
   for (let tries = 0; tries < 3; tries++)
     try {
-      return (await api.post<{ fight: CyaFightView | null }>("/game/cya/leave", { chatId, anchor })).fight;
+      return (await api.post<{ fight: CyaFightView | null }>("/game/cya/leave", { chatId, anchor, leaving })).fight;
     } catch (failed) {
       // Its rules are gone: there is nothing to play, so the story has it. One that was lost is said again.
       if (failed instanceof ApiError) break;
