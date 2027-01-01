@@ -213,6 +213,7 @@ for (const theme of ONE_THEME) {
           }
           // The step just left stays for its fade, and a press on its Next button then can get lost.
           await expect(heading).not.toHaveText(previous);
+          await expect(wizard.getByRole("button", { name: "Close setup", exact: true })).toBeVisible();
         }
       };
       let failed = false;
