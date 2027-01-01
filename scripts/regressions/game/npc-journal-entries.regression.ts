@@ -387,6 +387,8 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   assert.equal(prose.reputation, 0);
   assert.deepEqual(prose.notes, ["kept"], "no +0 line");
   assert.equal(run({ action: "CONSTRUCTOR" }).reputation, 0, "an inherited name is no action word");
+  const unnoted = processReputationActions([{ ...base, notes: [] }], [{ npcId: "ada", action: "questioned" }]).npcs[0]!;
+  assert.equal(unnoted.notes.length, 1, "an NPC with no notes keeps a first one, so the Journal lists them");
   assert.deepEqual(
     readReputationTags('[reputation: npc="Ada" reason="shared a meal"]'),
     [],

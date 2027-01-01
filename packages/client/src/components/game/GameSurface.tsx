@@ -358,6 +358,7 @@ import {
   type MusicEnemyTier,
   scoreAmbient,
   normalizeCharacterLookupName,
+  resolveReputationModifier,
   uniqueCharacterKeyFor,
   partyHealthWidgetUpdates,
   readRulesetSheetEnvelope,
@@ -6491,9 +6492,11 @@ function GameSurfaceComponent({
     if (!hostedRoom && result.reputationChanges?.length) {
       // The GM's own [reputation:] tags speak for the people they name this turn; the Scene Analyzer only fills in
       // for people the GM left untagged, so one beat never counts twice.
-      // Only the tags the inline path applied count, matched by the whole name, so "Ann" never hides "Ann Smith".
+      // Only the tags the inline path applied and that moved someone count, matched by the whole name, so "Ann" never hides "Ann Smith".
       const tagged = new Set(
-        parseTurnTags(msg.content ?? "").reputationActions.map((tag) => normalizeCharacterLookupName(tag.npcName)),
+        parseTurnTags(msg.content ?? "")
+          .reputationActions.filter((tag) => resolveReputationModifier(tag) !== 0)
+          .map((tag) => normalizeCharacterLookupName(tag.npcName)),
       );
       const counted = new Set<string>();
       const repActions = result.reputationChanges.flatMap((rc) => {

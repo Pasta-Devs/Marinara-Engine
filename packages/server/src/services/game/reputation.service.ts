@@ -5,82 +5,12 @@
 
 import {
   normalizeCharacterLookupName,
-  readReputationImpact,
+  resolveReputationModifier,
   type GameNpc,
-  type ReputationImpact,
+  type ReputationChangeInput,
 } from "@marinara-engine/shared";
 
-/** Action tags and their default reputation modifiers. */
-const ACTION_MODIFIERS: Record<string, number> = {
-  // Positive
-  helped: 15,
-  rescued: 25,
-  gifted: 10,
-  complimented: 5,
-  defended: 20,
-  traded_fair: 8,
-  healed: 12,
-  freed: 20,
-  allied: 30,
-
-  // Negative
-  threatened: -20,
-  attacked: -30,
-  robbed: -25,
-  insulted: -10,
-  lied: -15,
-  betrayed: -40,
-  ignored: -5,
-  deceived: -15,
-  killed_ally: -50,
-
-  // Neutral/Contextual
-  questioned: 0,
-  met: 3,
-  traded: 5,
-  intimidated: -10,
-  persuaded: 2,
-  bribed: -3,
-};
-
-/** Points for each impact a tag or the Scene Analyzer picks. */
-const IMPACT_MODIFIERS: Record<ReputationImpact, number> = {
-  slight_up: 3,
-  moderate_up: 8,
-  major_up: 18,
-  slight_down: -3,
-  moderate_down: -8,
-  major_down: -18,
-};
-
-/** The largest change one given number may make. */
-const MAX_CUSTOM_MODIFIER = 30;
-
-/** A reputation change as tags, the Scene Analyzer and the route give it. */
-export interface ReputationChangeInput {
-  /** An older action word ("helped"), or a note on what happened. */
-  action?: string;
-  /** One of REPUTATION_IMPACTS. */
-  impact?: string;
-  /** Why the stance moved. */
-  reason?: string;
-  modifier?: number;
-}
-
-/** The points a change is worth: a given number (clamped), else its impact, else a known action word in any case or
- *  spacing ("Traded Fair"). Anything else is worth nothing. */
-export function resolveReputationModifier(change: ReputationChangeInput): number {
-  if (typeof change.modifier === "number" && Number.isFinite(change.modifier)) {
-    return Math.round(Math.max(-MAX_CUSTOM_MODIFIER, Math.min(MAX_CUSTOM_MODIFIER, change.modifier)));
-  }
-  const impact = readReputationImpact(change.impact);
-  if (impact) return IMPACT_MODIFIERS[impact];
-  const key = (change.action ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
-  return Object.hasOwn(ACTION_MODIFIERS, key) ? ACTION_MODIFIERS[key]! : 0;
-}
+export { resolveReputationModifier, type ReputationChangeInput };
 
 export type ReputationTier = "devoted" | "allied" | "friendly" | "neutral" | "unfriendly" | "hostile" | "enemy";
 
@@ -293,8 +223,8 @@ export function processReputationActions(
       isNew = true;
     }
 
-    // A person just met keeps a first note even when it moved nothing, so the Journal lists them (#11785).
-    const result = applyReputationChange(npc, entry, undefined, { noteNoChange: isNew });
+    // A person's first note is kept even when it moved nothing, so the Journal lists them (#11785).
+    const result = applyReputationChange(npc, entry, undefined, { noteNoChange: isNew || npc.notes.length === 0 });
     npcMap.set(npc.id, result.npc);
     changes.push({
       npcId: npc.id,

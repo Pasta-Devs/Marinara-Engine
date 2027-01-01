@@ -281,6 +281,19 @@ export function GameJournal({
       .catch((error) => toastError(error, translate("ui.game.gamejournal.loadFailed")));
   }, [chatId]);
 
+  // A turn can move a bond: read the bonds again after each one, leaving the entries and notes being edited alone.
+  useEffect(() => {
+    if (!worldTurnKey) return;
+    let live = true;
+    api
+      .get<{ bonds?: GameBondPair[] }>(`/game/${chatId}/journal`)
+      .then((res) => live && setBonds(Array.isArray(res.bonds) ? res.bonds : []))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [chatId, worldTurnKey]);
+
   const saveNotes = useCallback(
     (text: string) => {
       api
