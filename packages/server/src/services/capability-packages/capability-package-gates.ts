@@ -1,5 +1,9 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { CONVERSATION_COMMAND_AGENT_IDS, type InstalledCapabilityPackage } from "@marinara-engine/shared";
+import {
+  CONVERSATION_COMMAND_AGENT_IDS,
+  getTurnGameEngine,
+  type InstalledCapabilityPackage,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
@@ -47,7 +51,9 @@ async function chatUsesPackage(
     return true;
   }
   if (manifest.kind.includes("turn-game")) {
-    return !!(await createGameEngineStateStorage(db).getLatest(chat.id, TURN_GAME_SCOPE));
+    const game = await createGameEngineStateStorage(db).getLatest(chat.id, TURN_GAME_SCOPE);
+    // A game whose engine runs belongs to a package that has started.
+    return !!game && !getTurnGameEngine(game.gameType);
   }
   return false;
 }
@@ -61,10 +67,14 @@ async function providesAny(packageId: string, agentTypes: readonly unknown[]): P
 const packageLabel = ({ id, manifest }: InstalledCapabilityPackage) => ({ id, name: manifest.name });
 
 /** Messages and retries waiting for packages, so Stop and the chat's status see them. */
-const heldByChat = new Map<string, Set<{ controller: AbortController; stopId?: string }>>();
+const heldByChat = new Map<string, Set<{ controller: AbortController; stopId?: string; agentsOnly: boolean }>>();
 
-export function holdGeneration(chatId: string, stopId?: string): { signal: AbortSignal; release(): void } {
-  const entry = { controller: new AbortController(), stopId };
+export function holdGeneration(
+  chatId: string,
+  stopId?: string,
+  agentsOnly = false,
+): { signal: AbortSignal; release(): void } {
+  const entry = { controller: new AbortController(), stopId, agentsOnly };
   const entries = heldByChat.get(chatId) ?? new Set();
   heldByChat.set(chatId, entries.add(entry));
   return {
@@ -79,10 +89,10 @@ export function holdGeneration(chatId: string, stopId?: string): { signal: Abort
 export const heldChatIds = () => [...heldByChat.keys()];
 export const isGenerationHeld = (chatId: string) => heldByChat.has(chatId);
 
-/** Ends the chat's waiting requests, or only the one `stopId` names. */
-export function stopHeldGenerations(chatId: string, stopId?: unknown): number {
+/** Ends the chat's waiting requests, only the agent retries, or only the one `stopId` names. */
+export function stopHeldGenerations(chatId: string, stopId?: unknown, agentsOnly = false): number {
   const stopped = [...(heldByChat.get(chatId) ?? [])].filter(
-    (entry) => typeof stopId !== "string" || entry.stopId === stopId,
+    (entry) => (!agentsOnly || entry.agentsOnly) && (typeof stopId !== "string" || entry.stopId === stopId),
   );
   for (const entry of stopped) entry.controller.abort();
   return stopped.length;
@@ -212,11 +222,15 @@ export const waitForAgentPackage = waitFor(async (request) => {
   return starting.filter((_, index) => provides[index]).map((installed) => installed.id);
 });
 
-/** For scene routes and chat delete: the package whose thread the scene started from. */
+/** For making a scene: the package whose thread it starts from. */
+export const waitForNewScenePackage = waitFor((request) => {
+  const origin = parseScenePackageOrigin(parseJsonRecord(request.body).packageOrigin);
+  return origin ? [origin.packageId] : [];
+});
+/** For a saved scene, also when its chat is deleted: the package whose thread it started from. */
 export const waitForScenePackage = waitFor(async (request) => {
-  const body = parseJsonRecord(request.body);
-  const chatId = typeof body.sceneChatId === "string" ? body.sceneChatId : (request.params as GateRequest)?.id;
-  const chat = chatId ? await createChatsStorage(request.server.db).getById(chatId) : null;
-  const origin = parseScenePackageOrigin(body.packageOrigin ?? parseJsonRecord(chat?.metadata).scenePackageOrigin);
+  const chatId = (request.params as GateRequest)?.id ?? parseJsonRecord(request.body).sceneChatId;
+  const chat = typeof chatId === "string" ? await createChatsStorage(request.server.db).getById(chatId) : null;
+  const origin = parseScenePackageOrigin(parseJsonRecord(chat?.metadata).scenePackageOrigin);
   return origin ? [origin.packageId] : [];
 });

@@ -404,34 +404,33 @@ export async function startCoreServices(
     return;
   }
 
-  await startup.phase("capabilities.mark", async () => {
-    await capabilityModuleRuntime.prepare(background.createPackageApp);
-    await initializeCapabilityAgentRegistry();
-  });
+  await startup.phase("capabilities.mark", () => capabilityModuleRuntime.prepare(background.createPackageApp));
+  // Starting packages are listed already, so their agents' prompts migrate before anyone can edit one.
+  await startAgents();
   // Extensions and the chat model use nothing from packages, so they start as early as before. A chat on
   // the local model then works while packages load.
   await startExtensions();
   startChatModel();
-  app.server.once("listening", () => {
-    let assets = assetFoldersStamp();
+  let assets = await assetFoldersStamp();
+  const loadPackages = async () => {
     const afterPackage = async () => {
       await refreshCapabilityAgentRegistry();
-      const before = await assets;
-      assets = assetFoldersStamp();
-      if ((await assets) !== before) rescanAssets();
+      const before = assets;
+      assets = await assetFoldersStamp();
+      if (assets !== before) rescanAssets();
     };
-    // Not awaited: the server answers while packages load. The migration, the scheduler (its turns go
-    // through agents) and the trash sweep (its deletes reach package tables) need every package.
-    void (async () => {
-      try {
-        await capabilityModuleRuntime.load(app, afterPackage);
-      } catch (error) {
-        app.log.error(error, "Capability packages did not finish loading");
-      }
-      if (capabilityModuleRuntime.isStopping) return;
-      await startAgents();
-      startMaintenance();
-    })().catch((error) => app.log.error(error, "Startup after package loading failed"));
+    try {
+      await capabilityModuleRuntime.load(app, afterPackage);
+    } catch (error) {
+      app.log.error(error, "Capability packages did not finish loading");
+    }
+    // The scheduler (its turns go through agents) and the trash sweep (its deletes reach package tables)
+    // need every package.
+    if (!capabilityModuleRuntime.isStopping) startMaintenance();
+  };
+  // Not awaited: the server answers while packages load.
+  app.server.once("listening", () => {
+    void loadPackages().catch((error) => app.log.error(error, "Startup after package loading failed"));
   });
 }
 

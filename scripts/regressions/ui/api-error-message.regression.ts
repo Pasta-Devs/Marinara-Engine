@@ -30,6 +30,16 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async () => answers.shift()!;
 assert.deepEqual(await api.get("/world-maps"), { ok: true });
 await assert.rejects(api.get("/world-maps"), { status: 503 });
+// Leaving the screen ends the wait for the next try.
+const starting = { status: 503, headers: { "Retry-After": "30" } };
+globalThis.fetch = async () => Response.json({ code: "CAPABILITY_PACKAGE_STARTING" }, starting);
+const leaving = new AbortController();
+const left = assert.rejects(api.get("/world-maps", { signal: leaving.signal }), { name: "AbortError" });
+setTimeout(() => leaving.abort(), 20);
+assert.equal(
+  await Promise.race([left.then(() => "ended"), new Promise((r) => setTimeout(r, 5_000, "waited"))]),
+  "ended",
+);
 globalThis.fetch = realFetch;
 
 // A starting package keeps its Home tab; a failed one does not have it.

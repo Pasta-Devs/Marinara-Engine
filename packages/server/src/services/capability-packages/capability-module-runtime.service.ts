@@ -1,5 +1,6 @@
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse as InjectResponse } from "fastify";
 import {
+  errorMessage,
   registerTurnGameEngine,
   type AnyTurnGameEngine,
   type CapabilityRuntimeHost,
@@ -396,6 +397,8 @@ class CapabilityModuleRuntime {
     this.serverPackageIds = new Set(this.queue.map(({ installed }) => installed.id));
     for (const { installed } of this.queue) {
       capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
+      // This is the restart it was waiting for.
+      if (installed.status === "restart-required") capabilityPackageManager.markRuntimeStatus(installed.id, "active");
       capabilityPackageManager.startingIds.add(installed.id);
       let settle = () => {};
       const settled = new Promise<void>((resolve) => (settle = resolve));
@@ -414,7 +417,13 @@ class CapabilityModuleRuntime {
     const running: Promise<void>[] = [];
     const startNext = async (runtimePackage: (typeof this.queue)[number]) => {
       const { id } = runtimePackage.installed;
-      await this.activateOne(app, runtimePackage, true, false, false);
+      try {
+        await this.activateOne(app, runtimePackage, true, false, false);
+      } catch (error) {
+        // Its rollback or saving its error failed. The other packages still start.
+        logger.error(error, "Could not recover capability package %s", id);
+        capabilityPackageManager.markRuntimeReadiness(id, "error", errorMessage(error));
+      }
       // Requests are answered between two packages.
       await new Promise((resolve) => setImmediate(resolve));
       if (this.isStopping) return;
@@ -667,6 +676,7 @@ class CapabilityModuleRuntime {
         await module.selfCheck?.(context);
         if (!activationLive || !packageApp) return;
         await packageApp.ready();
+        if (!activationLive) return;
         openCapabilityRoutes(app, installed.id, packageApp);
       };
       // From the import on: an inject() or a package wait made while starting fails at once, never waits for itself.
@@ -689,7 +699,7 @@ class CapabilityModuleRuntime {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
           await runCleanups(registeredCleanups);
-          await packageApp?.close();
+          if (packageApp) await withDeadline(packageApp.close(), "Capability routes cleanup", 8000);
         }
       });
       this.activationErrors.delete(installed.id);
@@ -743,7 +753,7 @@ class CapabilityModuleRuntime {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
           await runCleanups(registeredCleanups);
-          await packageApp?.close();
+          if (packageApp) await withDeadline(packageApp.close(), "Capability routes cleanup", 8000);
         }
       } catch (cleanupError) {
         logger.warn(cleanupError, "Capability package %s cleanup failed after activation error", installed.id);

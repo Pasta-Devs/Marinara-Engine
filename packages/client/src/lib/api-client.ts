@@ -359,6 +359,20 @@ async function isPackageStarting(res: Response): Promise<boolean> {
   return body?.code === "CAPABILITY_PACKAGE_STARTING";
 }
 
+/** Ends early when `signal` aborts. */
+function retryDelay(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    if (signal?.aborted) done();
+    else signal?.addEventListener("abort", done);
+  });
+}
+
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   if (typeof window !== "undefined") {
     if (!migrationFinished && !adminAccessMigration && migrationAttempts < 3 && Date.now() >= migrationRetryAt) {
@@ -399,7 +413,7 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   let res = await send();
   // A package's routes answer this while it starts. A read waits it out, so no screen ends in an error.
   while (method === "GET" && res.status === 503 && (await isPackageStarting(res))) {
-    await new Promise((resolve) => setTimeout(resolve, (Number(res.headers.get("Retry-After")) || 2) * 1_000));
+    await retryDelay((Number(res.headers.get("Retry-After")) || 2) * 1_000, init?.signal);
     init?.signal?.throwIfAborted();
     res = await send();
   }

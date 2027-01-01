@@ -30,10 +30,12 @@ export const CORE_STARTUP_PHASES = [
   "migrate.agent-prompts",
 ] as const;
 
-// A computer only marks its packages as starting before it listens. They load afterwards, followed by the
-// agents, so buildApp() alone records these.
+// A computer only marks its packages as starting before it listens. They load afterwards, so
+// buildApp() alone records these.
 export const COMPUTER_STARTUP_PHASES = [
   ...CORE_STARTUP_PHASES.slice(0, CORE_STARTUP_PHASES.indexOf("capabilities.start")),
   "capabilities.mark",
+  "capabilities.agents",
+  "migrate.agent-prompts",
   "extensions.start",
 ];

@@ -219,18 +219,17 @@ export async function registerRetryAgentsRoute(
       ? undefined
       : clientGoneSignal(reply);
     if (gatedChat) {
-      const held = holdGeneration(chatId);
+      const held = holdGeneration(chatId, undefined, true);
       const signal = gateSignal ? AbortSignal.any([gateSignal, held.signal]) : held.signal;
       let stopKeepalive: (() => void) | undefined;
       try {
         const chat = await waitForChatPackages(app.db, gatedChat, signal, { agentTypes }, (packages) => {
-          if (stopKeepalive) return;
           startSseReply(reply, { "X-Accel-Buffering": "no" });
           sendSseEvent(reply, { type: "packages_starting", data: { packages } });
-          stopKeepalive = startSseKeepalive(reply);
+          stopKeepalive ??= startSseKeepalive(reply);
         });
         if (stopKeepalive) sendSseEvent(reply, { type: "packages_starting", data: { packages: [] } });
-        if (chat === false) {
+        if (chat === false || held.signal.aborted) {
           // Stop was pressed; a client that left has nothing to read.
           if (reply.raw.destroyed) return reply.hijack();
           return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });

@@ -2044,7 +2044,9 @@ function GeneralSettings() {
   useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
   // The players that can show: Music DJ's own, and any an installed music package adds.
   const musicSources = availableMusicSources(musicDjInstalled);
-  const musicPlayerShows = musicPlayerEnabled && musicSources.includes(musicPlayerSource);
+  const musicPlayerStarting =
+    musicPlayerSource.startsWith("package:") && installedCapabilities.some(isInstalledCapabilityStarting);
+  const musicPlayerShows = musicPlayerEnabled && (musicPlayerStarting || musicSources.includes(musicPlayerSource));
   const intuitiveSwipeNavigation = useUIStore((s) => s.intuitiveSwipeNavigation);
   const setIntuitiveSwipeNavigation = useUIStore((s) => s.setIntuitiveSwipeNavigation);
   const intuitiveSwipeRerollLatest = useUIStore((s) => s.intuitiveSwipeRerollLatest);
@@ -2093,9 +2095,7 @@ function GeneralSettings() {
             checked={musicPlayerShows}
             onChange={(on) => {
               // A saved player that no installed agent has gives way to one that can show.
-              const stillStarting =
-                musicPlayerSource.startsWith("package:") && installedCapabilities.some(isInstalledCapabilityStarting);
-              if (on && !stillStarting && !musicSources.includes(musicPlayerSource))
+              if (on && !musicPlayerStarting && !musicSources.includes(musicPlayerSource))
                 setMusicPlayerSource(musicSources[0]!);
               else setMusicPlayerEnabled(on);
             }}

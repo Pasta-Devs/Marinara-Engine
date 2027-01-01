@@ -1,5 +1,6 @@
 import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   isInstalledCapabilityStarting,
@@ -34,6 +35,10 @@ export function PackageStartState({ pkg, className }: { pkg?: InstalledCapabilit
 export function AgentStartState({ agentType, className }: { agentType: string; className?: string }) {
   const agents = useCapabilityAgentRegistry().data;
   const installed = useInstalledCapabilityPackages().data;
-  const packageId = agents?.find((agent) => agent.id === agentType)?.packageId;
+  const found = agents?.find((agent) => agent.id === agentType)?.packageId;
+  // A package that fails takes its agents off the list; an open page still says why.
+  const [known, setKnown] = useState({ agentType, packageId: found });
+  if (known.agentType !== agentType || (found && found !== known.packageId)) setKnown({ agentType, packageId: found });
+  const packageId = found ?? known.packageId;
   return <PackageStartState pkg={installed?.find((pkg) => pkg.id === packageId)} className={className} />;
 }

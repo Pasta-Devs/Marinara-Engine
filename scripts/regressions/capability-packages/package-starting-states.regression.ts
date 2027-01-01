@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { mock } from "node:test";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #12232: while capability packages start, only what would be wrong or lossy without a package waits for it.
@@ -28,6 +29,7 @@ const shapes: Record<string, { permissions: string[]; kind?: string[] }> = {
   // Noodle's shape: neither an agent nor a prompt-context package.
   noodle: { permissions: ["ui"] },
   uno: { permissions: ["agent-runtime"], kind: ["agent", "turn-game"] },
+  chess: { permissions: ["agent-runtime"], kind: ["agent", "turn-game"] },
   "conversation-calls": { permissions: ["agent-runtime"] },
   "my-experience": { permissions: ["ui"] },
   illustrator: { permissions: ["agent-runtime"] },
@@ -94,6 +96,8 @@ const provider = await startFakeProvider((_body, response) => {
 });
 
 const server = "../../../packages/server/src";
+const { registerTurnGameEngine } =
+  await import("../../../packages/server/node_modules/@marinara-engine/shared/dist/index.js");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB } = await import(`${server}/db/connection.js`);
 const { holdInjectUntilRegistered } = await import(`${server}/lib/fastify-inject-gate.js`);
@@ -281,7 +285,11 @@ const rows: Row[] = [
   ["slurp-like", "scene create", () => ["POST", "/api/scene/create", { packageOrigin: threadOrigin }]],
   ["slurp-like", "scene plan", () => ["POST", "/api/scene/plan", { packageOrigin: threadOrigin }]],
   ["slurp-like", "scene conclude", async () => ["POST", "/api/scene/conclude", { sceneChatId: await scene() }]],
-  ["slurp-like", "scene abandon", async () => ["POST", "/api/scene/abandon", { sceneChatId: await scene() }]],
+  [
+    "slurp-like",
+    "scene abandon",
+    async () => ["POST", "/api/scene/abandon", { sceneChatId: await scene(), packageOrigin: {} }],
+  ],
   ["slurp-like", "scene fork", async () => ["POST", "/api/scene/fork", { sceneChatId: await scene() }]],
   ["slurp-like", "chat delete", async () => ["DELETE", `/api/chats/${await scene()}`]],
   [other, "agent create", () => ["POST", "/api/agents", { type: other, name: "Other", phase: "parallel" }]],
@@ -368,6 +376,9 @@ async function checkChatRules() {
   });
   await rule("uno", playing, true, "a turn game in progress");
   await rule("uno", plainChat, false, "no turn game");
+  const stopUno = registerTurnGameEngine({ gameType: "uno" } as any);
+  await rule("chess", playing, false, "a turn game whose own package runs");
+  stopUno();
   const experience = await newChat("game", { gameExperienceId: "my-experience" });
   await rule("my-experience", experience, true, "the chat's game experience");
   await rule("my-experience", gameChat, false, "another game");
@@ -399,7 +410,9 @@ async function checkChatRules() {
   release["my-agent"]!();
   await held(reply, "an agent switched on during the wait");
   release[other]!();
-  assert.equal((await reply).status, 200);
+  const switched = await reply;
+  assert.equal(switched.status, 200);
+  assert.match(switched.text, /"packages":\[\{"id":"other-agent"/u, "the chat names the package it waits for now");
   await started;
 
   // Stop between the wait and the run, here held open by an agent run that still saves. A message
@@ -488,7 +501,7 @@ async function checkChatRules() {
   );
 }
 
-// A start that throws leaves nothing waiting for the packages it never reached.
+// A package whose failure cannot be saved does not keep the next ones from starting.
 async function checkThrowingStart() {
   install("broken", other);
   release.broken!();
@@ -501,18 +514,19 @@ async function checkThrowingStart() {
     { times: 1 },
   );
   const started = runtime.start(app);
-  const queued = until(() => runtime.startingPackages().length > 0).then(() => runtime.waitForPackages([other]));
-  await assert.rejects(started, /disk full/u);
-  assert.equal(await settlesWithin(queued, 1000), true, "the queued package is not waited for");
+  await until(() => hooks.entered.has(other));
+  release[other]!();
+  await started;
+  assert.deepEqual(
+    (await capabilityPackageManager.installed()).map((item) => item.readiness),
+    ["error", "ready"],
+  );
   assert.deepEqual(runtime.startingPackages(), []);
   mock.restoreAll();
 }
 
-try {
-  await checkRouteGates();
-  await checkChatRules();
-  await checkThrowingStart();
-
+// A real start with every shape of package, released one by one.
+async function checkStart() {
   install(...packages);
   hooks.injected = undefined;
   const started = runtime.start(app);
@@ -608,7 +622,25 @@ try {
   release[other]!();
   await until(async () => !!(await backups.loadSettings()).lastBackupAt);
   await built.close();
-  console.info("ok - package starting states and gates");
+}
+
+// A failed case leaves packages held and mocks in place otherwise.
+const isolated = (run: () => Promise<void>) => async () => {
+  try {
+    await run();
+  } finally {
+    mock.restoreAll();
+    for (const resolve of Object.values(release)) resolve();
+    await runtime.waitForPackages(null);
+  }
+};
+try {
+  await runNamedCases([
+    { name: "every gated route waits for its package only", run: isolated(checkRouteGates) },
+    { name: "a chat waits for the packages it uses", run: isolated(checkChatRules) },
+    { name: "a package that cannot be recovered does not stop the others", run: isolated(checkThrowingStart) },
+    { name: "held operations go on one package at a time", run: isolated(checkStart) },
+  ]);
 } finally {
   releaseInject();
   for (const resolve of Object.values(release)) resolve();

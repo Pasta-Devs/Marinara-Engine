@@ -13,7 +13,10 @@ import type {
 } from "@marinara-engine/shared";
 import { parseScenePackageData } from "../services/capability-packages/capability-scene-origin.service.js";
 import { createSceneSessions, SceneRefusal } from "../services/scene/scene-sessions.js";
-import { waitForScenePackage } from "../services/capability-packages/capability-package-gates.js";
+import {
+  waitForNewScenePackage,
+  waitForScenePackage,
+} from "../services/capability-packages/capability-package-gates.js";
 
 /** Sends a scene service's result, or its refusal with the status and `{ error }`. */
 function sendScene<T>(reply: FastifyReply, result: T | SceneRefusal) {
@@ -28,7 +31,7 @@ export async function sceneRoutes(app: FastifyInstance) {
   // Creates a new roleplay chat for the scene using the full plan,
   // injects description as narrator + firstMessage as character message,
   // stores conversation history as hidden context in metadata.
-  app.post<{ Body: SceneCreateRequest }>("/create", { preHandler: waitForScenePackage }, async (req, reply) => {
+  app.post<{ Body: SceneCreateRequest }>("/create", { preHandler: waitForNewScenePackage }, async (req, reply) => {
     const { plan } = req.body;
     const packageData = parseScenePackageData(req.body.packageData);
     if (packageData === "invalid" || (packageData && !req.body.packageOrigin))
@@ -90,7 +93,7 @@ export async function sceneRoutes(app: FastifyInstance) {
   // PLAN (user-initiated)
   // The user typed /scene with a prompt. The LLM plans the full scene setup
   // including system prompt, first message, background, rating, etc.
-  app.post<{ Body: ScenePlanRequest }>("/plan", { preHandler: waitForScenePackage }, async (req, reply) => {
+  app.post<{ Body: ScenePlanRequest }>("/plan", { preHandler: waitForNewScenePackage }, async (req, reply) => {
     return sendScene(reply, await scenes.planScene(req.body, createReplyFallbackNotifier(reply)));
   });
 }

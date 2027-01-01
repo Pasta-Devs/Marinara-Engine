@@ -1280,7 +1280,7 @@ import {
   stampLorebookWriteApprovalSource,
 } from "../../routes/generate/agent-write-approval.js";
 import { pickFromRandomPool } from "../connections/random-pool.js";
-import { rollDieSecurely } from "@marinara-engine/shared";
+import { errorMessage, rollDieSecurely } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import {
   holdGeneration,
@@ -1361,7 +1361,7 @@ export function createGenerationRunner(
   const executeGeneration = async (
     request: Parameters<GenerationRunner>[0],
     reply: GenerationOutput,
-    held: ReturnType<typeof holdGeneration>,
+    held: ReturnType<typeof holdGeneration> | undefined,
   ) => {
     const input = generateRequestSchema.parse(request);
     const chatGenerationTimeoutMs = getChatGenerationTimeoutMs();
@@ -1621,7 +1621,7 @@ export function createGenerationRunner(
       return rejectGenerationOutput(reply, 409, { error: "A generation is already in progress for this chat" });
     }
     // Stop was pressed between the wait for packages and this point.
-    if (held.signal.aborted) return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });
+    if (held?.signal.aborted) return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });
     // Register immediately after the concurrency check. The rest of setup
     // awaits DB/connection work, so delaying this left a small double-submit
     // window where two requests for the same chat could both pass the guard.
@@ -1645,7 +1645,7 @@ export function createGenerationRunner(
       stopId: input.stopId,
     };
     activeGenerations.set(input.chatId, activeGenerationRecord);
-    held.release();
+    held?.release();
     lastFailures.delete(input.chatId);
     const releaseActiveGeneration = () => {
       if (activeGenerations.get(input.chatId)?.abortController === abortController) {
@@ -18354,10 +18354,9 @@ export function createGenerationRunner(
       try {
         const signal = roomContext?.signal ? AbortSignal.any([roomContext.signal, held.signal]) : held.signal;
         chat = await waitForChatPackages(db, saved, signal, { spatialTransition }, (packages) => {
-          if (stopKeepalive) return;
           startSseReply(output, { "X-Accel-Buffering": "no" });
           sendSseEvent(output, { type: "packages_starting", data: { packages } });
-          stopKeepalive = startSseKeepalive(output);
+          stopKeepalive ??= startSseKeepalive(output);
         });
         if (stopKeepalive) sendSseEvent(output, { type: "packages_starting", data: { packages: [] } });
       } catch (error) {
@@ -18387,8 +18386,13 @@ export function createGenerationRunner(
       // Built-in model requests made while this reply is prepared rank above everything else;
       // the context drops a level once the reply is written (see local-model-priority.ts).
       return await runWithLocalModelPriority("prepare", () =>
-        runWithRoomGeneration(policy, () => executeGeneration(input, output, held)),
-      );
+        runWithRoomGeneration(policy, () => executeGeneration(input, output, stopKeepalive && held)),
+      ).catch((error: unknown) => {
+        // After a wait the answer is a stream already, so an error before the run's own stream goes there too.
+        if (!stopKeepalive || "kind" in output) throw error;
+        logger.error(error, "Generation failed after waiting for packages");
+        return rejectGenerationOutput(output, 500, { error: errorMessage(error) });
+      });
     } finally {
       // Usually released already, once the run is registered and Stop finds it there.
       held.release();
@@ -18408,7 +18412,7 @@ export async function stopGeneration(
   body: { agentsOnly?: boolean; stopId?: unknown },
 ): Promise<{ aborted: false; reason: string } | { aborted: true; count: number }> {
   // A message still waiting for packages has no run yet.
-  const held = body.agentsOnly === true ? 0 : stopHeldGenerations(chatId, body.stopId);
+  const held = stopHeldGenerations(chatId, body.stopId, body.agentsOnly === true);
   const agentRuns = [...(activeAgentRuns.get(chatId) ?? [])];
   const registeredGeneration = activeGenerations.get(chatId);
   const activeGeneration =

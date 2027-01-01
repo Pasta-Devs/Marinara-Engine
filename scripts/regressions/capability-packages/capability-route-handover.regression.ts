@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { mock } from "node:test";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #12232 step 3: the server listens first, packages load behind it, and their routes are handed over.
@@ -341,6 +342,12 @@ async function checkLoading() {
   const retry = stream("/api/generate/retry-agents", { chatId: retried, agentTypes: ["my-agent"] });
   await until(() => retry.events.length > 0, "the retry's waiting event");
   assert.equal(retry.events[0]!.type, "packages_starting");
+  const ended = await newChat();
+  const endedRetry = stream("/api/generate/retry-agents", { chatId: ended, agentTypes: ["my-agent"] });
+  await until(() => endedRetry.events.length > 0, "the stopped retry's waiting event");
+  await send("POST", "/api/generate/abort", { json: { chatId: ended, agentsOnly: true } });
+  await endedRetry.ended;
+  assert.equal(endedRetry.events.at(-1)!.type, "error", "stopping the agents ends a waiting retry");
 
   holds["my-agent"].release();
   await until(async () => (await chats.listMessages(left)).at(-1)?.content === "Fine reply.", "a left client's reply");
@@ -455,7 +462,18 @@ async function checkSlowPackage() {
   const slow = gate();
   install({ slow: { permissions: ["agent-runtime"] }, chess: { permissions: ["agent-runtime"] } });
   activate.slow = () => slow.held;
+  const registry = join(packagesRoot, "installed.json");
+  writeFileSync(
+    registry,
+    readFileSync(registry, "utf8").replaceAll('"status":"active"', '"status":"restart-required"'),
+  );
   await boot();
+  const shown = JSON.parse((await send("GET", "/api/capability-packages/installed")).text);
+  assert.deepEqual(
+    shown.map((entry: { status: string }) => entry.status),
+    ["active", "active"],
+    "a package that waited for this restart is starting",
+  );
   await until(async () => (await readiness("chess")) === "ready", "the package behind the slow one");
   assert.equal(await readiness("slow"), "pending");
   slow.release();
@@ -530,14 +548,27 @@ async function checkHostWithoutListen() {
   await runtime.stop();
 }
 
+// A failed case leaves its server and timers to the next one otherwise.
+const isolated = (run: () => Promise<void>) => async () => {
+  try {
+    await run();
+  } finally {
+    mock.timers.reset();
+    mock.restoreAll();
+    app?.server.closeAllConnections();
+    await app?.close();
+    app = undefined;
+  }
+};
 try {
-  await checkLoading();
-  await checkSlowPackage();
-  await checkTimeLimit();
-  await checkGivenUpBeforeActivate();
-  await checkShutdown();
-  await checkHostWithoutListen();
-  console.info("ok - package routes handed over after listen");
+  await runNamedCases([
+    { name: "the app answers and holds what it must while packages load", run: isolated(checkLoading) },
+    { name: "a slow package does not hold up the others", run: isolated(checkSlowPackage) },
+    { name: "a package that never finishes is given up on", run: isolated(checkTimeLimit) },
+    { name: "a package given up on early does not run later", run: isolated(checkGivenUpBeforeActivate) },
+    { name: "closing while a package loads leaves nothing behind", run: isolated(checkShutdown) },
+    { name: "a host that never listens loads packages first", run: checkHostWithoutListen },
+  ]);
 } finally {
   await provider.close();
   await store.remove();
