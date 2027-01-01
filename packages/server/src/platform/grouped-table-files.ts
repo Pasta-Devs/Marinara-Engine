@@ -63,8 +63,8 @@ type Group = { size: number; live: number; rows: Map<string, Kept>; rewrite: boo
 
 const crcHex = (bytes: Buffer) => crc32Buffer(bytes).toString(16).padStart(8, "0");
 
-function encodeLine(record: Line | { upTo: number }): Buffer {
-  const json = Buffer.from(JSON.stringify(record));
+function encodeLine(record: Line | { upTo: number }, padding = ""): Buffer {
+  const json = Buffer.from(JSON.stringify(record) + padding);
   return Buffer.concat([Buffer.from(`${crcHex(json)}\t`), json, Buffer.from("\n")]);
 }
 
@@ -338,11 +338,15 @@ export class GroupedTableFiles {
       kept.set(key, { n, bytes: line.length });
       live += line.length;
     }
-    lines.unshift(encodeLine({ upTo: this.counter }));
+    const name = groupFileName(index);
+    const bytes = lines.reduce((sum, line) => sum + line.length, 0);
+    // A rewrite that stops between the two copies must leave them different sizes, or the .bak is never read again.
+    let first = encodeLine({ upTo: this.counter });
+    if (sizeOf(join(this.dir, `${name}.bak`)) === first.length + bytes) first = encodeLine({ upTo: this.counter }, " ");
+    lines.unshift(first);
     const text = Buffer.concat(lines).toString();
     const group: Group = { size: Buffer.byteLength(text), live, rows: kept, rewrite: false };
     mkdirSync(this.dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-    const name = groupFileName(index);
     try {
       for (const copy of [name, `${name}.bak`]) {
         await this.beforeWrite?.(`${this.table}/${copy}:rewrite`, text);

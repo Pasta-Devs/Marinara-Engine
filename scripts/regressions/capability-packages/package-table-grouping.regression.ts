@@ -884,6 +884,41 @@ async function repairsRowsWithoutTextKeysFromTheirBackup() {
   assert.match(readFileSync(primary, "utf8"), /"kept"/, "repaired without an edit");
 }
 
+async function readsTheOtherCopyAfterARewriteStoppedBetweenThem() {
+  const dir = join(sandbox, "same-size");
+  mkdirSync(dir);
+  let stop = false;
+  const files = () =>
+    new GroupedTableFiles(dir, "package_grouping_same_size", "id", (label) => {
+      if (stop && label.endsWith(".bak:rewrite")) throw new Error("stopped");
+    });
+  const [a, b] = Array.from({ length: 400 }, (_, i) => `k${i}`).filter((key) => rowGroup(key) === 0) as [
+    string,
+    string,
+  ];
+  const rows = (body: string) => [{ id: a, body }];
+  const primary = join(dir, groupFileName(0));
+  await files().save(rows("old"), new Set([a]));
+  // One line of the same length, so without the padding the two copies would be the same size.
+  stop = true;
+  await assert.rejects(() => files().writeAll(rows("new"), async () => true), /stopped/);
+  stop = false;
+  assert.notEqual(statSync(primary).size, statSync(`${primary}.bak`).size);
+  const again = files();
+  again.load([]);
+  await again.save([...rows("new"), { id: b, body: "later" }], new Set([b]));
+  rmSync(primary);
+  assert.deepEqual(
+    Object.fromEntries(
+      files()
+        .load([])
+        .map((row) => [row.id, row.body]),
+    ),
+    { [a]: "new", [b]: "later" },
+    "the .bak was brought up to date",
+  );
+}
+
 /** A host that waits for its files can refuse to read one that is intact. */
 async function keepsRowsWithoutTextKeysWhenAReadIsRefused() {
   class WaitingStore extends FileTableDiskStore {
@@ -1048,6 +1083,7 @@ try {
       keepsBothCopiesWhenNeitherCanBeTrusted,
       setsAsideDamagedRowsWithoutTextKeys,
       repairsRowsWithoutTextKeysFromTheirBackup,
+      readsTheOtherCopyAfterARewriteStoppedBetweenThem,
       keepsRowsWithoutTextKeysWhenAReadIsRefused,
       removesALeftConversionFile,
       readsPastAnUnreadableCopy,
