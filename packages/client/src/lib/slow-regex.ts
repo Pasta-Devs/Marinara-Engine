@@ -20,8 +20,11 @@ export type RegexSteps = Generator<SlowRegex, string, Matches>;
 const LIMIT_MS = 1_000;
 /** A pattern stopped on this many finished texts stays off until the page is loaded again. */
 const MAX_STOPS = 3;
-/** When no text was finished for this long, those still held back show without the scripts that are not ready. */
-const HOLD_MS = 800;
+/**
+ * When one text takes longer than this, those still held back show without the scripts that are not ready. Longer than
+ * one stop, or a text would show raw for a moment and then be drawn.
+ */
+const HOLD_MS = 1_500;
 /** Runs one after another for a text whose macros give something else every time. */
 const MAX_ROUNDS = 3;
 /** A component that draws many texts (Game mode's log) is redrawn at most this often while more of them are coming. */
@@ -165,7 +168,7 @@ function isOff({ script, text }: SlowRegex): boolean {
 type Run = { place: Place; draw: () => Promise<void> };
 const queue = new Set<Run>();
 let working = false;
-/** When the queue last finished a text. */
+/** When the queue last started or finished a text. */
 let workedAt = 0;
 const orderOf = ({ place: { wanted } }: Run) => (wanted!.drawing.live ? -1 : wanted!.drawing.order);
 
@@ -178,6 +181,7 @@ async function work() {
     let next: Run | undefined;
     for (const run of queue) if (!next || orderOf(run) < orderOf(next)) next = run;
     queue.delete(next!);
+    workedAt = performance.now();
     await next!.draw();
     workedAt = performance.now();
   }
