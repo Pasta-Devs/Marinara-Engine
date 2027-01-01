@@ -170,7 +170,7 @@
 2. 如果只想调整这张图片，请选择 **Only this picture**(仅此图片)。之后取消勾选，图片就会恢复为聊天的大小。
 3. 拖动 **Picture size**(图片大小) 滑块。拖到末端时，大小为 **Full width**(占满宽度)。
 
-**Picture options**(图片选项) 按钮也会打开同一个菜单。把指针移到图片上，或在手机上点按消息，就能看到这个按钮。你还可以用这个菜单打开、下载和分享图片。在电脑上，如果你在同一台电脑上或通过 HTTPS 打开 Marinara Engine，还可以复制图片。
+**Picture options**(图片选项) 按钮也会打开同一个菜单。把指针移到图片上，或在手机上点按消息，就能看到这个按钮。你还可以用这个菜单打开和下载图片。在手机或平板上，如果浏览器支持分享，也可以分享图片。在电脑上，如果你在同一台电脑上或通过 HTTPS 打开 Marinara Engine，还可以复制图片。
 
 由角色卡自行设定样式的图片保持卡片设定的大小。如果想恢复浏览器自带的图片菜单，请在 **Settings → General → Input & editing → Right-click context menus** 中关闭 **Chat messages & avatars**。在电脑上，也可以按住 `Shift` 再点击右键。
 

@@ -172,7 +172,7 @@ W tej samej sekcji jest lista rozwijana **Font** (czcionka). Zobacz [Własne czc
 2. Aby zmienić rozmiar tylko tego obrazu, zaznacz **Only this picture** (tylko ten obraz). Odznacz tę opcję później, aby obraz znów miał rozmiar ustawiony dla czatu.
 3. Przeciągnij suwak **Picture size** (rozmiar obrazu). Na końcu suwaka rozmiar to **Full width** (pełna szerokość).
 
-To samo menu otwiera przycisk **Picture options** (opcje obrazu). Aby go zobaczyć, wskaż obraz lub stuknij wiadomość na telefonie. W tym menu można też otworzyć, pobrać i udostępnić obraz. Na komputerze można go również skopiować, jeśli otwierasz aplikację Marinara Engine na tym samym komputerze lub przez HTTPS.
+To samo menu otwiera przycisk **Picture options** (opcje obrazu). Aby go zobaczyć, wskaż obraz lub stuknij wiadomość na telefonie. W tym menu można też otworzyć i pobrać obraz. Na telefonie lub tablecie można go udostępnić, jeśli przeglądarka to obsługuje. Na komputerze można go również skopiować, jeśli otwierasz aplikację Marinara Engine na tym samym komputerze lub przez HTTPS.
 
 Obraz, któremu styl nadaje sama karta, zachowuje rozmiar z karty. Aby przywrócić menu obrazu z przeglądarki, wyłącz **Chat messages & avatars** w **Settings → General → Input & editing → Right-click context menus**. Na komputerze możesz też przytrzymać `Shift` podczas klikania prawym przyciskiem myszy.
 

@@ -169,7 +169,7 @@ Im selben Abschnitt sitzt das Dropdown-Menü **Font** (Schriftart). Siehe [Eigen
 2. Wenn du nur dieses Bild anpassen willst, wähle **Only this picture** (nur dieses Bild). Entferne das Häkchen später, damit das Bild wieder die Größe des Chats bekommt.
 3. Ziehe den Schieberegler **Picture size** (Bildgröße). Am Ende des Reglers ist die Größe **Full width** (volle Breite).
 
-Dasselbe Menü öffnet sich über die Schaltfläche **Picture options** (Bildoptionen). Zeige auf ein Bild, um sie zu sehen, oder tippe auf dem Smartphone die Nachricht an. Über das Menü kannst du das Bild auch öffnen, herunterladen und teilen. Am Computer kannst du es außerdem kopieren, wenn du Marinara Engine auf demselben Computer oder über HTTPS öffnest.
+Dasselbe Menü öffnet sich über die Schaltfläche **Picture options** (Bildoptionen). Zeige auf ein Bild, um sie zu sehen, oder tippe auf dem Smartphone die Nachricht an. Über das Menü kannst du das Bild auch öffnen und herunterladen. Auf dem Smartphone oder Tablet kannst du es teilen, wenn der Browser das unterstützt. Am Computer kannst du es außerdem kopieren, wenn du Marinara Engine auf demselben Computer oder über HTTPS öffnest.
 
 Ein Bild, das eine Karte selbst gestaltet, behält die Größe der Karte. Wenn du das Bildmenü des Browsers zurückhaben willst, schalte **Chat messages & avatars** unter **Settings → General → Input & editing → Right-click context menus** aus. Am Computer kannst du beim Rechtsklick auch `Shift` gedrückt halten.
 

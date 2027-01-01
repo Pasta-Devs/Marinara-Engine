@@ -173,7 +173,7 @@ El menú desplegable **Font** (fuente) está en la misma sección. Consulta [Fue
 2. Para ajustar solo esta imagen, selecciona **Only this picture** (solo esta imagen). Desmárcala más adelante para que la imagen vuelva a tener el tamaño del chat.
 3. Arrastra el control deslizante **Picture size** (tamaño de imagen). Al final del control, el tamaño es **Full width** (ancho completo).
 
-El mismo menú se abre con el botón **Picture options** (opciones de la imagen). Pon el cursor sobre una imagen para ver el botón o, en un teléfono, toca el mensaje. El menú también abre, descarga y comparte la imagen. En un ordenador también puede copiarla, si abres Marinara Engine en ese mismo ordenador o por HTTPS.
+El mismo menú se abre con el botón **Picture options** (opciones de la imagen). Pon el cursor sobre una imagen para ver el botón o, en un teléfono, toca el mensaje. El menú también abre y descarga la imagen. En un teléfono o una tableta puede compartirla, si el navegador lo permite. En un ordenador también puede copiarla, si abres Marinara Engine en ese mismo ordenador o por HTTPS.
 
 Una imagen a la que la tarjeta da su propio estilo conserva el tamaño de la tarjeta. Para recuperar el menú de imágenes del navegador, desactiva **Chat messages & avatars** en **Settings → General → Input & editing → Right-click context menus**. En un ordenador también puedes mantener pulsada la tecla `Shift` mientras haces clic derecho.
 
