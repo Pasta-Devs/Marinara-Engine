@@ -3192,8 +3192,11 @@ test("Render in-line shows each illustrate command's images where the command wa
     await page.keyboard.press("Escape");
 
     // Removing one keeps the other in its place.
-    await placed.first().hover();
-    await placed.first().getByRole("button", { name: "Remove image from message" }).click();
+    await placed.first().locator("img").hover();
+    await page.getByRole("button", { name: "Picture options" }).click();
+    await page.getByRole("button", { name: "Remove from message" }).click();
+    await expect(page.getByText("It does not delete the picture from the Gallery.")).toBeVisible();
+    await page.getByRole("button", { name: "Remove picture", exact: true }).click();
     await expect(placed).toHaveCount(1);
     await expect
       .poll(async () => {

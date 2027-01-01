@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Image as ImageIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUpdateChatMetadata, useUpdateMessageExtra } from "../../hooks/use-chats";
@@ -26,6 +27,7 @@ import {
 } from "../../lib/chat-picture-size";
 import { toastError } from "../../lib/error-text";
 import { findScrollParent } from "../../lib/panel-virtual-list";
+import { removeAttachment } from "../../lib/remove-attachment";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { ChatImageLightbox } from "./ChatImageLightbox";
@@ -112,6 +114,7 @@ export function ChatPictureSizeControl({
   const fallback = useUIStore((s) => s.chatPictureSize);
   const updateMetadata = useUpdateChatMetadata({ serialize: true });
   const updateExtra = useUpdateMessageExtra(chatId);
+  const qc = useQueryClient();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -199,9 +202,14 @@ export function ChatPictureSizeControl({
       if (element.closest("button, a")) return;
       const image = pictureAt(element);
       if (image) return live.current.selecting ? undefined : live.current.view(image);
-      // Touch has no hover: a tap on a message offers the button on its first picture.
+      // Touch has no hover: a tap on a message offers the button on the picture nearest to the finger.
       if (window.matchMedia("(pointer: coarse)").matches) {
-        setPicture(element.closest("[data-message-id]")?.querySelector<HTMLImageElement>(PICTURE) ?? null);
+        const distance = (picture: HTMLImageElement) => {
+          const { top, bottom } = picture.getBoundingClientRect();
+          return Math.max(top - event.clientY, event.clientY - bottom);
+        };
+        const pictures = element.closest("[data-message-id]")?.querySelectorAll<HTMLImageElement>(PICTURE) ?? [];
+        setPicture([...pictures].sort((a, b) => distance(a) - distance(b))[0] ?? null);
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -377,6 +385,9 @@ export function ChatPictureSizeControl({
       ? { size: next, picture: { messageId: target.messageId, key: target.key } }
       : { size: next };
 
+  // Only an attached picture can be removed; one in the text goes when the text is edited.
+  const attachmentIndex = target?.image.dataset.attachmentIndex;
+
   const visible = rect && rect.bottom > 120 && rect.top < window.innerHeight - 80;
   const clamp = (value: number, max: number) => Math.max(8, Math.min(value, max));
   const { name, scale } = pictureSizeStyle(size);
@@ -455,6 +466,11 @@ export function ChatPictureSizeControl({
           onMessageActions={
             enabled && !matchesMediaQuery(TOUCH_ONLY_QUERY)
               ? () => openMessageMenu(target.image, menu.x, menu.y)
+              : undefined
+          }
+          onRemove={
+            target.messageId && attachmentIndex !== undefined
+              ? () => void removeAttachment(qc, chatId, target.messageId!, Number(attachmentIndex))
               : undefined
           }
           onClose={() => {

@@ -114,7 +114,6 @@ ui.chat.chatsettingsdrawer.memoryNagSetupOkay
 ui.chat.chatsettingsloadingfallback.loadingSettings
 ui.chat.combatendscreen.failedToGenerateSummary
 ui.chat.combatendscreen.generatingCombatSummary
-ui.chat.conversationmessage.failedToRemoveAttachment
 ui.chat.conversationmessage.failedToUpdateReaction
 ui.chat.conversationnotessection.failedToLoad
 ui.chat.conversationnotessection.failedToLoadNotes

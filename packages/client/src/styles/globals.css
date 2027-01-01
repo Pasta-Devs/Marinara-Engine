@@ -1972,6 +1972,7 @@
    ponytail: a theme that sets its own --destructive shows the steady accent while Accent Pulse
    runs; a dedicated --marinara-danger-* theme hook is the upgrade path. The server console's error lines hold it too. */
 [data-marinara-accent-animation] .mari-chrome-control--danger,
+[data-marinara-accent-animation] [data-menu-destructive],
 [data-marinara-accent-animation] :is(.mari-chrome-field, .mari-editor-field),
 [data-marinara-accent-animation] .mari-server-console {
   --destructive: var(--marinara-app-accent-static);

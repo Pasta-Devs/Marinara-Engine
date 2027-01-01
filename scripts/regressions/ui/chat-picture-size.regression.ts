@@ -8,6 +8,7 @@ import {
   resolveChatPictureSize,
   sliderToPictureSize,
 } from "../../../packages/client/src/lib/chat-picture-size.js";
+import { findAttachment, removeAttachmentMessageKey } from "../../../packages/client/src/lib/remove-attachment.js";
 
 // The chat's own size wins, then the Settings default, then today's look.
 assert.equal(resolveChatPictureSize("s", "full"), "s");
@@ -60,3 +61,17 @@ const saved = messagePictureSizes([
   { id: "text", extra: JSON.stringify({ ...pictureSizeExtra(key, 40), ...pictureSizeExtra("broken", null) }) },
 ]);
 assert.deepEqual([...saved], [["text", { [key]: 40 }]]);
+
+// Only media in a Gallery survives its removal from a message.
+const attached = { type: "image/png", data: "data:image/png;base64,AA" };
+assert.equal(removeAttachmentMessageKey(attached), "chat.attachment.remove.picture.lost");
+assert.equal(removeAttachmentMessageKey({ ...attached, galleryId: "g" }), "chat.attachment.remove.picture.kept");
+assert.equal(removeAttachmentMessageKey({ type: "text/plain", data: "x" }), "chat.attachment.remove.file.lost");
+
+// The attachment the user confirmed is removed, even if another one went or arrived meanwhile.
+const other = { type: "image", url: "/api/gallery/file/b.png" };
+assert.equal(findAttachment([attached, attached], attached, 1), 1, "of two equal pictures, the chosen one");
+assert.equal(findAttachment([attached], attached, 1), 0);
+assert.equal(findAttachment([other], attached, 0), -1, "an attachment that is already gone removes nothing");
+const note = { type: "text/plain", data: "x", filename: "a.txt" };
+assert.equal(findAttachment([note], { ...note, filename: "b.txt" }, 1), -1, "a file with the same text stays");

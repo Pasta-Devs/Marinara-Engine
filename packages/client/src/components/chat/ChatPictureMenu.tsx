@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { Check, Copy, Download, Ellipsis, ExternalLink, Image, Maximize2, Share } from "lucide-react";
+import { Check, Copy, Download, Ellipsis, ExternalLink, Image, Maximize2, Share, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { matchesMediaQuery, SM_UP_QUERY, TOUCH_ONLY_QUERY } from "../../hooks/use-match-media";
@@ -39,6 +39,8 @@ interface ChatPictureMenuProps {
   onView: () => void;
   /** Opens the message's own menu. Left out where it has none. */
   onMessageActions?: () => void;
+  /** Left out for a picture that is not attached to a saved message. */
+  onRemove?: () => void;
   onClose: () => void;
 }
 
@@ -56,6 +58,7 @@ export function ChatPictureMenu({
   onOwnChange,
   onView,
   onMessageActions,
+  onRemove,
   onClose,
 }: ChatPictureMenuProps) {
   const { t } = useTranslation();
@@ -135,6 +138,16 @@ export function ChatPictureMenu({
       icon: <Ellipsis size="1rem" />,
       dividerBefore: true,
       onSelect: onMessageActions,
+    });
+  }
+
+  if (onRemove) {
+    items.push({
+      label: t("ui.chat.chatmessage.removeFromMessage"),
+      icon: <Trash2 size="1rem" />,
+      destructive: true,
+      dividerBefore: true,
+      onSelect: onRemove,
     });
   }
 

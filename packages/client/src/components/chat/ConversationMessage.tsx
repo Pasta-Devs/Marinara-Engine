@@ -33,6 +33,7 @@ import { useContextMenu } from "../../hooks/use-context-menu";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import { api } from "../../lib/api-client";
+import { removeAttachment } from "../../lib/remove-attachment";
 import { chatKeys } from "../../hooks/use-chats";
 import { useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import type { CharacterMap, MessageSelectionToggle, PersonaInfo } from "./chat-area.types";
@@ -582,34 +583,8 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Attachment removal
   const qc = useQueryClient();
   const handleRemoveAttachment = useCallback(
-    async (index: number) => {
-      const current = (extra.attachments as any[]) ?? [];
-      const updated = current.filter((_: any, i: number) => i !== index);
-      const msgKey = chatKeys.messages(message.chatId);
-      const previous = qc.getQueryData<InfiniteData<Message[]>>(msgKey);
-      qc.setQueryData<InfiniteData<Message[]>>(msgKey, (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) =>
-            page.map((m) => {
-              if (m.id !== message.id) return m;
-              const ex = typeof m.extra === "string" ? JSON.parse(m.extra) : (m.extra ?? {});
-              return { ...m, extra: { ...ex, attachments: updated } } as Message;
-            }),
-          ),
-        };
-      });
-      try {
-        await api.patch(`/chats/${message.chatId}/messages/${message.id}/extra`, { attachments: updated });
-      } catch (err) {
-        qc.setQueryData(msgKey, previous);
-        toastError(err, localizeUi("ui.chat.conversationmessage.failedToRemoveAttachment"));
-      } finally {
-        await qc.invalidateQueries({ queryKey: msgKey });
-      }
-    },
-    [extra.attachments, message.chatId, message.id, qc, localizeUi],
+    (index: number) => void removeAttachment(qc, message.chatId, message.id, index),
+    [message.chatId, message.id, qc],
   );
 
   // Reactions
