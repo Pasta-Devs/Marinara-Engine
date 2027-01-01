@@ -3,40 +3,16 @@
 // Deterministic reputation adjustments from tagged
 // player actions. No LLM needed for the math.
 
-import { normalizeCharacterLookupName, type GameNpc } from "@marinara-engine/shared";
+import {
+  findNpcByName,
+  namesShareWords,
+  normalizeCharacterLookupName,
+  resolveReputationModifier,
+  type GameNpc,
+  type ReputationChangeInput,
+} from "@marinara-engine/shared";
 
-/** Action tags and their default reputation modifiers. */
-const ACTION_MODIFIERS: Record<string, number> = {
-  // Positive
-  helped: 15,
-  rescued: 25,
-  gifted: 10,
-  complimented: 5,
-  defended: 20,
-  traded_fair: 8,
-  healed: 12,
-  freed: 20,
-  allied: 30,
-
-  // Negative
-  threatened: -20,
-  attacked: -30,
-  robbed: -25,
-  insulted: -10,
-  lied: -15,
-  betrayed: -40,
-  ignored: -5,
-  deceived: -15,
-  killed_ally: -50,
-
-  // Neutral/Contextual
-  questioned: 0,
-  met: 3,
-  traded: 5,
-  intimidated: -10,
-  persuaded: 2,
-  bribed: -3,
-};
+export { resolveReputationModifier, type ReputationChangeInput };
 
 export type ReputationTier = "devoted" | "allied" | "friendly" | "neutral" | "unfriendly" | "hostile" | "enemy";
 
@@ -111,23 +87,32 @@ function detectMilestone(npcName: string, oldReputation: number, newReputation: 
 
 export function applyReputationChange(
   npc: GameNpc,
-  action: string,
+  change: string | ReputationChangeInput,
   customModifier?: number,
+  options: { noteNoChange?: boolean } = {},
 ): { npc: GameNpc; change: number; newTier: ReputationTier; milestone: RelationshipMilestone | null } {
-  const modifier = customModifier ?? ACTION_MODIFIERS[action] ?? 0;
+  const input: ReputationChangeInput =
+    typeof change === "string" ? { action: change, modifier: customModifier } : { ...change };
+  if (input.modifier === undefined && customModifier !== undefined) input.modifier = customModifier;
+  const modifier = resolveReputationModifier(input);
   const oldReputation = npc.reputation;
   const newReputation = Math.max(-100, Math.min(100, oldReputation + modifier));
   const newTier = getReputationTier(newReputation);
   const milestone = detectMilestone(npc.name, oldReputation, newReputation);
 
+  // A change worth nothing leaves no "+0" line, unless the caller needs one (a person just met).
+  const label = (input.reason || input.action || "").trim();
+  const noted = modifier !== 0 || options.noteNoChange;
   const updated: GameNpc = {
     ...npc,
     reputation: newReputation,
-    notes: [
-      ...npc.notes,
-      `[${action}] reputation ${modifier >= 0 ? "+" : ""}${modifier} → ${newReputation} (${newTier})`,
-      ...(milestone ? [`🏛️ Milestone: ${milestone.description}`] : []),
-    ],
+    notes: noted
+      ? [
+          ...npc.notes,
+          `[${modifier >= 0 ? "+" : ""}${modifier} → ${newReputation} (${newTier})]${label ? ` ${label}` : ""}`,
+          ...(milestone ? [`🏛️ Milestone: ${milestone.description}`] : []),
+        ]
+      : npc.notes,
   };
 
   return { npc: updated, change: modifier, newTier, milestone };
@@ -145,24 +130,6 @@ function readsAsName(value: string): boolean {
   );
 }
 
-/** Two normalized names where one holds the other as whole words, three letters or more. */
-function namesShareWords(left: string, right: string): boolean {
-  const holds = (outer: string, inner: string) => inner.length >= 3 && ` ${outer} `.includes(` ${inner} `);
-  return !!left && !!right && (left === right || holds(left, right) || holds(right, left));
-}
-
-/** The one tracked NPC a name means: exactly, else the only one whose name holds it as whole words ("Bram" is
- *  "Elder Bram", "Гилберт" is "Старый Гилберт", and "Sam" is never "Samantha"). */
-function findNpcByName(npcs: Iterable<GameNpc>, requested: string): GameNpc | "ambiguous" | undefined {
-  const wanted = normalizeCharacterLookupName(requested);
-  if (!wanted) return undefined;
-  const all = [...npcs];
-  const exact = all.find((npc) => normalizeCharacterLookupName(npc.name ?? "") === wanted);
-  if (exact) return exact;
-  const partial = all.filter((npc) => namesShareWords(normalizeCharacterLookupName(npc.name ?? ""), wanted));
-  return partial.length > 1 ? "ambiguous" : partial[0];
-}
-
 /** The party's names in a game's metadata: a reputation tag about one of them adds no NPC. */
 export function gamePartyNames(meta: Record<string, unknown>): string[] {
   const cards = Array.isArray(meta.gameCharacterCards) ? (meta.gameCharacterCards as Array<{ name?: unknown }>) : [];
@@ -174,7 +141,7 @@ export function describeSkippedReputation(skipped: ReturnType<typeof processRepu
   return skipped.map((entry) => `"${entry.npc}" (${entry.action}): ${entry.reason}`).join("; ");
 }
 
-export type ReputationAction = { npcId: string; npcName?: string; action: string; modifier?: number };
+export type ReputationAction = { npcId: string; npcName?: string } & ReputationChangeInput;
 
 /** Batch-apply reputation changes to multiple NPCs from an actions list. A named NPC the game does not track yet
  *  is added to it, as the Journal promises (#11785); `excludedNames` (the party) never are. What is left out is
@@ -198,7 +165,9 @@ export function processReputationActions(
   const skipped: Array<{ npc: string; action: string; reason: "party" | "not-a-name" | "ambiguous" }> = [];
   const excluded = new Set((options.excludedNames ?? []).map(normalizeCharacterLookupName).filter(Boolean));
 
-  for (const { npcId, npcName, action, modifier } of actions) {
+  for (const entry of actions) {
+    const { npcId, npcName } = entry;
+    const action = (entry.action || entry.reason || entry.impact || "").trim();
     // Support ID-based, world-id-based (a person the game's world drew) and name-based lookup
     const found =
       npcMap.get(npcId) ??
@@ -209,6 +178,7 @@ export function processReputationActions(
       continue;
     }
     let npc = found;
+    let isNew = false;
     if (!npc) {
       const name = (npcName || npcId).trim();
       const key = normalizeCharacterLookupName(name);
@@ -234,9 +204,11 @@ export function processReputationActions(
       };
       npcMap.set(npc.id, npc);
       added.push(name);
+      isNew = true;
     }
 
-    const result = applyReputationChange(npc, action, modifier);
+    // A person's first note is kept even when it moved nothing, so the Journal lists them (#11785).
+    const result = applyReputationChange(npc, entry, undefined, { noteNoChange: isNew || npc.notes.length === 0 });
     npcMap.set(npc.id, result.npc);
     changes.push({
       npcId: npc.id,

@@ -70,6 +70,7 @@ import {
 import { loadGameInventoryItemBook } from "./game-inventory.service.js";
 import { withoutSessionAdvancedMemory } from "../advanced-memory.js";
 import { isGameMasterReply, gameRepliesBefore } from "./game-market.service.js";
+import { carriedGameBonds } from "./game-bonds.service.js";
 import {
   resolveConnection,
   createGameMainProvider,
@@ -263,6 +264,7 @@ export function createGameSessions(
           worldLedgerCarry(prevMeta.gameLedgerCarry),
           latestSessionMessages.filter(isGameMasterReply).map((message) => message.content),
         ),
+        gameBonds: await carriedGameBonds(db, latestSession.id, prevMeta, latestSessionMessages),
         gameDialogueChatId: null,
         gameCombatChatId: null,
         gameSceneBackground: null,

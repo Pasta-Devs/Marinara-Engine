@@ -6043,6 +6043,8 @@ export function createGenerationRunner(
               chats,
               selectedGameStateSnapshotPromise,
               mappedMessages,
+              replacingMessageId: input.regenerateMessageId ?? null,
+              continuingMessageId: input.continueMessageId ?? null,
               personaName,
               hasPlayerIdentity: persona != null,
               resolvePromptMacros,

@@ -25,6 +25,7 @@ import { createCharactersStorage } from "../storage/characters.storage.js";
 import { parseMeta, mirrorGameMessageToDiscord } from "./game-chat-records.js";
 import { getStoredPartyCharacterIds, buildPartyNpcId } from "./game-party-roster.js";
 import { isPartyNpcId } from "../generation/game-party-utils.js";
+import { GAME_BOND_TAGS_EXTRA } from "./game-bonds.service.js";
 import { buildPartySystemPrompt } from "./party-prompts.js";
 import { gameTtsEmotionIndicatorsEnabled } from "../tts-emotion-guidance.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
@@ -249,6 +250,8 @@ export function createPartyTurn(db: DB) {
       npcId: tag.id ?? tag.npcName,
       npcName: tag.npcName,
       action: tag.action,
+      impact: tag.impact,
+      reason: tag.reason,
     }));
     if (repActions.length > 0) {
       try {
@@ -267,7 +270,9 @@ export function createPartyTurn(db: DB) {
       }
     }
 
-    const cleanRaw = stripReputationTags(raw).trim();
+    const cleanRaw = stripReputationTags(raw)
+      .replace(/\[bond:[^[\]]*\]/gi, "")
+      .trim();
 
     const partyMsg = await chats.createMessage({
       chatId: input.chatId,
@@ -275,8 +280,14 @@ export function createPartyTurn(db: DB) {
       characterId: null,
       content: `[party-turn]\n${cleanRaw}`,
     });
-    if (partyMsg?.id && partyTurnExtraction.thinking) {
-      await chats.updateMessageExtra(partyMsg.id, { thinking: partyTurnExtraction.thinking });
+    // The bonds this turn told are kept with its message and read in turn order with the Game Master's replies
+    // (game-bonds.service.ts), against the party roster of the moment they are read.
+    const bondTags = (raw.match(/\[bond:[^[\]]*\]/gi) ?? []).join("\n");
+    if (partyMsg?.id && (partyTurnExtraction.thinking || bondTags)) {
+      await chats.updateMessageExtra(partyMsg.id, {
+        ...(partyTurnExtraction.thinking ? { thinking: partyTurnExtraction.thinking } : {}),
+        ...(bondTags ? { [GAME_BOND_TAGS_EXTRA]: bondTags } : {}),
+      });
     }
     mirrorGameMessageToDiscord(meta, cleanRaw, "Party");
 

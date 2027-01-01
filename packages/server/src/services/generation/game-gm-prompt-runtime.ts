@@ -26,7 +26,11 @@ import {
   resolveGameViolenceLevel,
   readCardFields,
   gameDmSettingsFromMetadata,
+  gameBondBook,
+  gameBondsAfterReplies,
+  gameBondsText,
 } from "@marinara-engine/shared";
+import { gameBondTellingsFor } from "../game/game-bonds.service.js";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
@@ -99,6 +103,7 @@ type CharactersStore = {
 type ChatsStore = {
   getById(id: string, chatId?: string): Promise<{ metadata?: unknown } | null>;
   updateMetadata(chatId: string, metadata: Record<string, unknown>): Promise<unknown>;
+  listMessages?(chatId: string): Promise<Array<{ id?: string; role: string; content: unknown; extra?: unknown }>>;
 };
 
 type ChatLike = {
@@ -240,6 +245,10 @@ export async function injectGameGmPromptRuntime(args: {
   selectedGameStateSnapshotPromise: Promise<any | null>;
   mappedMessages: Array<{ role: string; content?: unknown }>;
   personaName: string;
+  /** The reply a regeneration replaces, whose tags the bonds must not read. */
+  replacingMessageId?: string | null;
+  /** The reply being continued, when it is: bonds are read up to and with it. */
+  continuingMessageId?: string | null;
   /** Whether the chat has a persona or a character playing the player. Absent counts as having one. */
   hasPlayerIdentity?: boolean;
   resolvePromptMacros(value: string): string;
@@ -502,6 +511,20 @@ export async function injectGameGmPromptRuntime(args: {
     bestiaryNamed: await gameBestiaryNamed(args.ruleset, args.rulesetPackageId, [
       promptMessageText([...args.mappedMessages].reverse().find((message) => message.role === "user")?.content),
     ]),
+    bondsContext: await (async () => {
+      // The player and the party; what the Game Master's replies told is read from them, as the fork's Overworld does.
+      const names = [
+        ...partyNames,
+        ...(args.hasPlayerIdentity === false || !args.personaName ? [] : [args.personaName]),
+      ];
+      if (names.length < 2) return undefined;
+      const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
+      const tellings = gameBondTellingsFor(stored, {
+        replacingMessageId: args.replacingMessageId,
+        continuingMessageId: args.continuingMessageId,
+      });
+      return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names) || undefined;
+    })(),
     moraleContext: (() => {
       const morale = (args.chatMetadata.gameMorale as number) ?? 50;
       const tier = getMoraleTier(morale);

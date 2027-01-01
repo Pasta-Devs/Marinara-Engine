@@ -193,7 +193,7 @@ export function formatNarration(content: string, boldDialogue = true): string {
       return commandBadge(
         "bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-panel-text)] ring-1 ring-[var(--marinara-chat-chrome-button-border)]",
         translate("game.narration.badge.reputation"),
-        [attrs.npc, attrs.action].filter(Boolean).join(": "),
+        [attrs.npc, attrs.reason || attrs.action].filter(Boolean).join(": "),
       );
     })
     .replace(/\[party_change:\s*([^\]]+)\]/gi, (_match, rawAttrs: string) => {

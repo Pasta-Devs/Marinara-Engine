@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { debugJson, logger } from "../../packages/server/src/lib/logger.js";
+import { getSharp } from "../../packages/server/src/utils/sharp.js";
 import {
   findKnownModel,
   isClaudeAdaptiveOnlyNoSamplingModel,
@@ -2508,7 +2510,7 @@ const nanoGPTImageServer = createServer(async (request, response) => {
   response.writeHead(200, { "content-type": "application/json" });
   if (nanoGPTRequests.length === 1) {
     response.end(JSON.stringify({ data: [{ url: `http://127.0.0.1:${address.port}/result.png` }] }));
-  } else if (nanoGPTRequests.length === 2) {
+  } else if (nanoGPTRequests.length !== 3) {
     response.end(JSON.stringify({ data: [{ b64_json: `data:image/png;base64,${onePixelPng}` }] }));
   } else {
     response.end(JSON.stringify({ data: [{ revised_prompt: "missing output" }] }));
@@ -2556,6 +2558,30 @@ try {
     }),
     /No image data in NanoGPT response \(fields: revised_prompt\)/u,
   );
+
+  // Two people whose pictures pass the limit together, and one whose picture passes it alone: made smaller, never left out.
+  const sharp = (await getSharp())!;
+  const heavyPicture = async (width: number, height: number) =>
+    `data:image/png;base64,${(
+      await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } })
+        .png()
+        .toBuffer()
+    ).toString("base64")}`;
+  const light = `data:image/png;base64,${onePixelPng}`;
+  const heavy = [await heavyPicture(832, 768), await heavyPicture(832, 768)];
+  for (const referenceImages of [heavy, [light, await heavyPicture(1024, 1536)]]) {
+    await generateImage("nanogpt", baseUrl, "nanogpt-secret", "nanogpt", {
+      prompt: "two people",
+      model: "qwen-image",
+      referenceImages,
+      allowLocalUrls: true,
+    });
+    const body = nanoGPTRequests.at(-1)!;
+    const sent = body.imageDataUrls as string[] | undefined;
+    assert.equal(sent?.length, 2, "both people's pictures are sent");
+    assert.ok(Buffer.byteLength(JSON.stringify(body), "utf8") <= 4 * 1024 * 1024);
+    if (referenceImages[0] === light) assert.equal(sent![0], light, "a small picture goes as it is");
+  }
 } finally {
   await new Promise<void>((resolve, reject) =>
     nanoGPTImageServer.close((error) => (error ? reject(error) : resolve())),

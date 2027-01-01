@@ -1950,6 +1950,22 @@ function xAIReferenceImages(request: ImageGenRequest): string[] {
   return openAIReferenceImages(request).slice(0, XAI_MAX_REFERENCE_PICTURES);
 }
 
+/** The references as data URLs, made smaller where together they'd pass NanoGPT's request limit, so none is left out. */
+async function fitNanoGPTReferences(body: Record<string, unknown>, references: string[]): Promise<string[]> {
+  const dataUrls = references.map(imageDataUrlFromReference);
+  // 1 KB for the field's name, quotes and commas.
+  const room = NANOGPT_MAX_REQUEST_BYTES - utf8ByteLength(JSON.stringify(body)) - 1024;
+  if (dataUrls.reduce((total, dataUrl) => total + dataUrl.length, 0) <= room) return dataUrls;
+  const share = Math.floor(room / dataUrls.length);
+  // Base64 is 4 characters for 3 bytes, after a short prefix.
+  const maxBytes = Math.floor((share - 64) / 4) * 3;
+  return Promise.all(
+    dataUrls.map(async (dataUrl) =>
+      dataUrl.length <= share ? dataUrl : ((await shrinkReference(dataUrl, maxBytes, "nanogpt")) ?? dataUrl),
+    ),
+  );
+}
+
 function serializeNanoGPTImageRequest(
   body: Record<string, unknown>,
   references: string[],
@@ -2180,11 +2196,8 @@ const SPICYAPI_MAX_TRANSIENT_POLL_FAILURES = 60;
 const SPICYAPI_FAILED_STATES = new Set(["failed", "canceled", "expired"]);
 const SPICYAPI_CREATE_ATTEMPTS = 3;
 
-/** Re-encode a reference SpicyAPI would refuse inline as a smaller WebP; null when that is not possible. */
-async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
-  if (typeof reference !== "string" || fitsSpicyApiInlineLimit(reference)) return reference;
-  // ponytail: checks type and bytes only, so an under-1 MB reference over SpicyAPI's 8 MP pixel cap still gets
-  // its 400 reply. Upgrade: read the size with sharp metadata and shrink those references too.
+/** A picture's data URL as a WebP of at most `maxBytes`; null when that is not possible. */
+async function shrinkReference(reference: string, maxBytes: number, service: string): Promise<string | null> {
   const sharpFn = await getSharp();
   if (sharpFn) {
     try {
@@ -2199,14 +2212,22 @@ async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
           .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
           .webp({ quality })
           .toBuffer();
-        if (shrunk.length <= SPICYAPI_MAX_INLINE_IMAGE_BYTES) {
-          return `data:image/webp;base64,${shrunk.toString("base64")}`;
-        }
+        if (shrunk.length <= maxBytes) return `data:image/webp;base64,${shrunk.toString("base64")}`;
       }
     } catch (err) {
-      logger.warn(err, "[image-gen/spicyapi] Could not shrink a reference image");
+      logger.warn(err, "[image-gen/%s] Could not shrink a reference image", service);
     }
   }
+  return null;
+}
+
+/** Re-encode a reference SpicyAPI would refuse inline as a smaller WebP; null when that is not possible. */
+async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
+  if (typeof reference !== "string" || fitsSpicyApiInlineLimit(reference)) return reference;
+  // ponytail: checks type and bytes only, so an under-1 MB reference over SpicyAPI's 8 MP pixel cap still gets
+  // its 400 reply. Upgrade: read the size with sharp metadata and shrink those references too.
+  const shrunk = await shrinkReference(reference, SPICYAPI_MAX_INLINE_IMAGE_BYTES, "spicyapi");
+  if (shrunk) return shrunk;
   logger.warn("[image-gen/spicyapi] Skipped a reference image over SpicyAPI's 1 MB inline limit");
   return null;
 }
@@ -2500,7 +2521,10 @@ async function generateNanoGPT(baseUrl: string, apiKey: string, request: ImageGe
   if (request.referenceIsCanvas && allReferences.length && !referenceLimit) {
     throw new Error(IMAGE_EDIT_UNSUPPORTED_MESSAGE);
   }
-  const references = allReferences.slice(0, referenceLimit);
+  const references = await fitNanoGPTReferences(
+    { ...body, ...request.imageDefaults?.customParameters },
+    allReferences.slice(0, referenceLimit),
+  );
   if (references.length < Math.min(allReferences.length, NANOGPT_REFERENCE_IMAGE_LIMIT)) {
     logger.warn(
       "[image-gen/nanogpt] %s takes %d reference image(s); sending %d of %d",

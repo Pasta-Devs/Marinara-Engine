@@ -134,6 +134,8 @@ export interface GmPromptContext {
   /** Pre-computed passive perception hints to weave into narration */
   perceptionHints?: string;
   moraleContext?: string;
+  /** How the party members and the player get on, and how to move it (game-bonds.ts). */
+  bondsContext?: string;
   /** Bestiary creatures the player's latest message names, by their labels: used as written there,
    *  never made up again (an "Enraged River Queen" for the SRD's Giant Crocodile). */
   bestiaryNamed?: string[];
@@ -463,7 +465,8 @@ function buildTrackedNpcLines(npcs: GameNpc[]): string[] {
       `rep ${npc.reputation}`,
     ];
     if (npc.notes.length > 0) {
-      parts.push(npc.notes.slice(0, 2).join("; "));
+      // The latest notes: the oldest say nothing of how the NPC stands now.
+      parts.push(npc.notes.slice(-2).join("; "));
     }
     // A person the DM made up: the Game Master has only what the DM wrote, so it hears it every turn.
     if (npc.dmAdded) {
@@ -878,6 +881,7 @@ export function buildGmSceneState(
     | "weatherContext"
     | "perceptionHints"
     | "moraleContext"
+    | "bondsContext"
     | "bestiaryNamed"
     | "encounterHint"
     | "combatResults"
@@ -903,6 +907,10 @@ export function buildGmSceneState(
 
   if (ctx.moraleContext) {
     sections.push(ctx.moraleContext);
+  }
+
+  if (ctx.bondsContext) {
+    sections.push(`<bonds>`, ctx.bondsContext, `</bonds>`);
   }
 
   if (ctx.bestiaryNamed?.length) {
@@ -2582,7 +2590,7 @@ export function buildGmFormatReminder(
           ]
         : []),
       `- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. ${narratedFights ? `Use [state: combat] when a fight starts, and another state when it ends.${ctx.ruleset?.combat ? NARRATED_FOES_GUIDE : ""}` : "If you're planning to use [state: combat], this tag ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI."}`,
-      `- [reputation: npc="Name" action="helped"] - when an NPC's tracked stance changes because of what happened. When two tracked people share a name, add id="..." (as listed) to say which one you mean.`,
+      `- [reputation: npc="Name" impact="moderate_up" reason="short reason"] - when what happened really shifts an NPC's stance towards the player's side (not for small talk; at most one per NPC per turn). impact is exactly one of slight_up, moderate_up, major_up, slight_down, moderate_down, major_down; write reason in the language you narrate in. When two tracked people share a name, add id="..." (as listed) to say which one you mean.`,
       `- [party_change: character="Exact Character Name" change="add|remove"] - only when someone truly joins or leaves the party. Use remove when a party member dies, permanently departs, or is no longer traveling with the player.`,
       ...(ctx.mrpg
         ? [
