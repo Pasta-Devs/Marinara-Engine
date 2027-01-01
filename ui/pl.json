@@ -26471,5 +26471,17 @@
   "window.controls.putBack": "Przenieś z powrotem do aplikacji Marinara",
   "window.controls.resize": "Zmień rozmiar okna klawiszami strzałek",
   "window.controls.unlockHint": "Pozwól znowu przesuwać okno i jego przycisk oraz zmieniać rozmiar okna.",
-  "window.controls.unpinHint": "Pozwól zamknąć okno po kliknięciu w innym miejscu."
+  "window.controls.unpinHint": "Pozwól zamknąć okno po kliknięciu w innym miejscu.",
+  "ui.import.streport.presetRegexes_one": "Razem z presetem zaimportowano {{count}} skrypt regex. Działa tylko z tym presetem.",
+  "ui.import.streport.presetRegexes_few": "Razem z presetem zaimportowano {{count}} skrypty regex. Działają tylko z tym presetem.",
+  "ui.import.streport.presetRegexes_many": "Razem z presetem zaimportowano {{count}} skryptów regex. Działają tylko z tym presetem.",
+  "ui.import.streport.presetRegexes_other": "Skrypty regex zaimportowane razem z presetem: {{count}}. Działają tylko z tym presetem.",
+  "ui.import.streport.regexLeftOut_one": "Pominięto {{count}} skrypt regex: działa tylko na komendach slash, World Info lub rozumowaniu albo jego wzorzec jest pusty lub błędny.",
+  "ui.import.streport.regexLeftOut_few": "Pominięto {{count}} skrypty regex: działają tylko na komendach slash, World Info lub rozumowaniu albo ich wzorzec jest pusty lub błędny.",
+  "ui.import.streport.regexLeftOut_many": "Pominięto {{count}} skryptów regex: działają tylko na komendach slash, World Info lub rozumowaniu albo ich wzorzec jest pusty lub błędny.",
+  "ui.import.streport.regexLeftOut_other": "Pominięte skrypty regex: {{count}}. Działają tylko na komendach slash, World Info lub rozumowaniu albo ich wzorzec jest pusty lub błędny.",
+  "ui.regex.slowPatternHint": "Przy niektórych tekstach ten regex może działać długo. Marinara zatrzymuje go wtedy i pokazuje tekst bez niego.",
+  "ui.regex.tookTooLong": "Działał zbyt długo",
+  "ui.regex.tookTooLongHint": "Marinara zatrzymała ten regex, bo przy jednym z tekstów działał zbyt długo.",
+  "ui.regex.tookTooLongToast": "Regex \"{{name}}\" działał zbyt długo i został zatrzymany. Tekst jest wyświetlany bez niego."
 }

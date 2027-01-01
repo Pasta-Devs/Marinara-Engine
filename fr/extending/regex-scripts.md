@@ -34,7 +34,10 @@ Tes scripts globaux se trouvent dans l'onglet **Regexes** (regex) du panneau **P
 8. Clique sur **Save** (enregistrer). Une mention verte **Saved** apparaît un instant.
 9. Vérifie dans un chat : quand une réponse de l'IA contient du texte entre astérisques, les astérisques ne s'affichent plus.
 
-Si ça n'a pas marché : une erreur rouge sous **Find pattern (regex)** bloque l'enregistrement. Le motif est invalide ou dangereux ; voir [Sécurité et performances](#safety-and-performance).
+Si ça n'a pas marché :
+
+- Une erreur rouge sous **Find pattern (regex)** bloque l'enregistrement. Elle indique ce qui ne va pas dans le motif, par exemple un crochet fermant manquant.
+- Un script qui porte l'étiquette **Took too long** (trop lent) a été arrêté. Voir [Sécurité et performances](#safety-and-performance).
 
 <a id="manage-your-scripts"></a>
 
@@ -120,8 +123,8 @@ Colle un texte d'exemple : le résultat s'affiche sous **Result:**. **Live test*
 
 **Appliquer à** détermine de quel côté du chat le script s'exécute. Garde au moins une option sélectionnée. Tu peux choisir les deux.
 
-- **AI output** : s'applique aux réponses de l'IA avant leur affichage.
-- **User input** : s'applique à tes messages avant leur envoi.
+- **AI output** : s'applique aux réponses de l'IA.
+- **User input** : s'applique à tes propres messages.
 
 ### Apply mode
 
@@ -221,13 +224,15 @@ Sous les modes, le panneau liste les scripts limités de chaque personnage, avec
 Un script peut aussi s'exécuter uniquement quand certains presets de prompt sont utilisés. Il y a deux façons de faire.
 
 - Dans l'éditeur, active **Presets de prompt précis** dans l'encadré **Appliquer à** et choisis un ou plusieurs presets avec **Ajouter un preset de prompt…**. Le script ne s'exécute alors que lorsqu'un de ces presets est actif. Quand l'interrupteur est désactivé, le script indique "S'applique à tous les presets de prompt". Quand il est activé, choisis au moins un preset.
-- Depuis le preset : ouvre le preset et va dans sa section **Regex**. Son encadré **Scripts regex** liste les scripts liés à ce preset. Clique sur **Créer une regex** pour créer un script lié dès le départ à ce preset, ou utilise **Ajouter un script existant** pour en lier un que tu possèdes déjà.
+- Depuis le preset : ouvre le preset et va dans sa section **Regex**. Son encadré **Scripts regex** liste les scripts liés à ce preset. Clique sur **Créer une regex** pour créer un script lié dès le départ à ce preset, sur **Import** (importer) pour lier tous les scripts d'un fichier de regex, ou utilise **Ajouter un script existant** pour en lier un que tu possèdes déjà.
 
 Lier un script global à un preset l'empêche de s'exécuter avec les autres presets. La même section contient le réglage **Mode par défaut des regex à portée limitée** du preset ; voir [Presets](../prompts/presets.md).
 
 <a id="import-and-replace-scripts"></a>
 
 ## Importer et remplacer des scripts
+
+<a id="import-from-sillytavern"></a>
 
 ### Importer depuis SillyTavern
 
@@ -236,7 +241,9 @@ Marinara lit les scripts regex intégrés à une fiche de personnage SillyTavern
 - **Character only** (par défaut) : les scripts restent limités à ce personnage.
 - **Global** : Les scripts vont dans **Presets → Regexes** et peuvent s'exécuter dans plusieurs chats.
 
-Ce choix apparaît dans la fenêtre d'import d'un personnage seul et dans l'import groupé **Import from SillyTavern folder** (importer depuis un dossier SillyTavern). Les scripts dont le motif est vide, ou dont le motif échoue au contrôle de sécurité, sont ignorés. Pour importer un simple fichier JSON de scripts, clique sur **Import / Export** (importer / exporter) dans **Regexes**, puis sur **Import** (importer). Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+Ce choix apparaît dans la fenêtre d'import d'un personnage seul et dans l'import groupé **Import from SillyTavern folder** (importer depuis un dossier SillyTavern). Marinara ignore les scripts dont le motif est vide ou invalide, ainsi que ceux qui ne s'appliquent qu'aux commandes slash, à World Info ou au raisonnement. Pour importer un simple fichier JSON de scripts, clique sur **Import / Export** (importer / exporter) dans **Regexes**, puis sur **Import**. Voir [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+
+Un preset SillyTavern peut aussi apporter ses propres scripts regex. Quand tu [importes le preset](../data/importing-from-sillytavern.md), ses scripts lui sont liés : ils ne s'exécutent donc que lorsque tu utilises ce preset. Chaque script reste activé ou désactivé, comme dans le fichier. Les scripts sont placés dans un dossier au nom du preset, dans **Presets → Regexes**. Utilise l'interrupteur du dossier pour les mettre en pause ou les réactiver tous ensemble.
 
 **Export regexes to JSON**, dans **More actions** (**…**), enregistre tous les scripts globaux dans un seul fichier. Pour n'en enregistrer que certains, clique sur **Import / Export**, puis sur **Export** (exporter), ou utilise **Export** pendant la sélection. Un export de regex en JSON conserve les réglages de chaque script. Utilise **Export profile** avec **Marinara native** pour conserver aussi le classement par dossier et les réglages de pause. Voir [Exporter un profil](../data/backup-and-restore.md#export-a-profile). Les scripts importés depuis un fichier JSON de regex apparaissent au premier niveau. Déplace-les dans un dossier après l'import.
 
@@ -254,27 +261,37 @@ Les suppressions qui échouent restent sélectionnées pour que tu puisses rées
 
 ## Sécurité et performances
 
-Chaque motif est contrôlé avant de pouvoir être enregistré ou exécuté. Un motif susceptible d'être lent et de figer l'application est bloqué avec ce message, et l'enregistrement reste bloqué tant que tu ne l'as pas corrigé :
+Certains motifs sont rapides sur la plupart des textes, mais peuvent chercher pendant plusieurs minutes sur d'autres. Marinara les exécute avec une limite de durée, pour qu'ils ne puissent pas figer l'application. Pendant que tu modifies un motif de ce type, cette ligne s'affiche sous **Find pattern (regex)** :
 
 ```text
-Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.
+This regex can take long on some texts. Marinara then stops it and shows the text without it.
 ```
 
-Si tu vois ce message, raccourcis et simplifie le motif. Évite ces formes :
+C'est une indication, pas une erreur. Tu peux enregistrer le script, et il s'exécute.
 
-- Les motifs de plus de 1 000 caractères.
-- Un groupe répété à l'intérieur d'un autre groupe répété, comme `(a+)+`.
-- Deux jokers larges à la suite, comme `.*.*` ou `\s*\w*`. Un joker large est un élément comme `.*`, `\s*` ou `\w+`, capable de correspondre à une quantité illimitée de texte.
-- Trois jokers larges ou plus n'importe où dans un même motif, même séparés par d'autres éléments.
+### Quand une regex prend trop de temps
 
-Une répétition simple comme `a+` ou `(a+)`, ou un seul joker large comme un unique `.*`, ne pose pas de problème.
+- **Dans le chat** : Marinara arrête la regex au bout d'une seconde environ et affiche le message sans l'appliquer. Tes autres scripts modifient quand même ce message. La première fois, une courte notification nomme le script. Si cela se répète, le script reste inactif jusqu'à ce que tu recharges la page ou que tu changes son motif ou ses drapeaux.
+- **Dans le texte que reçoit le modèle** : le script est ignoré uniquement pour le message concerné. Si un motif avec l'indication ci-dessus prend trop de temps à plusieurs reprises dans un même prompt, il est aussi ignoré pour les messages plus anciens.
 
-Quand un script modifie le texte que reçoit le modèle, même un motif sûr a une limite de durée sur un long message. Si un script prend trop de temps sur un message, l'application saute ce script pour ce message uniquement. Le script reste activé et réessaie au message suivant. Teste d'abord un nouveau motif dans **Live test** sur un court texte d'exemple.
+Un script arrêté dans le chat porte l'étiquette grise **Took too long**. Tu la vois dans **Presets → Regexes**, dans la liste de scripts du personnage ou du preset, et sous le motif dans l'éditeur. L'étiquette disparaît quand tu recharges la page ou que tu changes le motif ou les drapeaux.
+
+### Rendre une regex plus rapide
+
+Ouvre le script et colle dans **Live test** le message qui prend trop de temps. Modifie le motif jusqu'à ce que **Result:** soit correct et que **Took too long** ne revienne plus. Ces formes causent la plupart des problèmes. Un joker est ici un élément comme `.*`, `\s*` ou `\w+`.
+
+| Forme | Exemple | Ce qui aide |
+| --- | --- | --- |
+| Un groupe répété à l'intérieur d'un autre | `(a+)+` | Ne répète qu'une fois : `a+` |
+| Deux jokers à la suite | `\s*\w*` | Retires-en un |
+| Trois jokers ou plus, même séparés par du texte | `<b>.*<i>.*<u>.*` | Écris `[^<]*` à la place de `.*`, pour que chaque partie s'arrête au prochain `<` |
+| Plus de 1 000 caractères | | Répartis le motif en plusieurs scripts |
 
 <a id="older-scripts-and-messages"></a>
 
 ## Anciens scripts et messages
 
+- Scripts que Marinara jugeait dangereux : les anciennes versions conservaient certains scripts importés, mais ne les exécutaient jamais. Ils s'exécutent maintenant, avec la limite de durée décrite plus haut. Désactive ceux dont tu ne veux pas.
 - **Retirer de** dans les anciens imports : les scripts importés avant l'ajout de **Retirer de** utilisent **Résultat entier**. Si l'un d'eux retire trop de texte, importe-le à nouveau ou passe-le sur **Texte correspondant**.
 - Anciens messages que tu as envoyés : certains de tes anciens messages ont déjà les modifications des scripts **Affichage uniquement** et **Les deux** inscrites dans le texte enregistré. Ces messages s'affichent tels qu'ils ont été enregistrés, pour ne pas appliquer un script deux fois.
 

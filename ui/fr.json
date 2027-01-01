@@ -24705,5 +24705,13 @@
   "window.controls.putBack": "Remettre dans Marinara",
   "window.controls.resize": "Redimensionner la fenêtre avec les flèches du clavier",
   "window.controls.unlockHint": "Permet à cette fenêtre de bouger et d'être redimensionnée, et à son bouton de bouger de nouveau.",
-  "window.controls.unpinHint": "Permet à cette fenêtre de se fermer quand tu cliques ailleurs."
+  "window.controls.unpinHint": "Permet à cette fenêtre de se fermer quand tu cliques ailleurs.",
+  "ui.import.streport.presetRegexes_one": "{{count}} script regex a été importé avec ce preset et ne s'exécute qu'avec lui.",
+  "ui.import.streport.presetRegexes_other": "{{count}} scripts regex ont été importés avec ce preset et ne s'exécutent qu'avec lui.",
+  "ui.import.streport.regexLeftOut_one": "{{count}} script regex a été ignoré : il ne s'applique qu'aux commandes slash, à World Info ou au raisonnement, ou son motif est vide ou invalide.",
+  "ui.import.streport.regexLeftOut_other": "{{count}} scripts regex ont été ignorés : ils ne s'appliquent qu'aux commandes slash, à World Info ou au raisonnement, ou leurs motifs sont vides ou invalides.",
+  "ui.regex.slowPatternHint": "Cette regex peut prendre beaucoup de temps sur certains textes. Marinara l'arrête alors et affiche le texte sans l'appliquer.",
+  "ui.regex.tookTooLong": "Trop lent",
+  "ui.regex.tookTooLongHint": "Marinara a arrêté cette regex, car elle prenait trop de temps sur un texte.",
+  "ui.regex.tookTooLongToast": "La regex \"{{name}}\" a pris trop de temps et a été arrêtée. Le texte s'affiche sans elle."
 }

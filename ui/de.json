@@ -24705,5 +24705,13 @@
   "window.controls.putBack": "Zurück in Marinara verschieben",
   "window.controls.resize": "Fenstergröße mit den Pfeiltasten ändern",
   "window.controls.unlockHint": "Erlaube wieder das Verschieben und die Größenänderung des Fensters sowie das Verschieben seiner Schaltfläche.",
-  "window.controls.unpinHint": "Lass dieses Fenster schließen, wenn du woanders klickst."
+  "window.controls.unpinHint": "Lass dieses Fenster schließen, wenn du woanders klickst.",
+  "ui.import.streport.presetRegexes_one": "{{count}} Regex-Skript wurde mitimportiert. Es läuft nur mit diesem Preset.",
+  "ui.import.streport.presetRegexes_other": "{{count}} Regex-Skripte wurden mitimportiert. Sie laufen nur mit diesem Preset.",
+  "ui.import.streport.regexLeftOut_one": "{{count}} Regex-Skript wurde ausgelassen: Es wird nur auf Slash-Befehle, World Info oder Gedankengänge angewendet, oder sein Muster ist leer oder fehlerhaft.",
+  "ui.import.streport.regexLeftOut_other": "{{count}} Regex-Skripte wurden ausgelassen: Sie werden nur auf Slash-Befehle, World Info oder Gedankengänge angewendet, oder ihre Muster sind leer oder fehlerhaft.",
+  "ui.regex.slowPatternHint": "Diese Regex kann bei manchen Texten lange brauchen. Marinara stoppt sie dann und zeigt den Text ohne sie an.",
+  "ui.regex.tookTooLong": "Zu langsam",
+  "ui.regex.tookTooLongHint": "Marinara hat diese Regex gestoppt, weil sie bei einem Text zu lange gebraucht hat.",
+  "ui.regex.tookTooLongToast": "Die Regex „{{name}}“ hat zu lange gebraucht und wurde gestoppt. Der Text wird ohne sie angezeigt."
 }

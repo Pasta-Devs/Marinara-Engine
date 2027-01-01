@@ -34,7 +34,10 @@ Deine globalen Skripte liegen im Tab **Regexes** (Regex-Skripte) des Panels **Pr
 8. Klick auf **Save** (Speichern). Kurz erscheint ein grüner Hinweis **Saved**.
 9. Prüf es in einem Chat: Enthält eine KI-Antwort Text zwischen Sternchen, sind die Sternchen nicht mehr zu sehen.
 
-Wenn es nicht funktioniert hat: Ein roter Fehler unter **Find pattern (regex)** blockiert das Speichern. Das Muster ist ungültig oder unsicher; siehe [Sicherheit und Geschwindigkeit](#safety-and-performance).
+Wenn es nicht funktioniert hat:
+
+- Ein roter Fehler unter **Find pattern (regex)** blockiert das Speichern. Er sagt, was am Muster nicht stimmt, etwa dass eine schließende Klammer fehlt.
+- Ein Skript mit der Kennzeichnung **Took too long** (zu langsam) wurde gestoppt. Siehe [Sicherheit und Geschwindigkeit](#safety-and-performance).
 
 <a id="manage-your-scripts"></a>
 
@@ -120,8 +123,8 @@ Füg Beispieltext ein, und das Ergebnis erscheint unter **Result:**. **Live test
 
 **Anwenden auf** legt fest, auf welcher Seite des Chats ein Skript ausgeführt wird. Mindestens eine Option muss ausgewählt bleiben. Du kannst auch beide wählen.
 
-- **AI output**: läuft auf KI-Antworten, bevor sie angezeigt werden.
-- **User input** (Nutzereingabe): läuft auf deinen Nachrichten, bevor sie gesendet werden.
+- **AI output**: läuft auf KI-Antworten.
+- **User input** (Nutzereingabe): läuft auf deinen eigenen Nachrichten.
 
 ### Apply mode
 
@@ -221,13 +224,15 @@ Unter den Modi listet das Panel die gebundenen Skripte jedes Charakters, jedes m
 Ein Skript kann auch nur dann laufen, wenn bestimmte Prompt-Presets verwendet werden. Dafür gibt es zwei Wege.
 
 - Im Editor: Schalte **Bestimmte Prompt-Presets** in der Karte **Anwenden auf** ein und wähle mit **Prompt-Preset hinzufügen…** ein oder mehrere Presets. Das Skript läuft dann nur, solange eines dieser Presets aktiv ist. Ist der Schalter aus, steht dort „Gilt für alle Prompt-Presets“. Wähle mindestens ein Preset, wenn er an ist.
-- Am Preset: Öffne das Preset und geh zu seinem Abschnitt **Regex**. Die Karte **Regex-Skripte** listet die mit diesem Preset verknüpften Skripte auf. Klick auf **Regex erstellen**, um ein Skript anzulegen, das von Anfang an mit diesem Preset verknüpft ist, oder verknüpfe mit **Vorhandenes Skript hinzufügen** eines, das du schon hast.
+- Am Preset: Öffne das Preset und geh zu seinem Abschnitt **Regex**. Die Karte **Regex-Skripte** listet die mit diesem Preset verknüpften Skripte auf. Klick auf **Regex erstellen**, um ein Skript anzulegen, das von Anfang an mit diesem Preset verknüpft ist, oder auf **Import** (importieren), um alle Skripte aus einer Regex-Datei zu verknüpfen. Mit **Vorhandenes Skript hinzufügen** verknüpfst du eines, das du schon hast.
 
 Verknüpfst du ein globales Skript mit einem Preset, läuft es nicht mehr mit anderen Presets. Im selben Abschnitt steht der **Scoped regex default** des Presets; siehe [Presets](../prompts/presets.md).
 
 <a id="import-and-replace-scripts"></a>
 
 ## Skripte importieren und ersetzen
+
+<a id="import-from-sillytavern"></a>
 
 ### Aus SillyTavern importieren
 
@@ -236,7 +241,9 @@ Marinara liest Regex-Skripte, die in einer SillyTavern-Charakterkarte mitgeliefe
 - **Character only** (Standard): Die Skripte bleiben an diesen Charakter gebunden.
 - **Global**: Die Skripte landen unter **Presets → Regexes** und können chatübergreifend laufen.
 
-Die Auswahl erscheint im Importdialog für einzelne Charaktere und im Sammelimport über **Import from SillyTavern folder**. Skripte mit leerem Muster oder mit einem Muster, das die Sicherheitsprüfung nicht besteht, werden übersprungen. Eine einfache JSON-Datei mit Skripten importierst du in **Regexes** mit **Import / Export** (importieren / exportieren) und dann **Import** (importieren). Siehe [Aus SillyTavern importieren](../data/importing-from-sillytavern.md).
+Die Auswahl erscheint im Importdialog für einzelne Charaktere und im Sammelimport über **Import from SillyTavern folder**. Marinara lässt Skripte aus, deren Muster leer oder fehlerhaft ist, und auch solche, die nur auf Slash-Befehle, World Info oder Gedankengänge angewendet werden. Eine einfache JSON-Datei mit Skripten importierst du in **Regexes** mit **Import / Export** (importieren / exportieren) und dann **Import**. Siehe [Aus SillyTavern importieren](../data/importing-from-sillytavern.md).
+
+Auch ein SillyTavern-Preset kann eigene Regex-Skripte mitbringen. Wenn du [das Preset importierst](../data/importing-from-sillytavern.md), werden seine Skripte mit ihm verknüpft und laufen deshalb nur, solange du dieses Preset verwendest. Jedes Skript bleibt ein- oder ausgeschaltet, wie in der Datei. Die Skripte landen unter **Presets → Regexes** in einem Ordner mit dem Namen des Presets. Mit dem Schalter des Ordners pausierst du sie alle zusammen oder lässt sie wieder laufen.
 
 **Export regexes to JSON** unter **More actions** (**…**) speichert alle globalen Skripte in einer Datei. Um nur einige zu speichern, klick auf **Import / Export**, dann auf **Export** (exportieren), oder nutze **Export** in der Auswahl. Ein Regex-JSON-Export behält die Einstellungen der einzelnen Skripte. Verwende **Export profile** mit **Marinara native**, um zusätzlich Ordnerzuordnung und Pause-Einstellungen zu speichern. Siehe [Ein Profil exportieren](../data/backup-and-restore.md#export-a-profile). Aus Regex-JSON importierte Skripte erscheinen auf der obersten Ebene. Verschieb sie nach dem Import in einen Ordner.
 
@@ -254,27 +261,37 @@ Fehlgeschlagene Löschungen bleiben ausgewählt, damit du es erneut versuchen ka
 
 ## Sicherheit und Geschwindigkeit
 
-Jedes Muster wird geprüft, bevor es gespeichert oder ausgeführt werden kann. Ein Muster, das wahrscheinlich langsam läuft und die App aufhängt, wird mit dieser Meldung blockiert, und das Speichern bleibt gesperrt, bis du es korrigierst:
+Manche Muster sind bei den meisten Texten schnell, können bei anderen aber minutenlang suchen. Marinara führt sie mit einem Zeitlimit aus, damit sie die App nicht zum Einfrieren bringen. Während du ein solches Muster bearbeitest, steht diese Zeile unter **Find pattern (regex)**:
 
 ```text
-Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.
+This regex can take long on some texts. Marinara then stops it and shows the text without it.
 ```
 
-Siehst du diese Meldung, mach das Muster kürzer und einfacher. Vermeide diese Formen:
+Das ist ein Hinweis, kein Fehler. Du kannst das Skript speichern, und es läuft.
 
-- Muster mit mehr als 1.000 Zeichen.
-- Eine wiederholte Gruppe innerhalb einer weiteren wiederholten Gruppe, etwa `(a+)+`.
-- Zwei breite Platzhalter direkt hintereinander, etwa `.*.*` oder `\s*\w*`. Ein breiter Platzhalter ist ein Token wie `.*`, `\s*` oder `\w+`, das beliebig viel Text erfassen kann.
-- Drei oder mehr breite Platzhalter irgendwo in einem Muster, auch mit anderem Text dazwischen.
+### Wenn eine Regex zu lange braucht
 
-Eine einzelne Wiederholung wie `a+` oder `(a+)` oder ein einzelner breiter Platzhalter, etwa ein alleinstehendes `.*`, ist unproblematisch.
+- **Im Chat**: Marinara stoppt die Regex nach etwa einer Sekunde und zeigt die Nachricht ohne sie an. Deine anderen Skripte ändern diese Nachricht weiterhin. Beim ersten Mal nennt eine kurze Meldung das Skript. Passiert es immer wieder, bleibt das Skript aus, bis du die Seite neu lädst oder sein Muster oder seine Flags änderst.
+- **Im Text, den das Modell erhält**: Das Skript wird nur bei der betroffenen Nachricht übersprungen. Braucht ein Muster mit dem Hinweis von oben in einem Prompt immer wieder zu lange, wird es auch bei den älteren Nachrichten ausgelassen.
 
-Ändert ein Skript den Text, den das Modell bekommt, hat selbst ein sicheres Muster auf einer langen Nachricht ein Zeitlimit. Braucht ein Skript bei einer Nachricht zu lange, überspringt die App das Skript nur für diese Nachricht. Das Skript bleibt eingeschaltet und versucht es bei der nächsten Nachricht erneut. Teste ein neues Muster zuerst im **Live test** an kurzem Beispieltext.
+Ein Skript, das im Chat gestoppt wurde, trägt die graue Kennzeichnung **Took too long**. Du siehst sie unter **Presets → Regexes**, in der Skriptliste des Charakters oder des Presets und im Editor unter dem Muster. Sie verschwindet, wenn du die Seite neu lädst oder das Muster oder die Flags änderst.
+
+### Eine Regex schneller machen
+
+Öffne das Skript und füg die Nachricht, bei der es zu lange dauert, in **Live test** ein. Ändere das Muster, bis **Result:** stimmt und **Took too long** nicht mehr erscheint. Die meisten Probleme kommen von diesen Formen. Ein Platzhalter ist hier ein Teil wie `.*`, `\s*` oder `\w+`.
+
+| Form | Beispiel | Was hilft |
+| --- | --- | --- |
+| Eine wiederholte Gruppe innerhalb einer anderen | `(a+)+` | Nur einmal wiederholen: `a+` |
+| Zwei Platzhalter direkt hintereinander | `\s*\w*` | Einen davon entfernen |
+| Drei oder mehr Platzhalter, auch mit Text dazwischen | `<b>.*<i>.*<u>.*` | `[^<]*` statt `.*` schreiben, damit jeder Teil beim nächsten `<` aufhört |
+| Mehr als 1.000 Zeichen | | Auf mehrere Skripte aufteilen |
 
 <a id="older-scripts-and-messages"></a>
 
 ## Ältere Skripte und Nachrichten
 
+- Skripte, die Marinara als unsicher eingestuft hat: Ältere Versionen haben manche importierten Skripte behalten, aber nie ausgeführt. Jetzt laufen sie, mit dem oben beschriebenen Zeitlimit. Schalte die aus, die du nicht willst.
 - **Entfernen aus** bei älteren Importen: Skripte, die vor Einführung von **Entfernen aus** importiert wurden, verwenden **Gesamtem Ergebnis**. Entfernt eines davon zu viel, importiere es erneut oder stell es auf **Gefundenem Text** um.
 - Ältere Nachrichten von dir: Bei manchen älteren Nachrichten sind die Änderungen durch Skripte mit **Nur Anzeige** und **Beides** bereits im gespeicherten Text enthalten. Diese Nachrichten werden so angezeigt, wie sie gespeichert wurden, damit ein Skript nicht zweimal angewendet wird.
 

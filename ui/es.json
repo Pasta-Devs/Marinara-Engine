@@ -24705,5 +24705,13 @@
   "window.controls.putBack": "Devolver a Marinara",
   "window.controls.resize": "Cambiar el tamaño de la ventana con las flechas del teclado",
   "window.controls.unlockHint": "Permite que esta ventana se mueva y cambie de tamaño, y que su botón vuelva a moverse.",
-  "window.controls.unpinHint": "Deja que esta ventana se cierre cuando hagas clic en otro sitio."
+  "window.controls.unpinHint": "Deja que esta ventana se cierre cuando hagas clic en otro sitio.",
+  "ui.import.streport.presetRegexes_one": "También se importó {{count}} regex. Solo se ejecuta con este preset.",
+  "ui.import.streport.presetRegexes_other": "También se importaron {{count}} regexes. Solo se ejecutan con este preset.",
+  "ui.import.streport.regexLeftOut_one": "Se omitió {{count}} regex: solo se ejecuta en comandos de barra, World Info o razonamiento, o bien su patrón está vacío o no es válido.",
+  "ui.import.streport.regexLeftOut_other": "Se omitieron {{count}} regexes: solo se ejecutan en comandos de barra, World Info o razonamiento, o bien su patrón está vacío o no es válido.",
+  "ui.regex.slowPatternHint": "Este regex puede tardar mucho con algunos textos. En ese caso, Marinara lo detiene y muestra el texto sin aplicarlo.",
+  "ui.regex.tookTooLong": "Tardó demasiado",
+  "ui.regex.tookTooLongHint": "Marinara detuvo este regex porque tardó demasiado con un texto.",
+  "ui.regex.tookTooLongToast": "El regex \"{{name}}\" tardó demasiado y se detuvo. El texto se muestra sin aplicarlo."
 }

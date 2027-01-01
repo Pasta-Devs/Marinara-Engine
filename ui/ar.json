@@ -28239,5 +28239,21 @@
   "window.controls.putBack": "إعادة إلى Marinara",
   "window.controls.resize": "تغيير حجم النافذة بمفاتيح الأسهم",
   "window.controls.unlockHint": "السماح بتحريك هذه النافذة وتغيير حجمها وتحريك زرها مجددًا.",
-  "window.controls.unpinHint": "السماح بإغلاق هذه النافذة عند النقر في مكان آخر."
+  "window.controls.unpinHint": "السماح بإغلاق هذه النافذة عند النقر في مكان آخر.",
+  "ui.import.streport.presetRegexes_zero": "نصوص Regex المستوردة معه: {{count}}. لا تعمل إلا مع هذا الإعداد المسبق.",
+  "ui.import.streport.presetRegexes_one": "تم استيراد {{count}} نص Regex معه. لا يعمل إلا مع هذا الإعداد المسبق.",
+  "ui.import.streport.presetRegexes_two": "تم استيراد نصي Regex معه. لا يعملان إلا مع هذا الإعداد المسبق.",
+  "ui.import.streport.presetRegexes_few": "تم استيراد {{count}} نصوص Regex معه. لا تعمل إلا مع هذا الإعداد المسبق.",
+  "ui.import.streport.presetRegexes_many": "تم استيراد {{count}} نص Regex معه. لا تعمل إلا مع هذا الإعداد المسبق.",
+  "ui.import.streport.presetRegexes_other": "نصوص Regex المستوردة معه: {{count}}. لا تعمل إلا مع هذا الإعداد المسبق.",
+  "ui.import.streport.regexLeftOut_zero": "نصوص Regex المستبعدة: {{count}}. تعمل فقط على أوامر الشرطة المائلة أو معلومات العالم أو الاستدلال، أو أن أنماطها فارغة أو غير صالحة.",
+  "ui.import.streport.regexLeftOut_one": "تم استبعاد {{count}} نص Regex: لأنه يعمل فقط على أوامر الشرطة المائلة أو معلومات العالم أو الاستدلال، أو لأن نمطه فارغ أو غير صالح.",
+  "ui.import.streport.regexLeftOut_two": "تم استبعاد نصي Regex: لأنهما يعملان فقط على أوامر الشرطة المائلة أو معلومات العالم أو الاستدلال، أو لأن نمطيهما فارغان أو غير صالحين.",
+  "ui.import.streport.regexLeftOut_few": "تم استبعاد {{count}} نصوص Regex: لأنها تعمل فقط على أوامر الشرطة المائلة أو معلومات العالم أو الاستدلال، أو لأن أنماطها فارغة أو غير صالحة.",
+  "ui.import.streport.regexLeftOut_many": "تم استبعاد {{count}} نص Regex: لأنها تعمل فقط على أوامر الشرطة المائلة أو معلومات العالم أو الاستدلال، أو لأن أنماطها فارغة أو غير صالحة.",
+  "ui.import.streport.regexLeftOut_other": "نصوص Regex المستبعدة: {{count}}. تعمل فقط على أوامر الشرطة المائلة أو معلومات العالم أو الاستدلال، أو أن أنماطها فارغة أو غير صالحة.",
+  "ui.regex.slowPatternHint": "قد يستغرق تعبير Regex هذا وقتا طويلا مع بعض النصوص. عندها يوقفه Marinara ويعرض النص من دونه.",
+  "ui.regex.tookTooLong": "استغرق وقتا طويلا",
+  "ui.regex.tookTooLongHint": "استغرق تعبير Regex هذا وقتا طويلا جدا مع أحد النصوص، فأوقفه Marinara.",
+  "ui.regex.tookTooLongToast": "استغرق تعبير Regex «{{name}}» وقتا طويلا جدا، فتم إيقافه. يظهر النص من دونه."
 }

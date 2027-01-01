@@ -34,7 +34,10 @@ She smiles Hello there.
 8. 点击 **Save**(保存)。绿色的 **Saved** 提示会短暂出现。
 9. 在聊天中检查：AI 回复里有星号包住的文字时，星号不再显示。
 
-如果没有成功：**Find pattern (regex)** 下方的红色报错会阻止保存。说明模式无效或不安全；见[安全与性能](#safety-and-performance)。
+如果没有成功：
+
+- **Find pattern (regex)** 下方的红色报错会阻止保存。它会说明模式哪里有问题，例如少了右括号。
+- 带有 **Took too long**(耗时过长) 标签的脚本已被停止。见[安全与性能](#safety-and-performance)。
 
 <a id="manage-your-scripts"></a>
 ### 管理你的脚本
@@ -116,8 +119,8 @@ She smiles Hello there.
 
 **Apply to** 决定脚本在聊天的哪一侧运行。至少要保留一个选项。两个都可以选。
 
-- **AI output**：在 AI 回复显示之前对其生效。
-- **User input**(用户输入)：在你的消息发送之前对其生效。
+- **AI output**：对 AI 回复生效。
+- **User input**(用户输入)：对你自己的消息生效。
 
 ### Apply mode
 
@@ -214,13 +217,14 @@ She smiles Hello there.
 脚本也可以只在使用某些提示词预设时运行。有两种做法。
 
 - 在编辑器中，开启 **Apply to** 卡片里的 **Specific prompt presets**(指定提示词预设)，再用 **Add prompt preset…**(添加提示词预设…) 选择一个或多个预设。之后，只有其中一个预设启用时，脚本才会运行。关闭开关时，脚本会显示“应用于所有提示词预设”。开启时，至少要选择一个预设。
-- 在预设上：打开预设，进入 **Regex**(正则) 区域。其中的 **Regex scripts** 卡片列出关联到该预设的脚本。点击 **Create regex** 可创建一条从一开始就关联到该预设的脚本，也可以用 **Add existing script**(添加现有脚本) 关联已有脚本。
+- 在预设上：打开预设，进入 **Regex**(正则) 区域。其中的 **Regex scripts** 卡片列出关联到该预设的脚本。点击 **Create regex** 可创建一条从一开始就关联到该预设的脚本，点击 **Import**(导入) 可关联一个正则文件中的所有脚本，也可以用 **Add existing script**(添加现有脚本) 关联已有脚本。
 
 把全局脚本关联到某个预设后，它就不会再随其他预设运行。同一区域还有该预设的 **Scoped regex default**，见[预设](../prompts/presets.md)。
 
 <a id="import-and-replace-scripts"></a>
 ## 导入和替换脚本
 
+<a id="import-from-sillytavern"></a>
 ### 从 SillyTavern 导入
 
 Marinara 能读取打包在 SillyTavern 角色卡里的正则脚本。导入角色卡时，**Imported regex scripts**(已导入的正则脚本) 区块会提供两个选择：
@@ -228,7 +232,9 @@ Marinara 能读取打包在 SillyTavern 角色卡里的正则脚本。导入角�
 - **Character only**(仅该角色)（默认）：脚本保持限定给该角色。
 - **Global**(全局)：脚本会加入 **Presets → Regexes**，可在不同聊天中运行。
 
-单个角色的导入对话框和批量的 **Import from SillyTavern folder**(从 SillyTavern 文件夹导入) 流程都会出现这个选择。模式为空或未通过安全检查的脚本会被跳过。要导入纯 JSON 格式的脚本文件，在 **Regexes** 中点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。见[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
+单个角色的导入对话框和批量的 **Import from SillyTavern folder**(从 SillyTavern 文件夹导入) 流程都会出现这个选择。Marinara 会跳过模式为空或有误的脚本，以及只作用于斜杠命令、World Info 或推理的脚本。要导入纯 JSON 格式的脚本文件，在 **Regexes** 中点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)。见[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
+
+SillyTavern 预设也可能自带正则脚本。[导入预设](../data/importing-from-sillytavern.md)时，它的脚本会关联到该预设，因此只在你使用该预设时运行。每条脚本的开关状态与文件中一致。这些脚本会放进 **Presets → Regexes** 中以预设名称命名的文件夹。用文件夹的开关可以一起暂停或恢复它们。
 
 **More actions**（**…**）中的 **Export regexes to JSON** 会把所有全局脚本保存到一个文件中。要只保存一部分，点击 **Import / Export**，再点击 **Export**(导出)，或在选择脚本时使用 **Export**。正则 JSON 导出会保留各脚本的设置。要同时保留脚本所在的文件夹和暂停设置，请用 **Export profile** 并选择 **Marinara native**。见[导出档案](../data/backup-and-restore.md#export-a-profile)。从正则 JSON 导入的脚本会出现在顶层，导入后可移入文件夹。
 
@@ -245,26 +251,36 @@ Marinara 能读取打包在 SillyTavern 角色卡里的正则脚本。导入角�
 <a id="safety-and-performance"></a>
 ## 安全与性能
 
-每条模式在保存或运行之前都会先经过检查。可能运行很慢、把应用卡住的模式会被拦下并显示这条消息，改好之前无法保存：
+有些模式处理大多数文字都很快，遇到个别文字却可能要搜索好几分钟。Marinara 运行这类模式时设有时间上限，因此它们不会卡住应用。编辑这类模式时，**Find pattern (regex)** 下方会显示这行文字：
 
 ```text
-Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.
+This regex can take long on some texts. Marinara then stops it and shows the text without it.
 ```
 
-看到这条消息时，把模式改得更短、更简单。避开以下写法：
+这只是提示，不是报错。你可以保存脚本，它也会运行。
 
-- 长度超过 1000 个字符的模式。
-- 一个可重复的分组套在另一个可重复的分组里，例如 `(a+)+`。
-- 两个宽泛通配写法连在一起，例如 `.*.*` 或 `\s*\w*`。宽泛通配写法指 `.*`、`\s*` 或 `\w+` 这类能匹配任意长度文字的记号。
-- 同一条模式中任意位置出现三个或更多宽泛通配写法，即使中间夹着别的文字也算。
+### 正则耗时过长时
 
-单个重复，比如 `a+` 或 `(a+)`，或者一个宽泛通配写法，比如单独一个 `.*`，都没有问题。
+- **在聊天中**：大约一秒后，Marinara 会停止这条正则，并显示未经它处理的消息。你的其他脚本仍会改动这条消息。第一次发生时，会有一条简短的通知指出脚本名称。如果反复出现，这条脚本会一直停用，直到你重新加载页面，或修改它的模式或标志。
+- **在模型收到的文字中**：只在这条消息上跳过该脚本。如果带有上述提示的模式在同一份提示词中反复耗时过长，更早的消息也不再用它处理。
 
-当脚本会改动模型收到的文本时，即使是安全的模式，在长消息上也有时间上限。如果某条脚本在一条消息上耗时太久，应用只会在这条消息上跳过该脚本。脚本保持开启，下一条消息还会再试。新模式先在 **Live test** 中用简短的示例文本测试一遍。
+在聊天中被停止的脚本会带有灰色的 **Took too long** 标签。在 **Presets → Regexes** 中、角色或预设的脚本列表中，以及编辑器里模式的下方，都能看到它。重新加载页面，或修改模式或标志后，标签就会消失。
+
+### 让正则运行得更快
+
+打开脚本，把处理起来很慢的那条消息粘贴到 **Live test** 中。不断修改模式，直到 **Result:** 正确，并且 **Took too long** 不再出现。问题大多出在以下写法上。这里的通配写法指 `.*`、`\s*` 或 `\w+` 这类部分。
+
+| 写法 | 示例 | 解决办法 |
+| --- | --- | --- |
+| 一个可重复的分组套在另一个可重复的分组里 | `(a+)+` | 只重复一次：`a+` |
+| 两个通配写法连在一起 | `\s*\w*` | 去掉其中一个 |
+| 三个或更多通配写法，即使中间夹着别的文字 | `<b>.*<i>.*<u>.*` | 用 `[^<]*` 代替 `.*`，让每一部分都在下一个 `<` 处停下 |
+| 超过 1000 个字符 | | 拆分成多条脚本 |
 
 <a id="older-scripts-and-messages"></a>
 ## 旧脚本和旧消息
 
+- 曾被 Marinara 判定为不安全的脚本：旧版本会保留部分导入的脚本，但从不运行它们。现在它们会运行，并受上述时间上限限制。关闭你不需要的脚本即可。
 - 较早导入的脚本中的 **Trim from**：在 **Trim from** 出现之前导入的脚本使用 **Whole result**。如果其中某条脚本删掉的内容太多，重新导入它，或切换为 **Matched text**。
 - 以前发送的消息：部分旧消息保存的文本里已经写入了 **Only display** 和 **Both** 脚本的处理结果。这些消息按保存时的样子显示，不会重复应用脚本。
 

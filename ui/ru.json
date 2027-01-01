@@ -26471,5 +26471,17 @@
   "window.controls.putBack": "Вернуть в Marinara",
   "window.controls.resize": "Изменить размер окна клавишами со стрелками",
   "window.controls.unlockHint": "Снова разрешите перемещение и изменение размера окна, а также перемещение его кнопки.",
-  "window.controls.unpinHint": "Разрешите закрывать окно при нажатии в другом месте."
+  "window.controls.unpinHint": "Разрешите закрывать окно при нажатии в другом месте.",
+  "ui.import.streport.presetRegexes_one": "Вместе с пресетом импортирован {{count}} regex-скрипт. Он работает только с этим пресетом.",
+  "ui.import.streport.presetRegexes_few": "Вместе с пресетом импортированы {{count}} regex-скрипта. Они работают только с этим пресетом.",
+  "ui.import.streport.presetRegexes_many": "Вместе с пресетом импортировано {{count}} regex-скриптов. Они работают только с этим пресетом.",
+  "ui.import.streport.presetRegexes_other": "Вместе с пресетом импортировано regex-скриптов: {{count}}. Они работают только с этим пресетом.",
+  "ui.import.streport.regexLeftOut_one": "{{count}} regex-скрипт пропущен: он работает только со слеш-командами, World Info или рассуждениями, либо его шаблон пуст или содержит ошибку.",
+  "ui.import.streport.regexLeftOut_few": "Пропущены {{count}} regex-скрипта: они работают только со слеш-командами, World Info или рассуждениями, либо их шаблон пуст или содержит ошибку.",
+  "ui.import.streport.regexLeftOut_many": "Пропущено {{count}} regex-скриптов: они работают только со слеш-командами, World Info или рассуждениями, либо их шаблон пуст или содержит ошибку.",
+  "ui.import.streport.regexLeftOut_other": "Пропущено regex-скриптов: {{count}}. Они работают только со слеш-командами, World Info или рассуждениями, либо их шаблон пуст или содержит ошибку.",
+  "ui.regex.slowPatternHint": "На некоторых текстах этот regex может работать долго. Тогда Marinara останавливает его и показывает текст без него.",
+  "ui.regex.tookTooLong": "Слишком долго",
+  "ui.regex.tookTooLongHint": "Marinara остановила этот regex, потому что на одном из текстов он работал слишком долго.",
+  "ui.regex.tookTooLongToast": "Regex \"{{name}}\" работал слишком долго и был остановлен. Текст показан без него."
 }

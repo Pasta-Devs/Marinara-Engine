@@ -24711,5 +24711,13 @@
   "window.controls.putBack": "Marinara 안으로 되돌리기",
   "window.controls.resize": "화살표 키로 창 크기 조절",
   "window.controls.unlockHint": "이 창을 다시 움직이고 크기를 바꿀 수 있게 하고, 버튼도 다시 옮길 수 있게 합니다.",
-  "window.controls.unpinHint": "다른 곳을 클릭하면 이 창이 닫히게 합니다."
+  "window.controls.unpinHint": "다른 곳을 클릭하면 이 창이 닫히게 합니다.",
+  "ui.import.streport.presetRegexes_one": "프리셋에 포함된 정규식 {{count}}개도 가져왔습니다. 이 프리셋을 쓸 때만 실행됩니다.",
+  "ui.import.streport.presetRegexes_other": "프리셋에 포함된 정규식 {{count}}개도 가져왔습니다. 이 프리셋을 쓸 때만 실행됩니다.",
+  "ui.import.streport.regexLeftOut_one": "정규식 {{count}}개를 제외했습니다. 슬래시 명령, 월드 정보 또는 추론에만 적용되거나, 패턴이 비어 있거나 잘못된 경우입니다.",
+  "ui.import.streport.regexLeftOut_other": "정규식 {{count}}개를 제외했습니다. 슬래시 명령, 월드 정보 또는 추론에만 적용되거나, 패턴이 비어 있거나 잘못된 경우입니다.",
+  "ui.regex.slowPatternHint": "이 정규식은 텍스트에 따라 오래 걸릴 수 있습니다. 그럴 때는 Marinara가 실행을 중단하고, 이 정규식을 적용하지 않은 텍스트를 표시합니다.",
+  "ui.regex.tookTooLong": "시간 초과",
+  "ui.regex.tookTooLongHint": "텍스트를 처리하는 데 너무 오래 걸려 Marinara가 이 정규식을 중단했습니다.",
+  "ui.regex.tookTooLongToast": "\"{{name}}\" 정규식이 너무 오래 걸려 중단되었습니다. 이 정규식을 적용하지 않은 텍스트가 표시됩니다."
 }

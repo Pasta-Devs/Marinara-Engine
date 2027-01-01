@@ -12,7 +12,7 @@ Przenieś dane z aplikacji SillyTavern do aplikacji Marinara Engine. Możesz zai
 | World Info | Lorebooki (notatki, które AI czyta, gdy w czacie padną określone słowa) |
 | Tła | Tła czatu |
 | Persony | Persony (profil, który występuje w twoim imieniu) |
-| Skrypty regex | Skrypty regex (reguły znajdź-i-zamień dla tekstu): własne skrypty każdej karty i globalne z pliku `settings.json` (import folderu) |
+| Skrypty regex | Skrypty regex (reguły znajdź-i-zamień dla tekstu): własne skrypty każdej karty i każdego presetu oraz globalne z pliku `settings.json` (import folderu) |
 
 ## Szybki import pojedynczych plików
 
@@ -85,6 +85,7 @@ Jeśli to nie zadziałało:
 - Preset zachowuje dwa miejsca na World Info z aplikacji SillyTavern. **World Info (przed)** i **World Info (po)** stają się osobnymi sekcjami, więc wpisy ustawione po postaci nadal trafiają za nią. Preset z wyłączoną jedną z tych sekcji pomija jej wpisy, tak jak SillyTavern. Preset z jednym miejscem na World Info otrzymuje jedną sekcję **World Info**, która wysyła obie grupy wpisów. Preset zaimportowany w starszej wersji może mieć jedną sekcję **World Info**. Żeby ją rozdzielić, zaimportuj go ponownie albo dodaj w jego sekcjach **Znacznik lorebooka (przed)** i **Znacznik lorebooka (po)** w wybranych miejscach i usuń starą sekcję **World Info**.
 - Wpisy World Info umieszczone wokół notatki autora w aplikacji SillyTavern trafiają na głębokość 4 z rolą systemową, tam gdzie notatka autora (wpisy po notatce trafiają tuż za wpisami przed nią). Wpisy umieszczone wokół przykładowych wiadomości trafiają za definicje postaci. Import podaje, ile wpisów przeniesiono.
 - Preset przenosi ustawienia samplerów: temperaturę, Top P, Top K, Min P, kary za częstotliwość i obecność oraz wysiłek rozumowania. To wartości początkowe dla czatów używających presetu; własne wartości połączenia lub czatu nadal mają pierwszeństwo. Maksymalna długość odpowiedzi i rozmiar kontekstu pozostają w połączeniu. Top A i kara za powtórzenia nie mają tu ustawienia i są pomijane.
+- Własne skrypty regex presetu są importowane razem z nim i działają tylko wtedy, gdy używasz tego presetu. Zobacz [Skrypty regex](../extending/regex-scripts.md#import-from-sillytavern).
 
 ## Czego nie da się przenieść
 

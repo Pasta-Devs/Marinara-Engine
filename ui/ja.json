@@ -24705,5 +24705,13 @@
   "window.controls.putBack": "Marinara内に戻す",
   "window.controls.resize": "矢印キーでウィンドウのサイズを変更",
   "window.controls.unlockHint": "このウィンドウを移動・サイズ変更できるようにし、ボタンも再び動かせるようにします。",
-  "window.controls.unpinHint": "ほかの場所をクリックしたら、このウィンドウを閉じるようにします。"
+  "window.controls.unpinHint": "ほかの場所をクリックしたら、このウィンドウを閉じるようにします。",
+  "ui.import.streport.presetRegexes_one": "プリセットに含まれていた{{count}}件の正規表現もインポートしました。このプリセットでのみ実行されます。",
+  "ui.import.streport.presetRegexes_other": "プリセットに含まれていた{{count}}件の正規表現もインポートしました。このプリセットでのみ実行されます。",
+  "ui.import.streport.regexLeftOut_one": "{{count}}件の正規表現を除外しました。スラッシュコマンド、World Info、推論でのみ実行されるか、パターンが空または不正なためです。",
+  "ui.import.streport.regexLeftOut_other": "{{count}}件の正規表現を除外しました。スラッシュコマンド、World Info、推論でのみ実行されるか、パターンが空または不正なためです。",
+  "ui.regex.slowPatternHint": "この正規表現は、テキストによっては時間がかかることがあります。その場合、Marinaraはこの正規表現を停止し、適用せずにテキストを表示します。",
+  "ui.regex.tookTooLong": "時間超過",
+  "ui.regex.tookTooLongHint": "テキストの処理に時間がかかりすぎたため、Marinaraがこの正規表現を停止しました。",
+  "ui.regex.tookTooLongToast": "正規表現「{{name}}」は、時間がかかりすぎたため停止しました。テキストはこの正規表現を適用せずに表示されます。"
 }

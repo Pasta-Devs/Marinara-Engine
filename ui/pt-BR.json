@@ -24705,5 +24705,13 @@
   "window.controls.putBack": "Colocar de volta no Marinara",
   "window.controls.resize": "Redimensionar a janela com as setas do teclado",
   "window.controls.unlockHint": "Permite que esta janela seja movida e redimensionada e que o botão dela se mova de novo.",
-  "window.controls.unpinHint": "Permite que esta janela se feche quando você clica em outro lugar."
+  "window.controls.unpinHint": "Permite que esta janela se feche quando você clica em outro lugar.",
+  "ui.import.streport.presetRegexes_one": "{{count}} regex veio junto. Ela só roda com este preset.",
+  "ui.import.streport.presetRegexes_other": "{{count}} regexes vieram junto. Elas só rodam com este preset.",
+  "ui.import.streport.regexLeftOut_one": "{{count}} regex ficou de fora: ela só atua em comandos de barra, World Info ou raciocínio, ou o padrão dela está vazio ou é inválido.",
+  "ui.import.streport.regexLeftOut_other": "{{count}} regexes ficaram de fora: elas só atuam em comandos de barra, World Info ou raciocínio, ou o padrão delas está vazio ou é inválido.",
+  "ui.regex.slowPatternHint": "Esta regex pode demorar muito em alguns textos. Nesse caso, Marinara a interrompe e mostra o texto sem aplicá-la.",
+  "ui.regex.tookTooLong": "Demorou demais",
+  "ui.regex.tookTooLongHint": "Marinara interrompeu esta regex porque ela demorou demais em um texto.",
+  "ui.regex.tookTooLongToast": "A regex \"{{name}}\" demorou demais e foi interrompida. O texto aparece sem ela."
 }

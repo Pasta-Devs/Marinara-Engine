@@ -24705,5 +24705,13 @@
   "window.controls.putBack": "放回 Marinara",
   "window.controls.resize": "使用方向键调整窗口大小",
   "window.controls.unlockHint": "允许此窗口移动和调整大小，并让其按钮可以再次移动。",
-  "window.controls.unpinHint": "点击其他地方时允许此窗口关闭。"
+  "window.controls.unpinHint": "点击其他地方时允许此窗口关闭。",
+  "ui.import.streport.presetRegexes_one": "已随预设导入 {{count}} 个正则脚本，仅在使用此预设时运行。",
+  "ui.import.streport.presetRegexes_other": "已随预设导入 {{count}} 个正则脚本，仅在使用此预设时运行。",
+  "ui.import.streport.regexLeftOut_one": "已跳过 {{count}} 个正则脚本：脚本仅作用于斜杠命令、世界信息或推理；或者匹配模式为空或有误。",
+  "ui.import.streport.regexLeftOut_other": "已跳过 {{count}} 个正则脚本：脚本仅作用于斜杠命令、世界信息或推理；或者匹配模式为空或有误。",
+  "ui.regex.slowPatternHint": "此正则脚本处理某些文本时可能耗时很长。这时 Marinara 会停止它，并显示未经它处理的文本。",
+  "ui.regex.tookTooLong": "耗时过长",
+  "ui.regex.tookTooLongHint": "此正则脚本处理某段文本时耗时过长，Marinara 已将它停止。",
+  "ui.regex.tookTooLongToast": "正则脚本“{{name}}”耗时过长，已被停止。显示的是未经它处理的文本。"
 }
