@@ -18,6 +18,8 @@ export type CyaFightView = CyaView & {
 export function useCyaStart() {
   const queryClient = useQueryClient();
   return useMutation({
+    // (a request held back while the browser thinks it is offline leaves the waiting screen standing for good)
+    networkMode: "always",
     mutationFn: async (from: { chatId: string; anchor: string }) =>
       (
         await api.post<{ fight: CyaFightView }>("/game/cya/start", {

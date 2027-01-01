@@ -35,6 +35,7 @@ import {
   type MarinaraBestiarySetting,
   type MarinaraFighter,
   type MarinaraFoeBrief,
+  type MarinaraLevelUp,
   type GameInventoryCoin,
   type GameInventoryStack,
   gameInventoryBagKey,
@@ -400,6 +401,22 @@ async function partyOf(game: CyaGame) {
   return { members, player };
 }
 
+/** ", now level 2 (HP +2, Skill +1)": what the level brought, as the other styles' spoils say it. */
+function levelTold(ups: readonly MarinaraLevelUp[], level: number): string {
+  if (!ups.length) return "";
+  const grew = new Map<string, number>();
+  const add = (name: string, by: number | undefined) => by && grew.set(name, (grew.get(name) ?? 0) + by);
+  for (const up of ups) {
+    add("HP", up.pools?.hp);
+    add("MP", up.pools?.mp);
+    for (const [stat, by] of Object.entries(up.gains))
+      if (stat !== "hp" || !up.pools?.hp) add(stat === "hp" ? "HP" : `${stat[0]!.toUpperCase()}${stat.slice(1)}`, by);
+  }
+  const said = [...grew].map(([name, by]) => `${name} +${by}`).join(", ");
+  const grown = ups.every((up) => up.classOnly) ? ", and their class grew" : `, now level ${level}`;
+  return `${grown}${said ? ` (${said})` : ""}`;
+}
+
 export const cyaMarinaraRules: CyaRules = {
   id: CYA_MARINARA_PROVIDER,
   plays: (game) => !game.definition && marinaraPlaysCya(game.meta),
@@ -648,7 +665,7 @@ async function finishMarinaraCya(tx: DB, chatId: string, state: CyaState): Promi
         permadeath: (current.gameSetupConfig as { permadeath?: boolean } | undefined)?.permadeath === true,
       });
       for (const grown of end.growth) {
-        const ups = grown.levelUps.length ? `, now level ${grown.level}` : "";
+        const ups = levelTold(grown.levelUps, grown.level);
         if (grown.xp) lines.push(`${grown.name} gains ${Math.round(grown.xp)} XP${ups}.`);
         if (grown.tamed) lines.push(`${grown.name} tamed ${grown.tamed}.`);
         if (grown.fallen) lines.push(`${grown.name} has fallen.`);
