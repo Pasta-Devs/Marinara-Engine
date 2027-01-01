@@ -176,7 +176,9 @@ async function withFilledReferences(request: ImageGenRequest, fill: 0 | 255): Pr
   const { referenceImage, referenceImages, sourceImage } = request;
   const pictures = new Set([referenceImage, sourceImage, ...(referenceImages ?? [])].filter((picture) => !!picture));
   const filled = new Map(
-    await Promise.all([...pictures].map(async (picture) => [picture, await fillSeeThroughPixels(picture!, fill)] as const)),
+    await Promise.all(
+      [...pictures].map(async (picture) => [picture, await fillSeeThroughPixels(picture!, fill)] as const),
+    ),
   );
   return {
     ...request,
