@@ -1,6 +1,6 @@
 # Optionale Agent- und Capability-Pakete
 
-Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.882, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
+Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.883, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
 
 ## Ziel
 
@@ -705,6 +705,12 @@ await api.registerRoutes(
 - Ein Paket muss 1.869 nicht deklarieren. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.883: Pakettabellen in einer festen Anzahl von Dateien
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` hält die Zeilen jeder aufgeführten Tabelle in 32 Dateien statt in einer Datei pro Zeile, was sich bei einer großen Tabelle viel schneller öffnen lässt. Eine ältere Engine ignoriert das zweite Argument und behält eine Datei pro Zeile, deshalb braucht das Paket keine Versionsdeklaration. Ein Paket, das `groupRows` verwendet, muss `registerTables` immer mit `await` abwarten, weil der Aufruf auch auf einem Computer mit einem Promise antwortet. Die Engine liest die Zeilen dann in kurzen Schritten und beantwortet währenddessen weiter Anfragen.
+
+Die Engine wandelt eine vorhandene Tabelle im Hintergrund um, wenn sie die Tabelle mit der Option registriert, und behält ein Archiv der alten Zeilen. Ein Paket, das bei laufender Engine aktualisiert wird, wird beim nächsten Start der Engine umgewandelt. Eine umgewandelte Tabelle bleibt umgewandelt, wenn eine spätere Paketversion die Option weglässt. Eine Engine, die älter als Speicherformat 14 ist, verweigert den Start mit den umgewandelten Daten. Siehe `docs/development/file-storage.md`.
+
 ### Capability API 1.882: Choose-Your-Action-Kämpfe eines Regelsatzes
 
 Eine Regelsatzdefinition darf `cya` enthalten: die Regeln für ihre Kämpfe in Choose Your Action, einem rundenbasierten Stil ohne Spielfeld. Jemand wählt eine Aktion, ihr Ziel darf gegebenenfalls antworten, die eigenen Würfel des Regelsatzes werden geworfen, und die Datei legt fest, was daraus folgt. Ein Regelsatz mit `cya` und ohne `combat` wird in diesem Stil gespielt; neben `combat` ist es ein weiterer Stil zur Auswahl. Nur `actions`, `health` und `foes` sind Pflicht, und kein Teil ist an ein bestimmtes System gebunden.
@@ -796,7 +802,7 @@ Es prüft keine Funktion, die aus dem Ergebnis von `require()` gelesen wird, und
 - `fetch` erreicht die eigene API der Engine wie auf einem Computer, unter `http://127.0.0.1` oder `http://localhost` mit dem Port aus `process.env.PORT` oder 7860, wenn er nicht gesetzt ist. Die App beantwortet die Anfrage selbst und prüft sie wie ein Computer, also sende dieselben Header. Nimm den Port nicht aus einer Anfrage, die deine Routen erhalten: Auf einem Handy ist das nicht der Port, unter dem die Engine antwortet.
 - Die Engine antwortet unter ihrer eigenen Adresse erst, wenn sie gestartet ist. Eine Anfrage in `activate`, während die Engine startet, schlägt dort fehl, wie auf einem Computer.
 - `fetch` erreicht jede andere Adresse über die App.
-- Warte auf `context.app.db._fileStore.registerTables(tables)`. Auf einem Handy gibt der Aufruf ein Promise zurück und liest zuerst die Dateien der Tabellen, daher schlägt eine Abfrage an eine der Tabellen fehl, bis das Promise erfüllt ist. Auf einem Computer registriert er sie, bevor er zurückkehrt.
+- Warte auf `context.app.db._fileStore.registerTables(tables)`. Auf einem Handy gibt der Aufruf ein Promise zurück und liest zuerst die Dateien der Tabellen, daher schlägt eine Abfrage an eine der Tabellen fehl, bis das Promise erfüllt ist. Auf einem Computer registriert er sie, bevor er zurückkehrt, außer wenn das Paket `groupRows` übergibt (siehe Capability API 1.883).
 - `api.files.adoptLegacyFolder` kopiert einen alten Ordner, der mit einem Profil oder einem Backup von einem Computer kam. Jede Kopie trägt den Zeitpunkt, zu dem sie erstellt wurde, nicht das Datum des Originals, weil der Speicher eines Handys die Dateizeiten selbst setzt.
 
 <a id="compatibility-migration"></a>

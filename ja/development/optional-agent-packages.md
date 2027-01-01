@@ -1,6 +1,6 @@
 # 任意のエージェントパッケージと機能パッケージ
 
-ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.882)。以下のバージョン別セクションは番号順ではありません。
+ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.883)。以下のバージョン別セクションは番号順ではありません。
 
 ## 目的
 
@@ -697,6 +697,12 @@ await api.registerRoutes(
 - パッケージは1.869を宣言する必要はありません。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.883: 固定数のファイルに保存するパッケージのテーブル
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })`は、指定した各テーブルの行を、行ごとに1ファイルではなく32個のファイルに保存します。大きなテーブルはこのほうがずっと速く開けます。古いEngineは2番目の引数を無視して行ごとに1ファイルのままにするため、パッケージでバージョンを宣言する必要はありません。`groupRows`を使うパッケージは、コンピューターでもPromiseが返るため、必ず`registerTables`を`await`で待ってください。その場合、Engineは行を短い区切りで少しずつ読み込み、その間もリクエストに応答し続けます。
+
+Engineは、このオプションを付けてテーブルを登録するときに、既存のテーブルをバックグラウンドで変換し、古い行のアーカイブを残します。Engineの実行中に更新されたパッケージは、次回のEngine起動時に変換されます。変換されたテーブルは、後のバージョンのパッケージがオプションを省いても変換されたままです。ストレージ形式14より古いEngineは、変換済みのデータでは起動を拒否します。`docs/development/file-storage.md`を参照してください。
+
 ### Capability API 1.882: ルールセットのChoose Your Action戦闘
 
 ルールセット定義には`cya`を指定できます。これは、盤面のないターン制の方式、Choose Your Actionでの戦闘方法です。誰かが行動を選び、対象となった者が応じることができ、ルールセット独自のダイスを振って、ファイルの指定に従って結果を決めます。`cya`があり`combat`がないルールセットは、この方式で遊びます。`combat`もある場合は、選べる方式が1つ増えます。必須なのは`actions`、`health`、`foes`だけで、どの部分も特定のシステムには依存しません。
@@ -788,7 +794,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `fetch`は、コンピューターと同じように、`http://127.0.0.1`または`http://localhost`でEngine自身のAPIに届きます。ポートは`process.env.PORT`の値で、設定されていないときは7860です。リクエストにはアプリ自身が応答し、コンピューターと同じように確認するので、同じヘッダーを送ってください。ルートが受け取ったリクエストからポートを取らないでください。スマートフォンでは、それはEngineが応答するポートではありません。
 - Engineが自身のアドレスで応答するのは、起動が終わってからです。Engineの起動中に`activate`で送ったリクエストは、コンピューターと同じようにそこで失敗します。
 - そのほかのアドレスには、`fetch`はアプリを通して届きます。
-- `context.app.db._fileStore.registerTables(tables)`は`await`で待ってください。スマートフォンではPromiseを返し、先にテーブルのファイルを読み取るため、Promiseが解決するまでそのテーブルへのクエリーは失敗します。コンピューターでは、呼び出しから戻る前にテーブルを登録します。
+- `context.app.db._fileStore.registerTables(tables)`は`await`で待ってください。スマートフォンではPromiseを返し、先にテーブルのファイルを読み取るため、Promiseが解決するまでそのテーブルへのクエリーは失敗します。コンピューターでは、呼び出しから戻る前にテーブルを登録します。ただし、パッケージが`groupRows`を渡す場合は除きます(Capability API 1.883を参照)。
 - `api.files.adoptLegacyFolder`は、コンピューターのプロファイルやバックアップと一緒に届いた古いフォルダーをコピーします。スマートフォンのストレージはファイルの日時を自分で設定するので、各コピーの日時は元のファイルのものではなく、コピーした時刻になります。
 
 <a id="compatibility-migration"></a>

@@ -1,6 +1,6 @@
 # Opcjonalne pakiety agentów i możliwości
 
-Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.882 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
+Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.883 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
 
 ## Cel
 
@@ -698,6 +698,12 @@ await api.registerRoutes(
 - Pakiet nie musi deklarować wersji 1.869. Wersje Engine starsze niż 1.869 ignorują `media` i zostawiają sprawdzenie administratora, więc plik wczytuje się tylko tam, gdzie działają pozostałe trasy pakietu.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.883: tabele pakietów w stałej liczbie plików
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` trzyma wiersze każdej wymienionej tabeli w 32 plikach zamiast w jednym pliku na wiersz, co przy dużej tabeli otwiera się znacznie szybciej. Starsza wersja Engine ignoruje drugi argument i zachowuje jeden plik na wiersz, więc pakiet nie musi deklarować wersji. Pakiet, który używa `groupRows`, musi zawsze czekać na `registerTables` przez `await`, ponieważ wywołanie zwraca obietnicę (promise) także na komputerze. Aplikacja Engine czyta wtedy wiersze krótkimi porcjami i w tym czasie nadal odpowiada na żądania.
+
+Aplikacja Engine konwertuje istniejącą tabelę w tle, gdy rejestruje ją z tą opcją, i zachowuje archiwum starych wierszy. Pakiet zaktualizowany podczas działania aplikacji Engine zostaje skonwertowany przy następnym jej uruchomieniu. Skonwertowana tabela pozostaje skonwertowana, gdy późniejsza wersja pakietu pomija opcję. Wersja Engine starsza niż format pamięci 14 odmawia uruchomienia na skonwertowanych danych. Zobacz `docs/development/file-storage.md`.
+
 ### Capability API 1.882: walki Choose Your Action w zestawie zasad
 
 Definicja zestawu zasad może zawierać `cya`: opis walki w Choose Your Action, stylu turowym bez planszy. Ktoś wybiera akcję, jej cel może odpowiedzieć, następuje rzut według własnych zasad zestawu, a plik określa jego skutki. Zestaw zasad z `cya` bez `combat` korzysta z tego stylu; obok `combat` jest to kolejny styl do wyboru. Wymagane są tylko `actions`, `health` i `foes`, a żaden element nie jest przypisany do jednego systemu.
@@ -789,7 +795,7 @@ Nie sprawdza funkcji odczytanej z tego, co zwraca `require()`, ani nazwy, któr�
 - `fetch` łączy się z własnym API Engine tak jak na komputerze, pod adresem `http://127.0.0.1` lub `http://localhost` z portem z `process.env.PORT` albo 7860, gdy nie jest ustawiony. Aplikacja sama odpowiada na żądanie i sprawdza je tak jak komputer, więc wysyłaj te same nagłówki. Nie bierz portu z żądania, które otrzymują twoje trasy: na telefonie to nie jest port, na którym odpowiada Engine.
 - Engine odpowiada pod własnym adresem dopiero po uruchomieniu. Żądanie wysłane w `activate` podczas uruchamiania Engine kończy się tam błędem, tak jak na komputerze.
 - Z każdym innym adresem `fetch` łączy się przez aplikację.
-- Poczekaj na zakończenie `context.app.db._fileStore.registerTables(tables)`. Na telefonie wywołanie zwraca obietnicę (promise) i najpierw czyta pliki tabel, więc zapytanie do jednej z tych tabel kończy się błędem, dopóki obietnica się nie spełni. Na komputerze rejestruje je, zanim się zakończy.
+- Poczekaj na zakończenie `context.app.db._fileStore.registerTables(tables)`. Na telefonie wywołanie zwraca obietnicę (promise) i najpierw czyta pliki tabel, więc zapytanie do jednej z tych tabel kończy się błędem, dopóki obietnica się nie spełni. Na komputerze rejestruje je, zanim się zakończy, chyba że pakiet przekazuje `groupRows` (zobacz Capability API 1.883).
 - `api.files.adoptLegacyFolder` kopiuje stary folder, który przyszedł z profilem lub kopią zapasową z komputera. Każda kopia ma czas swojego utworzenia, a nie datę oryginału, bo pamięć telefonu sama ustawia czas plików.
 
 <a id="compatibility-migration"></a>
