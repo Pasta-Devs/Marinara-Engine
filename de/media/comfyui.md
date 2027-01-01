@@ -67,7 +67,7 @@ Video-Workflows können diese Platzhalter nutzen, jeweils in Anführungszeichen:
 
 LTX-2.3-Storyboard-Workflows können auch `%global_prompt%`, `%local_prompts%` und `%segment_lengths%` nutzen. Siehe [LTX-2.3-Storyboards](ltx-2-3-storyboards.md#placeholders).
 
-Marinara stellt den Workflow über `/prompt` in die Warteschlange, fragt `/history` ab und lädt die MP4-Datei herunter, die in einer `gifs`- oder `images`-Ausgabe steht. Bild-zu-Video-Aktionen liefern `%reference_image_name%`, reine Textverbindungstests dagegen nicht. Halt diesen Eingang deshalb optional, wenn derselbe Workflow beides können soll.
+Marinara stellt den Workflow in die Warteschlange, wartet, bis er fertig ist, und lädt die MP4-Datei herunter, die in einer `gifs`- oder `images`-Ausgabe steht. Bild-zu-Video-Aktionen liefern `%reference_image_name%`, reine Textverbindungstests dagegen nicht. Halt diesen Eingang deshalb optional, wenn derselbe Workflow beides können soll.
 
 Lokale WAN-Renderings dauern auf Mittelklasse-GPUs schon mal länger als 30 Minuten. ComfyUI-Videoaufträge richten sich nach `VIDEO_GEN_TIMEOUT_MS`, nicht nach dem reinen Bild-Zeitlimit `COMFYUI_GEN_TIMEOUT`. Bricht ein gültiger Workflow zu früh ab, erhöh **Video generation** (Videogenerierung) unter **Settings → Advanced → Request timeouts** (Einstellungen → Erweitert → Zeitlimits für Anfragen) und starte Marinara neu.
 

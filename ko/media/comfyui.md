@@ -69,7 +69,7 @@ API 형식 워크플로는 평소 편집기에서 보는 워크플로와 다릅�
 
 LTX 2.3 스토리보드 워크플로는 `%global_prompt%`, `%local_prompts%`, `%segment_lengths%`도 쓸 수 있습니다. [LTX 2.3 스토리보드](ltx-2-3-storyboards.md#placeholders)를 참고하세요.
 
-Marinara는 `/prompt`로 워크플로를 대기열에 넣고 `/history`를 확인하면서, `gifs`나 `images` 출력에 적힌 MP4를 다운로드합니다. 이미지로 동영상을 만드는 동작은 `%reference_image_name%`을 제공하지만, 텍스트만 쓰는 연결 테스트는 제공하지 않습니다. 하나의 워크플로로 두 경우를 모두 지원하려면 그 입력을 선택 사항으로 두세요.
+Marinara는 워크플로를 대기열에 넣고 끝날 때까지 기다린 다음, `gifs`나 `images` 출력에 적힌 MP4를 다운로드합니다. 이미지로 동영상을 만드는 동작은 `%reference_image_name%`을 제공하지만, 텍스트만 쓰는 연결 테스트는 제공하지 않습니다. 하나의 워크플로로 두 경우를 모두 지원하려면 그 입력을 선택 사항으로 두세요.
 
 로컬 WAN 렌더링은 중급 GPU에서 30분을 넘기기도 합니다. ComfyUI 동영상 작업은 이미지 전용인 `COMFYUI_GEN_TIMEOUT`이 아니라 `VIDEO_GEN_TIMEOUT_MS`를 따릅니다. 멀쩡한 워크플로가 도중에 끊긴다면 **Settings → Advanced → Request timeouts**(설정 → 고급 → 요청 제한 시간)에서 **Video generation**(동영상 생성) 값을 올리고 Marinara를 다시 시작하세요.
 
