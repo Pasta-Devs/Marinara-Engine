@@ -12,6 +12,7 @@ import {
   type GameSetupConfig,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { isGameMasterReply } from "./game-market.service.js";
@@ -20,17 +21,6 @@ import { isPartyNpcId } from "../generation/game-party-utils.js";
 
 /** The party turn message's extra that keeps the [bond:] tags its turn told. */
 export const GAME_BOND_TAGS_EXTRA = "gameBondTags";
-
-function extraRecord(extra: unknown): Record<string, unknown> {
-  if (extra && typeof extra === "object") return extra as Record<string, unknown>;
-  if (typeof extra !== "string" || !extra) return {};
-  try {
-    const parsed = JSON.parse(extra) as unknown;
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
 
 /** What each turn told about bonds, oldest first: a Game Master's reply, or the tags a party turn kept. */
 export function gameBondTellings(
@@ -41,7 +31,7 @@ export function gameBondTellings(
     if (isGameMasterReply(message)) {
       tellings.push(message.content);
     } else if (message.role === "assistant") {
-      const tags = extraRecord(message.extra)[GAME_BOND_TAGS_EXTRA];
+      const tags = parseJsonRecord(message.extra)[GAME_BOND_TAGS_EXTRA];
       if (typeof tags === "string" && tags) tellings.push(tags);
     }
   }
