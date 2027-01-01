@@ -174,6 +174,8 @@ O menu suspenso **Font** fica na mesma seção. Veja [Fontes personalizadas e Go
 
 O mesmo menu abre pelo botão **Picture options** (opções da imagem). Aponte para uma imagem para ver o botão ou, no celular, toque na mensagem. O menu também abre e baixa a imagem. No celular ou tablet, ele pode compartilhá-la, se o navegador permitir. No computador, ele também pode copiá-la, se você abrir o Marinara Engine no mesmo computador ou por HTTPS.
 
+Para tirar uma imagem anexada da mensagem, selecione **Remove from message** (remover da mensagem) no menu. O Marinara Engine pede uma confirmação. Uma imagem gerada pelo Marinara Engine continua na galeria. Uma imagem que você mesmo anexou fica salva só na mensagem, então não dá para recuperá-la.
+
 Uma imagem que o card estiliza por conta própria mantém o tamanho do card. Para voltar a usar o menu de imagens do navegador, desative **Chat messages & avatars** em **Settings → General → Input & editing → Right-click context menus**. No computador, você também pode segurar `Shift` enquanto clica com o botão direito.
 
 ### Cores e contorno do texto do chat

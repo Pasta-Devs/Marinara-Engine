@@ -175,6 +175,8 @@ El menú desplegable **Font** (fuente) está en la misma sección. Consulta [Fue
 
 El mismo menú se abre con el botón **Picture options** (opciones de la imagen). Pon el cursor sobre una imagen para ver el botón o, en un teléfono, toca el mensaje. El menú también abre y descarga la imagen. En un teléfono o una tableta puede compartirla, si el navegador lo permite. En un ordenador también puede copiarla, si abres Marinara Engine en ese mismo ordenador o por HTTPS.
 
+Para quitar del mensaje una imagen adjunta, selecciona **Remove from message** (quitar del mensaje) en el menú. Marinara Engine te pide que lo confirmes. Una imagen generada por Marinara Engine se queda en la galería. Una imagen que adjuntaste tú solo está guardada en el mensaje, así que no podrás recuperarla.
+
 Una imagen a la que la tarjeta da su propio estilo conserva el tamaño de la tarjeta. Para recuperar el menú de imágenes del navegador, desactiva **Chat messages & avatars** en **Settings → General → Input & editing → Right-click context menus**. En un ordenador también puedes mantener pulsada la tecla `Shift` mientras haces clic derecho.
 
 ### Colores y contorno del texto del chat

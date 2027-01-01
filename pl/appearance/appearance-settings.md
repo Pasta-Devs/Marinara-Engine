@@ -174,6 +174,8 @@ W tej samej sekcji jest lista rozwijana **Font** (czcionka). Zobacz [Własne czc
 
 To samo menu otwiera przycisk **Picture options** (opcje obrazu). Aby go zobaczyć, wskaż obraz lub stuknij wiadomość na telefonie. W tym menu można też otworzyć i pobrać obraz. Na telefonie lub tablecie można go udostępnić, jeśli przeglądarka to obsługuje. Na komputerze można go również skopiować, jeśli otwierasz aplikację Marinara Engine na tym samym komputerze lub przez HTTPS.
 
+Aby usunąć załączony obraz z wiadomości, wybierz w menu **Remove from message** (usuń z wiadomości). Marinara Engine poprosi o potwierdzenie. Obraz wygenerowany przez aplikację Marinara Engine pozostaje w galerii. Obraz załączony przez ciebie jest zapisany tylko w wiadomości, więc nie da się go odzyskać.
+
 Obraz, któremu styl nadaje sama karta, zachowuje rozmiar z karty. Aby przywrócić menu obrazu z przeglądarki, wyłącz **Chat messages & avatars** w **Settings → General → Input & editing → Right-click context menus**. Na komputerze możesz też przytrzymać `Shift` podczas klikania prawym przyciskiem myszy.
 
 ### Kolory tekstu czatu i obrys

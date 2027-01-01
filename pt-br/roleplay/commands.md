@@ -30,7 +30,7 @@ Antes de começar: adicione o agente Illustrator ao chat e ative **Illustrations
 
 Um personagem pode pedir uma imagem com `[illustrate: subject="..." characters="..."]`. A imagem usa as configurações do Illustrator do chat e aparece abaixo da mensagem.
 
-Ative **Render in-line** (exibir no meio do texto) para mostrar cada imagem dentro da mensagem, onde o personagem escreveu o comando. Selecione uma imagem para ver o prompt dela, ou use **X** para removê-la. A configuração só vale para imagens novas. As imagens que o agente Illustrator faz por conta própria e o layout Visual novel não mudam.
+Ative **Render in-line** (exibir no meio do texto) para mostrar cada imagem dentro da mensagem, onde o personagem escreveu o comando. Selecione uma imagem para ver o prompt dela. Para remover uma imagem, clique nela com o botão direito, ou mantenha-a pressionada no celular, e selecione **Remove from message** (remover da mensagem). A configuração só vale para imagens novas. As imagens que o agente Illustrator faz por conta própria e o layout Visual novel não mudam.
 
 Você também pode criar uma ilustração por conta própria com `/illustrate`. No Roleplay, ele precisa do agente Illustrator.
 
