@@ -349,6 +349,15 @@ function holdsRows(text: string): boolean {
   }
 }
 
+/**
+ * For a waiting host: reads what parseJsonFile will recover from, so that a refused read throws here. Refused
+ * inside parseJsonFile, it would count as damage and move both files aside.
+ */
+function throwIfRefused(path: string) {
+  const damaged = !existsSync(path) || !holdsRows(readFileSync(path, "utf8"));
+  if (damaged && existsSync(`${path}.bak`)) readFileSync(`${path}.bak`, "utf8");
+}
+
 export class FileTableDiskStore extends FileTableStore {
   /** ENCODED shard filenames known on disk, so the flush never stats clean shards. */
   private knownShardFiles = new Map<string, Set<string>>();
@@ -937,12 +946,7 @@ export class FileTableDiskStore extends FileTableStore {
     if (layout.grouped) return this.loadGroupedTableRows(meta);
     const primaries = discoverShardPrimaries(entries);
     if (this.waitForShardFiles) {
-      for (const fileName of primaries) {
-        const path = join(dir, fileName);
-        const damaged = !existsSync(path) || !holdsRows(readFileSync(path, "utf8"));
-        // What parseJsonFile recovers from: refused there, it would move both files aside.
-        if (damaged && existsSync(`${path}.bak`)) readFileSync(`${path}.bak`);
-      }
+      for (const fileName of primaries) throwIfRefused(join(dir, fileName));
     }
     const known = new Set<string>();
     const rows: Row[] = [];
@@ -1048,6 +1052,7 @@ export class FileTableDiskStore extends FileTableStore {
     }
     const orphans = join(files.dir, ORPHAN_ROWS_FILE);
     if (existsSync(orphans) || existsSync(`${orphans}.bak`)) {
+      if (this.waitForShardFiles) throwIfRefused(orphans);
       const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
       // Both copies damaged: set aside, or the next save would write over them.
       if (recoveredFromFallback && unreadablePaths.length > 0) {

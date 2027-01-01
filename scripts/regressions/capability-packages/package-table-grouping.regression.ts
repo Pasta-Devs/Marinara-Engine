@@ -17,6 +17,8 @@ import {
   utimesSync,
   writeFileSync,
 } from "node:fs";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { open as openFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -864,6 +866,43 @@ async function setsAsideDamagedRowsWithoutTextKeys() {
   assert.equal(listed(dir, name).filter((file) => file.includes(".corrupt")).length, 2);
 }
 
+/** A host that waits for its files can refuse to read one that is intact. */
+async function keepsRowsWithoutTextKeysWhenAReadIsRefused() {
+  class WaitingStore extends FileTableDiskStore {
+    protected override waitForShardFiles = async () => {};
+  }
+  const readFile = fs.readFileSync;
+  for (const copies of [1, 2]) {
+    const dir = join(sandbox, `refused-${copies}`);
+    const name = `package_grouping_refused_${copies}`;
+    mkdirSync(folder(dir, name), { recursive: true });
+    writeFileSync(join(folder(dir, name), "layout.marker"), "{}");
+    const primary = join(folder(dir, name), "orphaned-rows.json");
+    const contentsOf = { [primary]: '[{"id":"","body":"newer"}]', [`${primary}.bak`]: '[{"id":"","body":"older"}]' };
+    for (const [path, text] of Object.entries(contentsOf)) writeFileSync(path, text);
+    const store = new WaitingStore(dir, STORAGE_VERSION);
+    await store.initialize();
+    const db = fileNativeDBForStore(store, dir);
+    const table = define(name);
+    const refused = Object.keys(contentsOf).slice(0, copies);
+    fs.readFileSync = ((path: string, ...rest: []) => {
+      if (refused.includes(path)) throw Object.assign(new Error("read refused"), { code: "EACCES" });
+      return readFile(path, ...rest);
+    }) as typeof readFile;
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(async () => db._fileStore.registerTables([table]), /read refused/);
+    } finally {
+      fs.readFileSync = readFile;
+      syncBuiltinESMExports();
+    }
+    for (const [path, text] of Object.entries(contentsOf)) assert.equal(readFileSync(path, "utf8"), text);
+    await db._fileStore.registerTables([table]);
+    assert.deepEqual(await contents(db, table), { "": "newer" });
+    await store.close();
+  }
+}
+
 async function keepsBothCopiesWhenNeitherCanBeTrusted() {
   const dir = join(sandbox, "one-unreadable");
   const name = "package_grouping_one_unreadable";
@@ -988,6 +1027,7 @@ try {
   await loadsAWholeTableWithoutTextKeys();
   await keepsBothCopiesWhenNeitherCanBeTrusted();
   await setsAsideDamagedRowsWithoutTextKeys();
+  await keepsRowsWithoutTextKeysWhenAReadIsRefused();
   await removesALeftConversionFile();
   await readsPastAnUnreadableCopy();
   await repairsADamagedGroupOnce();
