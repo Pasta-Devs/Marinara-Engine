@@ -404,9 +404,10 @@ export async function startCoreServices(
     return;
   }
 
-  await startup.phase("capabilities.mark", () => capabilityModuleRuntime.prepare(background.createPackageApp));
-  // Starting packages are listed already, so their agents' prompts migrate before anyone can edit one.
-  await startAgents();
+  await startup.phase("capabilities.mark", async () => {
+    await capabilityModuleRuntime.prepare(background.createPackageApp);
+    await initializeCapabilityAgentRegistry();
+  });
   // Extensions and the chat model use nothing from packages, so they start as early as before. A chat on
   // the local model then works while packages load.
   await startExtensions();
@@ -424,8 +425,10 @@ export async function startCoreServices(
     } catch (error) {
       app.log.error(error, "Capability packages did not finish loading");
     }
-    // The scheduler (its turns go through agents) and the trash sweep (its deletes reach package tables)
-    // need every package.
+    // The migration, the scheduler (its turns go through agents) and the trash sweep (its deletes reach
+    // package tables) need every package.
+    if (capabilityModuleRuntime.isStopping) return;
+    await startAgents();
     if (!capabilityModuleRuntime.isStopping) startMaintenance();
   };
   // Not awaited: the server answers while packages load.

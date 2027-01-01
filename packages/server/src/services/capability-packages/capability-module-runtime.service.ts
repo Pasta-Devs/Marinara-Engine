@@ -309,6 +309,8 @@ export interface CapabilityActivationErrorRecord {
 
 class CapabilityModuleRuntime {
   private cleanups = new Map<string, Cleanup>();
+  /** Which package brought a turn game. Read while packages start, when its package may not be ready yet. */
+  readonly turnGameOwners = new Map<string, string>();
   // Installed packages that start() has not settled yet, ready or failed.
   private starting = new Map<
     string,
@@ -482,6 +484,8 @@ class CapabilityModuleRuntime {
     // its live tool replaced by the dead runtime's.
     let activationLive = true;
     let packageApp: FastifyInstance | undefined;
+    // Runs last of the cleanups, so first in the list, which is worked off from its end.
+    registeredCleanups.push(async () => packageApp?.close());
     try {
       capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
       const blockReason = capabilityPackageManager.runtimeBlockReason(installed);
@@ -533,7 +537,11 @@ class CapabilityModuleRuntime {
             media: createCapabilityMedia(installed.id, installed.manifest.permissions ?? []),
             registerRoutes: (routes, options) =>
               trackRoutes(() => registerCapabilityWebRoutes(host, installed, routes, options)),
-            registerTurnGameEngine: (engine) => trackCleanup(registerTurnGameEngine(engine)),
+            registerTurnGameEngine: (engine) => {
+              const cleanup = trackCleanup(registerTurnGameEngine(engine));
+              this.turnGameOwners.set(engine.gameType, installed.id);
+              return cleanup;
+            },
             registerConversationCommand: (registration) => {
               if (registration.handler && !installed.manifest.permissions?.includes("conversation-actions")) {
                 throw new Error(
@@ -697,7 +705,6 @@ class CapabilityModuleRuntime {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
           await runCleanups(registeredCleanups);
-          if (packageApp) await withDeadline(packageApp.close(), "Capability routes cleanup", 8000);
         }
       });
       this.activationErrors.delete(installed.id);
@@ -751,7 +758,6 @@ class CapabilityModuleRuntime {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
           await runCleanups(registeredCleanups);
-          if (packageApp) await withDeadline(packageApp.close(), "Capability routes cleanup", 8000);
         }
       } catch (cleanupError) {
         logger.warn(cleanupError, "Capability package %s cleanup failed after activation error", installed.id);

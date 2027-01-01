@@ -335,6 +335,8 @@ try {
           await capabilityModuleRuntime.start(booted);
           assert.deepEqual(activated, ["updated@1.1.0"], "the version before it is not started in its place");
           assert.deepEqual(await installedState("updated"), before, "no rollback and no saved error");
+          const shown = (await capabilityPackageManager.installed()).find((item) => item.id === "updated");
+          assert.equal(shown?.starting, undefined, "it is not shown as starting for the whole run");
           assert.match(activationError("updated") ?? "it started", error);
           const tooEarlyWarnings = warn.mock.calls.filter(({ arguments: args }) =>
             args.some((arg) => String(arg).includes("the server finished starting too early")),

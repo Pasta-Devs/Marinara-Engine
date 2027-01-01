@@ -1,9 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import {
-  CONVERSATION_COMMAND_AGENT_IDS,
-  getTurnGameEngine,
-  type InstalledCapabilityPackage,
-} from "@marinara-engine/shared";
+import { CONVERSATION_COMMAND_AGENT_IDS, type InstalledCapabilityPackage } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
@@ -52,8 +48,8 @@ async function chatUsesPackage(
   }
   if (manifest.kind.includes("turn-game")) {
     const game = await createGameEngineStateStorage(db).getLatest(chat.id, TURN_GAME_SCOPE);
-    // A game whose engine runs belongs to a package that has started.
-    return !!game && !getTurnGameEngine(game.gameType);
+    const owner = game && capabilityModuleRuntime.turnGameOwners.get(game.gameType);
+    return !!game && (!owner || owner === id);
   }
   return false;
 }

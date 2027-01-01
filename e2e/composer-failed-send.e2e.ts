@@ -344,6 +344,7 @@ const STARTING = {
   version: "1.0.0",
   status: "active",
   readiness: "pending",
+  starting: true,
   readinessError: null,
   error: null,
   legacy: false,

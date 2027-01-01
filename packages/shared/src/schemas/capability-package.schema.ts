@@ -2645,6 +2645,8 @@ export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPacka
   /** Only in the installed list the Engine answers, never stored: an iPhone keeps this package's code off, since it did
    *  not download it from the official catalog itself (#11634). */
   notDownloadedHere?: true;
+  /** The running start has not finished with this package yet. Only in the list the server answers, never saved. */
+  starting?: true;
 };
 export type PackagedAgentDefinition = z.infer<typeof packagedAgentDefinitionSchema>;
 

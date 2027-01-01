@@ -445,11 +445,7 @@ export function isAppCapabilityPackage(manifest: CapabilityPackageManifest): boo
 
 /** A server package the Engine is still loading. Its routes answer "starting" until it is ready or failed. */
 export function isInstalledCapabilityStarting(pkg: InstalledCapabilityPackage): boolean {
-  return (
-    pkg.status === "active" &&
-    Boolean(pkg.manifest.entrypoints.server) &&
-    (pkg.readiness === "pending" || pkg.readiness === "registered")
-  );
+  return pkg.starting === true;
 }
 
 /** Ready or still starting: a starting package keeps its Home tab and widgets, which show that it is starting. */

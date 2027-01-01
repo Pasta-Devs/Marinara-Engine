@@ -1825,9 +1825,11 @@ export function useGenerate() {
       let passiveStreamRecovered = false;
       let spatialTransitionCommitted = false;
       // Until the run's first own event, a Stop can end a message that waited for packages before it is saved.
-      let heldForPackages = !!qc
-        .getQueryData<InstalledCapabilityPackage[]>(capabilityPackageKeys.installed())
-        ?.some(isInstalledCapabilityStarting);
+      // A list that has not loaded yet may hold a starting package.
+      let heldForPackages =
+        qc
+          .getQueryData<InstalledCapabilityPackage[]>(capabilityPackageKeys.installed())
+          ?.some(isInstalledCapabilityStarting) ?? true;
       const keepsSubmittedTurn = async () => {
         if (!heldForPackages) return submittedUserTurn;
         await waitForServerGenerationToSettle(params.chatId, AbortSignal.timeout(5_000));

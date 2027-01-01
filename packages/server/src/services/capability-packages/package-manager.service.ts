@@ -1836,8 +1836,8 @@ export const capabilityPackageManager = {
     return Promise.all(
       (await readRegistry()).packages.map(async (item) => ({
         ...(await hydratePreviousManifest(item)),
-        // This start is the restart it waited for. Saved only once it runs, so a host failure retries it.
-        ...(item.status === "restart-required" && this.startingIds.has(item.id) ? { status: "active" as const } : {}),
+        // This start is also the restart an update waited for. Saved only once it runs, so a host failure retries it.
+        ...(this.startingIds.has(item.id) ? { starting: true as const, status: "active" as const } : {}),
         ...((await isCodeFromElsewhere(item.manifest)) ? { notDownloadedHere: true as const } : {}),
       })),
     );

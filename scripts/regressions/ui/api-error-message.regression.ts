@@ -43,16 +43,20 @@ assert.equal(
 globalThis.fetch = realFetch;
 
 // A starting package keeps its Home tab; a failed one does not have it.
-const homeTab = (readiness: string) =>
+const homeTab = ([readiness, starting]: [string, true?]) =>
   selectHomeBrowserPackages([
     {
       id: "harbor",
       status: "active",
       readiness,
+      starting,
       manifest: {
         entrypoints: { server: "server.js", client: "client.js" },
         contributions: { slots: ["home-browser-tab"], homeBrowserTab: {} },
       },
     } as never,
   ]).length;
-assert.deepEqual(["pending", "registered", "ready", "error"].map(homeTab), [1, 1, 1, 0]);
+assert.deepEqual(
+  ([["pending", true], ["pending"], ["ready"], ["error"]] as [string, true?][]).map(homeTab),
+  [1, 0, 1, 0],
+);

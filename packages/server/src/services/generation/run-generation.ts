@@ -1361,7 +1361,7 @@ export function createGenerationRunner(
   const executeGeneration = async (
     request: Parameters<GenerationRunner>[0],
     reply: GenerationOutput,
-    held: ReturnType<typeof holdGeneration> | undefined,
+    held: ReturnType<typeof holdGeneration>,
   ) => {
     const input = generateRequestSchema.parse(request);
     const chatGenerationTimeoutMs = getChatGenerationTimeoutMs();
@@ -1621,7 +1621,7 @@ export function createGenerationRunner(
       return rejectGenerationOutput(reply, 409, { error: "A generation is already in progress for this chat" });
     }
     // Stop was pressed between the wait for packages and this point.
-    if (held?.signal.aborted) return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });
+    if (held.signal.aborted) return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });
     // Register immediately after the concurrency check. The rest of setup
     // awaits DB/connection work, so delaying this left a small double-submit
     // window where two requests for the same chat could both pass the guard.
@@ -1645,7 +1645,7 @@ export function createGenerationRunner(
       stopId: input.stopId,
     };
     activeGenerations.set(input.chatId, activeGenerationRecord);
-    held?.release();
+    held.release();
     lastFailures.delete(input.chatId);
     const releaseActiveGeneration = () => {
       if (activeGenerations.get(input.chatId)?.abortController === abortController) {
@@ -18365,8 +18365,8 @@ export function createGenerationRunner(
       } finally {
         stopKeepalive?.();
       }
-      // The client gives the text of a stopped message back only when it waited.
-      if (!stopKeepalive) held.release();
+      // A message that did not wait is the run's own to stop from here, unless a Stop came during the check.
+      if (!stopKeepalive && !held.signal.aborted) held.release();
       if (chat === false) return rejectGenerationOutput(output, 499, { error: "Stopped before it started." });
       if (!chat) return rejectGenerationOutput(output, 404, { error: "Chat not found" });
       let policy;
@@ -18386,7 +18386,7 @@ export function createGenerationRunner(
       // Built-in model requests made while this reply is prepared rank above everything else;
       // the context drops a level once the reply is written (see local-model-priority.ts).
       return await runWithLocalModelPriority("prepare", () =>
-        runWithRoomGeneration(policy, () => executeGeneration(input, output, stopKeepalive && held)),
+        runWithRoomGeneration(policy, () => executeGeneration(input, output, held)),
       ).catch((error: unknown) => {
         // After a wait the answer is a stream already, so an error before the run's own stream goes there too.
         if (!stopKeepalive || "kind" in output) throw error;

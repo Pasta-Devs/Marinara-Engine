@@ -328,6 +328,19 @@ async function checkLoading() {
   assert.equal(waiting.events.at(-1)!.type, "error");
   assert.equal(JSON.parse((await send("GET", `/api/generate/status/${stopped}`)).text).active, false);
 
+  // A Stop during the check itself, of a message that turns out not to wait.
+  const early = await newChat();
+  await chats.patchMetadata(early, { activeAgentIds: ["unrelated"] });
+  const check = gate();
+  const ids = mock.method(capabilityPackageManager, "packageAgentIds", () => check.held.then(() => []));
+  const checked = stream("/api/generate", { chatId: early, userMessage: "too early" });
+  await until(() => ids.mock.callCount() > 0, "the check of the chat's packages");
+  await send("POST", "/api/generate/abort", { json: { chatId: early } });
+  check.release();
+  await checked.ended;
+  ids.mock.restore();
+  assert.deepEqual(await chats.listMessages(early), [], "a message stopped during the check is not saved");
+
   const left = await newChat();
   const leaving = new AbortController();
   const gone = stream("/api/generate", { chatId: left, userMessage: "keep me" }, leaving.signal);
@@ -470,8 +483,11 @@ async function checkSlowPackage() {
   await boot();
   const shown = JSON.parse((await send("GET", "/api/capability-packages/installed")).text);
   assert.deepEqual(
-    shown.map((entry: { status: string }) => entry.status),
-    ["active", "active"],
+    shown.map((entry: { status: string; starting?: true }) => [entry.status, entry.starting]),
+    [
+      ["active", true],
+      ["active", true],
+    ],
     "a package that waited for this restart is starting",
   );
   await until(async () => (await readiness("chess")) === "ready", "the package behind the slow one");

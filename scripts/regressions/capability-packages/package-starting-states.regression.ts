@@ -96,7 +96,7 @@ const provider = await startFakeProvider((_body, response) => {
 });
 
 const server = "../../../packages/server/src";
-const { registerTurnGameEngine } =
+const { replaceBuiltInAgentDefinitions } =
   await import("../../../packages/server/node_modules/@marinara-engine/shared/dist/index.js");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB } = await import(`${server}/db/connection.js`);
@@ -113,6 +113,8 @@ const { createAgentsStorage } = await import(`${server}/services/storage/agents.
 const { createGameEngineStateStorage } = await import(`${server}/services/storage/game-engine-state.storage.js`);
 const { createAutomaticBackupService } = await import(`${server}/services/backup/automatic-backups.js`);
 const { createGameStateStorage } = await import(`${server}/services/storage/game-state.storage.js`);
+const { migrateLegacyDefaultAgentPrompts } = await import(`${server}/services/agents/default-prompt-migration.js`);
+const { agentConfigs } = await import(`${server}/db/schema/index.js`);
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
@@ -376,9 +378,9 @@ async function checkChatRules() {
   });
   await rule("uno", playing, true, "a turn game in progress");
   await rule("uno", plainChat, false, "no turn game");
-  const stopUno = registerTurnGameEngine({ gameType: "uno" } as any);
-  await rule("chess", playing, false, "a turn game whose own package runs");
-  stopUno();
+  runtime.turnGameOwners.set("uno", "uno");
+  await rule("chess", playing, false, "a turn game of another package");
+  await rule("uno", playing, true, "a turn game whose package registered it and still starts");
   const experience = await newChat("game", { gameExperienceId: "my-experience" });
   await rule("my-experience", experience, true, "the chat's game experience");
   await rule("my-experience", gameChat, false, "another game");
@@ -525,6 +527,23 @@ async function checkThrowingStart() {
   mock.restoreAll();
 }
 
+// The agent prompt migration runs while the server answers.
+async function checkPromptMigration() {
+  const shape = { name: "Old", description: "", phase: "parallel", imagePath: null } as const;
+  const definition = { ...shape, enabledByDefault: false, category: "misc", defaultPromptTemplate: "Default." };
+  replaceBuiltInAgentDefinitions(["edited", "untouched"].map((id) => ({ ...definition, id })) as any);
+  const agents = createAgentsStorage(db);
+  const create = (type: string) =>
+    agents.create({ ...shape, type, enabled: true, connectionId: null, promptTemplate: "Default.", settings: {} });
+  const [edited, untouched] = [await create("edited"), await create("untouched")];
+  const read = await db.select().from(agentConfigs);
+  await agents.update(edited!.id, { promptTemplate: "Mine." });
+  const stale = { select: () => ({ from: async () => read }), update: db.update.bind(db) };
+  await migrateLegacyDefaultAgentPrompts(stale as never);
+  assert.equal((await agents.getById(edited!.id))!.promptTemplate, "Mine.", "an edit made meanwhile stays");
+  assert.equal((await agents.getById(untouched!.id))!.promptTemplate, "", "an old default is migrated");
+}
+
 // A real start with every shape of package, released one by one.
 async function checkStart() {
   install(...packages);
@@ -639,6 +658,7 @@ try {
     { name: "every gated route waits for its package only", run: isolated(checkRouteGates) },
     { name: "a chat waits for the packages it uses", run: isolated(checkChatRules) },
     { name: "a package that cannot be recovered does not stop the others", run: isolated(checkThrowingStart) },
+    { name: "the prompt migration keeps an edit made meanwhile", run: isolated(checkPromptMigration) },
     { name: "held operations go on one package at a time", run: isolated(checkStart) },
   ]);
 } finally {

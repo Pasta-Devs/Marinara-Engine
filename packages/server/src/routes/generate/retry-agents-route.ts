@@ -229,7 +229,7 @@ export async function registerRetryAgentsRoute(
           stopKeepalive ??= startSseKeepalive(reply);
         });
         if (stopKeepalive) sendSseEvent(reply, { type: "packages_starting", data: { packages: [] } });
-        if (chat === false || held.signal.aborted) {
+        if (chat === false || signal.aborted) {
           // Stop was pressed; a client that left has nothing to read.
           if (reply.raw.destroyed) return reply.hijack();
           return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });
