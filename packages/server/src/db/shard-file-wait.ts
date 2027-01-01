@@ -8,6 +8,8 @@ export type ShardFileRef = {
   table: string;
   /** The file name without `.json`: encodeShardKey of the chat id. */
   name: string;
+  /** An exact file name in the table's folder, instead of `name`.json and its `.bak`. */
+  file?: string;
 };
 
 /** The chats (units) and whole lazy tables an operation has to load before it can run synchronously. */

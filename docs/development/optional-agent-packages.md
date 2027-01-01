@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.882 when this line was checked). The version sections below are not in numeric order.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.883 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 
@@ -1071,6 +1071,12 @@ await api.registerRoutes(
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
+### Capability API 1.883: package tables in a fixed number of files
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` keeps each listed table's rows in 32 files instead of one file per row, which opens much faster for a large table. An older Engine ignores the second argument and keeps one file per row, so the package needs no version declaration. A package that uses `groupRows` must always `await` `registerTables`, because it may answer a promise on a computer too.
+
+The Engine converts an existing table in the background when it registers the table with the option, and keeps an archive of the old rows. A package that is updated while the Engine runs is converted at the next Engine start. A converted table stays converted when a later package version leaves the option out. An Engine older than storage format 14 refuses to start on the converted data. See `docs/development/file-storage.md`.
+
 ### Capability API 1.882: a ruleset's Choose Your Action fights
 
 A ruleset definition may have `cya`: how it fights in Choose Your Action, a turn-based style without a board. Somebody picks an action, whoever it is aimed at may answer, the ruleset's own dice are thrown, and the file says what comes of it. A ruleset with `cya` and no `combat` is played in this style; beside `combat` it is one more style to pick. Only `actions`, `health` and `foes` are required, and no part belongs to one system.
@@ -1162,7 +1168,7 @@ It does not check a function read from what `require()` returns, or a name only 
 - `fetch` reaches the Engine's own API as on a computer, at `http://127.0.0.1` or `http://localhost` with the port in `process.env.PORT`, or 7860 when that is not set. The app answers the request itself and checks it as a computer does, so send the same headers. Do not take the port from a request your routes receive: on a phone that is not the port the Engine answers on.
 - The Engine answers its own address only once it has started. A request made in `activate` while the Engine starts fails there, as on a computer.
 - `fetch` reaches every other address through the app.
-- Await `context.app.db._fileStore.registerTables(tables)`. On a phone it returns a promise and reads the tables' files first, so a query on one of the tables fails until the promise resolves. On a computer it registers them before it returns.
+- Await `context.app.db._fileStore.registerTables(tables)`. On a phone it returns a promise and reads the tables' files first, so a query on one of the tables fails until the promise resolves. On a computer it registers them before it returns today; a package that passes `groupRows` must not rely on that (see Capability API 1.883).
 - `api.files.adoptLegacyFolder` copies an old folder that came with a profile or a backup from a computer. Each copy has the time it was made, not the date of the original, because a phone's storage sets file times itself.
 
 ## Compatibility migration

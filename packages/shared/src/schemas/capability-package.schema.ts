@@ -1851,7 +1851,9 @@ const capabilityPackageManifestBaseSchema = z
 //        instructions. Soft seam: an older Engine leaves it out, so a package feature-detects it. Requires `network`.
 // 1.882: a ruleset's own rules for Choose Your Action (`cya`): how it fights without a board, one choice at a time. An older
 //        Engine refuses the key, so a ruleset that has it declares 1.882. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 882 } as const);
+// 1.883: `registerTables(tables, { groupRows: true })` keeps a package table's rows in a fixed number of files
+// (#12231). Soft seam: an older Engine ignores the argument and keeps one file per row. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 883 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

@@ -133,6 +133,14 @@ export type PeekedShardFile = {
   readInBackground: () => Promise<unknown>;
 };
 
+export type RegisterTablesOptions = {
+  /**
+   * Keep these tables' rows in a fixed number of files (#12231). A folder that already is stays so without it.
+   * A package that passes this must await registerTables: it may answer a promise on a computer too.
+   */
+  groupRows?: boolean;
+};
+
 export type FileNativeStoreController = {
   flush: () => Promise<void>;
   close: () => Promise<void>;
@@ -251,7 +259,7 @@ export type FileNativeStoreController = {
    * Await it: with waitForShardFiles (the phone apps) it answers a promise, and the tables are there once that
    * resolves. Without the step it registers them before it returns and answers undefined.
    */
-  registerTables: (tables: readonly unknown[]) => void | Promise<void>;
+  registerTables: (tables: readonly unknown[], options?: RegisterTablesOptions) => void | Promise<void>;
 };
 
 export type FileNativeDB = {
@@ -607,7 +615,7 @@ export abstract class FileTableStore {
   /** Set inside readCommitted: rows() then hides the open transaction's uncommitted rows. */
   private readonly committedReadContext = createAsyncContext<true>();
   protected transactionQueue: Promise<void> = Promise.resolve();
-  private activeTransactionCount = 0;
+  protected activeTransactionCount = 0;
   /**
    * The running transaction's context (#5651). The queue admits at most one
    * transaction, so a single reference suffices. Lazy loads triggered by
@@ -841,7 +849,7 @@ export abstract class FileTableStore {
     }
   }
 
-  private async waitForTransactions(): Promise<void> {
+  protected async waitForTransactions(): Promise<void> {
     if (this.activeTransactionCount === 0) return;
     await new Promise<void>((resolve) => this.transactionIdleWaiters.add(resolve));
   }
@@ -1336,19 +1344,28 @@ export abstract class FileTableStore {
    * A caller that does not await the promise goes on before its tables are there. Until they are, every query on one
    * throws "Unsupported table", which loses nothing, and a failed read reaches only the host's unhandled rejections.
    */
-  registerTables(tables: readonly unknown[]): void | Promise<void> {
-    if (this.waitForShardFiles) return this.registerTablesOnceRead(tables);
+  registerTables(tables: readonly unknown[], options?: RegisterTablesOptions): void | Promise<void> {
+    if (this.waitForShardFiles) return this.registerTablesOnceRead(tables, options);
     for (const candidate of tables) {
       const meta = this.newPackageTable(candidate);
       if (meta) this.addPackageTable(meta);
     }
+    if (options?.groupRows) this.groupPackageTables(tables);
+  }
+
+  /** The `groupRows` option: a host that keeps files starts converting these tables' folders. */
+  protected groupPackageTables(_tables: readonly unknown[]): void {}
+
+  /** The `.bak` files a registration has to read besides the primaries, on a host that waits for its files. */
+  protected packageTableBackups(_table: string): ShardFileRef[] {
+    return [];
   }
 
   /**
    * registerTables with waitForShardFiles. The checks run in the caller's own stretch, before anything is waited for.
    * Calls then take turns, so of two that bring one name the first call's definition gets it.
    */
-  private async registerTablesOnceRead(tables: readonly unknown[]): Promise<void> {
+  private async registerTablesOnceRead(tables: readonly unknown[], options?: RegisterTablesOptions): Promise<void> {
     const accepted = [...tables].filter((candidate) => this.newPackageTable(candidate));
     const turn = this.packageTablesTurn.then(async () => {
       for (const candidate of accepted) {
@@ -1357,9 +1374,12 @@ export abstract class FileTableStore {
         if (!meta) continue;
         const files = this.packageTableFiles(meta.name);
         if (files.length > 0) await this.waitForShardFiles?.(files);
+        const backups = this.packageTableBackups(meta.name);
+        if (backups.length > 0) await this.waitForShardFiles?.([...files, ...backups]);
         // The same synchronous stretch as the end of the wait, in which the files can be read.
         this.addPackageTable(meta);
       }
+      if (options?.groupRows) this.groupPackageTables(tables);
     });
     this.packageTablesTurn = turn.catch(() => undefined);
     return turn;
