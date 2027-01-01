@@ -21,6 +21,6 @@ export async function fetchComfyUi(
   if (!isMissing(response)) return response;
   await response.body?.cancel().catch(() => undefined);
   const other = await send(url(!withoutApi));
-  if (!isMissing(other)) answersWithoutApi.set(base, !withoutApi);
+  if (other.ok) answersWithoutApi.set(base, !withoutApi);
   return other;
 }

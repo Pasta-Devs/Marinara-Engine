@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { normalizeImageGenerationProfile } from "../../../packages/shared/src/constants/image-generation-defaults.js";
 import { normalizeVideoGenerationProfile } from "../../../packages/shared/src/constants/video-generation-defaults.js";
-import { generateImage } from "../../../packages/server/src/services/image/image-generation.js";
-import { resolveConnectionImageDefaults } from "../../../packages/server/src/services/image/image-generation-defaults.js";
-import { testConnection } from "../../../packages/server/src/services/connections/connection-tests.js";
-import { fetchComfyUiLoaderModelNames } from "../../../packages/server/src/services/connections/model-discovery.js";
-import { localUrlPolicyForProvider } from "../../../packages/server/src/services/connections/provider-requests.js";
-import { generateVideo } from "../../../packages/server/src/services/video/video-generation.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
+
+// A video may have 2 MB here, which lets a video's history have about 3.7 MB. Read when the server code loads.
+process.env.VIDEO_GEN_MAX_RESPONSE_BYTES = String(2 * 1024 * 1024);
+const { generateImage } = await import("../../../packages/server/src/services/image/image-generation.js");
+const { resolveConnectionImageDefaults } =
+  await import("../../../packages/server/src/services/image/image-generation-defaults.js");
+const { testConnection } = await import("../../../packages/server/src/services/connections/connection-tests.js");
+const { fetchComfyUiLoaderModelNames } =
+  await import("../../../packages/server/src/services/connections/model-discovery.js");
+const { localUrlPolicyForProvider } =
+  await import("../../../packages/server/src/services/connections/provider-requests.js");
+const { generateVideo } = await import("../../../packages/server/src/services/video/video-generation.js");
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
@@ -58,6 +64,9 @@ assert.equal(normalizeImageGenerationProfile({}, "comfyui").profile.customHeader
 // Which of ComfyUI's two sets of routes the stand-in answers: all of them, only the ones under /api (a later
 // ComfyUI), or only the ones without it (a proxy that forwards nothing else).
 let answers: "both" | "api" | "plain" = "both";
+// More than the 2 MB other video replies may have: the history repeats the whole workflow (#4240).
+let historyBytes = 3 * 1024 * 1024;
+let failing = false;
 const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(12)]);
 const requests: Array<{ url: string; method: string; headers: Record<string, string | undefined> }> = [];
 const server = await startFakeProvider((request, response, body) => {
@@ -78,6 +87,9 @@ const server = await startFakeProvider((request, response, body) => {
     // ComfyUI's file server takes over where a route is missing, and it only knows GET.
     response.statusCode = posted ? 405 : 404;
     response.end();
+  } else if (failing) {
+    response.statusCode = 503;
+    response.end();
   } else if (route === "/prompt" && posted) {
     response.end(JSON.stringify({ prompt_id: body.includes("VideoNode") ? "video" : "image" }));
   } else if (route === "/history/image") {
@@ -92,9 +104,8 @@ const server = await startFakeProvider((request, response, body) => {
   } else if (route === "/history/video") {
     response.end(
       JSON.stringify({
-        // More than the 2 MB other video replies may have: the history repeats the whole workflow (#4240).
         video: {
-          prompt: "x".repeat(3 * 1024 * 1024),
+          prompt: "x".repeat(historyBytes),
           status: { status_str: "success", completed: true },
           outputs: { 9: { gifs: [{ filename: "out.mp4", subfolder: "", type: "output" }] } },
         },
@@ -189,8 +200,16 @@ try {
   assert.deepEqual((await listModels()).names, ["a.safetensors"]);
   assert.deepEqual(urlsSince(start), ["/api/system_stats", "/api/object_info/CheckpointLoaderSimple"]);
 
-  // A proxy that forwards only the old routes keeps working, and is asked the new way only once.
+  // A video's history has a limit of its own.
+  historyBytes = 4 * 1024 * 1024;
+  await assert.rejects(makeVideo(baseUrl), /Outbound response exceeded/u);
+  historyBytes = 3 * 1024 * 1024;
+
+  // A proxy that forwards only the old routes keeps working, and is asked the new way until an old route answered well.
   answers = "plain";
+  failing = true;
+  assert.equal((await check()).success, false);
+  failing = false;
   start = requests.length;
   assert.equal((await check()).success, true);
   assert.deepEqual((await listModels()).names, ["a.safetensors"]);
