@@ -3,6 +3,7 @@ import {
   markChatPictures,
   messagePictureSizes,
   pictureKey,
+  pictureSizeExtra,
   pictureSizeToSlider,
   resolveChatPictureSize,
   sliderToPictureSize,
@@ -29,16 +30,33 @@ assert.equal(resolveChatPictureSize(Number.NaN, "m"), "m");
 // Every slider stop reads back as itself, and the last one is Full.
 for (const phone of [false, true]) {
   for (const size of [25, 60, 100, "full"] as const) {
-    assert.equal(sliderToPictureSize(pictureSizeToSlider(size, phone), phone), size);
+    assert.equal(sliderToPictureSize(pictureSizeToSlider(size, phone, 1, [28, 32]), phone), size);
   }
 }
-assert.equal(pictureSizeToSlider(150, true), 100, "a size from a computer is at most Large on a phone");
+assert.equal(pictureSizeToSlider(150, true, 1, [20, 35]), 100, "a size from a computer is at most Large on a phone");
+
+// From Small and Medium, a step down never draws the picture larger, whatever its shape.
+for (const [phone, width, height] of [
+  [true, 19.5, 35],
+  [false, 28, 32],
+] as const) {
+  for (const [size, maxWidth, maxHeight] of [
+    ["s", 14, 14],
+    ["m", 20, 22],
+  ] as const) {
+    for (const ratio of [0.4, 0.5, 0.75, 1, 1.5, 3]) {
+      const scale = (pictureSizeToSlider(size, phone, ratio, [width, height]) - 5) / 100;
+      const now = Math.min(maxWidth, maxHeight * ratio, width);
+      assert.ok(Math.min(width, height * ratio) * scale < now, `${size}, phone ${phone}, ratio ${ratio}`);
+    }
+  }
+}
 
 // A picture's own size comes from its message, and a broken entry is dropped.
 const key = pictureKey("/a.png");
 assert.notEqual(key, pictureKey("/b.png"));
 const saved = messagePictureSizes([
   { id: "none", extra: {} },
-  { id: "text", extra: JSON.stringify({ pictureSizes: { [key]: 40, broken: "huge" } }) },
+  { id: "text", extra: JSON.stringify({ ...pictureSizeExtra(key, 40), ...pictureSizeExtra("broken", null) }) },
 ]);
 assert.deepEqual([...saved], [["text", { [key]: 40 }]]);

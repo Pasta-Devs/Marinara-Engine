@@ -138,7 +138,12 @@ export function ChatPictureMenu({
     });
   }
 
-  const value = pictureSizeToSlider(size, phone);
+  // What Large allows in rem, as in globals.css.
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const large = phone
+    ? ([window.innerWidth / rem - 5.5, (window.innerHeight * 0.7) / rem] as const)
+    : ([28, 32] as const);
+  const value = pictureSizeToSlider(size, phone, image.naturalWidth / image.naturalHeight || 1, large);
   const max = pictureSliderMax(phone);
   const valueText = value === max ? t("chat.pictureSize.fullWidth") : `${value}%`;
 

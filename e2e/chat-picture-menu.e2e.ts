@@ -78,8 +78,8 @@ for (const mode of ["conversation", "roleplay"] as const) {
       .poll(async () => {
         const messages = (await (await request.get(`/api/chats/${chat.id}/messages`)).json()) as { extra: unknown }[];
         const extra = messages[0]!.extra;
-        const parsed = (typeof extra === "string" ? JSON.parse(extra) : extra) as { pictureSizes?: object };
-        return Object.values(parsed.pictureSizes ?? {});
+        const parsed = (typeof extra === "string" ? JSON.parse(extra) : extra) as object;
+        return Object.entries(parsed).flatMap(([field, size]) => (field.startsWith("pictureSize:") ? [size] : []));
       })
       .toEqual([55]);
     await page.reload();

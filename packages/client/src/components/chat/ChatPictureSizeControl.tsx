@@ -19,6 +19,7 @@ import { matchesMediaQuery, NARROW_TOUCH_PHONE_QUERY, TOUCH_ONLY_QUERY } from ".
 import {
   messagePictureSizes,
   pictureKey,
+  pictureSizeExtra,
   pictureSizeStyle,
   resolveChatPictureSize,
   type ChatPictureSize,
@@ -359,11 +360,8 @@ export function ChatPictureSizeControl({
       return;
     }
     const { messageId, key } = next.picture;
-    const pictureSizes = { ...savedSizes.get(messageId) };
-    if (next.size === null) delete pictureSizes[key];
-    else pictureSizes[key] = next.size;
     const swipeIndex = messages?.find((message) => message.id === messageId)?.activeSwipeIndex;
-    updateExtra.mutate({ messageId, extra: { pictureSizes }, swipeIndex }, callbacks);
+    updateExtra.mutate({ messageId, extra: pictureSizeExtra(key, next.size), swipeIndex }, callbacks);
   };
   const saveRef = useRef(save);
   saveRef.current = save;

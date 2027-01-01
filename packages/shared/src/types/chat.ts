@@ -1262,8 +1262,8 @@ export interface MessageExtra {
   displayRegexAtRender?: boolean;
   /** Client-generated ID that correlates a submitted user turn with its durable row. */
   submissionId?: string | null;
-  /** Sizes of single pictures in this message, by a hash of the picture's address: a name or a percentage of Large. */
-  pictureSizes?: Record<string, "s" | "m" | "l" | "full" | number>;
+  /** The size of one picture in this message, by a hash of its address: a name or a percentage of Large. */
+  [pictureSize: `pictureSize:${string}`]: "s" | "m" | "l" | "full" | number | null | undefined;
   /** Persisted translated text for this message, if the user generated one. */
   translation?: string | null;
   /** User hid the persisted translation from display without deleting it. */

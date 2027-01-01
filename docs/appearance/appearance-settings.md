@@ -163,7 +163,7 @@ The **Font** dropdown is in the same section. See [Custom Fonts and Google Fonts
 2. To size only this picture, select **Only this picture**. Clear it later to give the picture the chat's size again.
 3. Drag the **Picture size** slider. At the end of the slider, the size is **Full width**.
 
-The same menu opens from the **Picture options** button. Point at a picture to see the button, or tap the message on a phone. The menu also opens, downloads and shares the picture. On a computer it can copy the picture too, if you open Marinara Engine on the same computer or over HTTPS.
+The same menu opens from the **Picture options** button. Point at a picture to see the button, or tap the message on a phone. The menu also opens and downloads the picture. On a phone or tablet it can share the picture, if the browser supports sharing. On a computer it can copy the picture too, if you open Marinara Engine on the same computer or over HTTPS.
 
 A picture that a card styles itself keeps the card's size. To get the browser's own picture menu back, turn off **Chat messages & avatars** in **Settings → General → Input & editing → Right-click context menus**. On a computer, you can also hold `Shift` while you right-click.
 
