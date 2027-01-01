@@ -318,7 +318,7 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   );
   const after = new Map(result.npcs.map((npc) => [npc.name, npc]));
   assert.equal(after.get("Thorne")?.reputation, 15, "a new named NPC is tracked with the change");
-  assert.equal(after.get("Thorne")?.notes.length, 2, "both tags about Thorne are noted on the one entry");
+  assert.equal(after.get("Thorne")?.notes.length, 1, "a change worth nothing adds no +0 note to a known NPC");
   assert.equal(after.get("Elder Bram")?.reputation, 15, "a short name finds the tracked NPC");
   assert.equal(after.get("Старый Гилберт")?.reputation, 15, "also in Cyrillic");
   assert.equal(result.npcs.length, 3);
@@ -364,4 +364,26 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
     [{ npcId: "Sam", action: "helped" }],
   );
   assert.equal(sam.npcs.find((npc) => npc.id === "samantha")?.reputation, 0);
+}
+
+// A reputation change the model words freely still moves the NPC: an impact level with a reason, a known action in
+// any case, a clamped number. A change worth nothing writes no "+0" note.
+{
+  const { processReputationActions } = await import("../../../packages/server/src/services/game/reputation.service.js");
+  const { readReputationTags } = await import("../../../packages/shared/src/utils/game-tag-parser.js");
+  const base: GameNpc = { ...known, id: "ada", name: "Ada", reputation: 0, notes: ["kept"] };
+  const tags = readReputationTags('[reputation: npc="Ada" impact="Moderate Up" reason="Impressed by the repair"]');
+  assert.deepEqual(tags, [
+    { npcName: "Ada", action: "Impressed by the repair", impact: "Moderate Up", reason: "Impressed by the repair" },
+  ]);
+  const run = (change: Record<string, unknown>) =>
+    processReputationActions([base], [{ npcId: "ada", ...change }]).npcs.find((npc) => npc.id === "ada")!;
+  const impressed = run({ impact: tags[0]!.impact, reason: tags[0]!.reason });
+  assert.equal(impressed.reputation, 8);
+  assert.equal(impressed.notes.at(-1), "[+8 → 8 (neutral)] Impressed by the repair");
+  assert.equal(run({ action: "Traded Fair" }).reputation, 8, "an old action word in any case still counts");
+  assert.equal(run({ action: "x", modifier: 90 }).reputation, 30, "a given number is clamped");
+  const prose = run({ action: "Impressed by skilled repair" });
+  assert.equal(prose.reputation, 0);
+  assert.deepEqual(prose.notes, ["kept"], "no +0 line");
 }

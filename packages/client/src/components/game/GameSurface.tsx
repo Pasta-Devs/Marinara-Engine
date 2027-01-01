@@ -331,6 +331,7 @@ import {
   type MusicEnemyTier,
   scoreAmbient,
   normalizeCharacterLookupName,
+  readReputationTags,
   uniqueCharacterKeyFor,
   partyHealthWidgetUpdates,
   readRulesetSheetEnvelope,
@@ -5835,6 +5836,8 @@ function GameSurfaceComponent({
         npcId: ra.id ?? ra.npcName,
         npcName: ra.npcName,
         action: ra.action,
+        impact: ra.impact,
+        reason: ra.reason,
       }));
       _updateReputation.mutate({ chatId: activeChatId, actions: repActions });
     }
@@ -6389,11 +6392,26 @@ function GameSurfaceComponent({
       _advanceTime.mutate({ chatId: activeChatId, action: result.timeOfDay });
     }
     if (!hostedRoom && result.reputationChanges?.length) {
-      const repActions = result.reputationChanges.map((rc) => ({
-        npcId: rc.npcName,
-        action: rc.action,
-      }));
-      _updateReputation.mutate({ chatId: activeChatId, actions: repActions });
+      // The GM's own [reputation:] tags speak for the people they name this turn; the Scene Analyzer only fills in
+      // for people the GM left untagged, so one beat never counts twice.
+      const tagged = readReputationTags(msg.content ?? "").map((tag) => normalizeCharacterLookupName(tag.npcName));
+      const sameName = (left: string, right: string) =>
+        !!left &&
+        !!right &&
+        (left === right || ` ${left} `.includes(` ${right} `) || ` ${right} `.includes(` ${left} `));
+      const counted = new Set<string>();
+      const repActions = result.reputationChanges.flatMap((rc) => {
+        const name = typeof rc?.npcName === "string" ? rc.npcName.trim() : "";
+        const key = normalizeCharacterLookupName(name);
+        if (!key || counted.has(key) || tagged.some((other) => sameName(other, key))) return [];
+        const impact = typeof rc.impact === "string" ? rc.impact : undefined;
+        const reason = typeof rc.reason === "string" ? rc.reason.slice(0, 200) : undefined;
+        const action = typeof rc.action === "string" ? rc.action.slice(0, 200) : undefined;
+        if (!impact && !action) return [];
+        counted.add(key);
+        return [{ npcId: name, npcName: name, impact, reason, action }];
+      });
+      if (repActions.length) _updateReputation.mutate({ chatId: activeChatId, actions: repActions });
     }
     const assetMap = getScopedAssetMap();
     if (result.background) {

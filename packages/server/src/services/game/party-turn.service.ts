@@ -249,6 +249,8 @@ export function createPartyTurn(db: DB) {
       npcId: tag.id ?? tag.npcName,
       npcName: tag.npcName,
       action: tag.action,
+      impact: tag.impact,
+      reason: tag.reason,
     }));
     if (repActions.length > 0) {
       try {
