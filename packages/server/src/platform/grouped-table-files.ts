@@ -95,18 +95,23 @@ function readGroupFile(path: string): ReadFile | null {
     // An unreadable copy counts as damaged, so the other one is read.
     return { path, size: -1, lines: [], upTo: 0, maxN: 0, bad: 1, torn: false, whole: false, error };
   }
-  const file: ReadFile = { path, size: bytes.length, lines: [], upTo: 0, maxN: 0, bad: 0, torn: false, whole: true };
+  const file: ReadFile = { path, size: bytes.length, lines: [], upTo: 0, maxN: 0, bad: 0, torn: false, whole: false };
+  // Where the bytes of the last rewrite end.
+  let snapshotEnd = 0;
   for (let start = 0; start < bytes.length;) {
     const newline = bytes.indexOf(10, start);
     const end = newline < 0 ? bytes.length : newline;
     const line = decodeLine(bytes.subarray(start, end));
     // A last line cut short is an append that never finished: not damage, but nothing may be appended after it.
     if (newline < 0) file.torn = true;
+    // Also an end of zero bytes, which has the length but not the rows.
+    if (!line && start < snapshotEnd) file.whole = false;
     if (!line) {
       if (newline >= 0) file.bad += 1;
     } else if ("upTo" in line) {
       file.upTo = line.upTo;
-      file.whole = bytes.length - end - 1 >= line.rest;
+      snapshotEnd = end + 1 + line.rest;
+      file.whole = bytes.length >= snapshotEnd;
       file.maxN = Math.max(file.maxN, line.upTo);
     } else {
       file.lines.push({ ...line, bytes: end - start + 1 });
@@ -127,7 +132,7 @@ function sizeOf(path: string): number | null {
 
 /** The `.bak` is read only when the primary alone can't be trusted: missing, damaged, cut, or not the same size. */
 const needsBackup = (primary: ReadFile | null, backup: string) =>
-  !primary || primary.bad > 0 || primary.torn || sizeOf(backup) !== primary.size;
+  !primary || primary.bad > 0 || primary.torn || !primary.whole || sizeOf(backup) !== primary.size;
 
 export class GroupedTableFiles {
   private groups = new Map<number, Group>();
@@ -174,12 +179,15 @@ export class GroupedTableFiles {
       if (files.length === 0) continue;
       // A copy that can't be read may be the only whole one: nothing is written over it while the other is damaged.
       const unread = files.find((file) => file.error);
-      if (unread && files.every((file) => file.bad > 0)) throw unread.error;
+      if (unread && files.every((file) => file.bad > 0 || !file.whole)) throw unread.error;
 
       // A rewritten file is complete up to `upTo`: what only an older copy still says from before then was
       // dropped on purpose (a delete leaves no record behind). Kept when the newer file is damaged.
       const upTo = Math.max(...files.map((file) => file.upTo));
       const complete = files.some((file) => file.upTo === upTo && file.bad === 0 && file.whole);
+      if (!complete && files.some((file) => !file.whole && !file.error)) {
+        logger.warn("[file-storage] %s is cut short and no other copy completes it; rows may be missing.", path);
+      }
       const newest = new Map<string, ReadLine>();
       for (const file of files) {
         for (const line of file.lines) {
@@ -197,7 +205,8 @@ export class GroupedTableFiles {
           continue;
         }
         const other = files.find((candidate) => candidate !== file);
-        const replaceable = !!other && other.bad === 0 && other.maxN >= file.maxN && other.upTo >= file.upTo;
+        const replaceable =
+          !!other && other.bad === 0 && other.whole && other.maxN >= file.maxN && other.upTo >= file.upTo;
         const kept = replaceable ? [] : preserveMalformedRowSourceSync(file.path, this.table);
         if (kept.length > 0) quarantined.push({ table: this.table, files: kept });
         logger.warn(
