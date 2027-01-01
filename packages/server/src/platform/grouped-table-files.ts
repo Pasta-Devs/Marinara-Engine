@@ -8,7 +8,7 @@ import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { logger } from "../lib/logger.js";
 import { isRecord } from "../utils/large-json.js";
 import { crc32Buffer } from "../utils/crc32.js";
-import { UNASSIGNED_SHARD_KEY, type Row } from "../db/file-table-rows.js";
+import { drain, UNASSIGNED_SHARD_KEY, type Row } from "../db/file-table-rows.js";
 import {
   atomicWriteFile,
   lostWrite,
@@ -24,6 +24,7 @@ export const GROUP_COUNT = 32;
 /** A file is rewritten from memory rather than grown past twice its live rows, or this for a small one. */
 const GROUP_FLOOR_BYTES = 64 * 1024;
 const GROUP_WRITES_AT_ONCE = 8;
+const LINES_PER_STEP = 100;
 
 /** Present (either copy) once the group files are the truth. No name here may look like a row file (`*.json`). */
 export const LAYOUT_MARKER = "layout.marker";
@@ -85,7 +86,7 @@ function decodeLine(bytes: Buffer): Line | Header | null {
 }
 
 /** Null for a missing file. Decoded line by line, so no file needs one string of its own size. */
-function readGroupFile(path: string): ReadFile | null {
+function* readGroupFile(path: string): Generator<void, ReadFile | null> {
   let bytes: Buffer;
   try {
     bytes = readFileSync(path);
@@ -98,7 +99,8 @@ function readGroupFile(path: string): ReadFile | null {
   const file: ReadFile = { path, size: bytes.length, lines: [], upTo: 0, maxN: 0, bad: 0, torn: false, whole: false };
   // Where the bytes of the last rewrite end.
   let snapshotEnd = 0;
-  for (let start = 0; start < bytes.length;) {
+  for (let start = 0, count = 1; start < bytes.length; count += 1) {
+    if (count % LINES_PER_STEP === 0) yield;
     const newline = bytes.indexOf(10, start);
     const end = newline < 0 ? bytes.length : newline;
     const line = decodeLine(bytes.subarray(start, end));
@@ -160,21 +162,22 @@ export class GroupedTableFiles {
     const names: string[] = [];
     for (let group = 0; group < GROUP_COUNT; group += 1) {
       const path = this.path(group);
-      if (sizeOf(`${path}.bak`) !== null && needsBackup(readGroupFile(path), `${path}.bak`)) {
+      if (sizeOf(`${path}.bak`) !== null && needsBackup(drain(readGroupFile(path)), `${path}.bak`)) {
         names.push(`${groupFileName(group)}.bak`);
       }
     }
     return names;
   }
 
-  load(quarantined: QuarantinedStorageTable[]): Row[] {
+  *load(quarantined: QuarantinedStorageTable[]): Generator<void, Row[]> {
     const rows: Row[] = [];
     this.groups.clear();
     for (let index = 0; index < GROUP_COUNT; index += 1) {
       const path = this.path(index);
-      const primary = readGroupFile(path);
+      yield;
+      const primary = yield* readGroupFile(path);
       const wantsBackup = needsBackup(primary, `${path}.bak`);
-      const backup = wantsBackup ? readGroupFile(`${path}.bak`) : null;
+      const backup = wantsBackup ? yield* readGroupFile(`${path}.bak`) : null;
       const files = [primary, backup].filter((file): file is ReadFile => file !== null);
       if (files.length === 0) continue;
       // A copy that can't be read may be the only whole one: nothing is written over it while the other is damaged.

@@ -65,6 +65,7 @@ import {
   type RowContext,
   type Table,
   type TableMeta,
+  drain,
 } from "./file-table-rows.js";
 
 type ProjectedRow<TProjection extends Projection> = {
@@ -133,10 +134,13 @@ export type PeekedShardFile = {
   readInBackground: () => Promise<unknown>;
 };
 
+/** With `groupRows`, the longest a package table read runs before it lets other work in. */
+const PACKAGE_READ_STRETCH_MS = 10;
+
 export type RegisterTablesOptions = {
   /**
    * Keep these tables' rows in a fixed number of files (#12231). A folder that already is stays so without it.
-   * A package that passes this must await registerTables: it may answer a promise on a computer too.
+   * A package that passes this must await registerTables: it answers a promise on a computer too, and the read pauses.
    */
   groupRows?: boolean;
 };
@@ -256,8 +260,8 @@ export type FileNativeStoreController = {
    * MUST give each scenario a distinct table name, or its second store will
    * silently exercise the boot loader instead of this method.
    *
-   * Await it: with waitForShardFiles (the phone apps) it answers a promise, and the tables are there once that
-   * resolves. Without the step it registers them before it returns and answers undefined.
+   * Await it: with waitForShardFiles (the phone apps) or with `groupRows` it answers a promise, and the tables are
+   * there once that resolves. Otherwise it registers them before it returns and answers undefined.
    */
   registerTables: (tables: readonly unknown[], options?: RegisterTablesOptions) => void | Promise<void>;
 };
@@ -673,7 +677,7 @@ export abstract class FileTableStore {
    * Reads a package table's existing shards just before the table is registered. With waitForShardFiles, a file that
    * cannot be read throws before anything is changed.
    */
-  protected abstract loadRegisteredTableRows(meta: TableMeta): Row[];
+  protected abstract loadRegisteredTableRows(meta: TableMeta): Generator<void, Row[]>;
   /**
    * The wait before a chat's first read, for hosts whose file reads are asynchronous (the phone apps, #11270). Node
    * and FileTableDiskStore leave it undefined, and then every load reads synchronously: each place that uses it is
@@ -1334,8 +1338,8 @@ export abstract class FileTableStore {
    * registered name outlives the store that registered it. See
    * FileNativeStoreController.registerTables.
    *
-   * Without waitForShardFiles this is synchronous and answers undefined: packages built for older Engines call it
-   * without `await`. With the step (the phone apps) it answers a promise, which resolves once every table is
+   * Without waitForShardFiles and `groupRows` this is synchronous and answers undefined: packages built for older
+   * Engines call it without `await`. With the step (the phone apps) or the option it answers a promise, which resolves once every table is
    * registered with its rows in memory. A name enters a registry only with its rows, so a flush meanwhile knows
    * nothing of the table and writes nothing over its files. When a table's files cannot be read, the promise rejects
    * with the error of that read, its name stays unregistered and its files stay as they were; the tables before it in
@@ -1345,13 +1349,15 @@ export abstract class FileTableStore {
    * throws "Unsupported table", which loses nothing, and a failed read reaches only the host's unhandled rejections.
    */
   registerTables(tables: readonly unknown[], options?: RegisterTablesOptions): void | Promise<void> {
-    if (this.waitForShardFiles) return this.registerTablesOnceRead(tables, options);
+    if (this.waitForShardFiles || options?.groupRows) return this.registerTablesInTurn(tables, options);
     for (const candidate of tables) {
       const meta = this.newPackageTable(candidate);
-      if (meta) this.addPackageTable(meta);
+      if (meta) drain(this.addPackageTable(meta));
     }
-    if (options?.groupRows) this.groupPackageTables(tables);
   }
+
+  /** Background work on table folders starts only after `turn`, and close() waits for it. */
+  protected holdStorageWork(_turn: Promise<void>): void {}
 
   /** The `groupRows` option: a host that keeps files starts converting these tables' folders. */
   protected groupPackageTables(_tables: readonly unknown[]): void {}
@@ -1362,27 +1368,61 @@ export abstract class FileTableStore {
   }
 
   /**
-   * registerTables with waitForShardFiles. The checks run in the caller's own stretch, before anything is waited for.
-   * Calls then take turns, so of two that bring one name the first call's definition gets it.
+   * registerTables as a promise: with waitForShardFiles, or with `groupRows`. The checks run in the
+   * caller's own stretch. Calls then take turns, so of two that bring one name the first call's definition gets it.
    */
-  private async registerTablesOnceRead(tables: readonly unknown[], options?: RegisterTablesOptions): Promise<void> {
-    const accepted = [...tables].filter((candidate) => this.newPackageTable(candidate));
+  private async registerTablesInTurn(tables: readonly unknown[], options?: RegisterTablesOptions): Promise<void> {
+    tables = [...tables]; // The turn reads the list later; the caller may change its array meanwhile.
+    const accepted = new Set(tables.filter((candidate) => this.newPackageTable(candidate)));
     const turn = this.packageTablesTurn.then(async () => {
-      for (const candidate of accepted) {
-        // Checked again: an earlier table of this call or of the one before may have taken the name.
-        const meta = this.newPackageTable(candidate);
-        if (!meta) continue;
-        const files = this.packageTableFiles(meta.name);
-        if (files.length > 0) await this.waitForShardFiles?.(files);
-        const backups = this.packageTableBackups(meta.name);
-        if (backups.length > 0) await this.waitForShardFiles?.([...files, ...backups]);
-        // The same synchronous stretch as the end of the wait, in which the files can be read.
-        this.addPackageTable(meta);
+      for (const candidate of tables) {
+        this.assertStillOpen();
+        if (accepted.has(candidate)) await this.addPackageTableInTurn(candidate);
+        // Table by table, so a failed read leaves the earlier tables grouped and no long stretch of listings.
+        if (options?.groupRows) {
+          this.groupPackageTables([candidate]);
+          if (!this.waitForShardFiles) await new Promise((resolve) => setImmediate(resolve));
+        }
       }
-      if (options?.groupRows) this.groupPackageTables(tables);
     });
     this.packageTablesTurn = turn.catch(() => undefined);
+    this.holdStorageWork(this.packageTablesTurn);
     return turn;
+  }
+
+  private async addPackageTableInTurn(candidate: unknown): Promise<void> {
+    // Checked again: an earlier table of this call or of the one before may have taken the name.
+    const meta = this.newPackageTable(candidate);
+    if (!meta) return;
+    if (this.waitForShardFiles) {
+      const files = this.packageTableFiles(meta.name);
+      if (files.length > 0) await this.waitForShardFiles(files);
+      const backups = this.packageTableBackups(meta.name);
+      if (backups.length > 0) await this.waitForShardFiles([...files, ...backups]);
+      this.assertStillOpen();
+      // The same synchronous stretch as the end of the wait, in which the files can be read.
+      if (this.newPackageTable(candidate)) drain(this.addPackageTable(meta));
+      return;
+    }
+    const steps = this.addPackageTable(meta);
+    let since = performance.now();
+    while (!steps.next().done) {
+      if (performance.now() - since < PACKAGE_READ_STRETCH_MS) continue;
+      await new Promise((resolve) => setImmediate(resolve));
+      since = performance.now();
+      this.assertStillOpen();
+      // A plain call registered the name during the pause: this read is dropped before it changes anything.
+      if (getRegisteredFileTable(meta.name)) {
+        this.newPackageTable(candidate); // Logs a definition that differs.
+        return;
+      }
+    }
+  }
+
+  private assertStillOpen() {
+    if (this.writesClosed) {
+      throw new StorageWriterLeaseError("File-native storage is closing or closed and cannot register tables.");
+    }
   }
 
   /** The metadata of a package table that can be registered now, or null, with the reason logged. */
@@ -1449,11 +1489,11 @@ export abstract class FileTableStore {
     return meta;
   }
 
-  /** Registers a table newPackageTable allowed, with its rows, in one synchronous stretch. */
-  private addPackageTable(meta: TableMeta) {
+  /** Registers a table newPackageTable allowed. It enters the registries after the last yield, with all its rows. */
+  private *addPackageTable(meta: TableMeta): Generator<void, void> {
     const { name, table } = meta;
     // First: a table must never be in a registry with its rows unread, or a save would write over them.
-    const rows = this.loadRegisteredTableRows(meta);
+    const rows = yield* this.loadRegisteredTableRows(meta);
     registerFileTableMetadata(table, name, meta);
     // Never lazy: the lazy tier is keyed on chat units, which a package table
     // has no part in. Fully resident is also what saveShardedTable's
