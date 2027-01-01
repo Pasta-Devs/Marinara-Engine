@@ -256,6 +256,11 @@ const rows: Row[] = [
       ["POST", "weather/update"],
     ] as const
   ).map(([method, path]): Row => [maps, path, async () => [method, `/api/game/${path}`, { chatId: await mapsChat() }]]),
+  ...["overworld", "town", "town/interior", "world-journal"].map((path): Row => [
+    maps,
+    `read ${path}`,
+    async () => ["GET", `/api/game/${await mapsChat()}/${path}`],
+  ]),
   ...["town/visit", "map/enter", "overworld/walk"].map((path): Row => [
     maps,
     path,

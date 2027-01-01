@@ -640,19 +640,25 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     giveGameWorld,
   } = createGameWorldMaker(app.db);
 
-  app.get<{ Params: { chatId: string } }>("/:chatId/world-journal", async (req, reply) =>
-    sendGameServiceResult(reply, await readWorldJournal(req.params.chatId)),
+  app.get<{ Params: { chatId: string } }>(
+    "/:chatId/world-journal",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => sendGameServiceResult(reply, await readWorldJournal(req.params.chatId)),
   );
 
-  app.get<{ Params: { chatId: string } }>("/:chatId/town", async (req, reply) =>
+  app.get<{ Params: { chatId: string } }>("/:chatId/town", { preHandler: waitForChatWorldMaps }, async (req, reply) =>
     sendGameServiceResult(reply, await readTown(req.params.chatId)),
   );
 
   // GET /game/:chatId/town/interior?building=
-  app.get<{ Params: { chatId: string } }>("/:chatId/town/interior", async (req, reply) => {
-    const { building } = gameRouteTownInteriorQuerySchema.parse(req.query);
-    return sendGameServiceResult(reply, await readTownInterior(req.params.chatId, building));
-  });
+  app.get<{ Params: { chatId: string } }>(
+    "/:chatId/town/interior",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => {
+      const { building } = gameRouteTownInteriorQuerySchema.parse(req.query);
+      return sendGameServiceResult(reply, await readTownInterior(req.params.chatId, building));
+    },
+  );
 
   app.post<{ Params: { chatId: string } }>(
     "/:chatId/town/visit",
@@ -862,8 +868,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return sendGameServiceResult(reply, await giveGameWorld(req.params.chatId, body.data));
   });
 
-  app.get<{ Params: { chatId: string } }>("/:chatId/overworld", async (req, reply) =>
-    sendGameServiceResult(reply, await readOverworld(req.params.chatId)),
+  app.get<{ Params: { chatId: string } }>(
+    "/:chatId/overworld",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => sendGameServiceResult(reply, await readOverworld(req.params.chatId)),
   );
 
   app.post<{ Params: { chatId: string } }>(
