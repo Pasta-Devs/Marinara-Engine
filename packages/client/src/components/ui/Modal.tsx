@@ -220,8 +220,9 @@ export function Modal({
     dropResizeRef.current?.();
     setDragSize(null);
   }, [resizableNow]);
+  // `open` alone: the panel is there from the first commit, before `mounted`, and focus can move into it right away.
   useDialogFocusScope(
-    open && mounted,
+    open,
     panelRef,
     initialFocusRef,
     restoreFocusRef,
