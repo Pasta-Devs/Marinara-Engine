@@ -17,7 +17,7 @@ import {
   runMediaGenerationRequest,
 } from "../image/image-generation-queue.js";
 import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
-import { resolveLocalBackendHeaders } from "../image/image-generation.js";
+import { fillSeeThroughPixels, resolveLocalBackendHeaders } from "../image/image-generation.js";
 import {
   COMFYUI_MAX_REFERENCE_IMAGES,
   comfyWorkflowTakesReference,
@@ -249,6 +249,14 @@ async function generatePrimaryVideo(
   requireProviderPermission(
     requestEndpoint({ provider: "video_generation", videoGenerationSource: resolvedService, baseUrl }),
   );
+  // A cut-out avatar or sprite starts the clip on white, not on the colour its old backdrop left behind (#12295).
+  // ponytail: Seedance downloads a picture with a public link itself, as saved; upload the filled copy if it matters.
+  const [referenceImage, lastFrameImage] = await Promise.all(
+    [request.referenceImage, request.lastFrameImage].map(
+      async (image) => image && { ...image, base64: await fillSeeThroughPixels(image.base64, 255) },
+    ),
+  );
+  request = { ...request, referenceImage, lastFrameImage };
   if (runsGeminiOmni(resolvedService, request.model)) {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateGeminiOmniVideo(baseUrl, apiKey, { ...request, signal }),
