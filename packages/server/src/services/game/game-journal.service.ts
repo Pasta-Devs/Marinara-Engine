@@ -24,6 +24,7 @@ import {
 import { GameRouteRefusal } from "./game-request-results.js";
 import type { DB } from "../../db/connection.js";
 import { createGameMetaLoaders } from "./game-meta-loaders.js";
+import { readGameBondPairs } from "./game-bonds.service.js";
 
 export function createGameJournal(db: DB) {
   const { buildHydratedGameMeta } = createGameMetaLoaders(db);
@@ -95,7 +96,8 @@ export function createGameJournal(db: DB) {
       }
       const sessionNumber = (meta.gameSessionNumber as number) ?? 1;
       const playerNotes = (meta.gamePlayerNotes as string) ?? "";
-      return { journal, recap: buildStructuredRecap(journal, sessionNumber), playerNotes };
+      const bonds = await readGameBondPairs(db, chatId, meta).catch(() => []);
+      return { journal, recap: buildStructuredRecap(journal, sessionNumber), playerNotes, bonds };
     });
 
   const editJournalEntry = async (

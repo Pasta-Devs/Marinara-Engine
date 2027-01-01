@@ -318,7 +318,7 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   );
   const after = new Map(result.npcs.map((npc) => [npc.name, npc]));
   assert.equal(after.get("Thorne")?.reputation, 15, "a new named NPC is tracked with the change");
-  assert.equal(after.get("Thorne")?.notes.length, 2, "both tags about Thorne are noted on the one entry");
+  assert.equal(after.get("Thorne")?.notes.length, 1, "a change worth nothing adds no +0 note to a known NPC");
   assert.equal(after.get("Elder Bram")?.reputation, 15, "a short name finds the tracked NPC");
   assert.equal(after.get("Старый Гилберт")?.reputation, 15, "also in Cyrillic");
   assert.equal(result.npcs.length, 3);
@@ -364,4 +364,76 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
     [{ npcId: "Sam", action: "helped" }],
   );
   assert.equal(sam.npcs.find((npc) => npc.id === "samantha")?.reputation, 0);
+}
+
+// A reputation change the model words freely still moves the NPC: an impact level with a reason, a known action in
+// any case, a clamped number. A change worth nothing writes no "+0" note.
+{
+  const { processReputationActions } = await import("../../../packages/server/src/services/game/reputation.service.js");
+  const { readReputationTags } = await import("../../../packages/shared/src/utils/game-tag-parser.js");
+  const base: GameNpc = { ...known, id: "ada", name: "Ada", reputation: 0, notes: ["kept"] };
+  const tags = readReputationTags('[reputation: npc="Ada" impact="Moderate Up" reason="Impressed by the repair"]');
+  assert.deepEqual(tags, [
+    { npcName: "Ada", action: "Impressed by the repair", impact: "Moderate Up", reason: "Impressed by the repair" },
+  ]);
+  const run = (change: Record<string, unknown>) =>
+    processReputationActions([base], [{ npcId: "ada", ...change }]).npcs.find((npc) => npc.id === "ada")!;
+  const impressed = run({ impact: tags[0]!.impact, reason: tags[0]!.reason });
+  assert.equal(impressed.reputation, 8);
+  assert.equal(impressed.notes.at(-1), "[+8 → 8 (neutral)] Impressed by the repair");
+  assert.equal(run({ action: "Traded Fair" }).reputation, 8, "an old action word in any case still counts");
+  assert.equal(run({ action: "x", modifier: 90 }).reputation, 30, "a given number is clamped");
+  const prose = run({ action: "Impressed by skilled repair" });
+  assert.equal(prose.reputation, 0);
+  assert.deepEqual(prose.notes, ["kept"], "no +0 line");
+  assert.equal(run({ action: "CONSTRUCTOR" }).reputation, 0, "an inherited name is no action word");
+  const unnoted = processReputationActions([{ ...base, notes: [] }], [{ npcId: "ada", action: "questioned" }]).npcs[0]!;
+  assert.equal(unnoted.notes.length, 1, "an NPC with no notes keeps a first one, so the Journal lists them");
+  assert.deepEqual(
+    readReputationTags('[reputation: npc="Ada" reason="shared a meal"]'),
+    [],
+    "a reason alone moves nobody",
+  );
+  assert.equal(
+    readReputationTags(`[reputation: npc="Ada" action="helped" reason="${"x".repeat(900)}"]`)[0]!.reason!.length,
+    500,
+  );
+}
+
+// A party member's bond with the player is its own tracking ([bond:]), never an NPC's reputation.
+{
+  const { gameBondsAfterReplies, gameBondPairs, gameBondKey } =
+    await import("../../../packages/shared/src/features/game-bonds.js");
+  const names = ["Mira", "Vane", "Ash"];
+  const book = gameBondsAfterReplies({}, ['[bond: a="Mira" b="Ash" by="12" why="she took the blow for him"]'], names);
+  const [pair] = gameBondPairs(book, names);
+  assert.deepEqual([pair?.a, pair?.b, pair?.value, pair?.band], ["Mira", "Ash", 12, "friendly"]);
+  const { buildPartySystemPrompt } = await import("../../../packages/server/src/services/game/party-prompts.js");
+  const prompt = buildPartySystemPrompt({ partyCards: [], playerName: "Ash", gameActiveState: "exploration" } as never);
+  assert.ok(prompt.includes('[bond: a="Party Member" b="Ash or another party member"'));
+  assert.ok(!prompt.includes("[reputation:"), "the party never tags its own bonds as reputation");
+  // A party turn's bonds and the Game Master's are read in turn order, so near the top a +20 then a -20 gives 80.
+  const { gameBondTellings } = await import("../../../packages/server/src/services/game/game-bonds.service.js");
+  const tellings = gameBondTellings([
+    { role: "assistant", content: '[bond: a="Mira" b="Ash" by="20"]' },
+    {
+      role: "assistant",
+      content: "[party-turn]\nMira sulks.",
+      extra: JSON.stringify({ gameBondTags: '[bond: a="Mira" b="Ash" by="-20"]' }),
+    },
+  ]);
+  const [top] = gameBondPairs(
+    gameBondsAfterReplies({ [gameBondKey("Mira", "Ash")]: { value: 95 } }, tellings, names),
+    names,
+  );
+  assert.equal(top?.value, 80, "a later party turn's change lands after the Game Master's earlier one");
+  // Continuing a reply reads its bonds and none after it; regenerating one leaves its own out.
+  const { gameBondTellingsFor } = await import("../../../packages/server/src/services/game/game-bonds.service.js");
+  const turns = [
+    { id: "r1", role: "assistant", content: "[bond: one]" },
+    { id: "r2", role: "assistant", content: "[bond: two]" },
+    { id: "r3", role: "assistant", content: "[bond: three]" },
+  ];
+  assert.deepEqual(gameBondTellingsFor(turns, { continuingMessageId: "r2" }), ["[bond: one]", "[bond: two]"]);
+  assert.deepEqual(gameBondTellingsFor(turns, { replacingMessageId: "r2" }), ["[bond: one]"]);
 }

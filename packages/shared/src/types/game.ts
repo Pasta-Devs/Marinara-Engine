@@ -188,6 +188,100 @@ export interface GameCharacterCard {
 
 // NPCs
 
+/** How much a turn shifts an NPC's stance, in words a model can pick in any genre or language. The tag, the Scene
+ *  Analyzer and the route all carry one of these; the server turns it into points. */
+export const REPUTATION_IMPACTS = [
+  "slight_up",
+  "moderate_up",
+  "major_up",
+  "slight_down",
+  "moderate_down",
+  "major_down",
+] as const;
+export type ReputationImpact = (typeof REPUTATION_IMPACTS)[number];
+
+/** A text as a reputation impact, spelling forgiven ("Moderate Up", "moderate-up"), or undefined. */
+export function readReputationImpact(value: unknown): ReputationImpact | undefined {
+  if (typeof value !== "string") return undefined;
+  const key = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return (REPUTATION_IMPACTS as readonly string[]).includes(key) ? (key as ReputationImpact) : undefined;
+}
+
+/** Action tags and their default reputation modifiers. */
+const REPUTATION_ACTION_MODIFIERS: Record<string, number> = {
+  // Positive
+  helped: 15,
+  rescued: 25,
+  gifted: 10,
+  complimented: 5,
+  defended: 20,
+  traded_fair: 8,
+  healed: 12,
+  freed: 20,
+  allied: 30,
+
+  // Negative
+  threatened: -20,
+  attacked: -30,
+  robbed: -25,
+  insulted: -10,
+  lied: -15,
+  betrayed: -40,
+  ignored: -5,
+  deceived: -15,
+  killed_ally: -50,
+
+  // Neutral/Contextual
+  questioned: 0,
+  met: 3,
+  traded: 5,
+  intimidated: -10,
+  persuaded: 2,
+  bribed: -3,
+};
+
+/** Points for each impact a tag or the Scene Analyzer picks. */
+const REPUTATION_IMPACT_MODIFIERS: Record<ReputationImpact, number> = {
+  slight_up: 3,
+  moderate_up: 8,
+  major_up: 18,
+  slight_down: -3,
+  moderate_down: -8,
+  major_down: -18,
+};
+
+/** The largest change one given number may make. */
+const REPUTATION_MAX_MODIFIER = 30;
+
+/** A reputation change as tags, the Scene Analyzer and the route give it. */
+export interface ReputationChangeInput {
+  /** An older action word ("helped"), or a note on what happened. */
+  action?: string;
+  /** One of REPUTATION_IMPACTS. */
+  impact?: string;
+  /** Why the stance moved. */
+  reason?: string;
+  modifier?: number;
+}
+
+/** The points a change is worth: a given number (clamped), else its impact, else a known action word in any case or
+ *  spacing ("Traded Fair"). Anything else is worth nothing. */
+export function resolveReputationModifier(change: ReputationChangeInput): number {
+  if (typeof change.modifier === "number" && Number.isFinite(change.modifier)) {
+    return Math.round(Math.max(-REPUTATION_MAX_MODIFIER, Math.min(REPUTATION_MAX_MODIFIER, change.modifier)));
+  }
+  const impact = readReputationImpact(change.impact);
+  if (impact) return REPUTATION_IMPACT_MODIFIERS[impact];
+  const key = (change.action ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return Object.hasOwn(REPUTATION_ACTION_MODIFIERS, key) ? REPUTATION_ACTION_MODIFIERS[key]! : 0;
+}
+
 /** A tracked NPC in the game world. */
 export interface GameNpc {
   id: string;
