@@ -10,6 +10,8 @@ import {
   extractLeadingThinkingBlocks,
   readReputationTags,
   stripReputationTags,
+  gameBondBook,
+  gameBondsAfterReplies,
 } from "@marinara-engine/shared";
 import {
   type ResponseAbortSignal,
@@ -269,7 +271,26 @@ export function createPartyTurn(db: DB) {
       }
     }
 
-    const cleanRaw = stripReputationTags(raw).trim();
+    // Bonds a party turn tells (a party turn's reply is never read again for its tags, so they are kept here).
+    if (/\[bond:/i.test(raw)) {
+      try {
+        const freshChat = await chats.getById(input.chatId);
+        const freshMeta = freshChat ? parseMeta(freshChat.metadata) : meta;
+        const names = [...gamePartyNames(freshMeta), ...(playerName && playerName !== "Player" ? [playerName] : [])];
+        const before = gameBondBook(freshMeta);
+        const after = gameBondsAfterReplies(before, [raw], names);
+        if (JSON.stringify(after) !== JSON.stringify(before)) {
+          await chats.updateMetadata(input.chatId, { ...freshMeta, gameBonds: after });
+          logger.info(`[party-turn] Applied bond change(s)`);
+        }
+      } catch (err) {
+        logger.warn(err, "[party-turn] Failed to apply bonds");
+      }
+    }
+
+    const cleanRaw = stripReputationTags(raw)
+      .replace(/\[bond:[^[\]]*\]/gi, "")
+      .trim();
 
     const partyMsg = await chats.createMessage({
       chatId: input.chatId,

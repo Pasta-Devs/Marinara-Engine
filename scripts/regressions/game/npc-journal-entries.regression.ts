@@ -387,3 +387,16 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   assert.equal(prose.reputation, 0);
   assert.deepEqual(prose.notes, ["kept"], "no +0 line");
 }
+
+// A party member's bond with the player is its own tracking ([bond:]), never an NPC's reputation.
+{
+  const { gameBondsAfterReplies, gameBondPairs } = await import("../../../packages/shared/src/features/game-bonds.js");
+  const names = ["Mira", "Vane", "Ash"];
+  const book = gameBondsAfterReplies({}, ['[bond: a="Mira" b="Ash" by="12" why="she took the blow for him"]'], names);
+  const [pair] = gameBondPairs(book, names);
+  assert.deepEqual([pair?.a, pair?.b, pair?.value, pair?.band], ["Mira", "Ash", 12, "friendly"]);
+  const { buildPartySystemPrompt } = await import("../../../packages/server/src/services/game/party-prompts.js");
+  const prompt = buildPartySystemPrompt({ partyCards: [], playerName: "Ash", gameActiveState: "exploration" } as never);
+  assert.ok(prompt.includes('[bond: a="Party Member" b="Ash or another party member"'));
+  assert.ok(!prompt.includes("[reputation:"), "the party never tags its own bonds as reputation");
+}

@@ -102,7 +102,7 @@ export function buildPartySystemPrompt(ctx: PartyPromptContext): string {
     `- In dialogue: party members can interject, support, or disagree with the player`,
     `- In travel/rest: focus on character bonding, camp activities, healing, planning`,
     `- In [action] lines describing something happening to or around the player, address the player as "you" (second person). Example: "He gestures vaguely at your entire being."`,
-    `- When a conversation meaningfully shifts a party member's bond with the player (positively or negatively), append: [reputation: npc="Name" impact="moderate_up" reason="short reason"], where impact is exactly one of slight_up, moderate_up, major_up, slight_down, moderate_down, major_down`,
+    `- When a conversation meaningfully shifts how a party member gets on with the player or with another party member (positively or negatively), append: [bond: a="Party Member" b="${ctx.playerName} or another party member" by="-20 to 20" why="a few words"]. Most conversations change nothing.`,
     ``,
     `Current game state: ${ctx.gameActiveState}`,
     `</party_rules>`,
