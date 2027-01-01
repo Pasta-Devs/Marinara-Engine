@@ -13,6 +13,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { resolveChatUserIdentity } from "../chat-user-identity.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { isGameMasterReply } from "./game-market.service.js";
@@ -38,20 +39,39 @@ export function gameBondTellings(
   return tellings;
 }
 
-/** The player's character's name, when the game has a persona. */
-async function gamePlayerName(db: DB, chatId: string, meta: Record<string, unknown>): Promise<string | null> {
-  const setup = meta.gameSetupConfig as { personaId?: unknown } | undefined;
-  if (typeof setup?.personaId !== "string" || !setup.personaId) return null;
+/** The player's character's name: the chat's player as generation reads it (the chat row, so a persona switch
+ *  counts), or none when no player is chosen. */
+async function gamePlayerName(db: DB, chatId: string): Promise<string | null> {
   try {
-    const persona = (await createCharactersStorage(db).getPersona(setup.personaId, chatId)) as {
-      data?: { name?: unknown };
-      name?: unknown;
-    } | null;
-    const name = persona?.data?.name ?? persona?.name;
-    return typeof name === "string" && name.trim() ? name.trim() : null;
+    const chat = await createChatsStorage(db).getById(chatId);
+    if (!chat) return null;
+    const identity = await resolveChatUserIdentity(createCharactersStorage(db), {
+      id: chatId,
+      personaId: chat.personaId,
+      personaCharacterId: chat.personaCharacterId,
+      mode: chat.mode,
+    });
+    const name = identity?.name?.trim();
+    return name ? name : null;
   } catch {
     return null;
   }
+}
+
+/** The tellings a Game Master's prompt reads: a reply being regenerated is left out (its telling is the one being
+ *  replaced), a reply being continued is read and nothing after it. */
+export function gameBondTellingsFor(
+  messages: ReadonlyArray<{ id?: string; role: string; content: unknown; extra?: unknown }>,
+  boundary: { replacingMessageId?: string | null; continuingMessageId?: string | null } = {},
+): string[] {
+  const replaced = boundary.replacingMessageId
+    ? messages.findIndex((message) => message.id === boundary.replacingMessageId)
+    : -1;
+  const continued = boundary.continuingMessageId
+    ? messages.findIndex((message) => message.id === boundary.continuingMessageId)
+    : -1;
+  const end = replaced >= 0 ? replaced : continued >= 0 ? continued + 1 : messages.length;
+  return gameBondTellings(messages.slice(0, end));
 }
 
 /** The party as the game has it now: library characters by their card's name, companions by their tracked name.
@@ -89,7 +109,7 @@ async function gamePartyRosterNames(db: DB, chatId: string, meta: Record<string,
 
 /** Who can have a bond: the party, and the player's character when the game has one. */
 export async function gameBondNames(db: DB, chatId: string, meta: Record<string, unknown>): Promise<string[]> {
-  const player = await gamePlayerName(db, chatId, meta);
+  const player = await gamePlayerName(db, chatId);
   return [...(await gamePartyRosterNames(db, chatId, meta)), ...(player ? [player] : [])];
 }
 

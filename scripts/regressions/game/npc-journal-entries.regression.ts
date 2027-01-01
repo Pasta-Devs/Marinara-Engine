@@ -427,4 +427,13 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
     names,
   );
   assert.equal(top?.value, 80, "a later party turn's change lands after the Game Master's earlier one");
+  // Continuing a reply reads its bonds and none after it; regenerating one leaves its own out.
+  const { gameBondTellingsFor } = await import("../../../packages/server/src/services/game/game-bonds.service.js");
+  const turns = [
+    { id: "r1", role: "assistant", content: "[bond: one]" },
+    { id: "r2", role: "assistant", content: "[bond: two]" },
+    { id: "r3", role: "assistant", content: "[bond: three]" },
+  ];
+  assert.deepEqual(gameBondTellingsFor(turns, { continuingMessageId: "r2" }), ["[bond: one]", "[bond: two]"]);
+  assert.deepEqual(gameBondTellingsFor(turns, { replacingMessageId: "r2" }), ["[bond: one]"]);
 }
