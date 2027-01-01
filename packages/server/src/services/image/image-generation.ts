@@ -88,6 +88,7 @@ import {
   findMissingComfyReferenceSlots,
   numberedComfyReferencePlaceholder,
 } from "./comfyui-reference-placeholders.js";
+import { fetchComfyUi } from "./comfyui-routes.js";
 import { buildVeniceApiUrl, buildVeniceImageRequest, parseVeniceImageResponse } from "./venice-image.js";
 import { buildZaiImageRequest, buildZaiImageUrl, parseZaiImageUrl } from "./zai-image.js";
 import { buildFalImageUrl } from "./fal-image.js";
@@ -5170,14 +5171,16 @@ async function uploadComfyReferenceImage(
   formData.append("image", new Blob([imageBytes], { type: decoded.mimeType }), filename);
   formData.append("overwrite", "true");
 
-  const resp = await localImageBackendFetch(
-    `${base}/upload/image`,
-    {
-      method: "POST",
-      body: formData,
-      signal: imageRequestSignal({ signal }),
-    },
-    { headers: extraHeaders },
+  const resp = await fetchComfyUi(base, "/upload/image", (url) =>
+    localImageBackendFetch(
+      url,
+      {
+        method: "POST",
+        body: formData,
+        signal: imageRequestSignal({ signal }),
+      },
+      { headers: extraHeaders },
+    ),
   );
 
   if (!resp.ok) {
@@ -5280,15 +5283,17 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
   }
   const resolvedWorkflow = replaceComfyUiPlaceholders(workflow, replacements);
 
-  const queueResp = await localImageBackendFetch(
-    `${base}/prompt`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: resolvedWorkflow }),
-      signal: imageRequestSignal(request),
-    },
-    { headers: extraHeaders },
+  const queueResp = await fetchComfyUi(base, "/prompt", (url) =>
+    localImageBackendFetch(
+      url,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: resolvedWorkflow }),
+        signal: imageRequestSignal(request),
+      },
+      { headers: extraHeaders },
+    ),
   );
 
   if (!queueResp.ok) {
@@ -5309,12 +5314,8 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
   while (Date.now() - pollStartedAt < pollTimeoutMs) {
     await sleepWithAbort(1000, request.signal);
 
-    const historyResp = await localImageBackendFetch(
-      `${base}/history/${promptId}`,
-      {
-        signal: imageRequestSignal(request),
-      },
-      { headers: extraHeaders },
+    const historyResp = await fetchComfyUi(base, `/history/${promptId}`, (url) =>
+      localImageBackendFetch(url, { signal: imageRequestSignal(request) }, { headers: extraHeaders }),
     );
     if (!historyResp.ok) continue;
 
@@ -5342,12 +5343,8 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
             type: img.type || "output",
           });
 
-          const imgResp = await localImageBackendFetch(
-            `${base}/view?${params}`,
-            {
-              signal: imageRequestSignal(request),
-            },
-            { headers: extraHeaders },
+          const imgResp = await fetchComfyUi(base, `/view?${params}`, (url) =>
+            localImageBackendFetch(url, { signal: imageRequestSignal(request) }, { headers: extraHeaders }),
           );
           if (!imgResp.ok) {
             throw new Error(`ComfyUI image fetch failed (${imgResp.status})`);

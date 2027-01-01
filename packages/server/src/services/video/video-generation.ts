@@ -23,6 +23,7 @@ import {
   comfyWorkflowTakesReference,
   numberedComfyReferencePlaceholder,
 } from "../image/comfyui-reference-placeholders.js";
+import { fetchComfyUi } from "../image/comfyui-routes.js";
 import { buildAtlasCloudVideoRequest, runAtlasCloudPrediction } from "../media/atlas-cloud.js";
 import { adaptAtlasCloudVideoRequest, fetchAtlasCloudModelSchema } from "../media/atlas-cloud-video-schema.js";
 import {
@@ -542,14 +543,8 @@ async function uploadComfyUiVideoReference(
   const formData = new FormData();
   formData.append("image", new Blob([imageBytes], { type: reference.mimeType }), filename);
   formData.append("overwrite", "true");
-  const response = await comfyUiVideoFetch(
-    `${baseUrl}/upload/image`,
-    {
-      method: "POST",
-      body: formData,
-      signal,
-    },
-    extraHeaders,
+  const response = await fetchComfyUi(baseUrl, "/upload/image", (url) =>
+    comfyUiVideoFetch(url, { method: "POST", body: formData, signal }, extraHeaders),
   );
   const text = await response.text();
   if (!response.ok) {
@@ -823,15 +818,17 @@ async function generateComfyUiVideo(
     );
   }
 
-  const queueResponse = await comfyUiVideoFetch(
-    `${base}/prompt`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: resolvedWorkflow }),
-      signal: request.signal,
-    },
-    extraHeaders,
+  const queueResponse = await fetchComfyUi(base, "/prompt", (url) =>
+    comfyUiVideoFetch(
+      url,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: resolvedWorkflow }),
+        signal: request.signal,
+      },
+      extraHeaders,
+    ),
   );
   const queueText = await queueResponse.text();
   if (!queueResponse.ok) {
@@ -853,11 +850,8 @@ async function generateComfyUiVideo(
 
   while (true) {
     await delayWithSignal(1000, request.signal);
-    const historyResponse = await comfyUiVideoFetch(
-      `${base}/history/${encodeURIComponent(promptId)}`,
-      { signal: request.signal },
-      extraHeaders,
-      MAX_VIDEO_JSON_RESPONSE_BYTES,
+    const historyResponse = await fetchComfyUi(base, `/history/${encodeURIComponent(promptId)}`, (url) =>
+      comfyUiVideoFetch(url, { signal: request.signal }, extraHeaders, MAX_VIDEO_JSON_RESPONSE_BYTES),
     );
     if (!historyResponse.ok) continue;
     const history = (await historyResponse.json()) as Record<string, ComfyUiHistoryEntry>;
@@ -871,11 +865,8 @@ async function generateComfyUiVideo(
         subfolder: output.subfolder || "",
         type: output.type || "output",
       });
-      const videoResponse = await comfyUiVideoFetch(
-        `${base}/view?${params}`,
-        { signal: request.signal },
-        extraHeaders,
-        MAX_VIDEO_RESPONSE_BYTES,
+      const videoResponse = await fetchComfyUi(base, `/view?${params}`, (url) =>
+        comfyUiVideoFetch(url, { signal: request.signal }, extraHeaders, MAX_VIDEO_RESPONSE_BYTES),
       );
       if (!videoResponse.ok) throw new Error(`ComfyUI video fetch failed (${videoResponse.status})`);
       return mp4Result(Buffer.from(await videoResponse.arrayBuffer()), "ComfyUI returned a non-MP4 video output");

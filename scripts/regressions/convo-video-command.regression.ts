@@ -72,7 +72,7 @@ const provider = await startFakeProvider((request, response, body) => {
       },
     });
   }
-  if (url.startsWith("/view")) {
+  if (url.startsWith("/api/view")) {
     response.setHeader("content-type", "video/mp4");
     response.end(mp4);
     return;

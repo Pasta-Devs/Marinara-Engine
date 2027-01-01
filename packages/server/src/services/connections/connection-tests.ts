@@ -40,6 +40,7 @@ import { connectionChatTarget, probeDecisionSlot } from "../decision/sidecar-dec
 import { askNoulQuestions } from "../decision/system-one.client.js";
 import { describeEmptyModelResponse, sentOutputBudget } from "../generation/empty-response-reason.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
+import { fetchComfyUi } from "../image/comfyui-routes.js";
 import { buildFalImageUrl } from "../image/fal-image.js";
 import { buildHordeUrl, buildStabilityUrl, hordeHeaders } from "../image/image-generation.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
@@ -383,6 +384,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     baseUrl = normalizeConnectionTestBaseUrl(baseUrl, conn.provider);
     // image_generation has no standard modelsEndpoint — use provider-specific checks
     let testUrl: string;
+    let comfyUiRoute: string | undefined;
     if (conn.provider === "image_generation" && imageSource === "novelai") {
       return {
         success: true,
@@ -427,7 +429,8 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       testUrl = buildStabilityUrl(baseUrl, "v1/user/account");
     } else if (conn.provider === "image_generation" && imageSource === "comfyui") {
       // ComfyUI: ping the system stats endpoint
-      testUrl = `${baseUrl}/system_stats`;
+      comfyUiRoute = "/system_stats";
+      testUrl = `${baseUrl}/api${comfyUiRoute}`;
     } else if (conn.provider === "image_generation" && imageSource === "swarmui") {
       const extraHeaders = localBackendDiscoveryHeaders(conn);
       await createSwarmUiSession(baseUrl, conn.apiKey || "", extraHeaders);
@@ -469,14 +472,16 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const keyCheck = buildKeyCheck(conn.provider, baseUrl, conn.model);
     if (keyCheck) testUrl = keyCheck.url;
     debugLog("[connections/test] provider=%s model=%s url=%s", conn.provider, conn.model ?? "", testUrl);
-    const res = await safeFetch(testUrl, {
-      method: keyCheck?.method,
-      body: keyCheck?.body,
-      headers: requestHeadersWithDefaultUserAgent(testHeaders),
-      policy: localUrlPolicyForProvider(conn.provider, imageSource),
-      maxResponseBytes: 2 * 1024 * 1024,
-      decodeCompressedResponse: true,
-    });
+    const send = (url: string) =>
+      safeFetch(url, {
+        method: keyCheck?.method,
+        body: keyCheck?.body,
+        headers: requestHeadersWithDefaultUserAgent(testHeaders),
+        policy: localUrlPolicyForProvider(conn.provider, imageSource),
+        maxResponseBytes: 2 * 1024 * 1024,
+        decodeCompressedResponse: true,
+      });
+    const res = comfyUiRoute ? await fetchComfyUi(baseUrl, comfyUiRoute, send) : await send(testUrl);
     const latencyMs = Date.now() - start;
 
     if (res.ok) {

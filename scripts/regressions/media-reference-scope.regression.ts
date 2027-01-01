@@ -55,7 +55,7 @@ try {
         }),
       );
     }
-    if (url.startsWith("/view")) {
+    if (url.startsWith("/api/view")) {
       response.setHeader("content-type", "video/mp4");
       return response.end(mp4);
     }
