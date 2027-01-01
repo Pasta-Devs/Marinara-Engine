@@ -8,7 +8,6 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -20,11 +19,15 @@ import {
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { open as openFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runNamedCases } from "../fixtures/named-cases.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 process.env.LOG_LEVEL = "silent";
+// A crash child works in its parent's folder.
+const temp = process.env.GROUPING_CHILD ? null : makeTempStore("grouping");
+const sandbox = temp?.dir ?? "";
 
 const { fileTable, integer, text } = await import("../../../packages/server/src/db/file-schema.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
@@ -50,7 +53,6 @@ type DB = Awaited<ReturnType<typeof createFileNativeDB>>;
 const define = (name: string) => fileTable(name, { id: text("id").primaryKey(), body: text("body").notNull() });
 type Notes = ReturnType<typeof define>;
 
-const sandbox = mkdtempSync(join(tmpdir(), "marinara-grouping-"));
 const folder = (dir: string, table: string) => join(dir, "tables", table);
 const listed = (dir: string, table: string) => (existsSync(folder(dir, table)) ? readdirSync(folder(dir, table)) : []);
 const rowFiles = (dir: string, table: string) => listed(dir, table).filter((name) => /\.json(\.bak)?$/.test(name));
@@ -1003,37 +1005,40 @@ async function keepsRowOrder() {
 }
 
 try {
-  await unchangedWithoutOption();
-  await converts();
-  await leftoversBesideMarker();
-  await survivesCrashAtEveryStep();
-  await failedConversionKeepsSaving();
-  await closeStopsConversion();
-  await waitsForBackups();
-  await downgradeIsRefused();
-  await failedWritesAreRetried();
-  await survivesCutAndDamagedFiles();
-  await keepsRowsWithoutTextKeys();
-  await backupsRestore();
-  await waitsForPhoneFiles();
-  await registeredTwiceConvertsOnce();
-  await savesWithoutFsync();
-  await closeSavesBeforeTheArchive();
-  noKeyCanNameTheArchive();
-  await restoresAnArchiveIntoGroups();
-  await restoreSurvivesARollback();
-  await setsAsideAnArchiveBesideRows();
-  await restoresALargeArchiveWithoutRowFiles();
-  await loadsAWholeTableWithoutTextKeys();
-  await keepsBothCopiesWhenNeitherCanBeTrusted();
-  await setsAsideDamagedRowsWithoutTextKeys();
-  await keepsRowsWithoutTextKeysWhenAReadIsRefused();
-  await removesALeftConversionFile();
-  await readsPastAnUnreadableCopy();
-  await repairsADamagedGroupOnce();
-  await keepsGroupFilesWhenDeletionFails();
-  await keepsRowOrder();
-  console.info("Package table grouping regressions passed.");
+  await runNamedCases(
+    [
+      unchangedWithoutOption,
+      converts,
+      leftoversBesideMarker,
+      survivesCrashAtEveryStep,
+      failedConversionKeepsSaving,
+      closeStopsConversion,
+      waitsForBackups,
+      downgradeIsRefused,
+      failedWritesAreRetried,
+      survivesCutAndDamagedFiles,
+      keepsRowsWithoutTextKeys,
+      backupsRestore,
+      waitsForPhoneFiles,
+      registeredTwiceConvertsOnce,
+      savesWithoutFsync,
+      closeSavesBeforeTheArchive,
+      noKeyCanNameTheArchive,
+      restoresAnArchiveIntoGroups,
+      restoreSurvivesARollback,
+      setsAsideAnArchiveBesideRows,
+      restoresALargeArchiveWithoutRowFiles,
+      loadsAWholeTableWithoutTextKeys,
+      keepsBothCopiesWhenNeitherCanBeTrusted,
+      setsAsideDamagedRowsWithoutTextKeys,
+      keepsRowsWithoutTextKeysWhenAReadIsRefused,
+      removesALeftConversionFile,
+      readsPastAnUnreadableCopy,
+      repairsADamagedGroupOnce,
+      keepsGroupFilesWhenDeletionFails,
+      keepsRowOrder,
+    ].map((run) => ({ name: run.name, run })),
+  );
 } finally {
-  rmSync(sandbox, { recursive: true, force: true });
+  await temp!.remove();
 }
