@@ -148,6 +148,8 @@ const { capabilityPackageManager } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { CapabilityHostDependencyError } =
   await import("../../../packages/server/src/platform/capability-native-dependencies.service.js");
+const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+const { fileTable, text } = await import("../../../packages/server/src/db/file-schema.js");
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
 
 type RuntimeApp = Parameters<typeof capabilityModuleRuntime.start>[0];
@@ -315,6 +317,25 @@ try {
           throw new CapabilityHostDependencyError("dependency fixture");
         },
       },
+      {
+        failure: "a stop during a package's table load",
+        error: /closing or closed/u,
+        tooEarly: false,
+        activate: async () => {
+          const db = await createFileNativeDB();
+          const table = fileTable("package_startup_gate_stop", { id: text("id").primaryKey() });
+          const now = performance.now;
+          let clock = 0;
+          performance.now = () => (clock += 1000); // Every step of the read ends in a pause.
+          try {
+            const registered = db._fileStore.registerTables([table], { groupRows: true });
+            setImmediate(() => void db._fileStore.close());
+            await registered;
+          } finally {
+            performance.now = now;
+          }
+        },
+      },
     ].map(({ failure, error, tooEarly, activate }) => ({
       name: `${failure} leaves the package as it was, and the next start runs it`,
       async run() {
@@ -343,6 +364,8 @@ try {
           );
           assert.equal(tooEarlyWarnings.length, tooEarly ? 1 : 0, "one warning names a server that started too early");
           assert.equal(logError.mock.callCount(), 0, "it is not logged as the package's failure");
+          const stopping = warn.mock.calls.filter(({ arguments: args }) => args.includes("the server is stopping"));
+          assert.equal(stopping.length, failure.startsWith("a stop") ? 1 : 0);
         } finally {
           warn.mock.restore();
           logError.mock.restore();

@@ -41,7 +41,9 @@ export { StorageWriterLeaseError } from "../platform/writer-lease.js";
 // Format 13 keeps chat summary entries in `chat_summary_entries`, one row per entry, instead of the chat row's
 // metadata (#10629). Rows move at startup (summary-entries-migration.ts); a format-12 build would show the compiled
 // summary as one made-up entry, and an entry edited there would come back twice.
-export const STORAGE_VERSION = 13;
+// Format 14 lets a package table keep its rows in a fixed number of append-only files (#12231). A format-13 build
+// would not read them and would show the table as empty.
+export const STORAGE_VERSION = 14;
 
 export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): Promise<FileNativeDB> {
   const rootDir = getFileStorageDir();
@@ -66,7 +68,7 @@ export function fileNativeDBForStore(
     saveMessageIndexCache: () => store.saveMessageIndexCache(),
     getQuarantinedTables: () => store.getQuarantinedTables(),
     getTableWriteGeneration: (table) => store.getTableWriteGeneration(table),
-    registerTables: (tables) => store.registerTables(tables),
+    registerTables: (tables, options) => store.registerTables(tables, options),
     getResidentChatUnits: () => store.getResidentChatUnits(),
     trimResidentChatUnits: (keep) => store.trimResidentChatUnits(keep),
     scanLazyTablesByChat: (tables, visit) => store.scanLazyTablesByChat(tables, visit),

@@ -17,6 +17,7 @@ import * as NodeDisk from "../platform/file-table-disk.js";
 import { LAZY_UNIT_TABLES } from "../db/file-table-store.js";
 import { SHARDED_TABLES } from "../db/file-table-rows.js";
 import type { ShardFileRef } from "../db/shard-file-wait.js";
+import { GROUP_FILE_NAME } from "../platform/grouped-table-files.js";
 import { PERSONA_LIBRARY_MERGE_MARKER } from "../db/persona-library-migration.js";
 import { MESSAGE_INDEX_CACHE_FILENAME } from "../platform/message-index-cache.js";
 import { findInfo, makeReadable, namesIn } from "./device-files.js";
@@ -30,12 +31,14 @@ export const StorageFormatTooNewError = NodeDisk.StorageFormatTooNewError;
 export const storageSerializationForTests = NodeDisk.storageSerializationForTests;
 
 const isJsonOrBackup = (name: string) => name.endsWith(".json") || name.endsWith(".json.bak");
+/** A package table's grouped files (grouped-table-files.ts), read at startup when its table is already known. */
+const isGroupedTableFile = (name: string) => GROUP_FILE_NAME.test(name) || name.startsWith("layout.");
 
 /** The .json and .json.bak files directly in `folder`, none when it is missing. */
 function jsonFilesIn(folder: string): string[] {
   if (!findInfo(folder)?.folder) return [];
   return namesIn(folder).flatMap(({ name, folder: isFolder }) =>
-    !isFolder && isJsonOrBackup(name) ? [join(folder, name)] : [],
+    !isFolder && (isJsonOrBackup(name) || isGroupedTableFile(name)) ? [join(folder, name)] : [],
   );
 }
 
@@ -77,7 +80,8 @@ export class FileTableDiskStore extends NodeDisk.FileTableDiskStore {
   }
 
   protected override async waitForShardFiles(files: readonly ShardFileRef[]): Promise<void> {
-    const paths = files.flatMap(({ table, name }) => {
+    const paths = files.flatMap(({ table, name, file }) => {
+      if (file) return [join(this.storageRoot, "tables", table, file)];
       const primary = join(this.storageRoot, "tables", table, `${name}.json`);
       return [primary, `${primary}.bak`];
     });

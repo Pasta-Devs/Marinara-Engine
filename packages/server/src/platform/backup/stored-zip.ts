@@ -2,7 +2,7 @@
 // size limits. profile-archive.ts decides what goes into an archive and reads a profile back out of one.
 import { createReadStream } from "node:fs";
 import type { WriteStream } from "node:fs";
-import { open, stat } from "node:fs/promises";
+import { open, readFile, stat } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import {
   ZIP16_MAX_VALUE,
@@ -70,6 +70,11 @@ export type StoredZipEntrySource =
       mtime?: Date;
       tolerateSourceChanges?: boolean;
       allowLargeStoredEntry?: boolean;
+      /**
+       * A small file that may be appended to or replaced during the copy: read in one call, so it is one whole version.
+       * A stream can't do it on a phone, which refuses an end without a start and loses a replaced file (ESTALE).
+       */
+      readWhole?: boolean;
     };
 
 export class ProfileArchiveTooLargeError extends Error {}
@@ -165,9 +170,17 @@ async function writeStoredZipFileEntry(
   let sourceHandle: FileHandle | null = null;
   try {
     entryName = normalizeStoredZipEntryName(source.entryName);
-    const sourceData = "data" in source ? source.data : "buildData" in source ? source.buildData() : null;
+    const whole = fileSource?.readWhole ? fileSource.filePath : null;
+    const sourceData =
+      "data" in source
+        ? source.data
+        : "buildData" in source
+          ? source.buildData()
+          : whole
+            ? await readFile(whole).catch(() => readFile(whole))
+            : null;
     let sourceMtime = source.mtime;
-    if (tolerateSourceChanges) {
+    if (tolerateSourceChanges && !whole) {
       sourceHandle = await open(fileSource!.filePath, "r");
       const currentStat = await sourceHandle.stat();
       if (!currentStat.isFile()) throw new Error(`Profile ZIP source is not a regular file: ${entryName}`);
@@ -197,7 +210,7 @@ async function writeStoredZipFileEntry(
       localHeaderOffset: position,
       dosTime,
       dosDate,
-      usesDataDescriptor: tolerateSourceChanges,
+      usesDataDescriptor: tolerateSourceChanges && !sourceData,
       forceZip64,
     };
     const header = buildLocalFileHeader(record);

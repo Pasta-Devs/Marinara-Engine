@@ -96,8 +96,10 @@ export type CreatePackageApp = () => Promise<FastifyInstance>;
  * start retries it.
  */
 export function isHostLifecycleActivationError(error: unknown): boolean {
-  const code = (error as { code?: unknown } | null)?.code;
+  const { code, name } = (error ?? {}) as { code?: unknown; name?: unknown };
   if (code === "FST_ERR_INSTANCE_ALREADY_LISTENING" || code === "AVV_ERR_ROOT_PLG_BOOTED") return true;
+  // The store closes only when the server stops, which can now happen while a package's tables load.
+  if (name === "StorageWriterLeaseError") return true;
   const message = error instanceof Error ? error.message : String(error);
   // "must be restarted": the route table is closed, which is not a fault in the package either.
   if (/must be restarted/u.test(message)) return true;
@@ -740,9 +742,12 @@ class CapabilityModuleRuntime {
         // Not the package's fault and retried on the next start: one warning instead of an error.
         logger.warn(
           error,
-          "Capability package %s@%s was not activated because the server finished starting too early; it will be retried on the next start",
+          "Capability package %s@%s was not activated because %s; it will be retried on the next start",
           installed.id,
           installed.version,
+          (error as Error).name === "StorageWriterLeaseError"
+            ? "the server is stopping"
+            : "the server finished starting too early",
         );
       } else {
         logger.error(error, "Failed to activate capability package %s@%s", installed.id, installed.version);

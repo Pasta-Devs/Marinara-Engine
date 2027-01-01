@@ -56,6 +56,7 @@ packages/server/src/platform/game-assets-bundle-hash.ts
 packages/server/src/platform/game-illustration-files.ts
 packages/server/src/platform/generated-image-staging.ts
 packages/server/src/platform/grok-cli.ts
+packages/server/src/platform/grouped-table-files.ts
 packages/server/src/platform/gzip-text-file.ts
 packages/server/src/platform/host-machine.ts
 packages/server/src/platform/host-path.ts

@@ -82,7 +82,7 @@ export type QuarantinedStorageTable = {
 const isWindows = process.platform === "win32";
 const warnedFlushFailures = new Set<string>();
 
-function warnFlushFailure(kind: "file" | "directory", path: string, err: unknown) {
+export function warnFlushFailure(kind: "file" | "directory", path: string, err: unknown) {
   const key = `${kind}:${path}`;
   if (warnedFlushFailures.has(key)) {
     logger.debug(err, "[file-storage] Failed to fsync %s %s", kind, path);
@@ -99,7 +99,7 @@ function warnFlushFailure(kind: "file" | "directory", path: string, err: unknown
 
 /** What a flush reports when the disk failed or is full, and not when the filesystem has no fsync. */
 const LOST_WRITE_CODES = new Set(["EIO", "ENOSPC", "EDQUOT"]);
-const lostWrite = (error: unknown) => LOST_WRITE_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? "");
+export const lostWrite = (error: unknown) => LOST_WRITE_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? "");
 
 /** With `required`, a flush that says the disk lost the write throws. A filesystem without fsync only logs. */
 async function flushFile(path: string, required = false) {
@@ -201,7 +201,7 @@ function* textWriteSlices(content: string, sliceChars = WRITE_SLICE_CHARS): Gene
 
 async function atomicWriteFile(
   path: string,
-  content: string,
+  content: string | Iterable<string>,
   options: { refreshBackup?: boolean; requireFlush?: boolean } = {},
 ) {
   mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
@@ -242,7 +242,9 @@ async function atomicWriteFile(
     }
     // Sliced: writeFile encodes and writes one slice at a time and awaits each write, so other requests run between.
     const data =
-      isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS ? textWriteSlices(content) : content;
+      typeof content === "string" && isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS
+        ? textWriteSlices(content)
+        : content;
     await writeFile(tmpPath, data, { mode: PRIVATE_FILE_MODE });
     await flushFile(tmpPath, options.requireFlush);
     await rename(tmpPath, path);

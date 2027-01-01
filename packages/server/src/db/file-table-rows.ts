@@ -590,7 +590,11 @@ export function registerFileTableMetadata(candidate: AnyFileTable, name: string,
   fileBackedTables.push(name);
   FILE_BACKED_TABLE_SET.add(name);
   SHARDED_TABLE_SET.add(name);
+  PACKAGE_TABLE_SET.add(name);
 }
+
+/** The tables registered at runtime by packages. */
+export const PACKAGE_TABLE_SET = new Set<string>();
 
 function defaultForColumn(column: ColumnMeta) {
   if (column.hasDefault) return typeof column.defaultValue === "function" ? column.defaultValue() : column.defaultValue;
@@ -1196,4 +1200,12 @@ export function projectRow(ctx: RowContext, projection?: Projection, options?: S
     output[key] = resolveValue(value, ctx);
   }
   return output;
+}
+
+/** Runs a stepped read to its end without pausing. */
+export function drain<T>(steps: Generator<void, T>): T {
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
 }

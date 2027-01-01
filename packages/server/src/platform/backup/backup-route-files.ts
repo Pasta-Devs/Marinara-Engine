@@ -2,6 +2,7 @@
 // archives that downloads, exports and uploads pass through, the size limit on a profile JSON upload, and the avatar
 // files the legacy importer restores. services/backup decides what to write, and routes/backup.routes.ts answers the
 // requests.
+import { whileCopyingStorage } from "../../db/storage-copy-hold.js";
 import { Transform } from "node:stream";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
@@ -237,21 +238,25 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
 
     await copyPersistedEncryptionKey(dataDir, backupDir);
 
-    // Copy data directories.
-    for (const dirName of BACKUP_DIRS) {
-      const src = resolveBackupDir(dataDir, dirName);
-      if (existsSync(src)) {
-        // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
-        // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-        const ofThisProcess = (path: string) => isWriterLeaseFolder(path) || isMessageIndexCacheFile(path);
-        await copyDataFolder(
-          src,
-          join(backupDir, dirName),
-          (path) =>
-            isTemporaryFile(basename(path)) || (dirName === DATA_FOLDERS.storage && ofThisProcess(relative(src, path))),
-        );
+    // A table conversion waits while the folders are copied (#12231).
+    await whileCopyingStorage(async () => {
+      // Copy data directories.
+      for (const dirName of BACKUP_DIRS) {
+        const src = resolveBackupDir(dataDir, dirName);
+        if (existsSync(src)) {
+          // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
+          // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
+          const ofThisProcess = (path: string) => isWriterLeaseFolder(path) || isMessageIndexCacheFile(path);
+          await copyDataFolder(
+            src,
+            join(backupDir, dirName),
+            (path) =>
+              isTemporaryFile(basename(path)) ||
+              (dirName === DATA_FOLDERS.storage && ofThisProcess(relative(src, path))),
+          );
+        }
       }
-    }
+    });
 
     await hardenPrivateBackupTree(backupDir);
     // The profile ZIP, the notes and the key are on disk for good before the folder is listed as a backup.
