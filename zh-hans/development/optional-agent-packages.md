@@ -424,6 +424,8 @@ Engine 通过 `GET /api/capability-packages/:id/documentation?guide=overview` �
 
 回合制游戏包支持热重载：安装时会立刻注册它的服务器引擎和手动斜杠命令启动方式，卸载时无需重启 Engine 就能卸下运行时。每个聊天里的 Conversation commands 设置只决定角色能不能发出该包的隐藏命令，不会限制你自己用斜杠命令启动。目前官方的回合制游戏清单出于保守考虑仍保留旧版的重启标记，以兼容 2.3.2 之前的 Engine 版本；自 2.3.2 起，Engine 能识别 `turn-game` 这个类型，会执行安全的热激活，并把包直接标记为已激活、可使用。
 
+在电脑上，服务器会先开始监听，然后逐个激活已安装的包，拥有 `agent-runtime` 权限的包最先激活。当某个包用时超过三秒时，下一个包会与它并行启动。在某个包就绪或失败之前，对拥有 `routes` 权限的包的 `/api/<package id>` 下的请求会返回 503 和代码 `CAPABILITY_PACKAGE_STARTING`，使用该包的聊天中的消息会等待它。从检查文件到 `selfCheck` 结束，激活最多可以用两分钟。超过之后，该包在下次启动前都视为失败，它的版本仍保持安装状态。长时间的同步工作会让整个 Engine 无法应答，所以要把它拆成几部分，并在各部分之间 await。
+
 ### 磁盘占用：运行时副本与保留的版本
 
 包的服务器端并不直接从 `DATA_DIR/capability-packages/versions/<id>/<version>` 运行。每次激活都会校验已安装的文件，把它们复制到 `DATA_DIR/capability-runtime-snapshots` 下的一个新文件夹，然后导入这份副本。该运行时停止时，副本就会被删除。
@@ -437,7 +439,7 @@ Engine 通过 `GET /api/capability-packages/:id/documentation?guide=overview` �
 
 ### Capability API 1.866：包文件和 Web 路由
 
-包的服务端部分会收到 `activate(context)`。上下文中有三个成员把 Engine 自己的服务器和数据文件夹交给包：`context.app` 是 Fastify 实例，`context.dataDir` 是数据文件夹的路径，`context.api.registerPrivilegedRoutes(plugin, { prefix })` 接收一个 Fastify 插件。它们仍然可用，旧包也可以继续使用。但它们把包绑定在 Node 和 Fastify 上，而手机应用没有这两者（#11270），所以新代码使用两个只接收和返回 Web 标准值的成员：
+包的服务端部分会收到 `activate(context)`。上下文中有三个成员为包提供一个 Fastify 服务器和数据文件夹：`context.app` 是包自己的 Fastify 实例，它的路由由 Engine 提供服务，`context.dataDir` 是数据文件夹的路径，`context.api.registerPrivilegedRoutes(plugin, { prefix })` 接收一个 Fastify 插件。它们仍然可用，旧包也可以继续使用。但它们把包绑定在 Node 和 Fastify 上，而手机应用没有这两者（#11270），所以新代码使用两个只接收和返回 Web 标准值的成员：
 
 - `api.files`：访问包自己的文件夹，`DATA_DIR/package-data/<package id>`。
 - `api.registerRoutes(routes, { prefix })`：基于标准 `Request` 和 `Response` 的路由。
@@ -759,7 +761,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - 服务器为一次调用保留的内容，例如聊天锁或 `AsyncLocalStorage` 的值，在经过 `await`、Promise 和定时器后仍然有效。由网页视图自己调用的回调得不到它，例如 `ReadableStream` 的 `pull` 或事件监听器。不要在那里等待对同一次调用已锁定的聊天所做的工作：两者会互相等待。
 - 用 `node:fs/promises` 或 `api.files` 读取文件。`readFileSync` 会抛出错误，因为手机只能异步读取存储。
 - `fetch` 和在电脑上一样能访问 Engine 自己的 API，地址是 `http://127.0.0.1` 或 `http://localhost`，端口取 `process.env.PORT`，未设置时为 7860。应用自己回答这个请求，并像电脑一样检查它，所以要发送相同的请求头。不要从路由收到的请求中取端口：在手机上，那不是 Engine 应答的端口。
-- Engine 只有在启动完成后才会在自己的地址上应答。Engine 启动期间在 `activate` 中发出的请求会在那里失败，和在电脑上一样。
+- Engine 只有在启动完成后才会在自己的地址上应答。Engine 启动期间在 `activate` 中发出的请求会在那里失败。
 - `fetch` 通过应用访问其他所有地址。
 - 等待 `context.app.db._fileStore.registerTables(tables)` 完成。在手机上，它返回一个 Promise，并先读取这些表的文件，所以在 Promise 完成之前，对其中任何一个表的查询都会失败。在电脑上，它在返回之前就会注册这些表。
 - `api.files.adoptLegacyFolder` 会复制随电脑上的档案或备份带来的旧文件夹。每个副本的时间是复制时的时间，而不是原文件的日期，因为手机的存储会自行设置文件时间。

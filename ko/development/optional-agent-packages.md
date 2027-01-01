@@ -454,6 +454,8 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 턴제 게임 패키지는 즉시 다시 불러올 수 있습니다. 설치하면 서버 엔진과 수동 슬래시 실행 명령어가 바로 등록되고, 제거하면 엔진을 다시 시작하지 않아도 런타임이 분리됩니다. 채팅별 **Conversation commands**(Conversation 명령어) 설정은 캐릭터가 패키지의 숨은 명령을 내보낼 수 있는지만 제어할 뿐, 직접 입력하는 슬래시 실행 명령어까지 막지는 않습니다. 현재 공식 턴제 게임 매니페스트는 2.3.2 이전 엔진과의 호환을 위해 예전의 다시 시작 표시를 보수적으로 그대로 두고 있습니다. 2.3.2부터 엔진은 `turn-game` 종류를 인식해 안전하게 즉시 활성화하고, 패키지를 바로 쓸 수 있는 활성 상태로 반환합니다.
 
+컴퓨터에서는 서버가 먼저 요청을 받기 시작한 다음 설치된 패키지를 하나씩 활성화하며, `agent-runtime` 권한이 있는 패키지를 먼저 활성화합니다. 한 패키지가 3초보다 오래 걸리면 다음 패키지가 그와 나란히 시작합니다. 패키지가 준비되거나 실패할 때까지, `routes` 권한이 있는 패키지의 `/api/<package id>` 아래로 보낸 요청은 `CAPABILITY_PACKAGE_STARTING` 코드와 함께 503을 응답하고, 그 패키지를 사용하는 채팅의 메시지는 패키지를 기다립니다. 파일 확인부터 `selfCheck`가 끝날 때까지 활성화에는 2분까지 걸릴 수 있습니다. 그 뒤에는 다음 시작 때까지 패키지가 실패한 것으로 간주되며, 그 버전은 설치된 채로 남습니다. 긴 동기 작업은 Engine 전체가 응답하지 못하게 하므로, 작업을 여러 부분으로 나누고 그 사이에 await하세요.
+
 ### 디스크 사용량: 런타임 사본과 보관 버전
 
 패키지 서버는 `DATA_DIR/capability-packages/versions/<id>/<version>`에서 직접 실행되지 않습니다. 활성화할 때마다 설치된 파일을 검증하고, `DATA_DIR/capability-runtime-snapshots` 아래의 새 폴더로 복사한 다음 그 사본을 가져옵니다. 사본은 해당 런타임이 멈출 때 삭제됩니다.
@@ -467,7 +469,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 ### Capability API 1.866: 패키지 파일과 웹 라우트
 
-패키지의 서버 쪽은 `activate(context)`를 받습니다. 컨텍스트 멤버 가운데 세 개는 Engine 자체의 서버와 데이터 폴더를 패키지에 넘깁니다. `context.app`은 Fastify 인스턴스이고, `context.dataDir`은 데이터 폴더의 경로이며, `context.api.registerPrivilegedRoutes(plugin, { prefix })`는 Fastify 플러그인을 받습니다. 이 멤버들은 계속 동작하며, 이전 패키지는 계속 써도 됩니다. 하지만 패키지를 Node와 Fastify에 묶어 두는데, 휴대폰 앱에는 둘 다 없습니다(#11270). 그래서 새 코드는 웹 표준 값만 받고 반환하는 다음 두 멤버를 사용합니다.
+패키지의 서버 쪽은 `activate(context)`를 받습니다. 컨텍스트 멤버 가운데 세 개는 Fastify 서버와 데이터 폴더를 패키지에 넘깁니다. `context.app`은 패키지 전용 Fastify 인스턴스이며 그 라우트는 Engine이 제공하고, `context.dataDir`은 데이터 폴더의 경로이며, `context.api.registerPrivilegedRoutes(plugin, { prefix })`는 Fastify 플러그인을 받습니다. 이 멤버들은 계속 동작하며, 이전 패키지는 계속 써도 됩니다. 하지만 패키지를 Node와 Fastify에 묶어 두는데, 휴대폰 앱에는 둘 다 없습니다(#11270). 그래서 새 코드는 웹 표준 값만 받고 반환하는 다음 두 멤버를 사용합니다.
 
 - `api.files`: 패키지 전용 폴더인 `DATA_DIR/package-data/<package id>`에 대한 접근.
 - `api.registerRoutes(routes, { prefix })`: 표준 `Request`와 `Response`로 동작하는 라우트.
@@ -789,7 +791,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - 채팅 잠금이나 `AsyncLocalStorage` 값처럼 서버가 한 번의 호출 동안 유지하는 것은 `await`, 프로미스, 타이머를 거쳐도 남아 있습니다. `ReadableStream`의 `pull`이나 이벤트 리스너처럼 웹 뷰가 직접 부르는 콜백에는 전달되지 않습니다. 그곳에서 같은 호출이 잠근 채팅의 작업을 기다리지 마세요. 둘이 서로를 계속 기다리게 됩니다.
 - 파일은 `node:fs/promises`나 `api.files`로 읽으세요. 휴대폰은 저장소를 비동기로만 읽으므로 `readFileSync`는 오류를 던집니다.
 - `fetch`는 컴퓨터에서처럼 `http://127.0.0.1`이나 `http://localhost`로 Engine 자체 API에 연결됩니다. 포트는 `process.env.PORT`의 값이고, 설정되어 있지 않으면 7860입니다. 앱이 요청에 직접 응답하고 컴퓨터와 똑같이 확인하므로 같은 헤더를 보내세요. 라우트가 받은 요청에서 포트를 가져오지 마세요. 휴대폰에서는 그것이 Engine이 응답하는 포트가 아닙니다.
-- Engine은 시작을 마친 뒤에만 자기 주소에서 응답합니다. Engine이 시작하는 동안 `activate`에서 보낸 요청은 컴퓨터에서처럼 그곳에서 실패합니다.
+- Engine은 시작을 마친 뒤에만 자기 주소에서 응답합니다. Engine이 시작하는 동안 `activate`에서 보낸 요청은 그곳에서 실패합니다.
 - `fetch`는 그 밖의 모든 주소에 앱을 통해 연결됩니다.
 - `context.app.db._fileStore.registerTables(tables)`는 `await`로 기다리세요. 휴대폰에서는 Promise를 반환하고 먼저 테이블의 파일을 읽으므로, Promise가 이행될 때까지 해당 테이블에 대한 쿼리는 실패합니다. 컴퓨터에서는 호출이 끝나기 전에 테이블을 등록합니다.
 - `api.files.adoptLegacyFolder`는 컴퓨터의 프로필이나 백업과 함께 들어온 이전 폴더를 복사합니다. 휴대폰의 저장소는 파일 시간을 스스로 정하므로, 각 복사본에는 원본의 날짜가 아니라 복사한 시간이 기록됩니다.
