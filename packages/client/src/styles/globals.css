@@ -5536,15 +5536,29 @@ strong {
   }
 }
 
-/* Chat picture size: ChatPictureSizeControl sets the attribute for the open chat. */
+/* Chat picture size: ChatPictureSizeControl sets the attribute and the scale for the open chat, and again on a picture
+   with a size of its own (on the box around it, for an attached one). */
 [data-picture-size] {
   --chat-picture-width: 100%;
   --chat-picture-height: 70dvh;
+  --chat-picture-fill: auto;
 }
 @media (min-width: 640px) {
   [data-picture-size] {
     --chat-picture-width: 28rem;
     --chat-picture-height: 32rem;
+  }
+}
+/* A percentage of Large, from the slider. On a phone it counts from the message column's width, not from 100%: a box
+   that takes its width from the picture would shrink it twice. */
+[data-picture-size="custom"] {
+  --chat-picture-width: calc((100vw - 5.5rem) * var(--chat-picture-scale));
+  --chat-picture-height: calc(70dvh * var(--chat-picture-scale));
+}
+@media (min-width: 640px) {
+  [data-picture-size="custom"] {
+    --chat-picture-width: calc(28rem * var(--chat-picture-scale));
+    --chat-picture-height: calc(32rem * var(--chat-picture-scale));
   }
 }
 [data-picture-size="s"] {
@@ -5558,6 +5572,7 @@ strong {
 [data-picture-size="full"] {
   --chat-picture-width: 100%;
   --chat-picture-height: none;
+  --chat-picture-fill: 100%;
 }
 /* Specificity stays at `.mari-message-content img`, so a card's own image rules still win. */
 :where([data-picture-size]) img:where([data-chat-picture]),
@@ -5571,11 +5586,12 @@ strong {
   object-fit: contain;
 }
 /* Full fills the message, small pictures included. */
-:where([data-picture-size="full"]) .mari-message-content img:where([data-chat-picture]) {
-  width: 100%;
+:where([data-picture-size]) .mari-message-content img:where([data-chat-picture]) {
+  width: var(--chat-picture-fill);
 }
 /* A Conversation bubble is as wide as its content, so it has to stretch too. */
-[data-picture-size="full"] .mari-message-bubble:has(img[data-chat-picture]) {
+[data-picture-size="full"] .mari-message-bubble:has(img[data-chat-picture]),
+.mari-message-bubble:has([data-picture-size="full"]) {
   width: 100%;
 }
 /* Attached pictures sit in a shrink-to-fit button: cap the box, so it follows the message column. */
@@ -5586,6 +5602,20 @@ strong {
 :where([data-picture-size]) button img:where([data-chat-picture]) {
   max-width: 100%;
   margin-inline: 0;
+}
+/* The picture whose menu is open. */
+img[data-picture-target] {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+/* Press and hold opens our sheet, so iOS must not show its own menu or pick the picture up. */
+@media (hover: none) {
+  [data-picture-menu="true"] img[data-chat-picture] {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 
 /* Image from another website waiting for "Load image" (lib/remote-image-policy.ts).
