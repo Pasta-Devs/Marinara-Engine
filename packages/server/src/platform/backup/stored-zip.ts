@@ -2,7 +2,7 @@
 // size limits. profile-archive.ts decides what goes into an archive and reads a profile back out of one.
 import { createReadStream } from "node:fs";
 import type { WriteStream } from "node:fs";
-import { open, stat } from "node:fs/promises";
+import { open, readFile, stat } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import {
   ZIP16_MAX_VALUE,
@@ -69,9 +69,12 @@ export type StoredZipEntrySource =
       size: number;
       mtime?: Date;
       tolerateSourceChanges?: boolean;
-      /** The file only grows while it is current, so as much of it as there is when opened is a valid copy. */
-      appendOnly?: boolean;
       allowLargeStoredEntry?: boolean;
+      /**
+       * A small file that may be appended to or replaced during the copy: read in one call, so it is one whole version.
+       * A stream can't do it on a phone, which refuses an end without a start and loses a replaced file (ESTALE).
+       */
+      readWhole?: boolean;
     };
 
 export class ProfileArchiveTooLargeError extends Error {}
@@ -165,18 +168,23 @@ async function writeStoredZipFileEntry(
   const entryStart = position;
   let entryName = source.entryName;
   let sourceHandle: FileHandle | null = null;
-  let fileSize = fileSource?.size ?? 0;
   try {
     entryName = normalizeStoredZipEntryName(source.entryName);
-    const sourceData = "data" in source ? source.data : "buildData" in source ? source.buildData() : null;
+    const whole = fileSource?.readWhole ? fileSource.filePath : null;
+    const sourceData =
+      "data" in source
+        ? source.data
+        : "buildData" in source
+          ? source.buildData()
+          : whole
+            ? await readFile(whole).catch(() => readFile(whole))
+            : null;
     let sourceMtime = source.mtime;
-    if (tolerateSourceChanges) {
+    if (tolerateSourceChanges && !whole) {
       sourceHandle = await open(fileSource!.filePath, "r");
       const currentStat = await sourceHandle.stat();
       if (!currentStat.isFile()) throw new Error(`Profile ZIP source is not a regular file: ${entryName}`);
-      if (fileSource!.appendOnly) {
-        fileSize = currentStat.size;
-      } else if (currentStat.size !== fileSize) {
+      if (currentStat.size !== fileSource!.size) {
         throw new Error(`Profile ZIP source changed while exporting: ${entryName}`);
       }
       assertZipSafeInteger(currentStat.size, `${entryName} size`);
@@ -187,7 +195,7 @@ async function writeStoredZipFileEntry(
     }
 
     const { dosTime, dosDate } = getZipDosTimeDate(sourceMtime);
-    const size = sourceData ? sourceData.length : fileSize;
+    const size = sourceData ? sourceData.length : fileSource!.size;
     assertZipSafeInteger(size, `${entryName} size`);
     if (size > entryLimitBytes) {
       throw new ProfileArchiveTooLargeError(profileArchiveSizeError(entryName, size, entryLimitBytes));
@@ -213,12 +221,7 @@ async function writeStoredZipFileEntry(
     } else if (sourceHandle) {
       let crcState = 0xffffffff;
       let written = 0;
-      // An append-only file is read up to the size taken above; a stream can't be asked for nothing.
-      const chunks =
-        fileSource!.appendOnly && fileSize === 0
-          ? []
-          : sourceHandle.createReadStream({ autoClose: false, end: fileSource!.appendOnly ? fileSize - 1 : undefined });
-      for await (const chunk of chunks) {
+      for await (const chunk of sourceHandle.createReadStream({ autoClose: false })) {
         const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         if (written + buffer.length > entryLimitBytes) {
           throw new ProfileArchiveTooLargeError(
@@ -231,7 +234,7 @@ async function writeStoredZipFileEntry(
       }
       record.crc32 = finishCrc32(crcState);
       record.size = written;
-      if (record.size !== fileSize) {
+      if (record.size !== fileSource!.size) {
         throw new Error(`Profile ZIP source changed while exporting: ${entryName}`);
       }
       assertZipSafeInteger(record.size, `${entryName} size`);

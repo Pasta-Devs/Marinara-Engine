@@ -34,11 +34,13 @@ import { runInNewContext } from "node:vm";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 
 type Any = any;
 type Kit = { fs: typeof nodeFs; fsp: typeof nodeFsPromises; pipeline: typeof nodePipeline };
 type DeviceFiles = typeof import("../../../packages/server/src/platform-web/device-files.ts");
 type Phone = Kit & {
+  writeStoredZipArchive: typeof import("../../../packages/server/src/platform/backup/stored-zip.ts").writeStoredZipArchive;
   deviceFiles: DeviceFiles;
   os: { tmpdir(): string };
   loadLogger(): Promise<{ warn: (...line: unknown[]) => void }>;
@@ -83,6 +85,7 @@ const entry = [
   'export * as fsp from "node:fs/promises";',
   'export * as os from "node:os";',
   'export { pipeline } from "node:stream/promises";',
+  'export { writeStoredZipArchive } from "./packages/server/src/platform/backup/stored-zip.ts";',
   'export const loadLogger = async () => (await import("./packages/server/src/lib/logger.ts")).logger;',
 ];
 const { result, found } = await bundleWithSwitch(
@@ -1573,6 +1576,35 @@ await runNamedCases([
       assert.deepEqual(new Set(backend.calls), new Set(["writePart log.txt", "sync log.txt"]));
       console.log(`# 1,000 appends to a 20 MiB file: ${ms} ms`);
       await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
+    name: "a backup ZIP takes a file that is read whole, also when one read is refused",
+    run: async () => {
+      const backend = new MemoryBackend();
+      backend.files.set("group_0000.jsonl", Buffer.from("one\ntwo\n"));
+      const phone = await openPhone(backend);
+      let reads = 0;
+      backend.refuse = (call) => call === "read group_0000.jsonl" && (reads += 1) === 1;
+      const omitted: string[] = [];
+      await phone.writeStoredZipArchive(
+        `${PHONE_DATA}/backup.zip`,
+        [
+          {
+            entryName: "group_0000.jsonl",
+            filePath: `${PHONE_DATA}/group_0000.jsonl`,
+            // Listed before the file grew.
+            size: 4,
+            tolerateSourceChanges: true,
+            readWhole: true,
+          },
+        ],
+        { skipFailedFileEntries: true, onOmittedEntry: (entry) => omitted.push(entry) },
+      );
+      assert.deepEqual(omitted, []);
+      await phone.deviceFiles.flushDeviceFiles();
+      const zip = openZipArchive(Buffer.from(backend.files.get("backup.zip")!));
+      assert.equal(zip.getEntry("group_0000.jsonl")!.read(1024).toString(), "one\ntwo\n");
     },
   },
 ]);

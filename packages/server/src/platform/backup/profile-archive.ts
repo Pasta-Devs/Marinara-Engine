@@ -864,7 +864,7 @@ export async function collectDirectoryZipSources(
         size: fileStat.size,
         mtime: fileStat.mtime,
         tolerateSourceChanges: true,
-        appendOnly: GROUP_FILE_NAME.test(entry.name),
+        readWhole: GROUP_FILE_NAME.test(entry.name),
         allowLargeStoredEntry: isLargeStoredMediaEntry(entryName),
       });
     }
