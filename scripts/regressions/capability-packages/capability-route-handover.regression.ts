@@ -105,6 +105,8 @@ const { buildApp } = await import(`${server}/app.js`);
 const { capabilityModuleRuntime: runtime, CAPABILITY_START_TIMEOUT_MS } = await import(
   `${server}/services/capability-packages/capability-module-runtime.service.js`
 );
+const { capabilityPackageManager } = await import(`${server}/services/capability-packages/package-manager.service.js`);
+const { createAutomaticBackupService } = await import(`${server}/services/backup/automatic-backups.js`);
 const { logger } = await import(`${server}/lib/logger.js`);
 const { createChatsStorage } = await import(`${server}/services/storage/chats.storage.js`);
 const { createConnectionsStorage } = await import(`${server}/services/storage/connections.storage.js`);
@@ -234,11 +236,17 @@ async function checkLoading() {
           media: true,
           handler: () => new Response("clip", { headers: { "content-type": "video/mp4" } }),
         },
-        { method: "POST", path: "/raw", bodyLimit: 16, handler: async (request: Request) => new Response(await request.text()) },
+        {
+          method: "POST",
+          path: "/raw",
+          bodyLimit: 16,
+          handler: async (request: Request) => new Response(await request.text()),
+        },
         {
           method: "GET",
           path: "/stream",
-          handler: () => new Response(new Blob(["one ", "two"]).stream(), { headers: { "content-type": "text/plain" } }),
+          handler: () =>
+            new Response(new Blob(["one ", "two"]).stream(), { headers: { "content-type": "text/plain" } }),
         },
         {
           method: "GET",
@@ -438,6 +446,32 @@ async function checkTimeLimit() {
   await shutDown();
 }
 
+/** A package given up on while its files are checked does not run later. */
+async function checkGivenUpBeforeActivate() {
+  const check = gate();
+  const verify = capabilityPackageManager.verifiedRuntimeFiles.bind(capabilityPackageManager);
+  let checking = false;
+  let checked: Promise<unknown> | undefined;
+  const files = mock.method(capabilityPackageManager, "verifiedRuntimeFiles", async (item: { id: string }) => {
+    if (item.id !== "slow") return verify(item);
+    checking = true;
+    return (checked = check.held.then(() => verify(item)));
+  });
+  install({ slow: { permissions: ["agent-runtime"] }, after: { permissions: ["agent-runtime"] } });
+  mock.timers.enable({ apis: ["setTimeout"] });
+  await boot();
+  while (!checking) await tick();
+  mock.timers.tick(CAPABILITY_START_TIMEOUT_MS);
+  mock.timers.reset();
+  await until(() => entered.includes("after"), "the package after the slow one");
+  check.release();
+  await checked;
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.deepEqual(entered, ["after"], "the slow package does not run after it failed");
+  files.mock.restore();
+  await shutDown();
+}
+
 /** Closing the server while a package loads starts nothing further and answers what waits. */
 async function checkShutdown() {
   const never = gate();
@@ -453,6 +487,12 @@ async function checkShutdown() {
   assert.equal((await held).status, 503);
   assert.deepEqual(entered, ["stuck"], "no further activation starts");
   assert.equal(installed("stuck").status, "active");
+
+  delete activate.stuck;
+  await boot();
+  const { lastError } = await createAutomaticBackupService(app.db).loadSettings();
+  assert.equal(lastError, null, "quitting is not a failed backup");
+  await shutDown();
 }
 
 /** A closed route table is not the package's fault, and a host without listen keeps its order and its app. */
@@ -475,6 +515,7 @@ async function checkHostWithoutListen() {
 try {
   await checkLoading();
   await checkTimeLimit();
+  await checkGivenUpBeforeActivate();
   await checkShutdown();
   await checkHostWithoutListen();
   console.info("ok - package routes handed over after listen");

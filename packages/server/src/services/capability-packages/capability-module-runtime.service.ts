@@ -79,7 +79,11 @@ import { registerCapabilityTool, type CapabilityToolRegistration } from "./capab
 import { registerCapabilitySceneOrigin } from "./capability-scene-origin.service.js";
 import { createCapabilitySpriteHost } from "./capability-sprites.service.js";
 import { createCapabilityWardrobeHost } from "./capability-wardrobe.service.js";
-import { failInjectFastDuring, InjectDuringRegistrationError, isInsideActivation } from "../../lib/fastify-inject-gate.js";
+import {
+  failInjectFastDuring,
+  InjectDuringRegistrationError,
+  isInsideActivation,
+} from "../../lib/fastify-inject-gate.js";
 
 /** Builds the never-listening Fastify instance one package gets while the Engine already listens. */
 export type CreatePackageApp = () => Promise<FastifyInstance>;
@@ -466,6 +470,8 @@ class CapabilityModuleRuntime {
       const startPackage = async () => {
         const verified = await capabilityPackageManager.verifiedRuntimeFiles(installed);
         const runtimeSnapshot = await createVerifiedRuntimeSnapshot(installed, verified);
+        // Given up on while its files were checked: the cleanups have already run.
+        if (!activationLive) return void (await runtimeSnapshot.cleanup());
         registeredCleanups.push(runtimeSnapshot.cleanup);
         const module = (await importRuntimeEntrypoint(runtimeSnapshot.entrypoint)) as CapabilityModule;
         if (typeof module.activate !== "function") throw new Error("Server entrypoint must export activate(context)");
@@ -555,7 +561,9 @@ class CapabilityModuleRuntime {
                 );
               }
               if (!activationLive) {
-                throw new Error(`Capability package ${installed.id} cannot provide lorebooks after its activation ended`);
+                throw new Error(
+                  `Capability package ${installed.id} cannot provide lorebooks after its activation ended`,
+                );
               }
               const release = trackCleanup(
                 registerCapabilityLorebookProvider({
@@ -633,6 +641,8 @@ class CapabilityModuleRuntime {
             runInternalRoute: (options) => runCapabilityInternalRoute(host, installed.id, options),
           },
         };
+        // Given up on while it was imported: it must not run migrations now.
+        if (!activationLive) return void (await packageApp?.close());
         // A package that awaits runInternalRoute here during startup gets an error at once instead of hanging startup.
         const activate = module.activate;
         const cleanup = await activate.call(module, context);

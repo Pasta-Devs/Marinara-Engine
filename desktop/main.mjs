@@ -1066,8 +1066,8 @@ async function superviseServer() {
       for (const action of waiting) action();
     });
     lastCode = await exitCode(child);
-    // A server that stops while its packages load has not started, as when it loaded them before being ready.
-    const wasReady = serverReady && packagesLoaded;
+    // A server that stops while its packages load has not started, unless the user restarted it.
+    const wasReady = serverReady && (packagesLoaded || lastCode === RESTART_EXIT_CODE);
     server = null;
     serverReady = false;
     if (quitting) {
