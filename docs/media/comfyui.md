@@ -65,7 +65,7 @@ Video workflows can use these placeholders, kept inside quotes:
 
 LTX 2.3 storyboard workflows can also use `%global_prompt%`, `%local_prompts%` and `%segment_lengths%`. See [LTX 2.3 Storyboards](ltx-2-3-storyboards.md#placeholders).
 
-Marinara queues the workflow through `/prompt`, polls `/history`, and downloads the MP4 named in a `gifs` or `images` output. Image-to-video actions provide `%reference_image_name%`; text-only connection tests do not, so keep that input optional when the same workflow must support both.
+Marinara queues the workflow through `/api/prompt`, polls `/api/history`, and downloads the MP4 named in a `gifs` or `images` output. Image-to-video actions provide `%reference_image_name%`; text-only connection tests do not, so keep that input optional when the same workflow must support both.
 
 Local WAN renders can exceed 30 minutes on mid-range GPUs. ComfyUI video jobs use `VIDEO_GEN_TIMEOUT_MS`, not the image-only `COMFYUI_GEN_TIMEOUT`. If a valid workflow is cut off early, raise **Video generation** in **Settings → Advanced → Request timeouts** and restart Marinara.
 

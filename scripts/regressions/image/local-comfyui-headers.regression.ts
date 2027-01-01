@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { normalizeImageGenerationProfile } from "../../../packages/shared/src/constants/image-generation-defaults.js";
 import { normalizeVideoGenerationProfile } from "../../../packages/shared/src/constants/video-generation-defaults.js";
 import { generateImage } from "../../../packages/server/src/services/image/image-generation.js";
 import { resolveConnectionImageDefaults } from "../../../packages/server/src/services/image/image-generation-defaults.js";
+import { testConnection } from "../../../packages/server/src/services/connections/connection-tests.js";
+import { fetchComfyUiLoaderModelNames } from "../../../packages/server/src/services/connections/model-discovery.js";
+import { localUrlPolicyForProvider } from "../../../packages/server/src/services/connections/provider-requests.js";
+import { generateVideo } from "../../../packages/server/src/services/video/video-generation.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -52,8 +55,12 @@ const normalizedVideo = normalizeVideoGenerationProfile({
 assert.deepEqual(normalizedVideo.customHeaders, validHeaders);
 assert.equal(normalizeImageGenerationProfile({}, "comfyui").profile.customHeaders, undefined);
 
+// Which of ComfyUI's two sets of routes the stand-in answers: all of them, only the ones under /api (a later
+// ComfyUI), or only the ones without it (a proxy that forwards nothing else).
+let answers: "both" | "api" | "plain" = "both";
+const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(12)]);
 const requests: Array<{ url: string; method: string; headers: Record<string, string | undefined> }> = [];
-const server = await startFakeProvider((request, response) => {
+const server = await startFakeProvider((request, response, body) => {
   requests.push({
     url: request.url!,
     method: request.method!,
@@ -63,30 +70,54 @@ const server = await startFakeProvider((request, response) => {
       "ngrok-skip-browser-warning": request.headers["ngrok-skip-browser-warning"],
     },
   });
+  const underApi = request.url!.startsWith("/api/");
+  const route = underApi ? request.url!.slice("/api".length) : request.url!;
+  const posted = request.method === "POST";
   response.setHeader("content-type", "application/json");
-  if (request.url!.startsWith("/prompt") && request.method === "POST") {
-    response.end(JSON.stringify({ prompt_id: "p1" }));
-  } else if (request.url!.startsWith("/history/")) {
+  if (answers !== "both" && underApi !== (answers === "api")) {
+    // ComfyUI's file server takes over where a route is missing, and it only knows GET.
+    response.statusCode = posted ? 405 : 404;
+    response.end();
+  } else if (route === "/prompt" && posted) {
+    response.end(JSON.stringify({ prompt_id: body.includes("VideoNode") ? "video" : "image" }));
+  } else if (route === "/history/image") {
     response.end(
       JSON.stringify({
-        p1: {
+        image: {
           status: { status_str: "success", completed: true },
           outputs: { 9: { images: [{ filename: "out.png", subfolder: "", type: "output" }] } },
         },
       }),
     );
-  } else if (request.url!.startsWith("/upload/image")) {
+  } else if (route === "/history/video") {
+    response.end(
+      JSON.stringify({
+        // More than the 2 MB other video replies may have: the history repeats the whole workflow (#4240).
+        video: {
+          prompt: "x".repeat(3 * 1024 * 1024),
+          status: { status_str: "success", completed: true },
+          outputs: { 9: { gifs: [{ filename: "out.mp4", subfolder: "", type: "output" }] } },
+        },
+      }),
+    );
+  } else if (route === "/upload/image" && posted) {
     response.end(JSON.stringify({ name: "uploaded.png" }));
-  } else if (request.url!.startsWith("/view")) {
-    response.setHeader("content-type", "image/png");
-    response.end(Buffer.from(png, "base64"));
+  } else if (route.startsWith("/view?")) {
+    const video = route.includes("out.mp4");
+    response.setHeader("content-type", video ? "video/mp4" : "image/png");
+    response.end(video ? mp4 : Buffer.from(png, "base64"));
+  } else if (route === "/system_stats") {
+    response.end("{}");
+  } else if (route === "/object_info/CheckpointLoaderSimple") {
+    response.end(
+      JSON.stringify({ CheckpointLoaderSimple: { input: { required: { ckpt_name: [["a.safetensors"], {}] } } } }),
+    );
   } else {
     response.statusCode = 404;
     response.end(JSON.stringify({ error: "unexpected request" }));
   }
 });
 try {
-  const baseUrl = server.origin;
   const imageDefaults = resolveConnectionImageDefaults({
     imageService: "comfyui",
     defaultParameters: JSON.stringify({
@@ -101,25 +132,93 @@ try {
   });
   assert.deepEqual(imageDefaults?.customHeaders, validHeaders);
 
-  const result = await generateImage("comfyui", baseUrl, "fixture-key", "comfyui", {
-    prompt: "a bowl of spaghetti",
-    width: 64,
-    height: 64,
-    referenceImage: png,
-    comfyWorkflow: JSON.stringify({
-      1: { class_type: "LoadImage", inputs: { image: "%reference_image_name%" } },
-      2: { class_type: "KSampler", inputs: { seed: "%seed%" } },
-    }),
-    imageDefaults,
-    allowLocalUrls: true,
-  });
-  assert.equal(result.mimeType, "image/png");
+  const drawImage = (baseUrl: string) =>
+    generateImage("comfyui", baseUrl, "fixture-key", "comfyui", {
+      prompt: "a bowl of spaghetti",
+      width: 64,
+      height: 64,
+      referenceImage: png,
+      comfyWorkflow: JSON.stringify({
+        1: { class_type: "LoadImage", inputs: { image: "%reference_image_name%" } },
+        2: { class_type: "KSampler", inputs: { seed: "%seed%" } },
+      }),
+      imageDefaults,
+      allowLocalUrls: true,
+    });
+  const makeVideo = (baseUrl: string) =>
+    generateVideo("comfyui", baseUrl, "fixture-key", "comfyui", {
+      prompt: "a bowl of spaghetti",
+      durationSeconds: 2,
+      aspectRatio: "16:9",
+      resolution: "480p",
+      referenceImage: { base64: png, mimeType: "image/png" },
+      comfyWorkflow: JSON.stringify({ 1: { class_type: "VideoNode", inputs: { image: "%reference_image_name%" } } }),
+      customHeaders: validHeaders,
+    });
+  const urlsSince = (start: number) => requests.slice(start).map(({ url }) => url.replace(/\?.*/u, ""));
 
-  const byUrl = (prefix: string) => requests.filter(({ url }) => url.startsWith(prefix));
-  assert.equal(byUrl("/upload/image").length, 1, "reference upload runs once");
-  assert.equal(byUrl("/prompt").length, 1, "workflow queues once");
-  assert.ok(byUrl("/history/").length >= 1, "history is polled");
-  assert.equal(byUrl("/view").length, 1, "result downloads once");
+  // #12275: ComfyUI warns about every route without /api and will drop them, so each request goes to the new one.
+  const baseUrl = server.origin;
+  assert.equal((await drawImage(baseUrl)).mimeType, "image/png");
+  assert.deepEqual(urlsSince(0), ["/api/upload/image", "/api/prompt", "/api/history/image", "/api/view"]);
+  let start = requests.length;
+  assert.equal((await makeVideo(baseUrl)).mimeType, "video/mp4");
+  assert.deepEqual(urlsSince(start), ["/api/upload/image", "/api/prompt", "/api/history/video", "/api/view"]);
+
+  start = requests.length;
+  const connection = {
+    provider: "image_generation",
+    imageGenerationSource: "comfyui",
+    baseUrl,
+    apiKey: "fixture-key",
+    model: "",
+    defaultParameters: JSON.stringify({
+      imageGeneration: { version: 1, service: "comfyui", seed: -1, customHeaders: validHeaders, comfyui: {} },
+    }),
+  };
+  const check = () => testConnection(undefined as never, connection as never, false);
+  const listModels = () =>
+    fetchComfyUiLoaderModelNames(
+      baseUrl,
+      "CheckpointLoaderSimple",
+      "ckpt_name",
+      { ...validHeaders, Authorization: "Bearer fixture-key" },
+      localUrlPolicyForProvider("image_generation", "comfyui"),
+    );
+  assert.equal((await check()).success, true);
+  assert.deepEqual((await listModels()).names, ["a.safetensors"]);
+  assert.deepEqual(urlsSince(start), ["/api/system_stats", "/api/object_info/CheckpointLoaderSimple"]);
+
+  // A proxy that forwards only the old routes keeps working, and is asked the new way only once.
+  answers = "plain";
+  start = requests.length;
+  assert.equal((await check()).success, true);
+  assert.deepEqual((await listModels()).names, ["a.safetensors"]);
+  assert.equal((await drawImage(baseUrl)).mimeType, "image/png");
+  assert.equal((await makeVideo(baseUrl)).mimeType, "video/mp4");
+  assert.deepEqual(urlsSince(start), [
+    "/api/system_stats",
+    "/system_stats",
+    "/object_info/CheckpointLoaderSimple",
+    ...["/upload/image", "/prompt", "/history/image", "/view"],
+    ...["/upload/image", "/prompt", "/history/video", "/view"],
+  ]);
+
+  // Once ComfyUI behind that address drops the old routes, the next request finds the new ones again.
+  answers = "api";
+  start = requests.length;
+  assert.equal((await drawImage(baseUrl)).mimeType, "image/png");
+  assert.deepEqual(urlsSince(start), [
+    "/upload/image",
+    "/api/upload/image",
+    ...["/api/prompt", "/api/history/image", "/api/view"],
+  ]);
+
+  // An address saved with /api already names the new routes.
+  start = requests.length;
+  assert.equal((await drawImage(`${baseUrl}/api/`)).mimeType, "image/png");
+  assert.deepEqual(urlsSince(start), ["/api/upload/image", "/api/prompt", "/api/history/image", "/api/view"]);
+
   for (const { url, headers } of requests) {
     assert.equal(headers.authorization, "Bearer fixture-key", `${url} carries the API key as Bearer`);
     assert.equal(headers["x-test-header"], "test-value", `${url} carries custom headers`);
@@ -129,7 +228,7 @@ try {
   await server.close();
 }
 
-// #4237-#4240: an older ComfyUI video profile keeps the 16 FPS it always had, a set FPS is kept, and a local ComfyUI video's history is read with the size limit for large replies.
+// #4237-#4240: an older ComfyUI video profile keeps the 16 FPS it always had, a set FPS is kept.
 {
   assert.equal(
     normalizeVideoGenerationProfile({
@@ -146,15 +245,6 @@ try {
     }).profile.comfyui.fps,
     24,
     "ComfyUI video profiles must preserve a configured FPS",
-  );
-  const videoGenerationSource = readFileSync(
-    new URL("../../../packages/server/src/services/video/video-generation.ts", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    videoGenerationSource,
-    /comfyUiVideoFetch\(\s*`\$\{base\}\/history\/\$\{encodeURIComponent\(promptId\)\}`,[\s\S]{0,120}MAX_VIDEO_JSON_RESPONSE_BYTES/u,
-    "Local ComfyUI video history must use the bounded large JSON response cap",
   );
 }
 console.info("Local ComfyUI requests carry API-key Authorization plus validated custom headers.");
