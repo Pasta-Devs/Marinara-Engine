@@ -48,8 +48,8 @@ process.env.UPDATES_APPLY_DISABLED = "true";
 const children = new Set();
 let shuttingDown = false;
 
-function spawnPnpm(args, options = {}) {
-  const child = spawn(pnpmRunner.command, [...pnpmRunner.args, ...args], {
+function spawnChild(command, args, options = {}) {
+  const child = spawn(command, args, {
     stdio: "inherit",
     windowsHide: true,
     detached: process.platform !== "win32",
@@ -57,6 +57,10 @@ function spawnPnpm(args, options = {}) {
   });
   children.add(child);
   return child;
+}
+
+function spawnPnpm(args) {
+  return spawnChild(pnpmRunner.command, [...pnpmRunner.args, ...args]);
 }
 
 function runPnpm(args) {
@@ -189,9 +193,17 @@ try {
         "Reusing it and starting the client.",
     );
   } else {
-    const server = spawnPnpm(["--filter", "@marinara-engine/server", "dev"]);
+    // The watcher stays up when its server ends and says nothing about it. The browser tests turn it off and run Node
+    // itself, so their log names the signal or the exit code.
+    const server =
+      process.env.DEV_SERVER_WATCH === "false"
+        ? spawnChild(process.execPath, ["--import", "tsx", "src/index.ts"], {
+            cwd: resolve(import.meta.dirname, "../packages/server"),
+          })
+        : spawnPnpm(["--filter", "@marinara-engine/server", "dev"]);
     server.once("exit", (code, signal) => {
       if (!shuttingDown) {
+        console.error(`[dev] The server ended by itself (${signal ?? `exit code ${code}`}).`);
         stopChildren();
         process.exitCode = code ?? (signal ? 1 : 0);
       }

@@ -54,11 +54,11 @@ function scheduleTaskbarShortcutMigration() {
 
 function logFatalProcessError(reason: unknown, message: string): void {
   if (reason instanceof Error) {
-    logger.error(reason, message);
+    logger.fatal(reason, message);
     return;
   }
 
-  logger.error({ reason }, message);
+  logger.fatal({ reason }, message);
 }
 
 function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
@@ -172,7 +172,7 @@ async function main() {
       logger.info("Shutdown complete");
       process.exit(exitCode);
     } catch (err) {
-      logger.error(err, "Shutdown failed");
+      logger.fatal(err, "Shutdown failed");
       process.exit(1);
     }
   };
@@ -235,13 +235,13 @@ async function main() {
     }
 
     if (isAddressInUseError(err)) {
-      logger.error(
+      logger.fatal(
         err,
         "Port %d is already in use. Marinara Engine could not start. Close the app using that port or set PORT to another value, for example PORT=7869 bash ./start.sh on macOS/Linux or set PORT=7869 && start.bat in Windows cmd.",
         port,
       );
     } else {
-      logger.error(err);
+      logger.fatal(err);
     }
     process.exit(1);
   }
@@ -249,7 +249,7 @@ async function main() {
 
 main().catch((err) => {
   const stage = startup.stageOf(err);
-  logger.error(
+  logger.fatal(
     { err, event: "startup.failed", stage },
     "[startup] Unhandled error during server bootstrap (in %s)",
     stage ?? "unknown step",

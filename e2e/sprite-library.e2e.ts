@@ -644,20 +644,10 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         .locator("xpath=ancestor::*[@data-sprite-card][1]");
       const picture = card.locator("img");
       await expect(picture).toHaveAttribute("draggable", "false");
-      await card.scrollIntoViewIfNeeded();
-      let previousY: number | null = null;
-      await expect
-        .poll(
-          async () => {
-            const box = await card.boundingBox();
-            const stable = box !== null && previousY !== null && Math.abs(previousY - box.y) < 1;
-            previousY = box?.y ?? null;
-            return stable;
-          },
-          { intervals: [300], timeout: 15000 },
-        )
-        .toBe(true);
       for (const fromImage of [true, false]) {
+        // The press is near the tile's lower edge, which a scroll into view can leave a fraction of a pixel below it.
+        await card.evaluate((element) => element.scrollIntoView({ block: "center" }));
+        await settled(card);
         const bounds = await (fromImage ? picture : card).boundingBox();
         expect(bounds).not.toBeNull();
         const x = fromImage ? bounds!.x + bounds!.width / 2 : bounds!.x + 2;
@@ -689,18 +679,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         await expect(original).toHaveAttribute("draggable", "true");
         await expect(looseArea).toHaveCSS("background-color", looseRestingColor);
       }
-      previousY = null;
-      await expect
-        .poll(
-          async () => {
-            const box = await card.boundingBox();
-            const stable = box !== null && previousY !== null && Math.abs(previousY - box.y) < 1;
-            previousY = box?.y ?? null;
-            return stable;
-          },
-          { intervals: [300], timeout: 15000 },
-        )
-        .toBe(true);
+      await settled(card);
       // The loose area sits below the fold. dragTo would press, then scroll to it mid-gesture, and Chromium never
       // starts the drag; bring it into view first and drag in steps like the checks above.
       const looseDrop = library.locator("[data-sprite-loose]");
