@@ -31,6 +31,7 @@ import {
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { GameDmMoveForm, addGameDmMove, addGameDmNote, useGameDmDraft } from "./GameDmTools";
 
 /** One party member as the DM screen shows it. */
@@ -311,7 +312,7 @@ export function GameDmScreen({
   const pick = (kind: GameDmMoveKind, fields: Partial<GameDmMove> = {}) => {
     setMove({ kind, who: "", what: "", amount: "", detail: "", ...fields });
     setTab("scene");
-    requestAnimationFrame(() => movesRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    requestAnimationFrame(() => movesRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() }));
   };
   const unqueue = (aside: string) => {
     if (!draft) return;

@@ -9,6 +9,7 @@ import { ChevronDown, ImagePlus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MAX_LOREBOOK_ENTRY_IMAGES, type LorebookEntryImage } from "@marinara-engine/shared";
 import { Spinner } from "./Spinner";
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { HelpTooltip } from "./HelpTooltip";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -72,7 +73,7 @@ export function ReferenceImagesPanel({
     if (!openSignal) return;
     setExpanded(true);
     const frame = requestAnimationFrame(() =>
-      sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }),
+      sectionRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() }),
     );
     return () => cancelAnimationFrame(frame);
   }, [openSignal]);

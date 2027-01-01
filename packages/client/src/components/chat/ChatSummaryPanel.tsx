@@ -1,6 +1,7 @@
 // Chat Summary — view / edit / generate chat summaries
 // Shown as the Chat Summary drawer in Chat Settings (Roleplay).
 import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useShallow } from "zustand/react/shallow";
 import {
   useState,
@@ -857,7 +858,7 @@ export function ChatSummaryPanel({
       summaryEntryScrollTimer.current = null;
       summaryEntryListRef.current
         ?.querySelector(`[data-summary-entry-id="${CSS.escape(entry.id)}"]`)
-        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+        ?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     }, 250);
   }, [chatId, displayEntries, summaryEntryRequest]);
   useEffect(
@@ -1264,7 +1265,7 @@ export function ChatSummaryPanel({
             window.setTimeout(() => {
               document
                 .querySelector<HTMLElement>(`[data-summary-entry-id="${CSS.escape(newId)}"]`)
-                ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                ?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
             }, 150);
           }
           setEditingEntryId(null);

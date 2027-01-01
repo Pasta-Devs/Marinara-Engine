@@ -95,6 +95,12 @@ Turn the swipes off with **Swipe gestures on touch screens** in **Settings › T
 
 The first time Marinara opens on a phone, tablet or computer, a short walkthrough shows where things are on that kind of device, including these gestures on touch screens. After a chat's first reply, one small tip may show; a chat shows at most one a visit. Each chat mode's help opens from **What's on this screen?** in Chat settings (see [Help for each chat mode](../home/tutorial.md#help-for-each-chat-mode)). Replay the walkthrough, or reset the tips, from **Settings › General › Confirmations & help › Walkthroughs**.
 
+## Read older messages
+
+A chat opens on its newest messages. In Conversation and Roleplay, scroll up to the top and the next older messages load by themselves, twice. After that, keep scrolling up past the top, or pull down with a finger. A ring fills beside **Keep pulling**, and when it reads **Release to load**, let go. You can also click **Load more** at the top. Your place stays where it was.
+
+In a long chat, Marinara draws only part of it at a time. When you have gone far back, **Show newer** and **Latest** at the bottom bring you forward again. Change how many messages load at once with **Messages per page** in **Settings → Chatting**.
+
 ## Regenerate, continue and retry
 
 These three look alike and do different things.
