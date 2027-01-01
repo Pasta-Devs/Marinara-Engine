@@ -699,7 +699,7 @@ await api.registerRoutes(
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: 固定数のファイルに保存するパッケージのテーブル
 
-`context.app.db._fileStore.registerTables(tables, { groupRows: true })`は、指定した各テーブルの行を、行ごとに1ファイルではなく32個のファイルに保存します。大きなテーブルはこのほうがずっと速く開けます。古いEngineは2番目の引数を無視して行ごとに1ファイルのままにするため、パッケージでバージョンを宣言する必要はありません。`groupRows`を使うパッケージは、コンピューターでもPromiseが返ることがあるため、必ず`registerTables`を`await`で待ってください。
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })`は、指定した各テーブルの行を、行ごとに1ファイルではなく32個のファイルに保存します。大きなテーブルはこのほうがずっと速く開けます。古いEngineは2番目の引数を無視して行ごとに1ファイルのままにするため、パッケージでバージョンを宣言する必要はありません。`groupRows`を使うパッケージは、コンピューターでもPromiseが返るため、必ず`registerTables`を`await`で待ってください。その場合、Engineは行を短い区切りで少しずつ読み込み、その間もリクエストに応答し続けます。
 
 Engineは、このオプションを付けてテーブルを登録するときに、既存のテーブルをバックグラウンドで変換し、古い行のアーカイブを残します。Engineの実行中に更新されたパッケージは、次回のEngine起動時に変換されます。変換されたテーブルは、後のバージョンのパッケージがオプションを省いても変換されたままです。ストレージ形式14より古いEngineは、変換済みのデータでは起動を拒否します。`docs/development/file-storage.md`を参照してください。
 
@@ -794,7 +794,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `fetch`は、コンピューターと同じように、`http://127.0.0.1`または`http://localhost`でEngine自身のAPIに届きます。ポートは`process.env.PORT`の値で、設定されていないときは7860です。リクエストにはアプリ自身が応答し、コンピューターと同じように確認するので、同じヘッダーを送ってください。ルートが受け取ったリクエストからポートを取らないでください。スマートフォンでは、それはEngineが応答するポートではありません。
 - Engineが自身のアドレスで応答するのは、起動が終わってからです。Engineの起動中に`activate`で送ったリクエストは、コンピューターと同じようにそこで失敗します。
 - そのほかのアドレスには、`fetch`はアプリを通して届きます。
-- `context.app.db._fileStore.registerTables(tables)`は`await`で待ってください。スマートフォンではPromiseを返し、先にテーブルのファイルを読み取るため、Promiseが解決するまでそのテーブルへのクエリーは失敗します。コンピューターでは現在、呼び出しから戻る前にテーブルを登録しますが、`groupRows`を渡すパッケージはこの動作に依存してはいけません(Capability API 1.883を参照)。
+- `context.app.db._fileStore.registerTables(tables)`は`await`で待ってください。スマートフォンではPromiseを返し、先にテーブルのファイルを読み取るため、Promiseが解決するまでそのテーブルへのクエリーは失敗します。コンピューターでは、呼び出しから戻る前にテーブルを登録します。ただし、パッケージが`groupRows`を渡す場合は除きます(Capability API 1.883を参照)。
 - `api.files.adoptLegacyFolder`は、コンピューターのプロファイルやバックアップと一緒に届いた古いフォルダーをコピーします。スマートフォンのストレージはファイルの日時を自分で設定するので、各コピーの日時は元のファイルのものではなく、コピーした時刻になります。
 
 <a id="compatibility-migration"></a>

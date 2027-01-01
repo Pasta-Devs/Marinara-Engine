@@ -706,7 +706,7 @@ await api.registerRoutes(
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: tablas de paquetes en un número fijo de archivos
 
-`context.app.db._fileStore.registerTables(tables, { groupRows: true })` guarda las filas de cada tabla indicada en 32 archivos en lugar de un archivo por fila, lo que se abre mucho más rápido en una tabla grande. Un Engine anterior ignora el segundo argumento y mantiene un archivo por fila, así que el paquete no necesita declarar una versión. Un paquete que use `groupRows` siempre debe esperar `registerTables` con `await`, porque también en una computadora puede responder con una promesa.
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` guarda las filas de cada tabla indicada en 32 archivos en lugar de un archivo por fila, lo que se abre mucho más rápido en una tabla grande. Un Engine anterior ignora el segundo argumento y mantiene un archivo por fila, así que el paquete no necesita declarar una versión. Un paquete que use `groupRows` siempre debe esperar `registerTables` con `await`, porque también en una computadora responde con una promesa. El Engine lee entonces las filas en pasos cortos y, mientras tanto, sigue respondiendo a las solicitudes.
 
 El Engine convierte en segundo plano una tabla existente cuando la registra con la opción, y conserva un archivo histórico de las filas antiguas. Un paquete que se actualiza mientras el Engine está en ejecución se convierte en el siguiente inicio del Engine. Una tabla convertida sigue convertida aunque una versión posterior del paquete omita la opción. Un Engine anterior al formato de almacenamiento 14 se niega a iniciar con los datos convertidos. Consulta `docs/development/file-storage.md`.
 
@@ -801,7 +801,7 @@ No comprueba una función leída de lo que devuelve `require()`, ni un nombre qu
 - `fetch` llega a la API del propio Engine como en una computadora, en `http://127.0.0.1` o `http://localhost` con el puerto de `process.env.PORT`, o 7860 cuando no está definido. La app responde ella misma a la solicitud y la comprueba como lo hace una computadora, así que envía los mismos encabezados. No tomes el puerto de una solicitud que reciban tus rutas: en un teléfono ese no es el puerto en el que responde el Engine.
 - El Engine responde en su propia dirección solo cuando ya ha arrancado. Una solicitud hecha en `activate` mientras el Engine arranca falla ahí, como en una computadora.
 - `fetch` llega a cualquier otra dirección a través de la app.
-- Espera a que termine `context.app.db._fileStore.registerTables(tables)`. En un teléfono devuelve una promesa y primero lee los archivos de las tablas, así que una consulta a una de ellas falla hasta que la promesa se resuelve. En una computadora, hoy las registra antes de terminar; un paquete que pase `groupRows` no debe depender de ello (consulta Capability API 1.883).
+- Espera a que termine `context.app.db._fileStore.registerTables(tables)`. En un teléfono devuelve una promesa y primero lee los archivos de las tablas, así que una consulta a una de ellas falla hasta que la promesa se resuelve. En una computadora las registra antes de terminar, salvo que el paquete pase `groupRows` (consulta Capability API 1.883).
 - `api.files.adoptLegacyFolder` copia una carpeta antigua que llegó con un perfil o una copia de seguridad de una computadora. Cada copia lleva la hora en que se hizo, no la fecha del original, porque el almacenamiento de un teléfono pone él mismo la hora de los archivos.
 
 <a id="compatibility-migration"></a>

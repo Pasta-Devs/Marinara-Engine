@@ -702,7 +702,7 @@ await api.registerRoutes(
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: 정해진 수의 파일에 저장하는 패키지 테이블
 
-`context.app.db._fileStore.registerTables(tables, { groupRows: true })`는 지정한 각 테이블의 행을 행마다 파일 하나가 아니라 32개 파일에 보관하며, 큰 테이블은 이렇게 하면 훨씬 빨리 열립니다. 오래된 Engine은 두 번째 인수를 무시하고 행마다 파일 하나를 유지하므로 패키지에서 버전을 선언할 필요가 없습니다. `groupRows`를 사용하는 패키지는 컴퓨터에서도 Promise가 반환될 수 있으므로 항상 `registerTables`를 `await`로 기다려야 합니다.
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })`는 지정한 각 테이블의 행을 행마다 파일 하나가 아니라 32개 파일에 보관하며, 큰 테이블은 이렇게 하면 훨씬 빨리 열립니다. 오래된 Engine은 두 번째 인수를 무시하고 행마다 파일 하나를 유지하므로 패키지에서 버전을 선언할 필요가 없습니다. `groupRows`를 사용하는 패키지는 컴퓨터에서도 Promise가 반환되므로 항상 `registerTables`를 `await`로 기다려야 합니다. 그러면 Engine은 행을 짧은 단계로 나누어 읽으며 그동안에도 요청에 계속 응답합니다.
 
 Engine은 이 옵션과 함께 테이블을 등록할 때 기존 테이블을 백그라운드에서 변환하고 이전 행의 아카이브를 보관합니다. Engine이 실행 중일 때 업데이트된 패키지는 다음에 Engine을 시작할 때 변환됩니다. 변환된 테이블은 이후 패키지 버전에서 옵션을 빼도 변환된 상태로 남습니다. 저장 형식 14보다 오래된 Engine은 변환된 데이터로는 시작을 거부합니다. `docs/development/file-storage.md`를 참고하세요.
 
@@ -797,7 +797,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `fetch`는 컴퓨터에서처럼 `http://127.0.0.1`이나 `http://localhost`로 Engine 자체 API에 연결됩니다. 포트는 `process.env.PORT`의 값이고, 설정되어 있지 않으면 7860입니다. 앱이 요청에 직접 응답하고 컴퓨터와 똑같이 확인하므로 같은 헤더를 보내세요. 라우트가 받은 요청에서 포트를 가져오지 마세요. 휴대폰에서는 그것이 Engine이 응답하는 포트가 아닙니다.
 - Engine은 시작을 마친 뒤에만 자기 주소에서 응답합니다. Engine이 시작하는 동안 `activate`에서 보낸 요청은 컴퓨터에서처럼 그곳에서 실패합니다.
 - `fetch`는 그 밖의 모든 주소에 앱을 통해 연결됩니다.
-- `context.app.db._fileStore.registerTables(tables)`는 `await`로 기다리세요. 휴대폰에서는 Promise를 반환하고 먼저 테이블의 파일을 읽으므로, Promise가 이행될 때까지 해당 테이블에 대한 쿼리는 실패합니다. 컴퓨터에서는 현재 호출이 끝나기 전에 테이블을 등록하지만, `groupRows`를 전달하는 패키지는 이 동작에 의존해서는 안 됩니다(Capability API 1.883 참고).
+- `context.app.db._fileStore.registerTables(tables)`는 `await`로 기다리세요. 휴대폰에서는 Promise를 반환하고 먼저 테이블의 파일을 읽으므로, Promise가 이행될 때까지 해당 테이블에 대한 쿼리는 실패합니다. 컴퓨터에서는 호출이 끝나기 전에 테이블을 등록합니다. 단, 패키지가 `groupRows`를 전달하는 경우는 예외입니다(Capability API 1.883 참고).
 - `api.files.adoptLegacyFolder`는 컴퓨터의 프로필이나 백업과 함께 들어온 이전 폴더를 복사합니다. 휴대폰의 저장소는 파일 시간을 스스로 정하므로, 각 복사본에는 원본의 날짜가 아니라 복사한 시간이 기록됩니다.
 
 <a id="compatibility-migration"></a>
