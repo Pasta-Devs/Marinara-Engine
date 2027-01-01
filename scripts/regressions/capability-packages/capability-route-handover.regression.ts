@@ -462,7 +462,7 @@ async function checkTimeLimit() {
   await until(() => installed("hung").readiness === "error", "the written states");
   const hung = installed("hung");
   assert.equal(hung.readiness, "error");
-  assert.match(hung.readinessError, /^Didn't start within 2 minutes\. Restart Marinara Engine/u);
+  assert.match(hung.readinessError, /^Didn't start within 15 minutes\. Restart Marinara Engine/u);
   assert.equal(hung.status, "active", "the next start tries again");
   assert.equal(hung.version, VERSION);
   assert.throws(() => context.api.registerService("hung:late", {}), /activation ended/u);

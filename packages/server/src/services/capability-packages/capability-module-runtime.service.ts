@@ -256,8 +256,11 @@ async function runCleanups(cleanups: Cleanup[]): Promise<void> {
   if (firstError) throw firstError;
 }
 
-/** How long one package may take to start. A package that blocks the event loop cannot be timed out. */
-export const CAPABILITY_START_TIMEOUT_MS = 2 * 60_000;
+/**
+ * How long one package may take to start. Long, because reading a large package table for the first time
+ * counts too, and the other packages start beside a slow one anyway.
+ */
+export const CAPABILITY_START_TIMEOUT_MS = 15 * 60_000;
 /** How long the package that is starting may still take once the server is shutting down. */
 const CAPABILITY_STOP_GRACE_MS = 2_000;
 /** After this the next package starts beside one that has not finished. */
@@ -266,7 +269,7 @@ const slowStart = () => new Promise<void>((resolve) => void setTimeout(resolve, 
 
 class CapabilityStartTimeoutError extends Error {
   constructor() {
-    super("Didn't start within 2 minutes. Restart Marinara Engine to try again, or remove the package.");
+    super("Didn't start within 15 minutes. Restart Marinara Engine to try again, or remove the package.");
   }
 }
 class CapabilityStartStoppedError extends Error {
