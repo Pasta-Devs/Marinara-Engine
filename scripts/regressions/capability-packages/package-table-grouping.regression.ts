@@ -814,7 +814,7 @@ async function setsAsideAnArchiveBesideRows() {
   const db = await open(dir);
   await db._fileStore.registerTables([table]);
   assert.deepEqual(await contents(db, table), { "row-1": "kept" });
-  await until(() => !existsSync(archive), "the archive to be renamed");
+  assert.ok(!existsSync(archive), "renamed before registerTables returns");
   assert.ok(listed(dir, name).some((file) => file.startsWith("restored_archive.json.unused-")));
   await drop(db, table, "row-1");
   await db._fileStore.close();

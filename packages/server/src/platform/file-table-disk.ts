@@ -2,7 +2,7 @@
 // chat is first touched, saves dirty shards and the manifest, runs the storage-format migrations and holds the writer
 // lease. The rows, queries and transactions are in db/file-table-store.ts, which FileTableDiskStore extends;
 // db/file-backed-store.ts opens the store and passes it STORAGE_VERSION.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { chmod, copyFile, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -927,7 +927,7 @@ export class FileTableDiskStore extends FileTableStore {
     const dir = shardDirPath(this.rootDir, meta.name);
     const entries = this.shardDirEntries(meta.name);
     const layout = tableFolderLayout(entries);
-    if (layout.archive && !layout.restore) this.queueStorageWork(meta.name, () => this.setArchiveAside(meta.name));
+    if (layout.archive && !layout.restore) this.setArchiveAside(meta.name);
     if (layout.grouped) return this.loadGroupedTableRows(meta);
     const primaries = discoverShardPrimaries(entries);
     if (this.waitForShardFiles) {
@@ -1300,19 +1300,32 @@ export class FileTableDiskStore extends FileTableStore {
     }
   }
 
-  /** A copy beside rows is not read. Renamed, so that it can't be restored by itself once the rows are gone. */
-  private async setArchiveAside(table: string) {
+  /**
+   * A copy beside rows is not read. Renamed, so that it can't be restored by itself once the rows are gone: at
+   * once, so that a stop can't come first, and from the queue only while a backup copies or after a failure.
+   */
+  private setArchiveAside(table: string) {
     const path = join(shardDirPath(this.rootDir, table), RESTORED_ARCHIVE_FILE);
     const aside = `${path}.unused-${corruptionTimestamp()}`;
-    while (existsSync(path) && (await this.waitForStorageCopies())) {
-      if (await unlessCopyingStorage(() => rename(path, aside))) {
-        logger.warn(
-          "[file-storage] %s already has rows, so the restored archive was not read and is now %s. To restore it, stop the server and empty the folder first.",
-          table,
-          aside,
-        );
+    const warn = () =>
+      logger.warn(
+        "[file-storage] %s already has rows, so the restored archive was not read and is now %s. To restore it, stop the server and empty the folder first.",
+        table,
+        aside,
+      );
+    if (!storageCopyRunning()) {
+      try {
+        renameSync(path, aside);
+        return warn();
+      } catch {
+        // Tried again from the queue, which logs why it can't.
       }
     }
+    this.queueStorageWork(table, async () => {
+      while (existsSync(path) && (await this.waitForStorageCopies())) {
+        if (await unlessCopyingStorage(() => rename(path, aside))) warn();
+      }
+    });
   }
 
   /** The archive of a restore this process has finished: the marker makes the group files the truth. */
