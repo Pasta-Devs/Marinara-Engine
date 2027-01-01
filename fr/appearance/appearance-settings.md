@@ -157,13 +157,25 @@ Dans **Text & scale** :
 | **Maximum** | 34 px |
 
 - **Chat font size** (taille du texte du chat) est un curseur qui règle la taille du texte des messages, de 12 px à 72 px. Par défaut : 16 px.
-- **Chat picture size** (taille des images du chat) règle la taille des images dans les messages des modes Conversation et Roleplay : **Small**, **Medium**, **Large** (par défaut) ou **Full**, qui remplit la largeur du message sans limite de hauteur. Pour régler un seul chat, survole une image (sur un téléphone, touche le message), sélectionne le bouton **Picture size** (taille de l'image) dans son coin, puis choisis une taille. Ce chat garde ensuite sa propre taille. Une image dont la carte définit elle-même le style reste telle que la carte l'a écrite. Avec **Full**, seules les images du texte du message remplissent la largeur ; les images jointes ne sont pas agrandies.
+- **Chat picture size** (taille des images du chat) règle la taille des images dans les messages des modes Conversation et Roleplay : **Small**, **Medium**, **Large** (par défaut) ou **Full**, qui remplit la largeur du message sans limite de hauteur. Un chat ou une image dont tu règles la taille à part garde cette taille. Voir [Changer la taille des images d'un chat](#change-the-size-of-pictures-in-one-chat). Avec **Full**, seules les images du texte du message remplissent la largeur ; les images jointes ne sont pas agrandies.
 - **Dialogues entre guillemets en gras** (activé par défaut) met en gras les dialogues entre guillemets dans les messages du chat, comme les mots entre guillemets dans `"I missed you," she said.` Les couleurs de surbrillance des dialogues s'appliquent toujours. Désactive-le pour garder la couleur des dialogues sans le gras.
 - **Style de guillemets** choisit comment les guillemets droits et courbes sont unifiés dans la zone de message et dans les réponses de l'IA. **Straight** (droits) (par défaut) garde les signes simples. **Typographic** (typographiques) les remplace par des guillemets et des apostrophes courbes. Contrairement aux deux interrupteurs d'affichage, ce réglage modifie le texte que tu saisis et enregistres.
 - **Convertir les symboles LaTeX** (activé par défaut) affiche les commandes LaTeX écrites par les modèles sous forme de symboles ordinaires : `\rightarrow`, `\neq`, `\times` et `\alpha` s'affichent comme `→`, `≠`, `×` et `α`. Le code reste tel quel et les messages enregistrés gardent leur texte d'origine.
 - **Utiliser des couleurs unies pour les noms dans le texte** utilise la couleur la plus vive du dégradé de chaque nom. Il faut que les couleurs des noms dans le texte soient activées dans **Réglages du chat → Thème de fiche**.
 
 Le menu déroulant **Font** (police) se trouve dans la même section. Voir [Polices personnalisées et Google Fonts](fonts.md).
+
+<a id="change-the-size-of-pictures-in-one-chat"></a>
+
+#### Changer la taille des images d'un chat
+
+1. Fais un clic droit sur une image d'un message. Sur un téléphone ou une tablette, maintiens le doigt appuyé sur l'image.
+2. Pour régler uniquement cette image, sélectionne **Only this picture** (uniquement cette image). Décoche cette case plus tard pour que l'image reprenne la taille du chat.
+3. Fais glisser le curseur **Picture size** (taille de l'image). Au bout du curseur, la taille est **Full width** (pleine largeur).
+
+Le même menu s'ouvre avec le bouton **Picture options** (options de l'image). Survole une image pour voir le bouton ou, sur un téléphone, touche le message. Le menu permet aussi d'ouvrir et de télécharger l'image. Sur un téléphone ou une tablette, il permet de la partager si le navigateur le prend en charge. Sur un ordinateur, il permet aussi de la copier, si tu ouvres Marinara Engine sur ce même ordinateur ou en HTTPS.
+
+Une image dont la carte définit elle-même le style garde la taille de la carte. Pour retrouver le menu d'image du navigateur, désactive **Chat messages & avatars** dans **Settings → General → Input & editing → Right-click context menus**. Sur un ordinateur, tu peux aussi maintenir `Shift` pendant le clic droit.
 
 ### Couleurs et contour du texte du chat
 

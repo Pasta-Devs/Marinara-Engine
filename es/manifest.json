@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "f8293ab84fec69e83831ab87bf9a8b793194c67a",
+  "sourceCommit": "650a4dbcc4ce174c78f451aaeb408828361cd957",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -94,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "9b33d02777133926f22fc6e464ba2da59fc977830b39873ae4456e01af36b1b7",
-      "bytes": 26576
+      "sha256": "49725c1f059ba1de7746667270d990045b934644e83b65af980f586964a1ad9c",
+      "bytes": 27692
     },
     {
       "path": "appearance/card-css-theming.md",

@@ -153,13 +153,25 @@ In **Text & scale**:
 | **Maximum** | 34 px |
 
 - **Chat font size** (Chat-Schriftgröße) ist ein Schieberegler für den Text der Chat-Nachrichten, von 12 px bis 72 px. Der Standard ist 16 px.
-- **Chat picture size** (Bildgröße im Chat) legt fest, wie groß Bilder in Nachrichten der Modi Conversation und Roleplay erscheinen: **Small**, **Medium**, **Large** (Standard) oder **Full**, das die Nachrichtenbreite ohne Höhengrenze ausfüllt. Um nur einen Chat anzupassen, zeige auf ein Bild (auf dem Smartphone tippst du die Nachricht an), wähle die Schaltfläche **Picture size** (Bildgröße) in seiner Ecke und dann eine Größe. Dieser Chat behält dann seine eigene Größe. Ein Bild, das eine Karte selbst gestaltet, bleibt so, wie die Karte es vorgibt. Nur Bilder im Nachrichtentext füllen bei **Full** die Breite, angehängte Bilder werden nicht vergrößert.
+- **Chat picture size** (Bildgröße im Chat) legt fest, wie groß Bilder in Nachrichten der Modi Conversation und Roleplay erscheinen: **Small**, **Medium**, **Large** (Standard) oder **Full**, das die Nachrichtenbreite ohne Höhengrenze ausfüllt. Ein Chat oder ein Bild, dessen Größe du einzeln einstellst, behält diese Größe. Siehe [Bildgröße in einem Chat ändern](#change-the-size-of-pictures-in-one-chat). Nur Bilder im Nachrichtentext füllen bei **Full** die Breite, angehängte Bilder werden nicht vergrößert.
 - **Dialog in Anführungszeichen fett** (standardmäßig an) zeigt wörtliche Rede in Chat-Nachrichten fett, etwa die Wörter innerhalb der Anführungszeichen in `"I missed you," she said.` Die Dialoghervorhebungsfarben gelten weiterhin. Schalte die Option aus, um die Dialogfarbe ohne Fettdruck zu behalten.
 - **Anführungszeichen-Stil** legt fest, wie gerade und geschwungene Anführungszeichen im Nachrichtenfeld und in KI-Antworten vereinheitlicht werden. **Straight** (Standard) behält einfache Zeichen. **Typographic** wandelt sie in geschwungene Anführungszeichen und Apostrophe um. Anders als die beiden Anzeigeschalter ändert diese Einstellung den Text, den du eingibst und speicherst.
 - **LaTeX-Symbole konvertieren** (standardmäßig an) zeigt von Modellen geschriebene LaTeX-Befehle als normale Symbole: `\rightarrow`, `\neq`, `\times` und `\alpha` erscheinen als `→`, `≠`, `×` und `α`. Code bleibt unverändert, und gespeicherte Nachrichten behalten ihren ursprünglichen Text.
 - **Volltonfarben für Namen im Text verwenden** verwendet die hellste Farbe jedes Namensverlaufs. Dafür müssen die Namensfarben im Text unter **Chat-Einstellungen → Karten-Theming** eingeschaltet sein.
 
 Im selben Abschnitt sitzt das Dropdown-Menü **Font** (Schriftart). Siehe [Eigene Schriftarten und Google Fonts](fonts.md).
+
+<a id="change-the-size-of-pictures-in-one-chat"></a>
+
+#### Bildgröße in einem Chat ändern
+
+1. Klicke mit der rechten Maustaste auf ein Bild in einer Nachricht. Auf dem Smartphone oder Tablet hältst du das Bild gedrückt.
+2. Wenn du nur dieses Bild anpassen willst, wähle **Only this picture** (nur dieses Bild). Entferne das Häkchen später, damit das Bild wieder die Größe des Chats bekommt.
+3. Ziehe den Schieberegler **Picture size** (Bildgröße). Am Ende des Reglers ist die Größe **Full width** (volle Breite).
+
+Dasselbe Menü öffnet sich über die Schaltfläche **Picture options** (Bildoptionen). Zeige auf ein Bild, um sie zu sehen, oder tippe auf dem Smartphone die Nachricht an. Über das Menü kannst du das Bild auch öffnen und herunterladen. Auf dem Smartphone oder Tablet kannst du es teilen, wenn der Browser das unterstützt. Am Computer kannst du es außerdem kopieren, wenn du Marinara Engine auf demselben Computer oder über HTTPS öffnest.
+
+Ein Bild, das eine Karte selbst gestaltet, behält die Größe der Karte. Wenn du das Bildmenü des Browsers zurückhaben willst, schalte **Chat messages & avatars** unter **Settings → General → Input & editing → Right-click context menus** aus. Am Computer kannst du beim Rechtsklick auch `Shift` gedrückt halten.
 
 ### Textfarben und Kontur im Chat
 
