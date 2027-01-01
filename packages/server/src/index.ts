@@ -54,11 +54,11 @@ function scheduleTaskbarShortcutMigration() {
 
 function logFatalProcessError(reason: unknown, message: string): void {
   if (reason instanceof Error) {
-    logger.error(reason, message);
+    logger.fatal(reason, message);
     return;
   }
 
-  logger.error({ reason }, message);
+  logger.fatal({ reason }, message);
 }
 
 function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
@@ -249,7 +249,7 @@ async function main() {
 
 main().catch((err) => {
   const stage = startup.stageOf(err);
-  logger.error(
+  logger.fatal(
     { err, event: "startup.failed", stage },
     "[startup] Unhandled error during server bootstrap (in %s)",
     stage ?? "unknown step",

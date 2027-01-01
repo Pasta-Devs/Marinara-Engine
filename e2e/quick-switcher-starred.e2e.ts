@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";
 import { openJobsPage } from "./connections-panel.js";
+import { nextFrames } from "./settle.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -137,9 +138,9 @@ test("Starred orders across accounts by drag, reopens where it was left, and fol
   const agents = panel.locator('[data-defaults-tile="agents"]');
   const dialog = page.getByRole("dialog");
   const back = dialog.locator("[data-switcher-back]");
+  // The button, not Escape: a phone's Escape steps back from a pane first, and the picker then reopens on the accounts.
   const close = async () => {
-    // A phone steps back from a pane on the first Escape.
-    for (let i = 0; i < 3 && (await dialog.isVisible()); i++) await page.keyboard.press("Escape");
+    await dialog.getByRole("button", { name: /^Close/ }).click();
     await expect(dialog).toBeHidden();
   };
 
@@ -196,6 +197,18 @@ test("Starred orders across accounts by drag, reopens where it was left, and fol
   // Reopens on the pane it was left on.
   await agents.click();
   await expect(dialog.locator('[data-switcher-pane-models="nano"]')).toBeVisible();
+  if (phone) {
+    // Escape steps back to the accounts after a press on one too, which hides the pressed row and its focus.
+    await waitForPickerWindow(dialog);
+    await back.click();
+    await dialog.locator('[data-switcher-pane="nano"]').click();
+    await expect(back).toBeVisible();
+    await nextFrames(page);
+    await page.keyboard.press("Escape");
+    await expect(back).toBeHidden();
+    await expect(dialog.locator("[data-switcher-accounts]")).toBeVisible();
+    await dialog.locator('[data-switcher-pane="nano"]').click();
+  }
   await close();
 
   // Group by folder: the account sits under its folder and the Accounts list goes.
