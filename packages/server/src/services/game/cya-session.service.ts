@@ -50,9 +50,9 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
   const store = createGameEngineStateStorage(db);
   /** One step at a time for a chat, and one start: a second request waits and sees what the first one did. */
   const lines = new Map<string, Promise<unknown>>();
-  /** The last time the player left a setup to the story, by the id of that request: one begun before it is not kept, a
-   *  later one is, also where the request is sent again. */
-  const left = new Map<string, string>();
+  /** The requests that left a setup to the story, by their ids: one begun before the last of them is not kept, a later one
+   *  is, also where a request is sent again. */
+  const left = new Map<string, Set<string>>();
   const setupOf = (chatId: string, anchor: string) => `${chatId}\n${anchor}`;
   const inLine = <T>(chatId: string, run: () => Promise<T>): Promise<T> => {
     const next = (lines.get(chatId) ?? Promise.resolve()).then(run, run);
@@ -169,8 +169,8 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
     /** The fight that message started: the one saved, or a new one. */
     start: (chatId: string, anchor: string, debugMode = false) => {
       const setup = setupOf(chatId, anchor);
-      const before = left.get(setup);
-      const gone = () => left.get(setup) !== before;
+      const before = left.get(setup)?.size ?? 0;
+      const gone = () => (left.get(setup)?.size ?? 0) !== before;
       return inLine(chatId, () =>
         answered(chatId, async () => {
           if (gone()) return MOVED_ON;
@@ -214,7 +214,8 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
     /** The player leaves the setup to the story: what is still being made is thrown away. A fight that was saved first
      *  is answered instead, for it has begun and its first turns may stand on the sheets. */
     leave: async (chatId: string, anchor: string, leaving: string): Promise<CyaAnswer> => {
-      left.set(setupOf(chatId, anchor), leaving);
+      const setup = setupOf(chatId, anchor);
+      left.set(setup, (left.get(setup) ?? new Set()).add(leaving));
       // After any save that is under way: it either stands by now or finds the mark.
       return withChatMetadataPatchQueue(chatId, () => state(chatId, anchor));
     },

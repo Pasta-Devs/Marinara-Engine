@@ -176,7 +176,10 @@ try {
   meanwhile = async () => {
     second = sessions.start(chat.id, anchor);
     gone = await sessions.leave(chat.id, anchor, "first");
+    // Sent again, an older one does not take that back.
+    await sessions.leave(chat.id, anchor, "older");
   };
+  await sessions.leave(chat.id, anchor, "older");
   const leftAlone = await sessions.start(chat.id, anchor);
   meanwhile = undefined;
   assert.deepEqual(gone, { ok: true, fight: null });
