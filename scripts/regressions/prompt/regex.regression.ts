@@ -26,6 +26,7 @@ import {
   createRegexScriptExport,
   getRegexImportEntries,
   normalizeRegexImportEntry,
+  summarizeRegexImport,
   regexImportSkipReason,
 } from "../../../packages/client/src/lib/regex-script-transfer.js";
 import { translate } from "../../../packages/client/src/localization/i18n.js";
@@ -456,6 +457,32 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a placement that does not exist here is only worth a word once its script is in",
+    run() {
+      const entry = (scriptName: string, placement: number[]) => ({ scriptName, findRegex: "/x/g", placement });
+      const entries = [entry("Both", [2, 5]), entry("Lore only", [5]), entry("Refused", [1, 5]), entry("Plain", [2])];
+      const sent = entries.map((each, index) => normalizeRegexImportEntry(each, index));
+      const refused = { details: [{ path: "name", message: "Too long" }] };
+      assert.deepEqual(summarizeRegexImport(entries, sent, [{ id: "a" }, refused, { id: "b" }]), {
+        imported: 2,
+        failed: [
+          translate("ui.regex.importEntryRejected", {
+            number: 2,
+            reason: translate("ui.regex.importSkippedPlacement"),
+          }),
+          translate("ui.characters.characterregexsection.importEntryFailed", {
+            number: 3,
+            name: "Refused",
+            reason: "name: Too long",
+          }),
+        ],
+        warnings: [
+          translate("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", { count: 1, value1: 1, value2: "5" }),
+        ],
+      });
+    },
+  },
+  {
     name: "a chat's messages come out as they do one at a time, whatever the script",
     run() {
       const texts = [
@@ -643,6 +670,10 @@ const cases: RegressionCase[] = [
         );
         assert.deepEqual(macro.texts, ["x", ...Array<string>(50).fill(SLOW_TEXT), "x", "x"]);
         assert.ok(macro.calls <= 6, `${macro.calls} guarded calls for 50 slow messages and a macro`);
+        // So do the newest ones a depth range lets it reach.
+        const deep = [SLOW_TEXT, "ab", "ab", "new", "newer", "newest"];
+        const ranged = run(deep, [promptScript("(a+)+{{char}}", "x", { minDepth: 3 })]);
+        assert.deepEqual(ranged.texts, [SLOW_TEXT, "x", "x", "new", "newer", "newest"]);
       } finally {
         logger.warn = priorWarn;
       }

@@ -252,7 +252,7 @@ This is a hint, not an error. You can save the script, and it runs.
 ### When a regex takes too long
 
 - **In the chat**: Marinara stops the regex after about one second and shows the message without it. Your other scripts still change that message. The first time, a short notice names the script. If it keeps happening, the script stays off until you reload the page or change its pattern or flags.
-- **In the text the model receives**: the script is skipped for that message only. A pattern with the hint is also left out of the older messages once it took too long on three messages of one prompt.
+- **In the text the model receives**: the script is skipped for that message only. If a pattern with the hint keeps taking too long in one prompt, it is also left out of the older messages.
 
 A script that was stopped in the chat has a gray **Took too long** label. You see it in **Presets → Regexes**, in the character's or preset's list of scripts, and under the pattern in the editor. The label goes away when you reload the page or change the pattern or flags.
 

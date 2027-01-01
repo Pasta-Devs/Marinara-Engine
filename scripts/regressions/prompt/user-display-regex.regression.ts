@@ -15,6 +15,8 @@ process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 
 const asked: { source: string; text: string }[] = [];
 let workersEnded = 0;
+/** Makes the worker that was busy last find its matches after all. */
+let endLast = () => {};
 /** Answers like workers/regex-matches.worker.ts. A run of a's keeps it busy for good. */
 class StandInWorker {
   onmessage: ((event: { data: unknown }) => void) | null = null;
@@ -23,7 +25,7 @@ class StandInWorker {
   }
   postMessage({ source, flags, text }: { source: string; flags: string; text: string }) {
     asked.push({ source, text });
-    if (text.includes("aaaaaa")) return;
+    if (text.includes("aaaaaa")) return void (endLast = () => this.onmessage?.({ data: [] }));
     const data = structuredClone(findRegexMatches(text, new RegExp(source, flags)));
     queueMicrotask(() => this.onmessage?.({ data }));
   }
@@ -88,7 +90,11 @@ assert.equal(userMessageTakesDisplayRegex(null), false);
 // ── Patterns the safety check turns down ──
 
 /** One message on the page: what it shows each time it is drawn, until it has nothing left to wait for. */
-async function drawn(text: string, script: ReturnType<typeof parseScript>, options: { live?: boolean } = {}) {
+async function drawn(
+  text: string,
+  script: ReturnType<typeof parseScript>,
+  options: { live?: boolean; chatId?: string } = {},
+) {
   let redraws = 0;
   const message = new RegexDrawings(() => void (redraws += 1));
   const show = () =>
@@ -137,6 +143,15 @@ assert.equal(asked.length, 0);
 const changed = parseScript(row("display", "(a+)+b+", "<$1>"));
 assert.deepEqual(await drawn("a third cab", changed), ["", "a third c<a>"]);
 
+// A saved reply starts with what was drawn while it was written. Another chat's reply with the same opening does not.
+const opening = "Status: calm. ".repeat(20);
+await drawn(`${opening}One cab`, changed, { live: true, chatId: "one" });
+assert.deepEqual(await drawn(`${opening}Two cab`, changed, { chatId: "two" }), ["", `${opening}Two c<a>`]);
+assert.deepEqual(await drawn(`${opening}One cab.`, changed, { chatId: "one" }), [
+  `${opening}One c<a>`,
+  `${opening}One c<a>.`,
+]);
+
 // Another name for the speaker draws the message again. A macro with a new value every time does not do so for ever.
 asked.length = 0;
 let speaker = () => "Mira";
@@ -167,6 +182,42 @@ let roll = 0;
 speaker = () => String((roll += 1));
 await redrawnUntilDone();
 assert.ok(asked.length <= 6, `asked ${asked.length} times`);
+
+// WebKit can't end a busy worker, so its script waits. The texts it missed meanwhile are drawn again after that.
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: {
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  },
+});
+const webkit = (await import(
+  new URL("../../../packages/client/src/lib/slow-regex.ts?webkit", import.meta.url).href
+)) as typeof import("../../../packages/client/src/lib/slow-regex.js");
+assert.notEqual(webkit.RegexDrawings, RegexDrawings, "a page of its own");
+workersEnded = 0;
+let chatRedraws = 0;
+const chat = new webkit.RegexDrawings(() => void (chatRedraws += 1));
+chat.open();
+const showInChat = (text: string, order: number) =>
+  chat.show({ place: text, text, order, inputs: [slow] }, () => regexReplacementSteps(text, slow));
+const showChat = () => [showInChat(LONG_RUN, 0), showInChat("one more cab", 1)];
+showChat();
+const settledChat = async () => {
+  for (let waits = 0; chat.isWaiting(LONG_RUN) || chat.isWaiting("one more cab"); waits += 1) {
+    assert.ok(waits < 200, "the chat is drawn in the end");
+    await new Promise((resolve) => realTimeout(resolve, 5));
+    showChat();
+  }
+  return showChat();
+};
+assert.deepEqual(await settledChat(), [LONG_RUN, "one more cab"], "the second message goes without the busy script");
+assert.equal(workersEnded, 0);
+chatRedraws = 0;
+endLast();
+assert.equal(workersEnded, 1);
+assert.equal(chatRedraws, 1, "the chat is asked to draw again");
+showChat();
+assert.deepEqual(await settledChat(), [LONG_RUN, "one more c<a>"]);
 
 Object.assign(globalThis, { setInterval: realInterval, setTimeout: realTimeout });
 performance.now = realNow;

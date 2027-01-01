@@ -2265,13 +2265,6 @@ export function GameNarration({
     localizeUi,
   ]);
 
-  // The turn starts once its slow regexes have run, as it does once its scene is prepared: typing, voices and the
-  // next step would otherwise begin on text that is about to change.
-  const heldForRegex = segments.some((segment) =>
-    isHeldForRegex(segmentTextKey(segment.sourceMessageId, segment.sourceSegmentIndex ?? 0)),
-  );
-  const scenePreparing = sceneIsPreparing || heldForRegex;
-
   // O(1) segment-id to index lookup, rebuilt only when `segments` changes. Calling
   // `segments.findIndex(...)` in every log renderer makes stacked logs O(n²) in segment count and
   // freezes long chats (#3104).
@@ -2398,6 +2391,23 @@ export function GameNarration({
     speakerColors,
     sourceMessagesById,
   ]);
+
+  // The turn starts once its slow regexes have run, as it does once its scene is prepared: typing, voices, a note's
+  // text and the next step would otherwise begin on text that is about to change.
+  const heldForRegex =
+    segments.some(({ sourceMessageId, sourceSegmentIndex, readableContent }) => {
+      const index = sourceSegmentIndex ?? 0;
+      return (
+        isHeldForRegex(segmentTextKey(sourceMessageId, index)) ||
+        (readableContent != null && isHeldForRegex(segmentTextKey(sourceMessageId, `${index}:readable`)))
+      );
+    }) ||
+    [...sideLineMap.values()].some((lines) =>
+      lines.some((line) =>
+        isHeldForRegex(segmentTextKey(line.voiceSourceMessageId, line.voiceSourceSegmentIndex ?? 0)),
+      ),
+    );
+  const scenePreparing = sceneIsPreparing || heldForRegex;
 
   // One-request dice: the inline marker (#6215)
   // The substituted number is saved bare, so the breakdown is reattached here at render

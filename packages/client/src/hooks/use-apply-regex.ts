@@ -283,6 +283,7 @@ export function useApplyRegex() {
   const { data: regexScripts } = useRegexScripts();
   const quoteFormat = useUIStore((s) => s.quoteFormat);
   const activePromptPresetId = useChatStore((s) => s.activeChat?.promptPresetId ?? null);
+  const chatId = useChatStore((s) => s.activeChatId);
   const { data: presets } = usePresets();
   const presetScopedRegexMode = presets?.find((preset) => preset.id === activePromptPresetId)?.scopedRegexMode;
   const drawings = useRegexDrawings();
@@ -315,7 +316,7 @@ export function useApplyRegex() {
         characterId,
         activePromptPresetId,
       ];
-      const drawing = { place, text, order: depth ?? 0, live, raw, inputs, resolveMacros };
+      const drawing = { place, text, order: depth ?? 0, live, raw, chatId, inputs, resolveMacros };
       if (scriptsPending) return drawings.showBeforeScripts(drawing);
       return drawings.show(drawing, (resolveMacros) =>
         applyScriptsSteps(text, parsedScripts, placement, {
@@ -326,7 +327,7 @@ export function useApplyRegex() {
         }),
       );
     },
-    [activePromptPresetId, drawings, parsedScripts, presetScopedRegexMode, scriptsPending, usesDepthRange],
+    [activePromptPresetId, chatId, drawings, parsedScripts, presetScopedRegexMode, scriptsPending, usesDepthRange],
   );
 
   const applyToAIOutput = useCallback(

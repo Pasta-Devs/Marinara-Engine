@@ -129,6 +129,8 @@ type PromptScript = {
   maxDepth: number | null;
   /** Messages of this prompt on which the pattern ran out of time, counted when isPatternSafe refuses it. */
   stops: number;
+  /** Messages it still reaches after this one, where they come oldest first. */
+  toCome: number;
 };
 
 /** The scripts that run in this prompt, in order. */
@@ -171,6 +173,7 @@ function preparePromptScripts(
       minDepth: finiteNumberOrNull(script.minDepth),
       maxDepth: finiteNumberOrNull(script.maxDepth),
       stops: 0,
+      toCome: 0,
     });
   }
   return prepared;
@@ -222,12 +225,13 @@ function applyPromptScriptsToText(
   let result = text;
   for (const script of scripts) {
     if (!scriptApplies(script, placement, depth)) continue;
+    script.toCome -= 1;
     const source = resolveFindPattern(script.findRegex, options);
     const re = compileFindPattern(source, script.flags);
     if (!re) continue;
     const slow = isPatternSafe(source) ? undefined : script;
     // The messages come oldest first here, so after one stop the newest ones get the tries that are left.
-    if (slow && slow.stops > 0 && depth >= SLOW_PATTERN_STOPS) continue;
+    if (slow && slow.stops > 0 && slow.toCome >= SLOW_PATTERN_STOPS) continue;
     if (regexReplaceFinishes(re, [result], slow)[0]) result = replaceWithScript(result, re, script, options);
   }
   return result;
@@ -294,6 +298,9 @@ export function applyRegexScriptsToPromptMessages<T extends RegexMessageLike>(
     const script = group[0]!;
     // A macro in the pattern is resolved with each message's own seed, so every message has a pattern of its own.
     if (group.length > 1 || (options?.resolveMacros && script.findRegex.includes("{{"))) {
+      for (const member of group) {
+        member.toCome = targets.filter(({ placement, depth }) => scriptApplies(member, placement, depth)).length;
+      }
       for (const { message, placement, depth, options: own } of targets) {
         message.content = applyPromptScriptsToText(message.content, group, placement, depth, own);
       }

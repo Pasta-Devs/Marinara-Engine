@@ -534,27 +534,6 @@ assert.match(
   "unsupported placement warnings must use the localized message",
 );
 
-// A character's and a preset's own import share one hook.
-const scopedRegexImportSource = readFileSync(
-  join(repositoryRoot, "packages/client/src/hooks/use-regex-scripts.ts"),
-  "utf8",
-);
-const scopedRegexImportLoop =
-  /for \(const \[index, entry\] of entries\.entries\(\)\) \{[\s\S]*?return \{ imported, failed, warnings \};/u.exec(
-    scopedRegexImportSource,
-  )?.[0];
-assert.ok(scopedRegexImportLoop, "the scoped regex import loop remains discoverable");
-assert.match(
-  scopedRegexImportLoop,
-  /imported\+\+;[\s\S]*?getUnsupportedStRegexPlacements\(entry\)[\s\S]*?ignoredUnsupportedRegexPlacements"/u,
-  "unsupported placements produce a localized warning only after the scoped regex imports successfully",
-);
-assert.doesNotMatch(
-  scopedRegexImportLoop.slice(scopedRegexImportLoop.indexOf("getUnsupportedStRegexPlacements")),
-  /continue;/u,
-  "unsupported SillyTavern placements must not discard an entire scoped regex entry",
-);
-
 const gameSetupWizardSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/game/GameSetupWizard.tsx"),
   "utf8",

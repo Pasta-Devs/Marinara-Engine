@@ -72,6 +72,10 @@ let worker: Promise<Worker | null> | null = null;
 let workerUnusable = typeof Worker === "undefined";
 /** Stopped workers that are still busy, each with the script it is at. */
 const leftRunning = new Map<Worker, string>();
+/** How many of them have ended since. A drawing that went without a script they were at is made again after that. */
+let ended = 0;
+/** The components with such a drawing. */
+const waitingForEnd = new Set<() => void>();
 
 /** The worker, started by the first call. Null where the page may not have one. */
 function startWorker(): Promise<Worker | null> {
@@ -112,6 +116,10 @@ function replaceWorker(stopped: Worker, script: SlowScript) {
   stopped.onmessage = stopped.onerror = () => {
     leftRunning.delete(stopped);
     stopped.terminate();
+    ended += 1;
+    const redraws = [...waitingForEnd];
+    waitingForEnd.clear();
+    for (const redraw of redraws) redraw();
   };
 }
 
@@ -157,13 +165,15 @@ function runHere(steps: RegexSteps, leaveOut: (asked: SlowRegex) => boolean): st
 /** The scripts' result without the slow ones. */
 export const runWithoutSlowRegexes = (steps: RegexSteps): string => runHere(steps, () => true)!;
 
-/** Whether a slow pattern is not to run on this text, now or any more. */
+/** Whether a slow pattern is not to run on this text any more. */
 function isOff({ script, text }: SlowRegex): boolean {
-  const key = scriptKey(script);
-  const stoppedOn = stops.get(key);
-  if (stoppedOn && (stoppedOn.size >= MAX_STOPS || stoppedOn.has(text))) return true;
-  return workerUnusable || leftRunning.size >= MAX_LEFT_RUNNING || [...leftRunning.values()].includes(key);
+  const stoppedOn = stops.get(scriptKey(script));
+  return workerUnusable || (!!stoppedOn && (stoppedOn.size >= MAX_STOPS || stoppedOn.has(text)));
 }
+
+/** Whether it has to wait until a stopped worker has ended. */
+const isBusy = ({ script }: SlowRegex): boolean =>
+  leftRunning.size >= MAX_LEFT_RUNNING || [...leftRunning.values()].includes(scriptKey(script));
 
 type Run = { place: Place; draw: () => Promise<void> };
 const queue = new Set<Run>();
@@ -196,6 +206,8 @@ type Drawn = {
   /** What a finished text's drawing depended on besides the text. With the same again it is the same drawing. */
   inputs?: readonly unknown[];
   macros?: readonly (readonly [macro: string, value: string])[];
+  /** What `ended` was when a script had to be left out because it was busy. */
+  leftOutAt?: number;
 };
 type Place = {
   drawn?: Drawn;
@@ -228,7 +240,7 @@ function remember(drawn: Drawn) {
 }
 
 /** The last drawing of a reply that was being written. The saved message starts with it, in another component. */
-let lastLive: Drawn | undefined;
+let lastLive: { chatId: string; drawn: Drawn } | undefined;
 
 export type RegexDrawing = {
   /** Which of the component's texts this is. A new text in the same place keeps the old drawing until it is ready. */
@@ -238,6 +250,8 @@ export type RegexDrawing = {
   order: number;
   /** The reply is still being written. */
   live?: boolean;
+  /** The chat this message is in. */
+  chatId?: string | null;
   /** Answer with the text without the missing scripts, rather than with nothing, while it is held back. */
   raw?: boolean;
   /** Everything the result depends on besides the text and its macros. */
@@ -260,6 +274,7 @@ export class RegexDrawings {
     this.closed = false;
     return () => {
       this.closed = true;
+      waitingForEnd.delete(this.redraw);
       for (const place of this.places.values()) {
         this.settle(place);
         if (place.run && queue.delete(place.run)) this.finish(place);
@@ -273,7 +288,7 @@ export class RegexDrawings {
   isHeld = (place: string) => this.places.get(place)?.held === true;
 
   show = (drawing: RegexDrawing, steps: (resolveMacros?: ResolveMacros) => RegexSteps): string => {
-    const { text, order, live = false, raw = false, resolveMacros } = drawing;
+    const { text, order, live = false, raw = false, chatId, resolveMacros } = drawing;
     const place = this.place(drawing.place);
     if (!live) place.leftOut.clear();
     const drawn = this.current(place, drawing);
@@ -282,7 +297,10 @@ export class RegexDrawings {
       this.settle(place);
       return drawn.result;
     }
-    const result = runHere(steps(resolveMacros), (asked) => place.leftOut.has(scriptKey(asked.script)) || isOff(asked));
+    const result = runHere(
+      steps(resolveMacros),
+      (asked) => place.leftOut.has(scriptKey(asked.script)) || isOff(asked) || this.waitsForEnd(asked),
+    );
     if (result !== undefined) {
       place.drawn = { text, result, at: 0 };
       this.settle(place);
@@ -297,7 +315,9 @@ export class RegexDrawings {
       void work();
     }
     place.waitingSince ||= performance.now();
-    if (!live && !place.drawn && order === 0 && lastLive && startsLike(text, lastLive.text)) place.drawn = lastLive;
+    if (!live && !place.drawn && order === 0 && chatId && lastLive?.chatId === chatId) {
+      if (startsLike(text, lastLive.drawn.text)) place.drawn = lastLive.drawn;
+    }
     if (place.drawn && (live || this.holdBack(place))) return place.drawn.result;
     if (this.holdBack(place) && !raw) return "";
     return runWithoutSlowRegexes(steps(resolveMacros));
@@ -325,6 +345,10 @@ export class RegexDrawings {
   /** The worker's drawing, when running the scripts again would only repeat it. */
   private current(place: Place, { text, live, inputs, resolveMacros }: RegexDrawing): Drawn | undefined {
     const drawn = place.drawn?.text === text ? place.drawn : live ? undefined : remembered.get(text);
+    if (drawn?.leftOutAt !== undefined) {
+      if (drawn.leftOutAt !== ended) return undefined;
+      waitingForEnd.add(this.redraw);
+    }
     if (live) return drawn?.live ? drawn : undefined;
     if (!drawn?.macros || !drawn.inputs?.every((input, index) => input === inputs[index])) return undefined;
     if (drawn.macros.every(([macro, value]) => resolveMacros?.(macro) === value)) return drawn;
@@ -345,6 +369,13 @@ export class RegexDrawings {
     return true;
   }
 
+  /** Whether the script is busy. If so, the component is redrawn once it no longer is. */
+  private waitsForEnd(asked: SlowRegex): boolean {
+    if (!isBusy(asked)) return false;
+    waitingForEnd.add(this.redraw);
+    return true;
+  }
+
   private finish(place: Place) {
     place.run = undefined;
     this.running -= 1;
@@ -359,7 +390,7 @@ export class RegexDrawings {
 
   private async draw(place: Place) {
     const { drawing, steps: makeSteps } = place.wanted!;
-    const { text, live = false, inputs, resolveMacros } = drawing;
+    const { text, live = false, chatId, inputs, resolveMacros } = drawing;
     const macros: [string, string][] = [];
     const steps = makeSteps(
       resolveMacros &&
@@ -369,11 +400,15 @@ export class RegexDrawings {
           return value;
         }),
     );
+    let leftOutAt: number | undefined;
     let step = steps.next();
     while (!step.done && !this.closed) {
       const asked = step.value;
       let matches: Matches = null;
-      if (!place.leftOut.has(scriptKey(asked.script)) && !isOff(asked)) {
+      if (place.leftOut.has(scriptKey(asked.script)) || isOff(asked)) {
+        // It stays out of this text.
+      } else if (this.waitsForEnd(asked)) leftOutAt ??= ended;
+      else {
         const answer = await askWorker(asked);
         if (answer === "stopped") {
           noteStop(asked, live);
@@ -384,9 +419,10 @@ export class RegexDrawings {
     }
     this.finish(place);
     if (!step.done || this.closed) return;
-    place.drawn = { text, result: step.value, at: performance.now(), ...(live ? { live } : { inputs, macros }) };
+    const made = { text, result: step.value, at: performance.now(), leftOutAt };
+    place.drawn = { ...made, ...(live ? { live } : { inputs, macros }) };
     if (live) {
-      lastLive = place.drawn;
+      if (chatId) lastLive = { chatId, drawn: place.drawn };
       this.settle(place);
     } else if (!workerUnusable) remember(place.drawn);
     if (this.running > 0 && performance.now() - this.redrawnAt < REDRAW_MS) return;

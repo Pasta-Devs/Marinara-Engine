@@ -720,12 +720,11 @@ export function RegexScriptEditor() {
                 placeholder={localizeUi("ui.agents.regexscripteditor.eG")}
               />
               {regexError && <p className="mt-1 text-[0.625rem] text-red-400">{regexError}</p>}
-              {mayBeSlow && (
-                <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.regex.slowPatternHint")}{" "}
-                  <RegexTookTooLongLabel findRegex={localFindRegex} flags={localFlags} />
-                </p>
-              )}
+              {/* A pattern can become slow once its macros are resolved, so the label does not depend on the hint. */}
+              <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)] empty:hidden">
+                {mayBeSlow && <>{localizeUi("ui.regex.slowPatternHint")} </>}
+                <RegexTookTooLongLabel findRegex={localFindRegex} flags={localFlags} />
+              </p>
             </div>
           </FieldGroup>
 
