@@ -170,13 +170,20 @@ try {
   assert.equal((await sessions.start(chat.id, "no-such")).ok, false);
 
   // Left to the story while it is being made: nothing of it is kept, and it can still be begun anew.
+  // A second request that came before it was left is no new beginning.
   let gone: unknown;
-  meanwhile = async () => (gone = await sessions.leave(chat.id, anchor));
+  let second: ReturnType<typeof sessions.start> | undefined;
+  meanwhile = async () => {
+    second = sessions.start(chat.id, anchor);
+    gone = await sessions.leave(chat.id, anchor);
+  };
   const leftAlone = await sessions.start(chat.id, anchor);
   meanwhile = undefined;
   assert.deepEqual(gone, { ok: true, fight: null });
+  assert.equal((await second)?.ok, false);
   assert.ok(!leftAlone.ok && leftAlone.code === 409);
   assert.deepEqual(await sessions.state(chat.id, anchor), { ok: true, fight: null });
+  asked = 0;
 
   // Two requests at once are one fight.
   // Its dice are the same every time, and it is one the party wins.
@@ -276,7 +283,8 @@ try {
   );
   assert.notEqual(short.fight.turn?.unit, short.fight.units[0]!.id);
   // Brought round on the sheet between two steps, she stands in the next one, and keeps what was written.
-  await down("Ada", 5);
+  // (with more than one blow of Vic's takes)
+  await down("Ada", 9);
   const { revision, turn } = short.fight;
   const stood = await sessions.command(chat.id, next, revision, { type: "pass", unit: turn!.unit });
   assert.ok(stood.ok && stood.fight);

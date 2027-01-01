@@ -1,7 +1,7 @@
 // React Query: the two requests a Choose Your Action fight makes, and whether its end was already told
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CombatSummary, CyaCommand, CyaView, Message, RulesetLiveStates } from "@marinara-engine/shared";
-import { api } from "../lib/api-client";
+import { api, ApiError } from "../lib/api-client";
 import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { useUIStore } from "../stores/ui.store";
@@ -34,12 +34,15 @@ export function useCyaStart() {
 
 /** Leaves a fight that is still being set up to the story. The fight, where it had begun after all: then it is played. */
 export async function leaveCyaSetup(chatId: string, anchor: string): Promise<CyaFightView | null> {
-  try {
-    return (await api.post<{ fight: CyaFightView | null }>("/game/cya/leave", { chatId, anchor })).fight;
-  } catch {
-    // Out of reach, or its rules are gone: there is nothing to play, so the story has it.
-    return null;
-  }
+  for (let tries = 0; tries < 3; tries++)
+    try {
+      return (await api.post<{ fight: CyaFightView | null }>("/game/cya/leave", { chatId, anchor })).fight;
+    } catch (failed) {
+      // Its rules are gone: there is nothing to play, so the story has it. One that was lost is said again.
+      if (failed instanceof ApiError) break;
+      await new Promise((done) => setTimeout(done, 1000));
+    }
+  return null;
 }
 
 /** Plays one command on the fight as it was seen (`revision`). */

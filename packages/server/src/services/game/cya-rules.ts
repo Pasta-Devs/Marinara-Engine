@@ -16,6 +16,8 @@ export interface CyaGame {
   anchor: string;
   /** The checkpoints loaded when it was read: one more, and what was made for it is not written. */
   loads: number;
+  /** Whether the player has left this setup to the story since it was begun. */
+  left?: () => boolean;
   meta: Record<string, unknown>;
   definition: RulesetDefinition | null;
   packageId: string | null;
@@ -24,9 +26,9 @@ export interface CyaGame {
   messages: ReadonlyArray<{ id: string; role: string; content: string; extra?: unknown }>;
 }
 
-/** A checkpoint loaded while the model was asked: nothing of this fight is written into what it put back. */
+/** A checkpoint loaded, or the setup left, while the model was asked: nothing of this fight is written into what it put back. */
 export const cyaStillThere = (game: CyaGame): void => {
-  if (checkpointLoads(game.chatId) !== game.loads) throw new CyaRefused("The fight has moved on.");
+  if (checkpointLoads(game.chatId) !== game.loads || game.left?.()) throw new CyaRefused("The fight has moved on.");
 };
 
 /** The story as it stood when the fight began: a page told after it (a fight begun again from its save) is not of it. */

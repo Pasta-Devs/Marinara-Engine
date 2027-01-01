@@ -128,7 +128,8 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
   useEffect(() => start(), [start]);
   // Nothing on its way and nothing said: the request was lost, so it is made again. One that is on its way has no time
   // limit, for a slow model may take minutes: the player leaves that one to the story.
-  const stalled = !fight && !error && !starting;
+  const [leaving, setLeaving] = useState(false);
+  const stalled = !fight && !error && !starting && !leaving;
   useEffect(() => {
     if (!stalled) return;
     const wait = setTimeout(start, 3000);
@@ -143,16 +144,25 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
     return () => clearTimeout(wait);
   }, [fight, error, anchor]);
 
-  const [leaving, setLeaving] = useState(false);
+  const visit = useRef(0);
+  useEffect(() => {
+    setLeaving(false);
+    return () => void visit.current++;
+  }, [chatId, anchor]);
   const leave = async () => {
+    const from = visit.current;
     setLeaving(true);
-    // An Engine that does not answer holds nobody here.
+    // The Engine gives the setup up as soon as it hears of this, before it answers: a slow answer holds nobody here.
     const begun = await Promise.race([
       anchor ? leaveCyaSetup(chatId, anchor) : null,
       new Promise<null>((done) => setTimeout(done, 5000, null)),
     ]);
-    setLeaving(false);
-    if (begun) return show(begun, false);
+    // (another fight, or none, has the screen by now)
+    if (visit.current !== from) return;
+    if (begun) {
+      setLeaving(false);
+      return show(begun, false);
+    }
     ctx.onCombatEnd("flee", {
       outcome: "flee",
       rounds: 0,
@@ -218,7 +228,7 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
         <div className="gm-cya-wait">
           {error ? (
             <FightNotice alert text={error}>
-              <button type="button" className="gm-button is-primary" disabled={busy} onClick={start}>
+              <button type="button" className="gm-button is-primary" disabled={busy || leaving} onClick={start}>
                 {t("game.cya.retry")}
               </button>
               {toStory}
