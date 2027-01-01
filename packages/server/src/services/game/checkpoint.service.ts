@@ -129,7 +129,6 @@ const CHECKPOINT_GAME_METADATA_KEYS_V1 = [
   "gamePartyCharacterIds",
   "gamePartySheet",
   "gameNpcs",
-  "gameBonds",
   "gameJournal",
   "gamePlayerNotes",
   "gameInventory",
@@ -158,6 +157,8 @@ export const CHECKPOINT_GAME_METADATA_KEYS = [
   // What a party has learned of its foes: their weak spots, and what hurts them.
   "gameCyaKnown",
   "gameMarinaraKnown",
+  // How the party and the player get on (game-bonds.ts).
+  "gameBonds",
 ] as const;
 
 /**

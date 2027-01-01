@@ -34,6 +34,7 @@ import { cn } from "../../lib/utils";
 import { GAME_WINDOW_CONTENT_CLASS } from "../../lib/chat-widget-colors";
 import { api } from "../../lib/api-client";
 import { toastError } from "../../lib/error-text";
+import { formatNumber } from "../../lib/format";
 import { translate } from "../../localization/i18n";
 import { downloadJsonFile } from "../../lib/download-json";
 import { useWorldJournal } from "../../hooks/use-game";
@@ -745,7 +746,7 @@ function BondsView({ bonds }: { bonds: GameBondPair[] }) {
             </span>
             <span className={cn("shrink-0 text-[0.65rem]", BOND_BAND_STYLE[bond.band])}>
               {localizeUi(`ui.game.gamejournal.bond.${bond.band}`)} ({bond.value > 0 ? "+" : ""}
-              {bond.value})
+              {formatNumber(bond.value)})
             </span>
           </div>
           {bond.why ? <div className="mt-0.5 text-[0.65rem] text-white/45">{bond.why}</div> : null}
