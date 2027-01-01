@@ -531,16 +531,18 @@ async function checkThrowingStart() {
 async function checkPromptMigration() {
   const shape = { name: "Old", description: "", phase: "parallel", imagePath: null } as const;
   const definition = { ...shape, enabledByDefault: false, category: "misc", defaultPromptTemplate: "Default." };
-  replaceBuiltInAgentDefinitions(["edited", "untouched"].map((id) => ({ ...definition, id })) as any);
+  replaceBuiltInAgentDefinitions(["edited", "moved", "untouched"].map((id) => ({ ...definition, id })) as any);
   const agents = createAgentsStorage(db);
   const create = (type: string) =>
     agents.create({ ...shape, type, enabled: true, connectionId: null, promptTemplate: "Default.", settings: {} });
-  const [edited, untouched] = [await create("edited"), await create("untouched")];
+  const [edited, moved, untouched] = [await create("edited"), await create("moved"), await create("untouched")];
   const read = await db.select().from(agentConfigs);
   await agents.update(edited!.id, { promptTemplate: "Mine." });
+  await agents.update(moved!.id, { phase: "post_processing" });
   const stale = { select: () => ({ from: async () => read }), update: db.update.bind(db) };
   await migrateLegacyDefaultAgentPrompts(stale as never);
   assert.equal((await agents.getById(edited!.id))!.promptTemplate, "Mine.", "an edit made meanwhile stays");
+  assert.equal((await agents.getById(moved!.id))!.promptTemplate, "Default.", "also one of another field");
   assert.equal((await agents.getById(untouched!.id))!.promptTemplate, "", "an old default is migrated");
 }
 

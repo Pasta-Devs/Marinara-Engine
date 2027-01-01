@@ -219,6 +219,8 @@ export async function migrateLegacyDefaultAgentPrompts(db: DB) {
         eq(agentConfigs.id, row.id),
         eq(agentConfigs.promptTemplate, row.promptTemplate),
         eq(agentConfigs.settings, row.settings),
+        eq(agentConfigs.description, row.description),
+        eq(agentConfigs.phase, row.phase),
       );
       await db.update(agentConfigs).set(update).where(unchanged);
     }
