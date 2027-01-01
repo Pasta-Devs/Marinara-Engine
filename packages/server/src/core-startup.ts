@@ -412,7 +412,8 @@ export async function startCoreServices(
   // the local model then works while packages load.
   await startExtensions();
   startChatModel();
-  let assets = await assetFoldersStamp();
+  // Before any package runs, so a folder it adds counts as a change. Without packages nothing compares it.
+  let assets = capabilityModuleRuntime.startingPackages().length > 0 ? await assetFoldersStamp() : "";
   const loadPackages = async () => {
     const afterPackage = async () => {
       await refreshCapabilityAgentRegistry();
