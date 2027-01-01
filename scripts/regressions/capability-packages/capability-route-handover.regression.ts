@@ -100,6 +100,7 @@ const provider = await startFakeProvider((_body, response) => {
   response.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Fine reply." } }] }));
 });
 
+// regression-layout: source-path the server it starts is imported from here; the only file read is installed.json.
 const server = "../../../packages/server/src";
 const { buildApp } = await import(`${server}/app.js`);
 const { capabilityModuleRuntime: runtime, CAPABILITY_START_TIMEOUT_MS } = await import(
