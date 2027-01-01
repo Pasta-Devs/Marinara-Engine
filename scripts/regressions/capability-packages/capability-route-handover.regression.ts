@@ -66,6 +66,11 @@ function install(shapes: Record<string, { permissions: string[]; agents?: boolea
           bytes: Buffer.byteLength(text),
         })),
         permissions,
+        ...(permissions.includes("scenes") && {
+          schemaVersion: 2,
+          capabilityApi: { major: 1, minor: 66 },
+          builtAgainst: { engineVersion: "2.5.4", engineCommit: "0".repeat(40) },
+        }),
         restartRequired: false,
       },
       installedAt: "2026-01-01T00:00:00.000Z",
@@ -106,6 +111,9 @@ const server = "../../../packages/server/src";
 const { buildApp } = await import(`${server}/app.js`);
 const { capabilityModuleRuntime: runtime, CAPABILITY_START_TIMEOUT_MS } = await import(
   `${server}/services/capability-packages/capability-module-runtime.service.js`
+);
+const { registerCapabilitySceneOrigin, getCapabilitySceneOrigin } = await import(
+  `${server}/services/capability-packages/capability-scene-origin.service.js`
 );
 const { capabilityPackageManager } = await import(`${server}/services/capability-packages/package-manager.service.js`);
 const { createAutomaticBackupService } = await import(`${server}/services/backup/automatic-backups.js`);
@@ -447,7 +455,7 @@ async function checkLoading() {
 async function checkTimeLimit() {
   const never = gate();
   let context: Context = {};
-  install({ hung: { permissions: ["agent-runtime", "routes"] }, after: { permissions: ["agent-runtime"] } });
+  install({ hung: { permissions: ["agent-runtime", "routes", "scenes"] }, after: { permissions: ["agent-runtime"] } });
   activate.hung = async (value) => {
     context = value;
     await never.held;
@@ -466,6 +474,11 @@ async function checkTimeLimit() {
   assert.equal(hung.status, "active", "the next start tries again");
   assert.equal(hung.version, VERSION);
   assert.throws(() => context.api.registerService("hung:late", {}), /activation ended/u);
+  const replacement = { getContext: () => null };
+  const release = registerCapabilitySceneOrigin("hung", replacement);
+  assert.throws(() => context.api.registerSceneOrigin({ getContext: () => null }), /activation ended/u);
+  assert.equal(getCapabilitySceneOrigin("hung"), replacement, "the provider that took over stays");
+  release();
   assert.equal((await send("DELETE", "/api/capability-packages/hung", { headers: admin })).status, 200);
   await shutDown();
 }

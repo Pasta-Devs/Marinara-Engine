@@ -644,6 +644,12 @@ class CapabilityModuleRuntime {
                   `Capability package ${installed.id} must declare the "scenes" permission to be a scene origin`,
                 );
               }
+              // It would replace the provider of the activation that took over.
+              if (!activationLive) {
+                throw new Error(
+                  `Capability package ${installed.id} cannot be a scene origin after its activation ended`,
+                );
+              }
               return trackCleanup(registerCapabilitySceneOrigin(installed.id, provider));
             },
             registerAchievements: (achievements) => {
