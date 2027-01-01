@@ -7,7 +7,7 @@ import {
   isTrueFlag,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { regexReplaceFinishes } from "../lorebook/regex-timeout.js";
+import { regexReplaceFinishes, SLOW_PATTERN_STOPS } from "../lorebook/regex-timeout.js";
 
 type RegexPlacement = "ai_output" | "user_input";
 type RegexScriptLike = {
@@ -127,6 +127,8 @@ type PromptScript = {
   placements: RegexPlacement[];
   minDepth: number | null;
   maxDepth: number | null;
+  /** Messages of this prompt on which the pattern ran out of time, counted when isPatternSafe refuses it. */
+  stops: number;
 };
 
 /** The scripts that run in this prompt, in order. */
@@ -168,6 +170,7 @@ function preparePromptScripts(
       placements,
       minDepth: finiteNumberOrNull(script.minDepth),
       maxDepth: finiteNumberOrNull(script.maxDepth),
+      stops: 0,
     });
   }
   return prepared;
@@ -179,11 +182,9 @@ function scriptApplies(script: PromptScript, placement: RegexPlacement, depth: n
   return script.maxDepth == null || depth <= script.maxDepth;
 }
 
-/** The pattern, or null when it is empty, unsafe or invalid. */
+/** The pattern, or null when it is empty or invalid. The timed guard runs it on every message before it is used. */
 function compileFindPattern(findRegex: string, flags: string): RegExp | null {
-  // The static check skips the common ReDoS shapes early; the timed guard catches the ones it misses, on every
-  // message whatever its length.
-  if (!findRegex || !isPatternSafe(findRegex)) return null;
+  if (!findRegex) return null;
   try {
     return new RegExp(findRegex, flags);
   } catch {
@@ -221,8 +222,13 @@ function applyPromptScriptsToText(
   let result = text;
   for (const script of scripts) {
     if (!scriptApplies(script, placement, depth)) continue;
-    const re = compileFindPattern(resolveFindPattern(script.findRegex, options), script.flags);
-    if (re && regexReplaceFinishes(re, [result])[0]) result = replaceWithScript(result, re, script, options);
+    const source = resolveFindPattern(script.findRegex, options);
+    const re = compileFindPattern(source, script.flags);
+    if (!re) continue;
+    const slow = isPatternSafe(source) ? undefined : script;
+    // The messages come oldest first here, so after one stop the newest ones get the tries that are left.
+    if (slow && slow.stops > 0 && depth >= SLOW_PATTERN_STOPS) continue;
+    if (regexReplaceFinishes(re, [result], slow)[0]) result = replaceWithScript(result, re, script, options);
   }
   return result;
 }
@@ -296,10 +302,11 @@ export function applyRegexScriptsToPromptMessages<T extends RegexMessageLike>(
     const re = compileFindPattern(script.findRegex, script.flags);
     if (!re) continue;
     const reached = targets.filter(({ placement, depth }) => scriptApplies(script, placement, depth));
-    const finishes = regexReplaceFinishes(
-      re,
-      reached.map(({ message }) => message.content),
-    );
+    const texts = reached.map(({ message }) => message.content);
+    // A pattern that may be slow starts with the newest messages, so they are the ones that get it.
+    const finishes = isPatternSafe(script.findRegex)
+      ? regexReplaceFinishes(re, texts)
+      : regexReplaceFinishes(re, texts.reverse(), script).reverse();
     reached.forEach(({ message, options: own }, index) => {
       if (finishes[index]) message.content = replaceWithScript(message.content, re, script, own);
     });
