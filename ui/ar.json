@@ -19452,6 +19452,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "الصور المرجعية لكل صورة",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "يتقاضى NovelAI مقدار 5 Anlas لكل صورة مرجعية، مع كل صورة مولدة. يحتسب مرجع الأسلوب أيضا. عند تجاوز الحد، تستبعد صور الدردشة صور كتب المعرفة أولا، ثم الموقع، ثم صور الأزياء؛ وتستبعد صور الشخصيات نفسها أخيرا. اتركه فارغا لإرسالها كلها.",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "بلا حد",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "قوة المراجع",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "مدى التزام الصورة بصورها المرجعية. تبدأ من 2، لأن NovelAI تقول إن القوة العالية نسبيا تعطي غالبا أفضل النتائج على V5 الذي يصل إلى 5. ارفعها عندما لا تشبه الشخصيات نفسها، واخفضها عندما تنسخ الصور وضعية صورة مرجعية. يصل V4.5 إلى 1 فقط، لذا يحتسب أي رقم أكبر على أنه 1.",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "معاينة لوحة الأسلوب في NovelAI",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "لوحة الأسلوب في NovelAI",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "توجيه الموجّه",

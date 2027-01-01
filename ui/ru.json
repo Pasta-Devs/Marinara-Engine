@@ -18238,6 +18238,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "Референсов на изображение",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI берет 5 Anlas за каждый референс при создании каждого изображения. Референс стиля тоже учитывается. При превышении лимита из изображений чата сначала исключаются референсы лорбуков, затем локации, затем нарядов; изображения самих персонажей – последними. Пустое поле отправляет все.",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "Без ограничений",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "Сила референсов",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "Насколько точно изображение следует своим референсам. Начальное значение – 2: NovelAI пишет, что на V5, где сила доходит до 5, довольно высокое значение часто работает лучше всего. Увеличьте ее, если персонажи не похожи на себя, и уменьшите, если изображения копируют позу с референса. V4.5 доходит только до 1, поэтому большее число считается за 1.",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "Предпросмотр стилевой пластины NovelAI",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "Стилевая пластина NovelAI",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "Следование промпту",

@@ -17026,6 +17026,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "Images de référence par image",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI facture 5 Anlas par image de référence, pour chaque image générée. La référence de style compte. Au-delà de la limite, les images du chat écartent d'abord les images des lorebooks, puis celle du lieu, puis celles des tenues ; les images des personnages eux-mêmes sont écartées en dernier. Laisse vide pour toutes les envoyer.",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "Sans limite",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "Intensité des références",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "À quel point une image suit ses images de référence. Elle commence à 2, car NovelAI dit qu'une intensité assez élevée donne souvent les meilleurs résultats sur V5, qui va jusqu'à 5. Augmentez-la quand les personnages ne se ressemblent pas, et baissez-la quand les images copient la pose d'une référence. V4.5 va jusqu'à 1 : un nombre plus grand compte comme 1.",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "Aperçu de la plaque de style NovelAI",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "Plaque de style NovelAI",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "Guidage du prompt",

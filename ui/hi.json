@@ -17026,6 +17026,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "हर इमेज में रेफ़रेंस तस्वीरें",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI हर इमेज के लिए हर रेफ़रेंस तस्वीर पर 5 Anlas लेता है। स्टाइल रेफ़रेंस भी गिना जाता है। सीमा से ऊपर होने पर चैट की तस्वीरों में पहले लोरबुक की तस्वीरें, फिर जगह और फिर पोशाक की तस्वीरें हटती हैं; कैरेक्टर की अपनी तस्वीरें सबसे आखिर में हटती हैं। खाली छोड़ने पर सभी भेजी जाती हैं।",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "कोई सीमा नहीं",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "रेफ़रेंस की तीव्रता",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "तस्वीर अपनी रेफ़रेंस तस्वीरों का कितनी बारीकी से पालन करे। यह 2 से शुरू होता है, क्योंकि NovelAI के मुताबिक V5 पर काफ़ी ऊँची तीव्रता अक्सर सबसे अच्छा काम करती है; V5 में यह 5 तक जाता है। कैरेक्टर अपने जैसे न दिखें तो इसे बढ़ाएँ, और तस्वीरें किसी रेफ़रेंस का पोज़ कॉपी करें तो घटाएँ। V4.5 सिर्फ़ 1 तक जाता है, इसलिए इससे बड़ी संख्या 1 मानी जाती है।",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "NovelAI स्टाइल प्लेट प्रीव्यू",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "NovelAI स्टाइल प्लेट",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "प्रॉम्प्ट गाइडेंस",

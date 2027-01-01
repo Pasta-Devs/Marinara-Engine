@@ -17026,6 +17026,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "每张生成图片的参考图数",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI 每生成一张图片，每张参考图收取 5 Anlas，风格参考图也计入。超出上限时，聊天配图会先舍弃世界书图片，再舍弃地点图片和服装图片，最后才舍弃角色自身的图片。留空则全部发送。",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "不限",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "参考强度",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "图片贴近参考图的程度。初始值为 2，因为 NovelAI 表示在最高为 5 的 V5 上，较高的强度往往效果最好。角色看起来不像本人时调高，图片照搬参考图的姿势时调低。V4.5 最高为 1，更大的数值按 1 计算。",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "NovelAI 风格参考板预览",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "NovelAI 风格参考板",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "提示词引导",

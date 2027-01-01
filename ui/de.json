@@ -17026,6 +17026,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "Referenzbilder pro Bild",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI berechnet für jedes Referenzbild 5 Anlas, bei jedem Bild. Die Stilreferenz zählt mit. Wird die Grenze überschritten, werden bei Chat-Bildern zuerst Lorebook-Bilder weggelassen, dann der Ort, dann Outfit-Bilder; die eigenen Bilder der Charaktere zuletzt. Leer lassen, um alle zu senden.",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "Unbegrenzt",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "Referenzstärke",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "Wie genau sich ein Bild an seine Referenzbilder hält. Startet bei 2, weil laut NovelAI eine recht hohe Stärke auf V5 oft am besten funktioniert; V5 reicht bis 5. Erhöhe sie, wenn Charaktere nicht wie sie selbst aussehen, und verringere sie, wenn Bilder die Pose einer Referenz übernehmen. V4.5 reicht nur bis 1, eine höhere Zahl zählt dort als 1.",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "Vorschau der NovelAI-Stilvorlage",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "NovelAI-Stilvorlage",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "Prompt-Guidance",
