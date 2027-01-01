@@ -197,10 +197,11 @@ export async function importSTPreset(
 
   const variableGroups = detectVariableGroups(preset.prompts ?? []);
   const samplers = readSTPresetParameters(raw);
+  const name = guessPresetName(raw, fileName);
 
   const created = await storage.create(
     {
-      name: `Imported: ${guessPresetName(raw, fileName)}`,
+      name: `Imported: ${name}`,
       description: "Imported from SillyTavern",
       variableGroups,
       variableValues: {},
@@ -320,19 +321,21 @@ export async function importSTPreset(
     parametersImported: Object.keys(samplers.parameters),
     parametersLeftOut: postHistoryAsUser ? [...samplers.leftOut, "postHistoryRole" as const] : samplers.leftOut,
     worldInfo: worldInfoLayout.kind ?? undefined,
-    regexImported: await importPresetRegexScripts(db, storedRegex, created),
+    regexImported: await importPresetRegexScripts(db, storedRegex, created.id, name),
     regexSkipped: countStRegexScriptsLeftOut(storedRegex),
   };
 }
 
 /**
  * Create the regex scripts a SillyTavern preset carries, linked to that preset and in a folder with its name, after
- * every script already here. Returns how many came in.
+ * every script already here. The folder's row has little room, so it goes without the preset's "Imported:". Returns
+ * how many came in.
  */
 async function importPresetRegexScripts(
   db: DB,
   storedRegex: unknown,
-  preset: { id: string; name: string },
+  presetId: string,
+  folderName: string,
 ): Promise<number> {
   const scripts = convertStRegexScripts(storedRegex, "", "global");
   if (scripts.length === 0) return 0;
@@ -343,13 +346,13 @@ async function importPresetRegexScripts(
     for (const script of scripts) {
       const row = await regexStorage.create({
         ...script,
-        targetPromptPresetIds: [preset.id],
+        targetPromptPresetIds: [presetId],
         order: orderBase + (script.order ?? 0),
       });
       itemIds.push(row!.id);
     }
     const folders = createLibraryFoldersStorage(tx);
-    const folder = await folders.create("regex", { name: preset.name });
+    const folder = await folders.create("regex", { name: folderName });
     // Closed, so a pack of hundreds doesn't fill the list.
     await folders.update("regex", folder!.id, { itemIds, collapsed: true });
   });

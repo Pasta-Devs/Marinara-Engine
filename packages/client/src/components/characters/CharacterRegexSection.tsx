@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Download, Pencil, Plus, Regex, Trash2, Upload } from "lucide-react";
 import {
   useRegexScripts,
-  useImportRegexScripts,
+  useImportRegexFile,
   useDeleteRegexScript,
   useUpdateRegexScript,
   type RegexScriptRow,
@@ -19,16 +19,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
 import { isPatternSafe } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
-import {
-  createRegexScriptExport,
-  describeImportProblem,
-  getNextRegexOrderBase,
-  getRegexImportEntries,
-  getUnsupportedStRegexPlacements,
-  normalizeRegexImportEntry,
-  parseStringArray,
-  regexImportSkipReason,
-} from "../../lib/regex-script-transfer";
+import { createRegexScriptExport, parseStringArray } from "../../lib/regex-script-transfer";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -41,7 +32,7 @@ export function CharacterRegexSection({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { data: regexScripts } = useRegexScripts();
-  const importRegexes = useImportRegexScripts();
+  const { importFile } = useImportRegexFile();
   const updateRegex = useUpdateRegexScript();
   const deleteRegex = useDeleteRegexScript();
   const openRegexDetail = useUIStore((s) => s.openRegexDetail);
@@ -113,47 +104,8 @@ export function CharacterRegexSection({
       if (!file || !characterId) return;
 
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        const entries = getRegexImportEntries(parsed);
-        if (entries.length === 0)
-          throw new Error(localizeUi("ui.characters.characterregexsection.noRegexScriptsFoundInFile"));
-
-        let imported = 0;
-        const failed: string[] = [];
-        const warnings: string[] = [];
-        const orderBase = getNextRegexOrderBase((regexScripts ?? []) as RegexScriptRow[]);
-        // Force-scope every imported script to this character.
-        const scripts = entries.map((entry, index) => {
-          const script = normalizeRegexImportEntry(entry, orderBase + index);
-          return script && { ...script, targetCharacterIds: [characterId] };
-        });
-        const results = await importRegexes.mutateAsync(scripts.filter((script) => script !== null));
-        for (const [index, entry] of entries.entries()) {
-          const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-          const normalized = scripts[index];
-          if (!normalized) {
-            const skipReason = regexImportSkipReason(entry);
-            failed.push(
-              localizeUi("ui.regex.importEntryRejected", {
-                number: index + 1,
-                reason: skipReason ?? localizeUi("ui.regex.importEntryMissingFields"),
-              }),
-            );
-            continue;
-          }
-          const result = results.shift()!;
-          if ("details" in result) {
-            failed.push(
-              localizeUi("ui.characters.characterregexsection.importEntryFailed", {
-                number: index + 1,
-                name: normalized.name,
-                reason: describeImportProblem(result),
-              }),
-            );
-            continue;
-          }
-          imported++;
+        const { imported, failed, warnings } = await importFile(file, { targetCharacterIds: [characterId] });
+        for (const { index, ...normalized } of imported) {
           if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
             warnings.push(
               localizeUi("ui.regex.importUnsafePatternWarning", {
@@ -162,19 +114,10 @@ export function CharacterRegexSection({
               }),
             );
           }
-          if (unsupportedPlacements.length > 0) {
-            warnings.push(
-              localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-                count: unsupportedPlacements.length,
-                value1: index + 1,
-                value2: unsupportedPlacements.join(", "),
-              }),
-            );
-          }
         }
 
-        if (imported > 0) {
-          setImportSuccess(localizeUi("ui.characters.characterregexsection.imported", { count: imported }));
+        if (imported.length > 0) {
+          setImportSuccess(localizeUi("ui.characters.characterregexsection.imported", { count: imported.length }));
         }
         if (failed.length > 0) {
           setImportError(
@@ -183,9 +126,6 @@ export function CharacterRegexSection({
         }
         if (warnings.length > 0) {
           setImportWarning(warnings.join(" "));
-        }
-        if (imported === 0 && failed.length === 0) {
-          setImportError(localizeUi("ui.panels.regexsection.noValidScriptsFound"));
         }
       } catch (error) {
         setImportError(
@@ -197,7 +137,7 @@ export function CharacterRegexSection({
 
       event.target.value = "";
     },
-    [characterId, importRegexes, regexScripts, localizeUi],
+    [characterId, importFile, localizeUi],
   );
 
   const handleDelete = useCallback(

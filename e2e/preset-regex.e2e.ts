@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { waitForSidebar } from "./topbar-navigation.js";
 import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections";
+import { chooseFiles } from "./file-chooser";
 import { chooseMoreAction } from "./library-toolbar";
 import { chooseOption } from "./select-field";
 import { seedUIState } from "./ui-state-fixture";
@@ -157,6 +158,72 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
   } finally {
     await Promise.all(scriptIds.map((id) => request.delete(`/api/regex-scripts/${id}`)));
     await request.delete(`/api/prompts/${preset.id}`);
+  }
+});
+
+test("a SillyTavern preset brings its regexes, and its Regex section imports a file", async ({ page, request }) => {
+  const suffix = Date.now().toString(36);
+  const jsonFile = (name: string, content: unknown) => ({
+    name,
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(content)),
+  });
+  const stRegex = (scriptName: string, findRegex: string, placement = [2]) => ({
+    scriptName,
+    findRegex,
+    replaceString: "",
+    placement,
+  });
+  const linkedTo = async (id: string) =>
+    (
+      (await (await request.get("/api/regex-scripts")).json()) as {
+        id: string;
+        name: string;
+        targetPromptPresetIds: string;
+      }[]
+    ).filter((row) => row.targetPromptPresetIds.includes(id));
+  let presetId: string | undefined;
+  try {
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openModal("import-preset");
+    });
+    const dialog = page.getByRole("dialog", { name: "Import preset", exact: true });
+    await waitForPickerWindow(dialog);
+    const imported = page.waitForResponse((response) => response.url().endsWith("/api/import/st-preset"));
+    await chooseFiles(
+      dialog.getByRole("button", { name: /^Drop one or more preset files/u }),
+      jsonFile("regex-pack.json", {
+        name: `Regex pack ${suffix}`,
+        prompts: [],
+        extensions: { regex_scripts: [stRegex("Pack one", "/a/g"), stRegex("Broken", "/(a/g"), stRegex("Two", "/b/")] },
+      }),
+    );
+    presetId = ((await (await imported).json()) as { presetId: string }).presetId;
+    await expect(dialog.getByText("2 regexes came with it. They run only with this preset.")).toBeVisible();
+    await expect(dialog.getByText(/^• 1 regex was left out/u)).toBeVisible();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
+    await openPreset(page, presetId);
+    const section = page.locator("[data-preset-regex]");
+    await expect(section.getByRole("button", { name: "Pack one", exact: true })).toBeVisible();
+    await chooseFiles(
+      section.getByRole("button", { name: "Import", exact: true }),
+      jsonFile("more.json", [stRegex("From a file", "/c/g"), stRegex("Lore only", "/d/g", [5])]),
+    );
+    await expect(section.getByRole("status")).toContainText("Imported 1 regex script.");
+    await expect(section.getByRole("status")).toContainText("Skipped 1 regex script.");
+    await expect(section.getByRole("button", { name: "From a file", exact: true })).toBeVisible();
+    expect((await linkedTo(presetId)).map((row) => row.name)).toEqual(["Pack one", "Two", "From a file"]);
+  } finally {
+    if (presetId) {
+      await Promise.all((await linkedTo(presetId)).map((row) => request.delete(`/api/regex-scripts/${row.id}`)));
+      await request.delete(`/api/prompts/${presetId}`);
+    }
+    const folders = (await (await request.get("/api/library-folders/regex")).json()) as { id: string; name: string }[];
+    const folder = folders.find((row) => row.name === `Regex pack ${suffix}`);
+    if (folder) await request.delete(`/api/library-folders/regex/${folder.id}`);
   }
 });
 

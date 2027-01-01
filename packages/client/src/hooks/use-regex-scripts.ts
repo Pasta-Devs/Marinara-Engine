@@ -1,6 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
+import {
+  describeImportProblem,
+  getNextRegexOrderBase,
+  getRegexImportEntries,
+  getUnsupportedStRegexPlacements,
+  normalizeRegexImportEntry,
+  regexImportSkipReason,
+} from "../lib/regex-script-transfer";
 
 export const regexKeys = {
   all: ["regex-scripts"] as const,
@@ -55,6 +64,68 @@ export function useImportRegexScripts() {
       qc.invalidateQueries({ queryKey: regexKeys.all });
     },
   });
+}
+
+/**
+ * Imports a regex file for one character or one prompt preset: every script in it runs only there. Answers what came in
+ * (`index` is its place in the file), why the others were left out, and what changed on the way in.
+ */
+export function useImportRegexFile() {
+  const { t } = useTranslation();
+  const { data: regexScripts } = useRegexScripts();
+  const importRegexes = useImportRegexScripts();
+  const importFile = async (
+    file: File,
+    scope: { targetCharacterIds: string[] } | { targetPromptPresetIds: string[] },
+  ) => {
+    const entries = getRegexImportEntries(JSON.parse(await file.text()));
+    if (entries.length === 0) throw new Error(t("ui.characters.characterregexsection.noRegexScriptsFoundInFile"));
+    const orderBase = getNextRegexOrderBase(regexScripts);
+    const scripts = entries.map((entry, index) => {
+      const script = normalizeRegexImportEntry(entry, orderBase + index);
+      return script && { ...script, ...scope };
+    });
+    const results = await importRegexes.mutateAsync(scripts.filter((script) => script !== null));
+    const imported: Array<{ index: number; name: string; findRegex: string }> = [];
+    const failed: string[] = [];
+    const warnings: string[] = [];
+    for (const [index, entry] of entries.entries()) {
+      const script = scripts[index];
+      if (!script) {
+        failed.push(
+          t("ui.regex.importEntryRejected", {
+            number: index + 1,
+            reason: regexImportSkipReason(entry) ?? t("ui.regex.importEntryMissingFields"),
+          }),
+        );
+        continue;
+      }
+      const result = results.shift()!;
+      if ("details" in result) {
+        failed.push(
+          t("ui.characters.characterregexsection.importEntryFailed", {
+            number: index + 1,
+            name: script.name,
+            reason: describeImportProblem(result),
+          }),
+        );
+        continue;
+      }
+      imported.push({ index, name: script.name, findRegex: script.findRegex });
+      const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
+      if (unsupportedPlacements.length > 0) {
+        warnings.push(
+          t("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+            count: unsupportedPlacements.length,
+            value1: index + 1,
+            value2: unsupportedPlacements.join(", "),
+          }),
+        );
+      }
+    }
+    return { imported, failed, warnings };
+  };
+  return { importFile, isPending: importRegexes.isPending };
 }
 
 export function useUpdateRegexScript() {

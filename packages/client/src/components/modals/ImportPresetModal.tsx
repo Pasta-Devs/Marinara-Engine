@@ -91,6 +91,7 @@ export function ImportPresetModal({ open, onClose }: Props) {
           error?: string;
           parametersImported?: string[];
           parametersLeftOut?: STPresetLeftOut[];
+          regexImported?: number;
           regexSkipped?: number;
           worldInfo?: STPresetWorldInfo;
         }>("/import/st-preset", {
