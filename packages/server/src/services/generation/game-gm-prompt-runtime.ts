@@ -26,7 +26,11 @@ import {
   resolveGameViolenceLevel,
   readCardFields,
   gameDmSettingsFromMetadata,
+  gameBondBook,
+  gameBondsAfterReplies,
+  gameBondsText,
 } from "@marinara-engine/shared";
+import { isGameMasterReply } from "../game/game-market.service.js";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
@@ -99,6 +103,7 @@ type CharactersStore = {
 type ChatsStore = {
   getById(id: string, chatId?: string): Promise<{ metadata?: unknown } | null>;
   updateMetadata(chatId: string, metadata: Record<string, unknown>): Promise<unknown>;
+  listMessages?(chatId: string): Promise<Array<{ role: string; content: unknown }>>;
 };
 
 type ChatLike = {
@@ -502,6 +507,18 @@ export async function injectGameGmPromptRuntime(args: {
     bestiaryNamed: await gameBestiaryNamed(args.ruleset, args.rulesetPackageId, [
       promptMessageText([...args.mappedMessages].reverse().find((message) => message.role === "user")?.content),
     ]),
+    bondsContext: await (async () => {
+      // The player and the party; what the Game Master's replies told is read from them, as the fork's Overworld does.
+      const names = [
+        ...partyNames,
+        ...(args.hasPlayerIdentity === false || !args.personaName ? [] : [args.personaName]),
+      ];
+      if (names.length < 2) return undefined;
+      const replies = ((await args.chats.listMessages?.(args.chatId)) ?? [])
+        .filter(isGameMasterReply)
+        .map((message) => message.content);
+      return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), replies, names), names) || undefined;
+    })(),
     moraleContext: (() => {
       const morale = (args.chatMetadata.gameMorale as number) ?? 50;
       const tier = getMoraleTier(morale);

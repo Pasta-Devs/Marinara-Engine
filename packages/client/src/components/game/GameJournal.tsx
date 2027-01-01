@@ -49,7 +49,7 @@ import { GameVoicePicker } from "./GameVoicePicker";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 
-import type { GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-engine/shared";
+import type { GameBondPair, GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
@@ -249,6 +249,7 @@ export function GameJournal({
   const overworldEnabled = useOverworldGamesEnabled();
   const { t: localizeUi } = useUiTranslation();
   const [journal, setJournal] = useState<Journal | null>(null);
+  const [bonds, setBonds] = useState<GameBondPair[]>([]);
   const [activeTab, setActiveTab] = useState<TabId>("all");
   const [playerNotes, setPlayerNotes] = useState("");
   const [notesSaved, setNotesSaved] = useState(true);
@@ -269,9 +270,10 @@ export function GameJournal({
 
   useEffect(() => {
     api
-      .get<{ journal: Journal; playerNotes?: string }>(`/game/${chatId}/journal`)
+      .get<{ journal: Journal; playerNotes?: string; bonds?: GameBondPair[] }>(`/game/${chatId}/journal`)
       .then((res) => {
         setJournal(res.journal);
+        setBonds(Array.isArray(res.bonds) ? res.bonds : []);
         if (res.playerNotes) setPlayerNotes(res.playerNotes);
       })
       .catch((error) => toastError(error, translate("ui.game.gamejournal.loadFailed")));
@@ -505,6 +507,7 @@ export function GameJournal({
             allEntries={journal.entries}
           />
         )}
+        {activeTab === "npcs" && bonds.length > 0 && <BondsView bonds={bonds} />}
         {activeTab === "npcs" && (
           <NpcsView
             npcLog={journal.npcLog}
@@ -706,6 +709,43 @@ function reputationLabel(rep: number): { text: string; color: string } {
   if (rep >= -50) return { text: translate("ui.game.gamejournal.reputationUnfriendly"), color: "text-amber-400" };
   if (rep >= -80) return { text: translate("ui.game.gamejournal.reputationHostile"), color: "text-orange-400" };
   return { text: translate("ui.game.gamejournal.reputationEnemy"), color: "text-red-400" };
+}
+
+// How the party and the player get on (game-bonds.ts), above the people met.
+const BOND_BAND_STYLE: Record<GameBondPair["band"], string> = {
+  devoted: "text-emerald-300",
+  close: "text-emerald-400",
+  friendly: "text-green-400",
+  new: "text-gray-400",
+  wary: "text-amber-400",
+  odds: "text-orange-400",
+  feuding: "text-red-400",
+};
+
+function BondsView({ bonds }: { bonds: GameBondPair[] }) {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <div className="mb-3 flex flex-col gap-1.5">
+      <div className="text-[0.65rem] font-semibold uppercase tracking-wide text-white/50">
+        {localizeUi("ui.game.gamejournal.bondsTitle")}
+      </div>
+      {bonds.map((bond) => (
+        <div key={`${bond.a}|${bond.b}`} className="rounded-lg border border-white/5 bg-white/3 px-3 py-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-white/85">
+              {bond.a} &amp; {bond.b}
+              {bond.word ? <span className="text-white/50"> · {bond.word}</span> : null}
+            </span>
+            <span className={cn("shrink-0 text-[0.65rem]", BOND_BAND_STYLE[bond.band])}>
+              {localizeUi(`ui.game.gamejournal.bond.${bond.band}`)} ({bond.value > 0 ? "+" : ""}
+              {bond.value})
+            </span>
+          </div>
+          {bond.why ? <div className="mt-0.5 text-[0.65rem] text-white/45">{bond.why}</div> : null}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function NpcsView({

@@ -51,6 +51,7 @@ export const RESERVED_GM_TAG_NAMES = Object.freeze([
   "action",
   "ambient",
   "bg",
+  "bond",
   "book",
   "branch",
   "choices",

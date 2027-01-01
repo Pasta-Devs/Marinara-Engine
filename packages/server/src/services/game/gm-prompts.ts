@@ -134,6 +134,8 @@ export interface GmPromptContext {
   /** Pre-computed passive perception hints to weave into narration */
   perceptionHints?: string;
   moraleContext?: string;
+  /** How the party members and the player get on, and how to move it (game-bonds.ts). */
+  bondsContext?: string;
   /** Bestiary creatures the player's latest message names, by their labels: used as written there,
    *  never made up again (an "Enraged River Queen" for the SRD's Giant Crocodile). */
   bestiaryNamed?: string[];
@@ -879,6 +881,7 @@ export function buildGmSceneState(
     | "weatherContext"
     | "perceptionHints"
     | "moraleContext"
+    | "bondsContext"
     | "bestiaryNamed"
     | "encounterHint"
     | "combatResults"
@@ -904,6 +907,10 @@ export function buildGmSceneState(
 
   if (ctx.moraleContext) {
     sections.push(ctx.moraleContext);
+  }
+
+  if (ctx.bondsContext) {
+    sections.push(`<bonds>`, ctx.bondsContext, `</bonds>`);
   }
 
   if (ctx.bestiaryNamed?.length) {
