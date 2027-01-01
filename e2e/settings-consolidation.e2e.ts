@@ -303,6 +303,8 @@ test("Admin access retries migration and keeps the legacy secret until the grant
   await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("button", { name: "Server & updates", exact: true }).click();
+  // An opened topic scrolls to its top and takes the focus a moment later. A press before that can miss its button.
+  await expect(pane.locator("#settings-section-updates")).toBeFocused();
   await expect.poll(() => attempts).toBe(1);
   const checkForUpdates = pane.getByRole("button", { name: "Check for updates", exact: true });
   const localSecret = () => page.evaluate(() => localStorage.getItem("marinara_admin_secret"));

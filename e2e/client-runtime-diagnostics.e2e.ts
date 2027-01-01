@@ -55,6 +55,8 @@ test("support diagnostics persists private-safe client errors and marks the exis
   });
   await page.getByRole("button", { name: "Back to topics", exact: true }).click();
   await page.locator("#settings-topic-updates").click();
+  // An opened topic scrolls to its top and takes the focus a moment later. A press before that can miss its button.
+  await expect(page.locator("#settings-section-updates")).toBeFocused();
   await page.getByRole("button", { name: "Refresh app", exact: true }).click();
   await expect(page).toHaveURL(/spa_refresh=/);
   const { report, runtime } = await copyReport(page);
