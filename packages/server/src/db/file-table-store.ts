@@ -1372,6 +1372,7 @@ export abstract class FileTableStore {
    * caller's own stretch. Calls then take turns, so of two that bring one name the first call's definition gets it.
    */
   private async registerTablesInTurn(tables: readonly unknown[], options?: RegisterTablesOptions): Promise<void> {
+    tables = [...tables]; // The turn reads the list later; the caller may change its array meanwhile.
     const accepted = new Set(tables.filter((candidate) => this.newPackageTable(candidate)));
     const turn = this.packageTablesTurn.then(async () => {
       for (const candidate of tables) {

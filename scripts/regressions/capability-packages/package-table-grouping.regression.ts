@@ -1234,6 +1234,19 @@ async function pausesOnlyWithTheOption() {
   await again._fileStore.close();
 }
 
+async function keepsItsOwnListOfTables() {
+  const dir = join(sandbox, "list");
+  await perRowTable(dir, "package_grouping_list");
+  const copy = unread(dir, "package_grouping_list");
+  const db = await open(dir);
+  const list = [copy.table];
+  const registration = db._fileStore.registerTables(list, { groupRows: true });
+  list.length = 0;
+  await registration;
+  assert.deepEqual(await contents(db, copy.table), fortyRows());
+  await db._fileStore.close();
+}
+
 async function aPlainCallTakesTheNameDuringAPause() {
   const dir = join(sandbox, "taken");
   const name = "package_grouping_taken";
@@ -1411,6 +1424,7 @@ try {
       keepsRowOrder,
       pausesOnlyWithTheOption,
       aPlainCallTakesTheNameDuringAPause,
+      keepsItsOwnListOfTables,
       twoCallsTakeTurns,
       aFlushDuringAPauseLosesNoRepair,
       closeEndsAPausedRead,
