@@ -450,6 +450,20 @@ async function checkTimeLimit() {
   await shutDown();
 }
 
+/** A package that takes long holds up neither the others nor the chats that use them. */
+async function checkSlowPackage() {
+  const slow = gate();
+  install({ slow: { permissions: ["agent-runtime"] }, chess: { permissions: ["agent-runtime"] } });
+  activate.slow = () => slow.held;
+  await boot();
+  await until(async () => (await readiness("chess")) === "ready", "the package behind the slow one");
+  assert.equal(await readiness("slow"), "pending");
+  slow.release();
+  await until(async () => (await readiness("slow")) === "ready", "the slow package");
+  delete activate.slow;
+  await shutDown();
+}
+
 /** A package given up on while its files are checked does not run later. */
 async function checkGivenUpBeforeActivate() {
   const check = gate();
@@ -518,6 +532,7 @@ async function checkHostWithoutListen() {
 
 try {
   await checkLoading();
+  await checkSlowPackage();
   await checkTimeLimit();
   await checkGivenUpBeforeActivate();
   await checkShutdown();

@@ -259,6 +259,9 @@ async function runCleanups(cleanups: Cleanup[]): Promise<void> {
 export const CAPABILITY_START_TIMEOUT_MS = 2 * 60_000;
 /** How long the package that is starting may still take once the server is shutting down. */
 const CAPABILITY_STOP_GRACE_MS = 2_000;
+/** After this the next package starts beside one that has not finished. */
+const CAPABILITY_SLOW_START_MS = 3_000;
+const slowStart = () => new Promise<void>((resolve) => void setTimeout(resolve, CAPABILITY_SLOW_START_MS).unref());
 
 class CapabilityStartTimeoutError extends Error {
   constructor() {
@@ -408,23 +411,32 @@ class CapabilityModuleRuntime {
 
   private async loadPrepared(app: FastifyInstance, settled?: () => Promise<void>): Promise<void> {
     const began = performance.now();
+    const running: Promise<void>[] = [];
+    const startNext = async (runtimePackage: (typeof this.queue)[number]) => {
+      const { id } = runtimePackage.installed;
+      await this.activateOne(app, runtimePackage, true, false, false);
+      // Requests are answered between two packages.
+      await new Promise((resolve) => setImmediate(resolve));
+      if (this.isStopping) return;
+      capabilityPackageManager.startingIds.delete(id);
+      try {
+        await settled?.();
+      } catch (error) {
+        logger.warn(error, "Could not refresh the Engine after capability package %s started", id);
+      }
+      this.settleStarting(id);
+    };
     try {
       for (const runtimePackage of this.queue) {
         if (this.isStopping) return;
-        const { id } = runtimePackage.installed;
-        await this.activateOne(app, runtimePackage, true, false, false);
-        // Requests are answered between two packages.
-        await new Promise((resolve) => setImmediate(resolve));
-        if (this.isStopping) return;
-        capabilityPackageManager.startingIds.delete(id);
-        try {
-          await settled?.();
-        } catch (error) {
-          logger.warn(error, "Could not refresh the Engine after capability package %s started", id);
-        }
-        this.settleStarting(id);
+        const current = startNext(runtimePackage);
+        running.push(current);
+        // Once the server listens, a package that waits for something does not hold up the others for long.
+        await (this.createPackageApp ? Promise.race([current, slowStart()]) : current);
       }
+      await Promise.all(running);
     } finally {
+      await Promise.allSettled(running);
       // A start that threw leaves nothing to wait for. One that is shutting down refuses its waiters instead.
       if (!this.isStopping) for (const packageId of [...this.starting.keys()]) this.settleStarting(packageId);
       // One write for all that started, and none when every package ended as installed.json already says.
