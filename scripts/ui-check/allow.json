@@ -10,7 +10,7 @@
     "column-sideways": [".mari-suggestion-chips"]
   },
   "themes": {
-    "sanguine-keep": { "off-center": [".mari-chat-send-btn"] }
+    "sanguine-keep": { "off-center": [".mari-chat-send-btn", ".mari-chat-input-box button[aria-label=\"Send\"]"] }
   },
   "reasons": {
     ".ov-card__art": "stretched: a card picture keeps the card shape even when it is the empty New character tile",
