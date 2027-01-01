@@ -18366,6 +18366,8 @@ export function createGenerationRunner(
       } finally {
         stopKeepalive?.();
       }
+      // The client gives the text of a stopped message back only when it waited.
+      if (!stopKeepalive) held.release();
       if (chat === false) return rejectGenerationOutput(output, 499, { error: "Stopped before it started." });
       if (!chat) return rejectGenerationOutput(output, 404, { error: "Chat not found" });
       let policy;

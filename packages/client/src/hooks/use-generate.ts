@@ -1822,8 +1822,13 @@ export function useGenerate() {
       let videosPending = 0;
       let passiveStreamRecovered = false;
       let spatialTransitionCommitted = false;
-      // The server saves nothing while it waits for a package: a Stop then gives the text back.
+      // Until the run's first own event, a Stop can end a message that waited for packages before it is saved.
       let heldForPackages = false;
+      const keepsSubmittedTurn = async () => {
+        if (!heldForPackages) return submittedUserTurn;
+        await waitForServerGenerationToSettle(params.chatId, AbortSignal.timeout(5_000));
+        return confirmDurableSubmittedUserTurn();
+      };
       let committedSpatialTravel: ResolvedSpatialTravel | undefined;
       let spatialCapabilityRefreshDispatched = false;
       let agentEventGenerationId: string | null = null;
@@ -2290,6 +2295,7 @@ export function useGenerate() {
           lastStreamEventAt = Date.now();
           streamStarted = true;
           if (event.type !== "thinking" && event.type !== "token") thoughts.flush();
+          if (event.type !== "packages_starting") heldForPackages = false;
           switch (event.type) {
             case "fallback_used": {
               // Another connection took this reply over (api-client shows the notice).
@@ -2500,7 +2506,7 @@ export function useGenerate() {
 
             case "packages_starting": {
               const { packages } = event.data as { packages: { id: string; name: string }[] };
-              heldForPackages = packages.length > 0;
+              heldForPackages = true;
               if (!isActiveChat()) break;
               useChatStore
                 .getState()
@@ -3927,7 +3933,7 @@ export function useGenerate() {
                 .clearPendingSpatialTransition(params.chatId, params.pendingSpatialTransition.commandId);
             }
           }
-          return (submittedUserTurn && !heldForPackages) || receivedContent || spatialTransitionCommitted;
+          return receivedContent || spatialTransitionCommitted || (await keepsSubmittedTurn());
         }
         if (isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, abortController.signal)) {
           passiveStreamRecovered = true;
@@ -3980,7 +3986,7 @@ export function useGenerate() {
             }
           }
           return abortController.signal.aborted
-            ? (submittedUserTurn && !heldForPackages) || receivedContent || spatialTransitionCommitted
+            ? receivedContent || spatialTransitionCommitted || (await keepsSubmittedTurn())
             : true;
         }
         if (params.pendingSpatialTransition) {

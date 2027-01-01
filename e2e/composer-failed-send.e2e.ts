@@ -339,11 +339,11 @@ test("roleplay: a reply that fails after coming back keeps both files for the ne
   }
 });
 
-for (const mode of ["roleplay", "conversation"] as const) {
-  test(`${mode}: Stop while the message waits for a package gives the text and file back`, async ({
-    page,
-    request,
-  }) => {
+for (const [mode, when] of [
+  ["roleplay", "right after the message waited"],
+  ["conversation", "while the message waits"],
+] as const) {
+  test(`${mode}: Stop ${when} for a package gives the text and file back`, async ({ page, request }) => {
     const { chatId } = await createChat(request, mode);
     await page.addInitScript(() => {
       const nativeFetch = window.fetch.bind(window);
@@ -355,6 +355,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
           new ReadableStream<Uint8Array>({
             start(controller) {
               controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(waiting)}\n\n`));
+              Object.assign(window, { heldReply: controller });
               init?.signal?.addEventListener("abort", () => controller.error(init.signal!.reason));
             },
           }),
@@ -366,6 +367,14 @@ for (const mode of ["roleplay", "conversation"] as const) {
     await attachAndType(page, "kept.txt", "Sent too early.");
     await page.getByRole("button", { name: /^Send/ }).last().click();
     await expect(page.getByText(/Slow package/).first()).toBeVisible();
+    if (when.startsWith("right after")) {
+      await page.evaluate(() => {
+        const { heldReply } = window as unknown as { heldReply: ReadableStreamDefaultController };
+        const ended = { type: "packages_starting", data: { packages: [] } };
+        heldReply.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(ended)}\n\n`));
+      });
+      await expect(page.getByText(/Slow package/)).toHaveCount(0);
+    }
     await page.getByRole("button", { name: /stop/i }).last().click();
 
     await expect(page.locator("textarea[data-chat-composer]")).toHaveValue("Sent too early.");

@@ -112,6 +112,8 @@ const { createGameStateStorage } = await import(`${server}/services/storage/game
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
+const activeAgentRuns = new Map();
+app.decorate("activeAgentRuns", activeAgentRuns);
 const releaseInject = holdInjectUntilRegistered(app);
 for (const [file, name, prefix] of [
   ["agents", "agentsRoutes", "/api/agents"],
@@ -399,6 +401,26 @@ async function checkChatRules() {
   release[other]!();
   assert.equal((await reply).status, 200);
   await started;
+
+  // Stop between the wait and the run, here held open by an agent run that still saves. A message
+  // that waited ends unsaved; one that did not wait is missed and saved, since its client expects that.
+  for (const waits of [true, false]) {
+    const between = await newChat("roleplay", waits ? { enableAgents: true, activeAgentIds: ["my-agent"] } : {});
+    const release = await startHeld("my-agent");
+    let saved = () => {};
+    const saving = new Promise<void>((resolve) => (saved = resolve));
+    const run = { abortController: new AbortController(), saving };
+    activeAgentRuns.set(between, new Set([run]));
+    const sent = call("POST", "/api/generate", { chatId: between, userMessage: "typed", stopId: "this" });
+    await held(sent, "a message behind an agent run");
+    await release();
+    await held(sent, "a message behind an agent run, after the packages");
+    await call("POST", "/api/generate/abort", { chatId: between, stopId: "this" });
+    activeAgentRuns.delete(between);
+    saved();
+    await sent;
+    assert.equal((await chats.listMessages(between)).length, waits ? 0 : 2, `stopped in between, waited: ${waits}`);
+  }
 
   // Dry run works with the chat as it is after the wait, here: deleted.
   const releaseAgent = await startHeld("my-agent");
