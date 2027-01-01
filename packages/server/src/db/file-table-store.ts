@@ -135,7 +135,7 @@ export type PeekedShardFile = {
 };
 
 /** With `groupRows`, the longest a package table read runs before it lets other work in. */
-const PACKAGE_READ_STRETCH_MS = 25;
+const PACKAGE_READ_STRETCH_MS = 10;
 
 export type RegisterTablesOptions = {
   /**
