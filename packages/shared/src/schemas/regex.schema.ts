@@ -32,7 +32,10 @@ const regexScriptShape = z.object({
   /** "result" (Marinara's rule) or "match" (SillyTavern's). Left out = "result". */
   trimScope: z.enum(["match", "result"]).optional(),
   placement: z.array(regexPlacementSchema).min(1),
-  flags: z.string().default("gi").refine((flags) => isValidPattern("", flags), "Invalid or duplicated regex flags."),
+  flags: z
+    .string()
+    .default("gi")
+    .refine((flags) => isValidPattern("", flags), "Invalid or duplicated regex flags."),
   promptOnly: z.boolean().default(false),
   applyMode: regexApplyModeSchema.optional(),
   targetCharacterIds: z.array(z.string().min(1)).default([]),

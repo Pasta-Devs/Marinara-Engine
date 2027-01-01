@@ -182,6 +182,10 @@ export interface NarrationSegment {
   readableContent?: string;
 }
 
+/** Names one segment's text: it seeds its macros, and the slow regexes are run once for it. */
+const segmentTextKey = (sourceMessageId: string | null | undefined, segment: string | number) =>
+  `${sourceMessageId ?? "game-segment"}:${segment}`;
+
 function narrationSegmentAnchorKey(segment: NarrationSegment): string {
   if (segment.sourceMessageId && segment.sourceSegmentIndex != null) {
     return `${segment.sourceMessageId}:${segment.sourceSegmentIndex}`;
@@ -1232,7 +1236,7 @@ export function GameNarration({
   partyChatInput,
   partyChatMessageId,
   partyTurnPending,
-  scenePreparing,
+  scenePreparing: sceneIsPreparing,
   sceneAnalysisFailed,
   onRetryScene,
   onSkipScene,
@@ -1295,7 +1299,7 @@ export function GameNarration({
     speaker === "You" ? localizeUi("home.recentChats.you") : speaker || localizeUi("game.narration.badge.dialogue");
   useRenderTimer("game-narration"); // [#3104 diagnostic]
   const { translate, translations, translationSources, translating, config: translationConfig } = useTranslate();
-  const { applyToAIOutput, usesDepthRange } = useApplyRegex();
+  const { applyToAIOutput, usesDepthRange, isWaitingForRegex, isHeldForRegex } = useApplyRegex();
   // Parse the chat metadata in a memo (not the store selector) so streaming ticks
   // don't re-parse the whole metadata object on every update.
   const activeChatMetadata = useChatStore((s) => s.activeChat?.metadata);
@@ -1433,7 +1437,7 @@ export function GameNarration({
   );
 
   // Track previous active segment so we can detect in-place edits
-  const prevActiveRef = useRef<{ index: number; content?: string }>({ index: 0 });
+  const prevActiveRef = useRef<{ index: number; content?: string; waitedForRegex?: boolean }>({ index: 0 });
 
   const activeCharacterEntries = useMemo(() => {
     if (!activeCharacterIds) return Array.from(characterMap);
@@ -1889,6 +1893,7 @@ export function GameNarration({
       depth: number | undefined,
       characterId: string | null | undefined,
       resolveMacrosForText: (value: string) => string,
+      place: string,
     ) => {
       if (sourceRole !== "assistant" && sourceRole !== "narrator") return text;
       return applyToAIOutput(text, {
@@ -1896,6 +1901,9 @@ export function GameNarration({
         resolveMacros: resolveMacrosForText,
         scopedMode: scopedRegexMode,
         characterId,
+        place,
+        // An empty segment leaves the list, so the panel holds the text back instead (heldForRegex).
+        raw: true,
       });
     },
     [applyToAIOutput, scopedRegexMode],
@@ -1920,9 +1928,16 @@ export function GameNarration({
       // #3164: seed display randomness by source identity, not text — a
       // content-based seed re-rolls every {{random}}/{{roll}} on each streamed
       // chunk (visible churn) and on every edit.
-      const macroRandomSeed = `${sourceMessageId ?? "game-segment"}:${seedKey}`;
+      const macroRandomSeed = segmentTextKey(sourceMessageId, seedKey);
       const resolveMacrosForText = createMessageMacroResolver(macroContext, { randomSeed: macroRandomSeed });
-      const regexApplied = applyOutputRegexAt(text, sourceRole, depth, characterId, resolveMacrosForText);
+      const regexApplied = applyOutputRegexAt(
+        text,
+        sourceRole,
+        depth,
+        characterId,
+        resolveMacrosForText,
+        macroRandomSeed,
+      );
       return formatTextQuotes(resolveMacrosForText(regexApplied), quoteFormat);
     },
     [applyOutputRegexAt, macroCharacters, personaInfo, quoteFormat, resolveMacroCharacter],
@@ -2249,6 +2264,13 @@ export function GameNarration({
     sourceMessagesById,
     localizeUi,
   ]);
+
+  // The turn starts once its slow regexes have run, as it does once its scene is prepared: typing, voices and the
+  // next step would otherwise begin on text that is about to change.
+  const heldForRegex = segments.some((segment) =>
+    isHeldForRegex(segmentTextKey(segment.sourceMessageId, segment.sourceSegmentIndex ?? 0)),
+  );
+  const scenePreparing = sceneIsPreparing || heldForRegex;
 
   // O(1) segment-id to index lookup, rebuilt only when `segments` changes. Calling
   // `segments.findIndex(...)` in every log renderer makes stacked logs O(n²) in segment count and
@@ -2860,12 +2882,17 @@ export function GameNarration({
   useEffect(() => {
     if (!active) return;
     const prev = prevActiveRef.current;
-    if (prev.index === activeIndex && prev.content !== undefined && prev.content !== active.content) {
+    const edited = prev.content !== undefined && prev.content !== active.content && !prev.waitedForRegex;
+    if (prev.index === activeIndex && edited) {
       const dispLen = effectDisplayLength(active.content);
       setVisibleChars(dispLen);
     }
-    prevActiveRef.current = { index: activeIndex, content: active.content };
-  }, [active, activeIndex, setVisibleChars]);
+    prevActiveRef.current = {
+      index: activeIndex,
+      content: active.content,
+      waitedForRegex: isWaitingForRegex(segmentTextKey(active.sourceMessageId, active.sourceSegmentIndex ?? 0)),
+    };
+  }, [active, activeIndex, isWaitingForRegex, setVisibleChars]);
 
   const activeCanEditSegment = !!(
     doneTyping &&
@@ -3681,6 +3708,7 @@ export function GameNarration({
       }
       return;
     }
+    if (heldForRegex) return;
 
     const plans: GameVoiceEntryPlan[] = [];
     let idleAdded = false;
@@ -3790,6 +3818,7 @@ export function GameNarration({
   }, [
     cacheGameVoiceEntry,
     disableVoiceGeneration,
+    heldForRegex,
     gameNpcs,
     gameVoiceAvailable,
     gameVoiceConfigSignature,
@@ -5558,7 +5587,7 @@ export function GameNarration({
             className="pointer-events-auto mari-chat-style-surface mari-game-narration-surface shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--card)]/90 p-3 shadow-[0_16px_38px_rgba(0,0,0,0.45)] backdrop-blur-md dark:border-white/15 dark:bg-black/50"
           >
             {/* Scene preparation gate: wait for effects before showing narration */}
-            {scenePreparing && (
+            {sceneIsPreparing && (
               <div className="flex items-center gap-2 py-3">
                 <Spinner size="md" className="text-[var(--foreground)]/70 dark:text-white/70" />
                 <span className="text-sm text-[var(--muted-foreground)] dark:text-white/70">

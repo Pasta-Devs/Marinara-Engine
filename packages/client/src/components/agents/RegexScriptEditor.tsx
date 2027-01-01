@@ -9,6 +9,8 @@ import {
   type RegexScriptRow,
 } from "../../hooks/use-regex-scripts";
 import { usePresets } from "../../hooks/use-presets";
+import { regexReplacementSteps, useRegexDrawings } from "../../hooks/use-apply-regex";
+import { RegexTookTooLongLabel } from "./RegexTookTooLongLabel";
 import { AlertCircle, X, Trash2, Info, Regex, Play, Plus, Minus, Users, FileText, Upload } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
@@ -21,11 +23,10 @@ import { Input, Textarea } from "../ui/Input";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   isJsonRecord,
-  applyRegexScriptReplacement,
   type RegexTrimScope,
   formatTextQuotes,
   describeRegexPatternProblem,
-  UNSAFE_REGEX_PATTERN_MESSAGE,
+  isPatternSafe,
   resolveRegexPatternLiteralMacros,
   resolveMacros,
   type MacroContext,
@@ -348,33 +349,36 @@ export function RegexScriptEditor() {
     }
   }, [localFindRegex, localFlags, testInput]);
 
-  const unchangedUnsafePattern =
-    !!dbRow && dbRow.findRegex === localFindRegex && regexError === UNSAFE_REGEX_PATTERN_MESSAGE;
-  const blockingRegexError = unchangedUnsafePattern ? null : regexError;
+  // Macros are resolved per message, so a letter stands in for them.
+  const mayBeSlow = useMemo(
+    () => !!localFindRegex && !regexError && !isPatternSafe(localFindRegex.replace(/\{\{[^}]*\}\}/g, "x")),
+    [localFindRegex, regexError],
+  );
   const depthRangeError =
     localMinDepth != null && localMaxDepth != null && localMinDepth > localMaxDepth
       ? localizeUi("ui.agents.regexscripteditor.minimumDepthCannotBeGreaterThanMaximumDepth")
       : null;
 
+  const testDrawing = useRegexDrawings();
   const testResult = useMemo(() => {
     if (!testInput || !localFindRegex || regexError) return testInput;
-    try {
-      const macroContext = createLiveTestMacroContext(testInput);
-      const resolveTestMacros = (value: string) => resolveLiveTestMacros(value, macroContext);
-      const findRegex = resolveRegexPatternLiteralMacros(localFindRegex, resolveTestMacros);
-      if (!findRegex) return testInput;
-      const re = new RegExp(findRegex, localFlags);
-      const result = applyRegexScriptReplacement(testInput, re, localReplaceString, {
-        trimStrings: localTrimStrings,
-        trimScope: localTrimScope,
-        resolve: resolveTestMacros,
-      });
-      return formatTextQuotes(result, quoteFormat);
-    } catch {
-      return testInput;
-    }
+    const script = {
+      name: localName,
+      findRegex: localFindRegex,
+      flags: localFlags,
+      replaceString: localReplaceString,
+      trimStrings: localTrimStrings,
+      trimScope: localTrimScope,
+    };
+    const macroContext = createLiveTestMacroContext(testInput);
+    const result = testDrawing.show({ place: "test", text: testInput, order: -1 }, () =>
+      regexReplacementSteps(testInput, script, (value) => resolveLiveTestMacros(value, macroContext)),
+    );
+    return formatTextQuotes(result, quoteFormat);
   }, [
+    testDrawing,
     testInput,
+    localName,
     localFindRegex,
     localReplaceString,
     localFlags,
@@ -411,8 +415,8 @@ export function RegexScriptEditor() {
       setSaveError(localizeUi("ui.agents.regexscripteditor.chooseAtLeastOnePromptPreset"));
       return false;
     }
-    if (blockingRegexError) {
-      setSaveError(blockingRegexError);
+    if (regexError) {
+      setSaveError(regexError);
       return false;
     }
     if (depthRangeError) {
@@ -441,9 +445,7 @@ export function RegexScriptEditor() {
     try {
       let savedId = regexDetailId;
       if (dbRow) {
-        const updatePayload = { ...payload };
-        if (dbRow.findRegex === localFindRegex) delete updatePayload.findRegex;
-        await updateScript.mutateAsync({ id: dbRow.id, ...updatePayload });
+        await updateScript.mutateAsync({ id: dbRow.id, ...payload });
         // Preset targets supplied by navigation are a one-shot draft, not a permanent constraint.
         if (useUIStore.getState().regexDetailId === dbRow.id) {
           useUIStore.setState({ regexDetailDefaultPresetIds: null });
@@ -482,7 +484,7 @@ export function RegexScriptEditor() {
     localOrder,
     localMinDepth,
     localMaxDepth,
-    blockingRegexError,
+    regexError,
     depthRangeError,
     dbRow,
     updateScript,
@@ -671,7 +673,7 @@ export function RegexScriptEditor() {
               justSaved={saveState.justSaved}
               disabled={
                 !saveState.canSave ||
-                !!blockingRegexError ||
+                !!regexError ||
                 !!characterScopeError ||
                 !!promptPresetScopeError ||
                 !!depthRangeError
@@ -711,6 +713,12 @@ export function RegexScriptEditor() {
                 placeholder={localizeUi("ui.agents.regexscripteditor.eG")}
               />
               {regexError && <p className="mt-1 text-[0.625rem] text-red-400">{regexError}</p>}
+              {mayBeSlow && (
+                <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {localizeUi("ui.regex.slowPatternHint")}{" "}
+                  <RegexTookTooLongLabel findRegex={localFindRegex} flags={localFlags} />
+                </p>
+              )}
             </div>
           </FieldGroup>
 

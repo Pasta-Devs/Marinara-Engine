@@ -7,6 +7,7 @@ import {
   type GamePresetStorySettings,
   isTrueFlag,
 } from "@marinara-engine/shared";
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import {
   GenerationParametersFields,
   getEditableGenerationParameters,
@@ -969,7 +970,8 @@ function PresetRegexTab({
             className="mari-editor-action flex w-full items-center justify-between gap-2 text-left"
             onClick={() => void openScript(script.id)}
           >
-            <span className="min-w-0 truncate">{script.name}</span>
+            <span className="min-w-0 flex-1 truncate">{script.name}</span>
+            <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
             <Pencil size="1rem" className="shrink-0" />
           </button>
         ))}

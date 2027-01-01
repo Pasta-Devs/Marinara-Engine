@@ -17,7 +17,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { hasEditorLeaveHandler } from "../../lib/editor-leave";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
-import { isPatternSafe } from "@marinara-engine/shared";
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import { cn } from "../../lib/utils";
 import {
   createRegexScriptExport,
@@ -154,14 +154,6 @@ export function CharacterRegexSection({
             continue;
           }
           imported++;
-          if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-            warnings.push(
-              localizeUi("ui.regex.importUnsafePatternWarning", {
-                value1: index + 1,
-                value2: normalized.name,
-              }),
-            );
-          }
           if (unsupportedPlacements.length > 0) {
             warnings.push(
               localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
@@ -304,6 +296,7 @@ export function CharacterRegexSection({
                         <span className="max-w-[6.25rem] truncate font-mono text-[0.5625rem] text-[var(--muted-foreground)]">
                           /{script.findRegex}/{script.flags}
                         </span>
+                        <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
                       </div>
                     </button>
                     <SettingsSwitch
