@@ -30,7 +30,7 @@
 
 角色可以用 `[illustrate: subject="..." characters="..."]` 请求图片。图片使用此聊天的 Illustrator 设置，显示在消息下方。
 
-开启 **Render in-line**(内嵌显示)，就能在消息中角色写下命令的位置显示图片。选择图片可查看提示词，用 **X** 可移除图片。此设置只对新图片生效，不会改变 Illustrator 智能体自行生成的图片，也不会改变 Visual novel(视觉小说) 布局。
+开启 **Render in-line**(内嵌显示)，就能在消息中角色写下命令的位置显示图片。选择图片可查看提示词。要移除图片，请右键点击图片，或在手机上长按图片，然后选择 **Remove from message**(从消息中移除)。此设置只对新图片生效，不会改变 Illustrator 智能体自行生成的图片，也不会改变 Visual novel(视觉小说) 布局。
 
 也可以自己用 `/illustrate` 生成插图。在 Roleplay 中，这需要 Illustrator 智能体。
 

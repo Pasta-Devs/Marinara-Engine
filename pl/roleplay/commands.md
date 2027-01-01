@@ -30,7 +30,7 @@ Zanim zaczniesz: dodaj agenta Illustrator do czatu i włącz **Ilustracje**.
 
 Postać może poprosić o obraz komendą `[illustrate: subject="..." characters="..."]`. Obraz korzysta z ustawień agenta Illustrator w czacie i pojawia się pod wiadomością.
 
-Włącz **Renderuj w tekście**, żeby każdy obraz pojawiał się wewnątrz wiadomości, w miejscu komendy napisanej przez postać. Wybierz obraz, żeby zobaczyć jego prompt, lub użyj **X**, żeby go usunąć. Ustawienie dotyczy tylko nowych obrazów. Nie zmienia obrazów tworzonych samodzielnie przez agenta Illustrator ani układu Visual novel.
+Włącz **Renderuj w tekście**, żeby każdy obraz pojawiał się wewnątrz wiadomości, w miejscu komendy napisanej przez postać. Wybierz obraz, żeby zobaczyć jego prompt. Aby usunąć obraz, kliknij go prawym przyciskiem myszy lub przytrzymaj na telefonie i wybierz **Remove from message** (usuń z wiadomości). Ustawienie dotyczy tylko nowych obrazów. Nie zmienia obrazów tworzonych samodzielnie przez agenta Illustrator ani układu Visual novel.
 
 Możesz też samodzielnie utworzyć ilustrację przez `/illustrate`. W trybie Roleplay wymaga to agenta Illustrator.
 

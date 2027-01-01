@@ -94,8 +94,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "137eabc1170f72b26d835a5961117b2d9f7fa591d4acffe444d5afdc60187ff7",
-      "bytes": 38808
+      "sha256": "36391550bfb12865596622cdf535595c3a3c431a6d6fd814be4204222c0e8f35",
+      "bytes": 39364
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -749,8 +749,8 @@
     },
     {
       "path": "roleplay/commands.md",
-      "sha256": "54a20cf99c1633842b5f1b6ed76cb397346600a573fd126f6493d081d9a359c9",
-      "bytes": 25086
+      "sha256": "c8fb57929a6e191b02eae1e931c724b0748aa320871c8ccdae70f97adb6337f8",
+      "bytes": 25284
     },
     {
       "path": "roleplay/getting-started.md",

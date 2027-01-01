@@ -30,7 +30,7 @@ Bevor du anfängst: Füge dem Chat den Agenten Illustrator hinzu und schalte **I
 
 Ein Charakter kann mit `[illustrate: subject="..." characters="..."]` ein Bild anfordern. Das Bild verwendet die Illustrator-Einstellungen des Chats und erscheint unter der Nachricht.
 
-Schalte **Im Text anzeigen** ein, damit jedes Bild innerhalb der Nachricht dort erscheint, wo der Charakter den Befehl geschrieben hat. Wähle ein Bild aus, um seinen Prompt zu sehen, oder entferne es mit **X**. Die Einstellung gilt nur für neue Bilder. Bilder, die der Agent Illustrator selbstständig erstellt, und das Visual-Novel-Layout bleiben unverändert.
+Schalte **Im Text anzeigen** ein, damit jedes Bild innerhalb der Nachricht dort erscheint, wo der Charakter den Befehl geschrieben hat. Wähle ein Bild aus, um seinen Prompt zu sehen. Zum Entfernen klickst du mit der rechten Maustaste auf das Bild oder hältst es auf dem Smartphone gedrückt und wählst **Remove from message** (aus der Nachricht entfernen). Die Einstellung gilt nur für neue Bilder. Bilder, die der Agent Illustrator selbstständig erstellt, und das Visual-Novel-Layout bleiben unverändert.
 
 Du kannst auch selbst mit `/illustrate` eine Illustration erstellen. In Roleplay brauchst du dafür den Agenten Illustrator.
 

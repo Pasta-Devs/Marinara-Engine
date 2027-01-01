@@ -172,6 +172,8 @@
 
 **Picture options**(图片选项) 按钮也会打开同一个菜单。把指针移到图片上，或在手机上点按消息，就能看到这个按钮。你还可以用这个菜单打开和下载图片。在手机或平板上，如果浏览器支持分享，也可以分享图片。在电脑上，如果你在同一台电脑上或通过 HTTPS 打开 Marinara Engine，还可以复制图片。
 
+要把附件图片从消息中移除，请在菜单中选择 **Remove from message**(从消息中移除)。Marinara Engine 会请你确认。由 Marinara Engine 生成的图片会保留在图库中。你自己添加的图片只保存在消息里，移除后无法恢复。
+
 由角色卡自行设定样式的图片保持卡片设定的大小。如果想恢复浏览器自带的图片菜单，请在 **Settings → General → Input & editing → Right-click context menus** 中关闭 **Chat messages & avatars**。在电脑上，也可以按住 `Shift` 再点击右键。
 
 ### 聊天文字的颜色和描边

@@ -175,6 +175,8 @@ Le menu déroulant **Font** (police) se trouve dans la même section. Voir [Poli
 
 Le même menu s'ouvre avec le bouton **Picture options** (options de l'image). Survole une image pour voir le bouton ou, sur un téléphone, touche le message. Le menu permet aussi d'ouvrir et de télécharger l'image. Sur un téléphone ou une tablette, il permet de la partager si le navigateur le prend en charge. Sur un ordinateur, il permet aussi de la copier, si tu ouvres Marinara Engine sur ce même ordinateur ou en HTTPS.
 
+Pour retirer une image jointe du message, sélectionne **Remove from message** (retirer du message) dans le menu. Marinara Engine te demande de confirmer. Une image générée par Marinara Engine reste dans la galerie. Une image que tu as jointe toi-même est enregistrée uniquement dans le message, tu ne pourras donc pas la récupérer.
+
 Une image dont la carte définit elle-même le style garde la taille de la carte. Pour retrouver le menu d'image du navigateur, désactive **Chat messages & avatars** dans **Settings → General → Input & editing → Right-click context menus**. Sur un ordinateur, tu peux aussi maintenir `Shift` pendant le clic droit.
 
 ### Couleurs et contour du texte du chat
