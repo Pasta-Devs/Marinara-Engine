@@ -210,10 +210,11 @@ test("a SillyTavern preset brings its regexes, and its Regex section imports a f
     await expect(section.getByRole("button", { name: "Pack one", exact: true })).toBeVisible();
     await chooseFiles(
       section.getByRole("button", { name: "Import", exact: true }),
-      jsonFile("more.json", [stRegex("From a file", "/c/g"), stRegex("Lore only", "/d/g", [5])]),
+      jsonFile("more.json", [stRegex("From a file", "/c/g", [2, 5]), stRegex("Lore only", "/d/g", [5])]),
     );
     await expect(section.getByRole("status")).toContainText("Imported 1 regex script.");
     await expect(section.getByRole("status")).toContainText("Skipped 1 regex script.");
+    await expect(section.getByRole("status")).toContainText("Entry 1: ignored unsupported SillyTavern placement 5");
     await expect(section.getByRole("button", { name: "From a file", exact: true })).toBeVisible();
     expect((await linkedTo(presetId)).map((row) => row.name)).toEqual(["Pack one", "Two", "From a file"]);
   } finally {
