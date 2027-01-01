@@ -55,6 +55,7 @@ import {
   gameDmSettingsFromMetadata,
   hasGameDmTag,
 } from "@marinara-engine/shared";
+import { withFightLeftToStory } from "../game/cya-rules.js";
 import { GAME_STARTING_GEAR_TAKEN_KEY, readGameStartingGearTaken } from "../game/game-starting-gear.service.js";
 import {
   currentRoomGeneration,
@@ -11129,6 +11130,16 @@ export function createGenerationRunner(
             const unruled = stripStrayRuleLines(fullResponse);
             if (unruled !== fullResponse) {
               fullResponse = unruled;
+              contentReplaced = true;
+            }
+          }
+
+          // A fight left to the story does not open its screen again with the reply that goes on telling it.
+          if (chatMode === "game" && !input.impersonate && /\[state:\s*combat\s*\]/iu.test(fullResponse)) {
+            const { player } = await gameRepliesBefore(db, input.chatId, input.regenerateMessageId ?? null);
+            const told = withFightLeftToStory(fullResponse, player);
+            if (told !== fullResponse) {
+              fullResponse = told;
               contentReplaced = true;
             }
           }
