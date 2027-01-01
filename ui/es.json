@@ -17026,6 +17026,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "Imágenes de referencia por imagen",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI cobra 5 Anlas por cada imagen de referencia, en cada imagen. La referencia de estilo cuenta. Si se supera el límite, las imágenes del chat omiten primero las imágenes de lorebooks, luego la ubicación y después las imágenes de atuendos; las propias imágenes de los personajes se omiten al final. Déjalo vacío para enviarlas todas.",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "Sin límite",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "Intensidad de las referencias",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "Cuánto se ciñe una imagen a sus imágenes de referencia. Empieza en 2, porque NovelAI dice que una intensidad bastante alta suele dar los mejores resultados en V5, que llega hasta 5. Súbela cuando los personajes no se parezcan a sí mismos y bájala cuando las imágenes copien la pose de una referencia. V4.5 llega hasta 1, así que un número mayor cuenta como 1.",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "Vista previa de la placa de estilo de NovelAI",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "Placa de estilo de NovelAI",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "Guía del prompt",

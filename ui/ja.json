@@ -17026,6 +17026,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "画像1枚あたりの参照画像数",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAIでは、生成画像ごとに参照画像1枚につき5 Anlasかかります。スタイルの参照画像も数に含みます。上限を超えると、チャットの画像生成ではロアブック、場所、衣装の順に参照画像を除外し、キャラクター自身の画像を最後まで残します。空欄ならすべて送ります。",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "無制限",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "参照画像の強さ",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "画像が参照画像にどれだけ忠実に従うかを決めます。初期値は2です。NovelAIによると、V5(最大5)ではかなり高めの強さがうまくいくことが多いためです。キャラクターが本人らしく見えないときは上げ、画像が参照画像のポーズまで写してしまうときは下げてください。V4.5の上限は1なので、それより大きい数値は1として扱われます。",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "NovelAIのスタイルプレートのプレビュー",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "NovelAIのスタイルプレート",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "プロンプトのガイダンス",

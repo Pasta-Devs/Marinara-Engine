@@ -18238,6 +18238,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget": "Obrazy referencyjne na obraz",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp": "NovelAI nalicza 5 Anlas za każdy obraz referencyjny przy każdym generowanym obrazie. Referencja stylu też się liczy. Po przekroczeniu limitu z obrazów czatu pomijane są najpierw obrazy lorebooków, potem lokacji, a następnie strojów; własne obrazy postaci są pomijane na końcu. Puste pole oznacza wysyłanie wszystkich.",
   "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit": "Bez limitu",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength": "Siła referencji",
+  "ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp": "Jak wiernie obraz trzyma się swoich obrazów referencyjnych. Zaczyna się od 2, bo według NovelAI dość wysoka siła często działa najlepiej na V5, gdzie sięga 5. Zwiększ ją, gdy postacie nie przypominają siebie, a zmniejsz, gdy obrazy kopiują pozę z obrazu referencyjnego. V4.5 sięga tylko 1, więc większa liczba liczy się jako 1.",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "Podgląd płytki stylu NovelAI",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "Płytka stylu NovelAI",
   "ui.connections.imagegenerationdefaultspanel.promptGuidance": "Prowadzenie promptu",
