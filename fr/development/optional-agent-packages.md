@@ -1,6 +1,6 @@
 # Packages d'agents et de capacités optionnels
 
-Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.882 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
+Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.883 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
 
 ## Objectif
 
@@ -700,6 +700,12 @@ await api.registerRoutes(
 - Un package n'a pas besoin de déclarer 1.869. Un Engine antérieur à 1.869 ignore `media` et garde la vérification d'administration, si bien que le fichier ne se charge que là où les autres routes du package fonctionnent.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.883 : des tables de package dans un nombre fixe de fichiers
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` conserve les lignes de chaque table indiquée dans 32 fichiers au lieu d'un fichier par ligne, ce qui s'ouvre beaucoup plus vite pour une grande table. Un Engine plus ancien ignore le second argument et garde un fichier par ligne : le package n'a donc besoin d'aucune déclaration de version. Un package qui utilise `groupRows` doit toujours attendre `registerTables` avec `await`, car l'appel peut aussi répondre par une promesse sur un ordinateur.
+
+Le Engine convertit en arrière-plan une table existante quand il l'enregistre avec l'option, et conserve une archive des anciennes lignes. Un package mis à jour pendant que le Engine fonctionne est converti au prochain démarrage du Engine. Une table convertie le reste quand une version ultérieure du package omet l'option. Un Engine antérieur au format de stockage 14 refuse de démarrer sur les données converties. Voir `docs/development/file-storage.md`.
+
 ### Capability API 1.882 : les combats Choose Your Action d'un ensemble de règles
 
 Une définition d'ensemble de règles peut contenir `cya` : sa façon de combattre en Choose Your Action, un style au tour par tour sans plateau. Quelqu'un choisit une action, sa cible peut répondre, les dés propres à l'ensemble de règles sont lancés et le fichier indique ce qui en découle. Un ensemble de règles avec `cya` sans `combat` se joue dans ce style ; à côté de `combat`, c'est un style de plus à choisir. Seuls `actions`, `health` et `foes` sont obligatoires, et aucune partie n'est propre à un système particulier.
@@ -791,7 +797,7 @@ Il ne vérifie pas une fonction lue dans ce que renvoie `require()`, ni un nom q
 - `fetch` atteint l'API d'Engine lui-même comme sur un ordinateur, à `http://127.0.0.1` ou `http://localhost` avec le port de `process.env.PORT`, ou 7860 quand il n'est pas défini. L'application répond elle-même à la requête et la vérifie comme le fait un ordinateur, donc envoie les mêmes en-têtes. Ne prends pas le port d'une requête que tes routes reçoivent : sur un téléphone, ce n'est pas le port sur lequel Engine répond.
 - Engine ne répond à sa propre adresse qu'une fois démarré. Une requête faite dans `activate` pendant le démarrage d'Engine y échoue, comme sur un ordinateur.
 - `fetch` atteint toute autre adresse par l'application.
-- Attends `context.app.db._fileStore.registerTables(tables)` avec `await`. Sur un téléphone, l'appel renvoie une promesse et lit d'abord les fichiers des tables : une requête sur l'une d'elles échoue donc tant que la promesse n'est pas résolue. Sur un ordinateur, il les enregistre avant de rendre la main.
+- Attends `context.app.db._fileStore.registerTables(tables)` avec `await`. Sur un téléphone, l'appel renvoie une promesse et lit d'abord les fichiers des tables : une requête sur l'une d'elles échoue donc tant que la promesse n'est pas résolue. Sur un ordinateur, il les enregistre aujourd'hui avant de rendre la main ; un package qui passe `groupRows` ne doit pas s'y fier (voir Capability API 1.883).
 - `api.files.adoptLegacyFolder` copie un ancien dossier arrivé avec un profil ou une sauvegarde d'un ordinateur. Chaque copie porte l'heure à laquelle elle a été faite, pas la date de l'original, car le stockage d'un téléphone fixe lui-même l'heure des fichiers.
 
 <a id="compatibility-migration"></a>
