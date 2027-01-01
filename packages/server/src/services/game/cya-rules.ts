@@ -16,6 +16,8 @@ export interface CyaGame {
   anchor: string;
   /** The checkpoints loaded when it was read: one more, and what was made for it is not written. */
   loads: number;
+  /** Whether the player has left this setup to the story since it was begun. */
+  left?: () => boolean;
   meta: Record<string, unknown>;
   definition: RulesetDefinition | null;
   packageId: string | null;
@@ -24,9 +26,9 @@ export interface CyaGame {
   messages: ReadonlyArray<{ id: string; role: string; content: string; extra?: unknown }>;
 }
 
-/** A checkpoint loaded while the model was asked: nothing of this fight is written into what it put back. */
+/** A checkpoint loaded, or the setup left, while the model was asked: nothing of this fight is written into what it put back. */
 export const cyaStillThere = (game: CyaGame): void => {
-  if (checkpointLoads(game.chatId) !== game.loads) throw new CyaRefused("The fight has moved on.");
+  if (checkpointLoads(game.chatId) !== game.loads || game.left?.()) throw new CyaRefused("The fight has moved on.");
 };
 
 /** The story as it stood when the fight began: a page told after it (a fight begun again from its save) is not of it. */
@@ -71,3 +73,13 @@ export interface CyaRules {
 }
 
 export class CyaRefused extends Error {}
+
+/**
+ * A fight the player left to the story is told there: the reply to that does not open its screen again, which the tag
+ * that begins a fight would do.
+ */
+export function withFightLeftToStory(reply: string, player: string | null | undefined): string {
+  if (!/\[combat_result\][^[]*OUTCOME: NOT PLAYED/u.test(player ?? "")) return reply;
+  // (`[combat: enemies="..."]` is the older tag that begins one)
+  return reply.replace(/[ \t]*\[(?:state:\s*combat\s*|combat:[^\]]*)\]/giu, "").trimEnd();
+}
