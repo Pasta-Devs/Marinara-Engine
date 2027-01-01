@@ -184,7 +184,7 @@ export class GroupedTableFiles {
       // A rewritten file is complete up to `upTo`: what only an older copy still says from before then was
       // dropped on purpose (a delete leaves no record behind). Kept when the newer file is damaged.
       const upTo = Math.max(...files.map((file) => file.upTo));
-      const complete = files.some((file) => file.upTo === upTo && file.bad === 0 && file.whole);
+      const complete = files.some((file) => file.upTo === upTo && file.whole);
       if (!complete && files.some((file) => !file.whole && !file.error)) {
         logger.warn("[file-storage] %s is cut short and no other copy completes it; rows may be missing.", path);
       }
@@ -355,7 +355,8 @@ export class GroupedTableFiles {
     const name = groupFileName(index);
     const bytes = lines.reduce((sum, line) => sum + line.length, 0);
     // A rewrite that stops between the two copies must leave them different sizes, or the .bak is never read again.
-    const header = { upTo: this.counter, rest: bytes };
+    // A number of its own, also for a rewrite that only drops rows: the older copy must count as older.
+    const header = { upTo: ++this.counter, rest: bytes };
     let first = encodeLine(header);
     if (sizeOf(join(this.dir, `${name}.bak`)) === first.length + bytes) first = encodeLine(header, " ");
     lines.unshift(first);
