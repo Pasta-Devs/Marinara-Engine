@@ -291,8 +291,13 @@ async function swipeLeft(target: Locator) {
 /** Two quick taps on a phone. There a double-click would select a word, and the app leaves a message with a selection. */
 async function pressTwice(target: Locator, isMobile: boolean) {
   if (!isMobile) return target.dblclick();
-  await target.tap();
-  await target.tap();
+  await settled(target);
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  // Not `target.tap()`: it checks the element before each tap, which can take longer than a double tap may.
+  for (let tap = 0; tap < 2; tap += 1) {
+    await target.page().touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  }
 }
 
 test("using a control does nothing else to the message", async ({ page, request, isMobile }) => {
