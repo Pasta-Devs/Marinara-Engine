@@ -476,12 +476,22 @@ for (const mode of MODES) {
         await openMenu(page);
         await page.evaluate(() => {
           const request = window.requestAnimationFrame;
-          const late: FrameRequestCallback[] = [];
-          window.requestAnimationFrame = (frame) => late.push(frame);
+          const cancel = window.cancelAnimationFrame;
+          const late = new Map<number, FrameRequestCallback>();
+          let held = 0;
+          // Negative, so a held frame's number is never a real one's. The app cancels frames too.
+          window.requestAnimationFrame = (frame) => {
+            late.set(--held, frame);
+            return held;
+          };
+          window.cancelAnimationFrame = (frame) => {
+            if (!late.delete(frame)) cancel(frame);
+          };
           window.addEventListener(
             "late-frames",
             () => {
               window.requestAnimationFrame = request;
+              window.cancelAnimationFrame = cancel;
               late.forEach((frame) => request(frame));
             },
             { once: true },
