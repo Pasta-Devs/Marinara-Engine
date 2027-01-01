@@ -1,5 +1,6 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { Message, MessageAttachment } from "@marinara-engine/shared";
+import { toast } from "sonner";
 import { chatKeys } from "../hooks/use-chats";
 import { translate } from "../localization/i18n";
 import { api } from "./api-client";
@@ -24,7 +25,8 @@ export function removeAttachmentMessageKey(attachment: MessageAttachment) {
 
 /** Where the attachment is now: one that arrived or went while the dialog was open may have moved it. */
 export function findAttachment(attachments: readonly MessageAttachment[], wanted: MessageAttachment, index: number) {
-  const matches = (item: MessageAttachment | undefined) => item?.url === wanted.url && item?.data === wanted.data;
+  const matches = (item: MessageAttachment | undefined) =>
+    item?.url === wanted.url && item?.data === wanted.data && item?.filename === wanted.filename;
   return matches(attachments[index]) ? index : attachments.findIndex(matches);
 }
 
@@ -51,7 +53,10 @@ export async function removeAttachment(qc: QueryClient, chatId: string, messageI
   try {
     // The save replaces the whole list, and a picture may have been added since this page last read it.
     const message = await api.get<Message>(`/chats/${chatId}/messages/${messageId}`);
-    if (message.activeSwipeIndex !== asked.activeSwipeIndex) return;
+    if (message.activeSwipeIndex !== asked.activeSwipeIndex) {
+      toast.error(translate("ui.chat.conversationmessage.failedToRemoveAttachment"));
+      return;
+    }
     const current = attachmentsOf(message);
     const at = findAttachment(current, attachment, index);
     if (at < 0) return;

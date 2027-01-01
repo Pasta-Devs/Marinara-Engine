@@ -73,3 +73,5 @@ const other = { type: "image", url: "/api/gallery/file/b.png" };
 assert.equal(findAttachment([attached, attached], attached, 1), 1, "of two equal pictures, the chosen one");
 assert.equal(findAttachment([attached], attached, 1), 0);
 assert.equal(findAttachment([other], attached, 0), -1, "an attachment that is already gone removes nothing");
+const note = { type: "text/plain", data: "x", filename: "a.txt" };
+assert.equal(findAttachment([note], { ...note, filename: "b.txt" }, 1), -1, "a file with the same text stays");
