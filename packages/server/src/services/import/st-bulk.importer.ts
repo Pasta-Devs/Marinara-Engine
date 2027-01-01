@@ -1085,6 +1085,7 @@ export async function runSTBulkImport(
         });
         if ((presetResult.parametersImported?.length ?? 0) > 0) report.presetsWithSettings++;
         if (pr.samplersOnly) report.samplersOnlyPresets++;
+        report.regexSkipped += presetResult.regexSkipped ?? 0;
         if (presetResult.worldInfo) {
           report.presetWorldInfo[presetResult.worldInfo] = (report.presetWorldInfo[presetResult.worldInfo] ?? 0) + 1;
         }
