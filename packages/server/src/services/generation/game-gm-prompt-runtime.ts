@@ -30,7 +30,7 @@ import {
   gameBondsAfterReplies,
   gameBondsText,
 } from "@marinara-engine/shared";
-import { gameBondTellings } from "../game/game-bonds.service.js";
+import { gameBondTellingsFor } from "../game/game-bonds.service.js";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
@@ -519,16 +519,10 @@ export async function injectGameGmPromptRuntime(args: {
       ];
       if (names.length < 2) return undefined;
       const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
-      // A reply being regenerated is not read: its telling is the one being replaced. A reply being continued is
-      // read, and nothing after it.
-      const replaced = args.replacingMessageId
-        ? stored.findIndex((message) => message.id === args.replacingMessageId)
-        : -1;
-      const continued = args.continuingMessageId
-        ? stored.findIndex((message) => message.id === args.continuingMessageId)
-        : -1;
-      const end = replaced >= 0 ? replaced : continued >= 0 ? continued + 1 : stored.length;
-      const tellings = gameBondTellings(stored.slice(0, end));
+      const tellings = gameBondTellingsFor(stored, {
+        replacingMessageId: args.replacingMessageId,
+        continuingMessageId: args.continuingMessageId,
+      });
       return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names) || undefined;
     })(),
     moraleContext: (() => {

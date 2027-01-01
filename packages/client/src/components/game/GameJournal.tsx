@@ -285,8 +285,11 @@ export function GameJournal({
   }, [chatId]);
 
   // A turn can move a bond: read the bonds again after each one, leaving the entries and notes being edited alone.
+  // The first read above already has the bonds of the turn the Journal opens on.
+  const openedOnTurnRef = useRef(worldTurnKey);
   useEffect(() => {
-    if (!worldTurnKey) return;
+    if (!worldTurnKey || worldTurnKey === openedOnTurnRef.current) return;
+    openedOnTurnRef.current = worldTurnKey;
     const read = ++bondsReadRef.current;
     api
       .get<{ bonds?: GameBondPair[] }>(`/game/${chatId}/journal`)
