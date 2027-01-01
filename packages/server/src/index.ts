@@ -35,6 +35,7 @@ import { startEnvWatcher } from "./platform/env-file-watcher.js";
 import { migrateTaskbarShortcuts } from "./platform/taskbar-shortcut-migration.js";
 import { getHostCapabilities } from "./platform/host.js";
 import { localModels } from "./services/sidecar/local-models.js";
+import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
 import { startRuntimeMemoryMonitor } from "./platform/runtime-memory.js";
 
 function isAddressInUseError(err: unknown): err is NodeJS.ErrnoException {
@@ -216,9 +217,16 @@ async function main() {
     // The platform launcher opens its browser only after this child has finished
     // loading configuration, registering routes and binding the listener.
     if (process.connected) {
-      process.send?.({ type: "marinara:ready", ...openedFolders(app.db._fileStore.rootDir) }, (error: Error | null) => {
+      // Packages still load behind a ready server, and the desktop app treats a copy that stops meanwhile as one
+      // that never started. "loaded" follows.
+      const ready = { type: "marinara:ready", loading: true, ...openedFolders(app.db._fileStore.rootDir) };
+      process.send?.(ready, (error: Error | null) => {
         if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
       });
+      void capabilityModuleRuntime.waitForPackages(null).then(
+        () => process.connected && process.send?.({ type: "marinara:loaded" }),
+        () => undefined,
+      );
     }
   } catch (err) {
     if (isShuttingDown) {

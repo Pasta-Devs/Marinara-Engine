@@ -114,15 +114,18 @@ await app4.close();
   const { buildApp } = await import("../../../packages/server/src/app.js");
   const { capabilityModuleRuntime } =
     await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
-  const startRuntime = capabilityModuleRuntime.start.bind(capabilityModuleRuntime);
+  // buildApp() only marks the packages; they load once it listens.
+  const prepareRuntime = capabilityModuleRuntime.prepare.bind(capabilityModuleRuntime);
   let heldCall: Promise<{ statusCode: number }> | undefined;
-  capabilityModuleRuntime.start = async (host) => {
-    heldCall = host.inject({ method: "GET", url: "/api/health" }) as unknown as Promise<{ statusCode: number }>;
-    return startRuntime(host);
+  capabilityModuleRuntime.prepare = async (createPackageApp) => {
+    await prepareRuntime(createPackageApp);
+    // A package instance's inject() is the app's.
+    const packageApp = await createPackageApp!();
+    heldCall = packageApp.inject({ method: "GET", url: "/api/health" }) as unknown as typeof heldCall;
   };
   const built = await buildApp();
-  capabilityModuleRuntime.start = startRuntime;
-  assert.ok(heldCall, "the package runtime started inside buildApp");
+  capabilityModuleRuntime.prepare = prepareRuntime;
+  assert.ok(heldCall, "the packages were marked inside buildApp");
   assert.equal((await heldCall).statusCode, 200, "the call made while packages start waits for the last route");
   await built.close();
 }
@@ -353,6 +356,8 @@ try {
           await capabilityModuleRuntime.start(booted);
           assert.deepEqual(activated, ["updated@1.1.0"], "the version before it is not started in its place");
           assert.deepEqual(await installedState("updated"), before, "no rollback and no saved error");
+          const shown = (await capabilityPackageManager.installed()).find((item) => item.id === "updated");
+          assert.equal(shown?.starting, undefined, "it is not shown as starting for the whole run");
           assert.match(activationError("updated") ?? "it started", error);
           const tooEarlyWarnings = warn.mock.calls.filter(({ arguments: args }) =>
             args.some((arg) => String(arg).includes("the server finished starting too early")),

@@ -43,6 +43,7 @@ import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { useOpenGameAssetsFolder } from "../../hooks/use-game-assets";
 import { AgentDetailHeader } from "./AgentDetailHeader";
+import { AgentStartState } from "./PackageStartState";
 import { EditorSaveButton } from "../ui/EditorHeader";
 import { EditorSection, EditorShell } from "../ui/EditorShell";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
@@ -3034,6 +3035,7 @@ export function AgentEditor() {
         banner={
           <>
             <EditorSaveFailedBanner state={saveState} message={saveError} />
+            <AgentStartState agentType={builtIn?.id ?? agentDetailId ?? ""} className="px-4 py-2 text-sm" />
 
             {showUnsavedWarning && (
               <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">

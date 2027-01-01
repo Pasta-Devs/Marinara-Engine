@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore, useRef } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   EXPERIENCE_FILE_CONTENT_TYPE,
@@ -443,12 +443,23 @@ export function isAppCapabilityPackage(manifest: CapabilityPackageManifest): boo
   return Boolean(manifest.contributions?.slots?.includes("home-browser-tab"));
 }
 
+/** A server package the Engine is still loading. Its routes answer "starting" until it is ready or failed. */
+export function isInstalledCapabilityStarting(pkg: InstalledCapabilityPackage): boolean {
+  return pkg.starting === true;
+}
+
+/** Ready or still starting: a starting package keeps its Home tab and widgets, which show that it is starting. */
+const homePackage = (pkg: InstalledCapabilityPackage) =>
+  isInstalledCapabilityReady(pkg) || isInstalledCapabilityStarting(pkg)
+    ? pkg
+    : resolveCapabilityPackageAvailableUntilRestart(pkg);
+
 /** Installed destinations that Home can safely expose as browser tabs. */
 export function selectHomeBrowserPackages(
   installed: InstalledCapabilityPackage[] | undefined,
 ): InstalledCapabilityPackage[] {
   return (installed ?? [])
-    .map((pkg) => (isInstalledCapabilityReady(pkg) ? pkg : resolveCapabilityPackageAvailableUntilRestart(pkg)))
+    .map(homePackage)
     .filter(
       (pkg): pkg is InstalledCapabilityPackage =>
         pkg !== null &&
@@ -463,7 +474,7 @@ export function selectHomeWidgetPackages(
   installed: InstalledCapabilityPackage[] | undefined,
 ): InstalledCapabilityPackage[] {
   return (installed ?? [])
-    .map((pkg) => (isInstalledCapabilityReady(pkg) ? pkg : resolveCapabilityPackageAvailableUntilRestart(pkg)))
+    .map(homePackage)
     .filter(
       (pkg): pkg is InstalledCapabilityPackage =>
         pkg !== null &&
@@ -481,6 +492,7 @@ export function useInstalledCapabilityPackages(enabled = true, every = false) {
     ...installedPackagesQuery,
     select: RUNS_ON_PHONE && !every ? phoneInstalled : undefined,
     enabled,
+    refetchInterval: (query) => (query.state.data?.some(isInstalledCapabilityStarting) ? 2_000 : false),
   });
 }
 
@@ -596,6 +608,16 @@ export function useCapabilityClientModuleState(packageId: string): CapabilityCli
 
 export function useCapabilityClientModules() {
   const installed = useInstalledCapabilityPackages();
+  const queryClient = useQueryClient();
+  const startingIds = useRef<string[]>([]);
+  useEffect(() => {
+    const starting = (installed.data ?? []).filter(isInstalledCapabilityStarting).map((item) => item.id);
+    const finished = startingIds.current.some((id) => !starting.includes(id));
+    startingIds.current = starting;
+    if (!finished) return;
+    void queryClient.invalidateQueries({ queryKey: capabilityPackageKeys.all });
+    void queryClient.invalidateQueries({ queryKey: agentKeys.all });
+  }, [installed.data, queryClient]);
   const clientModuleRevision = useSyncExternalStore(
     subscribeCapabilityClientModules,
     getCapabilityClientModuleRevision,

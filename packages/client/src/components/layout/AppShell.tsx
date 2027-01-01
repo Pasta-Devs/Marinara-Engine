@@ -47,7 +47,11 @@ import { useIdleDetection } from "../../hooks/use-idle-detection";
 import { dispatchChatVisualViewportChange } from "../../hooks/use-visual-viewport-chat-bottom";
 import { useKeepFocusedFieldAboveKeyboard } from "../../hooks/use-keep-focused-field-above-keyboard";
 import { usePageActivity } from "../../hooks/use-page-activity";
-import { useCapabilityAgentRegistry, useCapabilityClientModules } from "../../hooks/use-capability-packages";
+import {
+  isInstalledCapabilityStarting,
+  useCapabilityAgentRegistry,
+  useCapabilityClientModules,
+} from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { FeatureAgentDetailHost } from "../agents/FeatureAgentDetailHost";
 import { getCssBackgroundStyle, isOpaqueCssPaint } from "../../lib/css-colors";
@@ -347,6 +351,8 @@ export function AppShell({
   const musicDjInstalled = (installedCapabilities.data ?? []).some(
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
+  // ponytail: any starting package holds the fallback; a saved source does not say which package registers it.
+  const packagesStarting = (installedCapabilities.data ?? []).some(isInstalledCapabilityStarting);
   const activeMusicSource = useUIStore((state) => state.musicPlayerSource);
   const musicPlayerEnabled = useUIStore((state) => state.musicPlayerEnabled);
   const musicSourcesRevision = useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
@@ -354,7 +360,7 @@ export function AppShell({
   // to a player that mounts so the music surface never sits on a source that cannot play. Without Music DJ only another
   // package's source mounts; with none, the saved source waits for its package or Music DJ.
   useEffect(() => {
-    if (!musicPlayerEnabled || !activeMusicSource.startsWith("package:")) return;
+    if (packagesStarting || !musicPlayerEnabled || !activeMusicSource.startsWith("package:")) return;
     if (getPackageMusicSource(activeMusicSource)) return;
     const timer = window.setTimeout(() => {
       const current = useUIStore.getState().musicPlayerSource;
@@ -363,7 +369,7 @@ export function AppShell({
       if (fallback) useUIStore.getState().setMusicPlayerSource(fallback);
     }, 5000);
     return () => window.clearTimeout(timer);
-  }, [activeMusicSource, musicPlayerEnabled, musicSourcesRevision, musicDjInstalled]);
+  }, [activeMusicSource, musicPlayerEnabled, musicSourcesRevision, musicDjInstalled, packagesStarting]);
   // The package source's one lifecycle owner: the desktop and phone players only draw its controls.
   usePackageMusicLifecycle();
 

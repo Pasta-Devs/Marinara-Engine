@@ -9,7 +9,14 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { isLinkSync, makeFolderSync, pathExists, renameFileSync } from "../../platform/files.js";
+import {
+  isLinkSync,
+  makeFolderSync,
+  pathExists,
+  renameFileSync,
+  fileInfo,
+  listFolderEntries,
+} from "../../platform/files.js";
 import {
   GAME_ASSETS_DIR,
   listFolder,
@@ -251,6 +258,27 @@ function parsePathParts(rel: string): { category: string; subcategory: string } 
     category: parts[0] ?? "unknown",
     subcategory: parts[1] ?? "default",
   };
+}
+
+/**
+ * Changes whenever a file or folder is added, removed or renamed in a scanned folder. Asynchronous, so it can
+ * run between two package starts and spare the scan when a package wrote no asset.
+ */
+export async function assetFoldersStamp(): Promise<string> {
+  const stamps: number[] = [];
+  const visit = async (folder: string): Promise<void> => {
+    try {
+      stamps.push((await fileInfo(folder)).mtimeMs);
+      for (const entry of await listFolderEntries(folder)) {
+        if (entry.isDirectory) await visit(join(folder, entry.name));
+      }
+    } catch {
+      stamps.push(0);
+    }
+  };
+  await visit(GAME_ASSETS_DIR);
+  await visit(USER_BACKGROUNDS_DIR);
+  return stamps.join();
 }
 
 /** Scan the entire game-assets tree and build the manifest. */

@@ -1,5 +1,9 @@
 // Automatic backups: the settings and whether one is due, saving new settings, and the hourly check that starts one. The
 // backup routes read and change the settings and start it. platform/backup/automatic-backup-write.ts writes the archive.
+import {
+  capabilityModuleRuntime,
+  CapabilityServerStoppingError,
+} from "../capability-packages/capability-module-runtime.service.js";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
@@ -122,6 +126,9 @@ export function createAutomaticBackupService(db: DB) {
     if (running) return;
     running = true;
     try {
+      // A full backup copies every package's data, which a starting package may be moving.
+      // Waited for before the settings are read, so a change made meanwhile counts.
+      await capabilityModuleRuntime.waitForPackages(null);
       const settings = await loadSettings();
       if (!settings.enabled) return;
       const lastBackupMs = settings.lastBackupAt ? Date.parse(settings.lastBackupAt) : Number.NaN;
@@ -149,6 +156,8 @@ export function createAutomaticBackupService(db: DB) {
       }
       logger.info("[backup] Automatic backup completed; pruned %d expired automatic archive(s)", removedBackups.length);
     } catch (error) {
+      // Quitting while packages load: no backup was tried, so none failed.
+      if (error instanceof CapabilityServerStoppingError) return;
       const message = getBackupErrorMessage(error, "Automatic backup failed");
       try {
         const current = await loadSettings();

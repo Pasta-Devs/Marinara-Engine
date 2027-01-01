@@ -2,6 +2,7 @@ import { ArrowUpRight, BookOpen, Check, House, MoreHorizontal, Plus } from "luci
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
+import { PackageStartState } from "../PackageStartState";
 import { AgentReleaseNoteList } from "../AgentReleaseNoteList";
 import { AgentVersionHistory } from "../AgentVersionHistory";
 import { packageRunsHere, useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
@@ -173,6 +174,7 @@ export function AgentPage({
             )}
           </div>
         </header>
+        {checkReason === null && <PackageStartState pkg={installed} className="mt-4 text-sm" />}
         {checkReason !== null && (
           <p className="mt-4 rounded-xl border border-[var(--marinara-app-accent-static)]/40 bg-[var(--marinara-app-accent-static)]/10 px-4 py-3 text-sm text-[var(--foreground)]">
             <span className="font-semibold text-[var(--marinara-app-accent-static)]">

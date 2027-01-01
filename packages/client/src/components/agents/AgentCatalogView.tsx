@@ -22,9 +22,11 @@ import {
   useInstallAllCapabilityPackages,
   useInstallCapabilityPackage,
   useInstalledCapabilityPackages,
+  isInstalledCapabilityStarting,
   useUninstallAllCapabilityPackages,
   useUninstallCapabilityPackage,
 } from "../../hooks/use-capability-packages";
+import { PackageStartState } from "./PackageStartState";
 import { useCustomAgentRepositories } from "../../hooks/use-custom-agent-repositories";
 import { useChatCounts } from "../../hooks/use-chats";
 import { ApiError, getPrivilegedActionErrorMessage } from "../../lib/api-client";
@@ -836,6 +838,8 @@ export function AgentCatalogView() {
                                       <span className="text-xs font-semibold text-[var(--marinara-app-accent-static)]">
                                         {localizeUi("ui.agents.organizer.needsCheck")}
                                       </span>
+                                    ) : installed && isInstalledCapabilityStarting(installed) ? (
+                                      <PackageStartState pkg={installed} />
                                     ) : hasUpdate(entry, installed) ? (
                                       <span className="text-xs font-semibold text-[var(--marinara-chat-chrome-highlight-text,var(--primary))]">
                                         {localizeUi("ui.agents.agentcatalogview.update")}

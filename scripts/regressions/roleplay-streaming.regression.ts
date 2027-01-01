@@ -1006,8 +1006,10 @@ assert.match(
   "generation should remember whether the stopped request submitted visible text or attachments",
 );
 assert.equal(
-  generateHookSource.match(/submittedUserTurn \|\| receivedContent \|\| spatialTransitionCommitted/gu)?.length,
-  2,
+  generateHookSource.match(
+    /if \(!heldForPackages\) return submittedUserTurn;|spatialTransitionCommitted \|\| \(await keepsSubmittedTurn\(\)\)/gu,
+  )?.length,
+  3,
   "stopping a submitted user turn should remain successful even before assistant content arrives",
 );
 assert.match(

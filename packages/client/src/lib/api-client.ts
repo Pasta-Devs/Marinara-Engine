@@ -351,6 +351,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function isPackageStarting(res: Response): Promise<boolean> {
+  const body = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  return body?.code === "CAPABILITY_PACKAGE_STARTING";
+}
+
+/** Ends early when `signal` aborts. */
+function retryDelay(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    if (signal?.aborted) done();
+    else signal?.addEventListener("abort", done);
+  });
+}
+
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   if (typeof window !== "undefined") {
     if (!migrationFinished && !adminAccessMigration && migrationAttempts < 3 && Date.now() >= migrationRetryAt) {
@@ -381,12 +403,21 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
     headers.set("Content-Type", "application/json");
   }
 
-  return fetch(`${BASE}${path}`, {
-    ...init,
-    headers,
-    // A caller may opt into revalidation ("no-cache") for a large read the server tags with an ETag.
-    cache: init?.cache ?? "no-store",
-  });
+  const send = () =>
+    fetch(`${BASE}${path}`, {
+      ...init,
+      headers,
+      // A caller may opt into revalidation ("no-cache") for a large read the server tags with an ETag.
+      cache: init?.cache ?? "no-store",
+    });
+  let res = await send();
+  // A package's routes answer this while it starts. A read waits it out, so no screen ends in an error.
+  while (method === "GET" && res.status === 503 && (await isPackageStarting(res))) {
+    await retryDelay((Number(res.headers.get("Retry-After")) || 2) * 1_000, init?.signal);
+    init?.signal?.throwIfAborted();
+    res = await send();
+  }
+  return res;
 }
 
 async function readDownloadFilename(res: Response, fallbackFilename: string) {

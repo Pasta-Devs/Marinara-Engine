@@ -60,6 +60,7 @@ import {
   readUndoImportInput,
   type ProfileImportProgress,
 } from "../services/backup/profile-import.js";
+import { waitForAllPackages } from "../services/capability-packages/capability-package-gates.js";
 
 const PROFILE_IMPORT_RUNNING_CODE = "PROFILE_IMPORT_RUNNING";
 const SAFETY_COPY_CHANGED_CODE = "SAFETY_COPY_CHANGED";
@@ -223,10 +224,12 @@ export async function backupRoutes(app: FastifyInstance) {
     });
   });
 
-  automaticBackups.start();
+  // Once the app is ready, so the first check sees the packages that start() marks. Start-up does not wait for it.
+  app.addHook("onReady", async () => automaticBackups.start());
 
+  const backupOptions = { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } };
   // Create a full backup folder
-  app.post("/", async (req, reply) => {
+  app.post("/", backupOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup creation" })) return;
     try {
       const backupName = await createBackup(app.db);
@@ -243,7 +246,7 @@ export async function backupRoutes(app: FastifyInstance) {
   // Download a full backup as a single zip — client-side saves to a
   // user-chosen location via the browser's Save dialog / File System Access
   // API. Preferred on Android where the on-disk data folder isn't reachable.
-  app.post("/download", async (req, reply) => {
+  app.post("/download", backupOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
     try {
       return sendDownload(reply, await writeDownload(backupDownload(app.db)));
@@ -255,17 +258,21 @@ export async function backupRoutes(app: FastifyInstance) {
   // Safari can terminate a request that receives no response bytes while a
   // large archive is being assembled. Start that work asynchronously and let
   // the client poll short status requests before opening the finished stream.
-  app.post("/download/start", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-    const started = await downloads.start(backupDownload(app.db));
-    if (!started) return reply.status(409).send({ error: "A backup download is already being prepared" });
-    return reply.status(202).send(started);
-  });
+  app.post(
+    "/download/start",
+    { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
+      const started = await downloads.start(backupDownload(app.db));
+      if (!started) return reply.status(409).send({ error: "A backup download is already being prepared" });
+      return reply.status(202).send(started);
+    },
+  );
 
   // The same for Export Profile, whose page reads the status and the file from the two routes below as well.
   app.post<{ Querystring: { format?: string } }>(
     "/export-profile/start",
-    { config: { rateLimit: BACKUP_RATE_LIMIT } },
+    { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
       if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
       const started = await downloads.start(profileExportDownload(app.db, profileExportFormat(req.query.format)));
@@ -350,23 +357,27 @@ export async function backupRoutes(app: FastifyInstance) {
   // Profile Export
   // Native keeps the original profile JSON shape; ZIP is offered when JSON gets too large. The page asks for a prepared
   // download instead (/export-profile/start); this one request with the whole file as its answer is for other callers.
-  app.get<{ Querystring: { format?: string } }>("/export-profile", async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
+  app.get<{ Querystring: { format?: string } }>(
+    "/export-profile",
+    { preHandler: waitForAllPackages },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
 
-    try {
-      const format = profileExportFormat(req.query.format);
-      if (format !== "native") return sendDownload(reply, await writeDownload(profileExportDownload(app.db, format)));
-      const { body, bytes } = await profileJsonExport(app.db);
-      return reply
-        .header("Content-Type", "application/json; charset=utf-8")
-        .header("Content-Disposition", `attachment; filename="marinara-profile.json"`)
-        .header("Content-Length", bytes.toString())
-        .send(body);
-    } catch (err) {
-      if (err instanceof ProfileExportRefusedError) return reply.status(413).send(err.reply);
-      return sendBackupRouteError(reply, err, "Profile export");
-    }
-  });
+      try {
+        const format = profileExportFormat(req.query.format);
+        if (format !== "native") return sendDownload(reply, await writeDownload(profileExportDownload(app.db, format)));
+        const { body, bytes } = await profileJsonExport(app.db);
+        return reply
+          .header("Content-Type", "application/json; charset=utf-8")
+          .header("Content-Disposition", `attachment; filename="marinara-profile.json"`)
+          .header("Content-Length", bytes.toString())
+          .send(body);
+      } catch (err) {
+        if (err instanceof ProfileExportRefusedError) return reply.status(413).send(err.reply);
+        return sendBackupRouteError(reply, err, "Profile export");
+      }
+    },
+  );
 
   // Profile Import
   // Accepts a profile JSON envelope or profile ZIP archive and creates all entities.
@@ -560,6 +571,7 @@ export async function backupRoutes(app: FastifyInstance) {
   app.post(
     "/import-profile",
     {
+      preHandler: waitForAllPackages,
       bodyLimit: Number.MAX_SAFE_INTEGER,
       config: { rateLimit: BACKUP_RATE_LIMIT },
       preParsing: profileImportJsonBodyLimit,
@@ -588,8 +600,10 @@ export async function backupRoutes(app: FastifyInstance) {
       running,
     };
   });
-  app.post("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, (req, reply) =>
-    handleProfileImport(req, reply, true),
+  app.post(
+    "/import-profile/undo",
+    { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } },
+    (req, reply) => handleProfileImport(req, reply, true),
   );
   // Frees the space the safety copy takes without undoing anything; Android can't reach the folder.
   app.delete<{ Querystring: { copy?: string; unfinished?: string } }>(

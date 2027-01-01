@@ -6,6 +6,7 @@ import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import { notFound } from "../../utils/not-found.js";
 import { createReplyFallbackNotifier } from "./fallback-notification.js";
 import { isSseReplyWritable, onGenerationOutputClose, sendSseEvent, startSseReply, waitForOutputRoom } from "./sse.js";
+import { clientGoneSignal, waitForChatPackages } from "../../services/capability-packages/capability-package-gates.js";
 
 /** Dry runs ending in an abort, which /dryRun/abort and a closed request both report as aborted. */
 function isAbort(err: unknown, signal: AbortSignal): boolean {
@@ -71,7 +72,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const chatId = typeof body.chatId === "string" ? body.chatId : "";
     if (!chatId) return reply.status(400).send({ error: "chatId is required" });
 
-    const chat = await chats.getById(chatId);
+    const saved = await chats.getById(chatId);
+    if (!saved) return notFound(reply, "Chat not found");
+    const chat = await waitForChatPackages(app.db, saved, clientGoneSignal(reply));
+    if (chat === false) return reply.hijack();
     if (!chat) return notFound(reply, "Chat not found");
 
     const streaming = body.streaming === true;

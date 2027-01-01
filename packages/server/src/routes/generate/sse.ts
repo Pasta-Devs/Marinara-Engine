@@ -63,6 +63,8 @@ export function isSseReplyWritable(reply: GenerationOutput): boolean {
 
 export function startSseReply(reply: GenerationOutput, extraHeaders: Record<string, string> = {}) {
   if (isEventSink(reply)) return reply.start(extraHeaders);
+  // Already started when the request had to wait for packages.
+  if (reply.raw.headersSent) return;
   reply.raw.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -169,6 +171,12 @@ export function endGenerationOutput(reply: GenerationOutput): void {
 
 export function rejectGenerationOutput(reply: GenerationOutput, statusCode: number, body: unknown): unknown {
   if (isEventSink(reply)) return reply.finish(statusCode, body);
+  // A stream that has started can only carry the refusal as an event.
+  if (reply.raw.headersSent) {
+    const { error, code } = body as { error?: unknown; code?: unknown };
+    sendSseEvent(reply, { type: "error", data: error, status: statusCode, code });
+    return void reply.raw.end();
+  }
   return reply.status(statusCode).send(body);
 }
 
