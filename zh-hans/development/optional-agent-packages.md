@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.883）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.885）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -670,6 +670,23 @@ await api.registerRoutes(
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
+
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – 智能体内容包
+
+官方智能体 ZIP 的 v2 清单可声明 `contributions.contentPacks`。每项包含 `id`、`name`、`required`、`bytes`（索引和文件的总大小）和 `sha256`（索引的哈希值）。普通智能体请省略此字段。对于使用内容包的智能体，请将 `capabilityApi` 设为 `{"major":1,"minor":885}` 或 1.x 系列中更高的版本。如果引擎无法识别 `contributions.contentPacks`，就会跳过目录中该智能体的整个条目。
+
+内容包 ID 的长度为 1 到 48 个字符。每组字符只能包含小写 ASCII 字母和数字，组与组之间用单个连字符分隔（`city-art-2`）。内容包名称不能为空，只能写一行，最多 100 个字符。SHA-256 哈希值用 64 位十六进制数表示，字母用小写。
+
+将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。
+
+每个路径最多可包含 160 个字符，扩展名也计入其中。文件夹名和不含扩展名的文件名只能使用 ASCII 字母、数字、`_` 和 `-`。用 `/` 分隔文件夹。扩展名使用小写字母，前面只加一个点（`.json`、`.png`、`.jpg`、`.jpeg`、`.gif` 或 `.webp`）。
+
+根目录下的 `index.json` 专用于内容包索引，请为根目录中的其他文件另取名称。子目录中可以使用 `cards/index.json` 这样的路径。至少列出一个文件，每个文件的字节数都必须大于零。每个 `.json` 文件都必须包含有效的 JSON。图片的扩展名必须与实际格式一致，JPEG 图片可以使用 `.jpg` 或 `.jpeg`。
+
+每个智能体最多可声明 32 个内容包，总大小不超过 1 GiB。每个内容包最多可包含 1,024 个文件，每个文件不超过 16 MiB。索引上限为 512 KiB，含索引的整个内容包上限为 256 MiB。内容包 ID 和索引哈希值各自不能重复。忽略大小写后，文件路径仍须唯一。
+
+通过 `GET /api/capability-packages/:id/content-packs/:packId/assets/*` 读取已安装的文件。未选中的内容包会返回 `404`。更新内容包时请发布新版智能体。用户会一并查看必需的内容包和之前选中的可选内容包。
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883：把包数据表存放在固定数量的文件中

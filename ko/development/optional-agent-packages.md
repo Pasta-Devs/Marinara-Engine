@@ -1,6 +1,6 @@
 # 선택 설치 에이전트 및 기능 패키지
 
-상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.883). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
+상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.885). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
 
 ## 목표
 
@@ -700,6 +700,23 @@ await api.registerRoutes(
 - 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
 - 같은 Engine 실행 중에 패키지가 처음 `registerPrivilegedRoutes`로 등록한 경로는 Fastify가 라우트의 첫 등록에 있던 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지가 1.869를 선언할 필요는 없습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
+
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – 에이전트 콘텐츠 팩
+
+공식 에이전트 ZIP의 v2 매니페스트에서 `contributions.contentPacks`를 선언할 수 있습니다. 각 항목에는 `id`, `name`, `required`, `bytes`(인덱스와 파일의 합계)와 `sha256`(인덱스)가 들어갑니다. 일반 에이전트에서는 이 필드를 생략하세요. 팩을 사용하는 에이전트는 `capabilityApi`를 `{"major":1,"minor":885}` 또는 그보다 높은 1.x 버전으로 설정하세요. 엔진이 `contributions.contentPacks`를 인식하지 못하면 카탈로그에서 해당 에이전트 항목 전체를 건너뜁니다.
+
+팩 ID는 1~48자로 지정하세요. ASCII 영문 소문자와 숫자로 이루어진 그룹 사이에 하이픈을 하나씩 넣으세요(`city-art-2`). 팩 이름은 비워 두지 말고 100자 이내로 한 줄에 작성하세요. SHA-256 해시는 64자리 16진수로 쓰고 영문자는 소문자로 입력하세요.
+
+Marinara-Agents의 해당 브랜치에 `artifacts/content-packs/<agent>/<sha256>/index.json`와 파일을 함께 게시하세요. 인덱스의 `files`에는 각 파일의 상대 경로 `path`, 크기 `bytes`, `sha256`를 적습니다.
+
+각 경로는 확장자를 포함해 160자 이내로 작성하세요. 폴더 이름과 확장자를 제외한 파일 이름에는 ASCII 영문자, 숫자, `_`, `-`만 사용할 수 있습니다. 폴더는 `/`로 구분하세요. 확장자는 소문자로 쓰고 바로 앞에 마침표를 하나만 붙이세요(`.json`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`).
+
+루트의 `index.json`은 팩 인덱스용이므로 루트에 넣는 다른 파일에는 다른 이름을 지정하세요. 하위 폴더에서는 `cards/index.json` 같은 경로를 사용할 수 있습니다. 파일을 하나 이상 나열하고 각 파일의 바이트 수를 양수로 지정하세요. 각 `.json` 파일에는 유효한 JSON이 있어야 합니다. 이미지 확장자는 실제 형식과 일치해야 합니다. JPEG에는 `.jpg`와 `.jpeg`를 모두 사용할 수 있습니다.
+
+에이전트는 합계 1 GiB까지 최대 32개 팩을 선언할 수 있습니다. 각 팩에는 파일당 최대 16 MiB인 파일을 1,024개까지 넣을 수 있습니다. 인덱스는 512 KiB, 인덱스를 포함한 팩 전체는 256 MiB를 넘지 않아야 합니다. 팩 ID와 인덱스 해시는 각각 달라야 합니다. 파일 경로는 대소문자를 구분하지 않아도 고유해야 합니다.
+
+`GET /api/capability-packages/:id/content-packs/:packId/assets/*`로 설치된 파일을 읽으세요. 선택하지 않은 팩은 `404`를 반환합니다. 팩을 업데이트하려면 에이전트의 새 버전을 게시하세요. 사용자는 필수 팩과 이미 선택한 팩을 함께 확인합니다.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: 정해진 수의 파일에 저장하는 패키지 테이블

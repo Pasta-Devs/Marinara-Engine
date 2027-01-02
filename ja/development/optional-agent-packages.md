@@ -1,6 +1,6 @@
 # 任意のエージェントパッケージと機能パッケージ
 
-ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.883)。以下のバージョン別セクションは番号順ではありません。
+ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.885)。以下のバージョン別セクションは番号順ではありません。
 
 ## 目的
 
@@ -697,6 +697,23 @@ await api.registerRoutes(
 - ほかのメソッドのルートに`media: true`を付けると、`registerRoutes`がエラーを投げます。
 - 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージは1.869を宣言する必要はありません。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
+
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – エージェントのコンテンツパック
+
+公式エージェントのZIPでは、v2マニフェストで`contributions.contentPacks`を宣言できます。各項目には`id`、`name`、`required`、`bytes`（インデックスとファイルの合計）と`sha256`（インデックス）を指定します。通常のエージェントではこのフィールドを省略します。パックを使うエージェントでは、`capabilityApi`に`{"major":1,"minor":885}`またはそれ以降の1.xのバージョンを指定します。`contributions.contentPacks`を認識しないエンジンは、カタログ内のそのエージェントの項目全体を読み飛ばします。
+
+パックIDは1文字以上48文字以内にします。半角英小文字と数字からなるまとまりをハイフン1つで区切ります（`city-art-2`）。パック名は空欄にせず、100文字以内で1行に収めます。SHA-256ハッシュは64桁の16進数で表し、英字は小文字にします。
+
+Marinara-Agentsの対応するブランチに`artifacts/content-packs/<agent>/<sha256>/index.json`とファイルをまとめて公開します。インデックスの`files`に各ファイルの相対パス`path`、サイズ`bytes`、`sha256`を記載します。
+
+パスは拡張子を含めて160文字以内にします。フォルダー名と拡張子を除くファイル名には、半角英数字、`_`、`-`だけを使います。フォルダーは`/`で区切ります。拡張子は小文字で書き、直前にピリオドを1つだけ付けます（`.json`、`.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`）。
+
+ルートの`index.json`はパックのインデックス用なので、ルートに置く素材には別の名前を付けます。サブフォルダー内の`cards/index.json`などは使用できます。少なくとも1つのファイルを記載し、各ファイルのバイト数には正の値を指定します。各`.json`ファイルには有効なJSONが必要です。画像の拡張子は実際の形式に合わせます。JPEGには`.jpg`と`.jpeg`のどちらも使えます。
+
+エージェントが宣言できるパックは最大32個、合計1 GiBまでです。各パックには1ファイルあたり16 MiBまでのファイルを最大1,024個入れられます。インデックスは512 KiB以内、インデックスを含むパック全体は256 MiB以内に収めます。パックIDとインデックスのハッシュはそれぞれ重複しないようにします。ファイルパスは大文字と小文字を区別しなくても一意である必要があります。
+
+インストール済みのファイルは`GET /api/capability-packages/:id/content-packs/:packId/assets/*`で読み取ります。未選択のパックには`404`が返ります。パックの更新時はエージェントの新しいバージョンを公開します。利用者は必須パックと選択済みの任意パックをまとめて確認します。
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: 固定数のファイルに保存するパッケージのテーブル

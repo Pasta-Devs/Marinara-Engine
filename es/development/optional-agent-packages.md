@@ -1,6 +1,6 @@
 # Paquetes opcionales de agentes y capacidades
 
-Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.883 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
+Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.885 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
 
 ## Objetivo
 
@@ -704,6 +704,23 @@ await api.registerRoutes(
 - `media: true` en una ruta de cualquier otro método hace que `registerRoutes` lance un error.
 - Una ruta que el paquete registró primero con `registerPrivilegedRoutes` en la misma ejecución del Engine mantiene la comprobación de administrador hasta que el Engine se reinicia, porque Fastify conserva los hooks del primer registro de una ruta.
 - Un paquete no necesita declarar 1.869. Un Engine anterior a 1.869 ignora `media` y mantiene la comprobación de administrador, así que el archivo solo carga donde funcionan las demás rutas del paquete.
+
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – Paquetes de contenido para agentes
+
+El manifiesto v2 de un ZIP de agente oficial puede declarar `contributions.contentPacks`. Cada entrada contiene `id`, `name`, `required`, `bytes` (índice y archivos) y `sha256` (índice). Omite el campo para los agentes normales. Si el agente usa paquetes, asigna a `capabilityApi` el valor `{"major":1,"minor":885}` o una versión posterior de la serie 1.x. Si el motor no reconoce `contributions.contentPacks`, omite toda la entrada del agente en el catálogo.
+
+Usa de 1 a 48 caracteres para el ID del paquete. Separa los grupos de letras ASCII minúsculas y dígitos con un solo guion (`city-art-2`). Dale al paquete un nombre no vacío de una sola línea y de hasta 100 caracteres. Escribe los valores SHA-256 con 64 dígitos hexadecimales en minúsculas.
+
+Publica `artifacts/content-packs/<agent>/<sha256>/index.json` y sus archivos en la rama correspondiente de Marinara-Agents. El índice enumera en `files` la ruta relativa `path`, el tamaño `bytes` y el `sha256` de cada archivo.
+
+Cada ruta puede tener hasta 160 caracteres, incluida la extensión. En los nombres de carpetas y archivos sin la extensión, usa solo letras ASCII, dígitos, `_` y `-`. Separa las carpetas con `/`. Escribe un solo punto antes de la extensión en minúsculas (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` o `.webp`).
+
+El índice del paquete ocupa `index.json` en la raíz, así que usa otro nombre para los recursos que guardes allí. Se permiten rutas como `cards/index.json` en subcarpetas. Incluye al menos un archivo e indica un número positivo de bytes para cada uno. Cada archivo `.json` debe contener JSON válido. La extensión de cada imagen debe coincidir con su formato. Para JPEG se admiten tanto `.jpg` como `.jpeg`.
+
+Un agente puede declarar hasta 32 paquetes con un total de 1 GiB. Cada paquete admite hasta 1024 archivos de 16 MiB como máximo cada uno. El índice no puede superar los 512 KiB y el paquete completo, con el índice, los 256 MiB. Usa identificadores de paquete y hashes de índice distintos. Las rutas deben ser únicas incluso si se ignoran las mayúsculas y minúsculas.
+
+Lee los archivos instalados con `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. Un paquete sin seleccionar devuelve `404`. Para actualizar un paquete, publica una versión nueva del agente. El usuario revisa juntos los paquetes obligatorios y los opcionales que ya eligió.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: tablas de paquetes en un número fijo de archivos

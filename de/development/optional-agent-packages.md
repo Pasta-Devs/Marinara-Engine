@@ -1,6 +1,6 @@
 # Optionale Agent- und Capability-Pakete
 
-Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.883, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
+Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.885, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
 
 ## Ziel
 
@@ -705,6 +705,23 @@ await api.registerRoutes(
 - `media: true` auf einer Route mit einer anderen Methode lässt `registerRoutes` einen Fehler werfen.
 - Ein Pfad, den das Paket im selben Lauf der Engine zuerst mit `registerPrivilegedRoutes` registriert hat, behält die Admin-Prüfung, bis die Engine neu startet, weil Fastify die Hooks der ersten Registrierung einer Route behält.
 - Ein Paket muss 1.869 nicht deklarieren. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
+
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – Inhaltspakete für Agenten
+
+Ein offizielles Agenten-ZIP kann im v2-Manifest `contributions.contentPacks` angeben. Jeder Eintrag enthält `id`, `name`, `required`, `bytes` (Index und Dateien zusammen) und `sha256` (Index). Lass das Feld bei gewöhnlichen Agenten weg. Setze bei einem Agenten mit Paketen `capabilityApi` auf `{"major":1,"minor":885}` oder eine neuere Version der Reihe 1.x. Erkennt die Engine `contributions.contentPacks` nicht, überspringt sie den gesamten Katalogeintrag des Agenten.
+
+Verwende für die Paket-ID 1 bis 48 Zeichen. Verbinde Gruppen aus ASCII-Kleinbuchstaben und Ziffern mit jeweils einem Bindestrich (`city-art-2`). Gib dem Paket einen einzeiligen, nicht leeren Namen mit höchstens 100 Zeichen. Schreibe SHA-256-Hashes als 64 Hexadezimalzeichen mit Kleinbuchstaben.
+
+Veröffentliche `artifacts/content-packs/<agent>/<sha256>/index.json` mit den Dateien im passenden Branch von Marinara-Agents. Der Index listet unter `files` für jede Datei den relativen Pfad `path`, die Größe `bytes` und `sha256` auf.
+
+Ein Pfad darf einschließlich der Dateiendung höchstens 160 Zeichen lang sein. Verwende für Ordnernamen und Dateinamen ohne Endung nur ASCII-Buchstaben, Ziffern, `_` und `-`. Trenne die Ordner mit `/`. Setze genau einen Punkt vor die kleingeschriebene Endung (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` oder `.webp`).
+
+Im Stammverzeichnis ist `index.json` für den Paketindex reserviert. Gib anderen Dateien dort einen anderen Namen. In Unterordnern ist ein Pfad wie `cards/index.json` erlaubt. Liste mindestens eine Datei auf und gib für jede Datei eine positive Bytezahl an. Jede `.json`-Datei muss gültiges JSON enthalten. Die Dateiendung muss zum Bildformat passen. Für JPEG sind `.jpg` und `.jpeg` gültig.
+
+Ein Agent kann bis zu 32 Pakete mit insgesamt 1 GiB angeben. Jedes Paket darf bis zu 1.024 Dateien mit jeweils höchstens 16 MiB enthalten. Der Index darf 512 KiB und das Paket mit Index 256 MiB nicht überschreiten. Verwende unterschiedliche Paket-IDs und Index-Hashes. Dateipfade müssen auch unabhängig von Groß- und Kleinschreibung eindeutig sein.
+
+Lies installierte Dateien über `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. Bei einem nicht ausgewählten Paket erhältst du `404`. Veröffentliche für ein Update eine neue Version des Agenten. Der Nutzer prüft die erforderlichen und die bereits gewählten optionalen Pakete zusammen.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: Pakettabellen in einer festen Anzahl von Dateien
