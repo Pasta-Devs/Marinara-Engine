@@ -110,7 +110,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.explode = { from: 6 })),
-      /Dice groups and a push count the first roll, so/,
+      /Dice groups and a push count the first roll, so remove explode/,
       "a push beside explode",
     );
     refuses(

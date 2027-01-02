@@ -157,10 +157,15 @@ try {
     refused(
       emberText,
       level({ track: "heat", derived: "load", at: 2, effects: ["cannot-act"] }),
-      /A level must read either a live track or a derived value, not both/,
+      /A level needs exactly one source: a live track or a derived value/,
       "both",
     );
-    refused(emberText, level({ at: 2, effects: ["cannot-act"] }), /not both|exactly one of/, "neither");
+    refused(
+      emberText,
+      level({ at: 2, effects: ["cannot-act"] }),
+      /A level needs exactly one source: a live track or a derived value/,
+      "neither",
+    );
     refused(
       emberText,
       level({ derived: "might", at: 2, effects: ["cannot-act"] }),

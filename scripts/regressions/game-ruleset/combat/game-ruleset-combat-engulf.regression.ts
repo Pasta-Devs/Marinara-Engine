@@ -376,7 +376,10 @@ const endTurn = (def: RulesetDefinition, state: RulesetEncounterState, roller: R
     withAction(engulfAction({ engulf: { upToSize: "large", save: { save: "luck_save", difficulty: 12 } } })),
     /Unknown save "luck_save"/,
   );
-  refused(withAction(engulfAction({ toHit: 4 })), /An engulf uses its own save, so remove the action's/);
+  refused(
+    withAction(engulfAction({ toHit: 4 })),
+    /An engulf uses its own save, so remove the action's attack roll and save/,
+  );
   refused(
     document((doc) => {
       delete doc.combat.sizes;

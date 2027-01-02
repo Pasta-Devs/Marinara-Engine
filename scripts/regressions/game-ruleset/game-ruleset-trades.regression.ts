@@ -205,7 +205,7 @@ const offer = (index: number, change: (offer: Record<string, any>) => void) =>
   issuesOf(fixture((doc) => change(doc.sheet.builder.steps[0].offers[index])));
 assert.match(
   offer(2, (each) => (each.cost = { flat: 1 })),
-  /An exchange costs nothing from the pool, so remove cost/,
+  /An exchange costs nothing from the pool, so remove cost and overrides/,
 );
 assert.match(
   offer(2, (each) => (each.exchange.from = { ability: "int" })),

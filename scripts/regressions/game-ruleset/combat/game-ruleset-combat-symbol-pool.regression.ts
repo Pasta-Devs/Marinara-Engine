@@ -310,12 +310,12 @@ try {
     );
     refuses(
       (document) => (document.combat.symbols.spends[3].track = { id: "strain", by: 1, on: "attacker" }),
-      /Harm is a spend's damage, so the track it moves/,
+      /Harm is a spend's damage, so the track it moves must be a plain track/,
       "a spend that moves the wound track",
     );
     refuses(
       (document) => (document.combat.symbols.spends[3].track.by = 0),
-      /A track that a spend moves must move by at/,
+      /A track that a spend moves must move by at least one/,
       "a track moved by nothing",
     );
     refuses(

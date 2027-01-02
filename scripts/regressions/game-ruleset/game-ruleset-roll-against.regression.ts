@@ -132,7 +132,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.criticalSuccess = [{ pastTarget: 10 }])),
-      /pastTarget measures how far a roll failed, so it can/,
+      /pastTarget measures how far a roll failed, so it can only name a critical failure/,
       "pastTarget on a success",
     );
     refuses(
@@ -142,7 +142,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.against = "at-least")),
-      /A fraction of the target only applies to a roll/,
+      /A fraction of the target only applies to a roll at or below the target/,
       "a fraction band on an at-least roll",
     );
     const ember = JSON.parse(emberText) as Record<string, any>;

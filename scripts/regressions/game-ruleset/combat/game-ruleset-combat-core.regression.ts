@@ -2172,7 +2172,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
         combat.attacks[0].strikesCappedBy = { column: "finesse" };
       }),
     ),
-    /strikesCappedBy limits a row to one strike, but this list/,
+    /strikesCappedBy limits a row to one strike, but this list already buys one strike per spend/,
   );
   assert.match(
     refusal(

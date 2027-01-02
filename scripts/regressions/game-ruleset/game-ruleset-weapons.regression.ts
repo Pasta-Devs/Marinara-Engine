@@ -1182,7 +1182,7 @@ const emberFight = (
   refused(
     gravewatchText,
     attack("grave-spade", (a) => (a.damage.rerollUpTo = { const: 2 })),
-    /A pool fight's damage counts successes, not faces, so it/,
+    /A pool fight's damage counts successes, not faces, so it can't be re-rolled/,
     "reroll in a pool fight",
   );
   const withReroll = variant(emberText, (doc) => {

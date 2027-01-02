@@ -135,7 +135,7 @@ assert.equal(rulesetBuilderRowPrice(step, charms[0]!), 5, "without the sheet, th
 // ── The schema ──
 const cost = (index: number, value: unknown) =>
   issuesOf(fixture((doc) => (doc.sheet.builder.steps[index].cost = value)));
-assert.match(cost(1, {}), /A row price must name a column, an amount or/);
+assert.match(cost(1, {}), /A row price must name a column, an amount or overrides/);
 assert.match(cost(1, { add: 1, times: 2 }), /times can only scale a column/);
 assert.match(cost(1, { column: "name" }), /No number column "name"/);
 assert.match(
