@@ -118,11 +118,14 @@ try {
   assert.equal(getCapabilityApiCompatibilityIssue(manifestV2), null);
   const pack = { id: "base", name: "Base", required: true, bytes: 1024, sha256: "a".repeat(64) };
   const contributions = { contentPacks: [pack] };
+  const priorApi = capabilityPackageManifestSchema.parse({ ...manifestV2, capabilityApi: { major: 1, minor: 883 } });
+  assert.equal(getCapabilityApiCompatibilityIssue(priorApi), null);
   const withPacks = { ...manifestV2, capabilityApi: { major: 1, minor: 884 }, contributions };
   assert.ok(capabilityPackageManifestSchema.safeParse(withPacks).success);
   for (const invalid of [
     { ...legacyManifest, contributions },
     { ...manifestV2, contributions },
+    { ...priorApi, contributions },
     { ...withPacks, kind: ["ruleset"] },
     { ...withPacks, kind: ["experience"] },
     ...[

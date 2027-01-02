@@ -63,7 +63,8 @@ const served = new Map<string, Uint8Array>();
 let offline = false;
 /** Every host the core asked for. */
 const asked = new Set<string>();
-const packRequests: string[] = [];
+let catalogRoot: string | undefined;
+const packRequests: Array<{ url: string; catalogRoot: string | undefined }> = [];
 const http = {
   async resolve(hostname: string) {
     asked.add(hostname);
@@ -74,7 +75,9 @@ const http = {
   },
   async request(request: Any) {
     const { hostname, pathname } = new URL(request.url);
-    if (pathname.includes("/content-packs/")) packRequests.push(pathname);
+    const catalog = /^\/Pasta-Devs\/Marinara-Agents\/(main|staging)\/catalog\/v\d+\/catalog\.json$/u.exec(pathname);
+    if (hostname === GITHUB && catalog) catalogRoot = `https://${GITHUB}/Pasta-Devs/Marinara-Agents/${catalog[1]}`;
+    if (pathname.includes("/content-packs/")) packRequests.push({ url: request.url, catalogRoot });
     const body = served.get(
       `${hostname}/${pathname
         .split("/")
@@ -316,6 +319,7 @@ await runNamedCases([
       const image = `${GITHUB}/artifacts/content-packs/${id}/${base.pack.sha256}/cards/a.png`;
       served.delete(image);
       packRequests.length = 0;
+      catalogRoot = undefined;
       await withPhone(files, settings, async (core) => {
         assert.equal((await install(core, id)).status, 409, "an old client cannot consent to extra bytes");
         assert.equal(packRequests.length, 0);
@@ -329,11 +333,6 @@ await runNamedCases([
         const result = await install(core, id, [base.pack]);
         assert.equal(result.status, 200, result.text);
         assert.equal(packRequests.length, 4, "only the missing image downloads after restart");
-        assert.ok(
-          packRequests.every((url) =>
-            /^\/Pasta-Devs\/Marinara-Agents\/(main|staging)\/artifacts\/content-packs\/card-game\//u.test(url),
-          ),
-        );
       });
       const select = (core: Core, selected: boolean, pack = extra.pack, expectedVersion = version) =>
         ask(core, "POST", path + "/" + pack.id, { selected, expectedVersion, expectedSha256: pack.sha256 });
@@ -426,6 +425,10 @@ await runNamedCases([
       await withPhone(new MemoryBackend(), { MARINARA_AGENT_CATALOG_URL: ELSEWHERE_CATALOG }, async (core) => {
         assert.equal((await install(core, id, [base.pack])).status, 409, "custom catalogs cannot supply packs");
       });
+      for (const { url, catalogRoot: root } of packRequests) {
+        assert.ok(root, "the phone read the official catalog before requesting a pack");
+        assert.ok(url.startsWith(`${root}/artifacts/content-packs/${id}/`), `${url} must match the catalog at ${root}`);
+      }
       takeRuns();
     },
   },

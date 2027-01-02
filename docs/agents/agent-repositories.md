@@ -11,7 +11,7 @@ Install optional first-party agents in the app: **Agents → Agent organizer**. 
 - **Disk use:** Marinara keeps each package's current and previous version, and deletes older versions and the temporary copies in `DATA_DIR/capability-runtime-snapshots`. Package data is never deleted.
 - **Offline:** Installed packages keep working at their version when GitHub is unreachable, an update is declined or verification fails.
 
-Under **Content packs**, check the required packs and total size before you install an agent. To add an optional pack later, click **Download pack** on the agent's page. If a download stops, try again. Marinara reuses files it already checked. **Remove pack** removes the optional pack for everyone using this Engine and keeps your saves.
+Before you install an agent, check the required packs under **Content packs** and the total download size under **Size**. To add an optional pack later, click **Download pack** on the agent's page. If a download stops, try again. Marinara reuses files it already checked. **Remove pack** removes the optional pack for everyone using this Engine and keeps your saves.
 
 ## Allow custom agent imports
 
