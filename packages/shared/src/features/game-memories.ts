@@ -82,7 +82,10 @@ export function gameMemoryNameMentioned(name: string, text: string): boolean {
   return name
     .trim()
     .split(/\s+/u)
-    .some((part) => [...part].length === 2 && /^\p{Lu}/u.test(part) && word(part, "u").test(text));
+    .some(
+      (part) =>
+        [...part].length === 2 && [...text.matchAll(word(part, "giu"))].some((match) => /^\p{Lu}/u.test(match[0])),
+    );
 }
 
 /** The player's edits once swipe `removed` of a reply is deleted: that swipe's edits go, and the later swipes' edits

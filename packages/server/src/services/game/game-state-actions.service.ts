@@ -39,6 +39,7 @@ import {
   formatGameTime,
 } from "./time.service.js";
 import { passGameInventoryTime } from "./game-inventory.service.js";
+import { GAME_TURN_MINUTES_EXTRA } from "./game-memories.service.js";
 import { describeSkippedReputation, gamePartyNames, processReputationActions } from "./reputation.service.js";
 import { logger } from "../../lib/logger.js";
 import type { DB } from "../../db/connection.js";
@@ -191,13 +192,21 @@ export function createGameStateActions(db: DB) {
     // for good.
     let newTime: GameTime | undefined;
     let passed = 0;
+    let turnMinutes = 0;
+    if ("afterMessageId" in body && body.afterMessageId) {
+      const reply = await chats.getMessage(body.afterMessageId);
+      if (reply?.chatId === chatId) {
+        const told = parseMeta(reply.extra)[GAME_TURN_MINUTES_EXTRA];
+        if (typeof told === "number" && told > 0) turnMinutes = told;
+      }
+    }
     const updated = await chats.patchMetadata(chatId, (freshMeta) => {
       const currentTime = (freshMeta.gameTime as GameTime) ?? createInitialTime();
       newTime =
         "minutes" in body
           ? addMinutes(currentTime, body.minutes)
           : isTimeOfDayLabel(body.action)
-            ? setTimeOfDay(currentTime, body.action, { afterTurn: body.afterTurn })
+            ? setTimeOfDay(currentTime, body.action, { turnMinutes })
             : advanceTime(currentTime, body.action);
       passed = gameTimeMinutes(newTime) - gameTimeMinutes(currentTime);
       return { gameTime: newTime };
