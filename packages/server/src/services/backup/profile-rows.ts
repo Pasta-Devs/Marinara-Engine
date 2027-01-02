@@ -29,6 +29,7 @@ import {
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
   TTS_SOURCES,
+  predatesNanoGptCaching,
 } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
 import type { DB } from "../../db/connection.js";
@@ -441,6 +442,7 @@ export function quarantineProfileApiConnectionRow(
         : null,
     // Migration aliases are host provenance, never a binding a profile may invent.
     audioGenerationLegacyConnectionId: trustedIdentity ? (existing?.audioGenerationLegacyConnectionId ?? null) : null,
+    ...(predatesNanoGptCaching(row) ? { enableCaching: "false" } : {}),
   };
   if (trustedIdentity) return { row: secured, trustedIdentity };
   for (const field of PROFILE_CONNECTION_AUTOMATIC_SELECTION_FIELDS) secured[field] = "false";

@@ -63,7 +63,7 @@ Prompt caching lets Claude reuse the start of your prompt, so repeated requests 
 
 When it is off, Claude uses that default for your account. See [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching).
 
-With a preset that [splits the history with Recent History](../prompts/presets.md#split-the-history-with-recent-history), Marinara sets the cache point at the end of the older messages. When this setting is off, that cache lasts one hour on a Claude plan and 5 minutes with an API key.
+With a preset that [splits the history with Recent History](../prompts/presets.md#split-the-history-with-recent-history), Marinara sets the cache point at the end of the older messages. When this setting is off, Marinara asks for one hour on a Claude plan and for 5 minutes with an API key. It can't tell when your plan uses paid extra usage, so it asks for one hour there too, and writing that cache costs more.
 
 ### Keep cache warm
 

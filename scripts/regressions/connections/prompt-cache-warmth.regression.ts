@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { mock } from "node:test";
 import type { ChatMessage, ChatOptions, LLMUsage, PromptCacheReport } from "../../../packages/shared/src/index.js";
 import {
+  createKeepWarmLimit,
   readPromptCacheStatus,
   recordPromptCache,
 } from "../../../packages/server/src/services/generation/prompt-cache-warmth.js";
@@ -13,6 +12,8 @@ import {
   __setSdkForTesting,
   ClaudeSubscriptionProvider,
 } from "../../../packages/server/src/services/llm/providers/claude-subscription.provider.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { runNamedCases, type RegressionCase } from "../fixtures/named-cases.js";
 
 // A key in the developer's own environment would switch the subscription to API billing and its 5-minute cache.
 delete process.env.ANTHROPIC_API_KEY;
@@ -22,186 +23,218 @@ const HIT: LLMUsage = { promptTokens: 4, completionTokens: 0, totalTokens: 4, ca
 const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) => {
   while (!(await reply.next()).done);
 };
+const cases: RegressionCase[] = [];
 
-// ── A changed prompt ──
-{
-  const older = Array.from({ length: 30 }, (_, i) => `Turn ${i} about the lighthouse and the fog.`);
-  const prompt = { system: "You are Odile.", history: older, end: "The tide is in." };
-  const build = async () => [prompt.system, ...prompt.history, prompt.end].join("\n");
-  // As sent: neighbouring turns joined, and something in front that only a real reply has.
-  const sent = ["<agent notes>", prompt.system, older.join("\n\n")].join("\n");
-  const check = await createPromptCacheCheck(sent, build);
-  assert.ok(check);
-  assert.equal(await check(), false);
-  prompt.end = "The tide is out.";
-  prompt.history = [...older, "A new turn."];
-  assert.equal(await check(), false, "what follows the cached part may change");
-  prompt.history = older.with(3, "Turn 3, edited.");
-  assert.equal(await check(), true, "an edited old message");
-  prompt.history = older;
-  assert.equal(await check(), false, "changed back");
-  prompt.system = "You are Mara.";
-  assert.equal(await check(), true, "another preset");
+cases.push({
+  name: "notices a changed prompt",
+  run: async () => {
+    const older = Array.from({ length: 30 }, (_, i) => `Turn ${i} about the lighthouse and the fog.`);
+    const prompt = { system: "You are Odile.", history: older, end: "The tide is in." };
+    const build = async () => [prompt.system, ...prompt.history, prompt.end].join("\n");
+    // As sent: neighbouring turns joined, and something in front that only a real reply has.
+    const sent = ["<agent notes>", prompt.system, older.join("\n\n")].join("\n");
+    const check = await createPromptCacheCheck(sent, build);
+    assert.ok(check);
+    assert.equal(await check(), false);
+    prompt.end = "The tide is out.";
+    prompt.history = [...older, "A new turn."];
+    assert.equal(await check(), false, "what follows the cached part may change");
+    prompt.history = older.with(3, "Turn 3, edited.");
+    assert.equal(await check(), true, "an edited old message");
+    prompt.history = older.with(3, older[3]!.replace("the fog", "thefog"));
+    assert.equal(await check(), true, "only a space is gone");
+    prompt.history = older;
+    assert.equal(await check(), false, "changed back");
+    prompt.system = "You are Mara.";
+    assert.equal(await check(), true, "another preset");
 
-  assert.equal(await createPromptCacheCheck("Something the built prompt never has.", build), null);
-  assert.equal(await createPromptCacheCheck("", build), null);
-  prompt.system = "You are Odile.";
-  assert.ok(await createPromptCacheCheck(sent, build));
-  let roll = 0;
-  assert.equal(await createPromptCacheCheck(sent, async () => `${++roll}${await build()}`), null, "a random macro");
-}
+    assert.equal(await createPromptCacheCheck("Something the built prompt never has.", build), null);
+    assert.equal(await createPromptCacheCheck("", build), null);
+    prompt.system = "You are Odile.";
+    assert.ok(await createPromptCacheCheck(sent, build));
+    let roll = 0;
+    assert.equal(await createPromptCacheCheck(sent, async () => `${++roll}${await build()}`), null, "a random macro");
+  },
+});
 
-// ── The clock: when it sends, and when it stops ──
-{
-  mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
-  const settle = async () => {
-    for (let i = 0; i < 40; i++) await Promise.resolve();
-  };
-  /** Moves on in small steps. An open chat asks every minute. */
-  const pass = async (minutes: number, chatId: string | null) => {
-    for (let second = 0; second < minutes * 60; second += 15) {
-      if (chatId && second % 60 === 0) await readPromptCacheStatus(chatId);
-      mock.timers.tick(15_000);
+cases.push({
+  name: "sends in time, and stops when it should",
+  run: async () => {
+    mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+    try {
+      const settle = async () => {
+        for (let i = 0; i < 40; i++) await Promise.resolve();
+      };
+      /** Moves on in small steps. An open chat asks every minute. */
+      const pass = async (minutes: number, chatId: string | null) => {
+        for (let second = 0; second < minutes * 60; second += 15) {
+          if (chatId && second % 60 === 0) await readPromptCacheStatus(chatId);
+          mock.timers.tick(15_000);
+          await settle();
+        }
+      };
+      const start = (
+        chatId: string,
+        {
+          limit = 3,
+          usage = HIT,
+          busy = () => false,
+        }: { limit?: number; usage?: LLMUsage | Error; busy?: () => boolean } = {},
+      ) => {
+        const sent: number[] = [];
+        const from = Date.now();
+        const report: PromptCacheReport = {
+          startedAt: from,
+          lifetimeMs: 5 * MINUTE,
+          refresh: async () => {
+            sent.push((Date.now() - from) / 1_000);
+            if (usage instanceof Error) throw usage;
+            return usage;
+          },
+        };
+        recordPromptCache(chatId, report, { connectionId: "c1", readLimit: async () => limit, isBusy: busy });
+        return { sent, report };
+      };
+
+      // The prompt changes before the cache is due, and back again just in time.
+      let text = "The cached story.";
+      const sentFor: number[] = [];
+      const began = Date.now();
+      recordPromptCache(
+        "edited",
+        {
+          startedAt: began,
+          lifetimeMs: 5 * MINUTE,
+          cachedText: text,
+          refresh: async () => (sentFor.push((Date.now() - began) / 1_000), HIT),
+        },
+        { connectionId: "c1", readLimit: async () => 1, isBusy: () => false, buildPrompt: async () => text },
+      );
+      await pass(1, "edited");
+      assert.equal((await readPromptCacheStatus("edited", true))?.changed, false);
+      text = "Another story.";
+      assert.equal((await readPromptCacheStatus("edited", true))?.changed, true);
+      await pass(3.5, "edited");
+      assert.deepEqual(sentFor, [], "a cache the next message can't use is not paid for");
+      text = "The cached story.";
+      assert.equal((await readPromptCacheStatus("edited", true))?.changed, false);
+      await pass(1, "edited");
+      assert.deepEqual(sentFor.length, 1, "kept warm again after the change was undone");
+
+      let builds = 0;
+      const unseen = { ...start("unseen", { limit: 0 }).report, cachedText: "x" };
+      const watch = (limit: number) => ({
+        connectionId: "c1",
+        readLimit: async () => limit,
+        isBusy: () => false,
+        buildPrompt: async () => (builds++, "x"),
+      });
+      recordPromptCache("unseen", unseen, watch(0));
+      await readPromptCacheStatus("unseen");
       await settle();
+      assert.equal(builds, 0, "nobody sees the timer and nothing is kept warm: no work");
+      await readPromptCacheStatus("unseen", true);
+      recordPromptCache("unseen", unseen, watch(0));
+      await readPromptCacheStatus("unseen", true);
+      assert.equal(builds, 3, "twice to start with, once to look");
+
+      const capped = start("capped");
+      await pass(30, "capped");
+      assert.deepEqual(capped.sent, [255, 510, 765], "45 seconds before each end, three times, then it runs out");
+      const over = await readPromptCacheStatus("capped");
+      assert.equal(over?.remainingMs, 0);
+      assert.equal(over?.refreshes, 3);
+      recordPromptCache(
+        "capped",
+        { ...capped.report, startedAt: Date.now() },
+        { connectionId: "c1", readLimit: async () => 3, isBusy: () => false },
+      );
+      assert.equal((await readPromptCacheStatus("capped"))?.refreshes, 0, "a new reply starts the count over");
+
+      const unlimited = start("unlimited", { limit: -1 });
+      await pass(30, "unlimited");
+      assert.equal(unlimited.sent.length, 7);
+
+      const off = start("off", { limit: 0 });
+      await pass(6, "off");
+      assert.deepEqual(off.sent, []);
+
+      const closed = start("closed");
+      await pass(6, null);
+      assert.deepEqual(closed.sent, [], "a chat nobody has open is left to run out");
+
+      const gone = start("gone", { usage: { ...HIT, cachedPromptTokens: 0, cacheWritePromptTokens: 9_000 } });
+      await pass(20, "gone");
+      assert.equal(gone.sent.length, 1, "paying to write the cache again must not repeat");
+
+      const failing = start("failing", { usage: new Error("refused") });
+      await pass(20, "failing");
+      assert.equal(failing.sent.length, 1);
+
+      let busy = true;
+      const writing = start("writing", { busy: () => busy });
+      await pass(4.5, "writing");
+      assert.deepEqual(writing.sent, [], "a reply being written restarts the time itself");
+      busy = false;
+      await pass(0.5, "writing");
+      assert.equal(writing.sent.length, 1, "it failed, so there was still time to save the cache");
+
+      const slow = start("slow", { busy: () => true, limit: 1 });
+      await pass(4.75, "slow");
+      assert.equal(slow.sent.length, 1, "a reply whose agents are still working must not let the cache end");
+      assert.ok(slow.sent[0]! <= 285, "with time left for the request to arrive");
+
+      // A swipe lands while a refresh is under way: the refresh finishes late and must not touch the new timer.
+      const swiped = start("swiped");
+      let finish = (_: LLMUsage) => {};
+      const swipeOptions = { connectionId: "c1", readLimit: async () => 3, isBusy: () => false };
+      recordPromptCache(
+        "swiped",
+        { ...swiped.report, startedAt: Date.now(), refresh: () => new Promise((resolve) => (finish = resolve)) },
+        swipeOptions,
+      );
+      await pass(4.5, "swiped");
+      recordPromptCache("swiped", { ...swiped.report, startedAt: Date.now() }, swipeOptions);
+      finish({ ...HIT, cachedPromptTokens: 0, cacheWritePromptTokens: 9_000 });
+      await settle();
+      const afterSwipe = await readPromptCacheStatus("swiped");
+      assert.deepEqual([afterSwipe?.remainingMs, afterSwipe?.refreshes, afterSwipe?.refreshLimit], [5 * MINUTE, 0, 3]);
+
+      // A full hit names no lifetime, so the one from when the cache was written still counts.
+      const { report } = start("assumed");
+      const options = { connectionId: "c1", readLimit: async () => 0, isBusy: () => false };
+      const fullHit = { ...report, lifetimeMs: 60 * MINUTE, lifetimeAssumed: true };
+      recordPromptCache("assumed", fullHit, options);
+      assert.equal((await readPromptCacheStatus("assumed"))?.lifetimeMs, 5 * MINUTE);
+      recordPromptCache("assumed", fullHit, { ...options, connectionId: "c2" });
+      assert.equal((await readPromptCacheStatus("assumed"))?.lifetimeMs, 60 * MINUTE);
+
+      // Building the prompt to compare it takes so long that the cache ends meanwhile.
+      let delay = 0;
+      const late: number[] = [];
+      const buildPrompt = () =>
+        delay
+          ? new Promise<string>((resolve) => setTimeout(() => resolve("The cached story."), delay))
+          : Promise.resolve("The cached story.");
+      recordPromptCache(
+        "late",
+        {
+          startedAt: Date.now(),
+          lifetimeMs: 5 * MINUTE,
+          cachedText: "The cached story.",
+          refresh: async () => (late.push(Date.now()), HIT),
+        },
+        { ...options, readLimit: async () => 3, buildPrompt },
+      );
+      await pass(4, "late");
+      delay = 50_000;
+      await pass(3, "late");
+      assert.deepEqual(late, [], "it must not pay for a new cache");
+    } finally {
+      mock.timers.reset();
     }
-  };
-  const start = (
-    chatId: string,
-    {
-      limit = 3,
-      usage = HIT,
-      busy = () => false,
-    }: { limit?: number; usage?: LLMUsage | Error; busy?: () => boolean } = {},
-  ) => {
-    const sent: number[] = [];
-    const from = Date.now();
-    const report: PromptCacheReport = {
-      startedAt: from,
-      lifetimeMs: 5 * MINUTE,
-      refresh: async () => {
-        sent.push((Date.now() - from) / 1_000);
-        if (usage instanceof Error) throw usage;
-        return usage;
-      },
-    };
-    recordPromptCache(chatId, report, { connectionId: "c1", readLimit: async () => limit, isBusy: busy });
-    return { sent, report };
-  };
-
-  // The prompt changes before the cache is due, and back again just in time.
-  let text = "The cached story.";
-  const sentFor: number[] = [];
-  const began = Date.now();
-  recordPromptCache(
-    "edited",
-    {
-      startedAt: began,
-      lifetimeMs: 5 * MINUTE,
-      cachedText: text,
-      refresh: async () => (sentFor.push((Date.now() - began) / 1_000), HIT),
-    },
-    { connectionId: "c1", readLimit: async () => 1, isBusy: () => false, buildPrompt: async () => text },
-  );
-  await pass(1, "edited");
-  assert.equal((await readPromptCacheStatus("edited", true))?.changed, false);
-  text = "Another story.";
-  assert.equal((await readPromptCacheStatus("edited", true))?.changed, true);
-  await pass(3.5, "edited");
-  assert.deepEqual(sentFor, [], "a cache the next message can't use is not paid for");
-  text = "The cached story.";
-  assert.equal((await readPromptCacheStatus("edited", true))?.changed, false);
-  await pass(1, "edited");
-  assert.deepEqual(sentFor.length, 1, "kept warm again after the change was undone");
-
-  let builds = 0;
-  const unseen = { ...start("unseen", { limit: 0 }).report, cachedText: "x" };
-  const watch = (limit: number) => ({
-    connectionId: "c1",
-    readLimit: async () => limit,
-    isBusy: () => false,
-    buildPrompt: async () => (builds++, "x"),
-  });
-  recordPromptCache("unseen", unseen, watch(0));
-  await readPromptCacheStatus("unseen");
-  await settle();
-  assert.equal(builds, 0, "nobody sees the timer and nothing is kept warm: no work");
-  await readPromptCacheStatus("unseen", true);
-  recordPromptCache("unseen", unseen, watch(0));
-  await readPromptCacheStatus("unseen", true);
-  assert.equal(builds, 3, "twice to start with, once to look");
-
-  const capped = start("capped");
-  await pass(30, "capped");
-  assert.deepEqual(capped.sent, [255, 510, 765], "45 seconds before each end, three times, then it runs out");
-  const over = await readPromptCacheStatus("capped");
-  assert.equal(over?.remainingMs, 0);
-  assert.equal(over?.refreshes, 3);
-  recordPromptCache(
-    "capped",
-    { ...capped.report, startedAt: Date.now() },
-    { connectionId: "c1", readLimit: async () => 3, isBusy: () => false },
-  );
-  assert.equal((await readPromptCacheStatus("capped"))?.refreshes, 0, "a new reply starts the count over");
-
-  const unlimited = start("unlimited", { limit: -1 });
-  await pass(30, "unlimited");
-  assert.equal(unlimited.sent.length, 7);
-
-  const off = start("off", { limit: 0 });
-  await pass(6, "off");
-  assert.deepEqual(off.sent, []);
-
-  const closed = start("closed");
-  await pass(6, null);
-  assert.deepEqual(closed.sent, [], "a chat nobody has open is left to run out");
-
-  const gone = start("gone", { usage: { ...HIT, cachedPromptTokens: 0, cacheWritePromptTokens: 9_000 } });
-  await pass(20, "gone");
-  assert.equal(gone.sent.length, 1, "paying to write the cache again must not repeat");
-
-  const failing = start("failing", { usage: new Error("refused") });
-  await pass(20, "failing");
-  assert.equal(failing.sent.length, 1);
-
-  let busy = true;
-  const writing = start("writing", { busy: () => busy });
-  await pass(4.5, "writing");
-  assert.deepEqual(writing.sent, [], "a reply being written restarts the time itself");
-  busy = false;
-  await pass(0.5, "writing");
-  assert.equal(writing.sent.length, 1, "it failed, so there was still time to save the cache");
-
-  const slow = start("slow", { busy: () => true, limit: 1 });
-  await pass(4.75, "slow");
-  assert.equal(slow.sent.length, 1, "a reply whose agents are still working must not let the cache end");
-  assert.ok(slow.sent[0]! <= 285, "with time left for the request to arrive");
-
-  // A swipe lands while a refresh is under way: the refresh finishes late and must not touch the new timer.
-  const swiped = start("swiped");
-  let finish = (_: LLMUsage) => {};
-  const swipeOptions = { connectionId: "c1", readLimit: async () => 3, isBusy: () => false };
-  recordPromptCache(
-    "swiped",
-    { ...swiped.report, startedAt: Date.now(), refresh: () => new Promise((resolve) => (finish = resolve)) },
-    swipeOptions,
-  );
-  await pass(4.5, "swiped");
-  recordPromptCache("swiped", { ...swiped.report, startedAt: Date.now() }, swipeOptions);
-  finish({ ...HIT, cachedPromptTokens: 0, cacheWritePromptTokens: 9_000 });
-  await settle();
-  const afterSwipe = await readPromptCacheStatus("swiped");
-  assert.deepEqual([afterSwipe?.remainingMs, afterSwipe?.refreshes, afterSwipe?.refreshLimit], [5 * MINUTE, 0, 3]);
-
-  // A full hit names no lifetime, so the one from when the cache was written still counts.
-  const { report } = start("assumed");
-  const options = { connectionId: "c1", readLimit: async () => 0, isBusy: () => false };
-  const fullHit = { ...report, lifetimeMs: 60 * MINUTE, lifetimeAssumed: true };
-  recordPromptCache("assumed", fullHit, options);
-  assert.equal((await readPromptCacheStatus("assumed"))?.lifetimeMs, 5 * MINUTE);
-  recordPromptCache("assumed", fullHit, { ...options, connectionId: "c2" });
-  assert.equal((await readPromptCacheStatus("assumed"))?.lifetimeMs, 60 * MINUTE);
-  mock.timers.reset();
-}
+  },
+});
 
 const turns = (count: number): ChatMessage[] =>
   Array.from({ length: count }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `Message ${i}` }));
@@ -219,178 +252,223 @@ const split = (count: number): ChatMessage[] => {
   return [{ role: "system", content: "Rules" }, ...old, ...next, { role: "user", content: "Newest words" }];
 };
 
-// ── Anthropic: the cached part again, and no output ──
-{
-  const bodies: Array<Record<string, any>> = [];
-  let usage: Record<string, unknown> = {};
-  const server = createServer((req, res) => {
-    let raw = "";
-    req.on("data", (chunk) => (raw += chunk));
-    req.on("end", () => {
-      bodies.push(JSON.parse(raw));
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ content: [{ type: "text", text: "Hi" }], stop_reason: "end_turn", usage }));
+cases.push({
+  name: "Anthropic gets the cached part again, and no output",
+  run: async () => {
+    const bodies: Array<Record<string, any>> = [];
+    let usage: Record<string, unknown> = {};
+    const server = await startFakeProvider((_request, response, body) => {
+      bodies.push(JSON.parse(body));
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ content: [{ type: "text", text: "Hi" }], stop_reason: "end_turn", usage }));
     });
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
-  try {
-    const provider = new AnthropicProvider(`http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, "test");
-    for (const [count, cacheCreation, minutes] of [
-      [6, { ephemeral_5m_input_tokens: 90 }, 5],
-      [7, { ephemeral_1h_input_tokens: 90 }, 60],
-    ] as const) {
-      bodies.length = 0;
-      usage = { input_tokens: 10, output_tokens: 1, cache_creation_input_tokens: 90, cache_creation: cacheCreation };
-      let report: PromptCacheReport | undefined;
-      const before = Date.now();
-      const options: ChatOptions = {
-        model: "claude-opus-5-6",
-        maxTokens: 500,
-        enableCaching: true,
-        stream: false,
-        reasoningEffort: "medium",
-        enableThinking: true,
-        onPromptCached: (value) => (report = value),
-      };
-      const messages = split(count);
-      await drain(provider.chat(messages, options));
-      assert.ok(report);
-      for (const message of messages) message.content = "Rewritten by an agent";
-      assert.equal(report.lifetimeMs, minutes * MINUTE, "the lifetime is the one the service reports");
-      assert.ok(report.startedAt >= before);
-      usage = { input_tokens: 4, output_tokens: 0, cache_read_input_tokens: 90 };
-      assert.equal((await report.refresh())?.cachedPromptTokens, 90);
-      const [sent, refreshed] = bodies;
-      assert.equal(refreshed!.max_tokens, 0);
-      assert.equal(refreshed!.stream, false);
-      assert.equal(JSON.stringify(refreshed).includes("Changing"), false, "what follows the cached part stays out");
-      assert.deepEqual(refreshed!.messages.slice(0, count), sent!.messages.slice(0, count));
-      assert.equal(refreshed!.messages.at(-1).role, "user");
-      for (const key of ["model", "system", "thinking", "output_config"])
-        assert.deepEqual(refreshed![key], sent![key], `${key} must match, or the cache misses`);
-    }
-
-    // A marked reply that calls a tool keeps its result, or Anthropic refuses the request.
-    bodies.length = 0;
-    let report: PromptCacheReport | undefined;
-    await provider.chatComplete(
-      [
-        { role: "user", content: "Roll" },
-        {
-          role: "assistant",
-          content: "Rolling",
-          tool_calls: [{ id: "t1", type: "function", function: { name: "roll", arguments: "{}" } }],
-        },
-        { role: "tool", tool_call_id: "t1", content: "4" },
-        { role: "assistant", content: "Changing reply" },
-        { role: "user", content: "Newest words" },
-      ],
-      {
-        model: "claude-opus-5-6",
-        enableCaching: true,
-        cachingAtDepth: 3,
-        tools: [{ type: "function", function: { name: "roll", description: "Rolls", parameters: { type: "object" } } }],
-        onPromptCached: (value) => (report = value),
-      },
-    );
-    await report!.refresh();
-    const [sent, refreshed] = bodies;
-    assert.deepEqual(refreshed!.tools, sent!.tools);
-    const cached = refreshed!.messages as Array<{ content: Array<{ type: string }> }>;
-    console.info(
-      "tool turns kept:",
-      cached.map(({ content }) => content.map?.((block) => block.type).join("+") ?? "text"),
-    );
-    assert.ok(cached.some(({ content }) => content.some?.((block) => block.type === "tool_use")));
-    assert.ok(cached.at(-1)!.content.some((block) => block.type === "tool_result"));
-  } finally {
-    server.close();
-  }
-}
-
-// ── Claude Subscription: the cached part plus one throwaway turn ──
-{
-  const requests: Array<{ prompt: string; history: string; settings: unknown; effort: unknown; system: string }> = [];
-  /** The turns up to the marked one; without a marker of ours, all of them. Ids and times differ per request. */
-  const marked = (history: string) => {
-    const entries = (JSON.parse(history) as Array<{ message?: { role: string; content: unknown } }>).flatMap((entry) =>
-      entry.message ? [JSON.stringify([entry.message.role, entry.message.content])] : [],
-    );
-    const last = entries.findIndex((entry) => entry.includes("cache_control"));
-    return last < 0 ? entries : entries.slice(0, last + 1);
-  };
-  __setSdkForTesting({
-    query: ((args: { prompt: AsyncIterable<unknown>; options: Record<string, any> }) =>
-      (async function* () {
-        const prompts: unknown[] = [];
-        if (typeof args.prompt === "string") prompts.push(args.prompt);
-        else for await (const message of args.prompt) prompts.push(message);
-        const { sessionStore, resume, settings, effort, systemPrompt } = args.options;
-        const entries = resume && sessionStore ? await sessionStore.load({ sessionId: resume }) : [];
-        requests.push({
-          prompt: JSON.stringify(prompts),
-          history: JSON.stringify(entries),
-          settings,
-          effort,
-          system: JSON.stringify(systemPrompt),
-        });
-        yield {
-          type: "result",
-          subtype: "success",
-          result: ".",
-          usage: { input_tokens: 4, output_tokens: 3, cache_read_input_tokens: 90, cache_creation_input_tokens: 0 },
+    process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
+    try {
+      const provider = new AnthropicProvider(`${server.origin}/v1`, "test");
+      for (const [count, cacheCreation, minutes] of [
+        [6, { ephemeral_5m_input_tokens: 90 }, 5],
+        [7, { ephemeral_1h_input_tokens: 90 }, 60],
+        [6, { ephemeral_1h_input_tokens: 50, ephemeral_5m_input_tokens: 40 }, 5],
+      ] as const) {
+        bodies.length = 0;
+        usage = { input_tokens: 10, output_tokens: 1, cache_creation_input_tokens: 90, cache_creation: cacheCreation };
+        let report: PromptCacheReport | undefined;
+        const before = Date.now();
+        const options: ChatOptions = {
+          model: "claude-opus-5-6",
+          maxTokens: 500,
+          enableCaching: true,
+          stream: false,
+          reasoningEffort: "medium",
+          enableThinking: true,
+          onPromptCached: (value) => (report = value),
         };
-      })()) as never,
-  });
-  const provider = new ClaudeSubscriptionProvider("", "");
-  for (const [messages, extended] of [
-    [split(6), false],
-    [split(7), true],
-    [
-      [{ role: "system", content: "Rules" }, ...turns(6), { role: "user", content: "Changing words" }] as ChatMessage[],
-      false,
-    ],
-    // A note after the newest message goes into the system prompt, so the newest message is still the last turn.
-    [
-      [
-        ...turns(6),
-        { role: "user", content: "Changing words" },
-        { role: "system", content: "Author's note" },
-      ] as ChatMessage[],
-      false,
-    ],
-    // Another reply follows the marked one, so the marker goes one turn further back.
-    [
-      [
-        ...turns(5),
-        { role: "assistant", content: "Message 5", historyCacheBreakpoint: true },
-        { role: "assistant", content: "Changing reply" },
-        { role: "user", content: "Newest words" },
-      ] as ChatMessage[],
-      false,
-    ],
-  ] as const) {
-    requests.length = 0;
-    let report: PromptCacheReport | undefined;
-    await drain(
-      provider.chat([...messages], {
-        model: "claude-opus-5-6",
-        reasoningEffort: "medium",
-        anthropicExtendedCacheTtl: extended,
-        onPromptCached: (value) => (report = value),
-      }),
-    );
-    assert.equal(report?.lifetimeMs, 60 * MINUTE, "a plan keeps the cache for an hour, with or without the switch");
-    await report.refresh();
-    const [sent, refreshed] = requests;
-    assert.match(refreshed!.prompt, /single dot/u);
-    assert.equal(/Changing|Newest/u.test(refreshed!.prompt + refreshed!.history), false);
-    assert.equal(refreshed!.effort, sent!.effort);
-    assert.equal(refreshed!.system, sent!.system);
-    assert.deepEqual(marked(refreshed!.history), marked(sent!.history), "the marker stays on the same turn");
-    assert.deepEqual(refreshed!.settings, sent!.settings);
-  }
-}
+        const messages = split(count);
+        await drain(provider.chat(messages, options));
+        assert.ok(report);
+        for (const message of messages) message.content = "Rewritten by an agent";
+        assert.equal(report.lifetimeMs, minutes * MINUTE, "the lifetime is the one the service reports");
+        assert.ok(report.startedAt >= before);
+        usage = { input_tokens: 4, output_tokens: 0, cache_read_input_tokens: 90 };
+        assert.equal((await report.refresh())?.cachedPromptTokens, 90);
+        const [sent, refreshed] = bodies;
+        assert.equal(refreshed!.max_tokens, 0);
+        assert.equal(refreshed!.stream, false);
+        assert.equal(JSON.stringify(refreshed).includes("Changing"), false, "what follows the cached part stays out");
+        assert.deepEqual(refreshed!.messages.slice(0, count), sent!.messages.slice(0, count));
+        assert.equal(refreshed!.messages.at(-1).role, "user");
+        for (const key of ["model", "system", "thinking", "output_config"])
+          assert.deepEqual(refreshed![key], sent![key], `${key} must match, or the cache misses`);
+      }
 
+      // A marked reply that calls a tool keeps its result, or Anthropic refuses the request.
+      bodies.length = 0;
+      let report: PromptCacheReport | undefined;
+      await provider.chatComplete(
+        [
+          { role: "user", content: "Roll" },
+          {
+            role: "assistant",
+            content: "Rolling",
+            tool_calls: [{ id: "t1", type: "function", function: { name: "roll", arguments: "{}" } }],
+          },
+          { role: "tool", tool_call_id: "t1", content: "4" },
+          { role: "assistant", content: "Changing reply" },
+          { role: "user", content: "Newest words" },
+        ],
+        {
+          model: "claude-opus-5-6",
+          enableCaching: true,
+          cachingAtDepth: 3,
+          tools: [
+            { type: "function", function: { name: "roll", description: "Rolls", parameters: { type: "object" } } },
+          ],
+          onPromptCached: (value) => (report = value),
+        },
+      );
+      await report!.refresh();
+      const [sent, refreshed] = bodies;
+      assert.deepEqual(refreshed!.tools, sent!.tools);
+      const cached = refreshed!.messages as Array<{ content: Array<{ type: string }> }>;
+      console.info(
+        "tool turns kept:",
+        cached.map(({ content }) => content.map?.((block) => block.type).join("+") ?? "text"),
+      );
+      assert.ok(cached.some(({ content }) => content.some?.((block) => block.type === "tool_use")));
+      assert.ok(cached.at(-1)!.content.some((block) => block.type === "tool_result"));
+    } finally {
+      await server.close();
+    }
+  },
+});
+
+cases.push({
+  name: "Claude Subscription gets the cached part plus one throwaway turn",
+  run: async () => {
+    const requests: Array<{ prompt: string; history: string; settings: unknown; effort: unknown; system: string }> = [];
+    /** The turns up to the marked one; without a marker of ours, all of them. Ids and times differ per request. */
+    const marked = (history: string) => {
+      const entries = (JSON.parse(history) as Array<{ message?: { role: string; content: unknown } }>).flatMap(
+        (entry) => (entry.message ? [JSON.stringify([entry.message.role, entry.message.content])] : []),
+      );
+      const last = entries.findIndex((entry) => entry.includes("cache_control"));
+      return last < 0 ? entries : entries.slice(0, last + 1);
+    };
+    __setSdkForTesting({
+      query: ((args: { prompt: AsyncIterable<unknown>; options: Record<string, any> }) =>
+        (async function* () {
+          const prompts: unknown[] = [];
+          if (typeof args.prompt === "string") prompts.push(args.prompt);
+          else for await (const message of args.prompt) prompts.push(message);
+          const { sessionStore, resume, settings, effort, systemPrompt } = args.options;
+          const entries = resume && sessionStore ? await sessionStore.load({ sessionId: resume }) : [];
+          requests.push({
+            prompt: JSON.stringify(prompts),
+            history: JSON.stringify(entries),
+            settings,
+            effort,
+            system: JSON.stringify(systemPrompt),
+          });
+          yield {
+            type: "result",
+            subtype: "success",
+            result: ".",
+            usage: { input_tokens: 4, output_tokens: 3, cache_read_input_tokens: 90, cache_creation_input_tokens: 0 },
+          };
+        })()) as never,
+    });
+    const provider = new ClaudeSubscriptionProvider("", "");
+    for (const [messages, extended] of [
+      [split(6), false],
+      [split(7), true],
+      [
+        [
+          { role: "system", content: "Rules" },
+          ...turns(6),
+          { role: "user", content: "Changing words" },
+        ] as ChatMessage[],
+        false,
+      ],
+      // A note after the newest message goes into the system prompt, so the newest message is still the last turn.
+      [
+        [
+          ...turns(6),
+          { role: "user", content: "Changing words" },
+          { role: "system", content: "Author's note" },
+        ] as ChatMessage[],
+        false,
+      ],
+      // Another reply follows the marked one, so the marker goes one turn further back.
+      [
+        [
+          ...turns(5),
+          { role: "assistant", content: "Message 5", historyCacheBreakpoint: true },
+          { role: "assistant", content: "Changing reply" },
+          { role: "user", content: "Newest words" },
+        ] as ChatMessage[],
+        false,
+      ],
+    ] as const) {
+      requests.length = 0;
+      let report: PromptCacheReport | undefined;
+      await drain(
+        provider.chat([...messages], {
+          model: "claude-opus-5-6",
+          reasoningEffort: "medium",
+          anthropicExtendedCacheTtl: extended,
+          onPromptCached: (value) => (report = value),
+        }),
+      );
+      assert.equal(report?.lifetimeMs, 60 * MINUTE, "a plan keeps the cache for an hour, with or without the switch");
+      await report.refresh();
+      const [sent, refreshed] = requests;
+      assert.match(refreshed!.prompt, /single dot/u);
+      assert.equal(/Changing|Newest/u.test(refreshed!.prompt + refreshed!.history), false);
+      assert.equal(refreshed!.effort, sent!.effort);
+      assert.equal(refreshed!.system, sent!.system);
+      assert.deepEqual(marked(refreshed!.history), marked(sent!.history), "the marker stays on the same turn");
+      assert.deepEqual(refreshed!.settings, sent!.settings);
+    }
+  },
+});
+
+cases.push({
+  name: "keeps a cache warm only for the model the next message goes to",
+  run: async () => {
+    const sent = { provider: "claude_subscription", baseUrl: "", model: "claude-opus-5-6" };
+    const rows: Record<string, typeof sent & { id: string; cacheKeepWarm: number; enableCaching: string }> = {
+      a: { id: "a", ...sent, cacheKeepWarm: 3, enableCaching: "false" },
+      b: { id: "b", ...sent, model: "claude-sonnet-5-6", cacheKeepWarm: 2, enableCaching: "false" },
+    };
+    let main = "a";
+    let stored: { connectionId: string | null; metadata: string } | null = { connectionId: null, metadata: "{}" };
+    const limitFor = (connectionId: string | null, fallbackId?: string) =>
+      createKeepWarmLimit(
+        { getById: async () => stored } as never,
+        { getWithKey: async (id: string) => rows[id] ?? null, getDefault: async () => rows[main] ?? null } as never,
+        { id: "chat", connectionId },
+        { ...sent, connectionId: "a" },
+        fallbackId,
+      );
+    const followsMain = limitFor(null);
+    assert.equal(await followsMain(), 3);
+    main = "b";
+    assert.equal(await followsMain(), 0, "another default connection");
+    main = "a";
+    assert.equal(await followsMain(), 3);
+
+    stored = { connectionId: "a", metadata: "{}" };
+    assert.equal(await limitFor("a")(), 3);
+    assert.equal(await limitFor("a", "b")(), 2, "a fallback answered, so its own setting counts");
+    rows.a!.model = "claude-haiku-5-5";
+    assert.equal(await limitFor("a")(), 0, "edited while the reply was written, before anybody asked");
+    rows.a!.model = sent.model;
+    stored = { connectionId: "b", metadata: "{}" };
+    assert.equal(await limitFor("a")(), 0, "the chat moved to another Model");
+    stored = null;
+    assert.equal(await limitFor("a")(), 0, "the chat was deleted");
+  },
+});
+
+await runNamedCases(cases);
 console.info("Prompt cache warmth regression passed.");

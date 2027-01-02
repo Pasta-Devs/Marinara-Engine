@@ -1852,6 +1852,8 @@ export function ConversationInput({
         >
           <span className="truncate">{t("chat.input.mobile.message")}</span>
         </button>
+        {/* Reading older messages folds the box, but the chat is still open. */}
+        <PromptCacheTimer className="hidden" />
       </div>
     );
   }

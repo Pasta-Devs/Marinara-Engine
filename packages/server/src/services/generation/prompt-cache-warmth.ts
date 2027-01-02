@@ -1,5 +1,8 @@
 import type { PromptCacheReport, PromptCacheStatus } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import type { ChatsStorage } from "../chats/chat-records.js";
+import type { createConnectionsStorage } from "../storage/connections.storage.js";
+import { applyChatModelOverride, readChatModelOverride } from "./connection-resolution.js";
 import { createPromptCacheCheck } from "./prompt-cache-check.js";
 
 /** The client asks once a minute while the chat is open; a tab that missed three of those is gone. */
@@ -79,6 +82,8 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
     if (caches.get(chatId) !== cache) return;
     // Not worth paying for, but it can still be changed back.
     if (changed) return timeToRetry() ? soon() : waitForEnd();
+    // The checks can take longer than the cache had left, and then this would pay for a new one.
+    if (Date.now() >= endsAt(cache)) return waitForEnd();
     const startedAt = Date.now();
     const usage = await cache.refresh(AbortSignal.timeout(Math.max(1_000, endsAt(cache) - startedAt)));
     if (caches.get(chatId) !== cache) return;
@@ -103,6 +108,37 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
     logger.warn(err, "[prompt-cache] Could not keep the cache warm; stopping for chat %s", chatId);
     waitForEnd();
   }
+}
+
+type KeepWarmConnection = { provider: string; baseUrl: string; model: string };
+
+/**
+ * How often a chat's cache may be kept warm, read again every time. 0 once the chat's next message would not go where
+ * the cache is: the chat was deleted or moved to another Model, the default it follows changed, or the connection was
+ * turned off or now names another model.
+ */
+export function createKeepWarmLimit(
+  chats: Pick<ChatsStorage, "getById">,
+  connections: Pick<ReturnType<typeof createConnectionsStorage>, "getWithKey" | "getDefault">,
+  chat: { id: string; connectionId: string | null },
+  /** Where the request went, as it was when it was sent: the connection can be edited while the reply is written. */
+  sentTo: KeepWarmConnection & { connectionId: string | null },
+  /** Set when a fallback connection answered instead. */
+  fallbackId?: string,
+): () => Promise<number> {
+  const targetOf = ({ provider, baseUrl, model }: KeepWarmConnection) => [provider, baseUrl, model].join("\n");
+  const connectionId = fallbackId ?? sentTo.connectionId;
+  let answeredBy = fallbackId ? undefined : targetOf(sentTo);
+  return async () => {
+    const current = await chats.getById(chat.id);
+    if (!connectionId || !current || current.connectionId !== chat.connectionId) return 0;
+    if (!current.connectionId && (await connections.getDefault())?.id !== sentTo.connectionId) return 0;
+    const stored = await connections.getWithKey(connectionId);
+    if (!stored || (stored.provider === "anthropic" && stored.enableCaching !== "true")) return 0;
+    const target = targetOf(applyChatModelOverride(stored, readChatModelOverride(current)));
+    answeredBy ??= target;
+    return answeredBy === target ? (stored.cacheKeepWarm ?? 0) : 0;
+  };
 }
 
 /** A reply read or wrote the cache: its time starts over, and so does the count. */

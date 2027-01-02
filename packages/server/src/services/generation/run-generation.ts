@@ -972,7 +972,7 @@ import {
   shouldRunDirectorSecretPlotMaintenance,
 } from "./director-secret-plot-runtime.js";
 import { buildPromptForCacheCheck } from "./prompt-cache-check.js";
-import { recordPromptCache } from "./prompt-cache-warmth.js";
+import { createKeepWarmLimit, recordPromptCache } from "./prompt-cache-warmth.js";
 import { applyPromptPatchOperations } from "./prompt-patch-runtime.js";
 import {
   applyAgentResultEffect,
@@ -10831,36 +10831,24 @@ export function createGenerationRunner(
             });
           };
 
+          const cacheSentTo = {
+            connectionId: connId,
+            provider: conn.provider,
+            baseUrl: conn.baseUrl,
+            model: conn.model,
+          };
           // Speaking as the user can take another model and prompt, which the chat's next reply cannot reuse.
           const onPromptCached: ChatOptions["onPromptCached"] = input.impersonate
             ? undefined
-            : (report) => {
-                const connectionId = report.connectionId ?? connId;
-                let answeredBy: string | undefined;
+            : (report) =>
                 recordPromptCache(input.chatId, report, {
-                  connectionId,
-                  readLimit: async () => {
-                    // Not for a chat that was deleted or moved to another model, or a connection that was turned off
-                    // or now names another model.
-                    const current = await chats.getById(input.chatId);
-                    if (!connectionId || !current || current.connectionId !== chat.connectionId) return 0;
-                    const connection = await connections.getWithKey(connectionId);
-                    if (!connection || (connection.provider === "anthropic" && connection.enableCaching !== "true"))
-                      return 0;
-                    const { provider, baseUrl, model } = applyChatModelOverride(
-                      connection,
-                      readChatModelOverride(current),
-                    );
-                    const target = [provider, baseUrl, model].join("\n");
-                    answeredBy ??= target;
-                    return answeredBy === target ? (connection.cacheKeepWarm ?? 0) : 0;
-                  },
+                  connectionId: report.connectionId ?? connId,
+                  readLimit: createKeepWarmLimit(chats, connections, chat, cacheSentTo, report.connectionId),
                   isBusy: () => activeGenerations.has(input.chatId),
                   // The other modes send the time of day or their own turn text, which a built prompt does not repeat.
                   buildPrompt:
                     chatMode === "roleplay" ? () => buildPromptForCacheCheck(db, chats, input.chatId) : undefined,
                 });
-              };
           const textChatOptions: ChatOptions = {
             // The provider fits the formatted prompt again (Single user message adds role labels): it must not cut the
             // newest turn either.

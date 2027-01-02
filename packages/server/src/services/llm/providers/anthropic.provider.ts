@@ -597,9 +597,10 @@ export class AnthropicProvider extends BaseLLMProvider {
     if (!options.onPromptCached || !(usage?.cache_read_input_tokens || usage?.cache_creation_input_tokens)) return;
     const written = usage.cache_creation;
     // A full hit writes nothing, so its time is only assumed to be the one the request asked for.
+    // With both times in one request the shorter one comes last, and it decides when the whole prefix is gone.
     const oneHour =
-      !!written?.ephemeral_1h_input_tokens ||
-      (!written?.ephemeral_5m_input_tokens && options.anthropicExtendedCacheTtl === true);
+      !written?.ephemeral_5m_input_tokens &&
+      (!!written?.ephemeral_1h_input_tokens || options.anthropicExtendedCacheTtl === true);
     options.onPromptCached({
       startedAt,
       lifetimeAssumed: !written?.ephemeral_1h_input_tokens && !written?.ephemeral_5m_input_tokens,

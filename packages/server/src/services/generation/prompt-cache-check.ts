@@ -1,4 +1,4 @@
-import { DEFAULT_GENERATION_PARAMS } from "@marinara-engine/shared";
+import { DEFAULT_GENERATION_PARAMS, type GenerationParameters } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { parseExtra } from "../../routes/generate/generate-route-utils.js";
 import type { ChatsStorage } from "../chats/chat-records.js";
@@ -7,8 +7,8 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { applyChatModelOverride, readChatModelOverride } from "./connection-resolution.js";
 import { resolveReasoningMacroValue } from "./provider-generation-runtime.js";
 
-/** Providers join neighbouring messages with blank lines, which must not count as a change. */
-const squash = (text: string) => text.replace(/\s+/gu, "");
+/** Providers join neighbouring messages with more or fewer blank lines, which must not count as a change. */
+const squash = (text: string) => text.replace(/\s+/gu, " ").trim();
 /** Enough of the cached part's end to find it again, and not a short "Yes." somewhere else. */
 const END_LENGTH = 400;
 
@@ -33,7 +33,7 @@ export async function createPromptCacheCheck(
 
 /** What the chat would send now, led by the model and effort, which a cache depends on as well. Asks no model. */
 export async function buildPromptForCacheCheck(db: DB, chats: ChatsStorage, chatId: string): Promise<string> {
-  const [chat, { messages }] = await Promise.all([
+  const [chat, { messages, parameters }] = await Promise.all([
     chats.getById(chatId),
     // Advanced Memory builds its prompt with model calls, so those chats are not checked.
     peekChatPrompt(
@@ -54,7 +54,10 @@ export async function buildPromptForCacheCheck(db: DB, chats: ChatsStorage, chat
           connection,
           chatMode: chat.mode,
           chatParameters: parseExtra(chat.metadata).chatParameters,
-          baseReasoningEffort: DEFAULT_GENERATION_PARAMS.reasoningEffort,
+          // The preset's own level, where a preset builds the prompt.
+          baseReasoningEffort: parameters
+            ? ((parameters as Partial<GenerationParameters>).reasoningEffort ?? null)
+            : DEFAULT_GENERATION_PARAMS.reasoningEffort,
         })
       : "";
   return [connection?.id, connection?.model, effort, ...messages.map((message) => message.content)].join("\n");
