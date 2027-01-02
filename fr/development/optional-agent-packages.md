@@ -706,9 +706,13 @@ await api.registerRoutes(
 
 Le manifeste v2 du ZIP d'un agent officiel peut déclarer `contributions.contentPacks`. Chaque entrée contient `id`, `name`, `required`, `bytes` (index et fichiers) et `sha256` (index). Omets ce champ pour les agents ordinaires. Pour un agent avec des packs, donne à `capabilityApi` la valeur `{"major":1,"minor":885}` ou une version 1.x plus récente. Si le moteur ne reconnaît pas `contributions.contentPacks`, il ignore toute l'entrée de l'agent dans le catalogue.
 
+Utilise de 1 à 48 caractères pour l'identifiant du pack. Sépare les groupes de lettres ASCII minuscules et de chiffres par un seul trait d'union (`city-art-2`). Donne au pack un nom non vide de 100 caractères maximum sur une seule ligne. Écris les empreintes SHA-256 avec 64 chiffres hexadécimaux en minuscules.
+
 Publie `artifacts/content-packs/<agent>/<sha256>/index.json` et ses fichiers sur la branche correspondante de Marinara-Agents. L'index indique dans `files` le chemin relatif `path`, la taille `bytes` et le `sha256` de chaque fichier.
 
 Limite chaque chemin à 160 caractères, extension comprise. Dans les noms de dossiers et de fichiers sans extension, utilise uniquement des lettres ASCII, des chiffres, `_` et `-`. Sépare les dossiers par `/`. Mets un seul point avant l'extension en minuscules (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` ou `.webp`).
+
+À la racine, `index.json` est réservé à l'index du pack. Choisis un autre nom pour les ressources à cet endroit. Dans un sous-dossier, un chemin comme `cards/index.json` convient. Indique au moins un fichier et une taille en octets strictement positive pour chacun. Chaque fichier `.json` doit contenir du JSON valide. L'extension doit correspondre au format de l'image. Pour JPEG, `.jpg` et `.jpeg` conviennent.
 
 Un agent peut déclarer jusqu'à 32 packs pour un total de 1 GiB. Chaque pack accepte jusqu'à 1 024 fichiers de 16 MiB chacun au maximum. Limite l'index à 512 KiB et le pack entier, index compris, à 256 MiB. Utilise des identifiants de pack et des empreintes d'index distincts. Les chemins doivent être uniques même si on ignore les différences de casse.
 

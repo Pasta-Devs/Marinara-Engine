@@ -710,9 +710,13 @@ await api.registerRoutes(
 
 El manifiesto v2 de un ZIP de agente oficial puede declarar `contributions.contentPacks`. Cada entrada contiene `id`, `name`, `required`, `bytes` (índice y archivos) y `sha256` (índice). Omite el campo para los agentes normales. Si el agente usa paquetes, asigna a `capabilityApi` el valor `{"major":1,"minor":885}` o una versión posterior de la serie 1.x. Si el motor no reconoce `contributions.contentPacks`, omite toda la entrada del agente en el catálogo.
 
+Usa de 1 a 48 caracteres para el ID del paquete. Separa los grupos de letras ASCII minúsculas y dígitos con un solo guion (`city-art-2`). Dale al paquete un nombre no vacío de una sola línea y de hasta 100 caracteres. Escribe los valores SHA-256 con 64 dígitos hexadecimales en minúsculas.
+
 Publica `artifacts/content-packs/<agent>/<sha256>/index.json` y sus archivos en la rama correspondiente de Marinara-Agents. El índice enumera en `files` la ruta relativa `path`, el tamaño `bytes` y el `sha256` de cada archivo.
 
 Cada ruta puede tener hasta 160 caracteres, incluida la extensión. En los nombres de carpetas y archivos sin la extensión, usa solo letras ASCII, dígitos, `_` y `-`. Separa las carpetas con `/`. Escribe un solo punto antes de la extensión en minúsculas (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` o `.webp`).
+
+El índice del paquete ocupa `index.json` en la raíz, así que usa otro nombre para los recursos que guardes allí. Se permiten rutas como `cards/index.json` en subcarpetas. Incluye al menos un archivo e indica un número positivo de bytes para cada uno. Cada archivo `.json` debe contener JSON válido. La extensión de cada imagen debe coincidir con su formato. Para JPEG se admiten tanto `.jpg` como `.jpeg`.
 
 Un agente puede declarar hasta 32 paquetes con un total de 1 GiB. Cada paquete admite hasta 1024 archivos de 16 MiB como máximo cada uno. El índice no puede superar los 512 KiB y el paquete completo, con el índice, los 256 MiB. Usa identificadores de paquete y hashes de índice distintos. Las rutas deben ser únicas incluso si se ignoran las mayúsculas y minúsculas.
 

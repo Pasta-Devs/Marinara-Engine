@@ -704,9 +704,13 @@ await api.registerRoutes(
 
 W manifeście v2 oficjalnego archiwum ZIP agenta możesz zadeklarować `contributions.contentPacks`. Każdy wpis zawiera `id`, `name`, `required`, `bytes` (łącznie indeks i pliki) oraz `sha256` (indeks). W zwykłych agentach pomiń to pole. Jeśli agent korzysta z pakietów, ustaw `capabilityApi` na `{"major":1,"minor":885}` lub nowszą wersję z serii 1.x. Jeśli silnik nie rozpoznaje `contributions.contentPacks`, pomija cały wpis agenta w katalogu.
 
+Identyfikator pakietu musi mieć od 1 do 48 znaków. Grupy małych liter ASCII i cyfr oddzielaj pojedynczym łącznikiem (`city-art-2`). Nadaj pakietowi niepustą nazwę w jednym wierszu, liczącą najwyżej 100 znaków. Skróty SHA-256 zapisuj jako 64 cyfry szesnastkowe, używając małych liter.
+
 Opublikuj `artifacts/content-packs/<agent>/<sha256>/index.json` wraz z plikami w odpowiedniej gałęzi Marinara-Agents. W indeksie lista `files` podaje dla każdego pliku ścieżkę względną `path`, rozmiar `bytes` i `sha256`.
 
 Ścieżka może mieć do 160 znaków wraz z rozszerzeniem. W nazwach folderów i nazwach plików bez rozszerzenia używaj tylko liter ASCII, cyfr oraz znaków `_` i `-`. Nazwy folderów oddzielaj znakiem `/`. Przed rozszerzeniem wstaw jedną kropkę, a rozszerzenie zapisz małymi literami (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` lub `.webp`).
+
+W katalogu głównym nazwa `index.json` jest zarezerwowana dla indeksu pakietu. Inne pliki w tym katalogu nazwij inaczej. W podfolderach możesz użyć ścieżki takiej jak `cards/index.json`. Wymień co najmniej jeden plik i dla każdego podaj dodatnią liczbę bajtów. Każdy plik `.json` musi zawierać poprawny JSON. Rozszerzenie musi odpowiadać formatowi obrazu. Dla JPEG możesz użyć zarówno `.jpg`, jak i `.jpeg`.
 
 Agent może zadeklarować do 32 pakietów o łącznym rozmiarze do 1 GiB. Każdy pakiet może zawierać do 1024 plików po maksymalnie 16 MiB. Indeks nie może przekraczać 512 KiB, a cały pakiet razem z indeksem 256 MiB. Używaj różnych identyfikatorów pakietów i skrótów indeksów. Ścieżki plików muszą być unikatowe nawet po pominięciu wielkości liter.
 
