@@ -3141,6 +3141,7 @@
   "connections.editor.section.chatDefaults": "पैरामीटर",
   "connections.editor.section.generationDefaults": "जनरेशन डिफ़ॉल्ट",
   "connections.editor.section.usedFor": "इसके लिए इस्तेमाल",
+  "connections.editor.swarmUiPictureNames": "SwarmUI वर्कफ़्लो %last_frame_image_name% या %character_image_name_01% इस्तेमाल नहीं कर सकते। इनकी जगह %last_frame_image% और %character_image_01% इस्तेमाल करें।",
   "connections.editor.unstar": "स्टार हटाएँ",
   "connections.embeddingDefault.failed": "टेक्स्ट की एम्बेडिंग नहीं बन सकी",
   "connections.embeddingDefault.label": "एम्बेडिंग",

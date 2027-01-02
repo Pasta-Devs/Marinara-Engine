@@ -64,6 +64,15 @@ Video-Workflows können diese Platzhalter nutzen, jeweils in Anführungszeichen:
 | `%model%`                | Der Model-Wert der Verbindung, sofern gesetzt.                      |
 | `%reference_image_name%` | Der Dateiname des hochgeladenen ersten Bildes für einen ComfyUI-**LoadImage**-Node. |
 | `%reference_image%` | Das erste Bild als Base64-Daten für Workflows, die es so annehmen (SwarmUI braucht diesen Platzhalter). |
+| `%last_frame_image_name%` | Der Dateiname des hochgeladenen Bildes, mit dem der Clip endet. |
+| `%last_frame_image%` | Dasselbe Bild als Base64-Daten (SwarmUI braucht diesen Platzhalter). |
+| `%character_image_name_01%` bis `%character_image_name_04%` | Die Dateinamen der hochgeladenen Bilder von Personen im Clip. |
+| `%character_image_01%` bis `%character_image_04%` | Dieselben Bilder als Base64-Daten (SwarmUI braucht diese Platzhalter). |
+
+Nutze die Platzhalter für das letzte Bild und für Charaktere in einem Workflow, der einen Clip mit einem bestimmten Bild enden lässt oder neben dem ersten Bild auch Bilder von Personen annimmt. Derzeit können nur Agenten aus **Agents → Agent organizer** (Agenten → Agentenverwaltung) diese Bilder senden. Ein Platzhalter ohne eigenes Bild bekommt trotzdem eines. So funktioniert derselbe Workflow für jede Bild-zu-Video-Aktion:
+
+- Ein Platzhalter für das letzte Bild bekommt das erste Bild.
+- Ein Charakter-Platzhalter bekommt das letzte der gesendeten Charakterbilder. Gibt es keine, bekommt er das erste Bild.
 
 LTX-2.3-Storyboard-Workflows können auch `%global_prompt%`, `%local_prompts%` und `%segment_lengths%` nutzen. Siehe [LTX-2.3-Storyboards](ltx-2-3-storyboards.md#placeholders).
 

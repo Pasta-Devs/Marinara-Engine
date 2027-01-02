@@ -66,6 +66,15 @@ Workflow wideo może korzystać z tych symboli zastępczych, trzymanych wewnątr
 | `%model%`                | Wartość Model zapisana w połączeniu, jeśli jest ustawiona.          |
 | `%reference_image_name%` | Nazwa wgranego pliku pierwszej klatki dla węzła **LoadImage**.      |
 | `%reference_image%` | Pierwsza klatka jako dane base64, dla workflow przyjmujących ją w ten sposób (SwarmUI wymaga tego symbolu). |
+| `%last_frame_image_name%` | Nazwa wgranego pliku z obrazem, na którym kończy się klip. |
+| `%last_frame_image%` | Ten sam obraz jako dane base64 (SwarmUI wymaga tego symbolu). |
+| Od `%character_image_name_01%` do `%character_image_name_04%` | Nazwy wgranych plików z obrazami osób występujących w klipie. |
+| Od `%character_image_01%` do `%character_image_04%` | Te same obrazy jako dane base64 (SwarmUI wymaga tych symboli). |
+
+Symboli zastępczych ostatniej klatki i postaci użyj w workflow, który kończy klip na wybranym obrazie albo oprócz pierwszej klatki przyjmuje też obrazy osób. Na razie takie obrazy mogą wysyłać tylko agenci z **Agents → Agent organizer** (agenci, organizowanie agentów). Symbol zastępczy bez własnego obrazu i tak dostaje jakiś obraz, więc ten sam workflow działa w każdej akcji typu obraz-na-wideo:
+
+- Symbol zastępczy ostatniej klatki dostaje pierwszą klatkę.
+- Symbol zastępczy postaci dostaje ostatni wysłany obraz postaci, a jeśli żadnego nie wysłano, pierwszą klatkę.
 
 Workflow storyboardów LTX 2.3 mogą też używać `%global_prompt%`, `%local_prompts%` i `%segment_lengths%`. Zobacz [Storyboardy LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 

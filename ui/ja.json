@@ -3141,6 +3141,7 @@
   "connections.editor.section.chatDefaults": "パラメーター",
   "connections.editor.section.generationDefaults": "生成のデフォルト",
   "connections.editor.section.usedFor": "用途",
+  "connections.editor.swarmUiPictureNames": "SwarmUIのワークフローでは%last_frame_image_name%と%character_image_name_01%を使えません。代わりに%last_frame_image%と%character_image_01%を使ってください。",
   "connections.editor.unstar": "星を外す",
   "connections.embeddingDefault.failed": "テキストを埋め込めませんでした",
   "connections.embeddingDefault.label": "埋め込み",

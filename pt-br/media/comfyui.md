@@ -66,6 +66,15 @@ Os workflows de vídeo podem usar estes marcadores, mantidos entre aspas:
 | `%model%`                | O valor Model da conexão, quando houver um definido.                |
 | `%reference_image_name%` | O nome do arquivo do primeiro quadro enviado, para um nó **LoadImage** do ComfyUI. |
 | `%reference_image%` | O primeiro quadro como dados em base64, para workflows que o recebem assim (o SwarmUI precisa deste). |
+| `%last_frame_image_name%` | O nome do arquivo da imagem enviada com a qual o clipe termina. |
+| `%last_frame_image%` | A mesma imagem como dados em base64 (o SwarmUI precisa deste). |
+| `%character_image_name_01%` a `%character_image_name_04%` | Os nomes dos arquivos das imagens enviadas das pessoas que aparecem no clipe. |
+| `%character_image_01%` a `%character_image_04%` | As mesmas imagens como dados em base64 (o SwarmUI precisa destes). |
+
+Use os marcadores de último quadro e de personagem em um workflow que termina o clipe em uma imagem específica ou que recebe imagens de pessoas além do primeiro quadro. Por enquanto, só os agentes de **Agents → Agent organizer** (agentes → Organizador de agentes) podem enviar essas imagens. Um marcador sem imagem própria recebe uma mesmo assim, então o mesmo workflow funciona para todas as ações de imagem para vídeo:
+
+- Um marcador de último quadro recebe o primeiro quadro.
+- Um marcador de personagem recebe a última das imagens de personagens enviadas, ou o primeiro quadro se não houver nenhuma.
 
 Os workflows de storyboard do LTX 2.3 também podem usar `%global_prompt%`, `%local_prompts%` e `%segment_lengths%`. Veja [Storyboards com LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 

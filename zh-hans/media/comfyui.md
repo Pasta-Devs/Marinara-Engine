@@ -66,6 +66,15 @@ API 格式的工作流和可视化编辑器里的普通工作流不是一回事�
 | `%model%` | 连接上设置了 Model 时取该值。 |
 | `%reference_image_name%` | 上传的首帧文件名，供 ComfyUI 的 **LoadImage** 节点使用。 |
 | `%reference_image%` | 首帧的 base64 数据，供以这种方式接收首帧的工作流使用（SwarmUI 需要这个占位符）。 |
+| `%last_frame_image_name%` | 上传的尾帧文件名，片段会以这张图结束。 |
+| `%last_frame_image%` | 同一张图的 base64 数据（SwarmUI 需要这个占位符）。 |
+| `%character_image_name_01%` 到 `%character_image_name_04%` | 上传的人物图片文件名，这些人物会出现在片段里。 |
+| `%character_image_01%` 到 `%character_image_04%` | 同样这些图片的 base64 数据（SwarmUI 需要这些占位符）。 |
+
+如果工作流要让片段以某张图结束，或者除了首帧还要接收人物图片，就使用尾帧占位符和角色占位符。目前只有从 **Agents → Agent organizer**(智能体 → 智能体管理器) 安装的智能体能发送这些图片。没有对应图片的占位符也会得到一张图，所以同一个工作流可以用于所有图生视频的操作：
+
+- 尾帧占位符会得到首帧。
+- 角色占位符会得到发送过来的最后一张角色图片。如果一张都没有，就得到首帧。
 
 LTX 2.3 分镜工作流还可以使用 `%global_prompt%`、`%local_prompts%` 和 `%segment_lengths%`。见 [LTX 2.3 分镜](ltx-2-3-storyboards.md#placeholders)。
 
