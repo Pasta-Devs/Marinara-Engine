@@ -26,7 +26,8 @@ World Maps gives you:
 - travel to any connected place, one stop per turn or the whole route in one turn;
 - validated movement and discovery established by your latest message;
 - account-wide templates and shared worlds you can link across Roleplay and Game chats, with reviewed per-chat drafts;
-- AI-assisted map drafts and expansions, public descriptions, private model memory and exact-location lore;
+- AI-assisted map drafts, and AI tools that add places, edit the ones you have and link lore to them;
+- public descriptions, private model memory and lore for one place or for everything inside it;
 - portable import and export with optional linked lore and artwork;
 - reference images and backgrounds for locations, with reviewed batch generation of missing artwork; and
 - global prompt libraries for AI map building and the runtime location insert.
@@ -133,10 +134,10 @@ Replacement remains a working copy until **Save**. Saving a replacement clears a
 On desktop, the editor shows three panes. On a narrow screen, switch between the **Hierarchy**, **Local**, and **Details** tabs.
 
 - **Hierarchy** shows the complete tree. Selecting a location edits it. **Enter** changes the part of the hierarchy being viewed; it does not move the story.
-- **Local** shows the current location's immediate children as a list, positioned map, or ordered layers.
+- **Local** shows the current location's immediate children as a list, positioned map, or ordered layers. On the map, double-click a place to go inside it. On a phone, the first tap on a place selects it and the second opens its details.
 - **Details** edits location text, hierarchy, lore, artwork, links, status, and Game map bindings.
 
-The editor header contains AI building controls, **Templates**, **Export**, **Import**, the Enabled switch, and **Save**. Unsaved changes are marked **Unsaved**. Leaving with unsaved work asks whether to discard it.
+The editor header contains **Build with AI** or **AI tools**, the **More** menu, the Enabled switch, and **Save**. **More** holds **Export**, **Import**, **Tidy links**, **World library** and **Settings**, which opens the World Maps page; going back from there returns you to the map. Unsaved changes are marked **Unsaved**. Leaving with unsaved work asks whether to discard it.
 
 ### What a location can contain
 
@@ -147,7 +148,7 @@ Each location can have:
 - a name and icon;
 - a public description and private model memory;
 - an awareness summary, which is saved with the map but not sent to the model (see [Which location text the model reads](#which-location-text-the-model-reads));
-- exact-location lorebook links;
+- lorebook links, for that place alone or for everything inside it;
 - one-way or two-way direct links to other locations;
 - a List, Map, or Layers child presentation;
 - a location reference image and optional image-use toggle;
@@ -162,7 +163,7 @@ A 25-floor tower should normally model the floors as siblings under one tower, n
 
 ## Draft or expand a map with AI
 
-From an empty map, click **Create with AI** or **Draft with AI**. For an existing map, click **Expand with AI**.
+From an empty map, click **Create with AI** or **Draft with AI**. For an existing map, click **AI tools** and stay on **Add places**. Choose **Inside** to add places within the selected location, or **Next to** to add them beside it. **Next to** the top place of your map, this can add a second world or region.
 
 ### Choose what the builder reads
 
@@ -186,6 +187,19 @@ Generation creates a draft, not a saved map. Search or expand the complete previ
 If the model returns malformed but complete JSON, World Maps makes one formatting-only repair attempt. The repair request instructs the model to preserve every generated location and value while correcting only JSON syntax. An incomplete response is not sent to repair. Instead, Maps asks you to raise the connection's **Max output tokens** or choose a smaller map size before trying again.
 
 Click **Continue to editor** for a new map or **Add to working map** for an expansion. After campaign history refers to location IDs, Maps protects those references by allowing expansion instead of unrelated wholesale replacement.
+
+## Change existing places with AI
+
+**Edit places** rewrites the text of places you already have, for example after the season changes or a building burns down. It never adds, removes, moves or links a place.
+
+1. In the map editor, click **AI tools**, then **Edit places**.
+2. Under **Places**, choose **One place**, **Everything inside** or **Whole map**. One request can take up to 60 places.
+3. Under **What should change?**, write your request, such as "It is winter now. Add snow outside."
+4. Choose what may change: **Name**, **Public description**, **Private model memory** or **Icon**. Name and icon are off at first. In Game, maps are matched to places by name, so a renamed place can lose its match.
+5. Click **Suggest edits**. Every change appears with the old text above it.
+6. Untick what you do not want, click **Apply**, then click **Save** on the map.
+
+The model reads the private model memory of the chosen places even when you do not let it change that field.
 
 ## Build or edit a map manually
 
@@ -211,7 +225,7 @@ Every generation with an enabled saved map receives one authoritative spatial-co
 
 The known-location index lets the response recognize an arrival elsewhere in the saved world. Nearby destinations can also inform ordinary prose or CYOA choices.
 
-Parent names provide orientation, but parent descriptions, parent private memory, parent artwork, and parent-linked lore are not inherited. If the current location is `Tower → Floor 7 → Alchemy Lab`, the model gets the lab's details, but only the names of the tower and floor.
+Parent names provide orientation, but parent descriptions, parent private memory and parent artwork are not inherited. Lore linked to a parent counts only when its link is set to [**Everywhere inside**](#use-one-link-for-everything-inside-a-place). If the current location is `Tower → Floor 7 → Alchemy Lab`, the model gets the lab's details, but only the names of the tower and floor.
 
 ### Which location text the model reads
 
@@ -220,7 +234,7 @@ Besides its name, each location has three description fields in the editor's **D
 | Field                    | Sent with Roleplay and Game turns | Also used by                                                            |
 | ------------------------ | --------------------------------- | ----------------------------------------------------------------------- |
 | **Public description**   | Yes, for the current location     | The story map, AI expansions and the automatic artwork prompt           |
-| **Private model memory** | Yes, for the current location     | AI expansions of that location. Only the model sees it.                 |
+| **Private model memory** | Yes, for the current location     | AI expansions of that location and **Edit places**. Only the model sees it. |
 | **Awareness summary**    | No                                | Nothing outside the editor. AI drafts can fill it, and exports keep it. |
 
 If **Public description** is empty, the model is told that no description is set. It does not receive the awareness summary in its place. Put anything the model must know in **Public description** or **Private model memory**.
@@ -278,7 +292,7 @@ To correct saved state, select an active location in the editor's **Details** pa
 The **Story location** bar appears above the message box and shows where the story is now.
 
 1. Click the map button at the right end of the bar to open the **Story map**, or click the bar itself to list only the places one move away under **Leave**, **Enter** and **Nearby**.
-2. Select a place to read its description. In the story map, use **Explore inside**, the back arrow or the breadcrumb to look around without moving.
+2. Select a place to read its description. In the story map, use **Explore inside** or double-click a place to look inside it, and the back arrow or the breadcrumb to go back out. Looking around does not move the party.
 3. Click **Step by step** or **Travel now**.
 4. Send your next message. The party moves as described in [Choose a destination and how to travel](#choose-a-destination-and-how-to-travel).
 
@@ -382,13 +396,28 @@ The Engine style profile and global positive and negative image settings are app
 World Maps uses lore in two ways:
 
 1. The AI builder can read selected lorebooks while drafting or expanding.
-2. A saved location can activate entries while that exact location is current.
+2. A saved location can activate entries while the story is there.
 
 To attach runtime lore, select the location, open **Linked lore**, search the available entries, attach the desired entries, and save.
 
 Choose **Open** on a linked entry to leave the map workspace and open its lorebook. A clean workspace closes directly. If the map has unsaved changes, save first or explicitly confirm that the draft can be discarded; World Maps never opens the lorebook behind the still-visible map editor.
 
-Linked entries do not pass from parent to child. Lore attached to Brinewatch does not activate at the Tideglass Inn unless it is attached there too.
+A link counts for that one place. Lore attached to Brinewatch does not activate at the Tideglass Inn, unless you attach it there too or use **Everywhere inside**.
+
+### Use one link for everything inside a place
+
+An entry about a whole town or building belongs to every place in it. Link it once, to the town or building, and tick **Everywhere inside** below the entry in **Linked lore**. The entry then also activates at every place inside. Those places show it in their own **Linked lore**, with the name of the place it comes from.
+
+If you linked such an entry place by place before, open **More → Tidy links**. It finds entries linked to most of the places inside another place and offers one link instead. It names every place that would newly get the entry, and no place loses one. Untick what you want to keep, apply the rest and click **Save**.
+
+### Let the AI suggest links
+
+1. In the map editor, click **AI tools**, then **Link lore**.
+2. Under **Places**, choose **One place**, **Everything inside** or **Whole map**.
+3. Tick the lorebooks to read and click **Suggest links**.
+4. Review the suggestions, untick what does not fit, then click **Add** or **Apply** and **Save** the map.
+
+The model reads the chosen entries whole. A large lorebook makes a large request, and on a model with a small context window (how much text it can read at once) the longest entries are shortened to fit. One request can read up to 400 entries. If some were left out, the result says how many, and you can choose fewer lorebooks. Existing links are never removed.
 
 Current-location lore does not need a keyword match, but it does not bypass lorebook controls. Disabled or chat-excluded books and entries remain unavailable, and entry conditions, timing, probability, and token budgets still apply. Missing references remain visible in the editor so they can be repaired or detached.
 
@@ -520,7 +549,7 @@ Check that World Maps is active for the chat, the hierarchy is **Enabled**, your
 
 ### Linked lore does not activate
 
-Check that the entry is attached to the exact current location and that the entry and lorebook are enabled and not excluded from the chat. Parent-linked lore is not inherited. For an imported map, check the import summary. **Map only** includes no lorebook content, so import a file exported with **Map + linked entries** or **Map + complete lorebooks**, then choose the exact match, ambiguous destination or separate copy.
+Check that the entry is attached to the exact current location and that the entry and lorebook are enabled and not excluded from the chat. Lore linked to a parent counts only when **Everywhere inside** is ticked for that link. For an imported map, check the import summary. **Map only** includes no lorebook content, so import a file exported with **Map + linked entries** or **Map + complete lorebooks**, then choose the exact match, ambiguous destination or separate copy.
 
 ## Related guides
 
