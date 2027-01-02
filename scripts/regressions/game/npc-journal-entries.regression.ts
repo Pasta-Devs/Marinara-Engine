@@ -5,6 +5,13 @@
 import assert from "node:assert/strict";
 import type { GameNpc } from "../../../packages/shared/src/types/game.js";
 import {
+  GAME_MEMORIES_KEPT,
+  gameMemoriesAfterReplies,
+  gameMemoriesText,
+  gameMemoryPeopleNamed,
+} from "../../../packages/shared/src/features/game-memories.js";
+import { readGameMemories } from "../../../packages/server/src/services/game/game-memories.service.js";
+import {
   buildGeneratedNpcAvatarEntries,
   upsertGameNpcAvatarEntries,
 } from "../../../packages/server/src/services/game/scene-asset-npcs.js";
@@ -436,4 +443,72 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   ];
   assert.deepEqual(gameBondTellingsFor(turns, { continuingMessageId: "r2" }), ["[bond: one]", "[bond: two]"]);
   assert.deepEqual(gameBondTellingsFor(turns, { replacingMessageId: "r2" }), ["[bond: one]"]);
+}
+
+// Each person keeps their own memories (2027-01-02): the Game Master's [remember:] tags, read from the replies in turn
+// order with the day each was told on, carried between sessions, and corrected or deleted by the player.
+{
+  const turns = [
+    { id: "u1", role: "user", content: "I pay the guard." },
+    {
+      id: "r1",
+      role: "assistant",
+      content: 'The guard waves her through. [remember: who="Mira" what="The player paid my debt to the guard."]',
+      extra: { gameDay: 2 },
+    },
+    { id: "p1", role: "assistant", content: '[party-turn] [remember: who="Mira" what="Party turns are not the GM."]' },
+    {
+      id: "r2",
+      role: "assistant",
+      content:
+        "[remember: who='mira' what='The player lied about the map.'] [remember: who=\"Old Tom\" what=\"Met the player at the ford.\"]",
+      extra: { gameDay: 3 },
+    },
+  ];
+  const book = readGameMemories({}, turns);
+  assert.deepEqual(
+    book.mira?.memories.map((memory) => [memory.id, memory.day, memory.text]),
+    [
+      ["r1:0", 2, "The player paid my debt to the guard."],
+      ["r2:0", 3, "The player lied about the map."],
+    ],
+    "a person's memories come from the Game Master's replies only, oldest first, with their day",
+  );
+  assert.equal(book["old tom"]?.name, "Old Tom");
+  assert.equal(
+    readGameMemories({}, turns, { replacingMessageId: "r2" }).mira?.memories.length,
+    1,
+    "a regeneration does not read the memories of the reply it replaces",
+  );
+  const edited = readGameMemories(
+    {
+      gameMemories: { mira: book.mira },
+      gameMemoryEdits: { "r1:0": "The player paid the guard for me.", "r2:0": null },
+    },
+    [],
+  );
+  assert.deepEqual(
+    edited.mira?.memories.map((memory) => memory.text),
+    ["The player paid the guard for me."],
+    "carried memories keep the player's edits and lose the deleted one",
+  );
+  assert.deepEqual(readGameMemories({ gameMemoryEdits: { "r2:1": null } }, turns)["old tom"], undefined);
+  const many = gameMemoriesAfterReplies(
+    {},
+    Array.from({ length: GAME_MEMORIES_KEPT + 5 }, (_, index) => ({
+      id: `m${index}`,
+      content: `[remember: who="Mira" what="Memory ${index}"]`,
+    })),
+  );
+  assert.equal(many.mira?.memories.length, GAME_MEMORIES_KEPT, "only the latest memories are kept");
+  assert.equal(many.mira?.memories[0]?.text, "Memory 5");
+  const text = gameMemoriesText(gameMemoryPeopleNamed(book, ["Mira", "Tom", "Nobody"]), "Ash");
+  assert.match(text, /Mira:\n- \(Day 2\) The player paid my debt to the guard\.\n- \(Day 3\) The player lied/u);
+  assert.match(
+    text,
+    /Old Tom:\n- \(Day 3\) Met the player at the ford\./u,
+    "a first name finds the one person it fits",
+  );
+  assert.match(text, /Of Ash they know only what they saw, were told or remember here/u);
+  assert.equal(gameMemoriesText(gameMemoryPeopleNamed(book, ["Nobody"])), "");
 }

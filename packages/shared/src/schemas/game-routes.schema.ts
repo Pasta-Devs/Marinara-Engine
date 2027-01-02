@@ -846,6 +846,12 @@ export const gameRouteReputationUpdateBodySchema = z.object({
   ),
 });
 
+/** The player's edit to one memory in the Journal: new words, or null to delete it. */
+export const gameRouteMemoryEditBodySchema = z.object({
+  id: z.string().min(1).max(200),
+  text: z.string().max(240).nullable(),
+});
+
 export const gameRouteJournalEntryBodySchema = z.object({
   chatId: z.string().min(1),
   type: z.enum(["location", "npc", "combat", "quest", "item", "event", "note"]),

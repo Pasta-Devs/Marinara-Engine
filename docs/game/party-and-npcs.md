@@ -103,7 +103,7 @@ The Adventure journal is a running record of your campaign. It is built from sav
 | Tab          | What it shows                                                                             |
 | ------------ | ----------------------------------------------------------------------------------------- |
 | **Timeline** | What has happened: locations found, NPC meetings, combat results, quests and item events. |
-| **NPCs**     | NPCs you have met, with portraits and reputation labels.                                  |
+| **NPCs**     | NPCs you have met, with portraits and reputation labels, and what each person remembers.  |
 | **Map**      | A plain list of the location names you have discovered.                                   |
 | **Items**    | A log of items you acquired, used, lost or removed.                                       |
 | **Library**  | In-world notes and books the GM has shown you, saved for rereading.                       |
@@ -128,6 +128,17 @@ Each NPC in the **NPCs** tab shows a portrait, a name and a reputation label tha
 | **Enemy**      | Actively opposed    |
 
 Each NPC row also lets you upload or replace the portrait, generate a portrait with AI (if image generation is on), set the NPC's look for pictures and remove the NPC from the journal.
+
+### Memories
+
+Each person in your game keeps their own memories of what happened: a promise you made, a lie you told, a fight you shared, the day you met. The GM writes a memory when something happens that the person would remember, and Marinara keeps it with the day it happened. On later turns, the GM is shown the latest memories of everyone in the scene, so people act on what they remember even after those turns are far back in the chat.
+
+The **Memories** list on the **NPCs** tab shows each person's memories, newest first.
+
+- To correct a memory, select **Edit memory**, change the text and select **Save**.
+- To delete a memory, select **Delete memory**.
+
+Memories carry over into the next session. Regenerating or deleting a GM reply also removes the memories that reply added. Marinara keeps the latest 30 memories for each person.
 
 ### Set how an NPC looks in pictures
 
