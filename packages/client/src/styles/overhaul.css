@@ -380,11 +380,10 @@
   display: flex;
   flex: none;
   align-items: center;
+  /* The same gap between every button from + to Library (owner, Jan 2): themes draw a plate behind each button, so
+     the plates are what has to sit evenly, not the icons inside them. No tuck-in and no divider here: the old
+     -0.1875rem pulled Docs into the pancake and the divider left a double gap before Chat settings. */
   gap: 0.25rem;
-  /* Same space between the icons' pictures all along the bar: Chat settings' own padding (0.6875rem) is wider than
-     the icon buttons' (0.5rem), so the group tucks in by the difference and its icon sits as far from the
-     pancake as the pancake does from Search. */
-  margin-left: -0.1875rem;
 }
 .ov-vsep {
   width: 1px;

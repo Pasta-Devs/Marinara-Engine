@@ -1339,7 +1339,6 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
             <CircleHelp size={15} aria-hidden="true" />
             <span>{localize("Docs")}</span>
           </button>
-          <span className="ov-vsep" aria-hidden="true" />
           <PersonalExtensionTopbarButtons />
           <PersonalExtensionContributionsMenu />
           {/* Docs sits before Chat settings so Chat settings is beside the Library, which shares its column (owner, Dec 6). Chat settings keeps one width on every tab, so moving between a chat, AIO and Home never resizes
