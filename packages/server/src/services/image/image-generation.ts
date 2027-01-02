@@ -141,10 +141,14 @@ async function resizeBase64ToExactSize(b64: string, width: number, height: numbe
   }
 }
 
+/** Below this alpha (about an eighth) a pixel is too faint to see, yet its colour counts in full for some models. */
+const FAINT_PIXEL_ALPHA = 32;
+
 /**
- * A cut-out keeps its old backdrop's colour in its see-through pixels, and a service that reads only the colours draws
- * with it (#12295). Give those pixels `fill` instead (0 black, 255 white); they stay see-through. A picture without
- * any, or one that can't be read, comes back byte for byte.
+ * A cut-out keeps its old backdrop's colour in its see-through pixels and in the barely visible ones along its outline,
+ * and a service that reads only the colours draws with it (#12295, #12331). Give those pixels `fill` instead (0 black,
+ * 255 white); they stay as see-through as they were. A picture without any, or one that can't be read, comes back byte
+ * for byte.
  */
 export async function fillSeeThroughPixels(reference: string, fill: 0 | 255): Promise<string> {
   const sharpFn = await getSharp();
@@ -157,7 +161,7 @@ export async function fillSeeThroughPixels(reference: string, fill: 0 | 255): Pr
     const { data, info } = await sharpFn(source, options).autoOrient().raw().toBuffer({ resolveWithObject: true });
     let changed = false;
     for (let pixel = 0; pixel < data.length; pixel += 4) {
-      if (data[pixel + 3] !== 0) continue;
+      if (data[pixel + 3]! >= FAINT_PIXEL_ALPHA) continue;
       if (data[pixel] === fill && data[pixel + 1] === fill && data[pixel + 2] === fill) continue;
       data[pixel] = data[pixel + 1] = data[pixel + 2] = fill;
       changed = true;
@@ -3538,7 +3542,8 @@ function selectNovelAiV5ReferenceBucket(width: number, height: number): { width:
 
 /**
  * Fit each reference to what the model reads: V4.5 lays it on black at one of its three sizes; V5 fills its nearest
- * bucket, cropping the overflow from the centre and keeping any transparency, as NovelAI's client does.
+ * bucket, cropping the overflow from the centre and keeping any transparency, as NovelAI's client does. Resizing makes
+ * new faint pixels along an outline, in colours rounded far off, so V5's are cleared once more (#12331).
  */
 async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], v5 = false): Promise<string[]> {
   if (referenceImages.length === 0) return [];
@@ -3571,7 +3576,8 @@ async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], 
           )
           .png()
           .toBuffer();
-        return resized.toString("base64");
+        const prepared = resized.toString("base64");
+        return v5 ? await fillSeeThroughPixels(prepared, 0) : prepared;
       } catch (err) {
         const detail = err instanceof Error ? ` ${err.message}` : "";
         throw new Error(`NovelAI reference image ${index + 1} could not be prepared for precise reference.${detail}`);

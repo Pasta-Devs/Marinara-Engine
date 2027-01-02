@@ -652,6 +652,8 @@ try {
     references: Array<{ width?: number; height?: number; alpha?: boolean }>;
     /** Each picture's top left pixel, see-through in the cut-outs below. */
     corners: number[][];
+    /** How far green rises above red and blue anywhere in each picture, whatever the pixel's alpha. */
+    greens: number[];
   }> = [];
   const referenceDns = mock.method(dns, "lookup", async () => [{ address: "8.8.8.8", family: 4 }]);
   const referenceFetch = mock.method(
@@ -661,19 +663,26 @@ try {
       const form = init?.body;
       if (typeof form === "string") {
         // No reference left (a budget of 0): a plain JSON request.
-        sent.push({ request: JSON.parse(form), references: [], corners: [] });
+        sent.push({ request: JSON.parse(form), references: [], corners: [], greens: [] });
         return new Response(new Uint8Array(sampleSource), { status: 200, headers: { "content-type": "image/png" } });
       }
       assert.ok(form instanceof FormData, "Precise Reference requests are multipart");
       const references = [];
       const corners = [];
+      const greens = [];
       for (let index = 0; form.has(`director_ref_${index}`); index++) {
         const file = Buffer.from(await (form.get(`director_ref_${index}`) as Blob).arrayBuffer());
         const meta = await sharp(file).metadata();
         references.push({ width: meta.width, height: meta.height, alpha: meta.hasAlpha });
-        corners.push([...(await sharp(file).raw().toBuffer()).subarray(0, meta.channels)]);
+        const pixels = await sharp(file).raw().toBuffer();
+        corners.push([...pixels.subarray(0, meta.channels)]);
+        let green = 0;
+        for (let pixel = 0; pixel < pixels.length; pixel += meta.channels!) {
+          green = Math.max(green, pixels[pixel + 1]! - Math.max(pixels[pixel]!, pixels[pixel + 2]!));
+        }
+        greens.push(green);
       }
-      sent.push({ request: JSON.parse(await (form.get("request") as Blob).text()), references, corners });
+      sent.push({ request: JSON.parse(await (form.get("request") as Blob).text()), references, corners, greens });
       return new Response(new Uint8Array(sampleSource), { status: 200, headers: { "content-type": "image/png" } });
     },
   );
@@ -811,6 +820,27 @@ try {
       ],
       "V4.5 gets a cut-out lying on black, resized or not",
     );
+
+    // The outline of a cut-out: barely visible pixels still in the backdrop's green, then a grey softening into the
+    // solid figure. No green may go out, neither from the cut-out nor from resizing it (#12331).
+    const outlined = async (width: number, height: number) => {
+      const pixels = Buffer.alloc(width * height * 4);
+      for (let pixel = 0; pixel < width * height; pixel++) {
+        const step = (pixel % width) - width / 2;
+        const faint = step < 4;
+        pixels.set(
+          faint ? [0, 255, 0, Math.max(0, step + 1)] : [120, 121, 120, Math.min(255, (step - 3) * 12)],
+          pixel * 4,
+        );
+      }
+      return (await sharp(pixels, { raw: { width, height, channels: 4 } }).png().toBuffer()).toString("base64");
+    };
+    await paint("nai-diffusion-5-full", {
+      referenceImage: undefined,
+      referenceImages: [await outlined(832, 1216), await outlined(600, 900)],
+    });
+    assert.equal(sentCount(), 2);
+    for (const green of sent.at(-1)!.greens) assert.ok(green <= 8, `no backdrop green along the outline, got ${green}`);
   } finally {
     referenceFetch.mock.restore();
     referenceDns.mock.restore();

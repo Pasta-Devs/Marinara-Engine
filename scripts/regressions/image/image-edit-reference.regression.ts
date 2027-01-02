@@ -11,7 +11,8 @@
  *   - Stability v2 uploads a reference's own bytes and type, whether it arrives as a data URL or as bare base64;
  *   - AUTOMATIC1111 and Draw Things img2img get the reference as plain base64 in `init_images`, from a data URL
  *     too: Draw Things answers a data URL with 422 "not valid Base64" (#9598);
- *   - a cut-out goes out on white instead of the backdrop colour left in its see-through pixels (#12295).
+ *   - a cut-out goes out on white instead of the backdrop colour left in its see-through pixels (#12295) and along
+ *     its barely visible outline (#12331).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -498,6 +499,20 @@ try {
     assert.deepEqual(await edges(sent), onWhite, "Stability: the old backdrop is white");
     assert.ok((await sentToStability([sent.toString("base64")])).equals(sent), "a clean cut-out keeps its own bytes");
   }
+  // The barely visible pixels along a cut-out's outline keep their alpha, not the backdrop's green (#12331).
+  const faint = Buffer.from(halfGreen);
+  for (let pixel = 0; pixel < 64 * 64; pixel++) if (pixel % 64 < 32) faint[pixel * 4 + 3] = 4;
+  const faintCutout = await sharp(faint, { raw: { width: 64, height: 64, channels: 4 } })
+    .png()
+    .toBuffer();
+  assert.deepEqual(
+    await edges(await sentToStability([faintCutout.toString("base64")])),
+    [
+      [255, 255, 255, 4],
+      [200, 120, 90, 255],
+    ],
+    "Stability: the faint outline is white too",
+  );
   for (const [service, extra] of [
     ["automatic1111", { referenceImage: cutoutUrl }],
     ["automatic1111", { sourceImage: cutoutUrl, editMode: "img2img" }],
