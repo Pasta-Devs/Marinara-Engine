@@ -1162,7 +1162,7 @@ async function requestGeminiOmniVideo(
 
   const text = await res.text();
   if (!res.ok) {
-    throw new GeminiOmniNoClipError(googleVideoErrorMessage("Gemini Omni", endpoint, model, res.status, text));
+    throw new GeminiOmniNoClipError(googleVideoError("Gemini Omni", endpoint, model, res.status, text).message);
   }
 
   let json: unknown;
@@ -1234,19 +1234,15 @@ async function downloadGeminiOmniVideo(
 }
 
 /** Google's answer for a model it switched off is only "not found", so this one names the model to use instead. */
-function googleVideoErrorMessage(
-  provider: string,
-  endpoint: string,
-  model: string,
-  status: number,
-  text: string,
-): string {
+function googleVideoError(provider: string, endpoint: string, model: string, status: number, text: string): Error {
   // Every Veo model and the first Omni preview are gone from the Gemini API (ai.google.dev/gemini-api/docs/deprecations).
   const switchedOff = /^(?:models\/)?(?:veo-|gemini-omni-flash-preview$)/i.test(model);
   if (switchedOff && (status === 400 || status === 404) && isAtHost(endpoint, "googleapis.com")) {
-    return `Google switched off ${model}. Open this connection and choose ${DEFAULT_GOOGLE_VIDEO_MODEL} as its model.`;
+    return new Error(
+      `Google switched off ${model}. Open this connection and choose ${DEFAULT_GOOGLE_VIDEO_MODEL} as its model.`,
+    );
   }
-  return `${provider} returned ${status}: ${formatProviderError(text)}`;
+  return new Error(`${provider} returned ${status}: ${formatProviderError(text)}`);
 }
 
 async function generateGoogleVeoVideo(
@@ -1281,7 +1277,7 @@ async function generateGoogleVeoVideo(
   }
 
   if (!start.ok) {
-    throw new Error(googleVideoErrorMessage("Google Veo", endpoint, model, start.status, start.text));
+    throw googleVideoError("Google Veo", endpoint, model, start.status, start.text);
   }
   let startJson: unknown;
   try {
