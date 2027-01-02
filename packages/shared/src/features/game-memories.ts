@@ -7,7 +7,7 @@ import { isJsonRecord } from "../utils/json-record.js";
 import { readGmTagAttributes } from "../utils/skill-check-tag.js";
 
 export interface GameMemory {
-  /** The reply's id and the tag's place in it, or the id it was carried with. */
+  /** The reply's id, its swipe and the tag's place in it (gameMemoryId), or the id it was carried with. */
   id: string;
   text: string;
   /** The game day the reply was told on, when the game keeps a clock. */
@@ -27,6 +27,8 @@ export type GameMemoryEdits = Record<string, string | null>;
 /** One Game Master reply as the memories read it. */
 export interface GameMemoryTelling {
   id: string;
+  /** The reply's swipe the content is from. */
+  swipe?: number;
   content: string;
   day?: number;
 }
@@ -43,11 +45,24 @@ const REMEMBER_TAG = /\[remember:([^[\]]*)\]/giu;
 
 export const gameMemoryKey = (name: string) => name.trim().toLowerCase();
 
+/** A record without inherited keys, so a person called "constructor" is a person like any other. */
+const freshRecord = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
+
+/** A memory's id: the reply, its swipe and the tag's place in it, so an edit never follows a memory onto another
+ *  swipe of the same reply. */
+export const gameMemoryId = (messageId: string, swipe: number, index: number) => `${messageId}~${swipe}:${index}`;
+
+/** The reply a memory id names, or null for a memory carried from an earlier session. */
+export function gameMemoryMessageId(id: string): string | null {
+  const at = id.lastIndexOf("~");
+  return at > 0 ? id.slice(0, at) : null;
+}
+
 const keepText = (value: unknown, most: number) =>
   typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, most) : "";
 
 export function gameMemoryBook(meta: Record<string, unknown> | null | undefined): GameMemoryBook {
-  const out: GameMemoryBook = {};
+  const out: GameMemoryBook = freshRecord();
   for (const [key, kept] of Object.entries(isJsonRecord(meta?.gameMemories) ? meta.gameMemories : {})) {
     if (!isJsonRecord(kept) || !Array.isArray(kept.memories)) continue;
     const name = keepText(kept.name, NAME_MOST) || key;
@@ -65,7 +80,7 @@ export function gameMemoryBook(meta: Record<string, unknown> | null | undefined)
 }
 
 export function gameMemoryEdits(meta: Record<string, unknown> | null | undefined): GameMemoryEdits {
-  const out: GameMemoryEdits = {};
+  const out: GameMemoryEdits = freshRecord();
   for (const [id, edit] of Object.entries(isJsonRecord(meta?.gameMemoryEdits) ? meta.gameMemoryEdits : {})) {
     if (edit === null) out[id] = null;
     else if (typeof edit === "string" && keepText(edit, TEXT_MOST)) out[id] = keepText(edit, TEXT_MOST);
@@ -100,14 +115,14 @@ export function gameMemoriesAfterReplies(
   tellings: readonly GameMemoryTelling[],
   edits: GameMemoryEdits = {},
 ): GameMemoryBook {
-  const next: GameMemoryBook = {};
+  const next: GameMemoryBook = freshRecord();
   for (const [key, person] of Object.entries(book)) next[key] = { ...person, memories: [...person.memories] };
   for (const telling of tellings)
     readGameMemoryTags(telling.content).forEach(({ who, what }, index) => {
       const key = gameMemoryKey(who);
       const person = (next[key] ??= { name: who, memories: [] });
       person.memories.push({
-        id: `${telling.id}:${index}`,
+        id: gameMemoryId(telling.id, telling.swipe ?? 0, index),
         text: what,
         ...(telling.day !== undefined ? { day: telling.day } : {}),
       });
@@ -115,7 +130,7 @@ export function gameMemoriesAfterReplies(
   for (const [key, person] of Object.entries(next)) {
     const memories = person.memories
       .flatMap((memory) => {
-        if (!(memory.id in edits)) return [memory];
+        if (!Object.hasOwn(edits, memory.id)) return [memory];
         const edit = edits[memory.id];
         return edit ? [{ ...memory, text: edit }] : [];
       })

@@ -36,7 +36,7 @@ import {
   gameMemoryPeopleNamed,
 } from "@marinara-engine/shared";
 import { gameBondTellingsFor } from "../game/game-bonds.service.js";
-import { readGameMemories } from "../game/game-memories.service.js";
+import { GAME_TURN_EXTRA, lastGameMasterReplyExtra, readGameMemories } from "../game/game-memories.service.js";
 import { buildGmSystemPrompt, gameMapPlaceLabel, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
@@ -431,15 +431,24 @@ export async function injectGameGmPromptRuntime(args: {
     await args.chats.updateMetadata(args.chatId, { ...freshMeta, lastMapPosition: currentMapPos });
   }
 
+  // The last Game Master reply before this turn keeps where the party stood and the week it was told in
+  // (GAME_TURN_EXTRA), so a failed try or a regeneration tells the same arrival and the same week again.
+  const storedMessages = (await args.chats.listMessages?.(args.chatId)) ?? [];
+  const turnBoundary = { replacingMessageId: args.replacingMessageId, continuingMessageId: args.continuingMessageId };
+  const lastTurn = lastGameMasterReplyExtra(storedMessages, turnBoundary);
+  const lastTold = lastTurn?.[GAME_TURN_EXTRA] as { mapAt?: unknown; bondWeek?: unknown } | undefined;
+
   // One place for the party: its map's, or the tracker's when the game has no map. Only a move since the last turn
   // is an arrival; the first turn starts wherever the game does.
-  // ponytail: a regeneration after a move loses the arrival line, since the move is recorded when the first telling
-  // is prompted; a per-message record of the position would keep it.
   const mapPlace = gameMap ? gameMapPlaceLabel(gameMap) : null;
+  const movedSinceLastTurn =
+    lastTold?.mapAt !== undefined
+      ? !!currentMapPos && JSON.stringify(lastTold.mapAt) !== JSON.stringify(currentMapPos)
+      : !!lastMapPos && playerMoved;
   let gameWhere: GmPromptContext["gameWhere"];
   try {
     const place = mapPlace ?? (await args.selectedGameStateSnapshotPromise)?.location?.trim();
-    if (place) gameWhere = { place, justArrived: !!mapPlace && !!lastMapPos && playerMoved && gameTurnNumber > 1 };
+    if (place) gameWhere = { place, justArrived: !!mapPlace && movedSinceLastTurn && gameTurnNumber > 1 };
   } catch {
     /* non-fatal */
   }
@@ -546,36 +555,21 @@ export async function injectGameGmPromptRuntime(args: {
         ...(args.hasPlayerIdentity === false || !args.personaName ? [] : [args.personaName]),
       ];
       if (names.length < 2) return undefined;
-      const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
-      const tellings = gameBondTellingsFor(stored, {
-        replacingMessageId: args.replacingMessageId,
-        continuingMessageId: args.continuingMessageId,
-      });
+      const tellings = gameBondTellingsFor(storedMessages, turnBoundary);
       const text = gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names);
-      // Once a new week has begun on the game's clock, the companions' own week together, told once.
-      // ponytail: the week is marked as told when the prompt is built, so a regeneration of that turn no longer
-      // has it; keeping the mark on the reply would bring it back.
+      // Once a new week has begun on the game's clock, the companions' own week together: told until a reply told in
+      // that week is saved (the reply keeps the week, GAME_TURN_EXTRA).
       const day = (args.chatMetadata.gameTime as { day?: unknown } | undefined)?.day;
       const week = typeof day === "number" && Number.isFinite(day) ? gameBondWeek(day) : 0;
-      const toldWeek = typeof args.chatMetadata.gameBondWeekTold === "number" ? args.chatMetadata.gameBondWeekTold : 0;
-      let weekText = "";
-      if (week > toldWeek && partyNames.length >= 2) {
-        weekText = gameBondWeekText(gameBondOffScreenPairs(partyNames, week));
-        args.chatMetadata.gameBondWeekTold = week;
-        const freshChat = await args.chats.getById(args.chatId);
-        const freshMeta = freshChat ? parseExtra(freshChat.metadata) : args.chatMetadata;
-        await args.chats.updateMetadata(args.chatId, { ...freshMeta, gameBondWeekTold: week });
-      }
+      const toldWeek = typeof lastTold?.bondWeek === "number" ? lastTold.bondWeek : week;
+      const weekText =
+        week > toldWeek && partyNames.length >= 2 ? gameBondWeekText(gameBondOffScreenPairs(partyNames, week)) : "";
       return [text, weekText].filter(Boolean).join("\n") || undefined;
     })(),
     memoriesContext: await (async () => {
       // What the people in the scene remember: the party, whoever the tracker has present, and anyone with memories
       // whom the latest turns name.
-      const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
-      const book = readGameMemories(args.chatMetadata, stored, {
-        replacingMessageId: args.replacingMessageId,
-        continuingMessageId: args.continuingMessageId,
-      });
+      const book = readGameMemories(args.chatMetadata, storedMessages, turnBoundary);
       const people = Object.values(book);
       if (!people.length) return undefined;
       const present: string[] = [];

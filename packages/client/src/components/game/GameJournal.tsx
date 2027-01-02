@@ -260,6 +260,7 @@ export function GameJournal({
   const [journal, setJournal] = useState<Journal | null>(null);
   const [bonds, setBonds] = useState<GameBondPair[]>([]);
   const [memories, setMemories] = useState<GameMemoryPerson[]>([]);
+  const memoriesSavedRef = useRef(0);
   const [activeTab, setActiveTab] = useState<TabId>("all");
   const [playerNotes, setPlayerNotes] = useState("");
   const [notesSaved, setNotesSaved] = useState(true);
@@ -305,12 +306,14 @@ export function GameJournal({
     if (!worldTurnKey || worldTurnKey === openedOnTurnRef.current) return;
     openedOnTurnRef.current = worldTurnKey;
     const read = ++bondsReadRef.current;
+    // A memory saved while this read was on its way is newer than what it brings.
+    const memoriesSaved = memoriesSavedRef.current;
     api
       .get<{ bonds?: GameBondPair[]; memories?: GameMemoryPerson[] }>(`/game/${chatId}/journal`)
       .then((res) => {
         if (read !== bondsReadRef.current) return;
         setBonds(Array.isArray(res.bonds) ? res.bonds : []);
-        setMemories(Array.isArray(res.memories) ? res.memories : []);
+        if (memoriesSaved === memoriesSavedRef.current) setMemories(Array.isArray(res.memories) ? res.memories : []);
       })
       .catch(() => undefined);
   }, [chatId, worldTurnKey]);
@@ -550,7 +553,14 @@ export function GameJournal({
         )}
         {activeTab === "npcs" && bonds.length > 0 && <BondsView bonds={bonds} />}
         {activeTab === "npcs" && memories.length > 0 && (
-          <MemoriesView chatId={chatId} people={memories} onChange={setMemories} />
+          <MemoriesView
+            chatId={chatId}
+            people={memories}
+            onChange={(update) => {
+              memoriesSavedRef.current += 1;
+              setMemories(update);
+            }}
+          />
         )}
         {activeTab === "npcs" && (
           <NpcsView
@@ -821,7 +831,8 @@ function MemoriesView({
             }))
             .filter((person) => person.memories.length > 0),
         );
-        setEditing(null);
+        // only the memory just saved leaves its editor; one being edited meanwhile keeps its words
+        setEditing((current) => (current?.id === id ? null : current));
       })
       .catch((error) => toastError(error, translate("ui.game.gamejournal.memorySaveFailed")))
       .finally(() => setSavingId(null));
@@ -845,13 +856,15 @@ function MemoriesView({
                       if (editing.text.trim()) save(memory.id, editing.text.trim());
                     }}
                   >
-                    <input
+                    <Input
+                      compact
                       value={editing.text}
                       maxLength={240}
                       autoFocus
+                      readOnly={savingId === memory.id}
                       aria-label={localizeUi("ui.game.gamejournal.editMemory")}
                       onChange={(event) => setEditing({ id: memory.id, text: event.target.value })}
-                      className="min-w-0 flex-1 rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-white/85"
+                      className="min-w-0 flex-1"
                     />
                     <button
                       type="submit"

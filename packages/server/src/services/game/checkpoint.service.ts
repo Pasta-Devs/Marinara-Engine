@@ -159,7 +159,8 @@ export const CHECKPOINT_GAME_METADATA_KEYS = [
   "gameMarinaraKnown",
   // How the party and the player get on (game-bonds.ts).
   "gameBonds",
-  // What everyone remembers from earlier sessions, and the player's edits to it (game-memories.ts).
+  // What everyone remembers from earlier sessions, and the player's edits to it (game-memories.ts). A load does not
+  // take back memories that this session's later replies told: those are read again from the replies, as bonds are.
   "gameMemories",
   "gameMemoryEdits",
 ] as const;

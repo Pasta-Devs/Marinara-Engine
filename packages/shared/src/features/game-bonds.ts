@@ -197,8 +197,12 @@ export const gameBondWeek = (day: number) => Math.max(0, Math.floor((day - 1) / 
  *  (the owner, 2027-01-02: people's relationships go on in the background, as in Modern Life Sim). The Engine picks the
  *  pairs, the same ones for the same week, so the Game Master only decides what happened between them. */
 export function gameBondOffScreenPairs(names: readonly string[], week: number, most = 3): Array<[string, string]> {
+  // (one name once, however the party lists it)
+  const people = names
+    .map((name) => name.trim())
+    .filter((name, index, all) => name && all.findIndex((each) => each.toLowerCase() === name.toLowerCase()) === index);
   const pairs: Array<[string, string]> = [];
-  names.forEach((a, index) => names.slice(index + 1).forEach((b) => pairs.push([a, b])));
+  people.forEach((a, index) => people.slice(index + 1).forEach((b) => pairs.push([a, b])));
   const score = (pair: [string, string]) => {
     let hash = 2166136261 ^ week;
     for (const char of `${gameBondKey(pair[0], pair[1])}#${week}`)

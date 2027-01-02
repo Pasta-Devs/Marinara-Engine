@@ -407,7 +407,12 @@ export function createGameSessions(
         // Serialize the handoff with those edits. The room coordinator already holds the source queue.
         const saveSessionMetadata = async () => {
           const previousChat = await chats.getById(latestSession.id);
-          if (previousChat) updatedNewMeta.gameGmVoice = parseMeta(previousChat.metadata).gameGmVoice;
+          if (previousChat) {
+            const freshMeta = parseMeta(previousChat.metadata);
+            updatedNewMeta.gameGmVoice = freshMeta.gameGmVoice;
+            // (and the memories with the Journal edits made while the recap was written)
+            updatedNewMeta.gameMemories = readGameMemories(freshMeta, latestSessionMessages);
+          }
           await chats.updateMetadata(newChat.id, updatedNewMeta);
         };
         if (lobby) await saveSessionMetadata();
