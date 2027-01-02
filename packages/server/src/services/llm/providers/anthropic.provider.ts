@@ -596,12 +596,13 @@ export class AnthropicProvider extends BaseLLMProvider {
   ): void {
     if (!options.onPromptCached || !(usage?.cache_read_input_tokens || usage?.cache_creation_input_tokens)) return;
     const written = usage.cache_creation;
-    // A full hit writes nothing, so its time is the one the request asked for.
+    // A full hit writes nothing, so its time is only assumed to be the one the request asked for.
     const oneHour =
       !!written?.ephemeral_1h_input_tokens ||
       (!written?.ephemeral_5m_input_tokens && options.anthropicExtendedCacheTtl === true);
     options.onPromptCached({
       startedAt,
+      lifetimeAssumed: !written?.ephemeral_1h_input_tokens && !written?.ephemeral_5m_input_tokens,
       lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
       cachedText: cachedText(body),
       refresh: cacheRefresher(this, messages, options),
@@ -721,12 +722,12 @@ export class AnthropicProvider extends BaseLLMProvider {
       );
     }
 
+    if (options.keepCacheWarm) cutToCachedPart(body);
     logDebugOverride(
       options.debugMode === true || isDebugAgentsEnabled(),
       "[debug/anthropic] final tool request:\n%s",
       debugJson(body),
     );
-    if (options.keepCacheWarm) cutToCachedPart(body);
     const startedAt = Date.now();
     const response = await llmFetch(url, {
       method: "POST",
@@ -1082,12 +1083,12 @@ export class AnthropicProvider extends BaseLLMProvider {
     }
 
     normalizeStrictClaudeParameters(body, options.model, this.maxTokensOverrideValue);
+    if (options.keepCacheWarm) cutToCachedPart(body);
     logDebugOverride(
       options.debugMode === true || isDebugAgentsEnabled(),
       "[debug/anthropic] final request:\n%s",
       debugJson(body),
     );
-    if (options.keepCacheWarm) cutToCachedPart(body);
     const startedAt = Date.now();
     const response = await llmFetch(url, {
       method: "POST",

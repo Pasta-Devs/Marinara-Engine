@@ -701,7 +701,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
                   : (promptCacheTtl ?? defaultTtl) === "1h";
               options.onPromptCached?.({
                 startedAt,
-                lifetimeAssumed: !cacheWrite5mTokens && !cacheWrite1hTokens && !promptCacheTtl,
+                lifetimeAssumed: !cacheWrite5mTokens && !cacheWrite1hTokens,
                 lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
                 cachedText: (cached ?? contextFit.messages)
                   .map((message) => message.content)

@@ -9,7 +9,7 @@ const RETRY_WHILE_BUSY_MS = 15_000;
 interface ChatCache {
   startedAt: number;
   lifetimeMs: number;
-  /** Dropped once the cache ended: it holds the whole request. */
+  /** Dropped once the cache ended, like `check`: both hold the whole prompt. */
   refresh: PromptCacheReport["refresh"] | null;
   /** The connection that answered. */
   connectionId: string | null;
@@ -62,6 +62,7 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
   if (caches.get(chatId) !== cache) return;
   if (Date.now() >= endsAt(cache)) {
     cache.refresh = null;
+    cache.check = null;
     return;
   }
   const waitForEnd = () => schedule(chatId, cache, endsAt(cache));

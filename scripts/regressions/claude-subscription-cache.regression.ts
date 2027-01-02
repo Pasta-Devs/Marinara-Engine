@@ -7,6 +7,9 @@ import {
 } from "../../packages/server/src/services/llm/providers/claude-subscription.provider.js";
 import { splitHistoryForResume } from "../../packages/server/src/services/llm/providers/claude-subscription/jsonl-entries.js";
 
+// A key in the developer's own environment would switch the subscription to API billing and its 5-minute cache.
+delete process.env.ANTHROPIC_API_KEY;
+
 const originalDebug = logger.debug;
 let logged: Record<string, unknown> | undefined;
 let sdkOptions: Record<string, unknown> = {};

@@ -14,6 +14,9 @@ import {
   ClaudeSubscriptionProvider,
 } from "../../../packages/server/src/services/llm/providers/claude-subscription.provider.js";
 
+// A key in the developer's own environment would switch the subscription to API billing and its 5-minute cache.
+delete process.env.ANTHROPIC_API_KEY;
+
 const MINUTE = 60_000;
 const HIT: LLMUsage = { promptTokens: 4, completionTokens: 0, totalTokens: 4, cachedPromptTokens: 9_000 };
 const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) => {
@@ -42,6 +45,8 @@ const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) =>
 
   assert.equal(await createPromptCacheCheck("Something the built prompt never has.", build), null);
   assert.equal(await createPromptCacheCheck("", build), null);
+  prompt.system = "You are Odile.";
+  assert.ok(await createPromptCacheCheck(sent, build));
   let roll = 0;
   assert.equal(await createPromptCacheCheck(sent, async () => `${++roll}${await build()}`), null, "a random macro");
 }
@@ -297,8 +302,8 @@ const split = (count: number): ChatMessage[] => {
       "tool turns kept:",
       cached.map(({ content }) => content.map?.((block) => block.type).join("+") ?? "text"),
     );
-    if (cached.some(({ content }) => content.some?.((block) => block.type === "tool_use")))
-      assert.ok(cached.at(-1)!.content.some((block) => block.type === "tool_result"));
+    assert.ok(cached.some(({ content }) => content.some?.((block) => block.type === "tool_use")));
+    assert.ok(cached.at(-1)!.content.some((block) => block.type === "tool_result"));
   } finally {
     server.close();
   }

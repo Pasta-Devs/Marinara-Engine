@@ -10815,16 +10815,24 @@ export function createGenerationRunner(
             ? undefined
             : (report) => {
                 const connectionId = report.connectionId ?? connId;
+                let answeredBy: string | undefined;
                 recordPromptCache(input.chatId, report, {
                   connectionId,
                   readLimit: async () => {
-                    // Not for a chat that was deleted or moved to another model, or a connection that was turned off.
+                    // Not for a chat that was deleted or moved to another model, or a connection that was turned off
+                    // or now names another model.
                     const current = await chats.getById(input.chatId);
                     if (!connectionId || !current || current.connectionId !== chat.connectionId) return 0;
                     const connection = await connections.getWithKey(connectionId);
                     if (!connection || (connection.provider === "anthropic" && connection.enableCaching !== "true"))
                       return 0;
-                    return connection.cacheKeepWarm ?? 0;
+                    const { provider, baseUrl, model } = applyChatModelOverride(
+                      connection,
+                      readChatModelOverride(current),
+                    );
+                    const target = [provider, baseUrl, model].join("\n");
+                    answeredBy ??= target;
+                    return answeredBy === target ? (connection.cacheKeepWarm ?? 0) : 0;
                   },
                   isBusy: () => activeGenerations.has(input.chatId),
                   // The other modes send the time of day or their own turn text, which a built prompt does not repeat.
