@@ -350,9 +350,16 @@ await runNamedCases([
         assert.equal((await select(core, false, base.pack)).status, 409);
         assert.equal((await select(core, true, { ...extra.pack, sha256: "b".repeat(64) })).status, 409);
         assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).status, 404);
+        const extraImage = `${GITHUB}/artifacts/content-packs/${id}/${extra.pack.sha256}/cards/a.png`;
+        served.delete(extraImage);
+        assert.equal((await select(core, true)).status, 502);
+        assert.deepEqual(await installed(core), ["card-game 1.0.0 ready"], "an interrupted expansion can be retried");
+        assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).status, 404);
+        served.set(extraImage, extra.files[2].data);
+        const beforeRetry = packRequests.length;
         const requests = await Promise.all([select(core, true), select(core, true)]);
         for (const r of requests) assert.equal(r.status, 200, r.text);
-        assert.equal(packRequests.length, 7, "two clients share the download");
+        assert.equal(packRequests.length - beforeRetry, 1, "two clients share the remaining download");
         assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).json.revision, "expansion");
         assert.equal((await ask(core, "GET", path + "/extra/assets/index.json")).status, 404);
         publish(GITHUB, [{ id, version: "1.1.0", packs: [next, extra] }]);
@@ -404,6 +411,13 @@ await runNamedCases([
         assert.equal((await select(core, false, extra.pack, "1.2.0")).status, 200);
         assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).status, 404);
         assert.ok(!storeOf(files).some((line) => line.includes("/" + extra.pack.sha256 + "/")));
+        const refused = copyOf(files);
+        refused.refuse = (call) => call === `remove ${STORE}versions/${id}`;
+        await withPhone(refused, settings, async (other) => {
+          assert.equal((await ask(other, "DELETE", "/api/capability-packages/card-game")).status, 500);
+          assert.ok(!storeOf(refused).some((line) => line.includes("/content-packs/")));
+          assert.deepEqual(refused.files.get(save), saved);
+        });
         assert.equal((await ask(core, "DELETE", "/api/capability-packages/card-game")).status, 200);
         assert.ok(!storeOf(files).some((line) => line.includes("/content-packs/")));
         assert.deepEqual(files.files.get(save), saved);

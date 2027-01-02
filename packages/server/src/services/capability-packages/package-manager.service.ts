@@ -2900,17 +2900,21 @@ export const capabilityPackageManager = {
       if (existing.manifest.kind.includes("conversation-calls")) {
         await sidecarSpeechService.deleteAllModels();
       }
-      const replaced = await inRegistryTurn(async () => {
-        const { packages } = await readRegistry();
-        const current = packages.find((item) => item.id === packageId);
-        if (current && (current.version !== existing.version || current.installedAt !== existing.installedAt))
-          return true;
-        await writeRegistry(packages.filter((item) => item.id !== packageId));
-        await removeFolder(capabilityPackagesPath("versions", packageId));
-        return false;
-      });
-      if (replaced) return "retry" as const;
-      await pruneContentPacks(packageId);
+      let removed = false;
+      try {
+        await inRegistryTurn(async () => {
+          const { packages } = await readRegistry();
+          const current = packages.find((item) => item.id === packageId);
+          if (current && (current.version !== existing.version || current.installedAt !== existing.installedAt)) return;
+          await writeRegistry(packages.filter((item) => item.id !== packageId));
+          removed = true;
+          await removeFolder(capabilityPackagesPath("versions", packageId));
+        });
+      } finally {
+        // After the registry write there is no installed record to drive a later cleanup retry.
+        if (removed) await pruneContentPacks(packageId);
+      }
+      if (!removed) return "retry" as const;
       try {
         await clearDeclinedUpdate(packageId);
       } catch (error) {

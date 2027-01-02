@@ -275,6 +275,17 @@ async function openFixture(
   return catalog;
 }
 
+test("Install all submits only the content packs the player approved", async ({ page }) => {
+  const catalog = await openFixture(page, { packs: true });
+  await catalog.getByRole("button", { name: "More actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Install 1 agent", exact: true }).click();
+  const dialog = page.getByRole("dialog").last();
+  for (const pack of starterSets) await expect(dialog).toContainText(pack.name);
+  await expect(dialog).not.toContainText(expansion.name);
+  await dialog.getByRole("button", { name: "Download and install", exact: true }).click();
+  await expect(catalog.getByRole("button", { name: "Download Expansion set" })).toBeVisible();
+});
+
 test("content packs show the install total and optional downloads need a separate choice", async ({ page }, info) => {
   const catalog = await openFixture(page, {
     packs: true,
@@ -300,6 +311,16 @@ test("content packs show the install total and optional downloads need a separat
   await download.click();
   await expect(dialog).toContainText("5.0 MB");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.route(
+    "**/api/capability-packages/guide-fixture/content-packs/extra",
+    (route) => route.fulfill({ status: 502, json: { error: "Interrupted pack download" } }),
+    { times: 1 },
+  );
+  const refresh = page.waitForResponse("**/api/capability-packages/installed");
+  await download.click();
+  await dialog.getByRole("button", { name: "Download pack", exact: true }).click();
+  await refresh;
+  await expect(download).toBeEnabled();
   await download.click();
   await dialog.getByRole("button", { name: "Download pack", exact: true }).click();
   await article.getByRole("button", { name: "Remove Expansion set" }).click();

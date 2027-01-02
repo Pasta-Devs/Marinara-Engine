@@ -1077,7 +1077,9 @@ await api.registerRoutes(
 
 An official Agent ZIP can declare `contributions.contentPacks` in its v2 manifest. Each entry has `id`, `name`, `required`, `bytes` (index plus files) and `sha256` (index). Omit the field for ordinary Agents. Older Engines skip entries with unknown fields.
 
-Publish `artifacts/content-packs/<agent>/<sha256>/index.json` and its files together on the matching Marinara-Agents branch. The index lists `files` with a relative `path`, byte count `bytes` and `sha256`. See `content-packs.ts` for limits. Only JSON, PNG, JPEG, GIF and WebP are allowed.
+Publish `artifacts/content-packs/<agent>/<sha256>/index.json` and its files together on the matching Marinara-Agents branch. The index lists `files` with a relative `path`, byte count `bytes` and `sha256`. Only JSON, PNG, JPEG, GIF and WebP are allowed.
+
+An Agent can declare up to 32 packs totaling 1 GiB. Each pack can contain up to 1,024 files of 16 MiB each. Keep the index within 512 KiB and the whole pack, including its index, within 256 MiB. Use distinct pack IDs and index hashes. File paths must be unique even when you ignore capitalization.
 
 Read installed files at `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. An unselected pack returns `404`. Publish a new Agent version to update a pack. The user reviews required packs and any optional packs they already selected together.
 

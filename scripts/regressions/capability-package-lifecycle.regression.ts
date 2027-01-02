@@ -124,6 +124,7 @@ try {
     { ...legacyManifest, contributions },
     { ...manifestV2, contributions },
     { ...withPacks, kind: ["ruleset"] },
+    { ...withPacks, kind: ["experience"] },
     ...[
       [pack, { ...pack, sha256: "b".repeat(64) }],
       [pack, { ...pack, id: "duplicate-index" }],
