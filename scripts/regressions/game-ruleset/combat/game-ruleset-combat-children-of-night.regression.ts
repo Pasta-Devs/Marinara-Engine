@@ -162,7 +162,7 @@ assert.deepEqual(offered(fight("dark", "forest")), ["Bats", "Rats", "Wolves"]);
 }
 
 // ── Refusals ──
-refused(fiveE({ ...children, arrivesIn: { flat: 0 } }), /They arrive after one turn at least/);
+refused(fiveE({ ...children, arrivesIn: { flat: 0 } }), /They must arrive after at least one turn/);
 refused(
   fiveE({
     ...children,

@@ -705,7 +705,7 @@ const sword = (state: RulesetEncounterState) => menu(state).find((option) => opt
         };
       }),
     ),
-    /A grant says what its budget may be spent on/,
+    /A grant must say what its budget can be spent on/,
   );
   const quickened = (doc: Record<string, any>) =>
     doc.combat.conditions.find((entry: { condition: string }) => entry.condition === "quickened");
@@ -719,11 +719,11 @@ const sword = (state: RulesetEncounterState) => menu(state).find((option) => opt
     ],
     [
       (doc: Record<string, any>) => (quickened(doc).onEnd.applies[0].duration = "until-save"),
-      /What a condition leaves behind lasts some rounds/,
+      /What a condition leaves behind must have a duration in rounds/,
     ],
     [
       (doc: Record<string, any>) => (quickened(doc).onEnd.applies[0].duration = "instant"),
-      /What a condition leaves behind lasts some rounds/,
+      /What a condition leaves behind must have a duration in rounds/,
     ],
     [
       (doc: Record<string, any>) => (quickened(doc).grants.standard = ["ready", "dash"]),

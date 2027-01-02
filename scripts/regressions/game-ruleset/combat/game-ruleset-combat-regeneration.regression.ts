@@ -197,7 +197,7 @@ const endHero = (state: RulesetEncounterState) => step(state, { actorId: "hero",
     document((doc) => {
       doc.combat.conditions.at(-1).regenerates = { stoppedBy: ["fire"] };
     }),
-    /What it regains names/,
+    /What it regains must name/,
   );
   refused(
     document((doc) => {

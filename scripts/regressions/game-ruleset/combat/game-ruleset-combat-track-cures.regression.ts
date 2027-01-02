@@ -256,7 +256,7 @@ const moves = (events: RulesetCombatEvent[]) =>
       );
   };
   const base = { kind: "utility", targets: "ally" };
-  refused({ ...base, tracks: [{ track: "exhaustion", by: 0 }] }, /A track is moved by at least one level/);
+  refused({ ...base, tracks: [{ track: "exhaustion", by: 0 }] }, /A track must move by at least one level/);
   refused({ ...base, tracks: [{ track: "exhaustion", by: 21 }] }, /tracks/);
   refused({ ...base, tracks: [] }, /tracks/);
   refused(
@@ -267,7 +267,7 @@ const moves = (events: RulesetCombatEvent[]) =>
         { track: "exhaustion", by: -1 },
       ],
     },
-    /A track is named once/,
+    /Each track name must be unique/,
   );
   refused({ ...base, tracks: [{ track: "weariness", by: -1 }] }, /Unknown track "weariness"/);
   refused({ ...base, unseals: false }, /unseals/);

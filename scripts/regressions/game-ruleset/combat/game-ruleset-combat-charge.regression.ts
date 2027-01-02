@@ -349,9 +349,9 @@ const dragon = {
   refused(goreWith({ save: { save: "luck_save", difficulty: 14 } }), /Unknown save "luck_save"/);
   refused(goreWith({ applies: [{ condition: "dizzy", duration: "instant" }] }), /Unknown condition "dizzy"/);
   refused(goreWith({ plus: [{ dice: "2d8", type: "shiny" }] }), /Unknown damage type "shiny"/);
-  refused(goreWith({}, { save: { save: "str_save", difficulty: 10, onSuccess: "none" } }), /cannot ask another/);
-  refused(goreWith({}, { toHit: undefined }), /A charge rides a blow at one target/);
-  refused(goreWith({}, { targetCount: 2 }), /A charge rides a blow at one target/);
+  refused(goreWith({}, { save: { save: "str_save", difficulty: 10, onSuccess: "none" } }), /can't ask for another/);
+  refused(goreWith({}, { toHit: undefined }), /A charge only works with an attack on one target/);
+  refused(goreWith({}, { targetCount: 2 }), /A charge only works with an attack on one target/);
   refused(goreWith({ plus: undefined, push: undefined, applies: undefined }), /A charge adds damage/);
   refused(goreWith({ then: { action: "maul", budget: "bonus" } }), /Unknown action "maul"/);
   refused(goreWith({ then: { action: "gore", budget: "luck" } }), /Unknown action "gore"|Unknown budget "luck"/);

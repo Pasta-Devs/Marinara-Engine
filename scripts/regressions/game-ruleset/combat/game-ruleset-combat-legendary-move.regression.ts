@@ -392,7 +392,7 @@ try {
     );
     refusedDoc(
       withCreature({ signature: { cost: 1 }, move: { share: 0.5 }, teleport: { distance: 30 } }),
-      /A move follows what its action does, so it carries no teleport/,
+      /A move follows its action, so remove teleport/,
     );
     refusedDoc(withCreature({ signature: { cost: 1 }, move: { share: 1.5 } }), /share/);
   }

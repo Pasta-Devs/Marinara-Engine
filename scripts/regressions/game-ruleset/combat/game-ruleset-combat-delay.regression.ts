@@ -233,7 +233,7 @@ const snagHurt = (events: RulesetCombatEvent[]) =>
 {
   refused(
     fiveE((doc) => withSlow(doc, { ...slowing, chance: { sides: 20, atLeast: 21 } })),
-    /more than its die can show/,
+    /higher roll than its die can show/,
     "a number the die never shows",
   );
   refused(

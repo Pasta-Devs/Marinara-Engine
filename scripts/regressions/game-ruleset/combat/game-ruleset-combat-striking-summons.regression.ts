@@ -130,7 +130,7 @@ const step = (state: RulesetEncounterState, actorId: string, optionId: string, t
 
 // ── Refusals ──
 refused(fiveE(hound({ rounds: 10 })), /names the "budget" each command spends/);
-refused(fiveE(hound({ budget: "bonus", rounds: 4800 })), /stays up to 100 rounds/);
+refused(fiveE(hound({ budget: "bonus", rounds: 4800 })), /can last at most 100 rounds/);
 
 // ── The install gate ──
 {

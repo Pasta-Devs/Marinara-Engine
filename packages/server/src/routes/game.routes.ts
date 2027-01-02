@@ -53,6 +53,8 @@ import {
   gameRouteEntryIndexSchema,
   gameRouteJournalEntriesBodySchema,
   gameRouteNotesBodySchema,
+  gameRouteMemoryEditBodySchema,
+  gameMemoryEdits,
   gameRouteExperienceStateBodySchema,
   gameRouteExperienceGenerationSchema,
   gameRouteWidgetsBodySchema,
@@ -910,6 +912,16 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       return sendGameServiceResult(reply, await deleteJournalEntry(req.params.chatId, entryIndex));
     },
   );
+
+  // The player's edit to one memory in the Journal (game-memories.ts): new words, or null to delete it.
+  app.put<{ Params: { chatId: string } }>("/:chatId/memories", async (req) => {
+    const { id, text } = gameRouteMemoryEditBodySchema.parse(req.body);
+    const updated = await createChatsStorage(app.db).patchMetadata(req.params.chatId, (current) => ({
+      gameMemoryEdits: { ...gameMemoryEdits(current), [id]: text?.trim() ? text.trim() : null },
+    }));
+    if (!updated) throw Object.assign(new Error("Chat not found"), { statusCode: 404 });
+    return { ok: true };
+  });
 
   app.put<{ Params: { chatId: string } }>("/:chatId/notes", async (req) => {
     const { notes } = gameRouteNotesBodySchema.parse(req.body);

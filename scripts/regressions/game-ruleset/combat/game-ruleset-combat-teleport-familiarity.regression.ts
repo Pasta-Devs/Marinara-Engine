@@ -171,7 +171,7 @@ const rolls = (events: RulesetCombatEvent[]) =>
       ...table,
       familiarity: [{ id: "a", label: "A", mishap: 60, similar: 30, off: 20 }],
     }),
-    /come to no more than 100/,
+    /can't add up to more than 100/,
   );
   refusedDoc(
     withTeleport({
@@ -182,7 +182,7 @@ const rolls = (events: RulesetCombatEvent[]) =>
         { id: "a", label: "B", mishap: 2 },
       ],
     }),
-    /Each familiarity has its own id/,
+    /Each familiarity needs a unique id/,
   );
 }
 

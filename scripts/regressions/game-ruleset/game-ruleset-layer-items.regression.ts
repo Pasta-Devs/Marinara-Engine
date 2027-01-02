@@ -218,14 +218,18 @@ const quiet = { "layer.quiet_roads": true };
   const book = rulesetItemBook(own, entriesOf(own));
   assert.equal(rulesetItemSoldRank(market, book.itemOf("kit/litany-page")!.entry.item!), Number.POSITIVE_INFINITY);
   refused((doc) => (doc.items.market.unsold = [{ category: "scroll" }]), /Unknown item category "scroll"/, "a word");
-  refused((doc) => (doc.items.market.unsold = [{}]), /A filter names a rarity, a category or a tag/, "an empty filter");
+  refused(
+    (doc) => (doc.items.market.unsold = [{}]),
+    /A filter must name a rarity, a category or a tag/,
+    "an empty filter",
+  );
 }
 
 // ── Import ──
 {
   const layer = (items: unknown) => (doc: Record<string, any>) => doc.layers.push({ id: "x", label: "X", items });
-  refused(layer({}), /A layer's items change the market, the loot tables or both/, "nothing at all");
-  refused(layer({ market: {} }), /takes out sellers \(removeSellers\) or wares \(unsold\)/, "an empty market");
+  refused(layer({}), /A layer's items must change the market, the loot tables or both/, "nothing at all");
+  refused(layer({ market: {} }), /must remove sellers \(removeSellers\) or goods \(unsold\)/, "an empty market");
   refused(layer({ market: { removeSellers: ["baker"] } }), /Unknown seller "baker"/, "an unknown seller");
   refused(
     layer({ market: { removeSellers: ["chandler", "smith", "chapel"] } }),

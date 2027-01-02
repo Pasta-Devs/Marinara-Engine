@@ -153,15 +153,15 @@ const keys = (cells: RulesetCombatCell[] | undefined) => (cells ?? []).map((cell
 assert.ok(refusal(lay(fight({ shape: "wall", size: 30 }), { x: 5, y: 7 }, { ring: true })));
 
 // ── Refusals and the install gate ──
-refused(fiveE({ ...wallOfIce(), zone: undefined }), /A wall only ever stays, so it needs a zone/);
-refused(fiveE({ ...wallOfIce(), zone: { ...iceZone(), anchor: "caster" } }), /A wall stays where it is cast/);
+refused(fiveE({ ...wallOfIce(), zone: undefined }), /A wall always stays in place, so it needs a zone/);
 refused(
-  fiveE({ ...wallOfIce(), save: undefined }),
-  /A broken section's save is rolled against the action's own difficulty/,
+  fiveE({ ...wallOfIce(), zone: { ...iceZone(), anchor: "caster" } }),
+  /A wall stays where it is cast, so its zone can't follow the caster, move or drift/,
 );
-refused(fiveE(wallOfIce({ shape: "burst", size: 10, ring: 20 })), /Only a wall is a ring/);
+refused(fiveE({ ...wallOfIce(), save: undefined }), /A broken section's save uses the action's difficulty/);
+refused(fiveE(wallOfIce({ shape: "burst", size: 10, ring: 20 })), /Only a wall can be a ring/);
 refused(fiveE(wallOfIce({ shape: "wall", size: 30, ringOnly: true })), /"ringOnly" lays it as its ring/);
-refused(fiveE(wallOfIce({ shape: "cone", size: 30, width: 10 })), /Only a line or a wall may carry width/);
+refused(fiveE(wallOfIce({ shape: "cone", size: 30, width: 10 })), /Only a line or a wall can have a width/);
 const gate =
   'A ruleset with a wall a creature\'s action lays (actions[].area.shape "wall") requires schemaVersion 2 and capabilityApi 1.728 or newer';
 assert.equal(getCapabilityPackageInstallIssue(manifest(727) as never, fiveE()), gate);

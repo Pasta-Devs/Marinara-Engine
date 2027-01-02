@@ -1,6 +1,9 @@
 // Branching a chat: a copy up to a chosen message, in the same group, carrying what the story had at that point.
 import { logger } from "../../lib/logger.js";
 import {
+  gameMemoryId,
+  gameMemoryMessageId,
+  isJsonRecord,
   compileChatSummaryEntries,
   chatSummaryEntriesWithin,
   PLACEHOLDER_BRANCH_NAME,
@@ -352,6 +355,25 @@ export async function branchChat(db: DB, storage: ChatsStorage, chatId: string, 
       : undefined;
   const branchCharacterIds = resolveChatCharacterIds(newChat.characterIds);
   settingsToKeep = remapAdvancedMemoryMetadata(settingsToKeep, sourceToBranchedMessageId, branchCharacterIds, true);
+  // A memory edit names its reply and swipe (game-memories.ts): the branch's copies have new ids and swipe places.
+  // An edit of a memory carried from an earlier session names a reply of that session and is kept as it is; an edit
+  // of a reply past the branch point is dropped with the reply.
+  if (isJsonRecord(settingsToKeep.gameMemoryEdits)) {
+    const sessionMessageIds = new Set(msgs.map((msg) => msg.id));
+    const edits: Record<string, unknown> = {};
+    for (const [id, edit] of Object.entries(settingsToKeep.gameMemoryEdits)) {
+      const messageId = gameMemoryMessageId(id);
+      if (!messageId || !sessionMessageIds.has(messageId)) {
+        edits[id] = edit;
+        continue;
+      }
+      const [swipe, index] = id.slice(messageId.length + 1).split(":");
+      const branched = sourceToBranchedMessageId.get(messageId);
+      const copiedSwipe = sourceToCopiedSwipeIndexes.get(messageId)?.get(Number(swipe)) ?? Number(swipe);
+      if (branched) edits[gameMemoryId(branched, copiedSwipe, Number(index))] = edit;
+    }
+    settingsToKeep = { ...settingsToKeep, gameMemoryEdits: edits };
+  }
   // A game's record of one turn's tellings (#6774) follows the copied turn and its swipe indexes.
   const inventoryTurn = readGameInventoryTurn(settingsToKeep.gameInventoryTurn);
   const branchedInventoryTurnId = inventoryTurn && sourceToBranchedMessageId.get(inventoryTurn.messageId);

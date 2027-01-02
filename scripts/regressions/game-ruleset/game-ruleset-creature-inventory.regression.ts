@@ -271,7 +271,7 @@ try {
     const both = parseRulesetDefinition(
       ember((one) => (creatureOf(one, "rust-jackal").inventory = [{ item: "outfitter/poultice", table: "x" }])),
     );
-    assert.ok(!both.ok && /names an item or a loot table, one of them/.test(both.issues.join("; ")));
+    assert.ok(!both.ok && /name either an item or a loot table, not both/.test(both.issues.join("; ")));
     const gate =
       "A ruleset whose creatures have things on them as a fight begins (a creature's inventory) requires schemaVersion 2 and capabilityApi 1.795 or newer";
     const manifest = (minor: number) => ({

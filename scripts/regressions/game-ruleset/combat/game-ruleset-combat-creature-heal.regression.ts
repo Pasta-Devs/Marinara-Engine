@@ -281,17 +281,17 @@ for (const [amount, faces, expected] of [
   ] as const)
     refused(
       fiveE((doc) => withTouch(doc, { ...touch, [key]: value })),
-      /healing action carries no/,
+      /healing action can't have/,
       `heal with ${key}`,
     );
   refused(
     fiveE((doc) => withTouch(doc, { ...touch, heal: {} })),
-    /heal needs dice, a flat amount, or both/,
+    /heal must name dice, a flat amount, or both/,
     "empty heal",
   );
   refused(
     fiveE((doc) => withTouch(doc, { ...touch, self: true })),
-    /takes no other target/,
+    /can't have another target/,
     "targets with self",
   );
   for (const key of ["heal", "targets"] as const) {
@@ -305,7 +305,7 @@ for (const [amount, faces, expected] of [
           [key]: touch[key],
         }),
       ),
-      /sequence resolves the actions it names/,
+      /sequence only runs the actions it names/,
       `sequence with ${key}`,
     );
   }

@@ -345,15 +345,15 @@ try {
     };
     refusedDoc(
       withSpell({ kind: "attack", amount: { flat: 1 }, area: { shape: "cone", size: 15, around: true } }),
-      /Only a single burst is centred on its user/,
+      /Only a single burst can be centred on its user/,
     );
     refusedDoc(
       withSpell({ kind: "attack", amount: { flat: 1 }, area: { shape: "burst", size: 15, around: true, copies: 2 } }),
-      /Only a single burst is centred on its user/,
+      /Only a single burst can be centred on its user/,
     );
     refusedDoc(
       withSpell({ kind: "attack", amount: { flat: 1 }, area: { shape: "burst", size: 15, throughWalls: true } }),
-      /Only a burst centred on its user goes through walls/,
+      /Only a burst centred on its user can go through walls/,
     );
     refusedDoc(
       withSpell({
@@ -361,7 +361,7 @@ try {
         area: { shape: "burst", size: 15, around: true },
         zone: { rounds: 10, triggers: ["enter"] },
       }),
-      /A burst centred on its user lands at once, so it leaves no zone/,
+      /A burst centred on its user takes effect at once, so remove its zone/,
     );
     const withCreature = (area: Record<string, unknown>) => (doc: Record<string, any>) => {
       doc.catalogs.push({
@@ -385,10 +385,13 @@ try {
       });
     };
     parsed(fiveE(withCreature({ shape: "burst", size: 60, around: true, throughWalls: true })));
-    refusedDoc(withCreature({ shape: "line", size: 60, around: true }), /Only a single burst is centred on its user/);
+    refusedDoc(
+      withCreature({ shape: "line", size: 60, around: true }),
+      /Only a single burst can be centred on its user/,
+    );
     refusedDoc(
       withCreature({ shape: "burst", size: 60, throughWalls: true }),
-      /Only a burst centred on its user goes through walls/,
+      /Only a burst centred on its user can go through walls/,
     );
   }
 

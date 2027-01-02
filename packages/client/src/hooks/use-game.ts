@@ -1046,7 +1046,11 @@ export function useAdvanceTime() {
   const qc = useQueryClient();
   return useMutation({
     // An action's span, or a number of minutes (the overworld's real time).
-    mutationFn: (data: { chatId: string; action: string } | { chatId: string; minutes: number; keepalive?: boolean }) =>
+    mutationFn: (
+      data:
+        | { chatId: string; action: string; afterMessageId?: string }
+        | { chatId: string; minutes: number; keepalive?: boolean },
+    ) =>
       api.post<{ time: unknown; formatted: string }>(
         "/game/time/advance",
         "minutes" in data ? { chatId: data.chatId, minutes: data.minutes } : data,

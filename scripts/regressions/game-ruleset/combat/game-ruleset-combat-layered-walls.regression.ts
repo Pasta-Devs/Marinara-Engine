@@ -461,7 +461,7 @@ refusedDoc(
 );
 refusedDoc(
   withPrism((mechanics) => (mechanics.zone.layers.rows[2].applies = ["charmed"])),
-  /A layer puts on only what the entry "applies": "charmed"/,
+  /A layer can only apply what the entry "applies", and "charmed"/,
 );
 refusedDoc(
   withPrism((mechanics) => (mechanics.zone.layers.rows[2].save = "luck_save")),

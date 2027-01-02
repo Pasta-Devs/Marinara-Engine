@@ -138,7 +138,7 @@ const on = (state: RulesetEncounterState, condition = "repelled") =>
   );
   refused(
     document((doc) => (conditionOf(doc, "calmed").suppresses = ["calmed"])),
-    /A condition holds off others, not itself/,
+    /A condition can block other conditions, but not itself/,
   );
   refused(
     document((doc) => (conditionOf(doc, "calmed").suppresses = ["sulking"])),

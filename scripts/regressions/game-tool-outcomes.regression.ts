@@ -536,7 +536,8 @@ try {
     const last = (await chats.listMessages(shared.id)).at(-1)!;
     if (outcome.endsWith("locked") || outcome === "write-failed") {
       const current = (await states.getLatest(shared.id))!;
-      assert.equal(current.time, "10:00");
+      // A reply kept with its location write refused still took its turn's time (a talk's 15 minutes).
+      assert.equal(current.time, outcome === "locked" ? "Day 1, 10:15 (morning)" : "10:00");
       assert.equal(current.location, "Square");
       assert.deepEqual(JSON.parse((await chats.getById(shared.id))!.metadata).gameInventory, inventoryBefore);
       assert.deepEqual(current.playerStats, trackerBefore);

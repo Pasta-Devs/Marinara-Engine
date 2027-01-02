@@ -466,7 +466,7 @@ try {
     );
     refused(
       document((doc) => doc.combat.contests.push({ ...steady, id: "bare", onWin: {} })),
-      /applies, ends, pushes or stabilizes/,
+      /apply, end, push or stabilize/,
     );
     refused(
       document((doc) => doc.combat.contests.push({ ...treat, id: "unknown", attacker: { checks: ["herbalism"] } })),

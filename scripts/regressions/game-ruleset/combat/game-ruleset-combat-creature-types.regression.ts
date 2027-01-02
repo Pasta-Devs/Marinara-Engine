@@ -254,7 +254,7 @@ try {
     const holy = (doc: any) => doc.catalogs.at(-1).entries[0].mechanics;
     refused((doc) => (holy(doc).plus[0].targetIs = { types: ["giant"] }), /Unknown creature type "giant"/);
     refused((doc) => (holy(doc).plus[0].targetIs = { tags: ["demon"] }), /Unknown creature tag "demon"/);
-    refused((doc) => (holy(doc).plus[0].targetIs = {}), /names types, tags or both/);
+    refused((doc) => (holy(doc).plus[0].targetIs = {}), /name types, tags or both/);
     refused(
       (doc) => (holy(doc).targetTypes = {}),
       /"is", "not", "abilityAtMost", "abilityAtLeast", "notImmuneTo", "calledBySelf", "understands", "uncontrolled" or several/,

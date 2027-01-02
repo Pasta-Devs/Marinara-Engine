@@ -126,7 +126,7 @@ try {
     );
     refused(
       charges((c) => (c.breaksOn.atMost = 21)),
-      /breaksOn\.atMost: A break is at most the die's own faces/,
+      /breaksOn\.atMost: A break value can't be higher than the die's number of faces/,
       "faces",
     );
     refused(

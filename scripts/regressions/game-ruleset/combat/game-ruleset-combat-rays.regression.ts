@@ -163,7 +163,7 @@ refused(
       ],
     },
   }),
-  /A ray puts on only what the entry "applies": "prone" is not there/,
+  /A ray can only apply what the entry "applies", and "prone" isn't in that list/,
 );
 refused(
   fiveE({
@@ -175,7 +175,7 @@ refused(
       ],
     },
   }),
-  /Rows run strictly up/,
+  /Rows must be in ascending order with no repeats/,
 );
 
 // ── The install gate ──

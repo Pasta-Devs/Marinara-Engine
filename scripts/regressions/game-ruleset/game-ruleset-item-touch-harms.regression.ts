@@ -359,7 +359,7 @@ try {
   }
 
   // ── Refused ──
-  refused(fiveE([{ needs: lines[0]!.needs, type: "radiant" }]), /What it deals names dice, a flat amount, or both/);
+  refused(fiveE([{ needs: lines[0]!.needs, type: "radiant" }]), /Its damage must name dice, a flat amount, or both/);
   refused(fiveE([{ dice: "1d6", type: "holy" }]), /Unknown damage type "holy"/);
   refused(fiveE([{ dice: "1d6", needsAny: true }]), /"needsAny" says how "needs" is met/);
 

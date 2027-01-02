@@ -355,7 +355,7 @@ const again = (state: RulesetEncounterState) => {
   refusedDoc((m) => delete m.zone.blocks, /A wall in "sections" is one that "blocks"/);
   refusedDoc((m) => delete m.save, /A broken section's save is rolled against the entry's own difficulty/);
   refusedDoc((m) => delete m.zone.sections.broken.save, /"onSave" says what a "save" does/);
-  refusedDoc((m) => (m.zone.sections.broken.amount = {}), /What a broken section deals names dice or a flat number/);
+  refusedDoc((m) => (m.zone.sections.broken.amount = {}), /A broken section's damage must name dice or a flat number/);
   refusedDoc((m) => (m.zone.sections.vulnerable = ["frost"]), /Unknown damage type "frost"/);
   refusedDoc((m) => (m.zone.sections.broken.damageType = "frost"), /Unknown damage type "frost"/);
   refusedDoc((m) => (m.zone.sections.broken.save = "luck_save"), /Unknown save "luck_save"/);

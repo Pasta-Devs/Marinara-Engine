@@ -318,7 +318,7 @@ const pass = (state: RulesetEncounterState, id: string) =>
 {
   refused(
     document((doc) => delete conditionsOf(doc, "countercharm").auras[0].conditions),
-    /An aura spreads conditions, harms, asks for a save, or feeds/,
+    /An aura must spread conditions, cause harm, ask for a save, or feed/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "fear_aura").auras[0].save.save = "luck_save")),
@@ -330,7 +330,7 @@ const pass = (state: RulesetEncounterState, id: string) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "fire_aura").auras[0].harms = { type: "fire" })),
-    /What it harms with names dice, a flat amount, or both/,
+    /Its harm must name dice, a flat amount, or both/,
   );
 }
 

@@ -209,7 +209,7 @@ try {
     refuses(
       emberText,
       (doc) => (contestOf(doc, "grab").onWin = {}),
-      /applies, ends, pushes or stabilizes something/,
+      /apply, end, push or stabilize something/,
       "a win that does nothing",
     );
     refuses(
@@ -923,7 +923,7 @@ try {
     // Damage names dice or a flat amount, of a type the fight knows.
     refusedWith(
       [{ ...trip(), onCriticalWin: { damage: { type: "bludgeoning" } } }],
-      /contests\.0\.onCriticalWin\.damage: A contest's damage names dice, a flat amount, or both/,
+      /contests\.0\.onCriticalWin\.damage: A contest's damage must name dice, a flat amount, or both/,
       "damage of no amount",
     );
     refusedWith(

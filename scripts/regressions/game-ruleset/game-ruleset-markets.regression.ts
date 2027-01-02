@@ -159,7 +159,11 @@ const night = { "layer.long_night": true };
   refused(at(["places", "1", "id"], "hamlet"), /market\.places\.1\.id: Duplicate place id "hamlet"/, "a place twice");
   refused(at(["sold", "0", "place"], "metropolis"), /sold\.0\.place: Unknown place "metropolis"/, "a rule's place");
   refused(at(["sold", "0", "filter"], { rarity: "mythic" }), /sold\.0\.filter\.rarity: Unknown item rarity/, "a word");
-  refused(at(["sold", "0", "filter"], {}), /sold\.0\.filter: A filter names a rarity, a category or a tag/, "a filter");
+  refused(
+    at(["sold", "0", "filter"], {}),
+    /sold\.0\.filter: A filter must name a rarity, a category or a tag/,
+    "a filter",
+  );
   refused(
     at(["sellers", "0", "place"], "metropolis"),
     /sellers\.0\.place: Unknown place "metropolis"/,

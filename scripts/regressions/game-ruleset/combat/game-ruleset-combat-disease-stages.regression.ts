@@ -387,7 +387,7 @@ const flask = (tags?: string[]) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "slimy_doom").onDamaged.applies[0].duration = "until-save")),
-    /What damage puts on lasts some rounds/,
+    /A condition applied by damage must have a duration in rounds/,
   );
   refused(
     document((doc) => delete conditionsOf(doc, "mummy_rot").onRest.lasting),

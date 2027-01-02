@@ -234,7 +234,7 @@ const placements = { a: { x: 18, y: 7 }, b: { x: 13, y: 7 } };
   };
   refusedDoc({ size: 20, rounds: 10, triggers: [] }, /triggers/);
   refusedDoc({ size: 0, rounds: 10, triggers: ["enter"] }, /size/);
-  refusedDoc({ size: 20, rounds: 10, triggers: ["enter", "enter"] }, /named once/);
+  refusedDoc({ size: 20, rounds: 10, triggers: ["enter", "enter"] }, /must be unique|only once/);
 }
 
 // ── The install gate ──
