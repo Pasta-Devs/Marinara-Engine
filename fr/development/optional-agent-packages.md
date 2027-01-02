@@ -1,6 +1,6 @@
 # Packages d'agents et de capacités optionnels
 
-Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.883 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
+Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.884 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
 
 ## Objectif
 
@@ -700,6 +700,15 @@ await api.registerRoutes(
 - `media: true` sur une route d'une autre méthode fait lever une erreur à `registerRoutes`.
 - Un chemin que le package a d'abord enregistré avec `registerPrivilegedRoutes` pendant la même exécution d'Engine garde la vérification d'administration jusqu'au redémarrage d'Engine, car Fastify garde les hooks du premier enregistrement d'une route.
 - Un package n'a pas besoin de déclarer 1.869. Un Engine antérieur à 1.869 ignore `media` et garde la vérification d'administration, si bien que le fichier ne se charge que là où les autres routes du package fonctionnent.
+
+<a id="capability-api-1884--agent-content-packs"></a>
+### Capability API 1.884 – Packs de contenu des agents
+
+Le manifeste v2 du ZIP d'un agent officiel peut déclarer `contributions.contentPacks`. Chaque entrée contient `id`, `name`, `required`, `bytes` (index et fichiers) et `sha256` (index). Omets ce champ pour les agents ordinaires. Les anciens moteurs ignorent les entrées dont ils ne reconnaissent pas les champs.
+
+Publie `artifacts/content-packs/<agent>/<sha256>/index.json` et ses fichiers sur la branche correspondante de Marinara-Agents. L'index indique dans `files` le chemin relatif `path`, la taille `bytes` et le `sha256` de chaque fichier. Consulte les limites dans `content-packs.ts`. Seuls les formats JSON, PNG, JPEG, GIF, WebP sont acceptés.
+
+Lis les fichiers installés avec `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. Un pack non sélectionné renvoie `404`. Pour mettre à jour un pack, publie une nouvelle version de l'agent. L'utilisateur vérifie ensemble les packs obligatoires et les packs facultatifs déjà choisis.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883 : des tables de package dans un nombre fixe de fichiers

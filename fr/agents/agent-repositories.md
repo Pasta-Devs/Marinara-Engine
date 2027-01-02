@@ -13,6 +13,8 @@ Installe les agents officiels facultatifs dans l'application : **Agents → Agen
 - **Espace disque :** Marinara garde la version actuelle et la version précédente de chaque package, et supprime les versions plus anciennes ainsi que les copies temporaires dans `DATA_DIR/capability-runtime-snapshots`. Les données des packages ne sont jamais supprimées.
 - **Hors ligne :** Les packages installés continuent de fonctionner dans leur version quand GitHub est inaccessible, qu'une mise à jour est refusée ou que la vérification échoue.
 
+Avant d'installer un agent, vérifie les packs obligatoires et la taille totale dans **Content packs** (Packs de contenu). Pour ajouter un pack facultatif plus tard, clique sur **Download pack** sur la page de l'agent. Si le téléchargement s'interrompt, réessaie. Marinara réutilise les fichiers déjà vérifiés. **Remove pack** retire le pack pour toutes les personnes qui utilisent ce moteur et conserve tes sauvegardes.
+
 <a id="allow-custom-agent-imports"></a>
 
 ## Autoriser l'import d'agents personnalisés

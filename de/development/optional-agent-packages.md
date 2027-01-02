@@ -1,6 +1,6 @@
 # Optionale Agent- und Capability-Pakete
 
-Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.883, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
+Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.884, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
 
 ## Ziel
 
@@ -705,6 +705,15 @@ await api.registerRoutes(
 - `media: true` auf einer Route mit einer anderen Methode lässt `registerRoutes` einen Fehler werfen.
 - Ein Pfad, den das Paket im selben Lauf der Engine zuerst mit `registerPrivilegedRoutes` registriert hat, behält die Admin-Prüfung, bis die Engine neu startet, weil Fastify die Hooks der ersten Registrierung einer Route behält.
 - Ein Paket muss 1.869 nicht deklarieren. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
+
+<a id="capability-api-1884--agent-content-packs"></a>
+### Capability API 1.884 – Inhaltspakete für Agenten
+
+Ein offizielles Agenten-ZIP kann im v2-Manifest `contributions.contentPacks` angeben. Jeder Eintrag enthält `id`, `name`, `required`, `bytes` (Index und Dateien zusammen) und `sha256` (Index). Lass das Feld bei gewöhnlichen Agenten weg. Ältere Engines überspringen Einträge mit unbekannten Feldern.
+
+Veröffentliche `artifacts/content-packs/<agent>/<sha256>/index.json` mit den Dateien im passenden Branch von Marinara-Agents. Der Index listet unter `files` für jede Datei den relativen Pfad `path`, die Größe `bytes` und `sha256` auf. Die Grenzen stehen in `content-packs.ts`. Erlaubt sind nur JSON, PNG, JPEG, GIF, WebP.
+
+Lies installierte Dateien über `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. Bei einem nicht ausgewählten Paket erhältst du `404`. Veröffentliche für ein Update eine neue Version des Agenten. Der Nutzer prüft die erforderlichen und die bereits gewählten optionalen Pakete zusammen.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: Pakettabellen in einer festen Anzahl von Dateien

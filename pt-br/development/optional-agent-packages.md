@@ -1,6 +1,6 @@
 # Pacotes opcionais de agentes e capacidades
 
-Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.883 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
+Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.884 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
 
 ## Objetivo
 
@@ -696,6 +696,15 @@ await api.registerRoutes(
 - `media: true` em uma rota de qualquer outro método faz `registerRoutes` lançar um erro.
 - Um caminho que o pacote registrou primeiro com `registerPrivilegedRoutes` na mesma execução do Engine mantém a verificação de administrador até o Engine reiniciar, porque o Fastify mantém os hooks do primeiro registro de uma rota.
 - Um pacote não precisa declarar a versão 1.869. Um Engine anterior à 1.869 ignora `media` e mantém a verificação de administrador, então o arquivo só carrega onde as outras rotas do pacote funcionam.
+
+<a id="capability-api-1884--agent-content-packs"></a>
+### Capability API 1.884 – Pacotes de conteúdo para agentes
+
+O manifesto v2 do ZIP de um agente oficial pode declarar `contributions.contentPacks`. Cada entrada contém `id`, `name`, `required`, `bytes` (índice e arquivos juntos) e `sha256` (índice). Omita o campo nos agentes comuns. Mecanismos antigos ignoram entradas com campos desconhecidos.
+
+Publique `artifacts/content-packs/<agent>/<sha256>/index.json` e os arquivos juntos na branch correspondente do Marinara-Agents. Em `files`, o índice lista o caminho relativo `path`, o tamanho `bytes` e o `sha256` de cada arquivo. Consulte os limites em `content-packs.ts`. Só os formatos JSON, PNG, JPEG, GIF, WebP são permitidos.
+
+Leia os arquivos instalados com `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. Um pacote não selecionado retorna `404`. Para atualizar um pacote, publique uma nova versão do agente. O usuário confere os pacotes obrigatórios junto com os opcionais que já escolheu.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: tabelas de pacotes em um número fixo de arquivos

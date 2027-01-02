@@ -1,6 +1,6 @@
 # 선택 설치 에이전트 및 기능 패키지
 
-상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.883). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
+상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.884). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
 
 ## 목표
 
@@ -700,6 +700,15 @@ await api.registerRoutes(
 - 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
 - 같은 Engine 실행 중에 패키지가 처음 `registerPrivilegedRoutes`로 등록한 경로는 Fastify가 라우트의 첫 등록에 있던 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지가 1.869를 선언할 필요는 없습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
+
+<a id="capability-api-1884--agent-content-packs"></a>
+### Capability API 1.884 – 에이전트 콘텐츠 팩
+
+공식 에이전트 ZIP의 v2 매니페스트에서 `contributions.contentPacks`를 선언할 수 있습니다. 각 항목에는 `id`, `name`, `required`, `bytes`(인덱스와 파일의 합계)와 `sha256`(인덱스)가 들어갑니다. 일반 에이전트에서는 이 필드를 생략하세요. 이전 엔진은 알 수 없는 필드가 있는 항목을 건너뜁니다.
+
+Marinara-Agents의 해당 브랜치에 `artifacts/content-packs/<agent>/<sha256>/index.json`와 파일을 함께 게시하세요. 인덱스의 `files`에는 각 파일의 상대 경로 `path`, 크기 `bytes`, `sha256`를 적습니다. 제한은 `content-packs.ts`에서 확인하세요. JSON, PNG, JPEG, GIF, WebP 형식만 허용됩니다.
+
+`GET /api/capability-packages/:id/content-packs/:packId/assets/*`로 설치된 파일을 읽으세요. 선택하지 않은 팩은 `404`를 반환합니다. 팩을 업데이트하려면 에이전트의 새 버전을 게시하세요. 사용자는 필수 팩과 이미 선택한 팩을 함께 확인합니다.
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: 정해진 수의 파일에 저장하는 패키지 테이블

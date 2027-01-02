@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.883）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.884）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -670,6 +670,15 @@ await api.registerRoutes(
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
+
+<a id="capability-api-1884--agent-content-packs"></a>
+### Capability API 1.884 – 智能体内容包
+
+官方智能体 ZIP 的 v2 清单可声明 `contributions.contentPacks`。每项包含 `id`, `name`, `required`, `bytes`（索引和文件的总大小）和 `sha256`（索引的哈希值）。普通智能体请省略此字段。旧版引擎会跳过包含未知字段的条目。
+
+将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。限制见 `content-packs.ts`。仅允许 JSON, PNG, JPEG, GIF, WebP 格式。
+
+通过 `GET /api/capability-packages/:id/content-packs/:packId/assets/*` 读取已安装的文件。未选中的内容包会返回 `404`。更新内容包时请发布新版智能体。用户会一并查看必需的内容包和之前选中的可选内容包。
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883：把包数据表存放在固定数量的文件中

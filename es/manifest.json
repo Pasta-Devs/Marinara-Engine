@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "21556deeffa5c54147b88ce03d98f0111d6916a2",
+  "sourceCommit": "23509cfc1b64dcff64427469ede0cf6ac5f09061",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -39,8 +39,8 @@
     },
     {
       "path": "agents/agent-repositories.md",
-      "sha256": "64317d1cd9b7df4f2220afc9d18422e272fa29d824a6fc8cce4eca905fcaca6a",
-      "bytes": 7207
+      "sha256": "d54e622529d65a83ba019c9bbfed26700365930e24c17ed4baa3cc5daa0c504b",
+      "bytes": 7622
     },
     {
       "path": "agents/agents-overview.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "5e997f2c59fc7002fe9c8b2920964932702a45e80826e15ab8e3bfd9c84b43d2",
-      "bytes": 285484
+      "sha256": "ec6b596e626b06468d74115f466b882b5d112608c3fe2bf8ef12afbfa08f5bf9",
+      "bytes": 286516
     },
     {
       "path": "development/overworld-games.md",

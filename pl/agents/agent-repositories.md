@@ -13,6 +13,8 @@ Opcjonalnych agentów od twórców aplikacji zainstalujesz w aplikacji: **Agents
 - **Miejsce na dysku:** Marinara zachowuje bieżącą i poprzednią wersję każdego pakietu, a usuwa starsze wersje i tymczasowe kopie w `DATA_DIR/capability-runtime-snapshots`. Dane pakietów nigdy nie są usuwane.
 - **Bez dostępu do sieci:** Zainstalowane pakiety nadal działają w swojej wersji, gdy serwis GitHub jest nieosiągalny, aktualizacja zostanie odrzucona lub weryfikacja się nie powiedzie.
 
+Przed instalacją agenta sprawdź wymagane pakiety i łączny rozmiar plików w sekcji **Content packs** (Pakiety zawartości). Aby później dodać opcjonalny pakiet, kliknij **Download pack** na stronie agenta. Jeśli pobieranie się zatrzyma, spróbuj ponownie. Marinara użyje już sprawdzonych plików. Opcja **Remove pack** usuwa pakiet u wszystkich osób korzystających z tego silnika. Zapisy gry pozostają na miejscu.
+
 <a id="allow-custom-agent-imports"></a>
 
 ## Zezwalanie na import własnych agentów

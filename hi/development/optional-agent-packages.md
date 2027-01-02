@@ -1,6 +1,6 @@
 # वैकल्पिक एजेंट और कैपेबिलिटी पैकेज
 
-स्थिति: issue #3612 के तहत v2.3.0 डेवलपमेंट साइकल में लागू किया जा चुका है। मौजूदा Capability API `packages/shared/src/schemas/capability-package.schema.ts` का `supportedCapabilityApi` कॉन्स्टेंट है (यह पंक्ति जाँचते समय 1.883)। नीचे वर्ज़न के सेक्शन संख्या के क्रम में नहीं हैं।
+स्थिति: issue #3612 के तहत v2.3.0 डेवलपमेंट साइकल में लागू किया जा चुका है। मौजूदा Capability API `packages/shared/src/schemas/capability-package.schema.ts` का `supportedCapabilityApi` कॉन्स्टेंट है (यह पंक्ति जाँचते समय 1.884)। नीचे वर्ज़न के सेक्शन संख्या के क्रम में नहीं हैं।
 
 ## उद्देश्य
 
@@ -686,6 +686,15 @@ await api.registerRoutes(
 - किसी दूसरे मेथड वाले रूट पर `media: true` होने से `registerRoutes` एरर फेंकता है।
 - जिस पाथ को पैकेज ने Engine के इसी रन में सबसे पहले `registerPrivilegedRoutes` से रजिस्टर किया था, उस पर Engine के रीस्टार्ट होने तक एडमिन जाँच बनी रहती है, क्योंकि Fastify किसी रूट के पहले रजिस्ट्रेशन के हुक रखता है।
 - पैकेज को 1.869 घोषित करने की ज़रूरत नहीं है। 1.869 से पहले का Engine `media` को अनदेखा करता है और एडमिन जाँच रखता है, इसलिए फ़ाइल सिर्फ़ वहीं लोड होती है जहाँ पैकेज के बाकी रूट काम करते हैं।
+
+<a id="capability-api-1884--agent-content-packs"></a>
+### Capability API 1.884 – एजेंट के कॉन्टेंट पैक
+
+आधिकारिक एजेंट ZIP के v2 मैनिफ़ेस्ट में `contributions.contentPacks` घोषित कर सकते हैं। हर प्रविष्टि में `id`, `name`, `required`, `bytes` (इंडेक्स और फ़ाइलों का कुल आकार) और `sha256` (इंडेक्स) होते हैं। साधारण एजेंट के लिए यह फ़ील्ड छोड़ दें। पुराने इंजन अनजान फ़ील्ड वाली प्रविष्टियाँ छोड़ देते हैं।
+
+Marinara-Agents की संबंधित ब्रांच पर `artifacts/content-packs/<agent>/<sha256>/index.json` और उसकी फ़ाइलें एक साथ प्रकाशित करें। इंडेक्स में `files` हर फ़ाइल का सापेक्ष पथ `path`, आकार `bytes` और `sha256` बताता है। सीमाएँ `content-packs.ts` में देखें। सिर्फ़ JSON, PNG, JPEG, GIF, WebP की अनुमति है।
+
+इंस्टॉल की गई फ़ाइलें `GET /api/capability-packages/:id/content-packs/:packId/assets/*` से पढ़ें। जो पैक नहीं चुना गया, उसके लिए `404` मिलता है। पैक अपडेट करने के लिए एजेंट का नया संस्करण प्रकाशित करें। उपयोगकर्ता ज़रूरी पैक और पहले चुने गए वैकल्पिक पैक एक साथ जाँचता है।
 
 <a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
 ### Capability API 1.883: तय संख्या की फ़ाइलों में पैकेज टेबल
