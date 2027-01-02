@@ -935,6 +935,7 @@ import {
   createInitialTime,
   formatGameTime,
   gameClockMinutes,
+  gameTimeFromLabel,
   gameTurnMinutes,
   type GameTime,
 } from "../game/time.service.js";
@@ -12640,7 +12641,10 @@ export function createGenerationRunner(
                 ...(turnClockDays > 0 || turnClockMinutes > 0
                   ? {
                       gameTime: (clock = addMinutes(
-                        (fresh.gameTime as GameTime) ?? createInitialTime(),
+                        // (a game whose clock was never set starts from the tracker's hour, not from 08:00)
+                        (fresh.gameTime as GameTime) ??
+                          gameTimeFromLabel(baseGameStateSnapshot?.time) ??
+                          createInitialTime(),
                         turnClockDays * 24 * 60 + turnClockMinutes,
                       )),
                     }
@@ -12659,15 +12663,21 @@ export function createGenerationRunner(
 
             if (!clock) return;
             const state = tx ? createGameStateStorage(tx) : gameStateStore;
-            const latest = tx
-              ? ((await state.getByChatAndMessage(input.chatId, messageId, swipeIndex)) ?? (await turnBase(tx)))
-              : await state.getLatest(input.chatId);
+            const own = await state.getByChatAndMessage(input.chatId, messageId, swipeIndex);
+            // A turn's own minutes go on its own row, or on a row no earlier reply owns: the last reply's row keeps the
+            // hour that turn ended at, so a swipe or a regeneration goes back to it. Walks and told days move the
+            // latest row, as before.
+            const latestRow = own ?? (tx ? await turnBase(tx) : await state.getLatest(input.chatId));
+            const latest =
+              own || turnToldWalk || turnClockDays > 0 || !latestRow?.messageId || latestRow.messageId === messageId
+                ? latestRow
+                : null;
             if (latest) {
               const patch = applyTrackerFieldLocksToGameStatePatch(
                 { time: formatGameTime(clock) },
                 parseGameStateRow(latest as Record<string, unknown>),
               );
-              if (tx)
+              if (tx || own)
                 await state.updateByMessage(messageId, swipeIndex, input.chatId, patch, undefined, {
                   baseSnapshot: latest,
                 });
