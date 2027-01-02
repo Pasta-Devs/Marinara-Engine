@@ -1,4 +1,5 @@
 import { utf8ByteLength, base64ToBytes, escapeXmlAttribute } from "@marinara-engine/shared";
+import { isAllowedImageBuffer } from "../../utils/image-sniffing.js";
 
 export type PromptAttachment = {
   type?: string | null;
@@ -76,7 +77,19 @@ export function extractImageAttachmentDataUrls(attachments: PromptAttachment[] |
     .filter((attachment) => typeof attachment.type === "string" && attachment.type.startsWith("image/"))
     .map((attachment) => attachment.data)
     .filter((data): data is string => typeof data === "string" && data.length > 0)
-    .filter((data) => estimateDataUrlBytes(data) <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT);
+    .filter((data) => estimateDataUrlBytes(data) <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT)
+    .map(withActualImageType);
+}
+
+/**
+ * The browser names an image's type after its file extension, and a picture saved from the web as .jpg is often WebP.
+ * Anthropic refuses a type that does not match the picture, so the picture's own first bytes decide.
+ */
+function withActualImageType(dataUrl: string): string {
+  const start = dataUrl.indexOf(",") + 1;
+  // Whole groups of four, so the cut piece is valid base64. The formats name themselves well within it.
+  const actual = isAllowedImageBuffer(base64ToBytes(dataUrl.slice(start, start + 256)));
+  return (actual && normalizeDataUrlMimeType(dataUrl, actual.mimeType)) ?? dataUrl;
 }
 
 export function extractFileAttachmentInputs(

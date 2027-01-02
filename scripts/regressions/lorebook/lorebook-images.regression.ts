@@ -22,6 +22,10 @@ import {
   decodeLorebookImages,
   saveDecodedLorebookImages,
 } from "../../../packages/server/src/services/lorebook/lorebook-images.js";
+import {
+  appendLorebookImageMessages,
+  readLorebookReferenceImages,
+} from "../../../packages/server/src/services/generation/lorebook-image-prompt.js";
 import { ZodError } from "../../../packages/server/node_modules/zod/index.js";
 import { characterDataSchema, createLorebookEntrySchema } from "../../../packages/shared/dist/index.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -157,6 +161,37 @@ try {
   );
   assert.equal((await scanBudget(300)).imageEntries?.[0]?.images.length, 1, "image-only references obey the budget");
   await storage.remove(budgetBook.id);
+  // A picture marked "not a reference" (a map) reaches the narrator, never the image model.
+  const mapBook = (await storage.create({ name: "Map book" }))!;
+  const mapEntry = (await storage.createEntry({
+    lorebookId: mapBook.id,
+    name: "Town",
+    keys: ["town"],
+    content: "A small town.",
+  }))!;
+  const flagged = await app.inject({
+    method: "PATCH",
+    url: `/api/lorebooks/${mapBook.id}/entries/${mapEntry.id}`,
+    payload: {
+      images: [
+        { ...image, caption: "Map", notReference: true },
+        { ...secondImage, caption: "Mayor" },
+      ],
+    },
+  });
+  assert.equal(flagged.statusCode, 200, flagged.body);
+  assert.equal(flagged.json().images[0].notReference, true);
+  const mapScan = await processLorebooks(db, [{ role: "user", content: "town" }], null, {
+    activeLorebookIds: [mapBook.id],
+    previewOnly: true,
+  });
+  const narratorMessages: Parameters<typeof appendLorebookImageMessages>[0] = [];
+  await appendLorebookImageMessages(narratorMessages, mapScan.imageEntries);
+  assert.equal(narratorMessages[0]?.images?.length, 2, "the narrator sees the flagged picture");
+  const references = await readLorebookReferenceImages(mapScan.imageEntries, 1);
+  assert.deepEqual(references.paths, [secondImage.path], "a flagged picture takes no room in the image budget");
+  assert.deepEqual(references.labels, ["Town: Mayor"]);
+  await storage.remove(mapBook.id);
   assert.equal(
     (await app.inject({ method: "POST", url, ...uploadPayload(Buffer.from("<svg/>"), "fake.png") })).statusCode,
     400,

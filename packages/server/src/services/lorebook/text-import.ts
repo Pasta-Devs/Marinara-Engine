@@ -4,6 +4,7 @@
 // entry create/update storage path.
 import {
   createLorebookEntrySchema,
+  withoutDefaultedPosition,
   LOREBOOK_TEXT_MAX_CHARS,
   LOREBOOK_TEXT_MAX_ENTRIES,
   createLorebookFolderSchema,
@@ -127,7 +128,11 @@ export async function importLorebookText(
     } else {
       nextOrder += 10;
       await storage.createEntry(
-        createLorebookEntrySchema.parse({ ...fields, lorebookId, name: action.name, folderId, order: nextOrder }),
+        // The text format carries no position, so the lorebook's New entries setting places these.
+        withoutDefaultedPosition(
+          createLorebookEntrySchema.parse({ ...fields, lorebookId, name: action.name, folderId, order: nextOrder }),
+          fields,
+        ),
       );
     }
   }

@@ -41,7 +41,9 @@ import {
   collectFolderSubtreeIds,
   lorebookLinkedToCards,
   MAX_LOREBOOK_ENTRY_IMAGES,
+  lorebookNewEntryPlacementFields,
   parseLorebookDecisionActivation,
+  parseLorebookNewEntryPlacement,
 } from "@marinara-engine/shared";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
@@ -178,6 +180,7 @@ function parseLorebookRow(row: Record<string, unknown>) {
     vectorIncludeAssistant: row.vectorIncludeAssistant === "true",
     vectorScoreThreshold: normalizeLorebookVectorScoreThreshold(row.vectorScoreThreshold),
     vectorMaxResults: normalizeLorebookVectorMaxResults(row.vectorMaxResults),
+    newEntryPlacement: parseLorebookNewEntryPlacement(row.newEntryPlacement),
     isGlobal: row.isGlobal === "true",
     enabled: row.enabled === "true",
     hiddenFromLibrary: row.hiddenFromLibrary === "true",
@@ -759,6 +762,7 @@ export function createLorebooksStorage(db: DB) {
           vectorIncludeAssistant: String(input.vectorIncludeAssistant ?? false),
           vectorScoreThreshold: normalizeLorebookVectorScoreThreshold(input.vectorScoreThreshold),
           vectorMaxResults: normalizeLorebookVectorMaxResults(input.vectorMaxResults),
+          newEntryPlacement: input.newEntryPlacement ? JSON.stringify(input.newEntryPlacement) : null,
           characterId: characterIds[0] ?? null,
           personaId: personaIds[0] ?? null,
           chatId: input.chatId ?? null,
@@ -801,6 +805,8 @@ export function createLorebooksStorage(db: DB) {
         updates.vectorScoreThreshold = normalizeLorebookVectorScoreThreshold(input.vectorScoreThreshold);
       if (input.vectorMaxResults !== undefined)
         updates.vectorMaxResults = normalizeLorebookVectorMaxResults(input.vectorMaxResults);
+      if (input.newEntryPlacement !== undefined)
+        updates.newEntryPlacement = input.newEntryPlacement ? JSON.stringify(input.newEntryPlacement) : null;
       const shouldUpdateCharacterLinks = input.characterIds !== undefined || input.characterId !== undefined;
       const shouldUpdatePersonaLinks = input.personaIds !== undefined || input.personaId !== undefined;
       if (input.chatId !== undefined) updates.chatId = input.chatId;
@@ -1160,6 +1166,15 @@ export function createLorebooksStorage(db: DB) {
       const timestamp = now();
       const requestedFolderId = input.folderId ?? null;
       await assertFolderBelongsToLorebook(input.lorebookId, requestedFolderId);
+      // Only the placement comes from the lorebook; the order stays with the caller (an agent's New entry order).
+      const [book] =
+        input.position == null
+          ? await db
+              .select({ newEntryPlacement: lorebooks.newEntryPlacement })
+              .from(lorebooks)
+              .where(eq(lorebooks.id, input.lorebookId))
+          : [];
+      const placed = lorebookNewEntryPlacementFields(book?.newEntryPlacement);
       await db.insert(lorebookEntries).values({
         id,
         lorebookId: input.lorebookId,
@@ -1185,9 +1200,9 @@ export function createLorebooksStorage(db: DB) {
         generationTriggerFilterMode: input.generationTriggerFilterMode ?? "any",
         generationTriggerFilters: JSON.stringify(input.generationTriggerFilters ?? []),
         additionalMatchingSources: JSON.stringify(input.additionalMatchingSources ?? []),
-        position: input.position ?? 0,
-        outletName: input.outletName ?? "",
-        depth: input.depth ?? 0,
+        position: input.position ?? placed.position ?? 0,
+        outletName: input.outletName || (placed.outletName ?? ""),
+        depth: placed.depth ?? input.depth ?? 0,
         order: writerOrder ?? input.order ?? DEFAULT_LOREBOOK_WRITER_ORDER,
         role: input.role ?? "system",
         sticky: input.sticky ?? null,

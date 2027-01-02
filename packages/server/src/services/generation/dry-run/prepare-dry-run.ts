@@ -232,6 +232,7 @@ import {
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryPromptSource,
 } from "../roleplay-summary-retrieval.js";
+import { withHistoryGapMarkers } from "../history-gaps.js";
 import {
   capSummarizedHistory,
   chatHistoryDropStep,
@@ -824,13 +825,14 @@ export async function prepareDryRun(
           (message): message is (typeof mappedMessages)[number] & { id: string } =>
             typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
         );
+  const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+    chatMeta,
+    await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+  );
   const activeChatSummarySource = advancedMemoryEnabled
     ? { text: null, layout: null, recalledSummaries: null }
     : await resolveRoleplayChatSummaryPromptSource({
-        includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
-          chatMeta,
-          await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
-        ),
+        includeHeaders: includeSummaryHeaders,
         characterNames: await resolveCharacterNameMap(allCharacterIds, (id) => chars.getById(id, chatId)),
         chatMode,
         chatMetadata: chatMeta,
@@ -1939,6 +1941,22 @@ export async function prepareDryRun(
     logger.error(err, "[dryRun] Advanced memory preparation failed");
     return { status: 500, error: err instanceof Error ? err.message : "Dry run memory preparation failed" };
   }
+  // As in a real send: the lines for hidden messages go in last (Advanced Memory prepares its own history).
+  const messagesWithGaps = withHistoryGapMarkers(
+    finalMessages,
+    chatMode === "roleplay" && includeSummaryHeaders && !advancedMemoryEnabled
+      ? {
+          // The unsaved DM texts and message are the chat's next ones.
+          allMessages: [
+            ...allChatMessages,
+            ...chatMessages.filter(
+              (message: any) => message.id === "__dryrun_user__" || message.id?.startsWith(DRY_RUN_STORY_TEXTS_ID),
+            ),
+          ],
+          summaryEntries: chatMeta.summaryEntries,
+        }
+      : null,
+  );
   const fitPreview = () =>
     advancedContext
       ? {
@@ -1949,7 +1967,7 @@ export async function prepareDryRun(
       : // The main-reply preview keeps the newest message whole like a real send, and shows the same error when it
         // cannot fit. Auxiliary dry-run generations (extension and agent calls) still shorten it.
         fitMessagesForModelAccess({
-          messages: limitPastReasoningMetadata(toProviderMessages(finalMessages as any), chatMeta),
+          messages: limitPastReasoningMetadata(toProviderMessages(messagesWithGaps as any), chatMeta),
           policy: { ...modelAccessPolicy, effectiveMaxContext: parameters.effectiveMaxContext },
           maxTokens: parameters.maxTokens,
           keepLatestUserTurn: returnPrompt,
