@@ -262,7 +262,7 @@ Open the script and paste the slow message into **Live test**. Change the patter
 
 | Shape | Example | What helps |
 | --- | --- | --- |
-| A repeating group inside another one | `(a+)+` | Repeat once: `a+` |
+| A repeating group inside another one | `(a+)+` | Repeat once: `(a+)`. Keep the parentheses if the replacement uses `$1` |
 | Two wildcards in a row | `\s*\w*` | Remove one of them |
 | Three or more wildcards, even with text between them | `<b>.*<i>.*<u>.*` | Write `[^<]*` in place of `.*`, so each part stops at the next `<` |
 | More than 1000 characters | | Split it into several scripts |

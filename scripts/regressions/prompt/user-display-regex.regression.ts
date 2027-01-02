@@ -93,7 +93,7 @@ assert.equal(userMessageTakesDisplayRegex(null), false);
 async function drawn(
   text: string,
   script: ReturnType<typeof parseScript>,
-  options: { live?: boolean; chatId?: string } = {},
+  options: { live?: boolean; trial?: boolean; chatId?: string } = {},
 ) {
   let redraws = 0;
   const message = new RegexDrawings(() => void (redraws += 1));
@@ -132,6 +132,10 @@ assert.equal(workersEnded, 1, "the worker that was too slow is ended");
 assert.equal(asked.length, 2);
 assert.equal((await drawn(`${LONG_RUN}1`, slow)).at(-1), `${LONG_RUN}1`);
 assert.equal(asked.length, 3, "the finished reply asks once more");
+// The editor's Live test does not count: the script was stopped twice there, and once in a chat.
+await drawn(`${LONG_RUN}4`, slow, { trial: true });
+await drawn(`${LONG_RUN}5`, slow, { trial: true });
+workersEnded -= 2;
 // Three finished texts that took too long, and the script is off. Changing it is another script.
 await drawn(`${LONG_RUN}2`, slow);
 assert.deepEqual(await drawn("another cab", slow), ["", "another c<a>"], "two stops leave it on");

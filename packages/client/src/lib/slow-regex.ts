@@ -41,7 +41,10 @@ const MAX_LEFT_RUNNING = 3;
 // ── Scripts that were stopped ──
 
 const scriptKey = ({ findRegex, flags }: Pick<SlowScript, "findRegex" | "flags">) => `${flags}\u0000${findRegex}`;
-/** The finished texts each script was stopped on. A script stopped only while a reply was written is here with none. */
+/**
+ * The finished texts each script was stopped on. A script stopped only while a reply was written, or in the editor's
+ * Live test, is here with none.
+ */
 const stops = new Map<string, Set<string>>();
 const stopListeners = new Set<() => void>();
 const subscribeToStops = (listener: () => void) => {
@@ -49,11 +52,11 @@ const subscribeToStops = (listener: () => void) => {
   return () => void stopListeners.delete(listener);
 };
 
-function noteStop({ script, text }: SlowRegex, live: boolean) {
+function noteStop({ script, text }: SlowRegex, counts: boolean) {
   const first = stops.size === 0;
   const key = scriptKey(script);
   const texts = stops.get(key) ?? new Set();
-  stops.set(key, live ? texts : texts.add(text));
+  stops.set(key, counts ? texts.add(text) : texts);
   for (const listener of stopListeners) listener();
   if (first) toast(translate("ui.regex.tookTooLongToast", { name: script.name }));
 }
@@ -250,6 +253,8 @@ export type RegexDrawing = {
   order: number;
   /** The reply is still being written. */
   live?: boolean;
+  /** A try in the editor, which does not turn the script off in the chats. */
+  trial?: boolean;
   /** The chat this message is in. */
   chatId?: string | null;
   /** Answer with the text without the missing scripts, rather than with nothing, while it is held back. */
@@ -390,7 +395,7 @@ export class RegexDrawings {
 
   private async draw(place: Place) {
     const { drawing, steps: makeSteps } = place.wanted!;
-    const { text, live = false, chatId, inputs, resolveMacros } = drawing;
+    const { text, live = false, trial = false, chatId, inputs, resolveMacros } = drawing;
     const macros: [string, string][] = [];
     const steps = makeSteps(
       resolveMacros &&
@@ -411,7 +416,7 @@ export class RegexDrawings {
       else {
         const answer = await askWorker(asked);
         if (answer === "stopped") {
-          noteStop(asked, live);
+          noteStop(asked, !live && !trial);
           if (live) place.leftOut.add(scriptKey(asked.script));
         } else matches = answer;
       }

@@ -375,6 +375,7 @@ export function RegexScriptEditor() {
       place: "test",
       text: testInput,
       order: -1,
+      trial: true,
       inputs: Object.values(script),
       resolveMacros: (value: string) => resolveLiveTestMacros(value, macroContext),
     };

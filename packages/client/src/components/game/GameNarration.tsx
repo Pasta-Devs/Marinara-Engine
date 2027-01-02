@@ -188,9 +188,15 @@ export interface NarrationSegment {
 const segmentTextKey = (sourceMessageId: string | null | undefined, segment: string | number) =>
   `${sourceMessageId ?? "game-segment"}:${segment}`;
 
-/** Where the slow regexes of this segment are drawn (lib/slow-regex.ts). Two lines never share a place. */
-const segmentDrawingPlace = (segment: NarrationSegment, part = "") =>
-  segmentTextKey(segment.sourceMessageId, `${segment.partyLineIndex ?? segment.sourceSegmentIndex ?? 0}${part}`);
+/**
+ * Where the slow regexes of this segment are drawn (lib/slow-regex.ts). Two texts share a place only when they are the
+ * same line with the same macro seed.
+ */
+function segmentDrawingPlace(segment: NarrationSegment, part = "") {
+  const index = segment.sourceSegmentIndex ?? 0;
+  const line = segment.partyLineIndex ?? index;
+  return segmentTextKey(segment.sourceMessageId, `${index}${line === index ? "" : `/${line}`}${part}`);
+}
 
 function narrationSegmentAnchorKey(segment: NarrationSegment): string {
   if (segment.sourceMessageId && segment.sourceSegmentIndex != null) {
@@ -2230,6 +2236,8 @@ export function GameNarration({
     for (let i = result.length - 1; i >= 0; i--) {
       const segment = result[i]!;
       if (hasVisibleGameNarrationText(segment.content) || segment.readableContent?.trim()) continue;
+      // A slow regex may still give it a text.
+      if (isHeldForRegex(segmentDrawingPlace(segment))) continue;
       result.splice(i, 1);
       origIndices.splice(i, 1);
       editInfos.splice(i, 1);
@@ -2263,6 +2271,7 @@ export function GameNarration({
     partyChatInputMessageId,
     partyChatMessageId,
     prepareDisplaySegment,
+    isHeldForRegex,
     segmentEdits,
     segmentDeletes,
     sourceMessagesById,
