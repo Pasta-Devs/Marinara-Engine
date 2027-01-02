@@ -109,7 +109,7 @@ Chaque nouveau message, le tien ou celui d'un personnage, est masqué aux person
 - Si tu modifies toi-même le réglage **Masquer pour l'IA** d'un message, ou si tu utilises `/hide` ou `/unhide`, ton choix est conservé et Advanced memory ne modifie plus jamais ce message.
 - Chaque message ne fait l'objet que d'une seule décision. Si le modèle échoue ou ne répond pas à temps, rien n'est masqué et l'erreur est inscrite dans le log (le journal du serveur).
 
-Avec Advanced memory activé, une nouvelle réponse de personnage peut changer de scène ou de point de vue grâce à une ligne de séparation comme `***`, `---` ou `* * *`. La réponse est alors enregistrée sous forme de messages distincts du même personnage, un par partie.
+En Roleplay, avec Advanced memory activé, une nouvelle réponse de personnage peut changer de scène ou de point de vue grâce à une ligne de séparation comme `***`, `---` ou `* * *`. La réponse est alors enregistrée sous forme de messages distincts du même personnage, un par partie.
 
 - Chaque partie a son propre public. **Décider qui voit les nouveaux messages**, **Masquer pour l'IA** et les murmures s'appliquent à chaque partie.
 - L'auteur voit toujours toutes les parties. Masque-lui toi-même une partie s'il ne doit pas la voir.
@@ -118,8 +118,8 @@ Avec Advanced memory activé, une nouvelle réponse de personnage peut changer d
 - Les informations du message, les trackers et les résultats des agents sont rattachés à la dernière partie.
 - Les agents de réécriture comme Prose Guardian réécrivent chaque partie séparément. Avec **Retenir le message jusqu'à la réécriture** activé, chaque partie attend sa propre réécriture. Si une réécriture échoue, cette partie reste telle qu'elle a été écrite.
 - La lecture automatique à voix haute lit toutes les parties dans l'ordre.
-- Faire un swipe sur une partie (demander une réponse alternative) ou la régénérer crée une nouvelle version de ce seul message. Pour une partie antérieure, la nouvelle version garde le texte situé avant la première séparation.
-- Continue et Impersonate ne découpent jamais la réponse.
+- Faire un swipe sur une partie (demander une réponse alternative) ou la régénérer crée une nouvelle version de ce seul message. Pour une partie antérieure, la nouvelle version garde le texte situé avant la première séparation. Si tu as désactivé Advanced memory ou supprimé la partie suivante, elle garde la réponse entière.
+- Continue, Impersonate et les tours en Game mode ne découpent jamais la réponse.
 
 ## Souvenirs personnels des personnages
 
