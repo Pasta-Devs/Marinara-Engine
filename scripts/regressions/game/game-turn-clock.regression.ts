@@ -137,6 +137,17 @@ await runNamedCases([
         bondWeek: 0,
       });
       assert.equal(lastGameMasterReplyExtra(messages, { replacingMessageId: "g1" }), null);
+      assert.deepEqual(
+        lastGameMasterReplyExtra(messages, { continuingMessageId: "g2" })?.gameTurnTold,
+        { mapAt: "n2", bondWeek: 1 },
+        "a continued reply told this turn already",
+      );
+      const withSummary = [...messages, { id: "f1", role: "assistant", content: "The fight is over." }];
+      assert.deepEqual(
+        lastGameMasterReplyExtra(withSummary)?.gameTurnTold,
+        { mapAt: "n2", bondWeek: 1 },
+        "a reply without the marker, such as a fight summary, is skipped",
+      );
     },
   },
 ]);

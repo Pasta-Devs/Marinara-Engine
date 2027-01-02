@@ -12834,27 +12834,31 @@ export function createGenerationRunner(
               return;
             // Cleared first, so a failed write never leaves a told walk pending to be told twice.
             let clock: GameTime | undefined;
+            let savedTime: unknown = chatMeta.gameTime;
             await store.patchMetadata(
               input.chatId,
-              (fresh) => ({
-                ...(turnToldWalk && worldWalkFromMetadata(fresh)?.id === turnToldWalk.id
-                  ? { gameWorldWalk: null }
-                  : {}),
-                ...(turnToldVisit && worldTownVisitFromMetadata(fresh)?.id === turnToldVisit.id
-                  ? { gameTownVisit: null }
-                  : {}),
-                ...(turnClockDays > 0 || turnClockMinutes > 0
-                  ? {
-                      gameTime: (clock = addMinutes(
-                        // (a game whose clock was never set starts from the tracker's hour, not from 08:00)
-                        (fresh.gameTime as GameTime) ??
-                          gameTimeFromLabel(baseGameStateSnapshot?.time) ??
-                          createInitialTime(),
-                        turnClockDays * 24 * 60 + turnClockMinutes,
-                      )),
-                    }
-                  : {}),
-              }),
+              (fresh) => {
+                savedTime = fresh.gameTime;
+                return {
+                  ...(turnToldWalk && worldWalkFromMetadata(fresh)?.id === turnToldWalk.id
+                    ? { gameWorldWalk: null }
+                    : {}),
+                  ...(turnToldVisit && worldTownVisitFromMetadata(fresh)?.id === turnToldVisit.id
+                    ? { gameTownVisit: null }
+                    : {}),
+                  ...(turnClockDays > 0 || turnClockMinutes > 0
+                    ? {
+                        gameTime: (clock = addMinutes(
+                          // (a game whose clock was never set starts from the tracker's hour, not from 08:00)
+                          (fresh.gameTime as GameTime) ??
+                            gameTimeFromLabel(baseGameStateSnapshot?.time) ??
+                            createInitialTime(),
+                          turnClockDays * 24 * 60 + turnClockMinutes,
+                        )),
+                      }
+                    : {}),
+                };
+              },
               { metadataQueueHeld: !!tx },
             );
             const toldDay = remembers ? (clock ?? (chatMeta.gameTime as GameTime | undefined))?.day : undefined;
@@ -12878,8 +12882,9 @@ export function createGenerationRunner(
             // A regenerated reply took no time of its own, and its row shows the hour the turn it replaces reached.
             const rowClock =
               clock ??
-              (input.regenerateMessageId && chatMode === "game" && gameClockMinutes(chatMeta.gameTime) !== undefined
-                ? { ...createInitialTime(), ...(chatMeta.gameTime as GameTime) }
+              // (the clock as this save read it: a time advance made during the reroll counts)
+              (input.regenerateMessageId && chatMode === "game" && gameClockMinutes(savedTime) !== undefined
+                ? { ...createInitialTime(), ...(savedTime as GameTime) }
                 : undefined);
             if (!rowClock) return;
             const state = tx ? createGameStateStorage(tx) : gameStateStore;

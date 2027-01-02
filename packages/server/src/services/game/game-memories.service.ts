@@ -50,19 +50,26 @@ export function gameMemoryTellings(
   return tellings;
 }
 
-/** What the last Game Master reply before this turn kept in its extra: a reply being regenerated or continued, and
- *  everything after it, is left out, so a retry or a regeneration reads the turn before it again. */
+/** What the last Game Master reply before this turn kept in its extra. Replies without that extra (a fight summary,
+ *  a reply saved before it existed) are skipped. A reply being regenerated, and everything after it, is left out, so
+ *  a regeneration reads the turn before it again; a reply being continued is read, since it told this turn already. */
 export function lastGameMasterReplyExtra(
   messages: ReadonlyArray<{ id?: string; role: string; content: unknown; extra?: unknown }>,
   boundary: { replacingMessageId?: string | null; continuingMessageId?: string | null } = {},
 ): Record<string, unknown> | null {
-  const stop = boundary.replacingMessageId ?? boundary.continuingMessageId;
-  const end = stop ? messages.findIndex((message) => message.id === stop) : -1;
-  const before = end >= 0 ? messages.slice(0, end) : messages;
-  for (let index = before.length - 1; index >= 0; index -= 1) {
-    const message = before[index]!;
+  const replaced = boundary.replacingMessageId
+    ? messages.findIndex((message) => message.id === boundary.replacingMessageId)
+    : -1;
+  const continued = boundary.continuingMessageId
+    ? messages.findIndex((message) => message.id === boundary.continuingMessageId)
+    : -1;
+  const end = replaced >= 0 ? replaced : continued >= 0 ? continued + 1 : messages.length;
+  for (let index = end - 1; index >= 0; index -= 1) {
+    const message = messages[index]!;
     const { extra } = message;
-    if (isGameMasterReply(message)) return parseJsonRecord(extra);
+    if (!isGameMasterReply(message)) continue;
+    const told = parseJsonRecord(extra);
+    if (told[GAME_TURN_EXTRA] !== undefined) return told;
   }
   return null;
 }

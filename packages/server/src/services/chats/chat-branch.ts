@@ -356,11 +356,14 @@ export async function branchChat(db: DB, storage: ChatsStorage, chatId: string, 
   const branchCharacterIds = resolveChatCharacterIds(newChat.characterIds);
   settingsToKeep = remapAdvancedMemoryMetadata(settingsToKeep, sourceToBranchedMessageId, branchCharacterIds, true);
   // A memory edit names its reply and swipe (game-memories.ts): the branch's copies have new ids and swipe places.
+  // An edit of a memory carried from an earlier session names a reply of that session and is kept as it is; an edit
+  // of a reply past the branch point is dropped with the reply.
   if (isJsonRecord(settingsToKeep.gameMemoryEdits)) {
+    const sessionMessageIds = new Set(msgs.map((msg) => msg.id));
     const edits: Record<string, unknown> = {};
     for (const [id, edit] of Object.entries(settingsToKeep.gameMemoryEdits)) {
       const messageId = gameMemoryMessageId(id);
-      if (!messageId) {
+      if (!messageId || !sessionMessageIds.has(messageId)) {
         edits[id] = edit;
         continue;
       }

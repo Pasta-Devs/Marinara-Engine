@@ -19972,6 +19972,7 @@
   "ui.game.gamejournal.deleteJournalEntry": "Delete journal entry",
   "ui.game.gamejournal.deleteJournalEntryConfirmation": "Delete ‘{{title}}’ from this journal? This can't be undone.",
   "ui.game.gamejournal.deleteMemory": "Delete memory",
+  "ui.game.gamejournal.deleteMemoryConfirmation": "Delete this memory? The Game Master will no longer see it. This cannot be undone.",
   "ui.game.gamejournal.editEntry": "Edit journal entry",
   "ui.game.gamejournal.editJournalEntry": "Edit journal entry",
   "ui.game.gamejournal.editMemory": "Edit memory",

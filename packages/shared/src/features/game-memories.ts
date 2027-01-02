@@ -58,6 +58,29 @@ export function gameMemoryMessageId(id: string): string | null {
   return at > 0 ? id.slice(0, at) : null;
 }
 
+/** The player's edits once swipe `removed` of a reply is deleted: that swipe's edits go, and the later swipes' edits
+ *  move down with their swipes. Null when no edit names the reply. */
+export function gameMemoryEditsAfterSwipeRemoval(
+  edits: Record<string, unknown>,
+  messageId: string,
+  removed: number,
+): Record<string, unknown> | null {
+  let changed = false;
+  const next: Record<string, unknown> = freshRecord();
+  for (const [id, edit] of Object.entries(edits)) {
+    const place = gameMemoryMessageId(id) === messageId ? /^(\d+):(\d+)$/u.exec(id.slice(messageId.length + 1)) : null;
+    if (!place) {
+      next[id] = edit;
+      continue;
+    }
+    changed = true;
+    const swipe = Number(place[1]);
+    if (swipe === removed) continue;
+    next[swipe > removed ? gameMemoryId(messageId, swipe - 1, Number(place[2])) : id] = edit;
+  }
+  return changed ? next : null;
+}
+
 const keepText = (value: unknown, most: number) =>
   typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, most) : "";
 

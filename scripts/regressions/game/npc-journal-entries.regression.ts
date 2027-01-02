@@ -13,6 +13,7 @@ import {
   GAME_MEMORIES_KEPT,
   gameMemoriesAfterReplies,
   gameMemoriesText,
+  gameMemoryEditsAfterSwipeRemoval,
   gameMemoryPeopleNamed,
 } from "../../../packages/shared/src/features/game-memories.js";
 import { readGameMemories } from "../../../packages/server/src/services/game/game-memories.service.js";
@@ -509,6 +510,12 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
     "The player shouted at me.",
     "an edit of swipe 0 never lands on swipe 1's memory",
   );
+  // Deleting a swipe drops its edits and moves the later swipes' edits down with them.
+  assert.deepEqual(
+    { ...gameMemoryEditsAfterSwipeRemoval({ "r1~0:0": "A.", "r1~2:1": null, "r2~0:0": "B.", old: "C." }, "r1", 0) },
+    { "r1~1:1": null, "r2~0:0": "B.", old: "C." },
+  );
+  assert.equal(gameMemoryEditsAfterSwipeRemoval({ "r2~0:0": "B." }, "r1", 0), null, "no edit of the reply, no change");
   // A person may be called anything, "constructor" too.
   const odd = readGameMemories({}, [
     {

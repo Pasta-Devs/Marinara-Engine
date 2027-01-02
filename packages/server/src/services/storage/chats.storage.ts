@@ -66,6 +66,7 @@ import {
   getChatWindowDefaultSettingsKey,
   parseChatWindowDefault,
   readGameInventoryTurn,
+  gameMemoryEditsAfterSwipeRemoval,
   PROFESSOR_MARI_ID,
   type CreateChatInput,
   type Chat,
@@ -4799,6 +4800,19 @@ export function createChatsStorage(db: DB) {
           logger.error(clearErr, "[chats] Could not drop the inventory record of %s", messageId),
         );
       }
+      // The player's memory edits name a reply's swipe (game-memories.ts) and move with the swipes too.
+      await this.patchMetadata(
+        chatId,
+        (current) => {
+          const edits = current.gameMemoryEdits;
+          if (!edits || typeof edits !== "object" || Array.isArray(edits)) return {};
+          const next = gameMemoryEditsAfterSwipeRemoval(edits as Record<string, unknown>, messageId, index);
+          return next ? { gameMemoryEdits: { ...next } } : {};
+        },
+        { touchUpdatedAt: false },
+      ).catch((err) =>
+        logger.error(err, "[chats] Could not move the memory edits for swipe %d of %s", index, messageId),
+      );
       return removed.message;
     },
 
