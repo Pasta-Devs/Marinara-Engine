@@ -393,10 +393,10 @@ const conditionsOf = (state: RulesetEncounterState, id: string) => [
   });
   refusedDoc(withSpell({ kind: "attack", components: ["somatic"] }), /Unknown component "somatic"/);
   refusedDoc(withSpell({ kind: "attack", components: ["verbal"] }, false), /declares no combat components/);
-  refusedDoc(withSpell({ kind: "attack", components: ["verbal", "verbal"] }), /Each is named once/);
+  refusedDoc(withSpell({ kind: "attack", components: ["verbal", "verbal"] }), /Each name must be unique/);
   refusedDoc(withSpell(zoneOf({ inside: { conditions: ["dazzled"] } })), /Unknown condition "dazzled"/);
   refusedDoc(withSpell(zoneOf({ inside: { immune: ["sonic"] } })), /Unknown damage type "sonic"/);
-  refusedDoc(withSpell(zoneOf({ inside: {} })), /Say what standing inside does/);
+  refusedDoc(withSpell(zoneOf({ inside: {} })), /Say what standing inside the area does/);
   refusedDoc(withSpell(zoneOf({ forbids: { components: ["somatic"] } })), /Unknown component "somatic"/);
   refusedDoc(withSpell(zoneOf({ wards: { catalogs: ["prayers"], maxLevel: 5 } })), /Unknown catalog "prayers"/);
   refusedDoc((doc) => {

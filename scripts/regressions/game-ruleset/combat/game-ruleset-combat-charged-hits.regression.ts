@@ -352,11 +352,11 @@ const harm = (events: RulesetCombatEvent[], label: string) => of(events, "damage
   );
   refused(
     document((doc) => (gear(doc, 0).attack.spends[0].amount = {})),
-    /What spending charges on a hit adds is dice, a flat amount, or both/,
+    /Spending charges on a hit must add dice, a flat amount, or both/,
   );
   refused(
     document((doc) => (gear(doc, 1).attack.spends[0].chargeStep.amount = {})),
-    /A charge more adds dice, a flat amount, or both/,
+    /An extra charge must add dice, a flat amount, or both/,
   );
   // Rounds beside a save that ends it are the most it lasts since 1.534; counted on the wielder's
   // turns, it lasts some.

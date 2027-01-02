@@ -263,8 +263,8 @@ const spells = definition.catalogs!.find((catalog) => catalog.id === "spells")!.
     document([entries()[0], { ...orb("fire"), variantOf: undefined }, orb("cold")]),
     /does not say variantOf "chromatic-orb"/,
   );
-  refused(document([{ ...orb("fire"), variants: ["chromatic-orb-cold"] }]), /no variants of its own/);
-  refused(document([{ ...entries()[0], variants: ["chromatic-orb"] }]), /no variant of itself/);
+  refused(document([{ ...orb("fire"), variants: ["chromatic-orb-cold"] }]), /can't have variants of its own/);
+  refused(document([{ ...entries()[0], variants: ["chromatic-orb"] }]), /can't be a variant of itself/);
 }
 
 // ── The install gate ──

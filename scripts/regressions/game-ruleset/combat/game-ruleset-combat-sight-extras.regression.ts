@@ -443,7 +443,7 @@ const toA = (state: RulesetEncounterState) => {
     });
   refusedDoc(applying({ casts: ["scrolls"] }), /Unknown catalog "scrolls"/);
   refusedDoc(applying({}), /Say what ends it/);
-  refusedDoc(applying({ casts: ["x", "x"] }), /A catalog is named once/);
+  refusedDoc(applying({ casts: ["x", "x"] }), /Each catalog name must be unique/);
   refusedDoc((doc) => {
     sighted(doc);
     doc.combat.conditions.find((entry: any) => entry.condition === "true_seeing").senses = { xray: 30 };

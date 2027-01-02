@@ -163,17 +163,17 @@ try {
     );
     refused(
       table((t) => (t.entries[0] = { filter: {} })),
-      /A filter names a rarity/,
+      /A filter must name a rarity/,
       "an empty filter",
     );
     refused(
       table((t) => (t.entries[0] = { item: "kit/silver-nail", filter: { tag: "silver" } })),
-      /names an item, a filter or coins, one of them/,
+      /must name exactly one of: an item, a filter or coins/,
       "both",
     );
     refused(
       table((t) => (t.entries[0] = { weight: 2 })),
-      /names an item, a filter or coins, one of them/,
+      /must name exactly one of: an item, a filter or coins/,
       "neither",
     );
     refused(

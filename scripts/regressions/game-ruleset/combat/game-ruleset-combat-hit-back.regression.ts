@@ -108,9 +108,9 @@ const hurt = (events: RulesetCombatEvent[], id: string) => of(events, "damage").
 // ── Refusals ──
 const withRule = (rule: Record<string, unknown>) =>
   fiveE((doc) => (doc.combat.conditions.find((one: any) => one.condition === "fire_shield").whenHit = rule));
-refused(withRule({ blow: "melee" }), /whenHit does something/);
-refused(withRule({ harms: {} }), /harms says how much/);
-refused(withRule({ save: { save: "dex_save" }, harms: { flat: 1 } }), /goes with applies/);
+refused(withRule({ blow: "melee" }), /whenHit must do something/);
+refused(withRule({ harms: {} }), /harms must say how much/);
+refused(withRule({ save: { save: "dex_save" }, harms: { flat: 1 } }), /so add applies next to it/);
 refused(withRule({ harms: { flat: 1, damageType: "sparkly" } }), /Unknown damage type "sparkly"/);
 
 // ── The install gate ──

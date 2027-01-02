@@ -249,12 +249,12 @@ const scimitar = (state: RulesetEncounterState, target = "brenna", ...faces: num
   );
   refuses(
     (doc) => (sergeant(doc).actions[0].targetCount = 2),
-    /lands on the creature itself takes no other target/,
+    /targets the creature itself can't have another target/,
     "self and a target count",
   );
   refuses(
     (doc) => (sergeant(doc).actions[0].signature = { cost: 1 }),
-    /A reaction is taken at its moment, so it is not bought between turns as well/,
+    /A reaction happens at its trigger, so it can't also be bought between turns/,
     "a reaction and a signature",
   );
   refuses(
@@ -282,7 +282,7 @@ const scimitar = (state: RulesetEncounterState, target = "brenna", ...faces: num
         sequence: [{ action: "parry", times: 1 }],
         self: true,
       }),
-    /A sequence resolves the actions it names, so it carries nothing of its own/,
+    /A sequence only runs the actions it names, so remove its own effects/,
     "a sequence that lands on itself",
   );
   // The shipped reference parries, on the moment, on itself.

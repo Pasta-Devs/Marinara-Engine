@@ -165,8 +165,8 @@ assert.ok(
 );
 
 // ── Refused ──
-refused(document({ oneCell: true, around: true }), /Only a single burst held at a point is one cell/);
-refused(document({ oneCell: true, copies: 2 }), /Only a single burst held at a point is one cell/);
+refused(document({ oneCell: true, around: true }), /Only a single burst held at a point can be one cell/);
+refused(document({ oneCell: true, copies: 2 }), /Only a single burst held at a point can be one cell/);
 
 // ── An item's use as well: the Sphere of Annihilation as a magic item ──
 const withItem = (area: Record<string, unknown>) => {
@@ -190,7 +190,7 @@ const withItem = (area: Record<string, unknown>) => {
   return doc;
 };
 parsed(withItem({ shape: "burst", size: 2, oneCell: true }));
-refused(withItem({ shape: "cone", size: 15, oneCell: true }), /Only a single burst held at a point is one cell/);
+refused(withItem({ shape: "cone", size: 15, oneCell: true }), /Only a single burst held at a point can be one cell/);
 
 // ── The install gate ──
 {

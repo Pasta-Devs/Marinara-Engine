@@ -2170,7 +2170,7 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
         combat.attacks[0].range = { normal: { const: 60 }, long: { const: 30 } };
       }),
     ),
-    /combat\.attacks\.0\.range\.long: The long distance is at least the ordinary one/,
+    /combat\.attacks\.0\.range\.long: The long distance can't be shorter than the normal distance/,
   );
   // And so can a creature's own pair.
   assert.match(
@@ -2180,7 +2180,7 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
         bestiary.entries[1].creature.actions[1].range = { normal: 30, long: 15 };
       }),
     ),
-    /The long distance is at least the ordinary one/,
+    /The long distance can't be shorter than the normal distance/,
   );
   // A plain number is still a legal range, and so is the pair.
   assert.ok(

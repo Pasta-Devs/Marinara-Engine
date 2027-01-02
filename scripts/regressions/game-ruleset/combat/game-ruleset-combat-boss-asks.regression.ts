@@ -414,7 +414,7 @@ refused(
       upTo: 20,
     };
   }),
-  /An aura grows to more than its distance/,
+  /An aura's grows.upTo must be greater than its distance/,
 );
 refused(
   document((doc) => {
@@ -422,7 +422,7 @@ refused(
       .auras[0];
     delete aura.conditions;
   }),
-  /Only what an aura spreads lingers/,
+  /Only what an aura spreads can linger/,
 );
 
 // ── The install gate ──

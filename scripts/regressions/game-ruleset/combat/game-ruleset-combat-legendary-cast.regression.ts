@@ -522,7 +522,7 @@ try {
     refusedDoc(withCreature({ casting: {} }), /A cast is bought with points between turns/);
     refusedDoc(
       withCreature({ signature: { cost: 1 }, casting: {}, damage: { dice: "1d6" }, toHit: 4 }),
-      /A cast is the spell it casts, so it carries no/,
+      /A cast only casts its spell, so remove/,
     );
     refusedDoc(withCreature({ signature: { cost: 1 }, casting: { only: "cantrips" } }), /only/);
   }

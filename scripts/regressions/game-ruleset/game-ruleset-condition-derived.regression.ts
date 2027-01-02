@@ -41,7 +41,7 @@ assert.equal(derived([], ["bulls"]).carry, 300);
 
 // ── Refused; the install gate ──
 refused(document({ nope: { times: 2 } }), /Unknown derived value "nope"/);
-refused(document({ carry: {} }), /multiplies it, adds to it, or both/);
+refused(document({ carry: {} }), /multiply it, add to it, or both/);
 const gate =
   "A ruleset whose conditions change their holder's derived values (a combat condition's derivedChanges) requires schemaVersion 2 and capabilityApi 1.662 or newer";
 assert.equal(getCapabilityPackageInstallIssue(manifest(661) as never, document()), gate);

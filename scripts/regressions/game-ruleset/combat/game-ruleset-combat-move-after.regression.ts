@@ -388,7 +388,7 @@ try {
     refusedDoc(withCreature({ signature: { cost: 1 }, move: { speed: "teleport" } }), /speed/);
     refusedDoc(
       withCreature({ signature: { cost: 1 }, move: {}, sequence: [{ action: "b" }] }),
-      /A move follows what its action does, so it carries no sequence/,
+      /A move follows its action, so remove sequence/,
     );
   }
 

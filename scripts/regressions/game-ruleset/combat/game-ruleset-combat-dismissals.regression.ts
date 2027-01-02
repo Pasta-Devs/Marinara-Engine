@@ -350,7 +350,7 @@ try {
       doc.catalogs.at(-1).entries.find((one: { id: string }) => one.id === id).mechanics;
     refused(
       (doc) => (entry(doc, "banish").dismisses = { while: "warded" }),
-      /Away while it holds "warded", so the entry puts it on/,
+      /It is away while it has "warded", so the entry must apply "warded"/,
     );
     refused((doc) => (entry(doc, "break").endsCondition = "dazzled"), /Unknown condition "dazzled"/);
     refused((doc) => (entry(doc, "break").ends.from = { types: ["dragon"] }), /dragon/);

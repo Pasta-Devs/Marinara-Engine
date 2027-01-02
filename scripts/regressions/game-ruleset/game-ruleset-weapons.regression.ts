@@ -202,7 +202,7 @@ const nail = itemOf(graveBook, "kit/silver-nail");
       "a long distance short of the ordinary one",
       emberText,
       attack("hand-axe", (a) => (a.range = { normal: 10, long: 4 })),
-      /The long distance is at least the ordinary one/,
+      /The long distance can't be shorter than the normal distance/,
     ],
     [
       "a weapon nobody can wear",

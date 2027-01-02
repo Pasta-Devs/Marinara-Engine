@@ -423,7 +423,7 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
     document(
       (doc) => (doc.catalogs.at(-1).entries[2].mechanics.area = { shape: "wall", size: 20, sizePerCostStep: 5 }),
     ),
-    /A wall does not grow with its cost/,
+    /A wall can't use sizePerCostStep/,
   );
   refused(
     document((doc) =>

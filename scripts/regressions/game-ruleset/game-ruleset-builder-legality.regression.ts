@@ -334,7 +334,7 @@ assert.match(
 );
 assert.match(
   broken((doc) => delete doc.sheet.builder.constraints[1].max),
-  /names a min or a max/,
+  /must name a min or a max/,
 );
 assert.match(
   broken((doc) => (doc.sheet.builder.constraints[2].rows.filter = { column: "name", below: 0 })),

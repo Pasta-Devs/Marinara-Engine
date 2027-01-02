@@ -298,13 +298,13 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   refuses(
     movingText,
     (doc) => (doc.combat.initiative.resource.styles[0].spends = {}),
-    /A style either takes or spends/,
+    /A style must either take or spend, not both/,
     "a style that does both",
   );
   refuses(
     movingText,
     (doc) => delete doc.combat.initiative.resource.styles[0].takes,
-    /A style either takes or spends/,
+    /A style must either take or spend, not both/,
     "a style that does neither",
   );
   refuses(

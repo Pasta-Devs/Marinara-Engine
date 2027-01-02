@@ -298,7 +298,7 @@ try {
     refuses(
       gravewatchText,
       (doc) => (doc.resolution.explode = {}),
-      /^resolution\.explode: Give from, min or both/,
+      /^resolution\.explode: Set from, min or both/,
       "an empty rule",
     );
     refuses(
@@ -322,7 +322,7 @@ try {
     refuses(
       gravewatchText,
       (doc) => (doc.catalogs[0].entries[1].mechanics.check.explode = 7),
-      /mechanics\.check\.explode: This ruleset lets a check move explode from 8 to 10/,
+      /mechanics\.check\.explode: This ruleset only lets a check change explode from 8 to 10/,
       "an entry cannot move it further than a check may",
     );
     refuses(

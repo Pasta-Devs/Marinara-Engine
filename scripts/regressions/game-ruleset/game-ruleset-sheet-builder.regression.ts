@@ -196,7 +196,10 @@ for (const bounds of [
 ]) {
   refused((doc) => (doc.sheet.builder.steps[4].methods.manual = bounds), /manual/);
 }
-refused((doc) => (doc.sheet.builder.steps[4].methods.manual = { min: 16, max: 15 }), /min at most max/);
+refused(
+  (doc) => (doc.sheet.builder.steps[4].methods.manual = { min: 16, max: 15 }),
+  /min that isn't higher than the max/,
+);
 
 // ── More derived values (1.111) and builder steps (1.112) ──
 const derivedDoc = variant((doc) => {
@@ -257,7 +260,7 @@ refused((doc) => (doc.sheet.builder.steps[3].optional = ["xp"]), /"xp" is not on
 }
 refused((doc) => doc.sheet.builder.steps[4].methods.standardArray.pop(), /one value to each of the 6 scores/);
 refused((doc) => doc.sheet.builder.steps.push({ ...doc.sheet.builder.steps[4], id: "again" }), /one step/);
-refused((doc) => (doc.sheet.builder.steps[4].methods = {}), /offers a method/);
+refused((doc) => (doc.sheet.builder.steps[4].methods = {}), /must offer a method/);
 refused(
   (doc) =>
     (doc.sheet.builder.steps[4].methods.pointBuy.costs = [
@@ -266,7 +269,7 @@ refused(
     ]),
   /one score at a time/,
 );
-refused((doc) => (doc.sheet.builder.steps[4].methods.roll.keep = 5), /keeps at most/);
+refused((doc) => (doc.sheet.builder.steps[4].methods.roll.keep = 5), /can't keep more dice/);
 refused((doc) => doc.sheet.builder.steps.push({ id: "gear", label: "Gear", kind: "startingGear" }), /no starting gear/);
 refused((doc) => (doc.sheet.builder.tier = "none"), /not a tier above untrained/);
 refused(
@@ -300,7 +303,7 @@ refused(
     (doc.catalogs.find((c: { holds?: string }) => c.holds === "creatures").entries[0].grants = {
       sets: { level: 1 },
     }),
-  /Only an entry for a sheet grants/,
+  /Only a sheet entry can grant things/,
 );
 assert.deepEqual(
   rulesetCatalogEntryIssues(

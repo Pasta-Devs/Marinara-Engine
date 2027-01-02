@@ -357,7 +357,7 @@ try {
           },
         ],
       });
-    }, /A teleport's strike is one of a creature's own actions, so only a creature's teleport names one/);
+    }, /A teleport's strike must be one of a creature's own actions, so only a creature's teleport can name one/);
     refusedDoc((doc) => {
       doc.items = { categories: [{ id: "gear", label: "Gear" }] };
       doc.catalogs.push({
@@ -375,7 +375,7 @@ try {
           },
         ],
       });
-    }, /A teleport's strike is one of a creature's own actions, so only a creature's teleport names one/);
+    }, /A teleport's strike must be one of a creature's own actions, so only a creature's teleport can name one/);
   }
 
   // ── The install gate ──

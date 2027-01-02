@@ -194,7 +194,7 @@ const withWeapon = (weapon: unknown) =>
   fiveE((doc) => {
     doc.combat.conditions.find((one: { condition: string }) => one.condition === "magic_weapon").weapon = weapon;
   });
-refused(withWeapon({ names: ["club"] }), /weapon changes something/);
+refused(withWeapon({ names: ["club"] }), /weapon must change something/);
 refused(withWeapon({ ability: "wis", abilityFrom: "spellcasting_ability" }), /not both/);
 refused(withWeapon({ ability: "luck" }), /Unknown ability "luck"/);
 refused(withWeapon({ abilityFrom: "casting" }), /Unknown field "casting"/);

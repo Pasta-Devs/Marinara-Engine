@@ -363,7 +363,7 @@ const dimly = (state: RulesetEncounterState, a: string, b: string) =>
     fiveE((doc) => {
       doc.combat.sight.darkness.carried = { bright: 0, dim: 0 };
     }),
-    /A light reaches somewhere/,
+    /A light must have a reach/,
   );
   refusedDoc(
     fiveE((doc) => {

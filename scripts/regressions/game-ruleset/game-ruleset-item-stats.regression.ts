@@ -145,7 +145,7 @@ try {
     refused(
       emberText,
       probe({ from: "worn", pick: "sum" }),
-      /itemStat\.stat: An itemStat names the stat it reads, unless it only counts items/,
+      /itemStat\.stat: An itemStat must name the stat it reads, unless it only counts items/,
       "a sum that names no stat",
     );
     refused(

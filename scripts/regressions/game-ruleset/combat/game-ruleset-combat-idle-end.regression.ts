@@ -134,7 +134,7 @@ const idle = (state: RulesetEncounterState) => step(state, { actorId: "foe" });
 
 // ── Refusals ──
 refused(fiveE({ unless: { value: { field: "no_such_field" }, atLeast: 15 } }), /no_such_field/);
-refused(fiveE({ unless: { value: { field: "level" } } }), /"unless" says at least one of/);
+refused(fiveE({ unless: { value: { field: "level" } } }), /"unless" must set "atLeast", "atMost" or both/);
 
 // ── The install gate ──
 {

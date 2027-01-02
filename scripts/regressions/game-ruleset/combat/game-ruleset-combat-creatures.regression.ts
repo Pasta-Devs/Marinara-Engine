@@ -205,7 +205,7 @@ const track = (definition: RulesetDefinition, state: RulesetEncounterState, id: 
   // Rows and creatures never mix, in the header or inside one entry.
   assert.match(
     refusal(withCatalogs(fiveEText, (catalogs) => (catalogs[0]!.feeds = ["spells"]))),
-    /catalogs\.0\.feeds: A catalog of creatures writes no rows, so it feeds no list/,
+    /catalogs\.0\.feeds: A catalog of creatures has no rows, so it can't supply a list/,
   );
   assert.match(
     refusal(withCatalogs(emberText, (catalogs) => delete catalogs[0]!.feeds)),
@@ -228,7 +228,7 @@ const track = (definition: RulesetDefinition, state: RulesetEncounterState, id: 
   );
   assert.match(
     refusal(withCatalogs(fiveEText, (catalogs) => (catalogs[0]!.entries[0].mechanics = { kind: "attack" }))),
-    /catalogs\.0\.entries\.0\.mechanics: A creature says what it does in its own actions/,
+    /catalogs\.0\.entries\.0\.mechanics: A creature's abilities go in its own actions/,
   );
   // A mixed catalog: the header says one thing and an entry says the other.
   assert.match(
@@ -291,7 +291,7 @@ const track = (definition: RulesetDefinition, state: RulesetEncounterState, id: 
   }
   assert.match(
     refusal(beastly((creature) => (creature.actions[0].recharge = { dice: { count: 1, sides: 6 }, from: 7 }))),
-    /roll 6 at most, so the action would never come back/,
+    /roll 6 at most, so the action would never recharge/,
   );
   assert.match(
     refusal(
@@ -300,7 +300,7 @@ const track = (definition: RulesetDefinition, state: RulesetEncounterState, id: 
         creature.actions[0].signature = { cost: 2 };
       }),
     ),
-    /costs 2 and the creature only ever has 1/,
+    /costs 2, but the creature's signaturePoints is only 1/,
   );
 
   // A sequence is paid for with a budget on the creature's own turn, and a signature action with
@@ -339,7 +339,7 @@ const track = (definition: RulesetDefinition, state: RulesetEncounterState, id: 
   );
   assert.match(
     refusal(beastly((creature) => (creature.actions[2].damage = { dice: "1d6" }))),
-    /A sequence resolves the actions it names, so it carries nothing of its own/,
+    /A sequence only runs the actions it names, so remove its own effects/,
   );
 
   // A save needs something to be rolled against, on a stat block as much as on a sheet.
@@ -351,12 +351,12 @@ const track = (definition: RulesetDefinition, state: RulesetEncounterState, id: 
     refusal(
       beastly((creature) => (creature.actions[1].save = { save: "dex_save", difficulty: 12, onSuccess: "none" })),
     ),
-    /that save's difficulty is what a save-ends uses/,
+    /a save-ends condition uses that save's difficulty/,
   );
   // Points are what a signature action is bought with, so a block without them cannot carry one.
   assert.match(
     refusal(beastly((creature) => delete creature.signaturePoints, 3)),
-    /An action bought with points needs signaturePoints/,
+    /An action bought with points needs the creature to have signaturePoints/,
   );
 
   // Ember Roads declares no damage types at all, so a type there is free text and nothing to check

@@ -75,7 +75,7 @@ refused(
 );
 refused(
   document((doc) => (doc.sheet.migrations[0].steps[0] = { setColumn: { ...step.setColumn, where: {} } })),
-  /1 and 8 columns/,
+  /1 to 8 columns/,
 );
 
 // Installing one needs 1.794.

@@ -447,7 +447,7 @@ try {
     // An effect that does nothing at all.
     refuse((doc) => {
       doc.catalogs[0].entries[0].mechanics.check = {};
-    }, /does something, or is left out/);
+    }, /must do something\. Remove it if it does nothing/);
 
     // Past what the Engine lets one use be worth.
     refuse((doc) => {

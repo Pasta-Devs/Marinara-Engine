@@ -138,8 +138,8 @@ const raged = (state: RulesetEncounterState) => {
     (entry.mechanics.applies[1] as Record<string, unknown>).when = when;
     return document([entry]);
   };
-  refused(with_({ value: level }), /"when" says at least one of "atLeast" and "atMost"/);
-  refused(with_({ value: level, atLeast: 9, atMost: 8 }), /never applied/);
+  refused(with_({ value: level }), /"when" must set "atLeast", "atMost" or both/);
+  refused(with_({ value: level, atLeast: 9, atMost: 8 }), /never be applied/);
   refused(with_({ value: { field: "no_such_field" }, atLeast: 1 }), /no_such_field/);
   refused(
     document([rage], (doc) => {

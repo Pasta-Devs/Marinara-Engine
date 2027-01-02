@@ -246,7 +246,7 @@ const labels = (state: RulesetEncounterState, id: string) => (who(state, id).zon
       range: 30,
       zone: { rounds: 1, triggers: [], lights: { bright: 0, dim: 0 } },
     }),
-    /A light reaches somewhere/,
+    /A light must have a reach/,
   );
   refusedDoc(
     withSpell({

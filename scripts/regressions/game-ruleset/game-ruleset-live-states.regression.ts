@@ -121,7 +121,7 @@ try {
     refuses(
       emberText,
       (doc) => (stateOf(doc).values[2] = 'the "wild" one'),
-      /cannot contain a double quote/,
+      /can't contain a double quote/,
       "a value the command could not quote",
     );
     refuses(
@@ -172,7 +172,12 @@ try {
       /"noon" is not one of the values of "watch"/,
       "a field's row no sheet could ever read",
     );
-    refuses(emberText, (doc) => (derivedOf(doc, "stance_brawn").table = {}), /from 1 to 40 values/, "an empty table");
+    refuses(
+      emberText,
+      (doc) => (derivedOf(doc, "stance_brawn").table = {}),
+      /must name 1 to 40 values/,
+      "an empty table",
+    );
     // A state changes in play, so a maximum may not follow it: not directly, and not through a sum.
     refuses(
       gravewatchText,

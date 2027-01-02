@@ -214,7 +214,7 @@ const swing = (state: RulesetEncounterState) => {
 
 // ── Refusals ──
 refused(document({ luck: { set: 18 } }), /Unknown ability "luck"/);
-refused(document({ str: { add: 0 } }), /Adding 0 changes nothing/);
+refused(document({ str: { add: 0 } }), /Adding 0 changes nothing. Use another number or remove it/);
 refused(document({ str: { to: 1, set: 2 } }), /abilities/);
 
 // ── The install gate ──

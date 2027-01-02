@@ -284,7 +284,7 @@ const hp = (state: RulesetEncounterState) => {
     /An entry's lowered maximum has no save of its own/,
   );
   refused((doc) => delete entry(doc).save, /"onFailedSave" follows the entry's own save, so it has one/);
-  refused((doc) => delete entry(doc).amount, /It works on the entry's damage, so it has an amount/);
+  refused((doc) => delete entry(doc).amount, /This works on the entry's damage, so give the entry an amount/);
   refused((doc) => (entry(doc).leavesAtLeast = 0), /leavesAtLeast/);
 }
 

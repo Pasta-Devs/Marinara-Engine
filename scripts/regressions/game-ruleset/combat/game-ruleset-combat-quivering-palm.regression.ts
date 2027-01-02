@@ -295,7 +295,7 @@ const ki = (state: RulesetEncounterState) => {
   refused((doc) => (entry(doc, "quivering-palm").reaction.on = "aimed"), /"names" narrows a hit/);
   refused((doc) => (hurled(doc).type = "sonic-boom"), /Unknown damage type "sonic-boom"/);
   refused((doc) => (hurled(doc).unless = { types: ["dragon"] }), /Unknown creature type "dragon"/);
-  refused((doc) => delete hurled(doc).dice, /names dice, a flat amount, or both/);
+  refused((doc) => delete hurled(doc).dice, /dice, a flat amount, or both/);
 }
 
 // ── The install gate ──

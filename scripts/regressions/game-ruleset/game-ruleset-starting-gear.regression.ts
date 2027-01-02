@@ -129,7 +129,7 @@ try {
         /Too small: expected array to have >=2 items/,
       ],
       [(doc: Record<string, any>) => gear(doc).choices[0].options.pop(), /Too small: expected array to have >=2 items/],
-      [(doc: Record<string, any>) => (doc.items.startingGear[1].lines = []), /Starting gear gives something/],
+      [(doc: Record<string, any>) => (doc.items.startingGear[1].lines = []), /Starting gear must give something/],
       [(doc: Record<string, any>) => (doc.items.freeform = "refuse"), /refuses plain items/],
       [(doc: Record<string, any>) => (gear(doc).lines[0].equip = true), /Only one of the ruleset's items is put on/],
       [(doc: Record<string, any>) => (gear(doc).fits.value = { field: "toughnes" }), /toughnes/],
@@ -150,7 +150,7 @@ try {
             .entries.find((entry: { id: string }) => entry.id === "road-rations").item.service = true),
         /"road-rations" is a service/,
       ],
-      [(doc: Record<string, any>) => (gear(doc).lines[0].item = "outfitter/hand-axe"), /one of them/],
+      [(doc: Record<string, any>) => (gear(doc).lines[0].item = "outfitter/hand-axe"), /not both|exactly one of/],
       [(doc: Record<string, any>) => (doc.items.startingGear[1].lines[0].name = "Lucky [charm]"), /square brackets/],
     ] as const) {
       assert.match(refusal(withGear(edit)), message);

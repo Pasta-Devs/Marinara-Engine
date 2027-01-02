@@ -1558,7 +1558,7 @@ try {
         ],
       },
     }),
-    /Each tier starts above/,
+    /Each tier must start higher/,
   );
   refused(fiveE({ types: [{ id: "beast", label: "Beast", mind: "clever" }] }), /mind/);
 

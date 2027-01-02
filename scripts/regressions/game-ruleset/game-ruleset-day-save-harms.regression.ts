@@ -203,7 +203,7 @@ const hp = (state: RulesetLiveState) => state.pools?.hp;
 
 // ── Refusals ──
 refused(document({ save: "con_save", at: "turn-end", harmsOnFail: { dice: "1d6" } }), /"harmsOnFail" is dealt/);
-refused(document({ ...tincture, harmsOnFail: { type: "poison" } }), /names dice, a flat amount, or both/);
+refused(document({ ...tincture, harmsOnFail: { type: "poison" } }), /dice, a flat amount, or both/);
 refused(document({ ...tincture, harmsOnFail: { dice: "1d6", type: "gloom" } }), /Unknown damage type "gloom"/);
 
 // ── The install gate ──
