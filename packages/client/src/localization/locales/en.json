@@ -3126,6 +3126,7 @@
   "connections.editor.section.chatDefaults": "Parameters",
   "connections.editor.section.generationDefaults": "Generation defaults",
   "connections.editor.section.usedFor": "Used for",
+  "connections.editor.swarmUiPictureNames": "SwarmUI workflows cannot use %last_frame_image_name% or %character_image_name_01%. Use %last_frame_image% and %character_image_01% instead.",
   "connections.editor.unstar": "Unstar",
   "connections.embeddingDefault.failed": "Couldn't embed text",
   "connections.embeddingDefault.label": "Embeddings",

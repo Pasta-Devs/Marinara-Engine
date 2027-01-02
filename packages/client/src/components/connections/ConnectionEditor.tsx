@@ -993,7 +993,10 @@ export function ConnectionEditor({
     (selectedImageService === "swarmui" || selectedVideoProvider === "swarmui") &&
     /%reference_image_name(?:_0[1-4])?%/.test(localComfyuiWorkflow)
       ? localizeUi("ui.connections.connectioneditor.swarmuiDoesNotSupportReferenceImageName")
-      : null;
+      : selectedVideoProvider === "swarmui" &&
+          /%(?:last_frame_image_name|character_image_name_0[1-4])%/.test(localComfyuiWorkflow)
+        ? t("connections.editor.swarmUiPictureNames")
+        : null;
   const usesComfyUiWorkflow =
     (localProvider === "image_generation" &&
       (selectedImageService === "comfyui" ||

@@ -30,7 +30,7 @@ export interface GalleryVideoSourceExchange {
   content: string;
 }
 
-const XAI_PROMPT_MAX_LENGTH = 3800;
+export const XAI_PROMPT_MAX_LENGTH = 3800;
 const UNBOUNDED_PROMPT_PART_LENGTH = Number.MAX_SAFE_INTEGER;
 
 const BOILERPLATE_PROMPT_CHUNK_PATTERNS = [
@@ -193,6 +193,23 @@ export function limitSceneVideoPromptForProvider(prompt: string, maxLength: numb
   const suffix = "\nUse the reference image as the visual source and keep the motion coherent.";
   const bodyLimit = Math.max(0, maxLength - suffix.length);
   return `${clipAtBoundary(prompt, bodyLimit)}${suffix}`;
+}
+
+/** The line that says which picture shows whom. `tag` is what the service's prompts call the picture at that place. */
+export function characterPictureNote(people: ReadonlyArray<{ name: string }>, tag: (index: number) => string): string {
+  if (people.length === 0) return "";
+  if (people.length === 1) {
+    return `Besides the first frame, there is a picture of ${people[0]!.name}: ${tag(0)}. Use it only for their face, hair and build. The clothes, the place and the light come from the first frame.`;
+  }
+  const who = people.map(({ name }, index) => `${tag(index)} is ${name}`).join(", ");
+  return `Besides the first frame, there is a picture of each person: ${who}. Use them only for each person's face, hair and build. The clothes, the place and the light come from the first frame.`;
+}
+
+/** The prompt with `note` on a line of its own, and cut short where the two together pass the service's limit. */
+export function withPictureNote(prompt: string, note: string, maxLength: number | null = null): string {
+  if (!note) return prompt;
+  const room = maxLength && Math.max(1, maxLength - note.length - 1);
+  return `${limitSceneVideoPromptForProvider(prompt, room)}\n${note}`;
 }
 
 export function normalizePromptWhitespace(value: string): string {
