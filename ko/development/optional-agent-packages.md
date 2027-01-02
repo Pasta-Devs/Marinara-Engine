@@ -706,7 +706,9 @@ await api.registerRoutes(
 
 공식 에이전트 ZIP의 v2 매니페스트에서 `contributions.contentPacks`를 선언할 수 있습니다. 각 항목에는 `id`, `name`, `required`, `bytes`(인덱스와 파일의 합계)와 `sha256`(인덱스)가 들어갑니다. 일반 에이전트에서는 이 필드를 생략하세요. 이전 엔진은 알 수 없는 필드가 있는 항목을 건너뜁니다.
 
-Marinara-Agents의 해당 브랜치에 `artifacts/content-packs/<agent>/<sha256>/index.json`와 파일을 함께 게시하세요. 인덱스의 `files`에는 각 파일의 상대 경로 `path`, 크기 `bytes`, `sha256`를 적습니다. 제한은 `content-packs.ts`에서 확인하세요. JSON, PNG, JPEG, GIF, WebP 형식만 허용됩니다.
+Marinara-Agents의 해당 브랜치에 `artifacts/content-packs/<agent>/<sha256>/index.json`와 파일을 함께 게시하세요. 인덱스의 `files`에는 각 파일의 상대 경로 `path`, 크기 `bytes`, `sha256`를 적습니다. JSON, PNG, JPEG, GIF, WebP 형식만 허용됩니다.
+
+에이전트는 합계 1 GiB까지 최대 32개 팩을 선언할 수 있습니다. 각 팩에는 파일당 최대 16 MiB인 파일을 1,024개까지 넣을 수 있습니다. 인덱스는 512 KiB, 인덱스를 포함한 팩 전체는 256 MiB를 넘지 않아야 합니다. 팩 ID와 인덱스 해시는 각각 달라야 합니다. 파일 경로는 대소문자를 구분하지 않아도 고유해야 합니다.
 
 `GET /api/capability-packages/:id/content-packs/:packId/assets/*`로 설치된 파일을 읽으세요. 선택하지 않은 팩은 `404`를 반환합니다. 팩을 업데이트하려면 에이전트의 새 버전을 게시하세요. 사용자는 필수 팩과 이미 선택한 팩을 함께 확인합니다.
 

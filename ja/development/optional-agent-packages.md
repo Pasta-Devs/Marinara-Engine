@@ -703,7 +703,9 @@ await api.registerRoutes(
 
 公式エージェントのZIPでは、v2マニフェストで`contributions.contentPacks`を宣言できます。各項目には`id`, `name`, `required`, `bytes`（インデックスとファイルの合計）と`sha256`（インデックス）を指定します。通常のエージェントではこのフィールドを省略します。古いエンジンは未知のフィールドを含む項目を読み飛ばします。
 
-Marinara-Agentsの対応するブランチに`artifacts/content-packs/<agent>/<sha256>/index.json`とファイルをまとめて公開します。インデックスの`files`に各ファイルの相対パス`path`、サイズ`bytes`、`sha256`を記載します。上限は`content-packs.ts`を参照してください。使用できる形式はJSON, PNG, JPEG, GIF, WebPのみです。
+Marinara-Agentsの対応するブランチに`artifacts/content-packs/<agent>/<sha256>/index.json`とファイルをまとめて公開します。インデックスの`files`に各ファイルの相対パス`path`、サイズ`bytes`、`sha256`を記載します。使用できる形式はJSON, PNG, JPEG, GIF, WebPのみです。
+
+エージェントが宣言できるパックは最大32個、合計1 GiBまでです。各パックには1ファイルあたり16 MiBまでのファイルを最大1,024個入れられます。インデックスは512 KiB以内、インデックスを含むパック全体は256 MiB以内に収めます。パックIDとインデックスのハッシュはそれぞれ重複しないようにします。ファイルパスは大文字と小文字を区別しなくても一意である必要があります。
 
 インストール済みのファイルは`GET /api/capability-packages/:id/content-packs/:packId/assets/*`で読み取ります。未選択のパックには`404`が返ります。パックの更新時はエージェントの新しいバージョンを公開します。利用者は必須パックと選択済みの任意パックをまとめて確認します。
 

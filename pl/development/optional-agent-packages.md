@@ -704,7 +704,9 @@ await api.registerRoutes(
 
 W manifeście v2 oficjalnego archiwum ZIP agenta możesz zadeklarować `contributions.contentPacks`. Każdy wpis zawiera `id`, `name`, `required`, `bytes` (łącznie indeks i pliki) oraz `sha256` (indeks). W zwykłych agentach pomiń to pole. Starsze silniki pomijają wpisy z nieznanymi polami.
 
-Opublikuj `artifacts/content-packs/<agent>/<sha256>/index.json` wraz z plikami w odpowiedniej gałęzi Marinara-Agents. W indeksie lista `files` podaje dla każdego pliku ścieżkę względną `path`, rozmiar `bytes` i `sha256`. Limity znajdziesz w `content-packs.ts`. Dozwolone są tylko formaty JSON, PNG, JPEG, GIF, WebP.
+Opublikuj `artifacts/content-packs/<agent>/<sha256>/index.json` wraz z plikami w odpowiedniej gałęzi Marinara-Agents. W indeksie lista `files` podaje dla każdego pliku ścieżkę względną `path`, rozmiar `bytes` i `sha256`. Dozwolone są tylko formaty JSON, PNG, JPEG, GIF, WebP.
+
+Agent może zadeklarować do 32 pakietów o łącznym rozmiarze do 1 GiB. Każdy pakiet może zawierać do 1024 plików po maksymalnie 16 MiB. Indeks nie może przekraczać 512 KiB, a cały pakiet razem z indeksem 256 MiB. Używaj różnych identyfikatorów pakietów i skrótów indeksów. Ścieżki plików muszą być unikatowe nawet po pominięciu wielkości liter.
 
 Odczytuj zainstalowane pliki przez `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. Niewybrany pakiet zwraca `404`. Aby zaktualizować pakiet, opublikuj nową wersję agenta. Użytkownik sprawdza razem pakiety wymagane i wybrane wcześniej pakiety opcjonalne.
 

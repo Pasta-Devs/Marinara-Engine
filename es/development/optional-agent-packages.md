@@ -710,7 +710,9 @@ await api.registerRoutes(
 
 El manifiesto v2 de un ZIP de agente oficial puede declarar `contributions.contentPacks`. Cada entrada contiene `id`, `name`, `required`, `bytes` (índice y archivos) y `sha256` (índice). Omite el campo para los agentes normales. Los motores anteriores omiten las entradas con campos desconocidos.
 
-Publica `artifacts/content-packs/<agent>/<sha256>/index.json` y sus archivos en la rama correspondiente de Marinara-Agents. El índice enumera en `files` la ruta relativa `path`, el tamaño `bytes` y el `sha256` de cada archivo. Consulta los límites en `content-packs.ts`. Solo se admiten JSON, PNG, JPEG, GIF, WebP.
+Publica `artifacts/content-packs/<agent>/<sha256>/index.json` y sus archivos en la rama correspondiente de Marinara-Agents. El índice enumera en `files` la ruta relativa `path`, el tamaño `bytes` y el `sha256` de cada archivo. Solo se admiten JSON, PNG, JPEG, GIF, WebP.
+
+Un agente puede declarar hasta 32 paquetes con un total de 1 GiB. Cada paquete admite hasta 1024 archivos de 16 MiB como máximo cada uno. El índice no puede superar los 512 KiB y el paquete completo, con el índice, los 256 MiB. Usa identificadores de paquete y hashes de índice distintos. Las rutas deben ser únicas incluso si se ignoran las mayúsculas y minúsculas.
 
 Lee los archivos instalados con `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. Un paquete sin seleccionar devuelve `404`. Para actualizar un paquete, publica una versión nueva del agente. El usuario revisa juntos los paquetes obligatorios y los opcionales que ya eligió.
 

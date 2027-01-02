@@ -676,7 +676,9 @@ await api.registerRoutes(
 
 官方智能体 ZIP 的 v2 清单可声明 `contributions.contentPacks`。每项包含 `id`, `name`, `required`, `bytes`（索引和文件的总大小）和 `sha256`（索引的哈希值）。普通智能体请省略此字段。旧版引擎会跳过包含未知字段的条目。
 
-将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。限制见 `content-packs.ts`。仅允许 JSON, PNG, JPEG, GIF, WebP 格式。
+将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。仅允许 JSON, PNG, JPEG, GIF, WebP 格式。
+
+每个智能体最多可声明 32 个内容包，总大小不超过 1 GiB。每个内容包最多可包含 1,024 个文件，每个文件不超过 16 MiB。索引上限为 512 KiB，含索引的整个内容包上限为 256 MiB。内容包 ID 和索引哈希值各自不能重复。忽略大小写后，文件路径仍须唯一。
 
 通过 `GET /api/capability-packages/:id/content-packs/:packId/assets/*` 读取已安装的文件。未选中的内容包会返回 `404`。更新内容包时请发布新版智能体。用户会一并查看必需的内容包和之前选中的可选内容包。
 
