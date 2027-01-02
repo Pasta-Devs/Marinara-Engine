@@ -123,6 +123,16 @@ export function createInitialTime(): GameTime {
   return { day: 1, hour: 8, minute: 0 };
 }
 
+/** The clock a tracker's time reads ("10:00", "Day 3, 21:40 (evening)"), or null when it names no hour. */
+export function gameTimeFromLabel(label: string | null | undefined): GameTime | null {
+  const match = /(?:\bday\s*(\d+)\D+?)?\b(\d{1,2}):(\d{2})\b/iu.exec(label ?? "");
+  if (!match) return null;
+  const hour = Number(match[2]);
+  const minute = Number(match[3]);
+  if (hour > 23 || minute > 59) return null;
+  return { day: match[1] ? Math.max(1, Number(match[1])) : 1, hour, minute };
+}
+
 /** A game's clock as minutes from its start, as the story counts time in a place (Capability API 1.362);
  *  undefined when the game keeps no clock. */
 export function gameClockMinutes(time: unknown): number | undefined {

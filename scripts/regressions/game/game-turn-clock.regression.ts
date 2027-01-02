@@ -4,6 +4,7 @@
 // taken it somewhere new.
 import assert from "node:assert/strict";
 import {
+  gameTimeFromLabel,
   GAME_TURN_SPANS,
   addMinutes,
   createInitialTime,
@@ -67,3 +68,9 @@ assert.equal(
   } as unknown as Parameters<typeof gameMapPlaceLabel>[0]),
   "Ford",
 );
+
+// A game whose clock was never set starts from the tracker's hour.
+assert.deepEqual(gameTimeFromLabel("10:00"), { day: 1, hour: 10, minute: 0 });
+assert.deepEqual(gameTimeFromLabel("Day 3, 21:40 (evening)"), { day: 3, hour: 21, minute: 40 });
+assert.equal(gameTimeFromLabel("dusk"), null);
+assert.equal(gameTimeFromLabel("25:00"), null);
