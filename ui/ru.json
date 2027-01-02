@@ -3425,6 +3425,7 @@
   "connections.editor.section.chatDefaults": "Параметры",
   "connections.editor.section.generationDefaults": "Параметры генерации по умолчанию",
   "connections.editor.section.usedFor": "Используется для",
+  "connections.editor.swarmUiPictureNames": "Рабочие процессы SwarmUI не могут использовать %last_frame_image_name% и %character_image_name_01%. Используйте вместо них %last_frame_image% и %character_image_01%.",
   "connections.editor.unstar": "Убрать из избранного",
   "connections.embeddingDefault.failed": "Не удалось построить эмбеддинг текста",
   "connections.embeddingDefault.label": "Эмбеддинги",

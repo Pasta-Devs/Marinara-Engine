@@ -3141,6 +3141,7 @@
   "connections.editor.section.chatDefaults": "Parâmetros",
   "connections.editor.section.generationDefaults": "Padrões de geração",
   "connections.editor.section.usedFor": "Usado para",
+  "connections.editor.swarmUiPictureNames": "Os fluxos de trabalho do SwarmUI não podem usar %last_frame_image_name% nem %character_image_name_01%. Use %last_frame_image% e %character_image_01% no lugar deles.",
   "connections.editor.unstar": "Tirar a estrela",
   "connections.embeddingDefault.failed": "Não foi possível gerar o embedding do texto",
   "connections.embeddingDefault.label": "Embeddings",

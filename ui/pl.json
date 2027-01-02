@@ -3425,6 +3425,7 @@
   "connections.editor.section.chatDefaults": "Parametry",
   "connections.editor.section.generationDefaults": "Domyślne ustawienia generowania",
   "connections.editor.section.usedFor": "Używane do",
+  "connections.editor.swarmUiPictureNames": "Przepływy SwarmUI nie mogą używać %last_frame_image_name% ani %character_image_name_01%. Użyj zamiast nich %last_frame_image% i %character_image_01%.",
   "connections.editor.unstar": "Usuń gwiazdkę",
   "connections.embeddingDefault.failed": "Nie udało się utworzyć embeddingu tekstu",
   "connections.embeddingDefault.label": "Embeddingi",

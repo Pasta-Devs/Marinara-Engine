@@ -66,6 +66,15 @@ Los flujos de trabajo de video pueden usar estos marcadores de posición, que se
 | `%model%`                | El valor Model de la conexión, cuando hay uno definido.             |
 | `%reference_image_name%` | El nombre de archivo del primer fotograma subido para un nodo **LoadImage** de ComfyUI. |
 | `%reference_image%`      | El primer fotograma como datos en base64, para los flujos de trabajo que lo reciben así (SwarmUI necesita este). |
+| `%last_frame_image_name%` | El nombre de archivo de la imagen subida con la que termina el clip. |
+| `%last_frame_image%` | La misma imagen como datos en base64 (SwarmUI necesita este). |
+| `%character_image_name_01%` a `%character_image_name_04%` | Los nombres de archivo de las imágenes subidas de las personas que aparecen en el clip. |
+| `%character_image_01%` a `%character_image_04%` | Las mismas imágenes como datos en base64 (SwarmUI necesita estos). |
+
+Usa los marcadores de posición del último fotograma y de personajes en un flujo de trabajo que termina el clip en una imagen concreta o que recibe imágenes de personas además del primer fotograma. Por ahora, solo los agentes de **Agents → Agent organizer** (Agentes → Organizador de agentes) pueden enviar estas imágenes. Un marcador de posición sin imagen propia recibe una de todos modos, así que el mismo flujo de trabajo sirve para todas las acciones de imagen a video:
+
+- Un marcador de posición del último fotograma recibe el primer fotograma.
+- Un marcador de posición de personaje recibe la última de las imágenes de personajes enviadas, o el primer fotograma si no hay ninguna.
 
 Los flujos de trabajo de storyboards de LTX 2.3 también pueden usar `%global_prompt%`, `%local_prompts%` y `%segment_lengths%`. Consulta [Storyboards de LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 

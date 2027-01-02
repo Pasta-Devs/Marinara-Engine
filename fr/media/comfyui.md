@@ -66,6 +66,15 @@ Les workflows vidéo acceptent ces placeholders, à garder entre guillemets :
 | `%model%` | La valeur Model de la connexion, si elle est renseignée. |
 | `%reference_image_name%` | Le nom du fichier de première image téléversé, pour un node **LoadImage** de ComfyUI. |
 | `%reference_image%` | La première image sous forme de données base64, pour les workflows qui l'acceptent ainsi (SwarmUI a besoin de celui-ci). |
+| `%last_frame_image_name%` | Le nom du fichier téléversé pour l'image sur laquelle le clip se termine. |
+| `%last_frame_image%` | La même image sous forme de données base64 (SwarmUI a besoin de celui-ci). |
+| `%character_image_name_01%` à `%character_image_name_04%` | Les noms des fichiers téléversés pour les images des personnes présentes dans le clip. |
+| `%character_image_01%` à `%character_image_04%` | Les mêmes images sous forme de données base64 (SwarmUI a besoin de ceux-ci). |
+
+Utilise les placeholders de dernière image et de personnage dans un workflow qui termine le clip sur une image précise ou qui accepte des images de personnes en plus de la première image. Pour l'instant, seuls les agents de **Agents → Agent organizer** (Agents → organisateur d'agents) peuvent envoyer ces images. Un placeholder sans image à lui en reçoit quand même une. Le même workflow fonctionne donc pour toutes les actions image-vers-vidéo :
+
+- Un placeholder de dernière image reçoit la première image du clip.
+- Un placeholder de personnage reçoit la dernière des images de personnages envoyées, ou la première image du clip s'il n'y en a aucune.
 
 Les workflows de storyboard LTX 2.3 peuvent aussi utiliser `%global_prompt%`, `%local_prompts%` et `%segment_lengths%`. Voir [Storyboards LTX 2.3](ltx-2-3-storyboards.md#placeholders).
 
