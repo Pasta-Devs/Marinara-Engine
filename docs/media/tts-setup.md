@@ -93,7 +93,11 @@ Every speaker uses **Shared voice** until you give a character or persona its ow
 
 ### One voice for all
 
-Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. ElevenLabs has no built-in list. If ElevenLabs, NanoGPT, OpenRouter or Mistral returns an error, Marinara shows it.
+Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. ElevenLabs has no built-in list.
+
+With an OpenAI-compatible server you can also use a voice that is not in the list, such as a Kokoro mix. Open the voice list, type the voice, for example `af_bella(0.5)+af_sarah(0.5)`, and click **Use “…”**.
+
+If ElevenLabs, NanoGPT, OpenRouter or Mistral returns an error, Marinara shows it.
 
 Some OpenRouter models, such as Fish S3 Pro, list no voices. Marinara then sends none, and the model speaks in its own voice.
 
@@ -115,7 +119,7 @@ You can also set a character's voice in the **Voice** section of the **Character
 
 A character without a personal voice uses the voice of a card with a matching name, such as the original of an AU copy. Otherwise it uses the shared voice. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
-A line that starts with the name of a character in the chat or your persona and a colon, such as `Lilya: I was hoping you'd stop by!`, is read in that character's voice, and the name and colon are not read. A character's **Convo display name** works the same way.
+A line that starts with the name of a character in the chat or your persona and a colon, such as `Lilya: I was hoping you'd stop by!`, is read in that character's voice, and the name and colon are not read. A character's **Convo display name** works the same way, and so do the other names saved on the card. If a name fits more than one character in the chat, Marinara does not guess, and the line uses the shared voice.
 
 ### Narrator voice
 
@@ -142,7 +146,16 @@ Each list starts with the voices known to be of that gender. Voices whose gender
 
 A tracked NPC without a personal voice gets a stable pick from the matching list and keeps it for the session. An NPC with an assigned voice keeps that voice. NPCs with unclear gender pick from both lists.
 
-To pick the voice of one NPC yourself, use that NPC's row in the Adventure journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
+To pick the voice of one NPC in Game mode yourself, use that NPC's row in the Adventure journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
+
+### Voices for Roleplay NPCs
+
+An NPC is a character without a card. You can give an NPC in a Roleplay chat its own voice. Marinara saves the choice in that chat only.
+
+1. In the tracker, find the NPC under **Present characters**.
+2. Click the speaker icon in the NPC's name row and pick a voice. To go back, click **Use automatic voice**.
+
+The same choice is in [Voice script & takes](#edit-a-script-and-record-takes), on each line the NPC speaks. The speaker icon shows only while text to speech is on. If two NPCs share a name and Marinara cannot tell them apart, no voice can be picked.
 
 ## Audio format and speed
 
@@ -168,12 +181,25 @@ Each **Auto-play** toggle reads one kind of new message as soon as it finishes g
 - **Roleplay messages**: new Roleplay replies.
 - **Conversation messages**: new Conversation replies.
 - **Game narration**: new Game mode narration and combat lines.
+- **My messages**: also reads your own messages when your persona has a voice. It starts on. Turn it off to hear only the replies. **Speak** on your own message works either way.
 - **Progressive playback**: starts the first line of a multi-line reply at once instead of waiting for the whole reply.
 - **Only read dialogues**: reads only quoted or tagged spoken lines and skips plain narration.
 
 Auto-play fires once, on the newest reply, when it finishes. It does not re-read old messages when you reopen or scroll a chat.
 
 In Roleplay, voice preparation starts as soon as the main reply is saved. If an enabled agent rewrites the reply, such as Prose Guardian, Marinara waits for the final text.
+
+### Settings for a speech server on your own computer
+
+A local server can need a while for each line. With **Progressive playback** on and an OpenAI-compatible server on your own computer or network, three more settings appear:
+
+| Setting | What it does | Range | Default |
+| --- | --- | --- | --- |
+| **Generate ahead (clips)** | Prepares this many of the next clips while one plays. More clips leave fewer gaps, but are wasted if you stop. | 1 to 12 | 6 |
+| **Narration length (characters)** | Splits long narration at paragraphs and sentences. Shorter clips start sooner, but can change how the voice sounds. | 150 to 900 | 320 |
+| **Minimum speaker pause (ms)** | Leaves a short pause when the speaker changes. A longer dialogue pause still applies. | 0 to 500 | 180 |
+
+In Roleplay, Marinara also prepares the reply while it still reads your own message.
 
 ### Roleplay sound cues
 
@@ -205,6 +231,12 @@ These filters apply to manual playback and auto-play, including Game narration a
 
 Turn on **Roleplay speaker extractor** to see **Enable emotion indicators**. It adds voice directions without changing the dialogue words. With emotion indicators on, text in square brackets goes to the speech service even when **Skip text inside square brackets** is on. This can include notes. To keep bracketed notes out of speech, turn emotion indicators off and leave the skip on. Directions such as `[Low, steady voice, restrained urgency]` stay whole when a long line is split. Known speaker and scene labels are still removed. The speech model decides how to use each direction. With a model on the **Voice** job, **Game narration** and emotion indicators on, Game scene, party and combat dialogue can include directions too.
 
+### Send emotion
+
+With an OpenAI-compatible server or NanoGPT, **Send emotion** tells the server how a line should sound, such as angry or shy. Until you change it, it is on for models whose name starts with `gpt-4o` and off for others. Turn it on if your server accepts OpenAI's `instructions` field. If the server then returns an error, turn it off again.
+
+OpenRouter and Mistral do not take these directions, so the switch is not shown for them.
+
 ## Speak one message
 
 Once a model is on the **Voice** job, a **Speak** button (a speaker icon) appears under **More actions** on each character or narrator message.
@@ -217,6 +249,20 @@ Once a model is on the **Voice** job, a **Speak** button (a speaker icon) appear
 In Roleplay, **Voice controls** (the headphones icon) under **More actions** has more buttons. While a message speaks, it shows **Pause speaking**, **Resume speaking** and **Restart speaking**. It also holds the **Line volume** slider, from 0 to 100 percent (default 50), which is separate from the Game mode mixer and the Conversation call volume.
 
 If it did not work, see [Troubleshooting](#troubleshooting).
+
+### Edit a script and record takes
+
+The voice script lists every line of a Roleplay message in the order it is read, with its speaker and its recordings. Use it to fix a wrong speaker, change how a line is read or try a line again. A take is one recording of a line.
+
+1. Under the message, click **More actions**, then **Voice controls**, then **Voice script & takes**.
+2. To hear one line, click **Play**. To record it again, click **New take**. The arrows switch between takes, and the chosen take is the one you hear when the message is read.
+3. To change a line, click **Edit**. You can change its type, speaker and text. Click **Save**.
+
+Long narration is made of several clips. They are listed under the same line, each with its own **Play** and **New take**.
+
+- **Extract script** shows when **Roleplay speaker extractor** is on and the message has no script yet. It asks the extractor's model once. Opening the window asks no model. Until then, the window shows the lines as they are read without a script. Only a script can be edited.
+- When you change a line's text, or its voice in this window, its earlier takes stay. They say which text or voice they used.
+- **Re-extract** and **Remove line** delete the takes of lines that are gone. **Clear all takes** deletes every take of the message.
 
 ## Cached clips
 
