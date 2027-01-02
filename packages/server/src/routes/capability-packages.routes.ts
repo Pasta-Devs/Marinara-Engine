@@ -1,8 +1,11 @@
 import { sha256Hex } from "../utils/sha256.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { ContentPackDownloadError } from "../services/capability-packages/content-packs.js";
 import {
   BUILT_IN_AGENT_MANIFESTS,
+  contentPackIdSchema,
+  contentPackSchema,
   EXPERIENCE_FILE_CONTENT_TYPE,
   ExperienceFileError,
   type InstalledRuleset,
@@ -102,6 +105,7 @@ const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 const installBody = z.object({
   expectedVersion: packageVersion,
   expectedArtifactSha256: sha256,
+  expectedContentPacks: z.array(contentPackSchema).max(32).optional(),
   /** The page's language, for a ruleset's language pack (1.811). */
   locale: rulesetLocale.optional(),
 });
@@ -326,26 +330,56 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
     // The verification step already read and hashed these exact bytes.
     return reply.send(entrypoint.data);
   });
-  app.get<{ Params: { id: string; "*": string } }>("/:id/assets/*", async (request, reply) => {
-    const { id, "*": assetPath } = packageAssetParams.parse(request.params);
-    const asset = await capabilityPackageManager.packageAsset(id, assetPath);
-    if (!asset) return notFound(reply, "Active package asset not found");
-    const etag = packageFileEtag(asset.sha256);
-    // Never `immutable`: install policy permits republishing the SAME version
-    // with different bytes (assertNotDowngrade refuses only lower versions),
-    // and the URL carries no content digest — an immutable response could pin
-    // stale art for a year. no-cache + the hash ETag keeps revalidation cheap:
-    // an unchanged asset answers 304 with no body.
-    reply.header("Cache-Control", "private, no-cache, must-revalidate");
-    reply.header("ETag", etag);
-    reply.header("X-Content-Type-Options", "nosniff");
-    if (ifNoneMatchSatisfied(request.headers["if-none-match"], etag)) {
-      return reply.status(304).send();
-    }
-    reply.header("Content-Type", asset.contentType);
-    // The verification step read and hashed these exact bytes.
-    return reply.send(asset.data);
-  });
+  for (const route of ["/:id/assets/*", "/:id/content-packs/:packId/assets/*"]) {
+    app.get<{ Params: { id: string; packId?: string; "*": string } }>(route, async (request, reply) => {
+      const { id, "*": assetPath } = packageAssetParams.parse(request.params);
+      const packId = contentPackIdSchema.optional().parse(request.params.packId);
+      const asset = await capabilityPackageManager.packageAsset(id, assetPath, packId);
+      if (!asset) return notFound(reply, "Active package asset not found");
+      const etag = packageFileEtag(asset.sha256);
+      // Never `immutable`: install policy permits republishing the SAME version
+      // with different bytes (assertNotDowngrade refuses only lower versions),
+      // and the URL carries no content digest — an immutable response could pin
+      // stale art for a year. no-cache + the hash ETag keeps revalidation cheap:
+      // an unchanged asset answers 304 with no body.
+      reply.header("Cache-Control", "private, no-cache, must-revalidate");
+      reply.header("ETag", etag);
+      reply.header("X-Content-Type-Options", "nosniff");
+      if (ifNoneMatchSatisfied(request.headers["if-none-match"], etag)) {
+        return reply.status(304).send();
+      }
+      reply.header("Content-Type", asset.contentType);
+      // The verification step read and hashed these exact bytes.
+      return reply.send(asset.data);
+    });
+  }
+  app.post<{ Params: { id: string; packId: string } }>(
+    "/:id/content-packs/:packId",
+    { preHandler: waitForThatPackage, config: { rateLimit: PACKAGE_INSTALL_RATE_LIMIT } },
+    async (request, reply) => {
+      if (!requirePrivilegedAccess(request, reply, { feature: "Agent content packs" })) return;
+      const { id, packId } = packageParams.extend({ packId: contentPackIdSchema }).parse(request.params);
+      const { expectedVersion, expectedSha256, selected } = z
+        .object({
+          expectedVersion: packageVersion,
+          expectedSha256: sha256,
+          selected: z.boolean(),
+        })
+        .strict()
+        .parse(request.body);
+      try {
+        return await capabilityPackageManager.setContentPack(id, packId, expectedVersion, expectedSha256, selected);
+      } catch (error) {
+        if (error instanceof ContentPackDownloadError) return reply.status(502).send({ error: error.message });
+        if (
+          error instanceof CapabilityPackageVersionMismatchError ||
+          error instanceof CapabilityPackageCompatibilityError
+        )
+          return reply.status(409).send({ error: error.message });
+        throw error;
+      }
+    },
+  );
   app.post<{
     Params: { id: string };
     Body: { expectedVersion: string; expectedArtifactSha256: string; locale?: string };
@@ -355,13 +389,20 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
     async (request, reply) => {
       if (!requirePrivilegedAccess(request, reply, { feature: "Agent package installation" })) return;
       const { id } = packageParams.parse(request.params);
-      const { expectedVersion, expectedArtifactSha256, locale } = installBody.parse(request.body);
+      const { expectedVersion, expectedArtifactSha256, locale, expectedContentPacks } = installBody.parse(request.body);
       let installed;
       try {
-        installed = await capabilityPackageManager.install(id, expectedVersion, expectedArtifactSha256, locale);
+        installed = await capabilityPackageManager.install(
+          id,
+          expectedVersion,
+          expectedArtifactSha256,
+          locale,
+          expectedContentPacks,
+        );
       } catch (error) {
         // A version this Engine refuses says why ("Package requires capability API 1.342; this Engine supports
         // 1.341"), instead of the error handler's "Internal Server Error".
+        if (error instanceof ContentPackDownloadError) return reply.status(502).send({ error: error.message });
         if (
           error instanceof CapabilityPackageVersionMismatchError ||
           error instanceof CapabilityPackageCompatibilityError

@@ -1,6 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react";
-import { compareCapabilityPackageVersions } from "@marinara-engine/shared";
+import {
+  compareCapabilityPackageVersions,
+  packageDownloadBytes,
+  type InstalledCapabilityPackage,
+} from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
 import { RUNS_ON_PHONE } from "../../../lib/build-flags";
@@ -49,13 +53,15 @@ const SORT_LABEL_KEYS = {
 function sortEntries(
   entries: readonly OrganizerEntry[],
   key: SortKey,
-  installedAt: (id: string) => string = () => "",
+  installedById?: ReadonlyMap<string, InstalledCapabilityPackage>,
 ): readonly OrganizerEntry[] {
   if (key === "store") return entries;
+  const size = (entry: OrganizerEntry) => packageDownloadBytes(entry, installedById?.get(entry.manifest.id));
+  const installedAt = (id: string) => installedById?.get(id)?.installedAt ?? "";
   return runnableFirst(
     [...entries].sort((a, b) =>
       key === "size"
-        ? b.artifact.bytes - a.artifact.bytes
+        ? size(b) - size(a)
         : key === "newest"
           ? installedAt(b.manifest.id).localeCompare(installedAt(a.manifest.id))
           : (key === "name-desc" ? -1 : 1) * a.manifest.name.localeCompare(b.manifest.name),
@@ -95,7 +101,8 @@ function EmptyLine({ children }: { children: ReactNode }) {
 export function SectionPage({ section, entries }: { section: OrganizerSectionId; entries: readonly OrganizerEntry[] }) {
   const { t: localizeUi } = useUiTranslation();
   const [sort, setSort] = useState<SortKey>("store");
-  const sorted = sortEntries(entries, sort);
+  const { installedById } = useOrganizer();
+  const sorted = sortEntries(entries, sort, installedById);
   return (
     <div>
       <PageHeader title={localizeUi(sectionLabelKey(section))} hint={localizeUi(sectionHintKey(section))}>
@@ -124,7 +131,7 @@ export function InstalledPage({ entries }: { entries: readonly OrganizerEntry[] 
   const rows = sortEntries(
     entries.filter((entry) => installedById.has(entry.manifest.id)),
     sort,
-    (id) => installedById.get(id)?.installedAt ?? "",
+    installedById,
   );
   return (
     <div>
@@ -146,7 +153,7 @@ export function InstalledPage({ entries }: { entries: readonly OrganizerEntry[] 
                 key={entry.manifest.id}
                 entry={entry}
                 withMenu
-                side={formatBytes(entry.artifact.bytes)}
+                side={formatBytes(packageDownloadBytes(entry, installed))}
                 meta={
                   <>
                     {localizeUi(typeLabelKey(typeOf(entry)))} · {installed.version}

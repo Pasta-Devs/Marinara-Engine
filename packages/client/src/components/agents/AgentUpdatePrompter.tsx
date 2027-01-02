@@ -6,7 +6,9 @@ import {
   useInstallCapabilityPackage,
   usePendingCapabilityPackageUpdates,
 } from "../../hooks/use-capability-packages";
-import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
+import { ApiError, getPrivilegedActionErrorMessage } from "../../lib/api-client";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { formatBytes } from "./organizer/organizer-model";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
 import { useUIStore } from "../../stores/ui.store";
@@ -77,6 +79,7 @@ export function AgentUpdatePrompter({
             id: update.id,
             expectedVersion: update.version,
             expectedArtifactSha256: update.artifactSha256,
+            expectedContentPacks: update.contentPacks,
           });
           const restartRequired = installed.status === "restart-required";
           clean &&= !restartRequired;
@@ -87,7 +90,8 @@ export function AgentUpdatePrompter({
             error,
             localizeUi("ui.agents.agentupdateprompter.someUpdatesCouldNotBeApplied"),
           );
-          setResults((current) => ({ ...current, [update.id]: { status: "failed", error: message } }));
+          const refresh = error instanceof ApiError && error.status === 409;
+          setResults((current) => ({ ...current, [update.id]: { status: "failed", error: message, refresh } }));
         }
       }
       setPhase("done");
@@ -95,6 +99,61 @@ export function AgentUpdatePrompter({
     },
     [install, localizeUi],
   );
+
+  const retry = async (id: string) => {
+    const previous = prompted?.find((item) => item.id === id);
+    const result = results[id];
+    if (!prompted || !previous || phase !== "done" || result?.status !== "failed") return;
+    if (!result.refresh) return run([previous]);
+
+    // Another client may have changed the selection. Retry cannot consent to a different download.
+    setPhase("running");
+    const pending = await refetchPendingUpdates();
+    if (pending.isError) {
+      setPhase("done");
+      toast.error(
+        getPrivilegedActionErrorMessage(
+          pending.error,
+          localizeUi("ui.agents.agentupdateprompter.someUpdatesCouldNotBeApplied"),
+        ),
+      );
+      return;
+    }
+    const current = pending.data?.find((item) => item.id === id);
+    if (!current) {
+      const remaining = prompted.filter((item) => item.id !== id);
+      if (!remaining.length) return finish(prompted);
+      setPhase("done");
+      setPrompted(remaining);
+      setResults((rows) => {
+        const next = { ...rows };
+        delete next[id];
+        return next;
+      });
+      return;
+    }
+    setPrompted(prompted.map((item) => (item.id === id ? current : item)));
+    const packs = current.contentPacks?.map((pack) => pack.name).join(", ");
+    const approved = await showConfirmDialog({
+      title: current.downloadBytes
+        ? localizeUi("ui.agents.packs.reviewTitle", { size: formatBytes(current.downloadBytes) })
+        : localizeUi("ui.agents.agentupdatedialog.agentUpdatesAvailable"),
+      message: [
+        current.name,
+        localizeUi("ui.agents.organizer.versionChange", { from: current.installedVersion, to: current.version }),
+        packs && localizeUi("ui.agents.packs.review", { packs }),
+        current.restartRequired &&
+          localizeUi(
+            RUNS_ON_PHONE ? "ui.agents.agentupdatedialog.thenReopenApp" : "ui.agents.agentupdatedialog.restartRequired",
+          ),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      confirmLabel: localizeUi("ui.agents.packs.confirm"),
+    });
+    if (approved) return run([current]);
+    setPhase("done");
+  };
 
   const handleUpdate = useCallback(async () => {
     if (!prompted || phase !== "ask") return;
@@ -173,10 +232,7 @@ export function AgentUpdatePrompter({
       }
       onUpdate={() => void handleUpdate()}
       onNotNow={() => void handleNotNow()}
-      onRetry={(id) => {
-        const update = prompted.find((item) => item.id === id);
-        if (update && phase === "done") void run([update]);
-      }}
+      onRetry={(id) => void retry(id)}
       onClose={() => leave(prompted)}
       onRestart={
         restartNeeded && canRestart

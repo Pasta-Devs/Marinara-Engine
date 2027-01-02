@@ -1,11 +1,19 @@
 import { ArrowUpRight, BookOpen, Check, House, MoreHorizontal, Plus } from "lucide-react";
+import { isInstalledCapabilityReady, packageDownloadBytes, type ContentPack } from "@marinara-engine/shared";
+import { toast } from "sonner";
+import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
 import { PackageStartState } from "../PackageStartState";
 import { AgentReleaseNoteList } from "../AgentReleaseNoteList";
 import { AgentVersionHistory } from "../AgentVersionHistory";
-import { packageRunsHere, useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
+import {
+  packageRunsHere,
+  useCapabilityPackageReleaseNotes,
+  useChangeContentPack,
+} from "../../../hooks/use-capability-packages";
 import {
   formatBytes,
   checkReasonOf,
@@ -59,6 +67,100 @@ function WhatsNew({ packageId, version }: { packageId: string; version: string }
   return (
     <Section title={localizeUi("ui.agents.organizer.whatsNewVersion", { version })}>
       <AgentReleaseNoteList entries={[note]} />
+    </Section>
+  );
+}
+
+function ContentPacks({ entry }: { entry: OrganizerEntry }) {
+  const { t } = useUiTranslation();
+  const { installedById, pending } = useOrganizer();
+  const mutation = useChangeContentPack();
+  const installed = installedById.get(entry.manifest.id);
+  const packs = (installed?.manifest ?? entry.manifest).contributions?.contentPacks ?? [];
+  const updating = hasUpdate(entry, installed);
+  const required = updating ? (entry.manifest.contributions?.contentPacks?.filter((pack) => pack.required) ?? []) : [];
+  const current = updating ? packs.filter((pack) => !pack.required) : packs;
+  if (!required.length && !current.length) return null;
+  const ready = installed && isInstalledCapabilityReady(installed) && !installed.notDownloadedHere;
+
+  async function change(pack: ContentPack, selected: boolean) {
+    if (!installed || !ready) return;
+    const confirmed = await showConfirmDialog({
+      title: t(selected ? "ui.agents.packs.addTitle" : "ui.agents.packs.removeTitle", { name: pack.name }),
+      message: selected
+        ? t("ui.agents.packs.addHint", { size: formatBytes(pack.bytes) })
+        : t("ui.agents.packs.removeHint"),
+      confirmLabel: t(selected ? "ui.agents.packs.add" : "ui.agents.packs.remove"),
+      ...(!selected ? { tone: "destructive" as const } : {}),
+    });
+    if (!confirmed) return;
+    try {
+      await mutation.mutateAsync({ installed, pack, selected });
+    } catch (error) {
+      toast.error(getPrivilegedActionErrorMessage(error, t("ui.agents.packs.error")));
+    }
+  }
+
+  function list(items: ContentPack[]) {
+    return (
+      <ul className="divide-y divide-[var(--border)]">
+        {items.map((pack) => {
+          const selected = installed?.optionalContentPacks?.includes(pack.id);
+          const busy = mutation.isPending && mutation.variables.pack.id === pack.id;
+          return (
+            <li key={pack.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="min-w-0 flex-1 basis-32">
+                <p className="text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">{pack.name}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  {t(
+                    pack.required
+                      ? "ui.agents.packs.required"
+                      : selected
+                        ? "ui.agents.organizer.installed"
+                        : "ui.agents.packs.optional",
+                  )}{" "}
+                  · {formatBytes(pack.bytes)}
+                </p>
+              </div>
+              {ready && !pack.required && (
+                <button
+                  type="button"
+                  className={cn(SECONDARY_ACTION, "h-11 max-w-full px-3 text-sm")}
+                  disabled={pending || mutation.isPending}
+                  aria-busy={busy}
+                  aria-label={t(selected ? "ui.agents.packs.removeName" : "ui.agents.packs.addName", {
+                    name: pack.name,
+                  })}
+                  onClick={() => void change(pack, !selected)}
+                >
+                  {t(
+                    busy ? "ui.agents.organizer.working" : selected ? "ui.agents.packs.remove" : "ui.agents.packs.add",
+                  )}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  return (
+    <Section title={t("ui.agents.packs.title")}>
+      {required.length > 0 && (
+        <>
+          <h4 className="text-sm font-semibold">
+            {t("ui.agents.organizer.statusReady", { version: entry.manifest.version })}
+          </h4>
+          {list(required)}
+        </>
+      )}
+      {updating && installed && current.length > 0 && (
+        <h4 className="mt-3 text-sm font-semibold">
+          {t("ui.agents.organizer.statusInstalled", { version: installed.version })}
+        </h4>
+      )}
+      {current.length > 0 && list(current)}
     </Section>
   );
 }
@@ -219,7 +321,9 @@ export function AgentPage({
                 {localizeUi("ui.agents.organizer.facts.chatCount", { count: chatCountById.get(manifest.id) ?? 0 })}
               </Fact>
             )}
-            <Fact label={localizeUi("ui.agents.organizer.facts.size")}>{formatBytes(entry.artifact.bytes)}</Fact>
+            <Fact label={localizeUi("ui.agents.organizer.facts.size")}>
+              {formatBytes(packageDownloadBytes(entry, installed))}
+            </Fact>
             <Fact label={localizeUi("ui.agents.organizer.facts.source")}>
               {localizeUi(customSource ? "ui.agents.organizer.facts.custom" : "ui.agents.organizer.facts.official")}
             </Fact>
@@ -227,6 +331,7 @@ export function AgentPage({
         </div>
 
         <div className="mt-6 min-w-0 space-y-6">
+          <ContentPacks entry={entry} />
           {previews.length > 0 && (
             <Section title={localizeUi("ui.agents.organizer.preview")}>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

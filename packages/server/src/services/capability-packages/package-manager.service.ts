@@ -3,6 +3,9 @@ import { extname } from "../../utils/posix-path.js";
 import { z } from "zod";
 import {
   APP_VERSION,
+  contentPacksForInstall,
+  packageDownloadBytes,
+  type ContentPack,
   containsDecisionStatements,
   parseCapabilityCatalogWithCompat,
   capabilityPackageManifestSchema,
@@ -79,6 +82,7 @@ import {
   removeFolder,
 } from "../../platform/files.js";
 import { safeFetch } from "../../utils/security.js";
+import { changePackage, prepareContentPacks, pruneContentPacks, readContentPackAsset } from "./content-packs.js";
 import { sanitizeExperienceAsset } from "./experience-asset-sanitizer.js";
 import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
 import { OutboundResponseError, OutboundUrlPolicyError } from "../../utils/outbound-http.js";
@@ -183,6 +187,16 @@ function officialCatalogRoot(branch: OfficialAgentBranch): string {
 }
 function officialArtifactRoot(branch: OfficialAgentBranch): string {
   return `${OFFICIAL_AGENT_RAW_ROOT}/${branch}/artifacts`;
+}
+
+function contentPackRoot() {
+  const branch = resolveOfficialAgentBranch();
+  if (CATALOG_URL !== resolveCapabilityCatalogUrl(APP_VERSION, "", branch)) {
+    throw new CapabilityPackageCompatibilityError(
+      "Content packs require the official Agent catalog for this Engine channel.",
+    );
+  }
+  return officialArtifactRoot(branch);
 }
 function officialArtworkRoot(branch: OfficialAgentBranch): string {
   return `${OFFICIAL_AGENT_RAW_ROOT}/${branch}/artwork/agent-covers`;
@@ -752,6 +766,7 @@ async function resolveReadyInstalledPackage(
     ...hydrated,
     version: hydrated.previousVersion,
     manifest: hydrated.previousManifest,
+    optionalContentPacks: hydrated.previousOptionalContentPacks,
   };
 }
 
@@ -840,6 +855,12 @@ export function findPendingCapabilityPackageUpdates(
       installedVersion: installed.version,
       version: entry.manifest.version,
       artifactSha256: entry.artifact.sha256,
+      ...(entry.manifest.contributions?.contentPacks
+        ? {
+            contentPacks: contentPacksForInstall(entry.manifest, installed),
+            downloadBytes: packageDownloadBytes(entry, installed),
+          }
+        : {}),
       restartRequired: entry.manifest.restartRequired,
     }));
 }
@@ -1097,8 +1118,19 @@ async function installCatalogPackage(
   entry: CapabilityCatalogPackage,
   activateDuringStartup = false,
   download: (url: string, maximum: number) => Promise<Buffer> = fetchBytes,
+  reviewed: ContentPack[] = [],
 ) {
   const { manifest, artifact } = entry;
+  const current = (await readRegistry()).packages.find((item) => item.id === manifest.id);
+  const packs = contentPacksForInstall(manifest, current);
+  if (manifest.contributions?.contentPacks) {
+    if (activateDuringStartup)
+      throw new CapabilityPackageCompatibilityError("Content packs require installation from the Agent organizer.");
+    contentPackRoot();
+  }
+  if (JSON.stringify(packs) !== JSON.stringify(reviewed)) {
+    throw new CapabilityPackageVersionMismatchError("The content packs changed. Review the download and try again.");
+  }
   const isRuleset = manifest.kind.includes("ruleset");
   if (isRuleset && !isRulesetFileArtifact(entry)) {
     throw new Error(
@@ -1251,13 +1283,23 @@ async function installCatalogPackage(
     if (rulesetIssue) throw new Error(rulesetIssue);
   }
 
+  if (packs.length) {
+    await pruneContentPacks(manifest.id, current, packs);
+    await prepareContentPacks(contentPackRoot(), manifest.id, packs);
+  }
   const temporary = capabilityPackagesPath(`.install-${manifest.id}-${Date.now()}`);
   await makeEmptyFolder(temporary);
   try {
     await writeStagedPackageFile(temporary, "manifest.json", manifestBytes);
     for (const [name, data] of verifiedFiles) await writeStagedPackageFile(temporary, name, data);
     if (downloadKey) await markStagedPackageDownloaded(temporary, manifest, downloadKey);
-    const installed = await commitPackageInstall(manifest, temporary, activateDuringStartup);
+    const installed = await commitPackageInstall(manifest, temporary, activateDuringStartup, packs);
+    if (
+      manifest.contributions?.contentPacks ||
+      current?.manifest.contributions?.contentPacks ||
+      current?.previousManifest?.contributions?.contentPacks
+    )
+      await pruneContentPacks(manifest.id, installed);
     // Then its pack in the Engine's language, if the catalog lists one; the version before it keeps none.
     if (isRuleset) await syncRulesetLocalePack(installed, await readRulesetLanguage(), entry, download);
     return { ...installed, usesDecisions };
@@ -1290,19 +1332,27 @@ async function commitPackageInstall(
   manifest: CapabilityPackageManifest,
   temporary: string,
   activateDuringStartup = false,
+  packs: ContentPack[] = [],
 ): Promise<InstalledCapabilityPackage> {
   const installed = await inRegistryTurn(async () => {
-    await moveStagedPackageIntoPlace(temporary, manifest.id, manifest.version);
     const registry = await readRegistry();
     const registryPrevious = registry.packages.find((item) => item.id === manifest.id);
     const previous = registryPrevious ? await hydratePreviousManifest(registryPrevious) : undefined;
-    assertNotDowngrade(await readInstalledVersion(manifest.id), manifest.version);
     const activePrevious =
       previous?.status === "restart-required" && previous.previousVersion && previous.previousManifest
-        ? { version: previous.previousVersion, manifest: previous.previousManifest }
+        ? {
+            version: previous.previousVersion,
+            manifest: previous.previousManifest,
+            optional: previous.previousOptionalContentPacks,
+          }
         : previous
-          ? { version: previous.version, manifest: previous.manifest }
+          ? { version: previous.version, manifest: previous.manifest, optional: previous.optionalContentPacks }
           : null;
+    assertNotDowngrade(await readInstalledVersion(manifest.id), manifest.version);
+    if (JSON.stringify(contentPacksForInstall(manifest, previous)) !== JSON.stringify(packs)) {
+      throw new CapabilityPackageVersionMismatchError("The selected packs changed. Review the download and try again.");
+    }
+    await moveStagedPackageIntoPlace(temporary, manifest.id, manifest.version);
     const record: InstalledCapabilityPackage = {
       id: manifest.id,
       version: manifest.version,
@@ -1313,11 +1363,18 @@ async function commitPackageInstall(
       readiness: manifest.entrypoints.server ? "pending" : "ready",
       readinessError: null,
       legacy: false,
+      ...(manifest.contributions?.contentPacks
+        ? { optionalContentPacks: packs.filter((pack) => !pack.required).map((pack) => pack.id) }
+        : {}),
       // One whose mark cannot be read now stays the version to go back to: it is checked again before it runs.
       ...(activePrevious &&
       activePrevious.version !== manifest.version &&
       !(await isCodeFromElsewhere(activePrevious.manifest, false))
-        ? { previousVersion: activePrevious.version, previousManifest: activePrevious.manifest }
+        ? {
+            previousVersion: activePrevious.version,
+            previousManifest: activePrevious.manifest,
+            previousOptionalContentPacks: activePrevious.optional,
+          }
         : {}),
     };
     await writeRegistry([...registry.packages.filter((item) => item.id !== manifest.id), record]);
@@ -1984,7 +2041,7 @@ export const capabilityPackageManager = {
    *  The union is the ONLY thing this generalization changes — containment,
    *  files[] membership, the passive content-type allowlist, and the hash +
    *  TOCTOU re-verification below it are identical for both sources. */
-  async packageAsset(packageId: string, assetPath: string) {
+  async packageAsset(packageId: string, assetPath: string, packId?: string) {
     const installed = (await readRegistry()).packages.find((item) => item.id === packageId);
     if (!installed) return null;
     const servable = await resolveServableInstalledPackage(installed);
@@ -1994,6 +2051,12 @@ export const capabilityPackageManager = {
     // and a single throwing declaration must not 500 the whole asset surface.
     const normalizedPath = tryNormalizeArchivePath(assetPath);
     if (!normalizedPath) return null;
+    if (packId !== undefined) {
+      const contentType = PACKAGE_ASSET_CONTENT_TYPES.get(extname(normalizedPath).toLowerCase());
+      if (!contentType) return null;
+      const asset = await readContentPackAsset(servable, packId, normalizedPath);
+      return asset ? { installed: servable, contentType, ...asset } : null;
+    }
     // The in-package manifest is metadata about the artifact, never an asset —
     // it cannot be hash-pinned by itself, so refuse it outright.
     if (normalizedPath === "manifest.json") return null;
@@ -2510,6 +2573,8 @@ export const capabilityPackageManager = {
         ...current,
         version: current.previousVersion,
         manifest,
+        optionalContentPacks: current.previousOptionalContentPacks,
+        previousOptionalContentPacks: undefined,
         status: "active",
         error: null,
         readiness: "pending",
@@ -2706,7 +2771,64 @@ export const capabilityPackageManager = {
     return declined.map(({ id }) => id);
   },
 
-  async install(packageId: string, expectedVersion: string, expectedArtifactSha256: string, language?: string) {
+  async setContentPack(packageId: string, packId: string, version: string, hash: string, selected: boolean) {
+    return changePackage(packageId, async () => {
+      const current = (await readRegistry()).packages.find((item) => item.id === packageId);
+      const pack = current?.manifest.contributions?.contentPacks?.find((item) => item.id === packId);
+      if (
+        !current ||
+        current.manifest.id !== packageId ||
+        current.version !== version ||
+        !pack ||
+        pack.required ||
+        pack.sha256 !== hash ||
+        !isInstalledCapabilityReady(current) ||
+        (await isCodeFromElsewhere(current.manifest))
+      ) {
+        throw new CapabilityPackageVersionMismatchError(
+          "This optional pack is unavailable. Refresh the Agent organizer and try again.",
+        );
+      }
+      if (selected) await prepareContentPacks(contentPackRoot(), packageId, [pack]);
+      const updated = await inRegistryTurn(async () => {
+        const registry = await readRegistry();
+        const item = registry.packages.find((item) => item.id === packageId);
+        if (
+          !item ||
+          item.version !== version ||
+          item.installedAt !== current.installedAt ||
+          !isInstalledCapabilityReady(item)
+        ) {
+          throw new CapabilityPackageVersionMismatchError(
+            "The installed Agent changed. Refresh the Agent organizer and try again.",
+          );
+        }
+        const ids = new Set(item.optionalContentPacks);
+        if (selected) ids.add(packId);
+        else {
+          ids.delete(packId);
+          item.previousOptionalContentPacks = item.previousOptionalContentPacks?.filter((id) => id !== packId);
+        }
+        item.optionalContentPacks = [...ids];
+        await writeRegistry(registry.packages);
+        return item;
+      });
+      if (!selected) {
+        // Leave any interrupted downloads of other packs available for a retry.
+        const others = updated.manifest.contributions?.contentPacks?.filter((entry) => entry.id !== packId);
+        await pruneContentPacks(packageId, updated, others);
+      }
+      return updated;
+    });
+  },
+
+  async install(
+    packageId: string,
+    expectedVersion: string,
+    expectedArtifactSha256: string,
+    language?: string,
+    reviewed?: ContentPack[],
+  ) {
     // Marks a start has not written yet belong to the records being replaced here, not to the new ones.
     await this.saveRuntimeStates();
     // The page's language, so a ruleset's pack comes in it (1.811).
@@ -2721,7 +2843,7 @@ export const capabilityPackageManager = {
         `This Agent package changed after it was reviewed. Review the current ${entry.manifest.id} package and try again.`,
       );
     }
-    const installed = await installCatalogPackage(entry);
+    const installed = await changePackage(packageId, () => installCatalogPackage(entry, false, fetchBytes, reviewed));
     // A package without a server runs as soon as it is installed. One with a server is pruned once it has started.
     if (installed.status === "active" && installed.readiness === "ready") await this.pruneVersions(installed.id);
     return installed;
@@ -2770,29 +2892,37 @@ export const capabilityPackageManager = {
   },
 
   async uninstall(packageId: string): Promise<(InstalledCapabilityPackage & { agentIds: string[] }) | false> {
-    await this.saveRuntimeStates();
-    const existing = (await readRegistry()).packages.find((item) => item.id === packageId);
-    if (!existing) return false;
-    const agentIds = await readInstalledAgentIds(existing);
-    if (existing.manifest.kind.includes("conversation-calls")) {
-      await sidecarSpeechService.deleteAllModels();
-    }
-    const replaced = await inRegistryTurn(async () => {
-      const { packages } = await readRegistry();
-      const current = packages.find((item) => item.id === packageId);
-      if (current && (current.version !== existing.version || current.installedAt !== existing.installedAt))
-        return true;
-      await writeRegistry(packages.filter((item) => item.id !== packageId));
-      await removeFolder(capabilityPackagesPath("versions", packageId));
-      return false;
+    const result = await changePackage(packageId, async () => {
+      await this.saveRuntimeStates();
+      const existing = (await readRegistry()).packages.find((item) => item.id === packageId);
+      if (!existing) return false;
+      const agentIds = await readInstalledAgentIds(existing);
+      if (existing.manifest.kind.includes("conversation-calls")) {
+        await sidecarSpeechService.deleteAllModels();
+      }
+      let removed = false;
+      try {
+        await inRegistryTurn(async () => {
+          const { packages } = await readRegistry();
+          const current = packages.find((item) => item.id === packageId);
+          if (current && (current.version !== existing.version || current.installedAt !== existing.installedAt)) return;
+          await writeRegistry(packages.filter((item) => item.id !== packageId));
+          removed = true;
+          await removeFolder(capabilityPackagesPath("versions", packageId));
+        });
+      } finally {
+        // After the registry write there is no installed record to drive a later cleanup retry.
+        if (removed) await pruneContentPacks(packageId);
+      }
+      if (!removed) return "retry" as const;
+      try {
+        await clearDeclinedUpdate(packageId);
+      } catch (error) {
+        logger.warn(error, "Could not clear the deferred update marker for removed capability package %s", packageId);
+      }
+      return { ...existing, agentIds };
     });
-    // An install or a rollback had its turn first. That version can have other agents, so start again from its record.
-    if (replaced) return this.uninstall(packageId);
-    try {
-      await clearDeclinedUpdate(packageId);
-    } catch (error) {
-      logger.warn(error, "Could not clear the deferred update marker for removed capability package %s", packageId);
-    }
-    return { ...existing, agentIds };
+    // Retry outside the queue so a rollback during removal cannot deadlock its own package.
+    return result === "retry" ? this.uninstall(packageId) : result;
   },
 };

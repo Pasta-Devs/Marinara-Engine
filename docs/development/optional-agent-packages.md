@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.884 when this line was checked). The version sections below are not in numeric order.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.885 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 
@@ -1072,6 +1072,16 @@ await api.registerRoutes(
 - `media: true` on a route of any other method makes `registerRoutes` throw.
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
+
+### Capability API 1.885 – Agent content packs
+
+An official Agent ZIP can declare `contributions.contentPacks` in its v2 manifest. Each entry has `id`, `name`, `required`, `bytes` (index plus files) and `sha256` (index). Omit the field for ordinary Agents. Older Engines skip entries with unknown fields.
+
+Publish `artifacts/content-packs/<agent>/<sha256>/index.json` and its files together on the matching Marinara-Agents branch. The index lists `files` with a relative `path`, byte count `bytes` and `sha256`. Only JSON, PNG, JPEG, GIF and WebP are allowed.
+
+An Agent can declare up to 32 packs totaling 1 GiB. Each pack can contain up to 1,024 files of 16 MiB each. Keep the index within 512 KiB and the whole pack, including its index, within 256 MiB. Use distinct pack IDs and index hashes. File paths must be unique even when you ignore capitalization.
+
+Read installed files at `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. An unselected pack returns `404`. Publish a new Agent version to update a pack. The user reviews required packs and any optional packs they already selected together.
 
 ### Capability API 1.884: a last frame and pictures of people in a clip
 

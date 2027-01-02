@@ -10,13 +10,15 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from
 import { AgentArtwork } from "./AgentArtwork";
 import { AgentReleaseNoteList } from "./AgentReleaseNoteList";
 import { NotableChangeMarker } from "./NotableChangeMarker";
-import { taglineOf } from "./organizer/organizer-model";
+import { formatBytes, taglineOf } from "./organizer/organizer-model";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 
 export type AgentUpdatePhase = "ask" | "running" | "done";
 export type AgentUpdateResult =
-  { status: "running" } | { status: "updated"; restartRequired: boolean } | { status: "failed"; error: string };
+  | { status: "running" }
+  | { status: "updated"; restartRequired: boolean }
+  | { status: "failed"; error: string; refresh?: boolean };
 
 /** Prompt shown when installed Agent packages have compatible updates waiting.
  *
@@ -190,6 +192,14 @@ export function AgentUpdateDialog({
                       <span className="font-medium text-[var(--foreground)]">{update.version}</span>
                       {entry && ` · ${taglineOf(entry)}`}
                     </span>
+                    {update.contentPacks?.length && update.downloadBytes ? (
+                      <span className="mt-1 block break-words text-xs text-[var(--foreground)]">
+                        {localizeUi("ui.agents.packs.update", {
+                          size: formatBytes(update.downloadBytes),
+                          packs: update.contentPacks.map((p) => p.name).join(", "),
+                        })}
+                      </span>
+                    ) : null}
                   </label>
                   {phase === "ask" ? (
                     <Checkbox

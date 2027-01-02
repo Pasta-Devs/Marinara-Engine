@@ -15833,6 +15833,8 @@ test("Agent updates share one dismissible prompt and remain available after Not 
       installedVersion: "2.0.0",
       version: "2.1.0",
       restartRequired: true,
+      contentPacks: [{ id: "atlas", name: "World atlas", required: true, bytes: 2097152, sha256: "a".repeat(64) }],
+      downloadBytes: 3145728,
     },
   ];
   const declinedUpdateIds = new Set<string>();
@@ -15921,6 +15923,7 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   const worldBuilderRow = updateDialog.locator("li").filter({ hasText: "World Builder" });
   await expect(proseGuardianRow).toContainText("1.0.0 → 1.1.0");
   await expect(worldBuilderRow).toContainText("2.0.0 → 2.1.0");
+  await expect(worldBuilderRow).toContainText("3.0 MB including World atlas");
   // Only the update that needs one carries the restart tag.
   await expect(worldBuilderRow.getByText("Restart", { exact: true })).toHaveCount(1);
   await expect(proseGuardianRow.getByText("Restart", { exact: true })).toHaveCount(0);
@@ -15977,6 +15980,97 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   // The Organizer opens on Home, whose shelf row offers the agent's own Update on every screen size.
   await expect(catalogView.getByRole("button", { name: "Update Prose Guardian", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("Retry reviews content packs changed by another client before installing", async ({ page }) => {
+  const atlas = { id: "atlas", name: "World atlas", required: true, bytes: 2097152, sha256: "a".repeat(64) };
+  const art = { id: "art", name: "City artwork", required: false, bytes: 1048576, sha256: "b".repeat(64) };
+  const update = {
+    id: "world-builder",
+    name: "World Builder",
+    installedVersion: "2.0.0",
+    version: "2.1.0",
+    artifactSha256: "c".repeat(64),
+    restartRequired: false,
+  };
+  const attempts: unknown[] = [];
+  await page.route("**/api/capability-packages/updates/pending", (route) =>
+    route.fulfill({
+      json:
+        attempts.length > 1
+          ? []
+          : [
+              {
+                ...update,
+                contentPacks: attempts.length ? [atlas, art] : [atlas],
+                downloadBytes: attempts.length ? 4194304 : 3145728,
+              },
+            ],
+    }),
+  );
+  await page.route("**/api/capability-packages/catalog", (route) =>
+    route.fulfill({ json: { schemaVersion: 1, generatedAt: "2026-12-16T00:00:00.000Z", packages: [] } }),
+  );
+  await page.route("**/api/capability-packages/world-builder/install", (route) => {
+    attempts.push(route.request().postDataJSON().expectedContentPacks);
+    if (attempts.length === 1) return route.fulfill({ status: 409, json: { error: "The content packs changed." } });
+    return route.fulfill({ json: { id: update.id, version: update.version, status: "installed", error: null } });
+  });
+  await page.goto("/");
+  const ask = page.getByRole("dialog", { name: "Agent updates available" });
+  await waitForPickerWindow(ask);
+  await expect(ask).toContainText("3.0 MB including World atlas");
+  await ask.getByRole("button", { name: "Update all", exact: true }).click();
+  const done = page.getByRole("dialog", { name: "Agent updates finished" });
+  const retry = done.getByRole("button", { name: "Retry", exact: true });
+  await retry.click();
+  const review = page.getByRole("dialog", { name: "Download and install 4.0 MB?" });
+  await expect(review).toContainText("World Builder");
+  await expect(review).toContainText("2.0.0 → 2.1.0");
+  await expect(review).toContainText("World atlas, City artwork");
+  await review.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(retry).toBeEnabled();
+  expect(attempts).toEqual([[atlas]]);
+  await retry.click();
+  await review.getByRole("button", { name: "Download and install", exact: true }).click();
+  await expect(done.getByRole("status")).toContainText("1 updated");
+  expect(attempts).toEqual([[atlas], [atlas, art]]);
+});
+
+test("Retry leaves a newly queued Agent update available when another client finished the first", async ({ page }) => {
+  const first = {
+    id: "map-maker",
+    name: "Map Maker",
+    installedVersion: "1.0.0",
+    version: "1.1.0",
+    artifactSha256: "d".repeat(64),
+    restartRequired: false,
+  };
+  const next = { ...first, id: "city-maker", name: "City Maker", artifactSha256: "e".repeat(64) };
+  const attempts: string[] = [];
+  await page.route("**/api/capability-packages/updates/pending", (route) =>
+    route.fulfill({ json: attempts.length ? [next] : [first] }),
+  );
+  await page.route("**/api/capability-packages/catalog", (route) =>
+    route.fulfill({ json: { schemaVersion: 1, generatedAt: "2026-12-16T00:00:00.000Z", packages: [] } }),
+  );
+  await page.route("**/api/capability-packages/*/install", (route) => {
+    attempts.push(route.request().postDataJSON().expectedArtifactSha256);
+    return route.fulfill({ status: 409, json: { error: "The update changed." } });
+  });
+  await page.goto("/");
+  const ask = page.getByRole("dialog", { name: "Agent updates available" });
+  await waitForPickerWindow(ask);
+  await expect(ask).toContainText(first.name);
+  await ask.getByRole("button", { name: "Update all", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Agent updates finished" })
+    .getByRole("button", { name: "Retry", exact: true })
+    .click();
+  await expect(ask).toContainText(next.name);
+  await expect(ask).not.toContainText(first.name);
+  await expect(ask.getByRole("button", { name: "Update all", exact: true })).toBeEnabled();
+  expect(attempts).toEqual([first.artifactSha256]);
 });
 
 test("the finished Agent updates sheet scrolls to the last agent's error and Retry at every size", async ({

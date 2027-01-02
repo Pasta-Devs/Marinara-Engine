@@ -63,6 +63,8 @@ const served = new Map<string, Uint8Array>();
 let offline = false;
 /** Every host the core asked for. */
 const asked = new Set<string>();
+let catalogRoot: string | undefined;
+const packRequests: Array<{ url: string; catalogRoot: string | undefined }> = [];
 const http = {
   async resolve(hostname: string) {
     asked.add(hostname);
@@ -73,6 +75,9 @@ const http = {
   },
   async request(request: Any) {
     const { hostname, pathname } = new URL(request.url);
+    const catalog = /^\/Pasta-Devs\/Marinara-Agents\/(main|staging)\/catalog\/v\d+\/catalog\.json$/u.exec(pathname);
+    if (hostname === GITHUB && catalog) catalogRoot = `https://${GITHUB}/Pasta-Devs/Marinara-Agents/${catalog[1]}`;
+    if (pathname.includes("/content-packs/")) packRequests.push({ url: request.url, catalogRoot });
     const body = served.get(
       `${hostname}/${pathname
         .split("/")
@@ -88,7 +93,13 @@ const http = {
   },
 };
 
-type Published = { id: string; version: string; phoneServer?: string; restartRequired?: boolean };
+type Published = {
+  id: string;
+  version: string;
+  phoneServer?: string;
+  restartRequired?: boolean;
+  packs?: ReturnType<typeof fixturePack>[];
+};
 const sha256 = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 /** Says that the package's code ran, and which key its environment shows. */
 const REPORTS = (id: string, version: string) =>
@@ -97,12 +108,41 @@ const packageRuns: Array<[string, string | undefined]> = ((globalThis as Any).pa
 /** The versions whose code ran since the last call. */
 const takeRuns = () => packageRuns.splice(0).map(([version]) => version);
 
+function fixturePack(id: string, required: boolean, revision = "first", override?: { path: string; data: Buffer }) {
+  const files = [
+    { path: "cards.json", data: Buffer.from(JSON.stringify({ revision })) },
+    {
+      path: "cards/a.png",
+      data: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    },
+  ];
+  if (override) files[1] = override;
+  const index = Buffer.from(
+    JSON.stringify({ files: files.map(({ path, data }) => ({ path, bytes: data.length, sha256: sha256(data) })) }),
+  );
+  const pack = {
+    id,
+    name: id,
+    required,
+    bytes: files.reduce((n, f) => n + f.data.length, index.length),
+    sha256: sha256(index),
+  };
+  return { pack, files: [{ path: "index.json", data: index }, ...files] };
+}
+
 /** Puts a catalog on `host` with these packages, each with code for the core and the interface, and goes online. */
 function publish(host: typeof GITHUB | typeof ELSEWHERE, packages: Published[]) {
   offline = false;
   for (const address of [...served.keys()]) if (address.startsWith(`${host}/`)) served.delete(address);
   const base = host === GITHUB ? `https://${GITHUB}/Pasta-Devs/Marinara-Agents/main` : `https://${ELSEWHERE}`;
-  const entries = packages.map(({ id, version, phoneServer = REPORTS(id, version), restartRequired = true }) => {
+  const entries = packages.map(({ id, version, phoneServer = REPORTS(id, version), restartRequired = true, packs }) => {
+    for (const { pack, files } of packs ?? []) {
+      for (const { path, data } of files)
+        served.set(`${host}/artifacts/content-packs/${id}/${pack.sha256}/${path}`, data);
+    }
     const files = new Map([
       ["server.mjs", "export const activate = () => {};"],
       ["phone-server.js", phoneServer],
@@ -110,7 +150,8 @@ function publish(host: typeof GITHUB | typeof ELSEWHERE, packages: Published[]) 
     ]);
     const listed = {
       schemaVersion: 2,
-      capabilityApi: { major: 1, minor: 877 },
+      capabilityApi: { major: 1, minor: packs ? 885 : 877 },
+      ...(packs ? { contributions: { contentPacks: packs.map((p) => p.pack) } } : {}),
       builtAgainst: { engineVersion: "2.5.4", engineCommit: "0".repeat(40) },
       id,
       name: `Test package ${id}`,
@@ -173,17 +214,18 @@ async function ask(core: Core, method: string, path: string, body?: unknown, hea
   } catch {
     json = undefined;
   }
-  return { status: response.status, text: answer, json };
+  return { status: response.status, text: answer, json, headers: response.headers };
 }
 
 /** Installs the version of `id` the catalog lists. */
-async function install(core: Core, id: string) {
+async function install(core: Core, id: string, expectedContentPacks?: ReturnType<typeof fixturePack>["pack"][]) {
   const catalog = await ask(core, "GET", "/api/capability-packages/catalog");
   const entry = (catalog.json?.packages as Any[] | undefined)?.find((item) => item.manifest.id === id);
   assert.ok(entry, `the catalog lists ${id}: ${catalog.text.slice(0, 300)}`);
   return ask(core, "POST", `/api/capability-packages/${id}/install`, {
     expectedVersion: entry.manifest.version,
     expectedArtifactSha256: entry.artifact.sha256,
+    expectedContentPacks,
   });
 }
 
@@ -226,8 +268,174 @@ const LANTERN_DATA = "package-data/lantern/notes.json";
 
 await runNamedCases([
   {
+    name: "content pack indexes and passive file types are checked even when the digests match",
+    run: async () => {
+      const files = new MemoryBackend();
+      const id = "pack-types";
+      const invalid = ["../escape.json", "cards.js", "cards.svg", "CARDS.json", "fake.png", "bad.json"];
+      const malformed = invalid.map((path, i) =>
+        fixturePack("pack-" + i, false, "first", { path, data: Buffer.from("<script>bad</script>") }),
+      );
+      const wrongSize = fixturePack("wrong-size", false, "mismatched");
+      wrongSize.pack.bytes++;
+      const packs = [...malformed, wrongSize];
+      const version = "1.0.0";
+      publish(GITHUB, [{ id, version, packs }]);
+      await withPhone(files, iPhone(THIS_IPHONE), async (core) => {
+        const result = await install(core, id);
+        assert.equal(result.status, 200, result.text);
+      });
+      await withPhone(files, iPhone(THIS_IPHONE), async (core) => {
+        for (const { pack } of packs) {
+          const path = `/api/capability-packages/${id}/content-packs/${pack.id}`;
+          const start = packRequests.length;
+          const result = await ask(core, "POST", path, {
+            selected: true,
+            expectedVersion: version,
+            expectedSha256: pack.sha256,
+          });
+          assert.equal(result.status, 502, result.text);
+          if (!["pack-4", "pack-5"].includes(pack.id)) assert.equal(packRequests.length - start, 1, "only the index");
+          assert.equal((await ask(core, "GET", path + "/assets/cards.json")).status, 404);
+        }
+        assert.ok(![...files.files.values()].some((data) => Buffer.from(data).toString() === "<script>bad</script>"));
+      });
+      takeRuns();
+    },
+  },
+  {
+    name: "content packs resume, survive offline restarts and reject an unverified update",
+    run: async () => {
+      const save = "package-data/card-game/save.json";
+      const saved = Buffer.from('{"level":2}');
+      const files = folderWith(new Map([[save, saved]]));
+      const id = "card-game";
+      const path = "/api/capability-packages/card-game/content-packs";
+      const base = fixturePack("base", true);
+      const extra = fixturePack("extra", false, "expansion");
+      const settings = iPhone(THIS_IPHONE);
+      const version = "1.0.0";
+      publish(GITHUB, [{ id, version, packs: [base, extra] }]);
+      const image = `${GITHUB}/artifacts/content-packs/${id}/${base.pack.sha256}/cards/a.png`;
+      served.delete(image);
+      packRequests.length = 0;
+      catalogRoot = undefined;
+      await withPhone(files, settings, async (core) => {
+        assert.equal((await install(core, id)).status, 409, "an old client cannot consent to extra bytes");
+        assert.equal(packRequests.length, 0);
+        assert.equal((await install(core, id, [base.pack])).status, 502);
+        assert.deepEqual(await installed(core), []);
+        assert.equal((await ask(core, "GET", path + "/base/assets/cards.json")).status, 404);
+      });
+      assert.equal(packRequests.length, 3);
+      publish(GITHUB, [{ id, version, packs: [base, extra] }]);
+      await withPhone(files, settings, async (core) => {
+        const result = await install(core, id, [base.pack]);
+        assert.equal(result.status, 200, result.text);
+        assert.equal(packRequests.length, 4, "only the missing image downloads after restart");
+      });
+      const select = (core: Core, selected: boolean, pack = extra.pack, expectedVersion = version) =>
+        ask(core, "POST", path + "/" + pack.id, { selected, expectedVersion, expectedSha256: pack.sha256 });
+      const next = fixturePack("base", true, "next");
+      const changed = copyOf(files);
+      const registry = JSON.parse(Buffer.from(changed.files.get(`${STORE}installed.json`)!).toString("utf8"));
+      registry.packages[0].manifest.contributions.contentPacks[1].required = true;
+      changed.files.set(`${STORE}installed.json`, Buffer.from(JSON.stringify(registry)));
+      await withPhone(changed, settings, async (core) => {
+        assert.equal((await ask(core, "GET", path + "/base/assets/cards.json")).status, 404);
+        assert.equal((await clientBundle(core, id)).status, 404, "a changed pack declaration breaks the phone's mark");
+      });
+      await withPhone(files, settings, async (core) => {
+        assert.equal((await select(core, false, base.pack)).status, 409);
+        assert.equal((await select(core, true, { ...extra.pack, sha256: "b".repeat(64) })).status, 409);
+        assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).status, 404);
+        const extraImage = `${GITHUB}/artifacts/content-packs/${id}/${extra.pack.sha256}/cards/a.png`;
+        served.delete(extraImage);
+        assert.equal((await select(core, true)).status, 502);
+        assert.deepEqual(await installed(core), ["card-game 1.0.0 ready"], "an interrupted expansion can be retried");
+        assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).status, 404);
+        served.set(extraImage, extra.files[2].data);
+        const beforeRetry = packRequests.length;
+        const requests = await Promise.all([select(core, true), select(core, true)]);
+        for (const r of requests) assert.equal(r.status, 200, r.text);
+        assert.equal(packRequests.length - beforeRetry, 1, "two clients share the remaining download");
+        assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).json.revision, "expansion");
+        assert.equal((await ask(core, "GET", path + "/extra/assets/index.json")).status, 404);
+        publish(GITHUB, [{ id, version: "1.1.0", packs: [next, extra] }]);
+        served.set(`${GITHUB}/artifacts/content-packs/${id}/${next.pack.sha256}/cards.json`, Buffer.from("bad"));
+        assert.equal((await install(core, id, [next.pack])).status, 409, "the selected expansion must be reviewed too");
+        assert.equal((await install(core, id, [next.pack, extra.pack])).status, 502);
+        assert.deepEqual(await installed(core), ["card-game 1.0.0 ready"]);
+      });
+      offline = true;
+      await withPhone(files, settings, async (core) => {
+        assert.equal((await ask(core, "GET", path + "/base/assets/cards.json")).json.revision, "first");
+        assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).json.revision, "expansion");
+        const url = path + "/base/assets/cards/a.png";
+        const art = await ask(core, "GET", url);
+        assert.equal(art.headers.get("content-type"), "image/png");
+        assert.equal(art.headers.get("x-content-type-options"), "nosniff");
+        const headers = { "if-none-match": art.headers.get("etag")! };
+        assert.equal((await ask(core, "GET", url, undefined, headers)).status, 304);
+        const file = [...files.files.keys()].find((key) => key.endsWith("/" + sha256(base.files[2].data)))!;
+        assert.ok(file);
+        files.files.set(file, Buffer.from("corrupt"));
+        assert.equal((await ask(core, "GET", url, undefined, headers)).status, 500, "304 cannot hide corrupt bytes");
+        files.files.set(file, base.files[2].data);
+        publish(GITHUB, [
+          {
+            id,
+            version: "1.1.0",
+            packs: [next, extra],
+            phoneServer: 'exports.activate = () => { throw new Error("broken"); };',
+          },
+        ]);
+        assert.equal((await install(core, id, [next.pack, extra.pack])).status, 200);
+        assert.equal(
+          (await ask(core, "GET", path + "/base/assets/cards.json")).json.revision,
+          "first",
+          "pending restart",
+        );
+      });
+      offline = true;
+      await withPhone(files, settings, async (core) => {
+        assert.deepEqual(await installed(core), ["card-game 1.0.0 ready"]);
+        assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).json.revision, "expansion");
+        publish(GITHUB, [{ id, version: "1.2.0", packs: [next, extra] }]);
+        assert.equal((await install(core, id, [next.pack, extra.pack])).status, 200);
+      });
+      offline = true;
+      await withPhone(files, settings, async (core) => {
+        assert.equal((await ask(core, "GET", path + "/base/assets/cards.json")).json.revision, "next");
+        assert.equal((await select(core, false, extra.pack, "1.2.0")).status, 200);
+        assert.equal((await ask(core, "GET", path + "/extra/assets/cards.json")).status, 404);
+        assert.ok(!storeOf(files).some((line) => line.includes("/" + extra.pack.sha256 + "/")));
+        const refused = copyOf(files);
+        refused.refuse = (call) => call === `remove ${STORE}versions/${id}`;
+        await withPhone(refused, settings, async (other) => {
+          assert.equal((await ask(other, "DELETE", "/api/capability-packages/card-game")).status, 500);
+          assert.ok(!storeOf(refused).some((line) => line.includes("/content-packs/")));
+          assert.deepEqual(refused.files.get(save), saved);
+        });
+        assert.equal((await ask(core, "DELETE", "/api/capability-packages/card-game")).status, 200);
+        assert.ok(!storeOf(files).some((line) => line.includes("/content-packs/")));
+        assert.deepEqual(files.files.get(save), saved);
+      });
+      publish(ELSEWHERE, [{ id, version, packs: [base] }]);
+      await withPhone(new MemoryBackend(), { MARINARA_AGENT_CATALOG_URL: ELSEWHERE_CATALOG }, async (core) => {
+        assert.equal((await install(core, id, [base.pack])).status, 409, "custom catalogs cannot supply packs");
+      });
+      for (const { url, catalogRoot: root } of packRequests) {
+        assert.ok(root, "the phone read the official catalog before requesting a pack");
+        assert.ok(url.startsWith(`${root}/artifacts/content-packs/${id}/`), `${url} must match the catalog at ${root}`);
+      }
+      takeRuns();
+    },
+  },
+  {
     name: "on an iPhone the official catalog counts, whatever address is configured",
     run: async () => {
+      asked.clear();
       publish(GITHUB, [
         { id: "lantern", version: "1.0.0" },
         { id: "compass", version: "1.0.0" },

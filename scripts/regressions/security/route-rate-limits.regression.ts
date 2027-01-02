@@ -37,6 +37,7 @@ app.post("/api/professor-mari/quick/prompt", async () => ({ ok: true }));
 app.post("/api/professor-mari/quick/proposals/:id/apply", async () => ({ ok: true }));
 app.post("/api/capability-packages/updates/decline", async () => ({ ok: true }));
 app.post("/api/capability-packages/:id/install", async () => ({ ok: true }));
+app.post("/api/capability-packages/:id/content-packs/:packId", async () => ({ ok: true }));
 app.post("/api/capability-packages/experience-file", async () => ({ ok: true }));
 app.post("/api/game-tile-packs", async () => ({ ok: true }));
 app.post("/api/game-tile-packs/import", async () => ({ ok: true }));
@@ -248,6 +249,8 @@ try {
     assert.equal(install.statusCode, 200, `install ${index + 1} of an update run`);
   }
   await hitsWallAt([installUrl(100)], PACKAGE_INSTALL_RATE_LIMIT.max - 100);
+  const pack = await app.inject({ method: "POST", url: "/api/capability-packages/game/content-packs/cards" });
+  assert.equal(pack.statusCode, 429, "pack actions share the exhausted install limit");
   await hitsWallAt(["/api/capability-packages/experience-file"], EXPERIENCE_FILE_IMPORT_RATE_LIMIT.max);
   await hitsWallAt(
     ["/api/game-tile-packs", "/api/game-tile-packs/import", "/api/game-tile-packs/builtin/fantasy"],

@@ -83,7 +83,10 @@ const DOWNLOAD_MARK = ".downloaded-here";
  * What the mark says: the code a version runs and the hash of every file, signed with `key`, which is kept outside the
  * data folder. A folder from another device, or one whose record was changed, does not have it.
  */
-function downloadMark({ id, version, entrypoints, files }: CapabilityPackageManifest, key: string): string {
+function downloadMark(
+  { id, version, entrypoints, files, contributions }: CapabilityPackageManifest,
+  key: string,
+): string {
   const { server, phoneServer, client } = entrypoints;
   const signed = JSON.stringify([
     id,
@@ -92,6 +95,8 @@ function downloadMark({ id, version, entrypoints, files }: CapabilityPackageMani
     phoneServer,
     client,
     files.map((file) => [file.path, file.sha256]),
+    // Cover the official pack declarations without changing any existing package's mark.
+    ...(contributions?.contentPacks ? [contributions.contentPacks] : []),
   ]);
   return createHmac("sha256", key).update(signed).digest("hex");
 }
