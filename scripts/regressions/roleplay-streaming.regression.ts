@@ -1087,7 +1087,7 @@ assert.match(
 );
 assert.match(
   chatAreaSource,
-  /Promise\.all\(\s*\[\.\.\.earlierMessages, lastMsg\]\.map\([\s\S]{0,1200}ttsService\.speakSequence\(\s*parts\.flatMap/u,
+  /Promise\.all\(\s*\[\.\.\.earlierMessages, lastMsg\]\.map\([\s\S]{0,600}const playbackLines = \(\) =>\s*parts\.flatMap\([\s\S]{0,1200}ttsService\.speakSequence\(playbackLines\(\)/u,
   "autoplay must read a split reply's earlier parts before its last part, as one sequence",
 );
 assert.match(
