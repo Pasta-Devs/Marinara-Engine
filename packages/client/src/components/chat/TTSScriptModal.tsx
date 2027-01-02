@@ -83,6 +83,7 @@ export interface TTSScriptModalProps {
   open: boolean;
   onClose: () => void;
   messageId: string;
+  swipeIndex: number;
   npcChatId?: string;
   canPickNpcVoice?: (name: string) => boolean;
   chatId: string;
@@ -135,6 +136,7 @@ export function TTSScriptModal({
   open,
   onClose,
   messageId,
+  swipeIndex,
   npcChatId,
   canPickNpcVoice,
   chatId,
@@ -773,7 +775,7 @@ export function TTSScriptModal({
 
   const renderVoicePicker = (speaker: string) =>
     npcChatId && speaker.trim() && canPickNpcVoice?.(speaker) ? (
-      <RpNpcVoicePicker chatId={npcChatId} target={speaker} />
+      <RpNpcVoicePicker chatId={npcChatId} target={speaker} reply={{ messageId, swipeIndex }} />
     ) : null;
 
   const renderText = (text: string) => (

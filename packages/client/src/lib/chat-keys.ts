@@ -16,8 +16,9 @@ export const chatKeys = {
   /** Under `detail`, so a chat refetch also refreshes which lorebooks packages handle. */
   lorebookClaims: (id: string) => [...chatKeys.detail(id), "lorebookClaims"] as const,
   messages: (chatId: string) => [...chatKeys.all, "messages", chatId] as const,
+  /** Under `messages`: deleting a swipe moves the others, and their scenes, to new numbers. */
   sceneCharacters: (chatId: string, messageId: string, swipeIndex: number) =>
-    [...chatKeys.all, "scene-characters", chatId, messageId, swipeIndex] as const,
+    [...chatKeys.messages(chatId), "sceneCharacters", messageId, swipeIndex] as const,
   /** Under `messages`, so whatever refreshes the transcript refreshes this count too. */
   summaryBacklog: (chatId: string, coverageKey: string) =>
     [...chatKeys.messages(chatId), "summaryBacklog", coverageKey] as const,

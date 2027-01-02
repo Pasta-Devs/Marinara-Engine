@@ -346,6 +346,7 @@ export function createTTSSettings(
         baseUrl: narrator.baseUrl,
         model: narrator.model,
         voice: narrator.voice,
+        ...(narrator.sendEmotion == null ? {} : { sendEmotion: narrator.sendEmotion }),
       },
     } satisfies TTSConfigResponse;
   };

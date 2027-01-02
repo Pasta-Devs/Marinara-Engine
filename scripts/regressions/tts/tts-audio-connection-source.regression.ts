@@ -292,6 +292,14 @@ try {
     await setNarrator({ narratorVoiceEnabled: true, narratorSource: connectionA.id, narratorSourceVoice: "alpha-2" }),
     { source: "openai", baseUrl: `${origin}/a/v1`, model: "model-a", voice: "alpha-1" },
   );
+  const { connectionProfiles } = await readConfig();
+  const ownTone = { ...connectionProfiles[connectionA.id]!, sendEmotion: true };
+  assert.equal(
+    (await setNarrator({ connectionProfiles: { ...connectionProfiles, [connectionA.id]: ownTone } }))?.sendEmotion,
+    true,
+    "and by its own Send emotion choice",
+  );
+  await setNarrator({ connectionProfiles });
   const narration = await speakLine({ narrator: true, voice: "beta-1" });
   assert.equal(narration.path, "/a/v1/audio/speech");
   assert.equal(narration.authorization, "Bearer key-a-rotated");

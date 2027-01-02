@@ -366,10 +366,12 @@ export type TTSConfigResponse = TTSConfig & {
   /** PocketTTS, or a source at a loopback, private-network or LAN address: listed On this device (#8921). */
   local: boolean;
   /**
-   * The narrator's own source (#9970) while narration can be read there: its adapter, address, model and own voice.
+   * The narrator's own source (#9970) while narration can be read there: its adapter, address, model and own voice,
+   * and its own Send emotion choice where it has one.
    * Null while narration reads with the main source: none is chosen, it is gone, or it is ElevenLabs with no voice.
    */
-  narratorSourceIdentity?: Pick<TTSConfig, "source" | "baseUrl" | "model" | "voice"> | null;
+  narratorSourceIdentity?:
+    (Pick<TTSConfig, "source" | "baseUrl" | "model" | "voice"> & { sendEmotion?: boolean }) | null;
 };
 
 /** OpenAI's own speech models that take `instructions`. */

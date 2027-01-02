@@ -985,7 +985,7 @@ assert.deepEqual(
 const narratorIdentity = { source: "openai" as const, baseUrl: "http://narrator/v1", model: "kokoro", voice: "" };
 const narratorSourceKeys = (
   narratorSource: string,
-  narratorSourceIdentity: typeof narratorIdentity | null = narratorIdentity,
+  narratorSourceIdentity: (typeof narratorIdentity & { sendEmotion?: boolean }) | null = narratorIdentity,
   main: Partial<TTSConfig> = {},
 ) => {
   const config = { ...extractedVoiceConfig, ...main, narratorSource, narratorSourceIdentity };
@@ -1013,6 +1013,12 @@ assert.equal(narratorOnA[1]!.cacheKey, narratorOnB[1]!.cacheKey, "dialogue keeps
 const narratorOnNewModel = narratorSourceKeys("connection-a", { ...narratorIdentity, model: "eleven_v4" });
 assert.notEqual(narratorOnA[0]!.cacheKey, narratorOnNewModel[0]!.cacheKey, "a new model never replays the old clip");
 assert.equal(narratorOnA[1]!.cacheKey, narratorOnNewModel[1]!.cacheKey);
+// So does its own Send emotion switch, which reads the same words in another tone.
+const [narratorWithTone, narratorWithoutTone] = [true, false].map((sendEmotion) =>
+  narratorSourceKeys("connection-a", { ...narratorIdentity, sendEmotion }),
+);
+assert.equal(new Set([narratorOnA, narratorWithTone!, narratorWithoutTone!].map(([line]) => line!.cacheKey)).size, 3);
+assert.equal(narratorOnA[1]!.cacheKey, narratorWithTone![1]!.cacheKey);
 assert.ok(
   narratorSourceKeys("").every(({ narrator }) => narrator === undefined),
   "without a narrator source no line is marked",

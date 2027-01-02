@@ -149,8 +149,9 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { chatKeys, rememberRecentMessageContentEdit, useChat } from "../../hooks/use-chats";
+import { useSceneCharacters } from "../../hooks/use-scene-characters";
 import { useShallow } from "zustand/react/shallow";
 import { createMessageMacroResolver, resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
@@ -199,7 +200,6 @@ import {
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
   type TTSVoiceRequestSegmentOrigin,
-  fetchSceneCharacters,
 } from "../../lib/tts-roleplay-speaker-extractor";
 import { DIALOGUE_QUOTE_PATTERN_SOURCE, HTML_SAFE_DIALOGUE_QUOTE_PATTERN_SOURCE } from "../../lib/dialogue-quotes";
 import { resolveMessageRewriteVersions } from "../../lib/message-rewrite-versions";
@@ -2756,13 +2756,7 @@ export const ChatMessage = memo(function ChatMessage({
     () => hasRpVoices && !isRpSceneNow && rpNpcNamesRepeat(rpVoiceMetadata, rpPresent ?? []),
     [hasRpVoices, isRpSceneNow, rpVoiceMetadata, rpPresent],
   );
-  const { data: rpOwnScene } = useQuery({
-    queryKey: chatKeys.sceneCharacters(message.chatId, message.id, swipeIndex),
-    queryFn: () => fetchSceneCharacters(message.chatId, message.id, swipeIndex),
-    enabled: rpNeedsOwnScene,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
+  const { data: rpOwnScene } = useSceneCharacters(message.chatId, message.id, swipeIndex, rpNeedsOwnScene);
   // A reply the tracker has not read yet has no scene of its own; the scene of now is the closest.
   const rpScene = rpNeedsOwnScene && rpOwnScene?.length ? rpOwnScene : rpPresent;
   const rpVoice = useMemo(
@@ -4637,6 +4631,7 @@ export const ChatMessage = memo(function ChatMessage({
           open={showTTSScriptModal}
           onClose={() => setShowTTSScriptModal(false)}
           messageId={message.id}
+          swipeIndex={swipeIndex}
           chatId={message.chatId}
           volume={ttsLinePlaybackVolume}
           usesSpeakerExtractor={usesTTSSpeakerExtractor}

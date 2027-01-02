@@ -516,7 +516,15 @@ export function getTTSNarratorSourceCacheKeyParts(config: TTSNarratorSourceConfi
   const source = getTTSNarratorSource(config);
   const identity = config.narratorSourceIdentity;
   if (!source || !identity) return [];
-  return [source, config.narratorSourceVoice ?? "", identity.source, identity.baseUrl, identity.model, identity.voice];
+  return [
+    source,
+    config.narratorSourceVoice ?? "",
+    identity.source,
+    identity.baseUrl,
+    identity.model,
+    identity.voice,
+    ...getTTSEmotionCacheKeyParts({ sendEmotion: identity.sendEmotion ?? null }),
+  ];
 }
 
 /** Whether the narrator voice reads a speaker's line on the narrator's own source; a persona's own voice wins. */

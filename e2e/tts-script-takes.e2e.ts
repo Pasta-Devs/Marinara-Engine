@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { prepareApp } from "./ui-state-fixture.js";
 
@@ -19,6 +19,40 @@ const segments = [
   { kind: "dialogue", speaker: "Suzu", text: "Then why is the conductor smiling?" },
 ];
 
+/** A voice server that always answers, and an extractor that returns these lines. */
+async function mockTTS(page: Page, request: APIRequestContext, lines: unknown[], onExtract?: () => void) {
+  const config = await (await request.get("/api/tts/config")).json();
+  await page.route("**/api/tts/config", (route) =>
+    route.fulfill({
+      json: {
+        ...config,
+        enabled: true,
+        source: "openai",
+        local: true,
+        progressivePlayback: true,
+        dialogueOnly: false,
+        roleplaySpeakerExtractorEnabled: true,
+      },
+    }),
+  );
+  await page.route("**/api/tts/voices", (route) => route.fulfill({ json: { voices: ["alloy"], fromProvider: false } }));
+  await page.route("**/api/tts/speak", (route) => route.fulfill({ contentType: "audio/wav", body: silentAudio }));
+  await page.route("**/api/tts/roleplay-speaker-extractor", (route) => {
+    onExtract?.();
+    return route.fulfill({ json: { segments: lines } });
+  });
+}
+
+async function openVoiceScript(page: Page) {
+  await page
+    .getByTitle(/^Voice controls/)
+    .first()
+    .click();
+  await page.getByTitle("Voice script & takes").first().click();
+  // The small menu must not stay on top of the window it opened.
+  await expect(page.getByTitle("Clear cached voice")).toHaveCount(0);
+}
+
 test("The voice script shows each line once, with its clips, takes and own edit", async ({
   page,
   request,
@@ -37,43 +71,14 @@ test("The voice script shows each line once, with its clips, takes and own edit"
         content: `${narration}\n\n"That was not our stop." She lowers her voice. "Then why is the conductor smiling?"`,
       },
     });
-    const config = await (await request.get("/api/tts/config")).json();
-    await page.route("**/api/tts/config", (route) =>
-      route.fulfill({
-        json: {
-          ...config,
-          enabled: true,
-          source: "openai",
-          local: true,
-          progressivePlayback: true,
-          dialogueOnly: false,
-          roleplaySpeakerExtractorEnabled: true,
-        },
-      }),
-    );
-    await page.route("**/api/tts/voices", (route) =>
-      route.fulfill({ json: { voices: ["alloy"], fromProvider: false } }),
-    );
-    await page.route("**/api/tts/speak", (route) => route.fulfill({ contentType: "audio/wav", body: silentAudio }));
     let extractions = 0;
-    await page.route("**/api/tts/roleplay-speaker-extractor", (route) => {
-      extractions += 1;
-      return route.fulfill({ json: { segments } });
-    });
+    await mockTTS(page, request, segments, () => (extractions += 1));
     await prepareApp(page, { chatId: chat.id, ui: { roleplayDisplayStyle: "classic", trackerPanelEnabled: false } });
     page.setDefaultTimeout(8_000);
     await page.goto("/", { timeout: 40_000 });
     // Phones show a message's buttons after a tap on it, and a second tap hides them again.
     await page.getByText("a door slid open").first().click();
-    const openScript = async () => {
-      await page
-        .getByTitle(/^Voice controls/)
-        .first()
-        .click();
-      await page.getByTitle("Voice script & takes").first().click();
-      // The small menu must not stay on top of the window it opened.
-      await expect(page.getByTitle("Clear cached voice")).toHaveCount(0);
-    };
+    const openScript = () => openVoiceScript(page);
     await expect(page.getByText("a door slid open").first()).toBeVisible({ timeout: 30_000 });
     await openScript();
     const script = page.locator('[data-component="TTSScriptModal"]');
@@ -179,6 +184,62 @@ test("The voice script shows each line once, with its clips, takes and own edit"
     await script.getByLabel("Line 1 text").fill("Is anyone there?");
     await play.click();
     await expect(card("Is anyone there?").getByRole("button", { name: "Edit line 1" })).toBeVisible();
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+    await request.delete(`/api/characters/${character.id}`);
+  }
+});
+
+test("The voice script of an older message changes the voice of the NPC in that scene", async ({
+  page,
+  request,
+}, testInfo) => {
+  const character = await (await request.post("/api/characters", { data: { data: { name: "Ysolde" } } })).json();
+  const chat = await (
+    await request.post("/api/chats", { data: { name: "Two gates", mode: "roleplay", characterIds: [character.id] } })
+  ).json();
+  const voiceOf = (id: string) => ({ ids: [id], name: "Guard", voice: { id, source: "picked-earlier" } });
+  try {
+    for (const content of [
+      '"Halt," says the guard at the north gate.',
+      '"Move along," says the guard at the south gate.',
+    ])
+      await request.post(`/api/chats/${chat.id}/messages`, {
+        data: { role: "assistant", characterId: character.id, content },
+      });
+    const saved = await request.patch(`/api/chats/${chat.id}/metadata`, {
+      data: { rpNpcVoices: [voiceOf("north"), voiceOf("south")] },
+    });
+    expect(saved.ok()).toBeTruthy();
+    const state = await request.patch(`/api/chats/${chat.id}/game-state`, {
+      data: { manual: true, presentCharacters: [{ characterId: "south", name: "Guard", emoji: "", mood: "" }] },
+    });
+    expect(state.ok()).toBeTruthy();
+    await page.route("**/scene-characters?*", (route) =>
+      route.fulfill({ json: [{ characterId: "north", name: "Guard" }] }),
+    );
+    await mockTTS(page, request, [
+      { kind: "dialogue", speaker: "Guard", text: "Halt," },
+      { kind: "narration", text: "says the guard at the north gate." },
+    ]);
+    await prepareApp(page, { chatId: chat.id, ui: { roleplayDisplayStyle: "classic", trackerPanelEnabled: false } });
+    page.setDefaultTimeout(8_000);
+    await page.goto("/", { timeout: 40_000 });
+    await expect(page.getByText("north gate").first()).toBeVisible({ timeout: 30_000 });
+    await page.getByText("north gate").first().click();
+    await openVoiceScript(page);
+    const script = page.locator('[data-component="TTSScriptModal"]');
+    await script.getByRole("button", { name: "Extract script" }).click();
+    await script.getByRole("button", { name: /^Voice: / }).click();
+    await script.getByRole("button", { name: "Use automatic voice" }).click();
+    await expect
+      .poll(async () => {
+        const { metadata } = await (await request.get(`/api/chats/${chat.id}`)).json();
+        const { rpNpcVoices } = typeof metadata === "string" ? JSON.parse(metadata) : metadata;
+        return rpNpcVoices.map(({ ids }: { ids: string[] }) => ids[0]);
+      })
+      .toEqual(["south"]);
+    await page.screenshot({ path: testInfo.outputPath("older-message-voice.png") });
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
     await request.delete(`/api/characters/${character.id}`);

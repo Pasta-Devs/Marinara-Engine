@@ -51,7 +51,6 @@ import {
   extractRoleplayTTSSpeakers,
 } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
 import { withRoleplayTTSParagraphs } from "../../../packages/client/src/lib/roleplay-vn-tts.js";
-import { placeRoleplaySoundCues } from "../../../packages/client/src/lib/roleplay-tts-sounds.js";
 import { ttsService } from "../../../packages/client/src/lib/tts-service.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -834,6 +833,16 @@ await runNamedCases([
         await migrateLineTakesForRequests(edited, left, { originIndices: [2], purgeObsolete: true });
         assert.deepEqual(await isCached(before[1]!), [false, false], "the recording is gone under every name");
         assert.ok(await getCachedTTSAudioBlob(left[0]!.cacheAliases![0]!), "the line that stays keeps its clip");
+
+        // Two lines share one recording, and both have it as an earlier take. Removing one leaves it to the other.
+        const twins = keyed(["Right.", "Right."], "msg-shared");
+        await record(twins[0]!);
+        const changed = keyed(["Oh.", "Hm."], "msg-shared");
+        await migrateLineTakesForRequests(twins, changed, { originIndices: [0, 1], purgeObsolete: true });
+        const one = keyed(["Hm."], "msg-shared");
+        await migrateLineTakesForRequests(changed, one, { originIndices: [1], purgeObsolete: true });
+        assert.equal(getLineTakeState(one[0]!.cacheKey).earlier?.length, 1);
+        assert.ok(await getCachedTTSAudioBlob(twins[1]!.cacheAliases![0]!), "its earlier take still plays");
       } finally {
         __resetTTSMemoryCacheForTests();
         __resetTTSTakesForTests();
