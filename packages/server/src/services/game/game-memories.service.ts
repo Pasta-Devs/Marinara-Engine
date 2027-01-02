@@ -15,6 +15,8 @@ export const GAME_DAY_EXTRA = "gameDay";
 /** The message extra that keeps where the party stood on the map, and the game week, when a Game Master reply was
  *  told: the next turn reads an arrival and a new week against it. */
 export const GAME_TURN_EXTRA = "gameTurnTold";
+/** The minutes a reply's turn put on the clock, so a time-of-day label read from that reply does not count them again. */
+export const GAME_TURN_MINUTES_EXTRA = "gameTurnMinutes";
 
 /** What each Game Master reply told, oldest first. A reply being regenerated is left out (its telling is the one
  *  being replaced); a reply being continued is read and nothing after it. */

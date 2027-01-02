@@ -1048,7 +1048,7 @@ export function useAdvanceTime() {
     // An action's span, or a number of minutes (the overworld's real time).
     mutationFn: (
       data:
-        | { chatId: string; action: string; afterTurn?: boolean }
+        | { chatId: string; action: string; afterMessageId?: string }
         | { chatId: string; minutes: number; keepalive?: boolean },
     ) =>
       api.post<{ time: unknown; formatted: string }>(

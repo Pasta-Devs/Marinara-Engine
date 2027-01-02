@@ -804,8 +804,8 @@ export const gameRouteTimeAdvanceBodySchema = z.union([
   z.object({
     chatId: z.string().min(1),
     action: z.string().min(1).max(50),
-    /** The label read from a turn whose own time is already on the clock: it never starts another day. */
-    afterTurn: z.boolean().optional(),
+    /** The reply the label was read from: the minutes its turn already put on the clock are not counted twice. */
+    afterMessageId: z.string().min(1).optional(),
   }),
   z.object({
     chatId: z.string().min(1),

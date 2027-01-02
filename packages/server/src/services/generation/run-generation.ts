@@ -984,7 +984,7 @@ import {
   gameTurnMinutes,
   type GameTime,
 } from "../game/time.service.js";
-import { GAME_DAY_EXTRA, GAME_TURN_EXTRA } from "../game/game-memories.service.js";
+import { GAME_DAY_EXTRA, GAME_TURN_EXTRA, GAME_TURN_MINUTES_EXTRA } from "../game/game-memories.service.js";
 import { runTurnGameBotTurns } from "../turn-games/turn-game-bot-runner.service.js";
 import { getTurnGameContextBuilder } from "../turn-games/turn-game-runner.service.js";
 import { getCapabilityService } from "../capability-packages/capability-service-registry.service.js";
@@ -12872,7 +12872,8 @@ export function createGenerationRunner(
               { metadataQueueHeld: !!tx },
             );
             const toldDay = remembers ? (clock ?? (chatMeta.gameTime as GameTime | undefined))?.day : undefined;
-            if (turnToldWalk || turnToldVisit || typeof toldDay === "number" || turnTold) {
+            const turnMinutesTold = turnClockDays * 24 * 60 + turnClockMinutes;
+            if (turnToldWalk || turnToldVisit || typeof toldDay === "number" || turnTold || turnMinutesTold > 0) {
               // On the swipe just saved, whichever swipe is shown by then.
               await store.updateMessageExtraForSwipe(messageId, swipeIndex, (existing) => ({
                 ...(turnToldWalk ? { worldWalk: turnToldWalk } : {}),
@@ -12883,6 +12884,7 @@ export function createGenerationRunner(
                   ? { [GAME_DAY_EXTRA]: toldDay }
                   : {}),
                 ...(turnTold && !input.continueMessageId ? { [GAME_TURN_EXTRA]: turnTold } : {}),
+                ...(turnMinutesTold > 0 ? { [GAME_TURN_MINUTES_EXTRA]: turnMinutesTold } : {}),
               }));
               if (typeof toldDay === "number")
                 for (const partId of rememberingParts)

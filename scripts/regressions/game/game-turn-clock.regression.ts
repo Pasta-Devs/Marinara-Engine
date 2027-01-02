@@ -17,25 +17,19 @@ import { runNamedCases } from "../fixtures/named-cases.js";
 
 await runNamedCases([
   {
-    name: "a label read after a turn never starts another day",
+    name: "a label read from a reply does not count its turn's minutes twice",
     run: () => {
-      // The turn's own time is on the clock: "dawn" after sleeping to 07:30 is passed, not tomorrow's.
-      assert.deepEqual(setTimeOfDay({ day: 2, hour: 7, minute: 30 }, "dawn", { afterTurn: true }), {
-        day: 2,
-        hour: 7,
-        minute: 30,
-      });
-      assert.deepEqual(setTimeOfDay({ day: 1, hour: 20, minute: 5 }, "evening", { afterTurn: true }), {
-        day: 1,
-        hour: 20,
-        minute: 5,
-      });
-      assert.equal(
-        setTimeOfDay({ day: 1, hour: 9, minute: 0 }, "evening", { afterTurn: true }).hour,
-        18,
-        "later today",
-      );
-      assert.equal(setTimeOfDay({ day: 1, hour: 20, minute: 5 }, "evening").day, 2, "a label alone still rolls over");
+      const at = (day: number, hour: number, minute: number) => ({ day, hour, minute });
+      // Slept from 23:30 to 07:30 by the turn's own tag: "dawn" is already passed.
+      assert.deepEqual(setTimeOfDay(at(2, 7, 30), "dawn", { turnMinutes: 480 }), at(2, 7, 30));
+      // A talk from 19:50 to 20:05: the sunset the narration told is already passed.
+      assert.deepEqual(setTimeOfDay(at(1, 20, 5), "evening", { turnMinutes: 15 }), at(1, 20, 5));
+      // An untagged reply from 23:30 that reaches dawn still moves to the next morning.
+      assert.deepEqual(setTimeOfDay(at(1, 23, 45), "dawn", { turnMinutes: 15 }), at(2, 6, 0));
+      assert.deepEqual(setTimeOfDay(at(1, 21, 15), "midnight", { turnMinutes: 15 }), at(2, 0, 0));
+      assert.deepEqual(setTimeOfDay(at(1, 9, 15), "evening", { turnMinutes: 15 }), at(1, 18, 0));
+      // A regeneration adds no minutes: the label alone rolls over as before.
+      assert.equal(setTimeOfDay(at(1, 20, 5), "evening").day, 2);
     },
   },
   {
