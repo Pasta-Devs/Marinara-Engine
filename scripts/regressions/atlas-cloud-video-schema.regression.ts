@@ -255,6 +255,31 @@ const invalidOptions = adaptAtlasCloudVideoRequest(
 assert.deepEqual(Object.keys(invalidOptions.body).sort(), ["duration", "model", "prompt", "resolution"]);
 assert.equal(invalidOptions.adjustments.filter((note) => note.startsWith("option ")).length, 5);
 
+// Marinara fills the picture a clip ends on, so the editor doesn't offer that input and a saved one is not sent.
+const ending = inputSchema(["model", "image"], {
+  prompt: { type: "string" },
+  image: { type: "string" },
+  last_image: { type: "string" },
+  end_image: { type: "string" },
+  seed: { type: "integer" },
+});
+assert.deepEqual(
+  listAtlasCloudModelOptionFields(ending).map((field) => field.name),
+  ["seed"],
+);
+assert.deepEqual(
+  adaptAtlasCloudVideoRequest(
+    {
+      ...common,
+      model: "fixture/ending",
+      referenceImageDataUrl: reference,
+      modelOptions: { last_image: "https://example.test/saved.png", seed: 7 },
+    },
+    ending,
+  ).body,
+  { model: "fixture/ending", prompt: common.prompt.trim(), image: reference, seed: 7 },
+);
+
 // Saved options survive normalization per model; malformed names, values, and empty models are dropped.
 const normalized = normalizeVideoGenerationProfile({
   service: "atlas",

@@ -17,6 +17,7 @@ import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "../me
 import { embedSummaryDocuments, type SummaryEmbeddingStore } from "./summary-document-embeddings.js";
 import type { ChatSummaryPromptLayout, RecalledSummaryLayouts } from "../prompt/chat-summary-layout.js";
 import { formatPresentMessageRangeSentence } from "../prompt/present-message-range.js";
+import { presentMessageRanges } from "./history-gaps.js";
 import { formatSummaryEntryHeader } from "./roleplay-summary-runtime.js";
 import { privateNotesPromptText, summaryEmbeddingText } from "./summary-private-notes.js";
 const SEMANTIC_SUMMARY_CALIBRATION_TEXTS = [
@@ -42,6 +43,8 @@ export type RoleplaySummaryHistoryContext = {
    * summarized-history cap), for the present-range sentence. `sentPositions` stays the tail retrieval checks.
    */
   presentPositions?: ReadonlySet<number>;
+  /** The whole chat, so the present-range sentence can leave out what is missing between two sent messages. */
+  allMessages?: ReadonlyArray<{ id: string; content?: unknown; extra?: unknown }>;
   /** 1-based chat position of the newest user message among `presentPositions`, when there is one. */
   lastUserPosition?: number;
 };
@@ -60,7 +63,7 @@ const MESSAGE_OVERHEAD_TOKENS = 4;
  * will not be re-added after fitting; upgrade path is an iterative post-assembly pass like memory-recall-context.ts.
  */
 export function buildRoleplaySummaryHistoryContext(args: {
-  allMessages: ReadonlyArray<{ id: string }>;
+  allMessages: ReadonlyArray<{ id: string; content?: unknown; extra?: unknown }>;
   visibleMessages: ReadonlyArray<{ id: string; content?: unknown; role?: unknown }>;
   chatMetadata: Record<string, unknown>;
   contextBudgetTokens?: number;
@@ -119,6 +122,7 @@ export function buildRoleplaySummaryHistoryContext(args: {
     sentMessageIds,
     sentPositions,
     presentPositions,
+    allMessages: args.allMessages,
     ...(lastUserPosition ? { lastUserPosition } : {}),
   };
 }
@@ -415,6 +419,9 @@ export function buildChatSummaryPromptLayout(
             first: [...sent].reduce((low, position) => Math.min(low, position)),
             last: [...sent].reduce((high, position) => Math.max(high, position)),
             lastUser: options.historyContext?.lastUserPosition ?? null,
+            ...(options.historyContext?.allMessages
+              ? { ranges: presentMessageRanges(options.historyContext.allMessages, sent) }
+              : {}),
           })
         : null,
   };

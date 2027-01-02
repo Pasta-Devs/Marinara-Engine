@@ -712,6 +712,7 @@ import {
 import { normalizePromptTimeZone, toZonedWallClockDate } from "../conversation/timezone.js";
 import { resolveStoryClockSource } from "../conversation/story-clock.js";
 import { shouldAttachSummariesToAgents } from "./roleplay-summary-retrieval.js";
+import { withHistoryGapMarkers } from "./history-gaps.js";
 import { executeKnowledgeRetrieval } from "../agents/knowledge-retrieval.js";
 import { executeKnowledgeRouter } from "../agents/knowledge-router.js";
 import { extractFileText, getFilePageSource, getSourceFilePath } from "../../routes/knowledge-sources.routes.js";
@@ -3770,13 +3771,14 @@ export function createGenerationRunner(
           chatMetadata: chatMeta,
           contextBudgetTokens: summaryHistoryBudgetTokens,
         });
+        const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+          chatMeta,
+          await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+        );
         const activeChatSummarySource = advancedMemoryEnabled
           ? { text: null, layout: null, recalledSummaries: null, picks: [] }
           : await resolveRoleplayChatSummaryPromptSource({
-              includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
-                chatMeta,
-                await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
-              ),
+              includeHeaders: includeSummaryHeaders,
               characterNames: await getGroupHistoryCharacterNamesById(),
               chatMode,
               chatMetadata: chatMeta,
@@ -10670,9 +10672,28 @@ export function createGenerationRunner(
             return fit.messages;
           };
 
+          const savedMessageIds = new Set(allChatMessages.map((message) => message.id));
           const initialProviderMessages = advancedPreparedProviderMessages
             ? await fitPromptForSend(advancedPreparedProviderMessages)
-            : prepareProviderMessages(await fitPromptForSend(toProviderMessages(preparedMessagesForGen)));
+            : prepareProviderMessages(
+                await fitPromptForSend(
+                  toProviderMessages(
+                    withHistoryGapMarkers(
+                      preparedMessagesForGen,
+                      chatMode === "roleplay" && includeSummaryHeaders
+                        ? {
+                            // Replies saved earlier in this turn follow the chat as it was read.
+                            allMessages: [
+                              ...allChatMessages,
+                              ...roleplayTimeline.filter((message) => !savedMessageIds.has(message.id)),
+                            ],
+                            summaryEntries: chatMeta.summaryEntries,
+                          }
+                        : null,
+                    ),
+                  ),
+                ),
+              );
           finalPromptSent = initialProviderMessages;
           rememberMainPromptPreviewForAgents(initialProviderMessages);
 

@@ -150,7 +150,7 @@ function publish(host: typeof GITHUB | typeof ELSEWHERE, packages: Published[]) 
     ]);
     const listed = {
       schemaVersion: 2,
-      capabilityApi: { major: 1, minor: packs ? 884 : 877 },
+      capabilityApi: { major: 1, minor: packs ? 885 : 877 },
       ...(packs ? { contributions: { contentPacks: packs.map((p) => p.pack) } } : {}),
       builtAgainst: { engineVersion: "2.5.4", engineCommit: "0".repeat(40) },
       id,

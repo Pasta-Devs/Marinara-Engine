@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.884 when this line was checked). The version sections below are not in numeric order.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.885 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 
@@ -1073,7 +1073,7 @@ await api.registerRoutes(
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
-### Capability API 1.884 – Agent content packs
+### Capability API 1.885 – Agent content packs
 
 An official Agent ZIP can declare `contributions.contentPacks` in its v2 manifest. Each entry has `id`, `name`, `required`, `bytes` (index plus files) and `sha256` (index). Omit the field for ordinary Agents. Older Engines skip entries with unknown fields.
 
@@ -1082,6 +1082,27 @@ Publish `artifacts/content-packs/<agent>/<sha256>/index.json` and its files toge
 An Agent can declare up to 32 packs totaling 1 GiB. Each pack can contain up to 1,024 files of 16 MiB each. Keep the index within 512 KiB and the whole pack, including its index, within 256 MiB. Use distinct pack IDs and index hashes. File paths must be unique even when you ignore capitalization.
 
 Read installed files at `GET /api/capability-packages/:id/content-packs/:packId/assets/*`. An unselected pack returns `404`. Publish a new Agent version to update a pack. The user reviews required packs and any optional packs they already selected together.
+
+### Capability API 1.884: a last frame and pictures of people in a clip
+
+`api.runtime.integrations.videos.animateGalleryImage` takes two more pictures beside the Gallery picture, which is always the first frame. Both are optional, and each picture is a data URL or bare base64 of at most 20 MB:
+
+- `lastFrameImage`: the picture the clip ends on. It wins over `loop`.
+- `characterImages`: up to 10 entries of `{ name, image }`, each a picture of someone in the clip, in the order they matter.
+
+`api.runtime.integrations.videos.describe(connectionId)` then also resolves:
+
+- `endsOnPicture`: whether the clip can end on `lastFrameImage`.
+- `characterPictures`: how many pictures of people go along with the first frame, or `0` where none do.
+- `maxSecondsWithPictures`: the longest clip when either goes along. It is the same as `maxSeconds` on most services.
+
+The clip is made in any case. The Engine leaves out a picture that the model can't take, that can't be read or that is too large, and writes a line to the log. The last frame goes first and then the people in their order, because some models take fewer people beside a last frame, or none. Where Gemini Omni refuses a request with pictures of people, the Engine asks once more without them.
+
+The Engine adds its own line to the prompt. It says which picture shows whom, and that the clothes, the place and the light come from the first frame, so a package describes only what happens. ComfyUI and SwarmUI workflows get no such line and take the pictures through [placeholders](../media/comfyui.md#comfyui-video-workflows).
+
+xAI makes a clip with a last frame or pictures of people at 720p or less. Gemini Omni's `maxSecondsWithPictures` is 10. Both also hold for `loop`, which sends the first frame as the last one.
+
+An older Engine ignores the two inputs and leaves the three fields out. Check `typeof info.characterPictures === "number"` before you rely on them. The permissions stay as they were, and a package need not declare 1.884.
 
 ### Capability API 1.883: package tables in a fixed number of files
 
@@ -3070,7 +3091,7 @@ A package that animates a saved Global Gallery picture with `api.runtime.integra
 - `startsFromPicture`: `false` when the clip does not open on the picture. The model may take no picture or use it only as a reference, or the ComfyUI or SwarmUI workflow may have no slot for it. Describe the whole scene in the prompt then.
 - `instructions`: the user's **Video prompting instructions** on that connection, or `""`. They are for the model that writes the prompt, so give them to that model and do not copy them into the prompt.
 
-It needs only the `network` permission: it opens no picture, and it may ask OpenRouter or Atlas Cloud what the model takes. It rejects a connection that is missing or is not for videos, as `animateGalleryImage` does. The key, the address and the model stay in the Engine.
+It needs only the `network` permission: it opens no picture, and it may ask OpenRouter, NanoGPT or Atlas Cloud what the model takes. It rejects a connection that is missing or is not for videos, as `animateGalleryImage` does. The key, the address and the model stay in the Engine.
 
 Some services, such as NanoGPT, do not tell the Engine how long their clips can be. `maxSeconds` is then 60, the longest length the Engine asks for, and the clip may be shorter.
 

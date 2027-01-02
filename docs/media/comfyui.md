@@ -62,6 +62,15 @@ Video workflows can use these placeholders, kept inside quotes:
 | `%model%`                | The connection's Model value, when one is set.                      |
 | `%reference_image_name%` | The uploaded first-frame filename for a ComfyUI **LoadImage** node. |
 | `%reference_image%`      | The first frame as base64 data, for workflows that take it that way (SwarmUI needs this one). |
+| `%last_frame_image_name%` | The uploaded filename of the picture the clip ends on.             |
+| `%last_frame_image%`     | The same picture as base64 data (SwarmUI needs this one).           |
+| `%character_image_name_01%` to `%character_image_name_04%` | The uploaded filenames of pictures of people in the clip. |
+| `%character_image_01%` to `%character_image_04%` | The same pictures as base64 data (SwarmUI needs these). |
+
+Use the last-frame and character placeholders in a workflow that ends a clip on a picture or takes pictures of people beside the first frame. Today only agents from **Agents → Agent organizer** can send these pictures. A placeholder without a picture of its own still gets one, so the same workflow works for every image-to-video action:
+
+- A last-frame placeholder gets the first frame.
+- A character placeholder gets the last character picture that was sent, or the first frame if there is none.
 
 LTX 2.3 storyboard workflows can also use `%global_prompt%`, `%local_prompts%` and `%segment_lengths%`. See [LTX 2.3 Storyboards](ltx-2-3-storyboards.md#placeholders).
 

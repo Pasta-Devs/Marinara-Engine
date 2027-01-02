@@ -471,6 +471,11 @@ export interface VideoReferenceImage {
   url?: string | null;
 }
 
+/** A picture of someone in the clip, for models that take such pictures beside the first frame. */
+export interface VideoCharacterImage extends VideoReferenceImage {
+  name: string;
+}
+
 export type VideoReferencePublicUploadExpiry = "1h" | "12h" | "24h" | "72h";
 
 export interface VideoReferencePublicUploadOptions {
@@ -508,6 +513,8 @@ export interface VideoGenerationRequest {
   /** ComfyUI workflow frame rate exposed through %fps% and used by the legacy %length% macro. */
   fps?: number;
   lastFrameImage?: VideoReferenceImage | null;
+  /** Only beside a first frame. What the model can't take is left out, and the last frame goes before these. */
+  characterImages?: VideoCharacterImage[];
   publicReferenceUpload?: VideoReferencePublicUploadOptions | null;
   signal?: AbortSignal;
   /** UI debug mode: surface provider payload logging without LOG_LEVEL=debug. */
@@ -550,6 +557,10 @@ export interface CapabilityGalleryImageAnimationInput {
   aspectRatio?: "16:9" | "9:16";
   /** Use the illustration as both endpoints where the selected provider supports it. */
   loop?: boolean;
+  /** The picture the clip ends on, as a data URL or bare base64. Wins over `loop`. */
+  lastFrameImage?: string;
+  /** Pictures of the people in the clip, the same kind of picture, in the order they matter. */
+  characterImages?: Array<{ name: string; image: string }>;
   debugMode?: boolean;
   signal?: AbortSignal;
 }
@@ -563,6 +574,12 @@ export interface CapabilityVideoConnectionInfo {
   promptMaxLength: number;
   /** Whether a clip starts from the picture animateGalleryImage is given. */
   startsFromPicture: boolean;
+  /** Whether the clip can end on `lastFrameImage`. */
+  endsOnPicture: boolean;
+  /** How many pictures of people go along with the start picture; 0 where none do. */
+  characterPictures: number;
+  /** The longest clip when either goes along; the same as `maxSeconds` on most services. */
+  maxSecondsWithPictures: number;
   /** The connection's Video prompting instructions, "" when it has none. */
   instructions: string;
 }

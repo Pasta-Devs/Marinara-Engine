@@ -73,7 +73,7 @@ async function setupPackageRoutes(
     ...(options.packs
       ? {
           schemaVersion: 2,
-          capabilityApi: { major: 1, minor: 884 },
+          capabilityApi: { major: 1, minor: 885 },
           builtAgainst: { engineVersion: version, engineCommit: "a".repeat(40) },
           contributions: { contentPacks: [...starterSets, expansion] },
         }

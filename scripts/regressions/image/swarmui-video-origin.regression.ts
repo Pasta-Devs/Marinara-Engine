@@ -109,18 +109,52 @@ assert.deepEqual(JSON.parse(String(swarmUiVideoBody.comfyworkflowraw)), {
   },
 });
 assert.equal(parseSwarmUiVideoReference({ images: ["View/local/raw/output.mp4"] }), "View/local/raw/output.mp4");
-assert.throws(
-  () =>
-    buildSwarmUiVideoGenerationBody(
-      {
-        prompt: "video",
-        durationSeconds: 5,
-        aspectRatio: "16:9",
-        comfyWorkflow: '{"image":"%reference_image_name%"}',
-      },
-      "video-session",
+for (const slot of [
+  "%reference_image_name%",
+  "%reference_image_name_02%",
+  "%last_frame_image_name%",
+  "%character_image_name_01%",
+]) {
+  assert.throws(
+    () =>
+      buildSwarmUiVideoGenerationBody(
+        { prompt: "video", durationSeconds: 5, aspectRatio: "16:9", comfyWorkflow: JSON.stringify({ image: slot }) },
+        "video-session",
+      ),
+    /must use %reference_image%/u,
+    slot,
+  );
+}
+
+// The slots for a last frame and for people take image data, and the nearest picture there is without one of their own.
+const fillSwarmUiSlots = (pictures: object) =>
+  JSON.parse(
+    String(
+      buildSwarmUiVideoGenerationBody(
+        {
+          prompt: "video",
+          durationSeconds: 5,
+          aspectRatio: "16:9",
+          referenceImage: { base64: "Zmlyc3Q=", mimeType: "image/png" },
+          comfyWorkflow: JSON.stringify({
+            first: "%reference_image%",
+            last: "%last_frame_image%",
+            one: "%character_image_01%",
+            two: "%character_image_02%",
+          }),
+          ...pictures,
+        },
+        "video-session",
+      ).comfyworkflowraw,
     ),
-  /must use %reference_image%/u,
+  );
+assert.deepEqual(fillSwarmUiSlots({}), { first: "Zmlyc3Q=", last: "Zmlyc3Q=", one: "Zmlyc3Q=", two: "Zmlyc3Q=" });
+assert.deepEqual(
+  fillSwarmUiSlots({
+    lastFrameImage: { base64: "data:image/png;base64,bGFzdA==", mimeType: "image/png" },
+    characterImages: [{ base64: "YW5uYQ==", mimeType: "image/png", name: "Anna" }],
+  }),
+  { first: "Zmlyc3Q=", last: "bGFzdA==", one: "YW5uYQ==", two: "YW5uYQ==" },
 );
 
 console.info("SwarmUI video origin regression passed.");

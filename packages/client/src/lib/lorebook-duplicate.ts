@@ -21,6 +21,7 @@ export function buildLorebookDuplicateInput(lorebook: Lorebook): CreateLorebookI
     vectorIncludeAssistant: lorebook.vectorIncludeAssistant ?? false,
     vectorScoreThreshold: lorebook.vectorScoreThreshold,
     vectorMaxResults: lorebook.vectorMaxResults,
+    newEntryPlacement: lorebook.newEntryPlacement,
     characterIds: canonicalLinkedIds(lorebook.characterIds, lorebook.characterId),
     personaIds: canonicalLinkedIds(lorebook.personaIds, lorebook.personaId),
     chatId: lorebook.chatId,

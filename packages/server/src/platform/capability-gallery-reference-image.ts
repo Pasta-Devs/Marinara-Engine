@@ -14,7 +14,7 @@ import { ChatVideoError, toVideoReferenceImage } from "../services/video/chat-vi
 import type { GameVideoRuntime } from "../services/video/game-video-runtime.js";
 
 const globalGalleryRoot = dataPath(DATA_DIR, "globalGallery");
-const maxImageBytes = 20 * 1024 * 1024;
+export const maxImageBytes = 20 * 1024 * 1024;
 
 /** The gallery image as the video's reference image: its bytes, and its gallery link unless public reference upload is on. */
 export async function readGalleryReferenceImage(

@@ -1880,8 +1880,12 @@ const capabilityPackageManifestBaseSchema = z
 //        Engine refuses the key, so a ruleset that has it declares 1.882. No permission.
 // 1.883: `registerTables(tables, { groupRows: true })` keeps a package table's rows in a fixed number of files
 // (#12231). Soft seam: an older Engine ignores the argument and keeps one file per row. No permission.
-// 1.884: Engine-managed downloads of passive data and artwork for official Agent packages.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 884 } as const);
+// 1.884: `runtime.integrations.videos.animateGalleryImage()` takes a picture to end the clip on (`lastFrameImage`) and
+//        pictures of the people in it (`characterImages`), and `videos.describe()` says what the connection takes of them:
+//        `endsOnPicture`, `characterPictures` and `maxSecondsWithPictures`. Soft seam: an older Engine leaves the three
+//        out and ignores the pictures, so a package feature-detects them. No new permission.
+// 1.885: Engine-managed downloads of passive data and artwork for official Agent packages.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 885 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -1920,14 +1924,14 @@ export const capabilityPackageManifestSchema = z
       if (
         manifest.schemaVersion !== 2 ||
         manifest.capabilityApi.major !== 1 ||
-        manifest.capabilityApi.minor < 884 ||
+        manifest.capabilityApi.minor < 885 ||
         manifest.kind.includes("ruleset") ||
         manifest.kind.includes("experience")
       ) {
         ctx.addIssue({
           code: "custom",
           path,
-          message: "Content packs require an Agent ZIP and capabilityApi 1.884 or newer",
+          message: "Content packs require an Agent ZIP and capabilityApi 1.885 or newer",
         });
       }
       if (
