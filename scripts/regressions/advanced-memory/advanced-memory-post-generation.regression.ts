@@ -3003,11 +3003,50 @@ try {
   assert.match(JSON.stringify(regeneratedFirst.extra), /FIRST_SCENE_DOCUMENT/u);
   assert.doesNotMatch(JSON.stringify(regeneratedFirst.extra), /LATER_SCENE_DOCUMENT/u);
   assert.equal(extraOf(regeneratedFirst).continuesAfterSceneBreak, true, "and it stays an earlier part");
+  // With Advanced Memory off nothing is split, so the new version is the whole reply (#12328).
+  mainReply = splitReply;
+  await chats.patchMetadata(splitChat.id, { advancedMemory: { ...splitMemory, enabled: false } });
+  await splitGenerate(splitChat.id, { regenerateMessageId: splitFirst.id });
+  assert.equal((await chats.getMessage(splitFirst.id))!.content, splitReply, "memory off keeps every scene");
+  await chats.patchMetadata(splitChat.id, { advancedMemory: splitMemory });
   mainReply = "\n\n***\n\nCONTINUED_SCENE";
   await splitGenerate(splitChat.id, { continueMessageId: splitLast.id });
   assert.equal(await countOf(splitChat.id), 3, "Continue extends the message");
   assert.match((await chats.getMessage(splitLast.id))!.content, /\*\*\*\s+CONTINUED_SCENE$/u);
   mainReply = splitReply;
+  // Once the later part is deleted, nothing else holds its scenes: the new version is the whole reply (#12328).
+  const shortened = await chats.create({
+    name: "POV split, later part deleted",
+    mode: "roleplay",
+    characterIds: [character.id],
+    connectionId: connection.id,
+  });
+  assert(shortened);
+  chatIds.push(shortened.id);
+  await chats.patchMetadata(shortened.id, { enableAgents: false, advancedMemory: splitMemory });
+  await memory.initialize(shortened.id);
+  await chats.createMessage({ chatId: shortened.id, role: "user", content: "Where is everyone?" });
+  await splitGenerate(shortened.id);
+  const [, keptPart, deletedPart] = await chats.listMessages(shortened.id);
+  assert(keptPart && deletedPart);
+  await chats.removeMessage(deletedPart.id);
+  await splitGenerate(shortened.id, { regenerateMessageId: keptPart.id });
+  assert.equal((await chats.getMessage(keptPart.id))!.content, splitReply, "no later part, so no scene is dropped");
+  // That version goes on nowhere: a reply the character adds next is not its later part.
+  await chats.createMessage({
+    chatId: shortened.id,
+    role: "assistant",
+    characterId: character.id,
+    content: "An unrelated reply.",
+  });
+  await splitGenerate(shortened.id, { regenerateMessageId: keptPart.id });
+  assert.equal((await chats.getMessage(keptPart.id))!.content, splitReply, "the next reply is not a later part");
+  assert.deepEqual(
+    (await chats.getSwipes(keptPart.id)).map((swipe) => extraOf(swipe).continuesAfterSceneBreak === true),
+    [true, false, false],
+    "only the version that was split is an earlier part",
+  );
+  assert.equal(await countOf(shortened.id), 3);
   await splitGenerate(splitChat.id, { impersonate: true });
   const impersonated = (await chats.listMessages(splitChat.id)).at(-1)!;
   assert.equal(await countOf(splitChat.id), 4, "Impersonate writes one message");

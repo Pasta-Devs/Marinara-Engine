@@ -101,7 +101,7 @@ Each new message, yours or a character's, is hidden from characters who are not 
 - If you change a message's **Hide from AI** yourself, or use `/hide` or `/unhide`, your choice stays and advanced memory never changes that message again.
 - Each message is decided once. If the model fails or times out, nothing is hidden and the error goes to the server log.
 
-With advanced memory on, a new character reply can switch scene or point of view with a break line such as `***`, `---` or `* * *`. The reply is then saved as separate messages from the same character, one per part.
+In Roleplay with advanced memory on, a new character reply can switch scene or point of view with a break line such as `***`, `---` or `* * *`. The reply is then saved as separate messages from the same character, one per part.
 
 - Each part has its own audience. **Decide who sees new messages**, **Hide from AI** and whispers apply to each part.
 - The author still sees every part. If the author should not see a part, hide it from them yourself.
@@ -110,8 +110,8 @@ With advanced memory on, a new character reply can switch scene or point of view
 - Message info, trackers and agent results are attached to the last part.
 - Rewrite agents such as Prose Guardian rewrite each part on its own. With **Hold message until rewrite** on, each part waits for its own rewrite. If one rewrite fails, that part stays as written.
 - Speech autoplay reads every part in order.
-- Swiping or regenerating a part makes a new version of that message only. For an earlier part, the new version keeps the text before the first break.
-- Continue and Impersonate never split.
+- Swiping or regenerating a part makes a new version of that message only. For an earlier part, the new version keeps the text before the first break. If you turned advanced memory off or deleted the next part, it keeps the whole reply.
+- Continue, Impersonate and Game turns never split.
 
 ## Character recollections
 

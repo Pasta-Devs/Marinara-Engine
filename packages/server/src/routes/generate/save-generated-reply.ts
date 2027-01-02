@@ -51,7 +51,7 @@ export interface SavedGeneratedReply {
 /**
  * Saves a generated reply: as a new swipe (regenerate), appended to the continued message, as the
  * owner's turn of a pending spatial transition (impersonate), or as a new message, split into one
- * message per scene break with Advanced Memory. A split reply is saved whole or not at all.
+ * message per scene break in Roleplay with Advanced Memory. A split reply is saved whole or not at all.
  */
 export async function saveGeneratedReply(
   ctx: SaveGeneratedReplyContext,
@@ -139,9 +139,13 @@ export async function saveGeneratedReply(
     const roomActor = roomAuthority?.characters.find((character) =>
       chatMode === "game" ? character.role === "gm" : character.id === targetCharId,
     );
-    // With Advanced Memory, each scene or POV break starts a message of its own, so each part has its own
-    // audience (#7481). The last part is the reply the rest of this turn works with.
-    const parts = advancedMemoryEnabled && !input.impersonate ? splitAtSceneBreaks(fullResponse) : [fullResponse];
+    // In Roleplay with Advanced Memory, each scene or POV break starts a message of its own, so each part has its
+    // own audience (#7481). The last part is the reply the rest of this turn works with. A Game turn stays whole:
+    // its audience is never decided per message, and the game screen shows one message (#12328).
+    const parts =
+      chatMode === "roleplay" && advancedMemoryEnabled && !input.impersonate
+        ? splitAtSceneBreaks(fullResponse)
+        : [fullResponse];
     const saved: ReplyPart[] = [];
     try {
       for (const content of parts) {

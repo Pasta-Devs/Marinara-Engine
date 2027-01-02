@@ -89,6 +89,11 @@ try {
   );
   for (const part of twice.replyParts!) await chats.removeMessage(part.message.id);
 
+  // A Game turn is never split: the game screen shows one message, so it would lose everything before the break (#12328).
+  const gameTurn = await saveGeneratedReply(context({ chatMode: "game", advancedMemoryEnabled: true }), whole);
+  assert.deepEqual([gameTurn.savedMsg.content, gameTurn.replyParts], [whole, null]);
+  await chats.removeMessage(gameTurn.savedMsg.id);
+
   // A continue of a message that can no longer be read starts from the message read before generation.
   const fallback = await saveGeneratedReply(
     context({
