@@ -3,6 +3,7 @@
 // would remember, from their side. The memories are read again from the replies each time, in turn order, so a swipe,
 // a regenerated reply or a deleted turn takes its own memories back. A new session starts from the last session's
 // memories with its turns folded in, and what the player edited or deleted in the Journal is kept with them.
+import { escapeRegExp } from "../utils/escape-regexp.js";
 import { isJsonRecord } from "../utils/json-record.js";
 import { readGmTagAttributes } from "../utils/skill-check-tag.js";
 
@@ -60,7 +61,6 @@ export function gameMemoryMessageId(id: string): string | null {
 
 /** Name parts too common to name one person on their own ("Old Man", "the Smith"). */
 const GENERIC_NAME_PARTS = new Set(["the", "old", "man", "woman", "young", "lady", "lord", "sir", "miss", "mister"]);
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /** Whether a text names a person: their whole name, or a part of it that stands as a word ("Old Man" is not named by
  *  "told"). A name in a script written without spaces (Chinese, Japanese, Thai...) is looked for as it is. */
