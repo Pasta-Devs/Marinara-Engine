@@ -11240,6 +11240,7 @@ export function createGenerationRunner(
 
           // Parse and strip hidden character commands
           let roleplayHadCommands = false;
+          let laterPartGone = false;
           let replyHtmlArtifacts = 0;
           const currentRoleplayMedia: RoleplayCommand[] = [];
           const roleplayGalleryCommands: CharacterCommand[] = [];
@@ -11253,13 +11254,12 @@ export function createGenerationRunner(
             // part is deleted nothing else holds them, and without Advanced Memory no reply is split: both keep the
             // whole reply (#12328).
             let regeneratedPartEnd = Infinity;
-            const nextMessage = regenMsg && allChatMessages[allChatMessages.findIndex((m) => m.id === regenMsg.id) + 1];
-            if (
-              advancedMemoryEnabled &&
-              parseExtra(regenMsg?.extra).continuesAfterSceneBreak === true &&
-              nextMessage?.role === "assistant" &&
-              nextMessage.characterId === regenMsg.characterId
-            ) {
+            const earlierPart = parseExtra(regenMsg?.extra).continuesAfterSceneBreak === true;
+            if (earlierPart) {
+              const nextMessage = allChatMessages[allChatMessages.findIndex((m) => m.id === regenMsg.id) + 1];
+              laterPartGone = nextMessage?.role !== "assistant" || nextMessage.characterId !== regenMsg.characterId;
+            }
+            if (advancedMemoryEnabled && earlierPart && !laterPartGone) {
               const [firstPart] = splitAtSceneBreaks(fullResponse);
               if (firstPart !== undefined && firstPart !== fullResponse) {
                 regeneratedPartEnd = fullResponse.indexOf(firstPart) + firstPart.length;
@@ -13817,6 +13817,8 @@ export function createGenerationRunner(
             // Every group reply retains this request's intent, even after other replies or system notes follow it.
             extraUpdate.lorebookGenerationTriggers = [...lorebookGenerationTriggers];
             extraUpdate.startsNewAssistantBubble = startsNewAssistantBubble;
+            // The whole reply goes on in no other message, so a later reply is never taken for its next part.
+            if (laterPartGone) extraUpdate.continuesAfterSceneBreak = null;
             if (chatMode === "game") {
               const previousExtra = input.continueMessageId ? parseExtra(savedMsg.extra) : {};
               const previousRolls = previousExtra.diceRollResults ?? previousExtra.diceRollResult;

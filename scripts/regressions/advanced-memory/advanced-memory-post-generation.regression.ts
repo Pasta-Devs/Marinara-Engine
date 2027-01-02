@@ -3032,7 +3032,21 @@ try {
   await chats.removeMessage(deletedPart.id);
   await splitGenerate(shortened.id, { regenerateMessageId: keptPart.id });
   assert.equal((await chats.getMessage(keptPart.id))!.content, splitReply, "no later part, so no scene is dropped");
-  assert.equal(await countOf(shortened.id), 2);
+  // That version goes on nowhere: a reply the character adds next is not its later part.
+  await chats.createMessage({
+    chatId: shortened.id,
+    role: "assistant",
+    characterId: character.id,
+    content: "An unrelated reply.",
+  });
+  await splitGenerate(shortened.id, { regenerateMessageId: keptPart.id });
+  assert.equal((await chats.getMessage(keptPart.id))!.content, splitReply, "the next reply is not a later part");
+  assert.deepEqual(
+    (await chats.getSwipes(keptPart.id)).map((swipe) => extraOf(swipe).continuesAfterSceneBreak === true),
+    [true, false, false],
+    "only the version that was split is an earlier part",
+  );
+  assert.equal(await countOf(shortened.id), 3);
   await splitGenerate(splitChat.id, { impersonate: true });
   const impersonated = (await chats.listMessages(splitChat.id)).at(-1)!;
   assert.equal(await countOf(splitChat.id), 4, "Impersonate writes one message");
