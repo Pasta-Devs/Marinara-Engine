@@ -704,6 +704,8 @@ function HomeWidgetFrame({
         const target = event.target as HTMLElement;
         if (target.closest("button, a, input, select, textarea, label, [role='button'], [contenteditable='true']"))
           return;
+        // Professor Mari is held and dragged on her own; on a short card her hat reaches the header strip.
+        if (target.closest("[data-mari-hold]")) return;
         if (event.clientY - event.currentTarget.getBoundingClientRect().top > 44) return;
         onPointerDragStart(id, event as unknown as ReactPointerEvent<HTMLSpanElement>);
       }}
@@ -2917,7 +2919,7 @@ the card's padding edge, as before, rather than further in. */}
 and standing on the card's bottom border. */}
                           <MariHold heldSrc={mariPortraits.drag} onTap={openProfessor}>
                             <div
-                              className="group/home-mari relative z-[1] -mb-(--mari-home-professor-pad) h-[192px] w-[128px] self-end"
+                              className="relative z-[1] -mb-(--mari-home-professor-pad) h-[192px] w-[128px] self-end"
                               data-home-professor-art
                               ref={professorArtRef}
                               aria-hidden="true"
@@ -2930,7 +2932,7 @@ and standing on the card's bottom border. */}
                                 alt=""
                                 data-part="sprite"
                                 draggable={false}
-                                className="block h-[192px] w-[128px] max-w-none select-none"
+                                className="mari-home-professor-idle block h-[192px] w-[128px] max-w-none select-none"
                               />
                               <img
                                 src={mariPortraits.blink}
@@ -2941,7 +2943,9 @@ and standing on the card's bottom border. */}
                                 draggable={false}
                                 className="mari-home-professor-blink absolute inset-0 block h-[192px] w-[128px] max-w-none select-none"
                               />
-                              {/* Slice 85 hover: mouse only, over the idle and blink layers; the same box, so nothing moves. */}
+                              {/* Slice 85 hover: mouse only, over the idle and blink layers; the same box, so nothing moves.
+globals.css shows it and hides the other layers on hover, keyed to these class names: without
+mari-home-professor-hover every layer was hidden and Mari vanished under the mouse. */}
                               <img
                                 src={mariPortraits.hover}
                                 {...mariImgLoading(MARI_ASSET_TIER.portraits.hover)}
@@ -2949,7 +2953,7 @@ and standing on the card's bottom border. */}
                                 height={192}
                                 alt=""
                                 draggable={false}
-                                className="absolute inset-0 block h-[192px] w-[128px] max-w-none select-none opacity-0 [@media(hover:hover)]:group-hover/home-mari:opacity-100"
+                                className="mari-home-professor-hover absolute inset-0 block h-[192px] w-[128px] max-w-none select-none"
                               />
                             </div>
                           </MariHold>
