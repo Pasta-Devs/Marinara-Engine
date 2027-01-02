@@ -148,7 +148,7 @@ try {
   );
   assert.match(
     broken((check) => delete check.label),
-    /told apart by their labels/,
+    /Two checks on one list need different labels/,
   );
 
   // ── The gate ──

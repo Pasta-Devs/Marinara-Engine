@@ -492,12 +492,12 @@ try {
       /no pool of dice/u,
     );
     refused((doc) => (doc.resolution.buys[0].id = "Roll again"), fate, /lowercase/u);
-    refused((doc) => (doc.resolution.dice = { count: 0, sides: 6 }), fate, /nothing to throw again/u);
+    refused((doc) => (doc.resolution.dice = { count: 0, sides: 6 }), fate, /A check with no dice can't be re-rolled/u);
     const noDice = (doc: Doc) =>
       (doc.resolution.overrides = [
         { id: "plain", label: "Plain", skills: ["wreck"], set: { dice: { count: 0, sides: 6 } } },
       ]);
-    refused(noDice, fate, /nothing to throw again/u);
+    refused(noDice, fate, /A check with no dice can't be re-rolled/u);
     const apart = structuredClone(fate);
     noDice(apart);
     apart.resolution.buys[1].skills = ["prowl"];
@@ -519,8 +519,12 @@ try {
     const always = structuredClone(fate);
     thrown()(always);
     read(always);
-    refused(thrown({ liveTrack: "points" }), fate, /nothing to throw again/u);
-    refused((doc) => (doc.sheet.live.tracks[0].atMax.marks[0].track = "stress"), blades, /does not mark itself/u);
+    refused(thrown({ liveTrack: "points" }), fate, /A check with no dice can't be re-rolled/u);
+    refused(
+      (doc) => (doc.sheet.live.tracks[0].atMax.marks[0].track = "stress"),
+      blades,
+      /A track can't mark itself\. Use resets instead/u,
+    );
     refused((doc) => (doc.sheet.live.tracks[0].atMin.state.value = "gone"), fate, /has no value/u);
 
     // The gate: an older Engine refuses the keys, so whatever has any declares 1.880.

@@ -222,7 +222,7 @@ const cast = (
 // ── Refusals ──
 refusedDoc(
   document(undefined, { catalogs: ["spells"], maxLevel: 6, lifetime: 5 }),
-  /Only an item's worn effect counts what it ever took in/,
+  /Only an item's worn effect can count what it has taken in/,
 );
 
 // ── The install gate ──

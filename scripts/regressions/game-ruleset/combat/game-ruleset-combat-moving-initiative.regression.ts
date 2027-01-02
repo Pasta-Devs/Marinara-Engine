@@ -245,25 +245,25 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   refuses(
     movingText,
     (doc) => (doc.combat.initiative.dice = { count: 1, sides: 10 }),
-    /Initiative is thrown as dice or as a pool: one of the two/,
+    /Initiative must be rolled as dice or as a pool, not both/,
     "both dice and a pool",
   );
   refuses(
     movingText,
     (doc) => delete doc.combat.initiative.pool,
-    /Initiative is thrown as dice or as a pool: one of the two/,
+    /Initiative must be rolled as dice or as a pool, not both/,
     "neither dice nor a pool",
   );
   refuses(
     movingText,
     (doc) => (doc.combat.initiative.modifier = { const: 1 }),
-    /A modifier is added to initiative dice, and there are none/,
+    /This initiative has no dice, so a modifier has nothing to add to/,
     "a modifier beside a pool",
   );
   refuses(
     gravewatchText,
     (doc) => (doc.combat.initiative.plus = 2),
-    /plus is added to a pool's successes, and initiative is not a pool/,
+    /plus is added to a pool's successes, and this initiative isn't a pool/,
     "plus beside dice",
   );
   refuses(
@@ -286,7 +286,7 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   refuses(
     movingText,
     (doc) => (doc.combat.initiative.each = "round"),
-    /A number attacks move is kept, never thrown again, and orders every round by itself/,
+    /A number moved by attacks is kept and never rolled again, and it sets the order every round on its own/,
     "a moving number thrown again",
   );
   refuses(
@@ -310,7 +310,7 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   refuses(
     movingText,
     (doc) => (doc.combat.initiative.resource.styles[1].spends.onMiss[0][1] = -1),
-    /A miss costs nothing or more/,
+    /A miss can't have a negative cost/,
     "a miss that pays",
   );
   refuses(
@@ -333,13 +333,13 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
       delete doc.combat.initiative.plus;
       doc.combat.initiative.dice = { count: 1, sides: 10 };
     },
-    /A number attacks move opens as a thrown pool, so initiative needs pool/,
+    /A number moved by attacks starts as a rolled pool, so initiative needs pool/,
     "a number attacks move opened by summed dice",
   );
   refuses(
     movingText,
     (doc) => doc.combat.initiative.resource.styles.shift(),
-    /At least one style takes: a crashed combatant attacks in one/,
+    /At least one style must take, because a crashed combatant attacks in it/,
     "only styles that spend",
   );
 }

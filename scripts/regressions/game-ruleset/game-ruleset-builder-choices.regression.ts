@@ -665,7 +665,7 @@ assert.deepEqual(gatedGifts.state.entryChoices!["background/human/gifts"], ["gif
 
 // Strict objects, reference types, declared maxima, tier mappings and forward-only dependencies.
 for (const [edit, message] of [
-  [(doc: any) => (doc.sheet.builder.steps[3].choose[0].max = undefined), /declares its maximum/],
+  [(doc: any) => (doc.sheet.builder.steps[3].choose[0].max = undefined), /A counted choice must declare its maximum/],
   [(doc: any) => (doc.sheet.builder.steps[3].choose[0].countFrom = { field: "race" }), /number/],
   [
     (doc: any) => (doc.sheet.builder.steps[3].choose[0].only = "sometimes"),
@@ -1158,7 +1158,7 @@ loop.catalogs
   .entries.find((one: { id: string }) => one.id === "multilingual").grants.entries.add = [
   { catalog: "talents", ids: ["multilingual"], applyGrants: true, stacks: true },
 ];
-refuse(loop, /never ends/);
+refuse(loop, /These stacked grants give back the entry that gives them/);
 
 // The skilled heritage: what its choice holds becomes expertise at 5th level, never lowered, nothing when empty.
 const skilled = (level: number, extra: RulesetBuilderState = {}) =>

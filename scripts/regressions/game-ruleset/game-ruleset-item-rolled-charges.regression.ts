@@ -83,7 +83,7 @@ assert.deepEqual(used.said.left, { charges: counts[partial]! - 1, max: 10 });
 // ── Refusals ──
 const refused = parseRulesetDefinition(document({ max: 10, rolled: "2d10" }));
 assert.equal(refused.ok, false);
-if (!refused.ok) assert.match(refused.issues.join("; "), /A rolled count never comes up past its max/);
+if (!refused.ok) assert.match(refused.issues.join("; "), /A rolled count can't go past its max, so the/);
 
 // ── The install gate ──
 {

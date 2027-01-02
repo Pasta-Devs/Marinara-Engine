@@ -253,7 +253,7 @@ const frightened = (state: RulesetEncounterState, id: string) =>
   refused((actions) => {
     const { concentration: _held, ...loose } = litany;
     actions[2] = loose;
-  }, /held by its concentration/);
+  }, /uses concentration can be broken/);
   const gate =
     "A ruleset with a creature action only at whoever has acted this round, a broken concentration that picks the next lair action, or a condition lasting until the next lair action requires schemaVersion 2 and capabilityApi 1.327 or newer";
   const only = (action: Record<string, unknown>) => {

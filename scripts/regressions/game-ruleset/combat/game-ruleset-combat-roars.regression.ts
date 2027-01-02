@@ -277,7 +277,7 @@ refused(
 );
 refused(withSphinx([{ ...roars[0], byUse: ["roar_1", "roar_9"] }, ...roars.slice(1)]), /Unknown action "roar_9"/);
 refused(withSphinx([{ ...roars[0], autoHit: true }, ...roars.slice(1)]), /carries nothing of its own/);
-refused(withSphinx([{ ...roars[0], byUse: ["roar", "roar_1"] }, ...roars.slice(1)]), /cannot name itself/);
+refused(withSphinx([{ ...roars[0], byUse: ["roar", "roar_1"] }, ...roars.slice(1)]), /can't name itself/);
 
 // ── The install gate ──
 {

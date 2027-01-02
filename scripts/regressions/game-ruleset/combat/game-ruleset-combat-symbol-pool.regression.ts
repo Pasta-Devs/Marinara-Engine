@@ -238,12 +238,12 @@ try {
         delete grab.defender;
         grab.defenderDc = { check: "brawn" };
       },
-      /contests\.0\.defenderDc: A pool fight counts successes, so it has no total to meet the target's own DC with/,
+      /contests\.0\.defenderDc: A pool fight counts successes, so remove the target's own DC/,
       "a contest against the target's own DC in a symbol fight",
     );
     refuses(
       (document) => (document.combat.symbols.spends[2].max = 2),
-      /A condition or a critical lands once/,
+      /A condition or a critical applies only once, so a/,
       "a condition or critical bought twice in one throw",
     );
     refuses(
@@ -280,7 +280,7 @@ try {
     );
     refuses(
       (document) => (document.combat.symbols.spends[0].symbol = "s"),
-      /Successes land the hit and add its harm/,
+      /Successes already land the hit and add its harm, so/,
       "a spend that buys with successes",
     );
     refuses(
@@ -295,7 +295,7 @@ try {
     );
     refuses(
       (document) => (document.combat.symbols.spends[0].by = "target"),
-      /Harm and a critical are the attacker's to add/,
+      /Only the attacker can add harm and a critical, so/,
       "harm bought by the target",
     );
     refuses(
@@ -310,22 +310,22 @@ try {
     );
     refuses(
       (document) => (document.combat.symbols.spends[3].track = { id: "strain", by: 1, on: "attacker" }),
-      /the track it moves is a plain one/,
+      /Harm is a spend's damage, so the track it moves/,
       "a spend that moves the wound track",
     );
     refuses(
       (document) => (document.combat.symbols.spends[3].track.by = 0),
-      /moves by something/,
+      /A track that a spend moves must move by at/,
       "a track moved by nothing",
     );
     refuses(
       (document) =>
         (document.combat.symbols.spends[1] = { id: "rally", label: "Rally", by: "attacker", symbol: "a", cost: 1 }),
-      /A spend buys something/,
+      /A spend must buy something: damage, critical, condition, track, boost/,
       "a spend of nothing",
     );
     refuses((document) => delete document.resolution.boost, /has no boost dice/, "a boost spend with no boost dice");
-    refuses((document) => (document.combat.symbols.soak = {}), /Soak soaks something/, "soak of nothing");
+    refuses((document) => (document.combat.symbols.soak = {}), /Soak must set all, byKind or both/, "soak of nothing");
     refuses(
       (document) => delete document.combat.symbols.soak,
       /"symbols" says nothing about soak/,

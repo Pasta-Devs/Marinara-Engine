@@ -325,7 +325,7 @@ try {
     refusedDoc(withCreature([blink()]), /Unknown action "bite"/);
     refusedDoc(
       withCreature([bite, blink({ teleport: { distance: 40, strike: "blink" } })]),
-      /A teleport's strike is another action, not the teleport itself/,
+      /A teleport's strike must be another action, not the teleport itself/,
     );
     refusedDoc(
       withCreature([

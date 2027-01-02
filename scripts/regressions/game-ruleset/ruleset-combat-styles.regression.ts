@@ -44,7 +44,7 @@ assert.equal(
 );
 assert.match(
   issuesOf(fixture(["hex-board"])),
-  /List classic or tactical too/,
+  /Also list classic or tactical \(or narrated\), for a client/,
   "a list of registered styles only could leave a client with nothing it may draw",
 );
 const eightStyles = ["classic", ...Array.from({ length: 7 }, (_, index) => `style-${index}`)];

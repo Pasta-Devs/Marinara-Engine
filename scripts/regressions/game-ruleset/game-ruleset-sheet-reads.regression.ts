@@ -194,7 +194,7 @@ try {
     refuses(
       gravewatchText,
       (doc) => (doc.sheet.skills[0].cap = { skillMod: "ward" }),
-      /A cap cannot read a skill or save modifier/,
+      /A cap can't read a skill or save modifier/,
       "a cap off a skill",
     );
     refuses(

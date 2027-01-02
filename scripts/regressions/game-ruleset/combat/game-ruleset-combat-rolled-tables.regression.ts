@@ -268,7 +268,7 @@ refused(
 );
 refused(
   document((doc) => (gear(doc, "wand").useTable[0].use.charges = 1)),
-  /A row is paid for by the use that rolled it/,
+  /A row is paid for by the use that rolled it, so remove its own price/,
 );
 refused(
   document((doc) => delete gear(doc, "bottle").use.calls.rolled),

@@ -209,7 +209,7 @@ const apply = (live: unknown, op: Parameters<typeof applyRulesetSheetOp>[3]) => 
       );
   };
   refused((action) => (action.reducesMax.save = "luck_save"), /Unknown save "luck_save"/);
-  refused((action) => delete action.damage, /A maximum is lowered by the damage taken, so it has damage/);
+  refused((action) => delete action.damage, /A maximum is lowered by the damage taken, so the entry needs damage/);
   refused((action) => (action.reducesMax.lasting = false), /lasting/);
 }
 

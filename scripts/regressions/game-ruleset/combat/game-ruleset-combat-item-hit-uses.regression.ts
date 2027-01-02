@@ -318,7 +318,7 @@ const harm = (events: RulesetCombatEvent[], label: string) => of(events, "damage
   );
   refused(
     document((doc) => (doc.catalogs.at(-1).entries[0].item.stack = 2)),
-    /An item whose hits count their own uses is one to a stack, so its stack is 1/,
+    /An item whose hits count their own uses can't stack, so its stack must be 1/,
   );
 }
 

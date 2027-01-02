@@ -171,7 +171,7 @@ refused(
   fiveE([{ ...berserk, applies: [{ condition: "frenzied", duration: "until-dispelled" }] }]),
   /Unknown condition "frenzied"/,
 );
-refused(fiveE([{ ...berserk, atLeast: 7 }]), /No roll of its dice reaches it/);
+refused(fiveE([{ ...berserk, atLeast: 7 }]), /Its dice can never roll this number/);
 
 // ── The install gate ──
 {

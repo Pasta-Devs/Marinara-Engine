@@ -198,7 +198,7 @@ try {
     refused(
       emberText,
       (doc) => (statOf(doc, "bulk").min = 20),
-      /items\.stats\.0\.min: min is above max/,
+      /items\.stats\.0\.min: min is higher than max/,
       "min above max",
     );
     refused(
@@ -292,7 +292,7 @@ try {
     refused(
       gravewatchText,
       (doc) => (doc.items.currencies[0].perWeight = 50),
-      /items\.currencies\.0\.perWeight: Coins weigh something only when the items block has a carry block/,
+      /items\.currencies\.0\.perWeight: Coins can only have weight when the items block has a carry block/,
       "coins weigh nothing without a carry block",
     );
     refused(
@@ -334,7 +334,7 @@ try {
     refused(
       emberText,
       (doc) => delete doc.items,
-      /catalogs\.2\.holds: A catalog of items needs an items block for its items to be written in/,
+      /catalogs\.2\.holds: A catalog of items needs an items block in the ruleset/,
       "an item catalog needs the items block",
     );
     // Without the catalog, a ruleset with no items block still loads exactly as it always has.
@@ -438,7 +438,7 @@ try {
     );
     itemRefusal(
       (item) => (item.binds = { restriction: "Only a smith" }),
-      `\\.binds: This ruleset declares no binding, so nothing is bound`,
+      `\\.binds: This ruleset declares no binding, so nothing can be bound`,
       "binding without a binding rule",
     );
     // A text stat is held to its own length.

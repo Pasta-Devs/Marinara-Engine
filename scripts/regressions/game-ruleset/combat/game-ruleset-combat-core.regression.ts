@@ -2122,7 +2122,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
         creature.actions[0].damage.plus = [{ dice: "1d6", save: { save: "con_save", onSuccess: "half" } }];
       }),
     ),
-    /This clause's save has no difficulty to be rolled against/,
+    /This clause's save needs a difficulty/,
   );
   assert.match(
     refusal(
@@ -2152,7 +2152,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   );
   assert.match(
     refusal(withCombat((combat) => (combat.attacks[0].strikes = { const: 0 }))),
-    /One spend buys at least one strike/,
+    /One spend must buy at least one strike/,
   );
   // A cap names a boolean column of the list it caps, and says nothing on a list that buys one
   // strike a spend anyway.
@@ -2172,7 +2172,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
         combat.attacks[0].strikesCappedBy = { column: "finesse" };
       }),
     ),
-    /this list buys one strike a spend anyway/,
+    /strikesCappedBy limits a row to one strike, but this list/,
   );
   assert.match(
     refusal(

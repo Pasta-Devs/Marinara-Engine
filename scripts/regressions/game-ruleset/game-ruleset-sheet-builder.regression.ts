@@ -247,7 +247,7 @@ refused((doc) => (doc.sheet.builder.steps[0].field = "level"), /No text or enum 
 refused((doc) => (doc.sheet.builder.steps[1].within.step = "class"), /No catalog step "class" before/);
 refused((doc) => (doc.sheet.builder.steps[1].within.filter = "nope"), /No text or tags filter "nope"/);
 refused((doc) => (doc.sheet.builder.steps[0].filters = { nope: "x" }), /Unknown filter "nope"/);
-refused((doc) => (doc.sheet.builder.steps[0].min = 3), /at most its max/);
+refused((doc) => (doc.sheet.builder.steps[0].min = 3), /A step can't ask for more than its max/);
 refused((doc) => doc.sheet.builder.steps[3].fields.push("nope"), /Unknown field "nope"/);
 refused((doc) => (doc.sheet.builder.steps[3].optional = ["xp"]), /"xp" is not one of this step's fields/);
 {
@@ -578,10 +578,13 @@ assert.deepEqual(readRulesetBuilderState({ builder: { method: "manual", extra: 1
 }
 refused((doc) => (doc.sheet.builder.steps[4].abilities = ["str", "str"]), /named twice/);
 refused((doc) => (doc.sheet.builder.steps[4].methods.standardArray[0] = 40), /40 is outside a score's bounds/);
-refused((doc) => (doc.sheet.builder.steps[4].methods.pointBuy.budget = 60), /more than buying every score up/);
+refused(
+  (doc) => (doc.sheet.builder.steps[4].methods.pointBuy.budget = 60),
+  /The budget is more than buying every score to its/,
+);
 refused(
   (doc) => (doc.sheet.builder.steps[4].methods.roll = { count: 4, sides: 20, keep: 2 }),
-  /outside a score's bounds/,
+  /outside the score's bounds/,
 );
 refused((doc) => doc.catalogs.push({ id: "empty", label: "Empty", entries: [] }), /names the lists it "feeds"/);
 

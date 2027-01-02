@@ -254,7 +254,7 @@ try {
     refuses(
       gravewatchText,
       (doc) => (doc.combat.pool.soak = { roll: true }),
-      /Soak soaks something/,
+      /Soak must set all, byKind or both/,
       "soak of nothing",
     );
     refuses(

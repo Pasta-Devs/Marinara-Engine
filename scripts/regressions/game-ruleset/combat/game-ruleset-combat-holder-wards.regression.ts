@@ -135,7 +135,10 @@ const cast = (state: RulesetEncounterState, label: string, choice: Record<string
 
 // ── Refusals ──
 refusedDoc(document({ catalogs: ["prayers"], maxLevel: 6 }), /Unknown catalog "prayers"/);
-refusedDoc(document({ catalogs: ["spells"], maxLevel: 6, maxLevelPerCostStep: 1 }), /rises by no steps/);
+refusedDoc(
+  document({ catalogs: ["spells"], maxLevel: 6, maxLevelPerCostStep: 1 }),
+  /A condition's ward isn't cast, so it can't rise by/,
+);
 
 // ── The install gate ──
 {

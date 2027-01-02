@@ -278,7 +278,7 @@ refused(
 );
 refused(
   document((item) => (item.moreUses[1].uses = { max: 1 })),
-  /A further use counts its own uses or spends another's, not both/,
+  /A further use must count its own uses or spend another's, not both/,
 );
 refused(
   document((item) => (item.moreUses[1].usesOf = "Lesser Restoration")),
@@ -287,7 +287,7 @@ refused(
 parsed(document((item) => (item.moreUsesRolled = { dice: "1d4+2", weights: [6, 0, 1] })));
 refused(
   document((item) => (item.moreUsesRolled = { dice: "1d4+2", weights: [6, 6, 1] })),
-  /one spending another's weighs 0/,
+  /Rolled counts only count further uses that count their own/,
 );
 
 // ── The install gates ──

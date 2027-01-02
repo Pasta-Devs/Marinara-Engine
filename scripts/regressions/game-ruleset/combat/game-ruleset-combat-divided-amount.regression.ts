@@ -115,7 +115,7 @@ const refused = (edit: (mechanics: Record<string, any>) => void, pattern: RegExp
 refused((mechanics) => delete mechanics.area, /"dividedAmong" splits among those an "area" catches/);
 refused(
   (mechanics) => (mechanics.save = { save: "dex_save", onSuccess: "half" }),
-  /A split amount is rolled with no attack roll or save/,
+  /A split amount can't have an attack roll or save/,
 );
 refused((mechanics) => delete mechanics.amount, /"amountTimes" multiplies "amount"/);
 

@@ -122,17 +122,17 @@ try {
     parsed(gurpsDoc());
     refuses(
       doc((d) => (d.resolution.dice = { count: 1, sides: 20 })),
-      /Tens dice are thrown on a single d100/,
+      /Tens dice need a single d100/,
       "tens dice off a d100",
     );
     refuses(
       doc((d) => (d.resolution.criticalFailure = [{ from: 99, pastTarget: 10 }])),
-      /one of the two/,
+      /not both/,
       "a critical with both faces and pastTarget",
     );
     refuses(
       doc((d) => (d.resolution.criticalSuccess = [{ pastTarget: 10 }])),
-      /names a critical failure/,
+      /pastTarget measures how far a roll failed, so it can/,
       "pastTarget on a success",
     );
     refuses(
@@ -142,7 +142,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.against = "at-least")),
-      /fraction of the target is read on a roll at most/,
+      /A fraction of the target only applies to a roll/,
       "a fraction band on an at-least roll",
     );
     const ember = JSON.parse(emberText) as Record<string, any>;
@@ -153,7 +153,7 @@ try {
         { id: "b", label: "B" },
       ],
     };
-    refuses(ember, /Only a roll-against ruleset reads a fraction/, "a fraction band on a summed ruleset");
+    refuses(ember, /Only a roll-against ruleset can read a fraction of its/, "a fraction band on a summed ruleset");
     const divided = JSON.parse(emberText) as Record<string, any>;
     divided.resolution.difficultyLadder[0].divide = 2;
     refuses(divided, /divide/, "a divide on a summed ladder");

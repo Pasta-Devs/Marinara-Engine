@@ -118,7 +118,8 @@ cast("Storm");
 {
   const result = parseRulesetDefinition(fiveE(wind, (doc) => delete doc.combat.concentration));
   assert.equal(result.ok, false);
-  if (!result.ok) assert.match(result.issues.join("; "), /Nothing here is held by concentration to break/);
+  if (!result.ok)
+    assert.match(result.issues.join("; "), /Nothing here uses concentration, so there is nothing to break/);
 }
 
 // ── The install gate ──

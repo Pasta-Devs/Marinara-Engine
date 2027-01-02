@@ -64,7 +64,7 @@ assert.ok(displaced(), "poisoned holds nothing off");
 // ── Refusals ──
 refused(document({}), /Say what holds it off/);
 refused(document({ conditions: ["nowhere"] }), /Unknown condition "nowhere"/);
-refused(document({ conditions: ["displaced"] }), /held off by others, not itself/);
+refused(document({ conditions: ["displaced"] }), /A condition can be blocked by other conditions, but not/);
 refused(document({ effects: ["sparkles"] }), /Invalid option|sparkles/);
 
 // ── The install gate ──

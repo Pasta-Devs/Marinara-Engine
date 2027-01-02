@@ -136,7 +136,7 @@ const cast = (def: RulesetDefinition, state: RulesetEncounterState, label: strin
 // ── Refusals ──
 {
   const self = parse(document(["enthralled"]));
-  assert.ok(!self.ok && self.issues.some((one) => one.includes("A condition does not count as itself")));
+  assert.ok(!self.ok && self.issues.some((one) => one.includes("A condition can't count as itself")));
   const unknown = parse(document(["dazzled"]));
   assert.ok(!unknown.ok && unknown.issues.some((one) => one.includes('Unknown condition "dazzled"')));
 }
