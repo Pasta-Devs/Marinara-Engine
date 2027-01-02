@@ -9,6 +9,10 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./regex-replacement": {
+      "import": "./dist/utils/regex-replacement.js",
+      "types": "./dist/utils/regex-replacement.d.ts"
     }
   },
   "scripts": {

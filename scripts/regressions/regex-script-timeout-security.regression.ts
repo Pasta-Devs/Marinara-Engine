@@ -5,7 +5,6 @@
 // working after a timeout.
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
-import { isPatternSafe } from "../../packages/shared/src/index.js";
 import { logger } from "../../packages/server/src/lib/logger.js";
 import {
   DEFAULT_REGEX_TIMEOUT_MS,
@@ -76,12 +75,10 @@ try {
     const result = timed(() => applyRegexScriptsToPromptText(text, scripts, "user_input", 0, { resolveMacros }));
     assert.ok(result.ms < TIME_BUDGET_MS * SLOW_PATTERNS.length, `${text.length} characters took ${result.ms} ms`);
     assert.equal(result.value, text, "slow scripts are skipped and leave the message alone");
-    if (isPatternSafe(pattern)) {
-      assert.ok(
-        warnings.some((args) => String(args[0]).includes("replace timeout") && args[1] === pattern),
-        `/${pattern}/ passed the static check, so the timed guard must stop it`,
-      );
-    }
+    assert.ok(
+      warnings.some((args) => String(args[0]).includes("replace timeout") && args[1] === pattern),
+      `/${pattern}/ must be stopped by the timed guard`,
+    );
   }
 
   const messages = [

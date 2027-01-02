@@ -172,6 +172,8 @@ export interface NarrationSegment {
   color?: string;
   sourceMessageId?: string | null;
   sourceSegmentIndex?: number | null;
+  /** Its line in the party chat, side lines counted. The story box leaves them out of sourceSegmentIndex. */
+  partyLineIndex?: number;
   sourceRole?: Message["role"] | null;
   /** Party dialogue delivery subtype for visual styling */
   partyType?: "main" | "side" | "extra" | "action" | "thought" | "whisper";
@@ -180,6 +182,20 @@ export interface NarrationSegment {
   readableType?: "note" | "book";
   /** Full readable content for overlay display — only set when type === "readable" */
   readableContent?: string;
+}
+
+/** Names one segment's text, and seeds its macros. */
+const segmentTextKey = (sourceMessageId: string | null | undefined, segment: string | number) =>
+  `${sourceMessageId ?? "game-segment"}:${segment}`;
+
+/**
+ * Where the slow regexes of this segment are drawn (lib/slow-regex.ts). Two texts share a place only when they are the
+ * same line with the same macro seed.
+ */
+function segmentDrawingPlace(segment: NarrationSegment, part = "") {
+  const index = segment.sourceSegmentIndex ?? 0;
+  const line = segment.partyLineIndex ?? index;
+  return segmentTextKey(segment.sourceMessageId, `${index}${line === index ? "" : `/${line}`}${part}`);
 }
 
 function narrationSegmentAnchorKey(segment: NarrationSegment): string {
@@ -1232,7 +1248,7 @@ export function GameNarration({
   partyChatInput,
   partyChatMessageId,
   partyTurnPending,
-  scenePreparing,
+  scenePreparing: sceneIsPreparing,
   sceneAnalysisFailed,
   onRetryScene,
   onSkipScene,
@@ -1295,7 +1311,7 @@ export function GameNarration({
     speaker === "You" ? localizeUi("home.recentChats.you") : speaker || localizeUi("game.narration.badge.dialogue");
   useRenderTimer("game-narration"); // [#3104 diagnostic]
   const { translate, translations, translationSources, translating, config: translationConfig } = useTranslate();
-  const { applyToAIOutput, usesDepthRange } = useApplyRegex();
+  const { applyToAIOutput, usesDepthRange, isWaitingForRegex, isHeldForRegex } = useApplyRegex();
   // Parse the chat metadata in a memo (not the store selector) so streaming ticks
   // don't re-parse the whole metadata object on every update.
   const activeChatMetadata = useChatStore((s) => s.activeChat?.metadata);
@@ -1433,7 +1449,7 @@ export function GameNarration({
   );
 
   // Track previous active segment so we can detect in-place edits
-  const prevActiveRef = useRef<{ index: number; content?: string }>({ index: 0 });
+  const prevActiveRef = useRef<{ index: number; content?: string; waitedForRegex?: boolean }>({ index: 0 });
 
   const activeCharacterEntries = useMemo(() => {
     if (!activeCharacterIds) return Array.from(characterMap);
@@ -1889,6 +1905,7 @@ export function GameNarration({
       depth: number | undefined,
       characterId: string | null | undefined,
       resolveMacrosForText: (value: string) => string,
+      place: string,
     ) => {
       if (sourceRole !== "assistant" && sourceRole !== "narrator") return text;
       return applyToAIOutput(text, {
@@ -1896,6 +1913,9 @@ export function GameNarration({
         resolveMacros: resolveMacrosForText,
         scopedMode: scopedRegexMode,
         characterId,
+        place,
+        // An empty segment leaves the list, so the panel holds the text back instead (heldForRegex).
+        raw: true,
       });
     },
     [applyToAIOutput, scopedRegexMode],
@@ -1910,6 +1930,7 @@ export function GameNarration({
       seedKey: string | number,
       depth: number | undefined,
       characterId: string | null | undefined,
+      place = segmentTextKey(sourceMessageId, seedKey),
     ) => {
       const macroContext = {
         userName: personaInfo?.name || "You",
@@ -1920,9 +1941,9 @@ export function GameNarration({
       // #3164: seed display randomness by source identity, not text — a
       // content-based seed re-rolls every {{random}}/{{roll}} on each streamed
       // chunk (visible churn) and on every edit.
-      const macroRandomSeed = `${sourceMessageId ?? "game-segment"}:${seedKey}`;
+      const macroRandomSeed = segmentTextKey(sourceMessageId, seedKey);
       const resolveMacrosForText = createMessageMacroResolver(macroContext, { randomSeed: macroRandomSeed });
-      const regexApplied = applyOutputRegexAt(text, sourceRole, depth, characterId, resolveMacrosForText);
+      const regexApplied = applyOutputRegexAt(text, sourceRole, depth, characterId, resolveMacrosForText, place);
       return formatTextQuotes(resolveMacrosForText(regexApplied), quoteFormat);
     },
     [applyOutputRegexAt, macroCharacters, personaInfo, quoteFormat, resolveMacroCharacter],
@@ -1963,6 +1984,7 @@ export function GameNarration({
         segment.sourceSegmentIndex ?? 0,
         depth,
         characterId,
+        segmentDrawingPlace(segment),
       );
       const readableContent =
         segment.readableContent == null
@@ -1975,6 +1997,7 @@ export function GameNarration({
               `${segment.sourceSegmentIndex ?? 0}:readable`,
               depth,
               characterId,
+              segmentDrawingPlace(segment, ":readable"),
             );
 
       if (content === segment.content && readableContent === segment.readableContent) return segment;
@@ -2138,6 +2161,7 @@ export function GameNarration({
               content: line.content,
               sourceMessageId: pcMsgId,
               sourceSegmentIndex: currentPartySegmentIndex,
+              partyLineIndex: pdIdx,
               sourceRole: partySourceRole,
             });
             origIndices.push(-1);
@@ -2168,6 +2192,7 @@ export function GameNarration({
             whisperTarget: line.target,
             sourceMessageId: pcMsgId,
             sourceSegmentIndex: currentPartySegmentIndex,
+            partyLineIndex: pdIdx,
             sourceRole: partySourceRole,
           });
           origIndices.push(-1);
@@ -2211,6 +2236,8 @@ export function GameNarration({
     for (let i = result.length - 1; i >= 0; i--) {
       const segment = result[i]!;
       if (hasVisibleGameNarrationText(segment.content) || segment.readableContent?.trim()) continue;
+      // A slow regex may still give it a text.
+      if (isHeldForRegex(segmentDrawingPlace(segment))) continue;
       result.splice(i, 1);
       origIndices.splice(i, 1);
       editInfos.splice(i, 1);
@@ -2244,6 +2271,7 @@ export function GameNarration({
     partyChatInputMessageId,
     partyChatMessageId,
     prepareDisplaySegment,
+    isHeldForRegex,
     segmentEdits,
     segmentDeletes,
     sourceMessagesById,
@@ -2376,6 +2404,21 @@ export function GameNarration({
     speakerColors,
     sourceMessagesById,
   ]);
+
+  // The turn starts once its slow regexes have run, as it does once its scene is prepared: typing, voices, a note's
+  // text and the next step would otherwise begin on text that is about to change.
+  const heldForRegex =
+    segments.some(
+      (segment) =>
+        isHeldForRegex(segmentDrawingPlace(segment)) ||
+        (segment.readableContent != null && isHeldForRegex(segmentDrawingPlace(segment, ":readable"))),
+    ) ||
+    [...sideLineMap.values()].some((lines) =>
+      lines.some((line) =>
+        isHeldForRegex(segmentTextKey(line.voiceSourceMessageId, line.voiceSourceSegmentIndex ?? 0)),
+      ),
+    );
+  const scenePreparing = sceneIsPreparing || heldForRegex;
 
   // One-request dice: the inline marker (#6215)
   // The substituted number is saved bare, so the breakdown is reattached here at render
@@ -2860,12 +2903,19 @@ export function GameNarration({
   useEffect(() => {
     if (!active) return;
     const prev = prevActiveRef.current;
-    if (prev.index === activeIndex && prev.content !== undefined && prev.content !== active.content) {
+    const edited = prev.content !== undefined && prev.content !== active.content;
+    // A turn whose slow regexes have run now goes on typing, unless it was all there already.
+    const goesOn = prev.waitedForRegex && position.getState() < effectDisplayLength(prev.content ?? "");
+    if (prev.index === activeIndex && edited && !goesOn) {
       const dispLen = effectDisplayLength(active.content);
       setVisibleChars(dispLen);
     }
-    prevActiveRef.current = { index: activeIndex, content: active.content };
-  }, [active, activeIndex, setVisibleChars]);
+    prevActiveRef.current = {
+      index: activeIndex,
+      content: active.content,
+      waitedForRegex: isWaitingForRegex(segmentDrawingPlace(active)),
+    };
+  }, [active, activeIndex, isWaitingForRegex, position, setVisibleChars]);
 
   const activeCanEditSegment = !!(
     doneTyping &&
@@ -3202,6 +3252,7 @@ export function GameNarration({
               content: line.content,
               sourceMessageId: partyChatMessageId,
               sourceSegmentIndex: partyChatMessageId ? partySegmentIndex : null,
+              partyLineIndex: idx,
               sourceRole: partySourceRole,
             });
             partySegmentIndex += 1;
@@ -3225,6 +3276,7 @@ export function GameNarration({
             whisperTarget: line.target,
             sourceMessageId: partyChatMessageId,
             sourceSegmentIndex: partyChatMessageId ? partySegmentIndex : null,
+            partyLineIndex: idx,
             sourceRole: partySourceRole,
           });
           partySegmentIndex += 1;
@@ -3681,6 +3733,7 @@ export function GameNarration({
       }
       return;
     }
+    if (heldForRegex) return;
 
     const plans: GameVoiceEntryPlan[] = [];
     let idleAdded = false;
@@ -3790,6 +3843,7 @@ export function GameNarration({
   }, [
     cacheGameVoiceEntry,
     disableVoiceGeneration,
+    heldForRegex,
     gameNpcs,
     gameVoiceAvailable,
     gameVoiceConfigSignature,
@@ -5558,7 +5612,7 @@ export function GameNarration({
             className="pointer-events-auto mari-chat-style-surface mari-game-narration-surface shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--card)]/90 p-3 shadow-[0_16px_38px_rgba(0,0,0,0.45)] backdrop-blur-md dark:border-white/15 dark:bg-black/50"
           >
             {/* Scene preparation gate: wait for effects before showing narration */}
-            {scenePreparing && (
+            {sceneIsPreparing && (
               <div className="flex items-center gap-2 py-3">
                 <Spinner size="md" className="text-[var(--foreground)]/70 dark:text-white/70" />
                 <span className="text-sm text-[var(--muted-foreground)] dark:text-white/70">

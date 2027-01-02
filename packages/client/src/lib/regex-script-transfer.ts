@@ -97,6 +97,9 @@ export function getRegexImportEntries(parsed: unknown): unknown[] {
   return getFolderImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
 }
 
+/** What the server answers for one script: its new ID, or what is wrong with it. */
+export type RegexImportResult = { id: string } | { details: unknown };
+
 /** What is wrong with a script the server didn't import, from its result. */
 export function describeImportProblem(result: { details: unknown }): string {
   const [issue] = Array.isArray(result.details) ? result.details : [];
@@ -173,4 +176,48 @@ export function normalizeRegexImportEntry(entry: unknown, fallbackOrder: number)
     minDepth: parseNullableNumber(entry.minDepth),
     maxDepth: parseNullableNumber(entry.maxDepth),
   };
+}
+
+/**
+ * What came of an imported file. `scripts` holds what each entry was made into, null for one that was not sent.
+ * `results` holds the server's answers for the others, in order.
+ */
+export function summarizeRegexImport(
+  entries: readonly unknown[],
+  scripts: readonly ({ name: string } | null | undefined)[],
+  results: readonly RegexImportResult[],
+) {
+  let imported = 0;
+  let answered = 0;
+  const failed: string[] = [];
+  const warnings: string[] = [];
+  for (const [index, entry] of entries.entries()) {
+    const number = index + 1;
+    const script = scripts[index];
+    if (!script) {
+      const reason = regexImportSkipReason(entry) ?? translate("ui.regex.importEntryMissingFields");
+      failed.push(translate("ui.regex.importEntryRejected", { number, reason }));
+      continue;
+    }
+    const result = results[answered++]!;
+    if ("details" in result) {
+      const reason = describeImportProblem(result);
+      failed.push(
+        translate("ui.characters.characterregexsection.importEntryFailed", { number, name: script.name, reason }),
+      );
+      continue;
+    }
+    imported++;
+    const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
+    if (unsupportedPlacements.length > 0) {
+      warnings.push(
+        translate("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+          count: unsupportedPlacements.length,
+          value1: number,
+          value2: unsupportedPlacements.join(", "),
+        }),
+      );
+    }
+  }
+  return { imported, failed, warnings };
 }

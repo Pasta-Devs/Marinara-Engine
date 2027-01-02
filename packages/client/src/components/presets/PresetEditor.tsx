@@ -7,6 +7,7 @@ import {
   type GamePresetStorySettings,
   isTrueFlag,
 } from "@marinara-engine/shared";
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import {
   GenerationParametersFields,
   getEditableGenerationParameters,
@@ -928,7 +929,7 @@ function PresetRegexTab({
     try {
       const { imported, failed, warnings } = await importFile(file, { targetPromptPresetIds: [presetId] });
       setImportNotes([
-        ...(imported.length > 0 ? [t("ui.characters.characterregexsection.imported", { count: imported.length })] : []),
+        ...(imported > 0 ? [t("ui.characters.characterregexsection.imported", { count: imported })] : []),
         ...(failed.length > 0
           ? [t("ui.characters.characterregexsection.skipped", { count: failed.length, reason: failed[0] })]
           : []),
@@ -1007,6 +1008,7 @@ function PresetRegexTab({
               onClick={() => void openScript(script.id)}
             >
               <span className="min-w-0 flex-1 truncate">{script.name}</span>
+              <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
               <Pencil size="1rem" className="shrink-0" />
             </button>
           ))}

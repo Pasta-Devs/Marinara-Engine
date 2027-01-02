@@ -89,11 +89,11 @@ import {
 } from "../../lib/panel-sort";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { downloadJsonFile } from "../../lib/download-json";
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import { downloadZipFile } from "../../lib/download-zip";
 import {
   getFolderImportEntries,
   isBuiltInRegexScript,
-  isPatternSafe,
   isStockMarinaraUniversalPreset,
   isTokenSort,
 } from "@marinara-engine/shared";
@@ -594,14 +594,6 @@ export function PresetsPanel() {
             imported++;
             lastName = normalized.name;
             maxSavedOrder = Math.max(maxSavedOrder, normalized.order);
-            if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-              warnings.push(
-                localizeUi("ui.regex.importUnsafePatternWarning", {
-                  value1: index + 1,
-                  value2: normalized.name,
-                }),
-              );
-            }
             if (unsupportedPlacements.length > 0) {
               warnings.push(
                 localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
@@ -2083,6 +2075,7 @@ function RegexSection({
                 <span>{localizeUi("regex.library.pausedByFolder")}</span>
               </span>
             )}
+            <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1">
             <span

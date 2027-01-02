@@ -3,12 +3,11 @@ import { useTranslation } from "react-i18next";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
 import {
-  describeImportProblem,
   getNextRegexOrderBase,
   getRegexImportEntries,
-  getUnsupportedStRegexPlacements,
   normalizeRegexImportEntry,
-  regexImportSkipReason,
+  summarizeRegexImport,
+  type RegexImportResult,
 } from "../lib/regex-script-transfer";
 
 export const regexKeys = {
@@ -58,8 +57,7 @@ export function useCreateRegexScript() {
 export function useImportRegexScripts() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (scripts: Record<string, unknown>[]) =>
-      api.post<Array<{ id: string } | { details: unknown }>>("/regex-scripts/import", scripts),
+    mutationFn: (scripts: Record<string, unknown>[]) => api.post<RegexImportResult[]>("/regex-scripts/import", scripts),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: regexKeys.all });
     },
@@ -67,8 +65,8 @@ export function useImportRegexScripts() {
 }
 
 /**
- * Imports a regex file for one character or one prompt preset: every script in it runs only there. Answers what came in
- * (`index` is its place in the file), why the others were left out, and what changed on the way in.
+ * Imports a regex file for one character or one prompt preset: every script in it runs only there. Answers how many
+ * came in, why the others were left out, and what changed on the way in.
  */
 export function useImportRegexFile() {
   const { t } = useTranslation();
@@ -86,44 +84,7 @@ export function useImportRegexFile() {
       return script && { ...script, ...scope };
     });
     const results = await importRegexes.mutateAsync(scripts.filter((script) => script !== null));
-    const imported: Array<{ index: number; name: string; findRegex: string }> = [];
-    const failed: string[] = [];
-    const warnings: string[] = [];
-    for (const [index, entry] of entries.entries()) {
-      const script = scripts[index];
-      if (!script) {
-        failed.push(
-          t("ui.regex.importEntryRejected", {
-            number: index + 1,
-            reason: regexImportSkipReason(entry) ?? t("ui.regex.importEntryMissingFields"),
-          }),
-        );
-        continue;
-      }
-      const result = results.shift()!;
-      if ("details" in result) {
-        failed.push(
-          t("ui.characters.characterregexsection.importEntryFailed", {
-            number: index + 1,
-            name: script.name,
-            reason: describeImportProblem(result),
-          }),
-        );
-        continue;
-      }
-      imported.push({ index, name: script.name, findRegex: script.findRegex });
-      const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-      if (unsupportedPlacements.length > 0) {
-        warnings.push(
-          t("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-            count: unsupportedPlacements.length,
-            value1: index + 1,
-            value2: unsupportedPlacements.join(", "),
-          }),
-        );
-      }
-    }
-    return { imported, failed, warnings };
+    return summarizeRegexImport(entries, scripts, results);
   };
   return { importFile, isPending: importRegexes.isPending };
 }

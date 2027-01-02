@@ -1611,6 +1611,9 @@ function colorNamesInNodes(
   return mapRenderedText(nodes, processString, keepsItsText);
 }
 
+/** The same list every time, so a message without commands is not rendered again whenever a new message arrives. */
+const NO_INLINE_COMMANDS: never[] = [];
+
 /**
  * Render message content, handling both plain text with dialogue highlighting
  * and HTML blocks that should be rendered as actual HTML.
@@ -2656,7 +2659,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const formatDisplayContent = useCallback(
-    (content: string) => {
+    (content: string, place?: string, live?: boolean) => {
       // #3164: seed display randomness by message identity, not content — a
       // content-based seed re-rolls every {{random}}/{{roll}} on each streamed
       // chunk (visible churn) and on every edit. Swipes keep distinct picks.
@@ -2667,6 +2670,8 @@ export const ChatMessage = memo(function ChatMessage({
         resolveMacros: resolveDisplayMacros,
         scopedMode: scopedRegexMode,
         characterId: message.characterId,
+        place,
+        live,
       };
       const text = isSystem
         ? content
@@ -3566,13 +3571,13 @@ export const ChatMessage = memo(function ChatMessage({
         ? placeRoleplayMasks(
             fullText,
             // The text has its macros and display scripts applied, so a phrase with one is looked up the same way.
-            getRoleplayCommandActivity(extra).map((activity) =>
+            getRoleplayCommandActivity(extra).map((activity, index) =>
               activity.command.type === "mask" && !fullText.includes(activity.command.show)
                 ? {
                     ...activity,
                     command: {
                       ...activity.command,
-                      show: formatDisplayContent(activity.command.show) || activity.command.show,
+                      show: formatDisplayContent(activity.command.show, `mask-${index}`) || activity.command.show,
                     },
                   }
                 : activity,
@@ -3641,6 +3646,7 @@ export const ChatMessage = memo(function ChatMessage({
             (a, b) => a.offset - b.offset || Number(a.kind === "mask") - Number(b.kind === "mask") || a.index - b.index,
           )
       : [];
+    if (commands.length === 0) return NO_INLINE_COMMANDS;
     let paragraphStart = 0;
     let nextParagraphStart = Number.POSITIVE_INFINITY;
     if (visualNovel) {
@@ -3880,7 +3886,7 @@ export const ChatMessage = memo(function ChatMessage({
   const renderStreamingText = useCallback(
     (streamText: string) =>
       renderContent(
-        formatDisplayContent(streamText),
+        formatDisplayContent(streamText, "stream", true),
         dialogueColor,
         speakerColorMap,
         boldDialogue,
@@ -3912,7 +3918,7 @@ export const ChatMessage = memo(function ChatMessage({
   // A display script can change paragraph boundaries. Format the whole translation
   // before matching VN paragraphs, just as we do for the original.
   const displayTranslation = useMemo(
-    () => (translatedText ? formatDisplayContent(translatedText) : undefined),
+    () => (translatedText ? formatDisplayContent(translatedText, "translation") : undefined),
     [formatDisplayContent, translatedText],
   );
   const vnTranslatedParagraphs = useMemo(
