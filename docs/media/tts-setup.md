@@ -119,7 +119,7 @@ You can also set a character's voice in the **Voice** section of the **Character
 
 A character without a personal voice uses the voice of a card with a matching name, such as the original of an AU copy. Otherwise it uses the shared voice. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
-A line that starts with the name of a character in the chat or your persona and a colon, such as `Lilya: I was hoping you'd stop by!`, is read in that character's voice, and the name and colon are not read. A character's **Convo display name** works the same way, and so do the other names saved on the card. If a name fits more than one character in the chat, Marinara does not guess, and the line uses the shared voice.
+A line that starts with the name of a character in the chat or your persona and a colon, such as `Lilya: I was hoping you'd stop by!`, is read in that character's voice, and the name and colon are not read. A character's **Convo display name** works the same way, and so do the other names saved on the card. If a name fits more than one character in the chat, Marinara does not guess: the line keeps the voice of the character who wrote the message, and the name is read too.
 
 ### Narrator voice
 

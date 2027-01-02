@@ -66,6 +66,8 @@ export function RpNpcVoicePicker({
         name={name}
         npc={{ id: typeof target === "string" ? name : target.characterId, name, ttsVoice: choice.voice }}
         iconClassName={iconClassName}
+        // Without the speaker extractor, a Roleplay reply is read without Random NPC voices.
+        npcPool={config.roleplaySpeakerExtractorEnabled}
         onChange={save}
       />
     </Suspense>

@@ -47,7 +47,7 @@ import {
 } from "../../lib/tts-audio-takes";
 import {
   extractRoleplayTTSSpeakers,
-  mapTTSRequestOriginIndices,
+  mapTTSRequestOrigins,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
   type AddTTSWhisperSegments,
@@ -371,14 +371,14 @@ export function TTSScriptModal({
         }
         if (previousBuilt.requests.length > 0) {
           const nextBuilt = buildBaseRequestsWithOrigins(saved);
-          const originIndices = mapTTSRequestOriginIndices(
-            previousBuilt.origins,
-            nextBuilt.origins,
+          const origins = mapTTSRequestOrigins(
+            previousBuilt,
+            nextBuilt,
             savedLines.map((line) => line.originIndex),
           );
           try {
             await migrateLineTakesForRequests(previousBuilt.requests, nextBuilt.requests, {
-              originIndices,
+              ...origins,
               purgeObsolete: true,
             });
           } catch (migrationErr) {
@@ -543,7 +543,7 @@ export function TTSScriptModal({
   const handleNewLineTake = useCallback(
     async (baseReq: CachedTTSVoiceRequest, index: number) => {
       const activeId = `${lineActivePrefix}${index}`;
-      const { nextTake, previousActiveTake } = allocateNextLineTake(baseReq.cacheKey);
+      const { nextTake, previousActiveTake, previousActiveEarlier } = allocateNextLineTake(baseReq.cacheKey);
       const nextReq = applyTakeToTTSVoiceRequest(baseReq, nextTake);
       setRegeneratingLineIndex(index);
       try {
@@ -560,7 +560,7 @@ export function TTSScriptModal({
       } finally {
         const cached = await ttsService.hasCachedAudio(nextReq);
         if (!cached) {
-          rollbackLineTake(baseReq.cacheKey, nextTake, previousActiveTake);
+          rollbackLineTake(baseReq.cacheKey, nextTake, previousActiveTake, previousActiveEarlier);
         }
         setRegeneratingLineIndex((current) => (current === index ? null : current));
       }
@@ -617,8 +617,7 @@ export function TTSScriptModal({
     const batchAllocations = allocateNextLineTakes(baseLines.map((baseReq) => baseReq.cacheKey));
     const allocated = baseLines.map((baseReq, index) => ({
       baseReq,
-      nextTake: batchAllocations[index]!.nextTake,
-      previousActiveTake: batchAllocations[index]!.previousActiveTake,
+      ...batchAllocations[index]!,
     }));
     const nextRequests = allocated.map(({ baseReq, nextTake }) => applyTakeToTTSVoiceRequest(baseReq, nextTake));
 
@@ -639,11 +638,11 @@ export function TTSScriptModal({
     } finally {
       let evictedCount = 0;
       for (let index = 0; index < allocated.length; index += 1) {
-        const { baseReq, nextTake, previousActiveTake } = allocated[index]!;
+        const { baseReq, nextTake, previousActiveTake, previousActiveEarlier } = allocated[index]!;
         const nextReq = applyTakeToTTSVoiceRequest(baseReq, nextTake);
         const cached = await ttsService.hasCachedAudio(nextReq);
         if (!cached) {
-          rollbackLineTake(baseReq.cacheKey, nextTake, previousActiveTake);
+          rollbackLineTake(baseReq.cacheKey, nextTake, previousActiveTake, previousActiveEarlier);
           // Only report eviction when synthesis actually completed for this line before its clip left cache.
           if (generatedIndexes.has(index)) evictedCount += 1;
         }

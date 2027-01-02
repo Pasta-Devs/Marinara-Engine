@@ -52,7 +52,9 @@ export type ExtractRoleplayTTSSpeakersInput = {
   debugMode: boolean;
 };
 
-async function sceneCharacters(scene: SpeakerScene) {
+type SceneCharacter = Pick<GameState["presentCharacters"][number], "characterId" | "name">;
+
+async function sceneCharacters(scene: SpeakerScene): Promise<SceneCharacter[]> {
   const { chatId, messageId, swipeIndex } = scene;
   const current = useGameStateStore.getState().current;
   // Auto-play can start before the tracker has processed the new reply.
@@ -62,21 +64,16 @@ async function sceneCharacters(scene: SpeakerScene) {
   )
     return current.presentCharacters;
   try {
-    const snapshot = await api.get<GameState | null>(
-      `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/game-state?swipeIndex=${swipeIndex}`,
+    return await api.get<SceneCharacter[]>(
+      `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/scene-characters?swipeIndex=${swipeIndex}`,
     );
-    return snapshot?.presentCharacters ?? [];
   } catch {
     // Missing tracker context should never prevent speech.
     return [];
   }
 }
 
-function speakerRoster(
-  names: string[],
-  cardIds: readonly string[],
-  present: Pick<GameState["presentCharacters"][number], "characterId" | "name">[],
-) {
+function speakerRoster(names: string[], cardIds: readonly string[], present: SceneCharacter[]) {
   const seen = new Set<string>();
   const roster: string[] = [];
   const add = (name: string) => {
@@ -425,25 +422,42 @@ export function keyTTSRequestsWithOrigins(
   return { requests, origins };
 }
 
+type BuiltTTSVoiceRequests = {
+  requests: readonly Pick<CachedTTSVoiceRequest, "cacheAliases">[];
+  origins: readonly TTSVoiceRequestSegmentOrigin[];
+};
+
 /**
- * Map request indices from a newly saved script back to the previous script's request indices using
- * per-segment provenance (`segmentIndex` + `chunkIndex`) so filtering (e.g. `dialogueOnly`) and
- * multi-chunk splitting keep takes aligned on unchanged rows.
+ * Map request indices from a newly saved script back to the previous script's request indices, one script line at a
+ * time, so filtering (e.g. `dialogueOnly`) and multi-chunk splitting keep takes aligned. Within a line, clips that
+ * read the same come first and the rest pair up in order. A line that now has fewer clips hands the takes of the
+ * clips left over to its last one (`merged`: previous index, next index).
  */
-export function mapTTSRequestOriginIndices(
-  previousOrigins: readonly TTSVoiceRequestSegmentOrigin[],
-  nextOrigins: readonly TTSVoiceRequestSegmentOrigin[],
+export function mapTTSRequestOrigins(
+  previous: BuiltTTSVoiceRequests,
+  next: BuiltTTSVoiceRequests,
   segmentOriginIndices: readonly (number | undefined)[],
-): Array<number | undefined> {
-  const previousIndexByKey = new Map<string, number>();
-  previousOrigins.forEach((origin, requestIndex) => {
-    previousIndexByKey.set(`${origin.segmentIndex}:${origin.chunkIndex}`, requestIndex);
-  });
-  return nextOrigins.map((origin) => {
-    const prevSegmentIndex = segmentOriginIndices[origin.segmentIndex];
-    if (prevSegmentIndex === undefined) return undefined;
-    return previousIndexByKey.get(`${prevSegmentIndex}:${origin.chunkIndex}`);
-  });
+): { originIndices: Array<number | undefined>; merged: Array<[number, number]> } {
+  const clipsByLine = (origins: readonly TTSVoiceRequestSegmentOrigin[]) => {
+    const lines = new Map<number, number[]>();
+    origins.forEach(({ segmentIndex }, index) => lines.set(segmentIndex, [...(lines.get(segmentIndex) ?? []), index]));
+    return lines;
+  };
+  const previousLines = clipsByLine(previous.origins);
+  const originIndices = next.origins.map((): number | undefined => undefined);
+  const merged: Array<[number, number]> = [];
+  for (const [segmentIndex, clips] of clipsByLine(next.origins)) {
+    const origin = segmentOriginIndices[segmentIndex];
+    const left = [...(origin === undefined ? [] : (previousLines.get(origin) ?? []))];
+    for (const clip of clips) {
+      const words = next.requests[clip]?.cacheAliases?.[0];
+      const same = words ? left.findIndex((index) => previous.requests[index]?.cacheAliases?.[0] === words) : -1;
+      if (same >= 0) originIndices[clip] = left.splice(same, 1)[0];
+    }
+    for (const clip of clips) originIndices[clip] ??= left.shift();
+    for (const index of left) merged.push([index, clips.at(-1)!]);
+  }
+  return { originIndices, merged };
 }
 
 export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(

@@ -668,6 +668,17 @@ assert.deepEqual(
   ],
 );
 
+// A tag without a usable name leaves the speaker to the model instead of failing the whole script.
+for (const name of ["", " ", "x".repeat(121)])
+  assert.deepEqual(
+    parseRoleplaySpeakerExtractorOutput(
+      '{"dialogue":[{"speaker":"Mira","text":"Hi."}]}',
+      `<speaker="${name}">Hi.</speaker>`,
+      false,
+    ).segments,
+    [{ kind: "dialogue", speaker: "Mira", text: "Hi." }],
+  );
+
 // Actions inside a tag are read by the narrator; emphasis, missed quotes and stray markup stay with the speaker.
 const actionReply =
   '<speaker="Raven">*She folds her arms.* I *really* mean it. She looks away. Go.</speaker><speaker="Ash">*Grins.* "Fine." "Later."</speaker>';

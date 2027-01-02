@@ -183,6 +183,11 @@ export function parseRoleplaySpeakerExtractorOutput(
 ): TTSRoleplaySpeakerExtractorResponse {
   const extracted = extractedDialogueSchema.parse(JSON.parse(extractJsonObject(raw)));
   const { parts } = splitRoleplaySpeakerParts(decodeEncodedSpeakerTags(message), null, { preserveTurns: true });
+  // A tag with no name, or one too long for a line, says nothing about who speaks: the model's answer decides.
+  for (const part of parts) {
+    const length = part.speaker?.trim().length;
+    if (length === 0 || (length ?? 0) > 120) part.speaker = null;
+  }
   if (parts.some((part) => part.speaker !== null)) {
     // Providers sometimes echo the wrapper in text but omit it in speech (or vice versa).
     // Strip only structural tags before comparing the actual words and validating the cues.

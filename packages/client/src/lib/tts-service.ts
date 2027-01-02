@@ -700,7 +700,10 @@ class TTSService {
     const abortController = new AbortController();
     this.abortController = abortController;
 
-    if (options.onInterrupted) abortController.signal.addEventListener("abort", options.onInterrupted, { once: true });
+    const { onInterrupted } = options;
+    // A clip that fails to play aborts too, after it set the error state. What is queued behind it still gets its turn.
+    if (onInterrupted)
+      abortController.signal.addEventListener("abort", () => this.state !== "error" && onInterrupted(), { once: true });
     const abortFromCaller = () => abortController.abort();
     const detachAbortSignal = () => options.signal?.removeEventListener("abort", abortFromCaller);
     if (options.signal?.aborted) {

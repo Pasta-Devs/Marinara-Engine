@@ -207,6 +207,25 @@ try {
   await pending;
   assert.equal(interrupted, true);
 
+  // A clip the browser cannot play is a failure, not a stop: the reply queued behind it must still be read.
+  interrupted = false;
+  const { play: playable } = FixtureAudio.prototype;
+  FixtureAudio.prototype.play = async function (this: FixtureAudio & { onerror?: () => void }) {
+    this.onerror?.();
+  };
+  try {
+    await ttsService.speakSequence([{ text: "Broken clip." }], "persona", {
+      progressive: true,
+      onInterrupted: () => {
+        interrupted = true;
+      },
+    });
+    assert.deepEqual([ttsService.getState(), interrupted], ["error", false]);
+  } finally {
+    FixtureAudio.prototype.play = playable;
+    ttsService.stop();
+  }
+
   // 1.858: a package's line is cleaned with the saved TTS settings Speak reads (useTTSConfig's query), so it speaks
   // the text Speak would send, and "" means nothing is left to say.
   const packageLine = "<thought>Unsaid.</thought> **Hello** [sighs] there, [main] friend.\n```js\ncode()\n```";

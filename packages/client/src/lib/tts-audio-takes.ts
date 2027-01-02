@@ -291,8 +291,11 @@ export function applyActiveTTSTakes<T extends CachedTTSVoiceRequest>(requests: r
   });
 }
 
+/** A new take, and what was selected before it, for `rollbackLineTake`. */
+type AllocatedLineTake = { nextTake: number; previousActiveTake: number; previousActiveEarlier?: string };
+
 /** Allocate and select a brand-new take index for a line without discarding earlier takes. */
-export function allocateNextLineTake(baseKey: string): { nextTake: number; previousActiveTake: number } {
+export function allocateNextLineTake(baseKey: string): AllocatedLineTake {
   ensureLoaded();
   const key = stripTakeFromCacheKey(baseKey);
   // Refresh from storage in case another tab allocated a take for this same line.
@@ -304,20 +307,18 @@ export function allocateNextLineTake(baseKey: string): { nextTake: number; previ
   takeMap.set(key, nextState);
   const touched = new Set([key]);
   persistAndNotify({ evict: true, protectedKeys: touched, touchedKeys: touched });
-  return { nextTake, previousActiveTake: current.activeTake };
+  return { nextTake, previousActiveTake: current.activeTake, previousActiveEarlier: current.activeEarlier };
 }
 
 /**
  * Allocate brand-new takes for an entire batch of lines at once, protecting every line in the
  * batch from LRU eviction even on scripts larger than `MAX_TRACKED_LINES`.
  */
-export function allocateNextLineTakes(
-  baseKeys: readonly string[],
-): Array<{ baseKey: string; nextTake: number; previousActiveTake: number }> {
+export function allocateNextLineTakes(baseKeys: readonly string[]): Array<AllocatedLineTake & { baseKey: string }> {
   ensureLoaded();
   const latest = readStorageTakeMap();
   const protectedKeys = new Set<string>();
-  const results: Array<{ baseKey: string; nextTake: number; previousActiveTake: number }> = [];
+  const results: Array<AllocatedLineTake & { baseKey: string }> = [];
   for (const rawKey of baseKeys) {
     const key = stripTakeFromCacheKey(rawKey);
     protectedKeys.add(key);
@@ -325,7 +326,12 @@ export function allocateNextLineTakes(
     const nextTake = Math.max(0, ...current.takes) + 1;
     takeMap.delete(key);
     takeMap.set(key, withTakes(current, [...current.takes, nextTake], nextTake));
-    results.push({ baseKey: key, nextTake, previousActiveTake: current.activeTake });
+    results.push({
+      baseKey: key,
+      nextTake,
+      previousActiveTake: current.activeTake,
+      previousActiveEarlier: current.activeEarlier,
+    });
   }
   if (results.length > 0) {
     persistAndNotify({ evict: true, protectedKeys, touchedKeys: protectedKeys });
@@ -340,6 +346,8 @@ export interface MigrateLineTakesOptions {
    * identical lines when an earlier copy is deleted.
    */
   originIndices?: readonly (number | undefined)[];
+  /** Previous and next index of clips whose line goes on without them: that clip takes over their recorded takes. */
+  merged?: readonly (readonly [number, number])[];
   /** Remove takes and Take 1+ cached audio for previous requests that did not carry over. */
   purgeObsolete?: boolean;
 }
@@ -409,6 +417,11 @@ async function migrateLineTakes(
         consumedPrev.add(origin);
         changedLines.push({ prevIndex: origin, nextIndex });
       }
+    }
+    for (const [prevIndex, nextIndex] of options.merged ?? []) {
+      if (consumedPrev.has(prevIndex)) continue;
+      consumedPrev.add(prevIndex);
+      changedLines.push({ prevIndex, nextIndex });
     }
   } else {
     // Fallback when no row-origin map is provided (for example Re-extract): exact key match first, then alias FIFO.
@@ -562,6 +575,7 @@ async function migrateLineTakes(
       { takes, activeTake: 0, earlier: [...(current?.earlier ?? []), ...earlier].slice(-MAX_EARLIER_TAKES) },
       takes,
       own.at(-1) ?? current?.activeTake ?? 0,
+      own.length ? undefined : current?.activeEarlier,
     );
     if (isUntracked(state)) continue;
     takeMap.set(nextKey, state);
@@ -615,7 +629,12 @@ export async function removeEarlierLineTake(baseKey: string, earlierKey: string)
 }
 
 /** Roll back an uncommitted take (for example when synthesis fails or is aborted). */
-export function rollbackLineTake(baseKey: string, take: number, previousActiveTake: number): void {
+export function rollbackLineTake(
+  baseKey: string,
+  take: number,
+  previousActiveTake: number,
+  previousActiveEarlier?: string,
+): void {
   ensureLoaded();
   const key = stripTakeFromCacheKey(baseKey);
   const latest = readStorageTakeMap();
@@ -633,7 +652,9 @@ export function rollbackLineTake(baseKey: string, take: number, previousActiveTa
         : remaining.includes(previousActiveTake)
           ? previousActiveTake
           : remaining[remaining.length - 1]!;
-    takeMap.set(key, withTakes(current, remaining, active, current.activeEarlier));
+    // Another take picked in the meantime stays picked.
+    const earlier = current.activeEarlier ?? (current.activeTake === take ? previousActiveEarlier : undefined);
+    takeMap.set(key, withTakes(current, remaining, active, earlier));
   }
   persistAndNotify({ touchedKeys: new Set([key]) });
 }

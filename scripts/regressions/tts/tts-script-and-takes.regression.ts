@@ -45,7 +45,7 @@ import {
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
   keyTTSRequestsWithOrigins,
-  mapTTSRequestOriginIndices,
+  mapTTSRequestOrigins,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
   extractRoleplayTTSSpeakers,
@@ -229,14 +229,14 @@ await runNamedCases([
 
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0], activeTake: 0 });
         const firstAlloc = allocateNextLineTake(line0.cacheKey);
-        assert.deepEqual(firstAlloc, { nextTake: 1, previousActiveTake: 0 });
+        assert.deepEqual([firstAlloc.nextTake, firstAlloc.previousActiveTake], [1, 0]);
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0, 1], activeTake: 1 });
         assert.equal(getActiveLineTake(line0.cacheKey), 1);
         assert.equal(notifications, 1);
         assert.equal(getTTSTakesSnapshotVersion(), versionBefore + 1);
 
         const secondAlloc = allocateNextLineTake(line0.cacheKey);
-        assert.deepEqual(secondAlloc, { nextTake: 2, previousActiveTake: 1 });
+        assert.deepEqual([secondAlloc.nextTake, secondAlloc.previousActiveTake], [2, 1]);
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0, 1, 2], activeTake: 2 });
 
         rollbackLineTake(line0.cacheKey, secondAlloc.nextTake, secondAlloc.previousActiveTake);
@@ -357,14 +357,12 @@ await runNamedCases([
           globalThis.fetch = async (url, init) => {
             paths.push(String(url));
             if (!init?.body)
-              return Response.json({
-                presentCharacters: [
-                  { characterId: "mira", name: "Alias" },
-                  { characterId: "npc-1", name: " mira " },
-                  { characterId: "npc-2", name: "Suzu", thoughts: "private" },
-                  { characterId: "npc-3", name: "Suzu" },
-                ],
-              });
+              return Response.json([
+                { characterId: "mira", name: "Alias" },
+                { characterId: "npc-1", name: " mira " },
+                { characterId: "npc-2", name: "Suzu", thoughts: "private" },
+                { characterId: "npc-3", name: "Suzu" },
+              ]);
             const body = JSON.parse(String(init.body));
             assert.deepEqual(body.characters, ["Mira", "Disabled card", "Suzu"]);
             assert.ok(!("scene" in body) && !String(init.body).includes("private"));
@@ -378,7 +376,7 @@ await runNamedCases([
             characters: ["Mira", "Disabled card"],
             scene: { chatId: "room", messageId: "reply", swipeIndex: 2, cardIds: ["mira", "disabled"] },
           });
-          assert.ok(paths[0]?.endsWith("/chats/room/messages/reply/game-state?swipeIndex=2"));
+          assert.ok(paths[0]?.endsWith("/chats/room/messages/reply/scene-characters?swipeIndex=2"));
           assert.ok(paths[1]?.endsWith("/tts/roleplay-speaker-extractor"));
         } finally {
           globalThis.fetch = fetchAudio;
@@ -1058,9 +1056,12 @@ await runNamedCases([
           dialogueOnlyConfig,
           "msg-split-1",
         );
-        const originIndices = mapTTSRequestOriginIndices(prevBuilt, nextBuilt, [1, undefined]);
-        assert.equal(originIndices[0], 0);
-        assert.equal(originIndices[1], 1);
+        const { originIndices, merged } = mapTTSRequestOrigins(
+          { origins: prevBuilt, requests: prevRequests },
+          { origins: nextBuilt, requests: nextRequests },
+          [1, undefined],
+        );
+        assert.deepEqual([originIndices[0], originIndices[1], merged.length], [0, 1, 0]);
 
         await migrateLineTakesForRequests(prevRequests, nextRequests, {
           originIndices,
@@ -1076,6 +1077,55 @@ await runNamedCases([
           { takes: [0, 1], activeTake: 1 },
           "second split chunk keeps Take 1",
         );
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
+    name: "A line that loses a clip keeps every clip's takes, and a failed take returns to the selected old one",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const line = (...texts: string[]) => ({
+          requests: withTTSVoiceRequestCacheKeys(
+            texts.map((text) => ({ text, voice: "alloy" })),
+            config,
+            "msg-fewer-clips",
+          ),
+          origins: texts.map((_text, chunkIndex) => ({ segmentIndex: 0, chunkIndex })),
+        });
+        const before = line("Rain falls.", "Nobody moves.", "A bell rings.");
+        const after = line("Rain falls. Nobody moves.", "A bell rings.");
+        for (const { cacheKey } of before.requests) {
+          allocateNextLineTake(cacheKey);
+          await setCachedTTSAudioBlob(takeCacheKey(cacheKey, 1), new Blob([cacheKey]));
+        }
+        const origins = mapTTSRequestOrigins(before, after, [0]);
+        assert.deepEqual(origins, { originIndices: [0, 2], merged: [[1, 1]] });
+        await migrateLineTakesForRequests(before.requests, after.requests, { ...origins, purgeObsolete: true });
+
+        const [changed, last] = after.requests.map((request) => request.cacheKey);
+        assert.deepEqual(
+          getLineTakeState(changed!).earlier?.map((take) => take.text),
+          ["Rain falls."],
+        );
+        const lastState = getLineTakeState(last!);
+        assert.deepEqual([lastState.takes, lastState.activeTake], [[0, 1], 1], "the unchanged clip keeps its own take");
+        assert.deepEqual(
+          lastState.earlier?.map((take) => take.text),
+          ["Nobody moves."],
+        );
+        const old = lastState.earlier![0]!.cacheKey;
+        assert.ok(await getCachedTTSAudioBlob(old), "the audio of the clip that is gone is still there");
+
+        selectEarlierLineTake(last!, old);
+        const failed = allocateNextLineTake(last!);
+        assert.equal(getLineTakeState(last!).activeEarlier, undefined, "the new take is selected while it is made");
+        rollbackLineTake(last!, failed.nextTake, failed.previousActiveTake, failed.previousActiveEarlier);
+        assert.equal(getLineTakeState(last!).activeEarlier, old);
       } finally {
         __resetTTSMemoryCacheForTests();
         __resetTTSTakesForTests();

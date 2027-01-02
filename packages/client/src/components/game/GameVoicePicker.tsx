@@ -30,6 +30,7 @@ export function GameVoicePicker({
   name,
   gmVoice,
   iconClassName,
+  npcPool = true,
   onChange,
 }: {
   npc?: Pick<GameNpc, "id" | "name" | "ttsVoice"> &
@@ -39,6 +40,8 @@ export function GameVoicePicker({
   gmVoice?: GameNpcVoice | null;
   /** Show only an icon button with these classes; the choice opens beside it. For a tight row, such as a card's name. */
   iconClassName?: string;
+  /** Whether Random NPC voices can give this NPC its automatic voice. */
+  npcPool?: boolean;
   onChange: (voice: GameNpcVoice | null) => void;
 }) {
   const { t } = useTranslation();
@@ -63,13 +66,20 @@ export function GameVoicePicker({
   const chosenVoice = voiceSource && typeof picked?.id === "string" ? getTTSNpcChosenVoice(voiceSource, picked) : "";
   const automaticVoice =
     config && npc
-      ? resolveTTSVoiceForSpeaker(config, npc.name, undefined, {
-          name: npc.name,
-          description: npc.description,
-          gender: npc.gender,
-          pronouns: npc.pronouns,
-          notes: npc.notes,
-        })
+      ? resolveTTSVoiceForSpeaker(
+          config,
+          npc.name,
+          undefined,
+          npcPool
+            ? {
+                name: npc.name,
+                description: npc.description,
+                gender: npc.gender,
+                pronouns: npc.pronouns,
+                notes: npc.notes,
+              }
+            : undefined,
+        )
       : (voiceSource?.voice ?? "");
   const voiceOptions = useMemo(
     () =>

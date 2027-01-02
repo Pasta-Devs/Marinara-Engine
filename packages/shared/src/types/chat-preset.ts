@@ -144,6 +144,7 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "gameActiveState",
   "gameGmCharacterId",
   "gameGmVoice",
+  "rpNpcVoices",
   "gamePartyCharacterIds",
   "gamePartyChatId",
   "gameMap",
