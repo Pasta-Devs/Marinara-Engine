@@ -6124,7 +6124,8 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["endsOnTarget"],
-        message: "A condition can't end itself when it is applied. Remove its name from endsOnTarget",
+        message:
+          "A condition can't end itself when it is applied. Remove its name from endsOnTarget, or remove endsOnTarget if nothing else is listed",
       });
     }
     if (applies.endsWith !== undefined && applies.endsWith === applies.condition) {
@@ -20502,7 +20503,7 @@ function refineRulesetDefinition(
           if (offer.allowedRatings && offer.baseline !== undefined)
             issue(
               [...at, "allowedRatings"],
-              "A reduction from a baseline can't list allowedRatings. Remove allowedRatings",
+              "An offer with a baseline can't list allowedRatings. Remove allowedRatings",
             );
           if (offer.credit && !pool?.creditLimit) issue(at, "Credit offers need a positive pool creditLimit");
           if (
