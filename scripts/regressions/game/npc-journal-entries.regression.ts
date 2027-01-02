@@ -474,8 +474,8 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   assert.deepEqual(
     book.mira?.memories.map((memory) => [memory.id, memory.day, memory.text]),
     [
-      ["r1:0", 2, "The player paid my debt to the guard."],
-      ["r2:0", 3, "The player lied about the map."],
+      ["r1~0:0", 2, "The player paid my debt to the guard."],
+      ["r2~0:0", 3, "The player lied about the map."],
     ],
     "a person's memories come from the Game Master's replies only, oldest first, with their day",
   );
@@ -488,7 +488,7 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   const edited = readGameMemories(
     {
       gameMemories: { mira: book.mira },
-      gameMemoryEdits: { "r1:0": "The player paid the guard for me.", "r2:0": null },
+      gameMemoryEdits: { "r1~0:0": "The player paid the guard for me.", "r2~0:0": null },
     },
     [],
   );
@@ -497,7 +497,28 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
     ["The player paid the guard for me."],
     "carried memories keep the player's edits and lose the deleted one",
   );
-  assert.deepEqual(readGameMemories({ gameMemoryEdits: { "r2:1": null } }, turns)["old tom"], undefined);
+  assert.deepEqual(readGameMemories({ gameMemoryEdits: { "r2~0:1": null } }, turns)["old tom"], undefined);
+  // An edit follows its memory only: another swipe of the same reply is another telling.
+  const swiped = turns.map((turn) =>
+    turn.id === "r1"
+      ? { ...turn, activeSwipeIndex: 1, content: '[remember: who="Tom" what="The player shouted at me."]' }
+      : turn,
+  );
+  assert.equal(
+    readGameMemories({ gameMemoryEdits: { "r1~0:0": "Edited." } }, swiped).tom?.memories[0]?.text,
+    "The player shouted at me.",
+    "an edit of swipe 0 never lands on swipe 1's memory",
+  );
+  // A person may be called anything, "constructor" too.
+  const odd = readGameMemories({}, [
+    {
+      id: "r9",
+      role: "assistant",
+      content: '[remember: who="Constructor" what="Built the bridge."] [remember: who="__proto__" what="Odd."]',
+    },
+  ]);
+  assert.equal(odd.constructor?.memories[0]?.text, "Built the bridge.");
+  assert.equal(Object.keys(odd).length, 2);
   const many = gameMemoriesAfterReplies(
     {},
     Array.from({ length: GAME_MEMORIES_KEPT + 5 }, (_, index) => ({
@@ -526,6 +547,11 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   assert.deepEqual(gameBondOffScreenPairs(party, 2), week, "the same week picks the same pairs");
   assert.ok(week.every(([a, b]) => party.includes(a) && party.includes(b) && a !== b));
   assert.deepEqual(gameBondOffScreenPairs(["Ann", "Bo"], 5), [["Ann", "Bo"]]);
+  assert.deepEqual(
+    gameBondOffScreenPairs(["Ann", " ann", "Bo"], 1),
+    [["Ann", "Bo"]],
+    "a name listed twice is one person",
+  );
   assert.equal(gameBondWeek(1), 0);
   assert.equal(gameBondWeek(7), 0);
   assert.equal(gameBondWeek(8), 1, "day 8 begins the second week");

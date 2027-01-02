@@ -12,11 +12,20 @@ import { isGameMasterReply } from "./game-market.service.js";
 
 /** The message extra that keeps the game day a Game Master reply was told on. */
 export const GAME_DAY_EXTRA = "gameDay";
+/** The message extra that keeps where the party stood on the map, and the game week, when a Game Master reply was
+ *  told: the next turn reads an arrival and a new week against it. */
+export const GAME_TURN_EXTRA = "gameTurnTold";
 
 /** What each Game Master reply told, oldest first. A reply being regenerated is left out (its telling is the one
  *  being replaced); a reply being continued is read and nothing after it. */
 export function gameMemoryTellings(
-  messages: ReadonlyArray<{ id?: string; role: string; content: unknown; extra?: unknown }>,
+  messages: ReadonlyArray<{
+    id?: string;
+    role: string;
+    content: unknown;
+    extra?: unknown;
+    activeSwipeIndex?: number | null;
+  }>,
   boundary: { replacingMessageId?: string | null; continuingMessageId?: string | null } = {},
 ): GameMemoryTelling[] {
   const replaced = boundary.replacingMessageId
@@ -28,11 +37,12 @@ export function gameMemoryTellings(
   const end = replaced >= 0 ? replaced : continued >= 0 ? continued + 1 : messages.length;
   const tellings: GameMemoryTelling[] = [];
   messages.slice(0, end).forEach((message, index) => {
-    const { id, extra } = message;
+    const { id, extra, activeSwipeIndex } = message;
     if (!isGameMasterReply(message) || !/\[remember:/iu.test(message.content)) return;
     const day = parseJsonRecord(extra)[GAME_DAY_EXTRA];
     tellings.push({
       id: id ?? `m${index}`,
+      swipe: typeof activeSwipeIndex === "number" ? activeSwipeIndex : 0,
       content: message.content,
       ...(typeof day === "number" && Number.isFinite(day) ? { day } : {}),
     });
@@ -40,11 +50,28 @@ export function gameMemoryTellings(
   return tellings;
 }
 
+/** What the last Game Master reply before this turn kept in its extra: a reply being regenerated or continued, and
+ *  everything after it, is left out, so a retry or a regeneration reads the turn before it again. */
+export function lastGameMasterReplyExtra(
+  messages: ReadonlyArray<{ id?: string; role: string; content: unknown; extra?: unknown }>,
+  boundary: { replacingMessageId?: string | null; continuingMessageId?: string | null } = {},
+): Record<string, unknown> | null {
+  const stop = boundary.replacingMessageId ?? boundary.continuingMessageId;
+  const end = stop ? messages.findIndex((message) => message.id === stop) : -1;
+  const before = end >= 0 ? messages.slice(0, end) : messages;
+  for (let index = before.length - 1; index >= 0; index -= 1) {
+    const message = before[index]!;
+    const { extra } = message;
+    if (isGameMasterReply(message)) return parseJsonRecord(extra);
+  }
+  return null;
+}
+
 /** Everyone's memories as the game has them now: the ones carried from earlier sessions, this session's replies and
  *  the player's edits. */
 export function readGameMemories(
   meta: Record<string, unknown>,
-  messages: ReadonlyArray<{ id?: string; role: string; content: unknown; extra?: unknown }>,
+  messages: Parameters<typeof gameMemoryTellings>[0],
   boundary: { replacingMessageId?: string | null; continuingMessageId?: string | null } = {},
 ): GameMemoryBook {
   return gameMemoriesAfterReplies(gameMemoryBook(meta), gameMemoryTellings(messages, boundary), gameMemoryEdits(meta));
