@@ -29,12 +29,20 @@ import {
   gameBondBook,
   gameBondsAfterReplies,
   gameBondsText,
+  gameBondWeek,
+  gameBondOffScreenPairs,
+  gameBondWeekText,
+  gameMemoriesText,
+  gameMemoryNameMentioned,
+  gameMemoryPeopleNamed,
 } from "@marinara-engine/shared";
 import { gameBondTellingsFor } from "../game/game-bonds.service.js";
-import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
+import { GAME_TURN_EXTRA, lastGameMasterReplyExtra, readGameMemories } from "../game/game-memories.service.js";
+import { buildGmSystemPrompt, gameMapPlaceLabel, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
 import { getMoraleTier, formatMoraleContext } from "../game/morale.service.js";
+import { createInitialTime, formatGameTime, gameClockMinutes, type GameTime } from "../game/time.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { isInferenceAvailable as isSidecarInferenceAvailable } from "../sidecar/sidecar-inference.service.js";
 import { cardPromptText } from "../prompt/card-text.js";
@@ -395,6 +403,10 @@ export async function injectGameGmPromptRuntime(args: {
         weatherContext = `Current weather: ${snap.weather}${snap.temperature ? `, ${snap.temperature}` : ""}`;
       if (snap.time || snap.date) gameTime = [snap.date, snap.time].filter(Boolean).join(", ");
     }
+    // The game's own clock, which every turn moves, wins over the tracker's words for the time.
+    const clock = args.chatMetadata.gameTime as GameTime | undefined;
+    if (gameClockMinutes(clock) !== undefined)
+      gameTime = [snap?.date, formatGameTime({ ...createInitialTime(), ...clock! })].filter(Boolean).join(", ");
   } catch {
     /* ignore */
   }
@@ -415,6 +427,31 @@ export async function injectGameGmPromptRuntime(args: {
     const freshChat = await args.chats.getById(args.chatId);
     const freshMeta = freshChat ? parseExtra(freshChat.metadata) : args.chatMetadata;
     await args.chats.updateMetadata(args.chatId, { ...freshMeta, lastMapPosition: currentMapPos });
+  }
+
+  // The last Game Master reply before this turn keeps where the party stood and the week it was told in
+  // (GAME_TURN_EXTRA), so a failed try or a regeneration tells the same arrival and the same week again.
+  const storedMessages = (await args.chats.listMessages?.(args.chatId)) ?? [];
+  const turnBoundary = { replacingMessageId: args.replacingMessageId, continuingMessageId: args.continuingMessageId };
+  const lastTurn = lastGameMasterReplyExtra(storedMessages, turnBoundary);
+  const lastTold = lastTurn?.[GAME_TURN_EXTRA] as { mapAt?: unknown; mapId?: unknown; bondWeek?: unknown } | undefined;
+
+  // One place for the party: its map's, or the tracker's when the game has no map. Only a move since the last turn
+  // is an arrival; the first turn starts wherever the game does.
+  const mapPlace = gameMap ? gameMapPlaceLabel(gameMap) : null;
+  const movedSinceLastTurn =
+    lastTold?.mapAt !== undefined
+      ? !!currentMapPos &&
+        (JSON.stringify(lastTold.mapAt) !== JSON.stringify(currentMapPos) ||
+          // (a reply saved before the map id was kept compares the position only)
+          (typeof lastTold.mapId === "string" && lastTold.mapId !== gameMap?.id))
+      : !!lastMapPos && playerMoved;
+  let gameWhere: GmPromptContext["gameWhere"];
+  try {
+    const place = mapPlace ?? (await args.selectedGameStateSnapshotPromise)?.location?.trim();
+    if (place) gameWhere = { place, justArrived: !!mapPlace && movedSinceLastTurn && gameTurnNumber > 1 };
+  } catch {
+    /* non-fatal */
   }
 
   let perceptionHintsBlock: string | undefined;
@@ -497,6 +534,7 @@ export async function injectGameGmPromptRuntime(args: {
       !!args.chatMetadata.gameImageConnectionId,
     artStylePrompt: resolveGameSetupArtStylePrompt(setupConfig) || undefined,
     gameTime,
+    ...(gameWhere ? { gameWhere } : {}),
     weatherContext,
     playerNotes,
     hudWidgets: Array.isArray(args.chatMetadata.gameWidgetState)
@@ -518,12 +556,57 @@ export async function injectGameGmPromptRuntime(args: {
         ...(args.hasPlayerIdentity === false || !args.personaName ? [] : [args.personaName]),
       ];
       if (names.length < 2) return undefined;
-      const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
-      const tellings = gameBondTellingsFor(stored, {
-        replacingMessageId: args.replacingMessageId,
-        continuingMessageId: args.continuingMessageId,
-      });
-      return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names) || undefined;
+      const tellings = gameBondTellingsFor(storedMessages, turnBoundary);
+      const text = gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names);
+      // Once a new week has begun on the game's clock, the companions' own week together: told until a reply told in
+      // that week is saved (the reply keeps the week, GAME_TURN_EXTRA).
+      const day = (args.chatMetadata.gameTime as { day?: unknown } | undefined)?.day;
+      const week = typeof day === "number" && Number.isFinite(day) ? gameBondWeek(day) : 0;
+      // A new session starts with no marked reply: it goes by the week the last session told (gameBondToldWeek).
+      const carriedWeek = args.chatMetadata.gameBondToldWeek;
+      const toldWeek =
+        typeof lastTold?.bondWeek === "number"
+          ? lastTold.bondWeek
+          : typeof carriedWeek === "number"
+            ? carriedWeek
+            : week;
+      const weekText =
+        // (a continuation goes on with the reply it continues; a new week waits for the next turn)
+        week > toldWeek && partyNames.length >= 2 && !args.continuingMessageId
+          ? gameBondWeekText(gameBondOffScreenPairs(partyNames, week))
+          : "";
+      return [text, weekText].filter(Boolean).join("\n") || undefined;
+    })(),
+    memoriesContext: await (async () => {
+      // What the people in the scene remember: the party, whoever the tracker has present, and anyone with memories
+      // whom the latest turns name.
+      const book = readGameMemories(args.chatMetadata, storedMessages, turnBoundary);
+      const people = Object.values(book);
+      if (!people.length) return undefined;
+      const present: string[] = [];
+      try {
+        const snap = await args.selectedGameStateSnapshotPromise;
+        const listed = snap?.presentCharacters ? parseJsonOrNull(snap.presentCharacters) : null;
+        if (Array.isArray(listed))
+          for (const entry of listed as Array<{ name?: unknown }>)
+            if (typeof entry?.name === "string") present.push(entry.name);
+      } catch {
+        /* non-fatal */
+      }
+      const recent = args.mappedMessages
+        .slice(-3)
+        .map((message) => (typeof message.content === "string" ? message.content : ""))
+        .join("\n");
+      const named = people
+        .filter((person) => gameMemoryNameMentioned(person.name, recent))
+        .map((person) => person.name);
+      const inScene = gameMemoryPeopleNamed(book, [...partyNames, ...present, ...named]).slice(0, 8);
+      return (
+        gameMemoriesText(
+          inScene,
+          args.hasPlayerIdentity === false || !args.personaName ? undefined : args.personaName,
+        ) || undefined
+      );
     })(),
     moraleContext: (() => {
       const morale = (args.chatMetadata.gameMorale as number) ?? 50;

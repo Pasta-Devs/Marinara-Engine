@@ -5,6 +5,20 @@
 import assert from "node:assert/strict";
 import type { GameNpc } from "../../../packages/shared/src/types/game.js";
 import {
+  gameBondOffScreenPairs,
+  gameBondWeek,
+  gameBondWeekText,
+} from "../../../packages/shared/src/features/game-bonds.js";
+import {
+  GAME_MEMORIES_KEPT,
+  gameMemoriesAfterReplies,
+  gameMemoriesText,
+  gameMemoryEditsAfterSwipeRemoval,
+  gameMemoryNameMentioned,
+  gameMemoryPeopleNamed,
+} from "../../../packages/shared/src/features/game-memories.js";
+import { readGameMemories } from "../../../packages/server/src/services/game/game-memories.service.js";
+import {
   buildGeneratedNpcAvatarEntries,
   upsertGameNpcAvatarEntries,
 } from "../../../packages/server/src/services/game/scene-asset-npcs.js";
@@ -436,4 +450,127 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   ];
   assert.deepEqual(gameBondTellingsFor(turns, { continuingMessageId: "r2" }), ["[bond: one]", "[bond: two]"]);
   assert.deepEqual(gameBondTellingsFor(turns, { replacingMessageId: "r2" }), ["[bond: one]"]);
+}
+
+// Each person keeps their own memories (2027-01-02): the Game Master's [remember:] tags, read from the replies in turn
+// order with the day each was told on, carried between sessions, and corrected or deleted by the player.
+{
+  const turns = [
+    { id: "u1", role: "user", content: "I pay the guard." },
+    {
+      id: "r1",
+      role: "assistant",
+      content: 'The guard waves her through. [remember: who="Mira" what="The player paid my debt to the guard."]',
+      extra: { gameDay: 2 },
+    },
+    { id: "p1", role: "assistant", content: '[party-turn] [remember: who="Mira" what="Party turns are not the GM."]' },
+    {
+      id: "r2",
+      role: "assistant",
+      content:
+        "[remember: who='mira' what='The player lied about the map.'] [remember: who=\"Old Tom\" what=\"Met the player at the ford.\"]",
+      extra: { gameDay: 3 },
+    },
+  ];
+  const book = readGameMemories({}, turns);
+  assert.deepEqual(
+    book.mira?.memories.map((memory) => [memory.id, memory.day, memory.text]),
+    [
+      ["r1~0:0", 2, "The player paid my debt to the guard."],
+      ["r2~0:0", 3, "The player lied about the map."],
+    ],
+    "a person's memories come from the Game Master's replies only, oldest first, with their day",
+  );
+  assert.equal(book["old tom"]?.name, "Old Tom");
+  assert.equal(
+    readGameMemories({}, turns, { replacingMessageId: "r2" }).mira?.memories.length,
+    1,
+    "a regeneration does not read the memories of the reply it replaces",
+  );
+  const edited = readGameMemories(
+    {
+      gameMemories: { mira: book.mira },
+      gameMemoryEdits: { "r1~0:0": "The player paid the guard for me.", "r2~0:0": null },
+    },
+    [],
+  );
+  assert.deepEqual(
+    edited.mira?.memories.map((memory) => memory.text),
+    ["The player paid the guard for me."],
+    "carried memories keep the player's edits and lose the deleted one",
+  );
+  assert.deepEqual(readGameMemories({ gameMemoryEdits: { "r2~0:1": null } }, turns)["old tom"], undefined);
+  // An edit follows its memory only: another swipe of the same reply is another telling.
+  const swiped = turns.map((turn) =>
+    turn.id === "r1"
+      ? { ...turn, activeSwipeIndex: 1, content: '[remember: who="Tom" what="The player shouted at me."]' }
+      : turn,
+  );
+  assert.equal(
+    readGameMemories({ gameMemoryEdits: { "r1~0:0": "Edited." } }, swiped).tom?.memories[0]?.text,
+    "The player shouted at me.",
+    "an edit of swipe 0 never lands on swipe 1's memory",
+  );
+  // Deleting a swipe drops its edits and moves the later swipes' edits down with them.
+  assert.deepEqual(
+    { ...gameMemoryEditsAfterSwipeRemoval({ "r1~0:0": "A.", "r1~2:1": null, "r2~0:0": "B.", old: "C." }, "r1", 0) },
+    { "r1~1:1": null, "r2~0:0": "B.", old: "C." },
+  );
+  assert.equal(gameMemoryEditsAfterSwipeRemoval({ "r2~0:0": "B." }, "r1", 0), null, "no edit of the reply, no change");
+  // A person is named by a word of their name, short names too, never inside another word.
+  assert.equal(gameMemoryNameMentioned("Bo", "I ask Bo about the road."), true);
+  assert.equal(gameMemoryNameMentioned("Old Man", "She told many tales."), false);
+  assert.equal(gameMemoryNameMentioned("Mira Voss", "Voss waves."), true);
+  assert.equal(gameMemoryNameMentioned("Bo Li", "I ask Bo about the road."), true, "a short part written as a name");
+  assert.equal(gameMemoryNameMentioned("Do Han", "What do you want?"), false, "a short part as an ordinary word");
+  assert.equal(gameMemoryNameMentioned("bo li", "I ask Bo about the road."), true, "a name stored in lower case");
+  assert.equal(gameMemoryNameMentioned("明月", "我问明月。"), true, "a script without spaces is looked for as it is");
+  // A person may be called anything, "constructor" too.
+  const odd = readGameMemories({}, [
+    {
+      id: "r9",
+      role: "assistant",
+      content: '[remember: who="Constructor" what="Built the bridge."] [remember: who="__proto__" what="Odd."]',
+    },
+  ]);
+  assert.equal(odd.constructor?.memories[0]?.text, "Built the bridge.");
+  assert.equal(Object.keys(odd).length, 2);
+  const many = gameMemoriesAfterReplies(
+    {},
+    Array.from({ length: GAME_MEMORIES_KEPT + 5 }, (_, index) => ({
+      id: `m${index}`,
+      content: `[remember: who="Mira" what="Memory ${index}"]`,
+    })),
+  );
+  assert.equal(many.mira?.memories.length, GAME_MEMORIES_KEPT, "only the latest memories are kept");
+  assert.equal(many.mira?.memories[0]?.text, "Memory 5");
+  const text = gameMemoriesText(gameMemoryPeopleNamed(book, ["Mira", "Tom", "Nobody"]), "Ash");
+  assert.match(text, /Mira:\n- \(Day 2\) The player paid my debt to the guard\.\n- \(Day 3\) The player lied/u);
+  assert.match(
+    text,
+    /Old Tom:\n- \(Day 3\) Met the player at the ford\./u,
+    "a first name finds the one person it fits",
+  );
+  assert.match(text, /Of Ash they know only what they saw, were told or remember here/u);
+  assert.equal(gameMemoriesText(gameMemoryPeopleNamed(book, ["Nobody"])), "");
+}
+
+// Companions' bonds go on between scenes (2027-01-02): once a week the Engine picks the pairs, the Game Master settles them.
+{
+  const party = ["Ann", "Bo", "Cy", "Di"];
+  const week = gameBondOffScreenPairs(party, 2);
+  assert.equal(week.length, 3, "at most three pairs a week");
+  assert.deepEqual(gameBondOffScreenPairs(party, 2), week, "the same week picks the same pairs");
+  assert.ok(week.every(([a, b]) => party.includes(a) && party.includes(b) && a !== b));
+  assert.deepEqual(gameBondOffScreenPairs(["Ann", "Bo"], 5), [["Ann", "Bo"]]);
+  assert.deepEqual(
+    gameBondOffScreenPairs(["Ann", " ann", "Bo"], 1),
+    [["Ann", "Bo"]],
+    "a name listed twice is one person",
+  );
+  assert.equal(gameBondWeek(1), 0);
+  assert.equal(gameBondWeek(7), 0);
+  assert.equal(gameBondWeek(8), 1, "day 8 begins the second week");
+  assert.match(gameBondWeekText([["Ann", "Bo"]]), /Ann and Bo spent time together without the player.*\[bond:\]/su);
+  assert.equal(gameBondWeekText([]), "");
 }

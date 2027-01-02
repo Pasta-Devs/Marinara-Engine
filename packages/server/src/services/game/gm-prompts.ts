@@ -101,6 +101,8 @@ export interface GmPromptContext {
   tone: string;
   /** Server-computed time string, e.g. "Day 3, 14:30 (afternoon)" */
   gameTime?: string;
+  /** Where the party is, from its map or else the tracker: one place, so the map, the tracker and the story agree. */
+  gameWhere?: { place: string; justArrived: boolean };
   weatherContext?: string;
   /** Server-computed encounter hint (if encounter was triggered) */
   encounterHint?: string;
@@ -136,6 +138,8 @@ export interface GmPromptContext {
   moraleContext?: string;
   /** How the party members and the player get on, and how to move it (game-bonds.ts). */
   bondsContext?: string;
+  /** What the people in the scene remember (game-memories.ts). */
+  memoriesContext?: string;
   /** Bestiary creatures the player's latest message names, by their labels: used as written there,
    *  never made up again (an "Enraged River Queen" for the SRD's Giant Crocodile). */
   bestiaryNamed?: string[];
@@ -376,6 +380,18 @@ function buildLatestSessionContinuityLines(summary: SessionSummary): string[] {
   }
 
   return lines;
+}
+
+/** The name of the place the party stands at on a map, or null when the map does not say. */
+export function gameMapPlaceLabel(map: GameMap): string | null {
+  const at = map.partyPosition;
+  const label =
+    typeof at === "string"
+      ? map.nodes?.find((node) => node.id === at)?.label
+      : at
+        ? map.cells?.find((cell) => cell.x === at.x && cell.y === at.y)?.label
+        : undefined;
+  return label?.trim() || null;
 }
 
 function buildMapStateLines(map: GameMap, playerMoved?: boolean, turnNumber?: number): string[] {
@@ -882,6 +898,7 @@ export function buildGmSceneState(
     | "perceptionHints"
     | "moraleContext"
     | "bondsContext"
+    | "memoriesContext"
     | "bestiaryNamed"
     | "encounterHint"
     | "combatResults"
@@ -911,6 +928,10 @@ export function buildGmSceneState(
 
   if (ctx.bondsContext) {
     sections.push(`<bonds>`, ctx.bondsContext, `</bonds>`);
+  }
+
+  if (ctx.memoriesContext) {
+    sections.push(`<memories>`, ctx.memoriesContext, `</memories>`);
   }
 
   if (ctx.bestiaryNamed?.length) {
@@ -2006,6 +2027,7 @@ export function buildGmFormatReminder(
     | "combatStyle"
     | "sessionNumber"
     | "gameTime"
+    | "gameWhere"
     | "map"
     | "partyNames"
     | "playerName"
@@ -2280,7 +2302,12 @@ export function buildGmFormatReminder(
   if (T) {
     lines.push(
       `<current_state>`,
-      `State: ${ctx.gameActiveState ?? "exploration"} | Session #${ctx.sessionNumber ?? 1}${ctx.gameTime ? ` | Time ${ctx.gameTime}` : ""}`,
+      `State: ${ctx.gameActiveState ?? "exploration"} | Session #${ctx.sessionNumber ?? 1}${ctx.gameTime ? ` | Time ${ctx.gameTime}` : ""}${ctx.gameWhere ? ` | Where ${ctx.gameWhere.place}` : ""}`,
+      ...(ctx.gameWhere?.justArrived
+        ? [
+            `The party has just arrived at ${ctx.gameWhere.place}. This turn takes place there, whatever the earlier scene was.`,
+          ]
+        : []),
       `</current_state>`,
       ``,
     );
@@ -2590,6 +2617,8 @@ export function buildGmFormatReminder(
           ]
         : []),
       `- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. ${narratedFights ? `Use [state: combat] when a fight starts, and another state when it ends.${ctx.ruleset?.combat ? NARRATED_FOES_GUIDE : ""}` : "If you're planning to use [state: combat], this tag ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI."}`,
+      `- [time: took="moment|talk|shop|search|explore|craft|rest|travel|sleep"] - how long this turn takes in the story: 5 minutes, 15, 20, 25, 30, 45, 1 hour, 2 hours or 8 hours. The Engine moves the clock by it after every turn outside a fight, so leave it out for an ordinary talk (15 minutes). For a longer stretch, such as waiting until evening, say so plainly in the narration.`,
+      `- [remember: who="Exact Name" what="one short sentence"] - when something happens that a person in the scene would remember: a promise, a lie, a kindness, a fight, a secret shared, a first meeting. Write it from their side, in the language you narrate in, such as: The player paid my debt at the inn. The Engine keeps it and shows it back in <memories>. At most three per turn; most turns need none.`,
       `- [reputation: npc="Name" impact="moderate_up" reason="short reason"] - when what happened really shifts an NPC's stance towards the player's side (not for small talk; at most one per NPC per turn). impact is exactly one of slight_up, moderate_up, major_up, slight_down, moderate_down, major_down; write reason in the language you narrate in. When two tracked people share a name, add id="..." (as listed) to say which one you mean.`,
       `- [party_change: character="Exact Character Name" change="add|remove"] - only when someone truly joins or leaves the party. Use remove when a party member dies, permanently departs, or is no longer traveling with the player.`,
       ...(ctx.mrpg

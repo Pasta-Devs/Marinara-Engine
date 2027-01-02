@@ -6390,7 +6390,8 @@ function GameSurfaceComponent({
     }
 
     if (!hostedRoom && result.timeOfDay) {
-      _advanceTime.mutate({ chatId: activeChatId, action: result.timeOfDay });
+      // The reply's turn may have put its own minutes on the clock already: the server does not count them twice.
+      _advanceTime.mutate({ chatId: activeChatId, action: result.timeOfDay, afterMessageId: msg.id });
     }
     if (!hostedRoom && result.reputationChanges?.length) {
       // The GM's own [reputation:] tags speak for the people they name this turn; the Scene Analyzer only fills in
