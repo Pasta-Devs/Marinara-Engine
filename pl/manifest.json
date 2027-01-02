@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "dad919b72ffc023c91be5da3deef2df1bdb2b3f3",
+  "sourceCommit": "9a3066db9d2b116add4995ee33bd8d8821e45758",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -319,8 +319,8 @@
     },
     {
       "path": "data/importing-from-sillytavern.md",
-      "sha256": "edde52cc2ff5117f4a5f35d995ed5526d2074e0457625172e5e3b7cf27ea340d",
-      "bytes": 11402
+      "sha256": "64548fba2992b00d4b183f1a1c27c455594bc16e20e08f6e7ef1abbc98a986d5",
+      "bytes": 11616
     },
     {
       "path": "data/where-data-is-stored.md",
@@ -409,8 +409,8 @@
     },
     {
       "path": "extending/regex-scripts.md",
-      "sha256": "8028c1281ac472d37c29380e5f263dd693cdc7ea7546fb0ca8c57155a3017521",
-      "bytes": 21848
+      "sha256": "194a5bd072814f0dab242bc826d5818e41af35220655d826179d747db60217c4",
+      "bytes": 23728
     },
     {
       "path": "extending/ruleset-catalogs.md",

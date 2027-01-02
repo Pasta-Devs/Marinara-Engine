@@ -12,7 +12,7 @@ Amène tes données SillyTavern dans Marinara Engine. Importe un fichier à la f
 | World Info | Lorebooks (des notes que l'IA lit quand certains mots apparaissent) |
 | Backgrounds | Arrière-plans de chat |
 | Personas | Personas (le profil qui te représente) |
-| Scripts regex | Scripts regex (règles de recherche et de remplacement de texte) : ceux de chaque fiche et les scripts globaux de `settings.json` (import de dossier) |
+| Scripts regex | Scripts regex (règles de recherche et de remplacement de texte) : ceux de chaque fiche, ceux de chaque preset et les scripts globaux de `settings.json` (import de dossier) |
 
 ## Imports rapides d'un seul fichier
 
@@ -85,6 +85,7 @@ Si ça n'a pas marché :
 - Un preset garde les deux emplacements World Info de SillyTavern. **World Info (avant)** et **World Info (après)** deviennent leurs propres sections, pour que les entrées placées après le personnage restent après lui. Un preset qui désactive l'une de ces sections laisse ces entrées de côté, comme SillyTavern. Un preset avec un seul emplacement World Info reçoit une section **World Info** qui envoie les deux types d'entrées. Un preset importé par une ancienne version peut avoir une seule section **World Info**. Pour la séparer, importe-le à nouveau ou ajoute dans ses sections **Marqueur de lorebook (avant)** et **Marqueur de lorebook (après)** aux endroits voulus, puis retire l'ancienne section **World Info**.
 - Les entrées World Info placées autour des notes de l'auteur de SillyTavern sont insérées à la profondeur 4 avec le rôle système, là où se trouvent les notes de l'auteur. Les entrées placées après la note viennent directement après celles placées avant. Les entrées placées autour des messages d'exemple vont après les définitions des personnages. L'import indique combien ont été déplacées.
 - Un preset apporte ses réglages d'échantillonnage : température, Top P, Top K, Min P, pénalités de fréquence et de présence, et effort de raisonnement. Ce sont les valeurs de départ des chats qui utilisent le preset ; les valeurs propres à une connexion ou à un chat l'emportent toujours. La longueur maximale de réponse et la taille du contexte restent sur ta connexion. Top A et la pénalité de répétition n'ont pas de réglage ici et sont laissés de côté.
+- Les scripts regex propres à un preset sont importés avec lui et ne s'exécutent que lorsque tu utilises ce preset. Voir [Scripts regex](../extending/regex-scripts.md#import-from-sillytavern).
 
 ## Ce qui ne se transfère pas
 

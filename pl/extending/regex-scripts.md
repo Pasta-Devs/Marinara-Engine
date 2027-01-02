@@ -34,7 +34,10 @@ Twoje globalne skrypty znajdują się w panelu **Presets** (presety), w sekcji *
 8. Kliknij **Save** (zapis). Na moment pojawi się zielona notatka **Saved**.
 9. Sprawdź to w czacie: gdy odpowiedź AI zawiera tekst między gwiazdkami, gwiazdki nie są już widoczne.
 
-Jeśli to nie zadziałało: czerwony komunikat pod polem **Find pattern (regex)** blokuje zapis. Wzorzec jest błędny albo niebezpieczny; zobacz [Bezpieczeństwo i wydajność](#safety-and-performance).
+Jeśli to nie zadziałało:
+
+- Czerwony komunikat pod polem **Find pattern (regex)** blokuje zapis. Podaje, co jest nie tak ze wzorcem, na przykład że brakuje nawiasu zamykającego.
+- Skrypt z etykietą **Took too long** (działał zbyt długo) został zatrzymany. Zobacz [Bezpieczeństwo i wydajność](#safety-and-performance).
 
 <a id="manage-your-scripts"></a>
 
@@ -120,8 +123,8 @@ Wklej przykładowy tekst, a wynik pojawi się pod **Result:**. **Live test** spr
 
 **Apply to** decyduje, po której stronie czatu działa skrypt. Zostaw zaznaczoną co najmniej jedną opcję. Możesz wybrać obie.
 
-- **AI output**: działa na odpowiedziach AI, zanim zostaną wyświetlone.
-- **User input** (wiadomości użytkownika): działa na twoich wiadomościach, zanim zostaną wysłane.
+- **AI output**: działa na odpowiedziach AI.
+- **User input** (wiadomości użytkownika): działa na twoich własnych wiadomościach.
 
 ### Selektor **Apply mode**
 
@@ -221,13 +224,15 @@ Pod trybami panel wypisuje przypisane skrypty każdej postaci, każdy z własnym
 Skrypt może też działać tylko wtedy, gdy używane są określone presety promptów. Są na to dwa sposoby.
 
 - W edytorze włącz **Specific prompt presets** (Wybrane presety promptów) w sekcji **Apply to** i wybierz co najmniej jeden preset za pomocą **Add prompt preset…** (Dodaj preset promptu…). Skrypt działa wtedy tylko wtedy, gdy jeden z tych presetów jest aktywny. Przy wyłączonym przełączniku skrypt ma opis "Applies to all prompt presets". Przy włączonym wybierz co najmniej jeden preset.
-- W presecie: otwórz preset i przejdź do sekcji **Regex**. Karta **Regex scripts** zawiera skrypty powiązane z tym presetem. Kliknij **Create regex**, żeby utworzyć skrypt od razu powiązany z tym presetem, albo użyj **Add existing script** (Dodaj istniejący skrypt), żeby powiązać istniejący skrypt.
+- W presecie: otwórz preset i przejdź do sekcji **Regex**. Karta **Regex scripts** zawiera skrypty powiązane z tym presetem. Kliknij **Create regex**, żeby utworzyć skrypt od razu powiązany z tym presetem, **Import** (importuj), żeby powiązać z nim wszystkie skrypty z pliku regex, albo użyj **Add existing script** (Dodaj istniejący skrypt), żeby powiązać istniejący skrypt.
 
 Powiązanie globalnego skryptu z presetem sprawia, że przestaje on działać z innymi presetami. Ta sama sekcja zawiera ustawienie **Scoped regex default** presetu; zobacz [Presety](../prompts/presets.md).
 
 <a id="import-and-replace-scripts"></a>
 
 ## Import i zastępowanie skryptów
+
+<a id="import-from-sillytavern"></a>
 
 ### Import z aplikacji SillyTavern
 
@@ -236,7 +241,9 @@ Marinara odczytuje skrypty regex dołączone do karty postaci z aplikacji SillyT
 - **Character only** (tylko postać; domyślnie): skrypty pozostają przypisane do tej postaci.
 - **Global** (globalnie): skrypty trafiają do **Presets → Regexes** i mogą działać w różnych czatach.
 
-Ten wybór pojawia się w oknie importu pojedynczej postaci i w zbiorczym imporcie **Import from SillyTavern folder**. Skrypty z pustym wzorcem albo ze wzorcem, który nie przechodzi kontroli bezpieczeństwa, są pomijane. Żeby zaimportować zwykły plik JSON ze skryptami, kliknij w sekcji **Regexes** przycisk **Import / Export** (import i eksport), a potem **Import** (importuj). Zobacz [Importowanie z SillyTavern](../data/importing-from-sillytavern.md).
+Ten wybór pojawia się w oknie importu pojedynczej postaci i w zbiorczym imporcie **Import from SillyTavern folder**. Marinara pomija skrypty z pustym lub błędnym wzorcem oraz skrypty, które działają tylko na komendach slash, World Info lub rozumowaniu. Żeby zaimportować zwykły plik JSON ze skryptami, kliknij w sekcji **Regexes** przycisk **Import / Export** (import i eksport), a potem **Import** (importuj). Zobacz [Importowanie z SillyTavern](../data/importing-from-sillytavern.md).
+
+Preset z aplikacji SillyTavern też może zawierać własne skrypty regex. Gdy [zaimportujesz preset](../data/importing-from-sillytavern.md), jego skrypty zostają z nim powiązane, więc działają tylko wtedy, gdy używasz tego presetu. Każdy skrypt pozostaje włączony lub wyłączony, tak jak w pliku. Skrypty trafiają do folderu o nazwie presetu w **Presets → Regexes**. Użyj przełącznika tego folderu, żeby wstrzymać lub wznowić wszystkie naraz.
 
 **Export regexes to JSON** w menu **More actions** (**…**) zapisuje wszystkie globalne skrypty do jednego pliku. Żeby zapisać tylko niektóre, kliknij **Import / Export**, a potem **Export** (eksportuj), albo użyj **Export** podczas zaznaczania skryptów. Eksport regexów do JSON zachowuje ustawienia pojedynczych skryptów. Użyj **Export profile** w formacie **Marinara native**, aby zachować także przypisanie do folderów i ustawienia wstrzymania. Zobacz [Eksport profilu](../data/backup-and-restore.md#export-a-profile). Skrypty importowane z JSON pojawiają się na poziomie głównym. Po imporcie możesz przenieść je do folderu.
 
@@ -254,27 +261,37 @@ Wpisy, których nie udało się usunąć, pozostają zaznaczone, żeby dało si�
 
 ## Bezpieczeństwo i wydajność
 
-Każdy wzorzec jest sprawdzany, zanim będzie można go zapisać lub uruchomić. Wzorzec, który prawdopodobnie będzie działać wolno i zawiesi aplikację, zostaje zablokowany z tym komunikatem, a zapis jest wstrzymany do czasu poprawki:
+Niektóre wzorce szybko radzą sobie z większością tekstów, ale przy innych mogą szukać dopasowań całymi minutami. Marinara rozpoznaje te typowe po kształcie i uruchamia je z limitem czasu, żeby nie zawieszały aplikacji. Powolny wzorzec, którego nie rozpozna, nie ma w czacie limitu. Gdy edytujesz wzorzec z limitem czasu, pod polem **Find pattern (regex)** widać ten tekst:
 
 ```text
-Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.
+This regex can take long on some texts. Marinara then stops it and shows the text without it.
 ```
 
-Jeśli widzisz ten komunikat, skróć i uprość wzorzec. Unikaj takich konstrukcji:
+To wskazówka, a nie błąd. Skrypt można zapisać i będzie działać.
 
-- Wzorce dłuższe niż 1000 znaków.
-- Powtarzalna grupa wewnątrz innej powtarzalnej grupy, np. `(a+)+`.
-- Dwa szerokie symbole wieloznaczne obok siebie, np. `.*.*` albo `\s*\w*`. Szeroki symbol wieloznaczny to token w rodzaju `.*`, `\s*` czy `\w+`, który może dopasować dowolnie dużo tekstu.
-- Trzy lub więcej szerokich symboli wieloznacznych w dowolnym miejscu jednego wzorca, nawet gdy dzieli je inny tekst.
+### Gdy regex działa zbyt długo
 
-Pojedyncze powtórzenie w rodzaju `a+` albo `(a+)` lub jeden szeroki symbol wieloznaczny, np. pojedyncze `.*`, są w porządku.
+- **W czacie**: Marinara zatrzymuje regex po mniej więcej sekundzie i pokazuje wiadomość bez niego. Pozostałe skrypty nadal zmieniają tę wiadomość. Za pierwszym razem krótki komunikat podaje nazwę skryptu. Jeśli to się powtarza, skrypt pozostaje wyłączony, dopóki nie odświeżysz strony albo nie zmienisz jego wzorca lub flag.
+- **W tekście, który otrzymuje model**: skrypt jest pomijany tylko dla tej jednej wiadomości. Jeśli wzorzec z tą wskazówką wciąż działa zbyt długo w jednym prompcie, jest też pomijany w starszych wiadomościach.
 
-Gdy skrypt zmienia tekst, który dostaje model, nawet bezpieczny wzorzec ma limit czasu w długiej wiadomości. Jeśli skrypt trwa zbyt długo przy jednej wiadomości, aplikacja pomija ten skrypt tylko dla tej wiadomości. Skrypt pozostaje włączony i próbuje ponownie przy następnej wiadomości. Najpierw przetestuj nowy wzorzec w sekcji **Live test** na krótkim przykładowym tekście.
+Skrypt zatrzymany w czacie ma szarą etykietę **Took too long**. Widać ją w **Presets → Regexes**, na liście skryptów postaci lub presetu oraz pod wzorcem w edytorze. Etykieta znika po odświeżeniu strony albo po zmianie wzorca lub flag.
+
+### Jak przyspieszyć regex
+
+Otwórz skrypt i wklej wiadomość, przy której działa wolno, do sekcji **Live test**. Zmieniaj wzorzec, aż tekst pod **Result:** będzie prawidłowy, a etykieta **Took too long** przestanie się pojawiać. Najwięcej problemów powodują poniższe konstrukcje. Symbol wieloznaczny oznacza tu element taki jak `.*`, `\s*` lub `\w+`.
+
+| Konstrukcja | Przykład | Co pomaga |
+| --- | --- | --- |
+| Powtarzalna grupa wewnątrz innej powtarzalnej grupy | `(a+)+` | Zostaw jedno powtórzenie: `(a+)`. Zachowaj nawiasy, jeśli tekst zastępczy używa `$1` |
+| Dwa symbole wieloznaczne obok siebie | `\s*\w*` | Usuń jeden z nich |
+| Trzy lub więcej symboli wieloznacznych, nawet gdy dzieli je inny tekst | `<b>.*<i>.*<u>.*` | Wpisz `[^<]*` zamiast `.*`, żeby każda część zatrzymywała się na następnym `<` |
+| Ponad 1000 znaków | | Podziel wzorzec na kilka skryptów |
 
 <a id="older-scripts-and-messages"></a>
 
 ## Starsze skrypty i wiadomości
 
+- Skrypty, które Marinara uznawała za niebezpieczne: starsze wersje zachowywały niektóre zaimportowane skrypty, ale nigdy ich nie uruchamiały. Teraz te skrypty działają, z opisanym wyżej limitem czasu. Wyłącz te, których nie chcesz.
 - **Usuwaj z** w starszych importach: skrypty zaimportowane przed wprowadzeniem opcji **Usuwaj z** używają ustawienia **Całego wyniku**. Jeśli któryś usuwa zbyt dużo, zaimportuj go ponownie albo przełącz na **Dopasowanego tekstu**.
 - Twoje starsze wiadomości: niektóre mają już wyniki działania skryptów **Only display** i **Both** w zapisanym tekście. Są wyświetlane w zapisanej postaci, żeby skrypt nie działał dwa razy.
 

@@ -12,7 +12,7 @@ Hol deine SillyTavern-Daten in Marinara Engine. Importiere jeweils eine Datei od
 | World Info | Lorebooks (Notizen, die die KI liest, wenn bestimmte Wörter vorkommen) |
 | Hintergründe | Chat-Hintergründe |
 | Personas | Personas (das Profil, das dich vertritt) |
-| Regex-Skripte | Regex-Skripte (Suchen-und-Ersetzen-Regeln für Text): die eigenen jeder Karte und die globalen aus `settings.json` (Ordnerimport) |
+| Regex-Skripte | Regex-Skripte (Suchen-und-Ersetzen-Regeln für Text): die eigenen jeder Karte, die eigenen jedes Presets und die globalen aus `settings.json` (Ordnerimport) |
 
 ## Schneller Import einzelner Dateien
 
@@ -85,6 +85,7 @@ Wenn es nicht funktioniert hat:
 - Ein Preset behält die beiden World-Info-Positionen aus SillyTavern. **World Info (before)** und **World Info (after)** werden zu eigenen Abschnitten, damit Einträge, die nach dem Charakter stehen sollen, weiterhin danach stehen. Schaltet ein Preset eine dieser Positionen aus, lässt es die zugehörigen Einträge weg, genau wie SillyTavern. Ein Preset mit nur einer World-Info-Position erhält einen Abschnitt **World Info**, der beide Arten von Einträgen sendet. Ein mit einer älteren Version importiertes Preset kann einen einzigen Abschnitt **World Info** haben. Um ihn aufzuteilen, importiere es erneut oder füge in seinen Abschnitten **Lorebook marker (before)** und **Lorebook marker (after)** an den gewünschten Stellen ein und entferne den alten Abschnitt **World Info**.
 - World-Info-Einträge, die um SillyTaverns Autorennotiz herum stehen, werden in Tiefe 4 als Systemnachrichten eingefügt, wo die Autorennotiz steht. Einträge, die nach der Notiz stehen sollten, kommen direkt hinter die Einträge davor. Einträge um die Beispielnachrichten werden nach den Charakterdefinitionen eingefügt. Der Import nennt die Anzahl der verschobenen Einträge.
 - Ein Preset bringt seine Sampler-Einstellungen mit: Temperatur, Top P, Top K, Min P, Frequency und Presence Penalty sowie Reasoning effort. Sie sind die Anfangswerte für Chats, die dieses Preset verwenden; eigene Werte der Verbindung oder des Chats haben weiterhin Vorrang. Maximale Antwortlänge und Kontextgröße bleiben bei deiner Verbindung. Für Top A und Repetition Penalty gibt es hier keine Einstellung; sie werden ausgelassen.
+- Die eigenen Regex-Skripte eines Presets werden mit ihm importiert und laufen nur, solange du dieses Preset verwendest. Siehe [Regex-Skripte](../extending/regex-scripts.md#import-from-sillytavern).
 
 ## Was sich nicht übernehmen lässt
 
