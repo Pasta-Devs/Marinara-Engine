@@ -19720,7 +19720,7 @@
   "ui.lorebooks.lorebookfolderrow.parentFolder": "Parent folder",
   "ui.lorebooks.lorebookfolderrow.topLevel": "(top level)",
   "ui.lorebooks.lorebookfolderrow.untitledFolder": "Untitled folder",
-  "ui.lorebooks.newentryplacementcard.help": "Where an entry goes when whatever creates it names no position: Add entry, agents and Professor Mari. Entries you already have, imported lorebooks and copies keep their own. An agent's New entry order still sets the order.",
+  "ui.lorebooks.newentryplacementcard.help": "Where new entries go if nothing else sets a position. Existing, imported and copied entries keep theirs.",
   "ui.lorebooks.newentryplacementcard.outletNameMissing": "Enter a name. Until then, new entries go before the character definitions.",
   "ui.lorebooks.newentryplacementcard.title": "New entries",
   "ui.lorebooks.vectorizesection.deleteAllStoredVectorsForThisLorebook": "Delete all stored vectors for this lorebook",
