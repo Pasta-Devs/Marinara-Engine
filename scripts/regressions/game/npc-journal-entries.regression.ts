@@ -521,6 +521,8 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   assert.equal(gameMemoryNameMentioned("Bo", "I ask Bo about the road."), true);
   assert.equal(gameMemoryNameMentioned("Old Man", "She told many tales."), false);
   assert.equal(gameMemoryNameMentioned("Mira Voss", "Voss waves."), true);
+  assert.equal(gameMemoryNameMentioned("Bo Li", "I ask Bo about the road."), true, "a short part written as a name");
+  assert.equal(gameMemoryNameMentioned("Do Han", "What do you want?"), false, "a short part as an ordinary word");
   assert.equal(gameMemoryNameMentioned("明月", "我问明月。"), true, "a script without spaces is looked for as it is");
   // A person may be called anything, "constructor" too.
   const odd = readGameMemories({}, [

@@ -9,12 +9,35 @@ import {
   addMinutes,
   createInitialTime,
   gameTurnMinutes,
+  setTimeOfDay,
 } from "../../../packages/server/src/services/game/time.service.js";
 import { buildGmFormatReminder, gameMapPlaceLabel } from "../../../packages/server/src/services/game/gm-prompts.js";
 import { lastGameMasterReplyExtra } from "../../../packages/server/src/services/game/game-memories.service.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 await runNamedCases([
+  {
+    name: "a label read after a turn never starts another day",
+    run: () => {
+      // The turn's own time is on the clock: "dawn" after sleeping to 07:30 is passed, not tomorrow's.
+      assert.deepEqual(setTimeOfDay({ day: 2, hour: 7, minute: 30 }, "dawn", { afterTurn: true }), {
+        day: 2,
+        hour: 7,
+        minute: 30,
+      });
+      assert.deepEqual(setTimeOfDay({ day: 1, hour: 20, minute: 5 }, "evening", { afterTurn: true }), {
+        day: 1,
+        hour: 20,
+        minute: 5,
+      });
+      assert.equal(
+        setTimeOfDay({ day: 1, hour: 9, minute: 0 }, "evening", { afterTurn: true }).hour,
+        18,
+        "later today",
+      );
+      assert.equal(setTimeOfDay({ day: 1, hour: 20, minute: 5 }, "evening").day, 2, "a label alone still rolls over");
+    },
+  },
   {
     name: "a turn takes the span its time tag names, or a talk's",
     run: () => {

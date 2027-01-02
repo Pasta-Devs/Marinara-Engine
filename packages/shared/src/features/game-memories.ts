@@ -74,10 +74,15 @@ export function gameMemoryNameMentioned(name: string, text: string): boolean {
     )
   )
     return lower.includes(whole);
+  const word = (part: string, flags: string) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(part)}(?![\\p{L}\\p{N}])`, flags);
   const parts = whole.split(/\s+/u).filter((part) => part.length > 2 && !GENERIC_NAME_PARTS.has(part));
-  return [whole, ...parts].some((part) =>
-    new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(part)}(?![\\p{L}\\p{N}])`, "u").test(lower),
-  );
+  if ([whole, ...parts].some((part) => word(part, "u").test(lower))) return true;
+  // A two-letter part ("Bo" of "Bo Li") counts only written as a name, capitalized, so "do" or "an" never do.
+  return name
+    .trim()
+    .split(/\s+/u)
+    .some((part) => [...part].length === 2 && /^\p{Lu}/u.test(part) && word(part, "u").test(text));
 }
 
 /** The player's edits once swipe `removed` of a reply is deleted: that swipe's edits go, and the later swipes' edits

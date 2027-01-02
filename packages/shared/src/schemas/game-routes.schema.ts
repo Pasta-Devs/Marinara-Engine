@@ -799,7 +799,12 @@ export const gameRouteCombatTacticalActionBodySchema = z.object({
 
 // An action's span, or (the overworld's real time) a number of minutes.
 export const gameRouteTimeAdvanceBodySchema = z.union([
-  z.object({ chatId: z.string().min(1), action: z.string().min(1).max(50) }),
+  z.object({
+    chatId: z.string().min(1),
+    action: z.string().min(1).max(50),
+    /** The label read from a turn whose own time is already on the clock: it never starts another day. */
+    afterTurn: z.boolean().optional(),
+  }),
   z.object({
     chatId: z.string().min(1),
     minutes: z

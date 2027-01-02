@@ -6390,7 +6390,8 @@ function GameSurfaceComponent({
     }
 
     if (!hostedRoom && result.timeOfDay) {
-      _advanceTime.mutate({ chatId: activeChatId, action: result.timeOfDay });
+      // The turn's own time is on the clock already: the label never starts another day.
+      _advanceTime.mutate({ chatId: activeChatId, action: result.timeOfDay, afterTurn: true });
     }
     if (!hostedRoom && result.reputationChanges?.length) {
       // The GM's own [reputation:] tags speak for the people they name this turn; the Scene Analyzer only fills in

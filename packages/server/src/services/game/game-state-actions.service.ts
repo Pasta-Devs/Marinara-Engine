@@ -197,7 +197,7 @@ export function createGameStateActions(db: DB) {
         "minutes" in body
           ? addMinutes(currentTime, body.minutes)
           : isTimeOfDayLabel(body.action)
-            ? setTimeOfDay(currentTime, body.action)
+            ? setTimeOfDay(currentTime, body.action, { afterTurn: body.afterTurn })
             : advanceTime(currentTime, body.action);
       passed = gameTimeMinutes(newTime) - gameTimeMinutes(currentTime);
       return { gameTime: newTime };
