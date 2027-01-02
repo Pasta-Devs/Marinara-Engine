@@ -66,6 +66,7 @@ export default defineConfig({
       ? undefined
       : {
           command: "node ./e2e/start-servers.mjs",
+          stdout: "pipe",
           // The readiness check must target a server that actually boots:
           // when a CI shard gates the boot to one project pair (#5637), the
           // desktop URL would never come up on a mobile-only shard.
@@ -79,7 +80,9 @@ export default defineConfig({
             DEV_PRESERVE_SHARED_DIST: "true",
             DEV_SERVER_READY_TIMEOUT_MS: "180000",
             LOG_DISABLE_REQUEST_LOGGING: "true",
-            LOG_LEVEL: "silent",
+            // Only the error that ends the server; stdout is piped for it.
+            LOG_LEVEL: "fatal",
+            DEV_SERVER_WATCH: "false",
             MARINARA_E2E_DISABLE_RATE_LIMIT: "true",
             // The world, town and map specs make Overworld games, which are locked by default.
             MARINARA_OVERWORLD_GAMES: "true",

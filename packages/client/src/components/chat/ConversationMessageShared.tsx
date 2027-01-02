@@ -561,7 +561,7 @@ export function ConversationMessageEditForm({
   );
 }
 
-/** Attachment grid with remove button. */
+/** Attachment grid. Pictures are removed from their menu (ChatPictureMenu), the rest with a button. */
 export function ConversationMessageAttachments({
   attachments,
   renderedContent,
@@ -609,22 +609,12 @@ export function ConversationMessageAttachments({
             >
               <ChatImagePreview
                 data-chat-picture
+                data-attachment-index={i}
                 src={att.url || att.data}
                 alt={att.filename || att.name || localizeUi("ui.ui.spritegenerationmodal.image")}
                 className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                 loading="lazy"
               />
-            </button>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRemove(i);
-              }}
-              title={localizeUi("ui.chat.chatmessage.removeFromMessage")}
-              className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white/80 transition-opacity hover:bg-black/80 hover:text-white sm:opacity-0 sm:group-hover/att:opacity-100"
-            >
-              <X size="0.875rem" />
             </button>
           </div>
         ) : (

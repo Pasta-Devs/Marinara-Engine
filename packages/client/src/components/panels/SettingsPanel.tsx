@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Panel: Settings (polished)
 // ──────────────────────────────────────────────
-import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, resolveChatPictureSize } from "../../lib/chat-picture-size";
+import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, type NamedPictureSize } from "../../lib/chat-picture-size";
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { resetFeatureTips } from "../../lib/feature-tips";
 import { setSillyTavernKeys, sillyTavernKeysOn } from "../../lib/sillytavern-keys";
@@ -285,7 +285,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { useAssetMeaningMatch, useOpenGameAssetsFolder, useRescanGameAssets } from "../../hooks/use-game-assets";
 import { chatKeys } from "../../hooks/use-chats";
-import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
+import { isInstalledCapabilityStarting, useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useDocsLanguage, useFixDocsLanguage, useSetDocsLanguage } from "../../hooks/use-docs-language";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { ColorField, ColorPicker } from "../ui/ColorPicker";
@@ -2283,7 +2283,9 @@ function GeneralSettings() {
   useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
   // The players that can show: Music DJ's own, and any an installed music package adds.
   const musicSources = availableMusicSources(musicDjInstalled);
-  const musicPlayerShows = musicPlayerEnabled && musicSources.includes(musicPlayerSource);
+  const musicPlayerStarting =
+    musicPlayerSource.startsWith("package:") && installedCapabilities.some(isInstalledCapabilityStarting);
+  const musicPlayerShows = musicPlayerEnabled && (musicPlayerStarting || musicSources.includes(musicPlayerSource));
   const intuitiveSwipeNavigation = useUIStore((s) => s.intuitiveSwipeNavigation);
   const setIntuitiveSwipeNavigation = useUIStore((s) => s.setIntuitiveSwipeNavigation);
   const intuitiveSwipeRerollLatest = useUIStore((s) => s.intuitiveSwipeRerollLatest);
@@ -2426,7 +2428,8 @@ function GeneralSettings() {
             checked={musicPlayerShows}
             onChange={(on) => {
               // A saved player that no installed agent has gives way to one that can show.
-              if (on && !musicSources.includes(musicPlayerSource)) setMusicPlayerSource(musicSources[0]!);
+              if (on && !musicPlayerStarting && !musicSources.includes(musicPlayerSource))
+                setMusicPlayerSource(musicSources[0]!);
               else setMusicPlayerEnabled(on);
             }}
             help={localizeUi(
@@ -4850,7 +4853,7 @@ function AppearanceSettings({
                     value,
                     label: localizeUi(CHAT_PICTURE_SIZE_LABEL_KEYS[value]),
                   }))}
-                  onChange={(value) => setChatPictureSize(resolveChatPictureSize(value, "l"))}
+                  onChange={(value) => setChatPictureSize(value as NamedPictureSize)}
                   label={localizeUi("chat.pictureSize.setting")}
                   className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
                 />

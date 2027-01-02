@@ -18,6 +18,8 @@ export const lorebooks = fileTable("lorebooks", {
   vectorIncludeAssistant: text("vector_include_assistant").notNull().default("false"),
   vectorScoreThreshold: real("vector_score_threshold").notNull().default(0.3),
   vectorMaxResults: integer("vector_max_results").notNull().default(10),
+  /** JSON { position, outletName, depth } for entries created without a position; null = before the character. */
+  newEntryPlacement: text("new_entry_placement"),
   characterId: text("character_id"),
   personaId: text("persona_id"),
   chatId: text("chat_id"),

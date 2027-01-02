@@ -7,6 +7,7 @@ import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { cn } from "../../../lib/utils";
 import { librarySortOption } from "../../../lib/library-sort-options";
 import { Select } from "../../ui/Select";
+import { PackageStartState } from "../PackageStartState";
 import { AgentReleaseNoteList } from "../AgentReleaseNoteList";
 import { AgentUpdateFailure, AgentUpdateStatus, type AgentUpdateResult } from "../AgentUpdateDialog";
 import {
@@ -161,6 +162,7 @@ export function InstalledPage({ entries }: { entries: readonly OrganizerEntry[] 
                         · {localizeUi("ui.agents.organizer.onInChats", { count: chatCountById.get(entry.manifest.id) })}
                       </>
                     )}
+                    {checkReasonOf(installed) === null && <PackageStartState pkg={installed} />}
                     {checkReasonOf(installed) !== null && (
                       <>
                         {" "}

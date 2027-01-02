@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { useRegexScripts, type RegexScriptRow } from "./use-regex-scripts";
 import {
   applyRegexScriptReplacement,
@@ -14,6 +14,13 @@ import {
 import { useUIStore } from "../stores/ui.store";
 import { useChatStore } from "../stores/chat.store";
 import { usePresets } from "./use-presets";
+import {
+  expectSlowRegexes,
+  RegexDrawings,
+  runWithoutSlowRegexes,
+  type RegexDrawing,
+  type RegexSteps,
+} from "../lib/slow-regex";
 
 function getApplyMode(row: RegexScriptRow): RegexApplyMode {
   return isRegexApplyMode(row.applyMode) ? row.applyMode : row.promptOnly === "true" ? "prompt" : "display";
@@ -81,6 +88,7 @@ export function parseScripts(rows: readonly RegexScriptRow[]): ParsedRegexScript
   if (!parsed) {
     parsed = rows.map(parseScript);
     parsedScriptLists.set(rows, parsed);
+    expectSlowRegexes(parsed.some((script) => script.enabledBool && drawsText(script) && isSlow(script)));
   }
   return parsed;
 }
@@ -88,18 +96,18 @@ export function parseScripts(rows: readonly RegexScriptRow[]): ParsedRegexScript
 // Each script's pattern is checked and compiled once, not once per message it touches. Patterns with
 // macros resolve to a different source per speaker, so the key is the resolved source and its flags.
 const COMPILED_PATTERN_LIMIT = 500;
-const compiledPatterns = new Map<string, RegExp | null>();
+const compiledPatterns = new Map<string, RegExp | "slow" | null>();
 
-export function compileRegexScriptPattern(source: string, flags: string): RegExp | null {
+/** The compiled pattern, "slow" for one the safety check refuses (lib/slow-regex.ts runs it), or null for an invalid one. */
+export function compileRegexScriptPattern(source: string, flags: string): RegExp | "slow" | null {
   const key = `${flags}\u0000${source}`;
   if (compiledPatterns.has(key)) return compiledPatterns.get(key)!;
-  let compiled: RegExp | null = null;
-  if (isPatternSafe(source)) {
-    try {
-      compiled = new RegExp(source, flags);
-    } catch {
-      compiled = null;
-    }
+  let compiled: RegExp | "slow" | null = null;
+  try {
+    compiled = new RegExp(source, flags);
+    if (!isPatternSafe(source)) compiled = "slow";
+  } catch {
+    // A syntax error: the script does nothing.
   }
   if (compiledPatterns.size >= COMPILED_PATTERN_LIMIT) {
     const oldest = compiledPatterns.keys().next().value;
@@ -108,6 +116,13 @@ export function compileRegexScriptPattern(source: string, flags: string): RegExp
   compiledPatterns.set(key, compiled);
   return compiled;
 }
+
+/** Only Prompt scripts, and those that change the saved message, never change how a message is drawn. */
+const drawsText = ({ applyMode }: ParsedRegexScript) => applyMode === "display" || applyMode === "both";
+
+/** Macros are resolved per message, so a letter stands in for them. */
+const isSlow = ({ findRegex, flags }: ParsedRegexScript) =>
+  compileRegexScriptPattern(findRegex.replace(/\{\{[^}]*\}\}/g, "x"), flags) === "slow";
 
 /** Whether a user message is saved as typed, so Only Display and Both scripts apply as it is drawn. */
 export function userMessageTakesDisplayRegex(extra: unknown): boolean {
@@ -126,8 +141,49 @@ export function userMessageTakesDisplayRegex(extra: unknown): boolean {
   );
 }
 
+type ApplyScriptsOptions = {
+  promptOnly?: boolean;
+  depth?: number;
+  resolveMacros?: (value: string) => string;
+  targetCharacterId?: string | null;
+  targetedOnly?: boolean;
+  scopedMode?: ScopedRegexMode | null;
+  characterId?: string | null;
+  promptPresetId?: string | null;
+  /** An edited message being saved: only scripts that change the saved message run. */
+  savedMessage?: boolean;
+  /** The user's message as it is sent and saved: only scripts that change the saved message run. */
+  sending?: boolean;
+};
+
+/** One script's replacement. A pattern the safety check refuses is handed out, and its matches come back. */
+export function* regexReplacementSteps(
+  text: string,
+  script: Pick<ParsedRegexScript, "name" | "findRegex" | "flags" | "replaceString" | "trimStrings"> & {
+    trimScope?: unknown;
+  },
+  resolveMacros?: (value: string) => string,
+): RegexSteps {
+  try {
+    const source = resolveMacros ? resolveRegexPatternLiteralMacros(script.findRegex, resolveMacros) : script.findRegex;
+    const pattern = source ? compileRegexScriptPattern(source, script.flags) : null;
+    const found = pattern === "slow" ? yield { script, source, text } : pattern;
+    if (!found) return text;
+    // A shared sticky pattern resumes from its last match, so every use starts at the beginning.
+    if (found instanceof RegExp) found.lastIndex = 0;
+    return applyRegexScriptReplacement(text, found, script.replaceString, {
+      trimStrings: script.trimStrings,
+      trimScope: script.trimScope,
+      resolve: resolveMacros,
+    });
+  } catch {
+    return text;
+  }
+}
+
 /**
- * Applies all enabled regex scripts for a given placement to the input text.
+ * Applies all enabled regex scripts for a given placement to the input text, without the patterns the safety check
+ * refuses: those need useRegexDrawings.
  * @param depth — message depth (0 = latest message, 1 = one before, etc.). When
  *   undefined, depth range filtering is skipped (all scripts apply).
  */
@@ -135,21 +191,17 @@ export function applyScripts(
   text: string,
   scripts: ReturnType<typeof parseScript>[],
   placement: RegexPlacement,
-  options?: {
-    promptOnly?: boolean;
-    depth?: number;
-    resolveMacros?: (value: string) => string;
-    targetCharacterId?: string | null;
-    targetedOnly?: boolean;
-    scopedMode?: ScopedRegexMode | null;
-    characterId?: string | null;
-    promptPresetId?: string | null;
-    /** An edited message being saved: only scripts that change the saved message run. */
-    savedMessage?: boolean;
-    /** The user's message as it is sent and saved: only scripts that change the saved message run. */
-    sending?: boolean;
-  },
+  options?: ApplyScriptsOptions,
 ): string {
+  return runWithoutSlowRegexes(applyScriptsSteps(text, scripts, placement, options));
+}
+
+function* applyScriptsSteps(
+  text: string,
+  scripts: ReturnType<typeof parseScript>[],
+  placement: RegexPlacement,
+  options?: ApplyScriptsOptions,
+): RegexSteps {
   let result = text;
   for (const script of scripts) {
     if (!script.enabledBool) continue;
@@ -195,26 +247,37 @@ export function applyScripts(
       if (script.maxDepth != null && options.depth > script.maxDepth) continue;
     }
 
-    try {
-      const findRegex = options?.resolveMacros
-        ? resolveRegexPatternLiteralMacros(script.findRegex, options.resolveMacros)
-        : script.findRegex;
-      if (!findRegex) continue;
-      const re = compileRegexScriptPattern(findRegex, script.flags);
-      if (!re) continue;
-      // A shared sticky pattern resumes from its last match, so every use starts at the beginning.
-      re.lastIndex = 0;
-      result = applyRegexScriptReplacement(result, re, script.replaceString, {
-        trimStrings: script.trimStrings,
-        trimScope: script.trimScope,
-        resolve: options?.resolveMacros,
-      });
-    } catch {
-      // Invalid regex — skip silently
-    }
+    result = yield* regexReplacementSteps(result, script, options?.resolveMacros);
   }
   return result;
 }
+
+/** Draws texts with regex scripts for one component, and redraws it when the worker has run the slow patterns. */
+export function useRegexDrawings() {
+  const [round, redraw] = useReducer((count: number) => count + 1, 0);
+  const [drawings] = useState(() => new RegexDrawings(redraw));
+  useEffect(() => drawings.open(), [drawings]);
+  return useMemo(
+    // A new round is a new function, so the memos that call it ask again.
+    () => ({
+      round,
+      show: drawings.show,
+      showBeforeScripts: drawings.showBeforeScripts,
+      isWaiting: drawings.isWaiting,
+      isHeld: drawings.isHeld,
+    }),
+    [drawings, round],
+  );
+}
+
+type DrawOptions = {
+  depth?: number;
+  resolveMacros?: (value: string) => string;
+  scopedMode?: ScopedRegexMode | null;
+  characterId?: string | null;
+  /** Which of the component's texts this is, when it draws more than one. */
+  place?: string;
+} & Pick<RegexDrawing, "live" | "raw">;
 
 /**
  * Hook that provides functions to apply regex transformations.
@@ -227,31 +290,55 @@ export function useApplyRegex() {
   const { data: regexScripts } = useRegexScripts();
   const quoteFormat = useUIStore((s) => s.quoteFormat);
   const activePromptPresetId = useChatStore((s) => s.activeChat?.promptPresetId ?? null);
+  const chatId = useChatStore((s) => s.activeChatId);
   const { data: presets } = usePresets();
   const presetScopedRegexMode = presets?.find((preset) => preset.id === activePromptPresetId)?.scopedRegexMode;
+  const drawings = useRegexDrawings();
 
   // Parsed once per fetch (sorted by order, which is done server-side)
   const parsedScripts = regexScripts ? parseScripts(regexScripts) : NO_SCRIPTS;
+  const scriptsPending = !regexScripts;
 
-  const applyToAIOutput = useCallback(
-    (
-      text: string,
-      options?: {
-        depth?: number;
-        resolveMacros?: (value: string) => string;
-        scopedMode?: ScopedRegexMode | null;
-        characterId?: string | null;
-      },
-    ) =>
-      formatTextQuotes(
-        applyScripts(text, parsedScripts, "ai_output", {
+  // Depth counts back from the newest message, so a new message changes it for every older one. Callers
+  // that keep finished text per message only need to rebuild on a new message when some script uses it.
+  // Scripts for the prompt or the saved message draw nothing.
+  const usesDepthRange = useMemo(
+    () =>
+      parsedScripts.some(
+        (script) => script.enabledBool && drawsText(script) && (script.minDepth != null || script.maxDepth != null),
+      ),
+    [parsedScripts],
+  );
+
+  const draw = useCallback(
+    (text: string, placement: RegexPlacement, { place = "text", live, raw, ...options }: DrawOptions = {}) => {
+      const { depth, resolveMacros, characterId } = options;
+      const scopedMode = resolveScopedRegexMode(options.scopedMode, presetScopedRegexMode);
+      const inputs = [
+        parsedScripts,
+        placement,
+        usesDepthRange ? depth : null,
+        scopedMode,
+        characterId,
+        activePromptPresetId,
+      ];
+      const drawing = { place, text, order: depth ?? 0, live, raw, chatId, inputs, resolveMacros };
+      if (scriptsPending) return drawings.showBeforeScripts(drawing);
+      return drawings.show(drawing, (resolveMacros) =>
+        applyScriptsSteps(text, parsedScripts, placement, {
           ...options,
-          scopedMode: resolveScopedRegexMode(options?.scopedMode, presetScopedRegexMode),
+          resolveMacros,
+          scopedMode,
           promptPresetId: activePromptPresetId,
         }),
-        quoteFormat,
-      ),
-    [activePromptPresetId, parsedScripts, presetScopedRegexMode, quoteFormat],
+      );
+    },
+    [activePromptPresetId, chatId, drawings, parsedScripts, presetScopedRegexMode, scriptsPending, usesDepthRange],
+  );
+
+  const applyToAIOutput = useCallback(
+    (text: string, options?: DrawOptions) => formatTextQuotes(draw(text, "ai_output", options), quoteFormat),
+    [draw, quoteFormat],
   );
 
   // The user's message as it is sent: only the scripts that change the saved message. Only Display and Both
@@ -276,24 +363,9 @@ export function useApplyRegex() {
   // The user's own message as it is drawn: Only Display and Both scripts, like AI replies. A message sent before
   // these ran at draw time already holds their rewrite, so it is left as saved (see userMessageTakesDisplayRegex).
   const applyToUserDisplay = useCallback(
-    (
-      text: string,
-      extra: unknown,
-      options?: {
-        depth?: number;
-        resolveMacros?: (value: string) => string;
-        scopedMode?: ScopedRegexMode | null;
-        characterId?: string | null;
-      },
-    ) =>
-      userMessageTakesDisplayRegex(extra)
-        ? applyScripts(text, parsedScripts, "user_input", {
-            ...options,
-            scopedMode: resolveScopedRegexMode(options?.scopedMode, presetScopedRegexMode),
-            promptPresetId: activePromptPresetId,
-          })
-        : text,
-    [activePromptPresetId, parsedScripts, presetScopedRegexMode],
+    (text: string, extra: unknown, options?: DrawOptions) =>
+      userMessageTakesDisplayRegex(extra) ? draw(text, "user_input", options) : text,
+    [draw],
   );
 
   // An edited message, as it is saved: only the scripts that change the saved message, no quote formatting.
@@ -315,13 +387,6 @@ export function useApplyRegex() {
     [parsedScripts],
   );
 
-  // Depth counts back from the newest message, so a new message changes it for every older one. Callers
-  // that keep finished text per message only need to rebuild on a new message when some script uses it.
-  const usesDepthRange = useMemo(
-    () => parsedScripts.some((script) => script.enabledBool && (script.minDepth != null || script.maxDepth != null)),
-    [parsedScripts],
-  );
-
   return {
     applyToAIOutput,
     applyToUserInput,
@@ -329,5 +394,7 @@ export function useApplyRegex() {
     applyToSavedMessage,
     hasSavedMessageScripts,
     usesDepthRange,
+    isWaitingForRegex: drawings.isWaiting,
+    isHeldForRegex: drawings.isHeld,
   };
 }

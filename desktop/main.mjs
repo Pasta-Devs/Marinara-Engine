@@ -447,6 +447,8 @@ let windowOrigin = "";
 let server = null;
 /** Whether the running server has sent its ready message: false while it starts or restarts. */
 let serverReady = false;
+/** Whether the ready server has also finished loading its packages. */
+let packagesLoaded = false;
 /** The server cannot open the data and only says why: it has nothing to save, and an update may be what it needs. */
 let blocked = false;
 /** @type {Set<() => void>} What was asked for while the server was not ready: it runs once the server is. */
@@ -1023,10 +1025,12 @@ async function superviseServer() {
     opened = null;
     if (copy) runner?.watch(() => serverReady || server !== child, askServerToStop);
     blocked = false;
-    child.on("message", (/** @type {{ type?: unknown, blocked?: unknown, folders?: any } | null} */ message) => {
+    child.on("message", (/** @type {{ type?: any, blocked?: any, folders?: any, loading?: any } | null} */ message) => {
       if (message?.type === "marinara:request" || message?.type === "marinara:said")
         return void answerServer(child, message);
+      if (message?.type === "marinara:loaded") return void (packagesLoaded = true);
       if (message?.type !== "marinara:ready") return;
+      packagesLoaded = message.loading !== true;
       blocked = message.blocked === true;
       opened = namedFolders(message.folders);
       // A quit during startup can reach the server before it listens for the stop message: ask again.
@@ -1062,7 +1066,8 @@ async function superviseServer() {
       for (const action of waiting) action();
     });
     lastCode = await exitCode(child);
-    const wasReady = serverReady;
+    // A server that stops while its packages load has not started, unless the user restarted it.
+    const wasReady = serverReady && (packagesLoaded || lastCode === RESTART_EXIT_CODE);
     server = null;
     serverReady = false;
     if (quitting) {

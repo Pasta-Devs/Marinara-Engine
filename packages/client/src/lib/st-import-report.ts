@@ -145,7 +145,7 @@ export function describeCharacterImport(result: STCharacterImportResult, t: Tran
       ),
     );
   }
-  if ((result.regexSkipped ?? 0) > 0) lines.push(t("ui.import.streport.regexSkipped", { count: result.regexSkipped }));
+  if ((result.regexSkipped ?? 0) > 0) lines.push(t("ui.import.streport.regexLeftOut", { count: result.regexSkipped }));
   if (typeof result.depthPrompt === "number") {
     lines.push(t("ui.import.streport.characterDepthPrompt", { depth: result.depthPrompt }));
   }
@@ -290,6 +290,7 @@ export type STPresetImportResult = {
   parametersImported?: string[];
   parametersLeftOut?: STPresetLeftOut[];
   leftOutValues?: STPresetLeftOutValues;
+  regexImported?: number;
   regexSkipped?: number;
   worldInfo?: STPresetWorldInfo;
   /** Marker sections made from names found only in the file's prompt order. */
@@ -305,7 +306,11 @@ export type STPresetImportResult = {
 export function describePresetImport(result: STPresetImportResult, t: Translate): string[] {
   const imported = (result.parametersImported ?? []).map((key) => t(PARAMETER_LABEL_KEYS[key] ?? key));
   return [
+    // These two come first, because the message a clean import closes with shows only the first line.
     ...(result.noChatHistory ? [t("ui.import.streport.noChatHistory")] : []),
+    ...((result.regexImported ?? 0) > 0
+      ? [t("ui.import.streport.presetRegexes", { count: result.regexImported })]
+      : []),
     ...((result.markersAdded?.length ?? 0) > 0
       ? [t("ui.import.streport.markersAdded", { names: result.markersAdded!.join(", ") })]
       : []),
@@ -318,7 +323,7 @@ export function describePresetImport(result: STPresetImportResult, t: Translate)
     ...(result.impersonationTemplate
       ? [t("ui.import.streport.impersonationTemplate", { name: result.impersonationTemplate })]
       : []),
-    ...((result.regexSkipped ?? 0) > 0 ? [t("ui.import.streport.regexSkipped", { count: result.regexSkipped })] : []),
+    ...((result.regexSkipped ?? 0) > 0 ? [t("ui.import.streport.regexLeftOut", { count: result.regexSkipped })] : []),
   ];
 }
 
@@ -389,6 +394,6 @@ export function describeBulkImportReport(report: STBulkImportReport | undefined,
       t,
     ),
   );
-  if ((report.regexSkipped ?? 0) > 0) lines.push(t("ui.import.streport.regexSkipped", { count: report.regexSkipped }));
+  if ((report.regexSkipped ?? 0) > 0) lines.push(t("ui.import.streport.regexLeftOut", { count: report.regexSkipped }));
   return lines;
 }

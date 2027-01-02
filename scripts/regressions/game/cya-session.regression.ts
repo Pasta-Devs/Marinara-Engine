@@ -23,7 +23,8 @@ const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { writeGameRulesetLive } = await import("../../../packages/server/src/services/game/game-item-use.service.js");
 const { createCyaSessions } = await import("../../../packages/server/src/services/game/cya-session.service.js");
-const { CYA_NAMESPACE, cyaStoryBefore } = await import("../../../packages/server/src/services/game/cya-rules.js");
+const { CYA_NAMESPACE, cyaStoryBefore, withFightLeftToStory } =
+  await import("../../../packages/server/src/services/game/cya-rules.js");
 const { createGameEngineStateStorage } =
   await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
 const db = await getDB();
@@ -267,6 +268,21 @@ try {
   // What the player wrote since, with no answer to it yet, says whom they go for.
   const waiting = [pages[0]!, { id: "c", role: "user", content: "I attack Vic." }];
   assert.equal(cyaStoryBefore({ messages: waiting, anchor: "a" }).at(-1)?.content, "I attack Vic.");
+
+  // A fight left to the story is told there: that reply does not open its screen again.
+  const snarl = "The dog snarls.\n[foes: 1 dog][state: combat]";
+  assert.equal(
+    withFightLeftToStory(snarl, "*On it goes.*\n\n[combat_result]\nOUTCOME: NOT PLAYED\n[/combat_result]"),
+    "The dog snarls.\n[foes: 1 dog]",
+  );
+  assert.equal(withFightLeftToStory(snarl, "I shout at the dog."), snarl);
+  assert.equal(
+    withFightLeftToStory(
+      'The dog snarls.[combat: enemies="Dog:2:12:3:2:3] It waits. [choices: run]',
+      "[combat_result]\nOUTCOME: NOT PLAYED",
+    ),
+    "The dog snarls. It waits. [choices: run]",
+  );
 
   // Whoever is down already takes no part, and with nobody left to fight nothing starts.
   const down = async (who: string, value = 0) => {

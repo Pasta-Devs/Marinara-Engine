@@ -34,7 +34,10 @@ Your global scripts live on the **Regex scripts** page: open **Library → Regex
 8. Click **Save**. A green **Saved** note appears for a moment.
 9. Check it in a chat: when an AI reply has text between asterisks, the asterisks no longer show.
 
-If it did not work: a red error under **Find pattern (regex)** blocks saving. The pattern is invalid or unsafe; see [Safety and performance](#safety-and-performance).
+If it did not work:
+
+- A red error under **Find pattern (regex)** blocks saving. It says what is wrong with the pattern, such as a missing closing bracket.
+- A script with the **Took too long** label was stopped. See [Safety and performance](#safety-and-performance).
 
 ### Manage your scripts
 
@@ -219,7 +222,7 @@ Below the modes, the panel lists each character's scoped scripts with a switch f
 A script can also run only while certain prompt presets are in use. There are two ways.
 
 - In the editor, turn on **Specific prompt presets** in the **Apply to** card and pick one or more presets with **Add prompt preset…**. The script then runs only while one of those presets is active. With the toggle off, the script "Applies to all prompt presets". Pick at least one preset when it is on.
-- On the preset: open the preset and go to its **Regex** section. Its **Regex scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, or use **Add existing script** to link one you already have.
+- On the preset: open the preset and go to its **Regex** section. Its **Regex scripts** card lists the scripts linked to that preset. Click **Create regex** to make a script that starts linked to that preset, **Import** to link every script from a regex file, or use **Add existing script** to link one you already have. In **Library → Regex scripts**, the preset's scripts are in a folder with its name.
 
 Linking a global script to a preset stops it from running with other presets. The same section holds the preset's **Scoped regex default**; see [Presets](../prompts/presets.md).
 
@@ -232,13 +235,15 @@ Marinara reads regex scripts bundled in a SillyTavern character card. When you i
 - **This character** (**Each character** in the folder import, the default): the scripts stay scoped to that character. Chats with that character start with **Scoped regex scripts** set to **Exclusive**, so the scripts change that character's messages, as SillyTavern's character scripts do.
 - **Global**: the scripts go to **Library → Regex scripts** (**Presets → Regexes** in the classic layout) and run in every chat.
 
-The choice appears in the single-character import window and in the **Import from SillyTavern folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped, and so are scripts that run only on slash commands, World Info or reasoning. The import report counts them. A folder import also brings SillyTavern's global scripts from `settings.json`.
+The choice appears in the single-character import window and in the **Import from SillyTavern folder** flow. Marinara leaves out scripts whose pattern is empty or broken, and scripts that run only on slash commands, World Info or reasoning. The import report counts them. A folder import also brings SillyTavern's global scripts from `settings.json`.
 
 To import a regex `.json` file exported from SillyTavern, open **Library → Regex scripts** and click **Import** at the top. On a character's **Advanced** tab, **Import regexes from JSON** in the **Regex scripts** card imports scripts for that character. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
 
 Every install also has a global script, **Clean HTML (Outgoing Prompt)**. It removes HTML from what is sent to the AI and leaves the shown messages alone. Turn it off if a card's HTML must reach the AI.
 
-**Export regexes to JSON** in **More actions** (**…**) saves all global scripts to one file. To save only some, click **Import / Export**, then **Export**, or use **Export** while selecting scripts. A regex JSON export keeps individual script settings. Use **Export profile** with **Marinara native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
+A SillyTavern preset can also bring its own regex scripts. When you [import the preset](../data/importing-from-sillytavern.md), its scripts are linked to it, so they run only while you use that preset. Each script stays on or off, as in the file. In **Library → Regex scripts** they are in a folder with the preset's name. Use the folder's switch to turn them off or on together.
+
+**Export regexes to JSON** in **More actions** (**…**) saves all global scripts to one file. To save only some, click **Import / Export**, then **Export**, or use **Export** while selecting scripts. A regex JSON export keeps individual script settings. Use **Export profile** with **Marinara native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts you import in **Regexes** appear at the top level. Move them into a folder after importing.
 
 ### Replace a regex pack
 
@@ -252,25 +257,35 @@ Failed deletions stay selected so you can retry. Unselected scripts stay in plac
 
 ## Safety and performance
 
-Every pattern is checked before it can be saved or run. A pattern likely to run slowly and hang the app is blocked with this message, and saving stops until you fix it:
+Some patterns are quick on most texts but can search for minutes on others. Marinara recognizes the common ones by their shape and runs them with a time limit, so they don't freeze the app. A slow pattern that it doesn't recognize has no limit in the chat. While you edit a pattern that gets the limit, this line shows under **Find pattern (regex)**:
 
 ```text
-Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.
+This regex can take long on some texts. Marinara then stops it and shows the text without it.
 ```
 
-If you see this message, make the pattern shorter and simpler. Avoid these shapes:
+This is a hint, not an error. You can save the script, and it runs.
 
-- Patterns longer than 1000 characters.
-- A repeating group inside another repeating group, such as `(a+)+`.
-- Two broad wildcards in a row, such as `.*.*` or `\s*\w*`. A broad wildcard is a token like `.*`, `\s*` or `\w+` that can match unlimited text.
-- Three or more broad wildcards anywhere in one pattern, even with other text between them.
+### When a regex takes too long
 
-A single repeat like `a+` or `(a+)`, or one broad wildcard such as a single `.*`, is fine.
+- **In the chat**: Marinara stops the regex after about one second and shows the message without it. Your other scripts still change that message. The first time, a short notice names the script. If it keeps happening, the script stays off until you reload the page or change its pattern or flags.
+- **In the text the model receives**: the script is skipped for that message only. If a pattern with the hint keeps taking too long in one prompt, it is also left out of the older messages.
 
-When a script changes the text the model receives, even a safe pattern has a time limit on a long message. If a script takes too long on one message, the app skips that script for that message only. The script stays on and tries again on the next message. Test a new pattern in **Live test** on short sample text first.
+A script that was stopped in the chat has a gray **Took too long** label. You see it in **Library → Regex scripts** (**Presets → Regexes** in the classic layout), in the character's or preset's list of scripts, and under the pattern in the editor. The label goes away when you reload the page or change the pattern or flags.
+
+### Make a regex faster
+
+Open the script and paste the slow message into **Live test**. Change the pattern until **Result:** is right and **Took too long** does not come back. These shapes cause most of the trouble. A wildcard here is a part like `.*`, `\s*` or `\w+`.
+
+| Shape | Example | What helps |
+| --- | --- | --- |
+| A repeating group inside another one | `(a+)+` | Repeat once: `(a+)`. Keep the parentheses if the replacement uses `$1` |
+| Two wildcards in a row | `\s*\w*` | Remove one of them |
+| Three or more wildcards, even with text between them | `<b>.*<i>.*<u>.*` | Write `[^<]*` in place of `.*`, so each part stops at the next `<` |
+| More than 1000 characters | | Split it into several scripts |
 
 ## Older scripts and messages
 
+- Scripts that Marinara called unsafe: older versions kept some imported scripts but never ran them. They run now, with the time limit above. Turn off the ones you don't want.
 - **Trim from** on older imports: scripts imported before **Trim from** existed use **Whole result**. If one of them removes too much, import it again or switch it to **Matched text**.
 - Older messages you sent: some of your older messages already have their **Only display** and **Both** scripts written into the saved text. Those messages show as they were saved, so a script is not applied twice.
 

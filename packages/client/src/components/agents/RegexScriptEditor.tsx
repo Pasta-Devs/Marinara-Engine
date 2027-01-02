@@ -12,6 +12,8 @@ import {
   type RegexScriptRow,
 } from "../../hooks/use-regex-scripts";
 import { usePresets } from "../../hooks/use-presets";
+import { regexReplacementSteps, useRegexDrawings } from "../../hooks/use-apply-regex";
+import { RegexTookTooLongLabel } from "./RegexTookTooLongLabel";
 import {
   Save,
   Check,
@@ -39,12 +41,11 @@ import { Input, Textarea } from "../ui/Input";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   isJsonRecord,
-  applyRegexScriptReplacement,
   type RegexTrimScope,
   formatTextQuotes,
   isRegexApplyMode,
   describeRegexPatternProblem,
-  UNSAFE_REGEX_PATTERN_MESSAGE,
+  isPatternSafe,
   resolveRegexPatternLiteralMacros,
   resolveMacros,
   type MacroContext,
@@ -376,33 +377,52 @@ export function RegexScriptEditor() {
     }
   }, [localFindRegex, localFlags, testInput]);
 
-  const unchangedUnsafePattern =
-    !!dbRow && dbRow.findRegex === localFindRegex && regexError === UNSAFE_REGEX_PATTERN_MESSAGE;
-  const blockingRegexError = unchangedUnsafePattern ? null : regexError;
+  // Macros are resolved per message, so a letter stands in for them.
+  const mayBeSlow = useMemo(
+    () => !!localFindRegex && !regexError && !isPatternSafe(localFindRegex.replace(/\{\{[^}]*\}\}/g, "x")),
+    [localFindRegex, regexError],
+  );
   const depthRangeError =
     localMinDepth != null && localMaxDepth != null && localMinDepth > localMaxDepth
       ? localizeUi("ui.agents.regexscripteditor.minimumDepthCannotBeGreaterThanMaximumDepth")
       : null;
 
+  const testDrawing = useRegexDrawings();
   // Test result: the replacement itself, as the script writes it. Chat display may still change quotes after it.
   const testResult = useMemo(() => {
     if (!testInput || !localFindRegex || regexError) return testInput;
-    try {
-      const macroContext = createLiveTestMacroContext(testInput);
-      const resolveTestMacros = (value: string) => resolveLiveTestMacros(value, macroContext);
-      const findRegex = resolveRegexPatternLiteralMacros(localFindRegex, resolveTestMacros);
-      if (!findRegex) return testInput;
-      const re = new RegExp(findRegex, localFlags);
-      const result = applyRegexScriptReplacement(testInput, re, localReplaceString, {
-        trimStrings: localTrimStrings,
-        trimScope: localTrimScope,
-        resolve: resolveTestMacros,
-      });
-      return result;
-    } catch {
-      return testInput;
-    }
-  }, [testInput, localFindRegex, localReplaceString, localFlags, localTrimStrings, localTrimScope, regexError]);
+    const script = {
+      name: localName,
+      findRegex: localFindRegex,
+      flags: localFlags,
+      replaceString: localReplaceString,
+      trimStrings: localTrimStrings,
+      trimScope: localTrimScope,
+    };
+    const macroContext = createLiveTestMacroContext(testInput);
+    const drawing = {
+      place: "test",
+      text: testInput,
+      order: -1,
+      trial: true,
+      inputs: Object.values(script),
+      resolveMacros: (value: string) => resolveLiveTestMacros(value, macroContext),
+    };
+    const result = testDrawing.show(drawing, (resolveMacros) =>
+      regexReplacementSteps(testInput, script, resolveMacros),
+    );
+    return result;
+  }, [
+    testDrawing,
+    testInput,
+    localName,
+    localFindRegex,
+    localReplaceString,
+    localFlags,
+    localTrimStrings,
+    localTrimScope,
+    regexError,
+  ]);
   // The same text after the Display quote setting, shown only when that setting changes it.
   const displayedTestResult = useMemo(() => {
     const displayed = formatTextQuotes(testResult, quoteFormat);
@@ -442,8 +462,8 @@ export function RegexScriptEditor() {
       );
       return false;
     }
-    if (blockingRegexError) {
-      setSaveError(blockingRegexError);
+    if (regexError) {
+      setSaveError(regexError);
       return false;
     }
     if (depthRangeError) {
@@ -471,9 +491,7 @@ export function RegexScriptEditor() {
 
     try {
       if (dbRow) {
-        const updatePayload = { ...payload };
-        if (dbRow.findRegex === localFindRegex) delete updatePayload.findRegex;
-        await updateScript.mutateAsync({ id: dbRow.id, ...updatePayload });
+        await updateScript.mutateAsync({ id: dbRow.id, ...payload });
         // Preset targets supplied by navigation are a one-shot draft, not a permanent constraint.
         if (useUIStore.getState().regexDetailId === dbRow.id) {
           useUIStore.setState({ regexDetailDefaultPresetIds: null });
@@ -511,7 +529,7 @@ export function RegexScriptEditor() {
     localOrder,
     localMinDepth,
     localMaxDepth,
-    blockingRegexError,
+    regexError,
     depthRangeError,
     dbRow,
     updateScript,
@@ -784,6 +802,11 @@ export function RegexScriptEditor() {
                   aria-label={localizeUi("ui.agents.regexscripteditor.findPattern")}
                 />
                 {regexError ? <span className="ov-row__note is-error">{regexError}</span> : null}
+                {/* A pattern can become slow once its macros are resolved, so the label does not depend on the hint. */}
+                <span className="ov-row__note empty:hidden">
+                  {mayBeSlow && <>{localizeUi("ui.regex.slowPatternHint")} </>}
+                  <RegexTookTooLongLabel findRegex={localFindRegex} flags={localFlags} />
+                </span>
               </OvRow>
               <OvRow label={localizeUi("ui.agents.regexscripteditor.replaceWith_dde4069")}>
                 <input
@@ -1095,11 +1118,7 @@ export function RegexScriptEditor() {
               ariaLabel={localizeUi("ui.agents.regexscripteditor.saveRegexScript")}
               onClick={handleSave}
               disabled={
-                isPending ||
-                !!blockingRegexError ||
-                !!characterScopeError ||
-                !!promptPresetScopeError ||
-                !!depthRangeError
+                isPending || !!regexError || !!characterScopeError || !!promptPresetScopeError || !!depthRangeError
               }
             />
             <EditorHeaderAction
@@ -1184,6 +1203,11 @@ export function RegexScriptEditor() {
                 placeholder={localizeUi("ui.agents.regexscripteditor.eG")}
               />
               {regexError && <p className="mt-1 text-[0.625rem] text-red-400">{regexError}</p>}
+              {/* A pattern can become slow once its macros are resolved, so the label does not depend on the hint. */}
+              <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)] empty:hidden">
+                {mayBeSlow && <>{localizeUi("ui.regex.slowPatternHint")} </>}
+                <RegexTookTooLongLabel findRegex={localFindRegex} flags={localFlags} />
+              </p>
             </div>
           </FieldGroup>
 

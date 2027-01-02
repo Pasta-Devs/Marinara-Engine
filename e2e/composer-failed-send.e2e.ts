@@ -338,3 +338,76 @@ test("roleplay: a reply that fails after coming back keeps both files for the ne
     await request.delete(`/api/chats/${otherChatId}?force=true`);
   }
 });
+
+const STARTING = {
+  id: "slow",
+  version: "1.0.0",
+  status: "active",
+  readiness: "pending",
+  starting: true,
+  readinessError: null,
+  error: null,
+  legacy: false,
+  installedAt: "2026-10-13T00:00:00.000Z",
+  manifest: {
+    schemaVersion: 2,
+    id: "slow",
+    name: "Slow package",
+    version: "1.0.0",
+    description: "Starts slowly.",
+    engine: { min: "2.5.0", maxExclusive: "4.0.0" },
+    capabilityApi: { major: 1, minor: 73 },
+    kind: ["agent"],
+    entrypoints: { server: "server.mjs" },
+    files: [{ path: "server.mjs", sha256: "0".repeat(64), bytes: 1 }],
+    permissions: ["ui"],
+    restartRequired: false,
+  },
+};
+
+for (const [mode, when] of [
+  ["roleplay", "right after the message waited"],
+  ["conversation", "while the message waits"],
+  ["roleplay", "before the first notice of the wait"],
+] as const) {
+  test(`${mode}: Stop ${when} for a package gives the text and file back`, async ({ page, request }) => {
+    const { chatId } = await createChat(request, mode);
+    const silent = when.startsWith("before");
+    if (silent)
+      await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [STARTING] }));
+    await page.addInitScript((silent) => {
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (new URL(url, location.origin).pathname !== "/api/generate") return nativeFetch(input, init);
+        const waiting = { type: "packages_starting", data: { packages: [{ id: "slow", name: "Slow package" }] } };
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              if (!silent) controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(waiting)}\n\n`));
+              Object.assign(window, { heldReply: controller });
+              init?.signal?.addEventListener("abort", () => controller.error(init.signal!.reason));
+            },
+          }),
+          { headers: { "Content-Type": "text/event-stream" } },
+        );
+      };
+    }, silent);
+    await openChat(page, chatId);
+    await attachAndType(page, "kept.txt", "Sent too early.");
+    await page.getByRole("button", { name: /^Send/ }).last().click();
+    if (!silent) await expect(page.getByText(/Slow package/).first()).toBeVisible();
+    if (when.startsWith("right after")) {
+      await page.evaluate(() => {
+        const { heldReply } = window as unknown as { heldReply: ReadableStreamDefaultController };
+        const ended = { type: "packages_starting", data: { packages: [] } };
+        heldReply.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(ended)}\n\n`));
+      });
+      await expect(page.getByText(/Slow package/)).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: /stop/i }).last().click();
+
+    await expect(page.locator("textarea[data-chat-composer]")).toHaveValue("Sent too early.");
+    await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(1);
+  });
+}

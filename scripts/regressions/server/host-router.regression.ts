@@ -1925,7 +1925,9 @@ const cases = [
       const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
       const start = async (make: () => Any) => {
         const app = make();
+        let readied = 0;
         app.register(async (late: Any) => {
+          late.addHook("onReady", async () => void readied++);
           await tick();
           late.get("/late", async () => ({ late: true }));
         });
@@ -1951,6 +1953,7 @@ const cases = [
           body: answer.payload,
           first,
           second,
+          readied,
         };
       };
       const onFastify = await start(() => Fastify());
@@ -1961,6 +1964,7 @@ const cases = [
         body: '{"late":true}',
         first: "plugin failed",
         second: "plugin failed",
+        readied: 1,
       });
     },
   },

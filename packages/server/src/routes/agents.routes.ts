@@ -20,7 +20,7 @@ import {
 } from "@marinara-engine/shared";
 import { AppError } from "../lib/app-error.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
-import { BEHOLDER_STATE_RATE_LIMIT } from "../middleware/rate-limit.js";
+import { BEHOLDER_STATE_RATE_LIMIT, DEFAULT_API_RATE_LIMIT } from "../middleware/rate-limit.js";
 import {
   getCustomAgentImportPolicy,
   setCustomAgentImportsEnabled,
@@ -40,6 +40,7 @@ import { sendStoredPicture } from "../utils/media-file-security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
 import { notFound } from "../utils/not-found.js";
 import { z } from "zod";
+import { waitForAgentPackage } from "../services/capability-packages/capability-package-gates.js";
 
 const agentImages = openMediaStore("agentImages");
 const IMPORT_UNSAFE_AGENT_SETTING_KEYS = new Set([
@@ -239,7 +240,8 @@ export async function agentsRoutes(app: FastifyInstance) {
     return setCustomAgentImportsEnabled(app.db, enabled);
   });
 
-  app.post("/import", async (req, reply) => {
+  const importOptions = { preHandler: waitForAgentPackage, config: { rateLimit: DEFAULT_API_RATE_LIMIT } };
+  app.post("/import", importOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom agent import" })) return;
     if (!(await getCustomAgentImportPolicy(app.db)).enabled) {
       return reply.status(403).send({
@@ -417,27 +419,31 @@ export async function agentsRoutes(app: FastifyInstance) {
     return state;
   });
 
-  app.post("/", async (req, reply) => {
+  app.post("/", { preHandler: waitForAgentPackage }, async (req, reply) => {
     const input = createAgentConfigSchema.parse(req.body);
     const previous = async () => (await storage.getByType(input.type))?.settings;
     if (!(await allowsMusicDjFolderPaths(req, reply, input.settings, previous))) return;
     return storage.create(input);
   });
 
-  app.patch<{ Params: { agentType: string } }>("/type/:agentType", async (req, reply) => {
-    const config = await getOrCreateConfigByType(req.params.agentType);
-    if (!config) {
-      return notFound(reply, "Agent is not configured");
-    }
-    const data = updateAgentConfigSchema.parse(req.body);
-    if (!(await allowsMusicDjFolderPaths(req, reply, data.settings, async () => config.settings))) return;
-    if (config.type === "long-term-memory" && data.connectionId !== undefined) {
-      return withLongTermMemoryEmbeddingChange(app.db, reply, () => storage.update(config.id, data));
-    }
-    return storage.update(config.id, data);
-  });
+  app.patch<{ Params: { agentType: string } }>(
+    "/type/:agentType",
+    { preHandler: waitForAgentPackage },
+    async (req, reply) => {
+      const config = await getOrCreateConfigByType(req.params.agentType);
+      if (!config) {
+        return notFound(reply, "Agent is not configured");
+      }
+      const data = updateAgentConfigSchema.parse(req.body);
+      if (!(await allowsMusicDjFolderPaths(req, reply, data.settings, async () => config.settings))) return;
+      if (config.type === "long-term-memory" && data.connectionId !== undefined) {
+        return withLongTermMemoryEmbeddingChange(app.db, reply, () => storage.update(config.id, data));
+      }
+      return storage.update(config.id, data);
+    },
+  );
 
-  app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
+  app.patch<{ Params: { id: string } }>("/:id", { preHandler: waitForAgentPackage }, async (req, reply) => {
     const data = updateAgentConfigSchema.parse(req.body);
     const previous = async () => (await storage.getById(req.params.id))?.settings;
     if (!(await allowsMusicDjFolderPaths(req, reply, data.settings, previous))) return;
@@ -447,7 +453,7 @@ export async function agentsRoutes(app: FastifyInstance) {
     return storage.update(req.params.id, data);
   });
 
-  app.post<{ Params: { id: string } }>("/:id/image", async (req, reply) => {
+  app.post<{ Params: { id: string } }>("/:id/image", { preHandler: waitForAgentPackage }, async (req, reply) => {
     const config = (await storage.getById(req.params.id)) ?? (await getOrCreateConfigByType(req.params.id));
     if (!config) return notFound(reply, "Agent not found");
 
@@ -469,7 +475,7 @@ export async function agentsRoutes(app: FastifyInstance) {
     return updated;
   });
 
-  app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
+  app.delete<{ Params: { id: string } }>("/:id", { preHandler: waitForAgentPackage }, async (req, reply) => {
     try {
       const builtInByType = BUILT_IN_AGENTS.find((agent) => agent.id === req.params.id);
       const existing = builtInByType ? null : await storage.getById(req.params.id);
@@ -489,33 +495,37 @@ export async function agentsRoutes(app: FastifyInstance) {
   });
 
   /** Legacy endpoint retained for compatibility. Agent activation is chat-scoped. */
-  app.put<{ Params: { agentType: string } }>("/toggle/:agentType", async (req, reply) => {
-    const { agentType } = req.params;
-    const builtIn = BUILT_IN_AGENTS.find((a) => a.id === agentType);
-    if (!builtIn) {
-      return notFound(reply, "Unknown agent type");
-    }
+  app.put<{ Params: { agentType: string } }>(
+    "/toggle/:agentType",
+    { preHandler: waitForAgentPackage },
+    async (req, reply) => {
+      const { agentType } = req.params;
+      const builtIn = BUILT_IN_AGENTS.find((a) => a.id === agentType);
+      if (!builtIn) {
+        return notFound(reply, "Unknown agent type");
+      }
 
-    const existing = await storage.getByType(agentType);
-    if (existing) {
-      return existing;
-    }
+      const existing = await storage.getByType(agentType);
+      if (existing) {
+        return existing;
+      }
 
-    // First toggle — create a normal config; chats decide whether it runs.
-    return storage.create({
-      type: builtIn.id,
-      name: builtIn.name,
-      description: builtIn.description,
-      phase: normalizeAgentPhaseForType(builtIn.id, builtIn.phase),
-      connectionId: null,
-      imagePath: null,
-      promptTemplate: "",
-      settings: {
-        ...getDefaultBuiltInAgentSettings(builtIn.id),
-        ...(DEFAULT_AGENT_TOOLS[builtIn.id]?.length ? { enabledTools: DEFAULT_AGENT_TOOLS[builtIn.id] } : {}),
-      },
-    });
-  });
+      // First toggle — create a normal config; chats decide whether it runs.
+      return storage.create({
+        type: builtIn.id,
+        name: builtIn.name,
+        description: builtIn.description,
+        phase: normalizeAgentPhaseForType(builtIn.id, builtIn.phase),
+        connectionId: null,
+        imagePath: null,
+        promptTemplate: "",
+        settings: {
+          ...getDefaultBuiltInAgentSettings(builtIn.id),
+          ...(DEFAULT_AGENT_TOOLS[builtIn.id]?.length ? { enabledTools: DEFAULT_AGENT_TOOLS[builtIn.id] } : {}),
+        },
+      });
+    },
+  );
 
   /** Get echo chamber messages for a chat (for persistence across refreshes). */
   app.get<{ Params: { chatId: string } }>("/echo-messages/:chatId", async (req) => {

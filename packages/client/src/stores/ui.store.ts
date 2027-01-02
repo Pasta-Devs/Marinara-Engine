@@ -12,7 +12,7 @@ import {
 import { create } from "zustand";
 import { openChatSettingsSubpage } from "../features/chat-settings/subpage";
 import { isOverhaulLook, useOverhaulStore } from "./overhaul.store";
-import type { ChatPictureSize } from "../lib/chat-picture-size";
+import type { NamedPictureSize } from "../lib/chat-picture-size";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useModalSizesStore } from "./modal-sizes.store";
 import { generateClientId } from "../lib/utils";
@@ -1338,7 +1338,7 @@ export interface UIState {
   /** Font size for chat messages (px) */
   chatFontSize: number;
   /** Default picture size for chats without their own */
-  chatPictureSize: ChatPictureSize;
+  chatPictureSize: NamedPictureSize;
   /** Custom font family name (empty = default Inter) */
   fontFamily: string;
   chatWidgetPreset: ChatWidgetPreset;
@@ -1976,7 +1976,7 @@ export interface UIState {
   setFontSize: (size: FontSize) => void;
   setLanguage: (language: AppLanguage) => void;
   setChatFontSize: (size: number) => void;
-  setChatPictureSize: (size: ChatPictureSize) => void;
+  setChatPictureSize: (size: NamedPictureSize) => void;
   setFontFamily: (family: string) => void;
   setChatWidgetPreset: (preset: ChatWidgetPreset) => void;
   setChatWidgetFont: (font: string) => void;
@@ -3246,7 +3246,7 @@ export const useUIStore = create<UIState>()(
         fontSize: 17 as FontSize,
         language: DEFAULT_APP_LANGUAGE as AppLanguage,
         chatFontSize: 16,
-        chatPictureSize: "l" as ChatPictureSize,
+        chatPictureSize: "l" as NamedPictureSize,
         fontFamily: "",
         chatWidgetPreset: "default" as ChatWidgetPreset,
         chatWidgetFont: "",
@@ -4457,7 +4457,7 @@ export const useUIStore = create<UIState>()(
             conversationBackgroundImageOpacity: DEFAULT_CONVERSATION_BACKGROUND_IMAGE_OPACITY,
             fontSize: 17 as FontSize,
             chatFontSize: 16,
-            chatPictureSize: "l" as ChatPictureSize,
+            chatPictureSize: "l" as NamedPictureSize,
             fontFamily: "",
             chatWidgetPreset: "default" as ChatWidgetPreset,
             chatWidgetFont: "",

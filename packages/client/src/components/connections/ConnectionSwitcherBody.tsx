@@ -6,7 +6,17 @@
 // only; the star saves a model, and removing it can remove the saved Model
 // (decision 30).
 // ──────────────────────────────────────────────
-import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Check,
   ChevronDown,
@@ -673,6 +683,13 @@ export function ConnectionSwitcherBody({
   const [openFamilies, setOpenFamilies] = useState<ReadonlySet<string>>(() => new Set());
   const searchRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // With one pane, going to the other one hides the control that was pressed. Focus stays in the picker, so Escape
+  // still steps back instead of closing the window around it.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && rootRef.current?.contains(focused) && !focused.offsetParent)
+      rootRef.current.focus({ preventScroll: true });
+  }, [drilled]);
 
   const rows = useMemo(() => {
     if (!listsReady) return [];
@@ -2523,6 +2540,8 @@ export function ConnectionSwitcherBody({
   return (
     <div
       ref={rootRef}
+      // Safari gives a pressed button no focus; it goes to the nearest element that takes it.
+      tabIndex={-1}
       data-connection-switcher
       onKeyDown={(event) => {
         // On a narrow host Escape steps back from a drilled pane first; with two panes it closes the host.
@@ -2533,7 +2552,10 @@ export function ConnectionSwitcherBody({
         event.stopPropagation();
         back.click();
       }}
-      className={cn("mari-connection-scope @container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden", className)}
+      className={cn(
+        "mari-connection-scope @container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden outline-none",
+        className,
+      )}
     >
       {!hideNow && nowStrip}
       {hideNow ? (

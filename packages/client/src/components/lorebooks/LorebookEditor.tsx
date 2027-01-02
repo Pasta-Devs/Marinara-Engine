@@ -169,6 +169,7 @@ import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store"
 import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
+import { DEFAULT_NEW_ENTRY_PLACEMENT, NewEntryPlacementCard } from "./NewEntryPlacementCard";
 import { Spinner } from "../ui/Spinner";
 import {
   NEW_LOREBOOK_ENTRY_NAME,
@@ -358,6 +359,7 @@ function lorebookFormFields(lorebook: Lorebook) {
     vectorIncludeAssistant: lorebook.vectorIncludeAssistant ?? false,
     vectorScoreThreshold: lorebook.vectorScoreThreshold ?? LIMITS.LOREBOOK_VECTOR_SCORE_THRESHOLD_DEFAULT,
     vectorMaxResults: lorebook.vectorMaxResults ?? LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_DEFAULT,
+    newEntryPlacement: lorebook.newEntryPlacement ?? DEFAULT_NEW_ENTRY_PLACEMENT,
     characterIds: Array.from(new Set(characterSource)),
     personaIds: Array.from(new Set(personaSource)),
     tags: lorebook.tags ?? [],
@@ -678,6 +680,7 @@ export function LorebookEditor() {
     LIMITS.LOREBOOK_VECTOR_SCORE_THRESHOLD_DEFAULT,
   );
   const [formVectorMaxResults, setFormVectorMaxResults] = useState<number>(LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_DEFAULT);
+  const [formNewEntryPlacement, setFormNewEntryPlacement] = useState(DEFAULT_NEW_ENTRY_PLACEMENT);
   const [formCharacterIds, setFormCharacterIds] = useState<string[]>([]);
   const [formPersonaIds, setFormPersonaIds] = useState<string[]>([]);
   const [formTags, setFormTags] = useState<string[]>([]);
@@ -781,6 +784,7 @@ export function LorebookEditor() {
     setFormVectorIncludeAssistant(form.vectorIncludeAssistant);
     setFormVectorScoreThreshold(form.vectorScoreThreshold);
     setFormVectorMaxResults(form.vectorMaxResults);
+    setFormNewEntryPlacement(form.newEntryPlacement);
     setFormCharacterIds(form.characterIds);
     setFormPersonaIds(form.personaIds);
     setFormTags(form.tags);
@@ -1872,6 +1876,7 @@ export function LorebookEditor() {
           vectorIncludeAssistant: formVectorIncludeAssistant,
           vectorScoreThreshold: formVectorScoreThreshold,
           vectorMaxResults: formVectorMaxResults,
+          newEntryPlacement: formNewEntryPlacement,
           characterIds: formCharacterIds,
           personaIds: formPersonaIds,
           tags: formTags,
@@ -1910,6 +1915,7 @@ export function LorebookEditor() {
     formVectorIncludeAssistant,
     formVectorScoreThreshold,
     formVectorMaxResults,
+    formNewEntryPlacement,
     formCharacterIds,
     formPersonaIds,
     formTags,
@@ -2916,6 +2922,15 @@ export function LorebookEditor() {
               <span />
             )}
           </div>
+
+          <NewEntryPlacementCard
+            overhaul
+            value={formNewEntryPlacement}
+            onChange={(next) => {
+              setFormNewEntryPlacement(next);
+              markLorebookDirty();
+            }}
+          />
 
           <p className="ov-bk__eyebrow">{localizeUi("ui.lorebooks.vectorizesection.semanticSearchEmbeddings")}</p>
           {/* Switches on one line, then the numbers in the same columns as Scanning, so the two sections read alike. */}
@@ -4526,6 +4541,14 @@ export function LorebookEditor() {
                               />
                             </div>
                           )}
+
+                          <NewEntryPlacementCard
+                            value={formNewEntryPlacement}
+                            onChange={(next) => {
+                              setFormNewEntryPlacement(next);
+                              markLorebookDirty();
+                            }}
+                          />
 
                           {/* Vectorize (Embeddings) */}
                           <VectorizeSection

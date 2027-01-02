@@ -28,7 +28,7 @@ import { tellPermissionRefusals } from "./services/connections/provider-permissi
 import { seedDefaultBackgrounds } from "./platform/seed-backgrounds.js";
 import { seedDefaultGameAssets } from "./platform/seed-game-assets.js";
 import { seedDefaultRegexScripts } from "./db/seed-regex.js";
-import { buildAssetManifest, ensureAssetDirs } from "./services/game/asset-manifest.service.js";
+import { assetFoldersStamp, buildAssetManifest, ensureAssetDirs } from "./services/game/asset-manifest.service.js";
 import { recoverGalleryImages } from "./services/storage/gallery-recovery.js";
 import { sweepAbandonedGeneratedImages } from "./platform/generated-image-staging.js";
 import { createLibraryFoldersStorage } from "./services/storage/library-folders.storage.js";
@@ -57,10 +57,16 @@ import { preparePersonalExtensionTrust } from "./services/setup/personal-extensi
 import { personalServerExtensionRuntime } from "./services/extensions/personal-server-extension-runtime.js";
 import { runWithGenerationFallbackNotifier } from "./services/generation/fallback-notification.js";
 import { createReplyFallbackNotifier } from "./routes/generate/fallback-notification.js";
-import { initializeCapabilityAgentRegistry } from "./services/capability-packages/capability-agent-registry.service.js";
+import {
+  initializeCapabilityAgentRegistry,
+  refreshCapabilityAgentRegistry,
+} from "./services/capability-packages/capability-agent-registry.service.js";
 import { capabilityPackageManager } from "./services/capability-packages/package-manager.service.js";
 import { warmOfficialAgentCatalogKnowledge } from "./services/professor-mari/official-agent-knowledge.js";
-import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
+import {
+  capabilityModuleRuntime,
+  type CreatePackageApp,
+} from "./services/capability-packages/capability-module-runtime.service.js";
 import { acceptAnyBodyOnWebRoutes } from "./services/capability-packages/capability-route-registration.service.js";
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
 import { logger } from "./lib/logger.js";
@@ -84,6 +90,7 @@ export type CoreStart = {
   hadUserStateBeforeStartup: boolean;
   /** Set once trash maintenance runs; the stop steps wait for it. */
   stopMessageTrashMaintenance?: () => Promise<void>;
+  stopAutonomousScheduler?: () => void;
 };
 
 /** Before the host makes its app: whether the data folder already held a profile, and local models' runtime. */
@@ -105,6 +112,7 @@ export async function openCore(app: FastifyInstance, core: CoreStart): Promise<v
   const db = await startup.phase("storage.open", () => getDB());
   app.decorate("db", db);
   app.addHook("onClose", async () => {
+    core.stopAutonomousScheduler?.();
     await core.stopMessageTrashMaintenance?.();
     try {
       // Same concurrent stops as before, now named and bounded: a runtime
@@ -284,6 +292,11 @@ export async function openCore(app: FastifyInstance, core: CoreStart): Promise<v
     );
   }
 
+  addCoreReplyHooks(app);
+}
+
+/** The core's own hooks and error handler, on the app and on each instance a package's routes run on. */
+export function addCoreReplyHooks(app: FastifyInstance): void {
   // Share the originating chat session with nested provider calls and retries.
   app.addHook("preHandler", openCodeSessionHook);
 
@@ -323,63 +336,118 @@ export async function registerCoreRoutes(
 }
 
 /**
- * The package runtime and its asset rescan, the server extensions, the agent registry and the agent prompt migration,
- * the autonomous scheduler, trash maintenance and, on a host with local models, the chat model.
+ * The package runtime and its asset rescan, the server extensions, the agent registry and the agent prompt
+ * migration, the autonomous scheduler, trash maintenance and, on a host with local models, the chat model.
+ *
+ * A host that listens passes `background`: the packages are only marked as starting here and load once the
+ * server listens. The phone has no listen and loads them here, before it is ready.
  */
-export async function startCoreServices(app: FastifyInstance, core: CoreStart): Promise<void> {
+export async function startCoreServices(
+  app: FastifyInstance,
+  core: CoreStart,
+  background?: { createPackageApp: CreatePackageApp },
+): Promise<void> {
   const { db } = app;
   // Trusted downloaded server capabilities register while Fastify is still mutable. Packages' web routes take a body of
   // any type through one parser, added first because Fastify takes none once it has started (Capability API 1.868).
   acceptAnyBodyOnWebRoutes(app);
-  await startup.phase("capabilities.start", () => capabilityModuleRuntime.start(app));
   // A package can install its own art during activate(), which runs AFTER the boot-time scan above, so
-  // without this its assets stay invisible to everything reading the manifest until the NEXT restart.
+  // without a rescan its assets stay invisible to everything reading the manifest until the NEXT restart.
   // Idempotent — the same scan the upload routes already re-run. Guarded because it walks files a package
   // just wrote: a stale manifest costs that package its art, failing to boot costs the user everything.
-  try {
-    buildAssetManifest();
-  } catch (error) {
-    app.log.warn({ err: error }, "[capability] post-activation asset rescan failed; manifest may be stale");
-  }
-  await startup.phase("extensions.start", () => personalServerExtensionRuntime.start(db));
+  const rescanAssets = () => {
+    try {
+      buildAssetManifest();
+    } catch (error) {
+      app.log.warn({ err: error }, "[capability] post-activation asset rescan failed; manifest may be stale");
+    }
+  };
+  const startExtensions = () => startup.phase("extensions.start", () => personalServerExtensionRuntime.start(db));
   // Server-backed agent definitions are visible only after their runtime reaches
   // functional readiness. Packages without a server entrypoint remain available
-  // as soon as their verified files are installed.
-  await startup.phase("capabilities.agents", () => initializeCapabilityAgentRegistry());
-  await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
+  // as soon as their verified files are installed. While packages load in the
+  // background they are listed from the start.
+  const startAgents = async () => {
+    await startup.phase("capabilities.agents", () => initializeCapabilityAgentRegistry());
+    await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
+  };
+  const startMaintenance = () => {
+    core.stopAutonomousScheduler = startServerAutonomousScheduler(
+      app,
+      createMultiplayerAutonomyAdapter(
+        () => (app as unknown as { multiplayer?: MultiplayerAutonomyService }).multiplayer,
+      ),
+    ).stop;
 
-  startServerAutonomousScheduler(
-    app,
-    createMultiplayerAutonomyAdapter(
-      () => (app as unknown as { multiplayer?: MultiplayerAutonomyService }).multiplayer,
-    ),
-  );
-
-  // Expired trash in chats that are never reopened still needs to be removed.
-  // Cold trash shards load only when expired; wait for active cleanup before closing the DB.
-  // Chats in Recently deleted past the same retention period are removed for good on the same sweep.
-  const messageTrashMaintenance = startMessageTrashMaintenance(
-    async () => {
-      const messages = await sweepExpiredMessageTrash(db);
-      const deletedChats = await createChatsStorage(db).purgeExpiredTrash();
-      // Library items in Recently deleted (QC panel 7 p2-01) share the chats' retention period.
-      const deletedItems = await createLibraryTrash(db).purgeExpired();
-      return { purged: messages.purged + deletedChats + deletedItems };
-    },
-    {
-      info: (purged) => app.log.info("Purged %d expired message trash entries and deleted chats", purged),
-      warn: (error) =>
-        app.log.warn({ err: error }, "Expired message trash cleanup failed; it will retry on the next sweep"),
-    },
-  );
-  core.stopMessageTrashMaintenance = messageTrashMaintenance.stop;
-
+    // Expired trash in chats that are never reopened still needs to be removed.
+    // Cold trash shards load only when expired; wait for active cleanup before closing the DB.
+    // Chats in Recently deleted past the same retention period are removed for good on the same sweep.
+    const messageTrashMaintenance = startMessageTrashMaintenance(
+      async () => {
+        const messages = await sweepExpiredMessageTrash(db);
+        const deletedChats = await createChatsStorage(db).purgeExpiredTrash();
+        // Library items in Recently deleted (QC panel 7 p2-01) share the chats' retention period.
+        const deletedItems = await createLibraryTrash(db).purgeExpired();
+        return { purged: messages.purged + deletedChats + deletedItems };
+      },
+      {
+        info: (purged) => app.log.info("Purged %d expired message trash entries and deleted chats", purged),
+        warn: (error) =>
+          app.log.warn({ err: error }, "Expired message trash cleanup failed; it will retry on the next sweep"),
+      },
+    );
+    core.stopMessageTrashMaintenance = messageTrashMaintenance.stop;
+  };
   // Sidecar bootstrap (background, skipped on a host without local models)
-  if (hasLocalModels) {
+  const startChatModel = () => {
+    if (!hasLocalModels) return;
     void localModels.startChatModel().catch((error) => {
       app.log.warn({ err: error }, "sidecar bootstrap failed");
     });
+  };
+
+  if (!background) {
+    await startup.phase("capabilities.start", () => capabilityModuleRuntime.start(app));
+    rescanAssets();
+    await startExtensions();
+    await startAgents();
+    startMaintenance();
+    startChatModel();
+    return;
   }
+
+  await startup.phase("capabilities.mark", async () => {
+    await capabilityModuleRuntime.prepare(background.createPackageApp);
+    await initializeCapabilityAgentRegistry();
+  });
+  // Extensions and the chat model use nothing from packages, so they start as early as before. A chat on
+  // the local model then works while packages load.
+  await startExtensions();
+  startChatModel();
+  // Before any package runs, so a folder it adds counts as a change. Without packages nothing compares it.
+  let assets = capabilityModuleRuntime.startingPackages().length > 0 ? await assetFoldersStamp() : "";
+  const loadPackages = async () => {
+    const afterPackage = async () => {
+      await refreshCapabilityAgentRegistry();
+      const before = assets;
+      assets = await assetFoldersStamp();
+      if (assets !== before) rescanAssets();
+    };
+    try {
+      await capabilityModuleRuntime.load(app, afterPackage);
+    } catch (error) {
+      app.log.error(error, "Capability packages did not finish loading");
+    }
+    // The migration, the scheduler (its turns go through agents) and the trash sweep (its deletes reach
+    // package tables) need every package.
+    if (capabilityModuleRuntime.isStopping) return;
+    await startAgents();
+    if (!capabilityModuleRuntime.isStopping) startMaintenance();
+  };
+  // Not awaited: the server answers while packages load.
+  app.server.once("listening", () => {
+    void loadPackages().catch((error) => app.log.error(error, "Startup after package loading failed"));
+  });
 }
 
 /** The storage.diagnostics phase: the data folders, logged before the app is built. */

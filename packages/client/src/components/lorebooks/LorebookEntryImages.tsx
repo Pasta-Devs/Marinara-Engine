@@ -5,6 +5,8 @@ import { useIsMutating } from "@tanstack/react-query";
 import type { LorebookEntryImage } from "@marinara-engine/shared";
 import { lorebookKeys, useUpdateLorebookEntry, useUploadLorebookEntryImage } from "../../hooks/use-lorebooks";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
+import { Checkbox } from "../ui/Checkbox";
+import { HelpTooltip } from "../ui/HelpTooltip";
 
 /** An entry's reference pictures: the shared panel, saved straight to the entry (captions on blur or collapse). */
 export function LorebookEntryImages({
@@ -126,6 +128,34 @@ export function LorebookEntryImages({
         if (!expanded && dirtyRef.current) void run(() => save(draftRef.current));
       }}
       onRetry={dirtyRef.current ? () => void run(() => save(draftRef.current)) : undefined}
+      renderImageExtra={(image) => (
+        <div className="flex items-center gap-1">
+          <label
+            className="flex min-h-11 items-center gap-2 text-xs"
+            // Keeps a focused caption from saving (and disabling this box) before the click lands.
+            onPointerDown={(event) => event.preventDefault()}
+          >
+            <Checkbox
+              checked={image.notReference !== true}
+              disabled={busy}
+              onChange={(event) => {
+                const reference = event.target.checked;
+                dirtyRef.current = true;
+                setImages(
+                  draftRef.current.map((current) => {
+                    if (current.path !== image.path) return current;
+                    const { notReference: _previous, ...rest } = current;
+                    return reference ? rest : { ...rest, notReference: true };
+                  }),
+                );
+                void run(() => save(draftRef.current));
+              }}
+            />
+            <span>{t("lorebook.images.imageReference")}</span>
+          </label>
+          <HelpTooltip text={t("lorebook.images.imageReferenceHelp")} wide />
+        </div>
+      )}
       extraActions={
         <button
           type="button"

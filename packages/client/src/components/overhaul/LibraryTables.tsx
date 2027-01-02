@@ -6,6 +6,7 @@
 // items have pictures, sort) and a dense table. Clicking a row opens its editor.
 // ──────────────────────────────────────────────
 import { ToolbarSelect } from "./ToolbarSelect";
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import { InlineModalContext } from "../ui/modal-context";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { placeholderArt } from "../../lib/placeholder-art";
@@ -1685,7 +1686,7 @@ export function useRegexImport() {
           scripts.push(normalized);
         }
         // One request for the whole file, so a big bundle doesn't refresh the list once per script.
-        const saved = scripts.length ? await importRegex.mutateAsync(scripts) : [];
+        const saved = scripts.length ? await importRegex.mutateAsync({ scripts }) : [];
         for (const [index, item] of saved.entries()) {
           if ("details" in item) result.skipped.push(`${scripts[index]!.name}: ${describeImportProblem(item)}`);
           else result.imported += 1;
@@ -1734,7 +1735,7 @@ export function useRegexKitActions(allScripts: RegexScriptRow[], selection: KitS
           getNextRegexOrderBase(allScripts),
         );
         if (entry)
-          void importRegex.mutateAsync([entry]).then(([copy]) => {
+          void importRegex.mutateAsync({ scripts: [entry] }).then(([copy]) => {
             if (!copy || "details" in copy) {
               toast.error(copy ? describeImportProblem(copy) : translate("ui.regex.failedToImport"));
               return;
@@ -1860,7 +1861,7 @@ function useRegexFolderImport(allScripts: RegexScriptRow[], folders: KitFolders)
         }
       }
       // The new ones go in one request.
-      const saved = newScripts.length ? await importRegex.mutateAsync(newScripts) : [];
+      const saved = newScripts.length ? await importRegex.mutateAsync({ scripts: newScripts }) : [];
       const newIds = saved.flatMap((item) => ("details" in item ? [] : [item.id]));
       added = newIds.length;
       failed += saved.length - newIds.length;
@@ -2188,10 +2189,13 @@ export function RegexLanding() {
                 <span>
                   {script.name}
                   <small className="ov-table__scope">{scopeLabel(script)}</small>
+                  <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
                 </span>
               </span>
             ) : (
-              script.name
+              <>
+                {script.name} <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
+              </>
             ),
         },
         {

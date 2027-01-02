@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { AgentStartState } from "../agents/PackageStartState";
 import { NeedsModelChip, agentModelNeed } from "../connections/NeedsModelChip";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
 import {
@@ -1705,6 +1706,7 @@ function renderAgentCard({
         <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)] truncate">
           {description || localizeUi("ui.panels.agentcard.noDescription")}
         </div>
+        <AgentStartState agentType={type} className="mt-1" />
         <AgentModelMeta summary={modelSummary} className="mt-1" />
         {needs && !selectionMode && <NeedsModelChip kind={needs.kind} own={needs.own} className="mt-1" />}
       </button>

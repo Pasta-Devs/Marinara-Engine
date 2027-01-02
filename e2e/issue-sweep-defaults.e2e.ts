@@ -56,6 +56,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       const wizard = page.locator('[data-component="ChatSetupWizard"]');
       await expect(wizard.locator('input[type="text"]').first()).not.toHaveValue("Saved setup");
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(wizard.getByRole("heading", { name: /^(?:Pick a preset|Prompt preset)$/ })).toBeVisible();
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       const choices = page.getByRole("dialog", { name: "Configure preset variables" });
       await expect(
@@ -196,7 +197,9 @@ for (const theme of ONE_THEME) {
         await expect(wizard).toBeVisible();
       };
       const lastStep = async () => {
+        const heading = wizard.getByRole("heading", { level: 4 }).first();
         for (let i = 0; i < (mode === "roleplay" ? 4 : 3); i++) {
+          const previous = await heading.innerText();
           await wizard.getByRole("button", { name: "Next", exact: true }).click();
           if (mode === "roleplay" && i === 1) {
             const choices = page.getByRole("dialog", { name: "Configure preset variables" });
@@ -208,6 +211,8 @@ for (const theme of ONE_THEME) {
               await choices.getByRole("button", { name: "Confirm choices", exact: true }).click();
             }
           }
+          // The step just left stays for its fade, and a press on its Next button then can get lost.
+          await expect(heading).not.toHaveText(previous);
           await expect(wizard.getByRole("button", { name: "Close setup", exact: true })).toBeVisible();
         }
       };

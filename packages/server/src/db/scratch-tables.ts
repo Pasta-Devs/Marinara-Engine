@@ -21,7 +21,7 @@ class MemoryTableStore extends FileTableStore {
   protected packageTableFiles() {
     return [];
   }
-  protected loadRegisteredTableRows(): Row[] {
+  protected *loadRegisteredTableRows(): Generator<void, Row[]> {
     return [];
   }
 }

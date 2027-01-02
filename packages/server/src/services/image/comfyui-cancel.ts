@@ -1,5 +1,6 @@
 // Stopping a ComfyUI render the Engine queued: aborting only our polling would leave the GPU busy with it.
 import { logger } from "../../lib/logger.js";
+import { fetchComfyUi } from "./comfyui-routes.js";
 
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -42,18 +43,20 @@ export async function cancelComfyUiPrompt(
     const giveUpAt = Date.now() + waitForQueueMs;
     const signal = AbortSignal.timeout(10_000 + waitForQueueMs);
     const post = async (path: string, body: unknown) => {
-      const response = await send(`${base}${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal,
-      });
+      const response = await fetchComfyUi(base, path, (url) =>
+        send(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal,
+        }),
+      );
       // A refused cancel is said in the log below, not taken for done.
       if (!response.ok) throw new Error(`ComfyUI ${path} answered ${response.status}`);
     };
     let deleted = 0;
     while (true) {
-      const queueResponse = await send(`${base}/queue`, { signal });
+      const queueResponse = await fetchComfyUi(base, "/queue", (url) => send(url, { signal }));
       if (!queueResponse.ok) return;
       const queue = (await queueResponse.json()) as { queue_running?: unknown; queue_pending?: unknown };
       if (listsPrompt(queue.queue_pending, promptId)) {
@@ -62,7 +65,7 @@ export async function cancelComfyUiPrompt(
         continue;
       }
       if (listsPrompt(queue.queue_running, promptId)) {
-        const statsResponse = await send(`${base}/system_stats`, { signal });
+        const statsResponse = await fetchComfyUi(base, "/system_stats", (url) => send(url, { signal }));
         const stats = statsResponse.ok
           ? ((await statsResponse.json()) as { system?: { comfyui_version?: unknown } })
           : {};

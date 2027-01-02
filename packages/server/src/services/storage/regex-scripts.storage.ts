@@ -36,6 +36,8 @@ export function createRegexScriptsStorage(db: DB) {
   }
 
   return {
+    getNextOrder,
+
     async list() {
       const [scripts, folders] = await Promise.all([
         db

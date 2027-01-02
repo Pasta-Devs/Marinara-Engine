@@ -67,6 +67,7 @@ import { queueAnnouncement, replyAnnouncementText, type ReplyAnnouncement } from
 import { isChatOnScreen, shouldNotifyReply } from "../lib/chat-on-screen";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 import { agentKeys } from "./use-agents";
+import { capabilityPackageKeys, isInstalledCapabilityStarting } from "./use-capability-packages";
 import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
 import { advancedMemoryKeys, invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
@@ -80,7 +81,7 @@ import {
   type RecoveredSpatialOwnerTurnResponse,
 } from "./spatial-owner-turn-recovery";
 import type { PendingAgentWriteApproval, PendingCardUpdate } from "../stores/agent.store";
-import type { DelayedCharacterInfo, GenerationPause } from "../stores/chat.store";
+import type { DelayedCharacterInfo, RatePause } from "../stores/chat.store";
 import {
   appendContinuationMessageContent,
   applyQuestUpdatesToPlayerStats,
@@ -98,6 +99,7 @@ import {
   type EditableCharacterCardField,
   type FeatureModelConnections,
   type GenerationFallbackNotice,
+  type InstalledCapabilityPackage,
   type MariGuidedPlanStep,
   type MariSuggestionChip,
   type PendingSpatialTransition,
@@ -1989,6 +1991,17 @@ export function useGenerate() {
       let videosPending = 0;
       let passiveStreamRecovered = false;
       let spatialTransitionCommitted = false;
+      // Until the run's first own event, a Stop can end a message that waited for packages before it is saved.
+      // A list that has not loaded yet may hold a starting package.
+      let heldForPackages =
+        qc
+          .getQueryData<InstalledCapabilityPackage[]>(capabilityPackageKeys.installed())
+          ?.some(isInstalledCapabilityStarting) ?? true;
+      const keepsSubmittedTurn = async () => {
+        if (!heldForPackages) return submittedUserTurn;
+        await waitForServerGenerationToSettle(params.chatId, AbortSignal.timeout(5_000));
+        return confirmDurableSubmittedUserTurn();
+      };
       let committedSpatialTravel: ResolvedSpatialTravel | undefined;
       let spatialCapabilityRefreshDispatched = false;
       let agentEventGenerationId: string | null = null;
@@ -2457,6 +2470,7 @@ export function useGenerate() {
           lastStreamEventAt = Date.now();
           streamStarted = true;
           if (event.type !== "thinking" && event.type !== "token") thoughts.flush();
+          if (event.type !== "packages_starting") heldForPackages = false;
           switch (event.type) {
             case "fallback_used": {
               // Another connection took this reply over (api-client shows the notice).
@@ -2665,9 +2679,21 @@ export function useGenerate() {
               break;
             }
 
+            case "packages_starting": {
+              const { packages } = event.data as { packages: { id: string; name: string }[] };
+              heldForPackages = true;
+              if (!isActiveChat()) break;
+              useChatStore
+                .getState()
+                .setGenerationPhase(
+                  packages.length ? { reason: "packages", names: packages.map(({ name }) => name) } : null,
+                );
+              break;
+            }
+
             case "progress": {
               if (!isActiveChat()) break;
-              const progress = event.data as Partial<GenerationPause> & { phase?: string; delayMs?: number };
+              const progress = event.data as Partial<RatePause> & { phase?: string; delayMs?: number };
               const phase = progress?.phase;
               if (phase === "rate_limited" || phase === "throttled") {
                 useChatStore.getState().setGenerationPhase({
@@ -4001,6 +4027,10 @@ export function useGenerate() {
             }
 
             case "error": {
+              // A move refused after a wait for packages arrives here instead of as an HTTP error.
+              if (typeof event.code === "string" && event.code.startsWith("spatial_")) {
+                throw new ApiError(Number(event.status), String(event.data), { code: event.code });
+              }
               // Flush pending text so the user sees what arrived before the error
               flushLeadingSpeakerPrefix();
               flushTypewriterBuffer();
@@ -4088,7 +4118,7 @@ export function useGenerate() {
                 .clearPendingSpatialTransition(params.chatId, params.pendingSpatialTransition.commandId);
             }
           }
-          return submittedUserTurn || receivedContent || spatialTransitionCommitted;
+          return receivedContent || spatialTransitionCommitted || (await keepsSubmittedTurn());
         }
         if (isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, abortController.signal)) {
           passiveStreamRecovered = true;
@@ -4141,7 +4171,7 @@ export function useGenerate() {
             }
           }
           return abortController.signal.aborted
-            ? submittedUserTurn || receivedContent || spatialTransitionCommitted
+            ? receivedContent || spatialTransitionCommitted || (await keepsSubmittedTurn())
             : true;
         }
         if (params.pendingSpatialTransition) {

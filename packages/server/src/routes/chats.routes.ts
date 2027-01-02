@@ -270,6 +270,14 @@ import { localModels } from "../services/sidecar/local-models.js";
 import { randomUUID } from "node:crypto";
 import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
 import { resolveChatImagePlan } from "../services/image/chat-image-plan.js";
+import {
+  clientGoneSignal,
+  waitForChatBranchPackages,
+  waitForChatPackages,
+  waitForChatWorldMaps,
+  waitForScenePackage,
+  waitForWorldMaps,
+} from "../services/capability-packages/capability-package-gates.js";
 
 /** Bar and pool rows a manual tracker edit may store (#10479). Color is required: the HUD always sends one, and
  *  `resolvePersonaStatBars` reads a colorless row as malformed and would fall back to the card. */
@@ -2015,17 +2023,21 @@ export async function chatsRoutes(app: FastifyInstance) {
     (parseExtra(chat.metadata) as Record<string, unknown>).sceneStatus === "active";
 
   // Delete chat: it goes to Recently deleted (see moveChatToTrash). Removing it for good is the trash's own route.
-  app.delete<{ Params: { id: string }; Querystring: { force?: string } }>("/:id", async (req, reply) => {
-    const force = req.query.force === "true" || req.query.force === "1";
-    const guard = await storage.canDeleteChat(req.params.id, { force });
-    if (!guard.allowed) {
-      return reply.status(409).send({ error: guard.reason });
-    }
-    const chat = await storage.getById(req.params.id);
-    if (chat && deletesForGood(chat)) await removeChatCompletely(req.params.id);
-    else await moveChatToTrash(req.params.id);
-    return reply.status(204).send();
-  });
+  app.delete<{ Params: { id: string }; Querystring: { force?: string } }>(
+    "/:id",
+    { preHandler: waitForScenePackage },
+    async (req, reply) => {
+      const force = req.query.force === "true" || req.query.force === "1";
+      const guard = await storage.canDeleteChat(req.params.id, { force });
+      if (!guard.allowed) {
+        return reply.status(409).send({ error: guard.reason });
+      }
+      const chat = await storage.getById(req.params.id);
+      if (chat && deletesForGood(chat)) await removeChatCompletely(req.params.id);
+      else await moveChatToTrash(req.params.id);
+      return reply.status(204).send();
+    },
+  );
 
   // ── Recently deleted chats ──
 
@@ -2920,33 +2932,37 @@ export async function chatsRoutes(app: FastifyInstance) {
     };
   });
 
-  app.patch<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
+  app.patch<{ Params: { id: string } }>("/:id/game-state", { preHandler: waitForChatWorldMaps }, async (req, reply) => {
     return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
   });
 
   // Bring the bars and custom fields of the chat's cards into the trackers it shows (#11941). Saved as a hand edit,
   // like the State editor's, so a regenerated reply keeps it.
-  app.post<{ Params: { id: string } }>("/:id/game-state/sync-from-cards", async (req, reply) => {
-    return withChatMetadataPatchQueue(req.params.id, async () => {
-      const chat = await storage.getById(req.params.id);
-      if (!chat) return notFound(reply, "Chat not found");
-      const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
-      const row = await createGameStateStorage(app.db).getForGeneration(req.params.id, {
-        preferLatestVisible: true,
-        visibleAnchor: resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id)),
+  app.post<{ Params: { id: string } }>(
+    "/:id/game-state/sync-from-cards",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => {
+      return withChatMetadataPatchQueue(req.params.id, async () => {
+        const chat = await storage.getById(req.params.id);
+        if (!chat) return notFound(reply, "Chat not found");
+        const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
+        const row = await createGameStateStorage(app.db).getForGeneration(req.params.id, {
+          preferLatestVisible: true,
+          visibleAnchor: resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id)),
+        });
+        // Without a saved state the chat still starts from the cards by itself.
+        if (!row) return { added: [], updated: [] };
+        const { fields, added, updated } = await resolveTrackerCardSync(app.db, chat, row);
+        if (Object.keys(fields).length > 0) {
+          const target = row.messageId ? { messageId: row.messageId, swipeIndex: row.swipeIndex } : {};
+          const body = { ...fields, ...target, manual: true };
+          await updateGameState({ params: req.params, body }, reply, { keepBarValues: true });
+          if (reply.sent) return reply;
+        }
+        return { added, updated };
       });
-      // Without a saved state the chat still starts from the cards by itself.
-      if (!row) return { added: [], updated: [] };
-      const { fields, added, updated } = await resolveTrackerCardSync(app.db, chat, row);
-      if (Object.keys(fields).length > 0) {
-        const target = row.messageId ? { messageId: row.messageId, swipeIndex: row.swipeIndex } : {};
-        const body = { ...fields, ...target, manual: true };
-        await updateGameState({ params: req.params, body }, reply, { keepBarValues: true });
-        if (reply.sent) return reply;
-      }
-      return { added, updated };
-    });
-  });
+    },
+  );
 
   async function updateGameState(
     req: { params: { id: string }; body: unknown },
@@ -3189,6 +3205,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   // assemble the prompt for this chat as if generating right now. `current`
   // skips the saved prompt: it was sent before that turn's summary ran (#8831).
   app.post<{ Params: { id: string }; Body: PeekPromptBody }>("/:id/peek-prompt", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (chat && (await waitForChatPackages(app.db, chat, clientGoneSignal(reply))) === false) return reply.hijack();
     return answerChatRequest(reply, () =>
       peekChatPrompt(app.db, storage, req.params.id, req.body, (chatId, options) =>
         forwardPromptPreview(app, req, { chatId, ...options }),
@@ -3422,7 +3440,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       includeReasoning?: boolean | string;
       includePrivateNotes?: boolean | string;
     };
-  }>("/export/bulk", async (req, reply) => {
+  }>("/export/bulk", { preHandler: waitForWorldMaps }, async (req, reply) => {
     const format = normalizeExportFormat(req.body?.format);
     const includeReasoning = normalizeExportBoolean(req.body?.includeReasoning);
     const includePrivateNotes = normalizeExportBoolean(req.body?.includePrivateNotes);
@@ -3514,7 +3532,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       startMessageId?: string;
       endMessageId?: string;
     };
-  }>("/:id/export", async (req, reply) => {
+  }>("/:id/export", { preHandler: waitForWorldMaps }, async (req, reply) => {
     return answerChatRequest(reply, async () => {
       const { serialized, filename } = await exportChatTranscript(app.db, storage, req.params.id, req.query);
       return reply
@@ -3526,7 +3544,7 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Branch (duplicate)
 
-  app.post<{ Params: { id: string } }>("/:id/branch", async (req, reply) => {
+  app.post<{ Params: { id: string } }>("/:id/branch", { preHandler: waitForChatBranchPackages }, async (req, reply) => {
     return answerChatRequest(reply, () => branchChat(app.db, storage, req.params.id, req.body));
   });
 

@@ -5577,6 +5577,19 @@ function ImageGenerationDefaultsPanel({
                     />
                   </div>
                 </div>
+                <div className="space-y-1">
+                  <NumberSetting
+                    label={localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength")}
+                    value={novelai.referenceStrength}
+                    min={0}
+                    max={5}
+                    integer={false}
+                    onCommit={(referenceStrength) => updateNovelAi({ referenceStrength })}
+                  />
+                  <p className="text-[0.55rem] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp")}
+                  </p>
+                </div>
                 {/* #10227: each Precise Reference costs Anlas, so a connection can cap them; empty sends them all. */}
                 <div className="space-y-1">
                   <NumberSetting

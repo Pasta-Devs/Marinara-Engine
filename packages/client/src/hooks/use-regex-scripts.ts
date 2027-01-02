@@ -1,8 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
+import { useTranslation } from "react-i18next";
 import { api } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
+import {
+  getNextRegexOrderBase,
+  getRegexImportEntries,
+  normalizeRegexImportEntry,
+  summarizeRegexImport,
+  type RegexImportResult,
+} from "../lib/regex-script-transfer";
 
 export const regexKeys = {
   all: ["regex-scripts"] as const,
@@ -52,12 +60,36 @@ export function useCreateRegexScript() {
 export function useImportRegexScripts() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (scripts: Record<string, unknown>[]) =>
-      api.post<Array<{ id: string } | { details: unknown }>>("/regex-scripts/import", scripts),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: regexKeys.all });
-    },
+    mutationFn: ({ scripts }: { scripts: Record<string, unknown>[] }) =>
+      api.post<RegexImportResult[]>("/regex-scripts/import", scripts),
+    onSuccess: () => qc.invalidateQueries({ queryKey: regexKeys.all }),
   });
+}
+
+/**
+ * Imports a regex file for one character or one prompt preset: every script in it runs only there. Regex scripts
+ * shows a preset's linked scripts in a folder of their own, so none is made for them. Answers how many came in, why the others were left out, and what changed on the way in.
+ */
+export function useImportRegexFile() {
+  const { t } = useTranslation();
+  const { data: regexScripts } = useRegexScripts();
+  const importRegexes = useImportRegexScripts();
+  const importFile = async (file: File, target: { characterId: string } | { presetId: string }) => {
+    const entries = getRegexImportEntries(JSON.parse(await file.text()));
+    if (entries.length === 0) throw new Error(t("ui.characters.characterregexsection.noRegexScriptsFoundInFile"));
+    const orderBase = getNextRegexOrderBase(regexScripts);
+    const scope =
+      "presetId" in target
+        ? { targetPromptPresetIds: [target.presetId] }
+        : { targetCharacterIds: [target.characterId] };
+    const scripts = entries.map((entry, index) => {
+      const script = normalizeRegexImportEntry(entry, orderBase + index);
+      return script && { ...script, ...scope };
+    });
+    const results = await importRegexes.mutateAsync({ scripts: scripts.filter((script) => script !== null) });
+    return summarizeRegexImport(entries, scripts, results);
+  };
+  return { importFile, isPending: importRegexes.isPending };
 }
 
 export function useUpdateRegexScript() {

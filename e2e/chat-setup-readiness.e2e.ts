@@ -67,7 +67,10 @@ test("Conversation setup explains missing requirements and Main sidecar satisfie
   try {
     const wizard = await openWizard(page);
     await expect(wizard).toBeVisible();
-    for (let step = 0; step < 3; step += 1) await wizard.getByRole("button", { name: "Next", exact: true }).click();
+    for (const heading of ["Prompt preset", "Persona & characters", "Automation"]) {
+      await wizard.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(wizard.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    }
     await expect(wizard.getByRole("button", { name: "Start chatting", exact: true })).toBeDisabled();
     await expect(wizard.getByText("Complete the required setup before you start this chat.")).toBeVisible();
     const modelLink = wizard.getByRole("button", { name: "Set up a model", exact: true });

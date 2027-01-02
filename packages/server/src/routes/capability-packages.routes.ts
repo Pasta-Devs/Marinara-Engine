@@ -13,6 +13,7 @@ import {
 } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import {
+  DEFAULT_API_RATE_LIMIT,
   EXPERIENCE_FILE_IMPORT_RATE_LIMIT,
   PACKAGE_INSTALL_RATE_LIMIT,
   PACKAGE_UPDATE_DECLINE_RATE_LIMIT,
@@ -30,6 +31,7 @@ import { refreshCapabilityAgentRegistry } from "../services/capability-packages/
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { notFound } from "../utils/not-found.js";
+import { waitForThatPackage } from "../services/capability-packages/capability-package-gates.js";
 
 const rulesetVersionQuery = z.object({
   rulesetId: z.string().min(1).max(140),
@@ -347,39 +349,43 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
   app.post<{
     Params: { id: string };
     Body: { expectedVersion: string; expectedArtifactSha256: string; locale?: string };
-  }>("/:id/install", { config: { rateLimit: PACKAGE_INSTALL_RATE_LIMIT } }, async (request, reply) => {
-    if (!requirePrivilegedAccess(request, reply, { feature: "Agent package installation" })) return;
-    const { id } = packageParams.parse(request.params);
-    const { expectedVersion, expectedArtifactSha256, locale } = installBody.parse(request.body);
-    let installed;
-    try {
-      installed = await capabilityPackageManager.install(id, expectedVersion, expectedArtifactSha256, locale);
-    } catch (error) {
-      // A version this Engine refuses says why ("Package requires capability API 1.342; this Engine supports
-      // 1.341"), instead of the error handler's "Internal Server Error".
-      if (
-        error instanceof CapabilityPackageVersionMismatchError ||
-        error instanceof CapabilityPackageCompatibilityError
-      ) {
-        // "needs_app_update" lets the page say it in plain words (QC7 p6-04); the technical line stays as `error`.
-        const code = error instanceof CapabilityPackageCompatibilityError ? error.code : undefined;
-        return reply.status(409).send({ error: error.message, ...(code ? { code } : {}) });
+  }>(
+    "/:id/install",
+    { preHandler: waitForThatPackage, config: { rateLimit: PACKAGE_INSTALL_RATE_LIMIT } },
+    async (request, reply) => {
+      if (!requirePrivilegedAccess(request, reply, { feature: "Agent package installation" })) return;
+      const { id } = packageParams.parse(request.params);
+      const { expectedVersion, expectedArtifactSha256, locale } = installBody.parse(request.body);
+      let installed;
+      try {
+        installed = await capabilityPackageManager.install(id, expectedVersion, expectedArtifactSha256, locale);
+      } catch (error) {
+        // A version this Engine refuses says why ("Package requires capability API 1.342; this Engine supports
+        // 1.341"), instead of the error handler's "Internal Server Error".
+        if (
+          error instanceof CapabilityPackageVersionMismatchError ||
+          error instanceof CapabilityPackageCompatibilityError
+        ) {
+          // "needs_app_update" lets the page say it in plain words (QC7 p6-04); the technical line stays as `error`.
+          const code = error instanceof CapabilityPackageCompatibilityError ? error.code : undefined;
+          return reply.status(409).send({ error: error.message, ...(code ? { code } : {}) });
+        }
+        throw error;
       }
-      throw error;
-    }
-    try {
-      const result =
-        installed.manifest.kind.includes("turn-game") && installed.status !== "restart-required"
-          ? await capabilityModuleRuntime.activatePackage(app, id)
-          : installed;
-      return { ...result, usesDecisions: installed.usesDecisions };
-    } finally {
-      // A restart-required update leaves the prior runtime active in this
-      // process. Keep its agent definitions visible until startup activates
-      // the replacement; refreshing now would make the package disappear.
-      if (installed.status !== "restart-required") await refreshCapabilityAgentRegistry();
-    }
-  });
+      try {
+        const result =
+          installed.manifest.kind.includes("turn-game") && installed.status !== "restart-required"
+            ? await capabilityModuleRuntime.activatePackage(app, id)
+            : installed;
+        return { ...result, usesDecisions: installed.usesDecisions };
+      } finally {
+        // A restart-required update leaves the prior runtime active in this
+        // process. Keep its agent definitions visible until startup activates
+        // the replacement; refreshing now would make the package disappear.
+        if (installed.status !== "restart-required") await refreshCapabilityAgentRegistry();
+      }
+    },
+  );
   // An Experience file (Capability API 1.373), after the user reviewed it: the body is read as it arrives,
   // never buffered, so the file may be any size; the manager checks every byte against the manifest.
   app.addContentTypeParser(EXPERIENCE_FILE_CONTENT_TYPE, (_request, payload, done) => done(null, payload));
@@ -397,7 +403,8 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
       throw error;
     }
   });
-  app.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
+  const removeOptions = { preHandler: waitForThatPackage, config: { rateLimit: DEFAULT_API_RATE_LIMIT } };
+  app.delete<{ Params: { id: string } }>("/:id", removeOptions, async (request, reply) => {
     if (!requirePrivilegedAccess(request, reply, { feature: "Agent package removal" })) return;
     const { id } = packageParams.parse(request.params);
     await capabilityModuleRuntime.deactivatePackage(id);

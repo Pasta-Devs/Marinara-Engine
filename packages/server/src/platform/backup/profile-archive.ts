@@ -1,6 +1,8 @@
 // Profile and full-backup archives on disk: the profile tables and the data folder's files written into a stored ZIP,
 // and a profile or full backup read back out of one, with the checks on its contents. stored-zip.ts writes and reads
 // the ZIP; services/backup/profile-archive-rules.ts holds the types, asset paths and limits that need no files.
+import { whileCopyingStorage } from "../../db/storage-copy-hold.js";
+import { GROUP_FILE_NAME } from "../grouped-table-files.js";
 import { extname, join, relative } from "node:path";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import type { Dirent } from "node:fs";
@@ -867,6 +869,7 @@ export async function collectDirectoryZipSources(
         size: fileStat.size,
         mtime: fileStat.mtime,
         tolerateSourceChanges: true,
+        readWhole: GROUP_FILE_NAME.test(entry.name),
         allowLargeStoredEntry: isLargeStoredMediaEntry(entryName),
       });
     }
@@ -874,7 +877,12 @@ export async function collectDirectoryZipSources(
   return sources;
 }
 
-export async function writeFullBackupArchive(
+/** A table conversion waits while this copies the storage folder (#12231). */
+export function writeFullBackupArchive(...args: Parameters<typeof copyFullBackup>) {
+  return whileCopyingStorage(() => copyFullBackup(...args));
+}
+
+async function copyFullBackup(
   db: DB,
   outputPath: string,
   backupName: string,

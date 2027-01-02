@@ -144,6 +144,15 @@ export interface STNotBroughtOver {
   systemPrompts: number;
 }
 
+/**
+ * The folders in `dataDir` with one of these names, whatever their capitals. Trying each spelling instead reads the
+ * same folder twice on a disk that ignores capitals, as Windows and macOS disks do.
+ */
+async function foldersNamed(dataDir: string, ...names: string[]): Promise<string[]> {
+  const entries = (await readFolderEntries(dataDir)).map((entry) => entry.name);
+  return names.flatMap((name) => entries.filter((entry) => entry.toLowerCase() === name.toLowerCase()));
+}
+
 export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> {
   if (!pathExists(rootPath)) {
     return {
@@ -262,7 +271,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   }
 
   // 3. Presets — JSON files in TextGen Settings/ and OpenAI Settings/
-  for (const folder of ["TextGen Settings", "OpenAI Settings", "textgen settings", "openai settings"]) {
+  for (const folder of await foldersNamed(dataDir, "TextGen Settings", "OpenAI Settings")) {
     const presetDir = join(dataDir, folder);
     const samplersOnly = folder.toLowerCase() === "textgen settings";
     const files = await listFiles(presetDir, ".json");
@@ -307,9 +316,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   }
 
   // 5. Backgrounds — image files in backgrounds/
-  for (const folder of ["backgrounds", "Backgrounds"]) {
+  for (const folder of await foldersNamed(dataDir, "backgrounds")) {
     const bgDir = join(dataDir, folder);
-    if (!pathExists(bgDir)) continue;
     const entries = await readFolderEntries(bgDir);
     for (const e of entries) {
       if (!e.isFile()) continue;
@@ -439,9 +447,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   }
 
   const PERSONA_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
-  for (const folder of ["User Avatars", "user avatars"]) {
+  for (const folder of await foldersNamed(dataDir, "User Avatars")) {
     const avatarDir = join(dataDir, folder);
-    if (!pathExists(avatarDir)) continue;
     const entries = await readFolderEntries(avatarDir);
     for (const e of entries) {
       if (!e.isFile()) continue;
@@ -1311,6 +1318,7 @@ export async function runSTBulkImport(
         });
         if ((presetResult.parametersImported?.length ?? 0) > 0) report.presetsWithSettings++;
         if (pr.samplersOnly) report.samplersOnlyPresets++;
+        report.regexSkipped += presetResult.regexSkipped ?? 0;
         if (presetResult.worldInfo) {
           report.presetWorldInfo[presetResult.worldInfo] = (report.presetWorldInfo[presetResult.worldInfo] ?? 0) + 1;
         }

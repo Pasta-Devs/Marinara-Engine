@@ -187,6 +187,7 @@ import { useAtRest, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
+import { removeAttachment } from "../../lib/remove-attachment";
 import { api } from "../../lib/api-client";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { ttsService } from "../../lib/tts-service";
@@ -1785,6 +1786,9 @@ function colorNamesInNodes(
   return mapRenderedText(nodes, processString, keepsItsText);
 }
 
+/** The same list every time, so a message without commands is not rendered again whenever a new message arrives. */
+const NO_INLINE_COMMANDS: never[] = [];
+
 /**
  * Render message content, handling both plain text with dialogue highlighting
  * and HTML blocks that should be rendered as actual HTML.
@@ -2643,30 +2647,9 @@ export const ChatMessage = memo(function ChatMessage({
     localizeUi,
   ]);
 
-  // Removes the attachment from this message; the gallery keeps it.
   const handleRemoveAttachment = useCallback(
-    async (index: number) => {
-      const current = (extra.attachments as any[]) ?? [];
-      const updated = current.filter((_: any, i: number) => i !== index);
-      // Optimistic: update the infinite query cache immediately so the image disappears
-      const msgKey = chatKeys.messages(message.chatId);
-      qc.setQueryData<InfiniteData<Message[]>>(msgKey, (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) =>
-            page.map((m) => {
-              if (m.id !== message.id) return m;
-              const ex = typeof m.extra === "string" ? JSON.parse(m.extra) : (m.extra ?? {});
-              return { ...m, extra: { ...ex, attachments: updated } } as Message;
-            }),
-          ),
-        };
-      });
-      await api.patch(`/chats/${message.chatId}/messages/${message.id}/extra`, { attachments: updated });
-      qc.invalidateQueries({ queryKey: msgKey });
-    },
-    [extra.attachments, message.chatId, message.id, qc],
+    (index: number) => void removeAttachment(qc, message.chatId, message.id, index),
+    [message.chatId, message.id, qc],
   );
 
   const genInfo = !isUser && (showModelName || showTokenUsage) ? extra.generationInfo : null;
@@ -2932,7 +2915,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const formatDisplayContent = useCallback(
-    (content: string) => {
+    (content: string, place?: string, live?: boolean) => {
       // #3164: seed display randomness by message identity, not content — a
       // content-based seed re-rolls every {{random}}/{{roll}} on each streamed
       // chunk (visible churn) and on every edit. Swipes keep distinct picks.
@@ -2943,6 +2926,8 @@ export const ChatMessage = memo(function ChatMessage({
         resolveMacros: resolveDisplayMacros,
         scopedMode: scopedRegexMode,
         characterId: message.characterId,
+        place,
+        live,
       };
       const text = isSystem
         ? content
@@ -3881,13 +3866,13 @@ export const ChatMessage = memo(function ChatMessage({
         ? placeRoleplayMasks(
             fullText,
             // The text has its macros and display scripts applied, so a phrase with one is looked up the same way.
-            getRoleplayCommandActivity(extra).map((activity) =>
+            getRoleplayCommandActivity(extra).map((activity, index) =>
               activity.command.type === "mask" && !fullText.includes(activity.command.show)
                 ? {
                     ...activity,
                     command: {
                       ...activity.command,
-                      show: formatDisplayContent(activity.command.show) || activity.command.show,
+                      show: formatDisplayContent(activity.command.show, `mask-${index}`) || activity.command.show,
                     },
                   }
                 : activity,
@@ -3956,6 +3941,7 @@ export const ChatMessage = memo(function ChatMessage({
             (a, b) => a.offset - b.offset || Number(a.kind === "mask") - Number(b.kind === "mask") || a.index - b.index,
           )
       : [];
+    if (commands.length === 0) return NO_INLINE_COMMANDS;
     let paragraphStart = 0;
     let nextParagraphStart = Number.POSITIVE_INFINITY;
     if (visualNovel) {
@@ -4037,6 +4023,7 @@ export const ChatMessage = memo(function ChatMessage({
         >
           <ChatImagePreview
             data-chat-picture={vnTarget ? undefined : true}
+            data-attachment-index={i}
             src={att.url || att.data}
             alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
             className={cn(
@@ -4047,21 +4034,9 @@ export const ChatMessage = memo(function ChatMessage({
             decoding="async"
           />
         </button>
-        {!vnTarget && (
-          <button
-            type="button"
-            onClick={() => handleRemoveAttachment(i)}
-            aria-label={localizeUi("ui.chat.chatmessage.removeImageFromMessage")}
-            title={localizeUi("ui.chat.chatmessage.removeFromMessage")}
-            // Touch screens have no hover, so the remove button stays shown there with a larger target.
-            className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white/80 transition-opacity hover:bg-black/80 hover:text-white/100 pointer-coarse:p-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/att:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
-          >
-            <X size="0.875rem" />
-          </button>
-        )}
       </div>
     ),
-    [openAttachmentImageLightbox, handleRemoveAttachment, localizeUi, t],
+    [openAttachmentImageLightbox, localizeUi, t],
   );
 
   const renderInlineRoleplayCommand = useCallback(
@@ -4206,7 +4181,7 @@ export const ChatMessage = memo(function ChatMessage({
   const renderStreamingText = useCallback(
     (streamText: string) =>
       renderContent(
-        formatDisplayContent(streamText),
+        formatDisplayContent(streamText, "stream", true),
         dialogueColor,
         speakerColorMap,
         boldDialogue,
@@ -4238,7 +4213,7 @@ export const ChatMessage = memo(function ChatMessage({
   // A display script can change paragraph boundaries. Format the whole translation
   // before matching VN paragraphs, just as we do for the original.
   const displayTranslation = useMemo(
-    () => (translatedText ? formatDisplayContent(translatedText) : undefined),
+    () => (translatedText ? formatDisplayContent(translatedText, "translation") : undefined),
     [formatDisplayContent, translatedText],
   );
   const vnTranslatedParagraphs = useMemo(
@@ -6367,21 +6342,13 @@ export const ChatMessage = memo(function ChatMessage({
                     >
                       <ChatImagePreview
                         data-chat-picture
+                        data-attachment-index={i}
                         src={att.url || att.data}
                         alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
                         className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                         loading="lazy"
                         decoding="async"
                       />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveAttachment(i)}
-                      aria-label={localizeUi("ui.chat.chatmessage.removeImageFromMessage")}
-                      title={localizeUi("ui.chat.chatmessage.removeFromMessage")}
-                      className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white/80 transition-opacity hover:bg-black/80 hover:text-white sm:opacity-0 sm:group-hover/att:opacity-100"
-                    >
-                      <X size="0.875rem" />
                     </button>
                   </div>
                 ) : (

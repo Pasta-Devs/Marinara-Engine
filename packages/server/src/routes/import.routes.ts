@@ -51,6 +51,7 @@ import { openZipArchive, type ZipArchive } from "../lib/zip-reader.js";
 import { parseJsonBytes } from "../utils/large-json.js";
 import { STATUS_POLL_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { homeFolder, isFolder, pickFolder, realPathOrSelf, subfolderNames } from "../platform/import-folders.js";
+import { waitForWorldMaps } from "../services/capability-packages/capability-package-gates.js";
 
 const FOLDER_TOKEN_TTL_MS = 15 * 60_000;
 const NATIVE_PACKAGE_UPLOAD_LIMIT_BYTES = 1024 * 1024 * 1024;
@@ -546,7 +547,7 @@ function looksLikeChatFile(text: string): boolean {
 
 export async function importRoutes(app: FastifyInstance) {
   /** Import a SillyTavern JSONL chat file. */
-  app.post("/st-chat", async (req, reply) => {
+  app.post("/st-chat", { preHandler: waitForWorldMaps }, async (req, reply) => {
     const data = await req.file();
     if (!data) return { error: "No file uploaded" };
     const content = await data.toBuffer();
@@ -642,7 +643,7 @@ export async function importRoutes(app: FastifyInstance) {
    * and prompt preset so the imported transcript shows up as a sibling
    * "chat file" instead of spawning a new character entry.
    */
-  app.post("/st-chat-into-group", async (req, reply) => {
+  app.post("/st-chat-into-group", { preHandler: waitForWorldMaps }, async (req, reply) => {
     const { file, fields } = await readMultipartFileWithFields(req);
     if (!file) return reply.status(400).send({ success: false, error: "No file uploaded" });
 
@@ -1284,8 +1285,9 @@ export async function importRoutes(app: FastifyInstance) {
     return markAlreadyImported(await scanSTFolder(resolved.path), app.db);
   });
 
+  const bulkRunOptions = { preHandler: waitForWorldMaps, config: { rateLimit: { max: 20, timeWindow: 60_000 } } };
   /** Run a bulk import from a SillyTavern installation folder (SSE stream with progress). */
-  app.post("/st-bulk/run", async (req, reply) => {
+  app.post("/st-bulk/run", bulkRunOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "SillyTavern bulk import" })) return;
     const { options } = (req.body ?? {}) as {
       folderPath?: string;

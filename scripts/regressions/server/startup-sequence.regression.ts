@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.js";
+import { COMPUTER_STARTUP_PHASES } from "../fixtures/core-startup-phases.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-startup-sequence-"));
@@ -42,6 +42,7 @@ const APP_WIDE_HOOKS: Record<string, string[]> = {
     "csrfProtectionHook()",
     "androidLocalAuthHook()",
     "rateLimitAfterAccessHook()",
+    "capabilityRouteHandover()",
   ],
   preParsing: [],
   preValidation: ["anonymous()"], // request logging
@@ -72,7 +73,7 @@ await runNamedCases([
       const phases = startup.phases();
       assert.deepEqual(
         phases.map((phase) => phase.stage),
-        [...CORE_STARTUP_PHASES],
+        [...COMPUTER_STARTUP_PHASES],
       );
       assert.deepEqual(
         phases.filter((phase) => phase.outcome !== "ok"),

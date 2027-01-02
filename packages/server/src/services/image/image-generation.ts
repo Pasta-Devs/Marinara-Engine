@@ -91,6 +91,7 @@ import {
   numberedComfyReferencePlaceholder,
   type ComfyReferencePlaceholderBase,
 } from "./comfyui-reference-placeholders.js";
+import { fetchComfyUi } from "./comfyui-routes.js";
 import { buildVeniceApiUrl, buildVeniceImageRequest, parseVeniceImageResponse } from "./venice-image.js";
 import { buildZaiImageRequest, buildZaiImageUrl, parseZaiImageUrl } from "./zai-image.js";
 import { buildFalImageUrl } from "./fal-image.js";
@@ -141,6 +142,53 @@ async function resizeBase64ToExactSize(b64: string, width: number, height: numbe
     logger.warn(err, "[image-gen] init image resize failed, sending original");
     return b64;
   }
+}
+
+/**
+ * A cut-out keeps its old backdrop's colour in its see-through pixels, and a service that reads only the colours draws
+ * with it (#12295). Give those pixels `fill` instead (0 black, 255 white); they stay see-through. A picture without
+ * any, or one that can't be read, comes back byte for byte.
+ */
+export async function fillSeeThroughPixels(reference: string, fill: 0 | 255): Promise<string> {
+  const sharpFn = await getSharp();
+  if (!sharpFn) return reference;
+  try {
+    const start = reference.indexOf(",") + 1;
+    const source = Buffer.from(reference.slice(start), "base64");
+    const options = { limitInputPixels: NOVELAI_REFERENCE_MAX_INPUT_PIXELS };
+    if (!(await sharpFn(source, options).metadata()).hasAlpha) return reference;
+    const { data, info } = await sharpFn(source, options).autoOrient().raw().toBuffer({ resolveWithObject: true });
+    let changed = false;
+    for (let pixel = 0; pixel < data.length; pixel += 4) {
+      if (data[pixel + 3] !== 0) continue;
+      if (data[pixel] === fill && data[pixel + 1] === fill && data[pixel + 2] === fill) continue;
+      data[pixel] = data[pixel + 1] = data[pixel + 2] = fill;
+      changed = true;
+    }
+    if (!changed) return reference;
+    const png = await sharpFn(data, { raw: info }).png().toBuffer();
+    return `${start ? "data:image/png;base64," : ""}${png.toString("base64")}`;
+  } catch (err) {
+    logger.warn(err, "[image-gen] Could not clear a reference's see-through pixels, sending it as it is");
+    return reference;
+  }
+}
+
+/** The request with `fillSeeThroughPixels` run once on each picture it sends. */
+async function withFilledReferences(request: ImageGenRequest, fill: 0 | 255): Promise<ImageGenRequest> {
+  const { referenceImage, referenceImages, sourceImage } = request;
+  const pictures = new Set([referenceImage, sourceImage, ...(referenceImages ?? [])].filter((picture) => !!picture));
+  const filled = new Map(
+    await Promise.all(
+      [...pictures].map(async (picture) => [picture, await fillSeeThroughPixels(picture!, fill)] as const),
+    ),
+  );
+  return {
+    ...request,
+    referenceImage: filled.get(referenceImage) ?? referenceImage,
+    referenceImages: referenceImages?.map((picture) => filled.get(picture) ?? picture),
+    sourceImage: filled.get(sourceImage) ?? sourceImage,
+  };
 }
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -606,7 +654,8 @@ async function generateImageResult(
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {
-          ...request,
+          // Black on NovelAI, as its own client sends them; white elsewhere, for models that ignore transparency.
+          ...(await withFilledReferences(request, resolvedSource === "novelai" ? 0 : 255)),
           prompt: flattenedPrompt ?? request.prompt,
           characterPrompts: flattenedPrompt ? undefined : request.characterPrompts,
           fallback: undefined,
@@ -2024,6 +2073,22 @@ function xAIReferenceImages(request: ImageGenRequest): string[] {
   return openAIReferenceImages(request).slice(0, XAI_MAX_REFERENCE_PICTURES);
 }
 
+/** The references as data URLs, made smaller where together they'd pass NanoGPT's request limit, so none is left out. */
+async function fitNanoGPTReferences(body: Record<string, unknown>, references: string[]): Promise<string[]> {
+  const dataUrls = references.map(imageDataUrlFromReference);
+  // 1 KB for the field's name, quotes and commas.
+  const room = NANOGPT_MAX_REQUEST_BYTES - utf8ByteLength(JSON.stringify(body)) - 1024;
+  if (dataUrls.reduce((total, dataUrl) => total + dataUrl.length, 0) <= room) return dataUrls;
+  const share = Math.floor(room / dataUrls.length);
+  // Base64 is 4 characters for 3 bytes, after a short prefix.
+  const maxBytes = Math.floor((share - 64) / 4) * 3;
+  return Promise.all(
+    dataUrls.map(async (dataUrl) =>
+      dataUrl.length <= share ? dataUrl : ((await shrinkReference(dataUrl, maxBytes, "nanogpt")) ?? dataUrl),
+    ),
+  );
+}
+
 function serializeNanoGPTImageRequest(
   body: Record<string, unknown>,
   references: string[],
@@ -2254,11 +2319,8 @@ const SPICYAPI_MAX_TRANSIENT_POLL_FAILURES = 60;
 const SPICYAPI_FAILED_STATES = new Set(["failed", "canceled", "expired"]);
 const SPICYAPI_CREATE_ATTEMPTS = 3;
 
-/** Re-encode a reference SpicyAPI would refuse inline as a smaller WebP; null when that is not possible. */
-async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
-  if (typeof reference !== "string" || fitsSpicyApiInlineLimit(reference)) return reference;
-  // ponytail: checks type and bytes only, so an under-1 MB reference over SpicyAPI's 8 MP pixel cap still gets
-  // its 400 reply. Upgrade: read the size with sharp metadata and shrink those references too.
+/** A picture's data URL as a WebP of at most `maxBytes`; null when that is not possible. */
+async function shrinkReference(reference: string, maxBytes: number, service: string): Promise<string | null> {
   const sharpFn = await getSharp();
   if (sharpFn) {
     try {
@@ -2269,18 +2331,28 @@ async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
         [1024, 75],
         [768, 70],
       ] as const) {
+        // Resizing turns see-through pixels black, so they get the white backdrop here.
         const shrunk: Buffer = await sharpFn(source)
+          .flatten({ background: "#ffffff" })
           .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
           .webp({ quality })
           .toBuffer();
-        if (shrunk.length <= SPICYAPI_MAX_INLINE_IMAGE_BYTES) {
-          return `data:image/webp;base64,${shrunk.toString("base64")}`;
-        }
+        if (shrunk.length <= maxBytes) return `data:image/webp;base64,${shrunk.toString("base64")}`;
       }
     } catch (err) {
-      logger.warn(err, "[image-gen/spicyapi] Could not shrink a reference image");
+      logger.warn(err, "[image-gen/%s] Could not shrink a reference image", service);
     }
   }
+  return null;
+}
+
+/** Re-encode a reference SpicyAPI would refuse inline as a smaller WebP; null when that is not possible. */
+async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
+  if (typeof reference !== "string" || fitsSpicyApiInlineLimit(reference)) return reference;
+  // ponytail: checks type and bytes only, so an under-1 MB reference over SpicyAPI's 8 MP pixel cap still gets
+  // its 400 reply. Upgrade: read the size with sharp metadata and shrink those references too.
+  const shrunk = await shrinkReference(reference, SPICYAPI_MAX_INLINE_IMAGE_BYTES, "spicyapi");
+  if (shrunk) return shrunk;
   logger.warn("[image-gen/spicyapi] Skipped a reference image over SpicyAPI's 1 MB inline limit");
   return null;
 }
@@ -2574,7 +2646,10 @@ async function generateNanoGPT(baseUrl: string, apiKey: string, request: ImageGe
   if (request.referenceIsCanvas && allReferences.length && !referenceLimit) {
     throw new Error(IMAGE_EDIT_UNSUPPORTED_MESSAGE);
   }
-  const references = allReferences.slice(0, referenceLimit);
+  const references = await fitNanoGPTReferences(
+    { ...body, ...request.imageDefaults?.customParameters },
+    allReferences.slice(0, referenceLimit),
+  );
   if (references.length < Math.min(allReferences.length, NANOGPT_REFERENCE_IMAGE_LIMIT)) {
     logger.warn(
       "[image-gen/nanogpt] %s takes %d reference image(s); sending %d of %d",
@@ -3525,7 +3600,7 @@ function selectNovelAiV5ReferenceBucket(width: number, height: number): { width:
 }
 
 /**
- * Fit each reference to what the model reads: V4.5 pads it onto black at one of its three sizes; V5 fills its nearest
+ * Fit each reference to what the model reads: V4.5 lays it on black at one of its three sizes; V5 fills its nearest
  * bucket, cropping the overflow from the centre and keeping any transparency, as NovelAI's client does.
  */
 async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], v5 = false): Promise<string[]> {
@@ -3551,6 +3626,7 @@ async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], 
           ? selectNovelAiV5ReferenceBucket(metadata.width, metadata.height)
           : selectNovelAiDirectorReferenceSize(metadata.width, metadata.height);
         const resized = await sharpFn(buffer, { limitInputPixels: NOVELAI_REFERENCE_MAX_INPUT_PIXELS })
+          .flatten(v5 ? false : { background: "#000000" })
           .resize(
             size.width,
             size.height,
@@ -3835,7 +3911,11 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
     const budget = defaults.referenceBudget;
     const stylePicture = novelAiStylePicture(baseModel, defaults);
     styleReferenceImage = stylePicture
-      ? collectNovelAiReferenceImages({ ...request, referenceImage: stylePicture, referenceImages: [] })[0]
+      ? collectNovelAiReferenceImages({
+          ...request,
+          referenceImage: await fillSeeThroughPixels(stylePicture, 0),
+          referenceImages: [],
+        })[0]
       : undefined;
     const collected = collectNovelAiReferences(request).filter((reference) => reference.image !== styleReferenceImage);
     const room = Math.max(0, Math.min(budget ?? 16, 16) - (styleReferenceImage ? 1 : 0));
@@ -3936,8 +4016,10 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       legacy_uc: false,
     }));
     parameters.director_reference_information_extracted = directorReferenceImages.map(() => 1);
+    // V5's strength runs to 5, V4.5's to 1.
+    const referenceStrength = isV5 ? defaults.referenceStrength : Math.min(defaults.referenceStrength, 1);
     parameters.director_reference_strength_values = directorReferenceImages.map((_, index) =>
-      index < styleReferenceOffset ? defaults.styleReferenceStrength : 1,
+      index < styleReferenceOffset ? defaults.styleReferenceStrength : referenceStrength,
     );
     // V5 has no Fidelity: NovelAI's client sends it as 1, a secondary strength of 0.
     parameters.director_reference_secondary_strength_values = directorReferenceImages.map((_, index) =>
@@ -5245,14 +5327,16 @@ async function uploadComfyReferenceImage(
   formData.append("image", new Blob([imageBytes], { type: decoded.mimeType }), filename);
   formData.append("overwrite", "true");
 
-  const resp = await localImageBackendFetch(
-    `${base}/upload/image`,
-    {
-      method: "POST",
-      body: formData,
-      signal: imageRequestSignal({ signal }),
-    },
-    { headers: extraHeaders },
+  const resp = await fetchComfyUi(base, "/upload/image", (url) =>
+    localImageBackendFetch(
+      url,
+      {
+        method: "POST",
+        body: formData,
+        signal: imageRequestSignal({ signal }),
+      },
+      { headers: extraHeaders },
+    ),
   );
 
   if (!resp.ok) {
@@ -5365,12 +5449,14 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
     ownPromptId,
     sendToComfy,
     async () => {
-      const response = await sendToComfy(`${base}/prompt`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: resolvedWorkflow, prompt_id: ownPromptId }),
-        signal: imageRequestSignal(request),
-      });
+      const response = await fetchComfyUi(base, "/prompt", (url) =>
+        sendToComfy(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: resolvedWorkflow, prompt_id: ownPromptId }),
+          signal: imageRequestSignal(request),
+        }),
+      );
       if (!response.ok) {
         const errText = await response.text().catch(() => "Unknown error");
         throw new Error(`ComfyUI queue failed (${response.status}): ${sanitizeErrorText(errText)}`);
@@ -5393,12 +5479,8 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
     while (Date.now() - pollStartedAt < pollTimeoutMs) {
       await sleepWithAbort(1000, request.signal);
 
-      const historyResp = await localImageBackendFetch(
-        `${base}/history/${promptId}`,
-        {
-          signal: imageRequestSignal(request),
-        },
-        { headers: extraHeaders },
+      const historyResp = await fetchComfyUi(base, `/history/${promptId}`, (url) =>
+        localImageBackendFetch(url, { signal: imageRequestSignal(request) }, { headers: extraHeaders }),
       );
       if (!historyResp.ok) continue;
 
@@ -5426,12 +5508,8 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
               type: img.type || "output",
             });
 
-            const imgResp = await localImageBackendFetch(
-              `${base}/view?${params}`,
-              {
-                signal: imageRequestSignal(request),
-              },
-              { headers: extraHeaders },
+            const imgResp = await fetchComfyUi(base, `/view?${params}`, (url) =>
+              localImageBackendFetch(url, { signal: imageRequestSignal(request) }, { headers: extraHeaders }),
             );
             if (!imgResp.ok) {
               throw new Error(`ComfyUI image fetch failed (${imgResp.status})`);
@@ -5815,7 +5893,8 @@ async function generateAutomatic1111(
     const initImage = isDrawThings
       ? await resizeBase64ToExactSize(rawInit, body.width as number, body.height as number)
       : rawInit;
-    body.init_images = [initImage];
+    // A resize above turns see-through pixels black.
+    body.init_images = [await fillSeeThroughPixels(initImage, 255)];
     body.denoising_strength = editInputs ? (request.strength ?? 0.7) : defaults.denoisingStrength;
     if (editInputs?.maskBase64) {
       body.mask = editInputs.maskBase64;

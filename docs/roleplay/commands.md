@@ -26,7 +26,7 @@ Before you start: add the Illustrator agent to the chat and turn on **Illustrati
 
 A character can ask for an image with `[illustrate: subject="..." characters="..."]`. The image uses the chat's Illustrator settings and appears below the message.
 
-Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt, or use **X** to remove it. The setting applies to new images only. Images the Illustrator agent makes on its own, and the visual novel layout, do not change.
+Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt. To remove an image, right-click it, or press and hold it on a phone, and select **Remove from message**. The setting applies to new images only. Images the Illustrator agent makes on its own, and the visual novel layout, do not change.
 
 You can also make an illustration yourself with `/illustrate`. In Roleplay it needs the Illustrator agent.
 

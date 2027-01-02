@@ -589,7 +589,6 @@
     "scripts/regressions/generate-reply-text-cleanup.regression.ts",
     "scripts/regressions/gm-skill-check-resolution.regression.ts",
     "scripts/regressions/image/image-edit-reference.regression.ts",
-    "scripts/regressions/image/local-comfyui-headers.regression.ts",
     "scripts/regressions/image/prompt-building.regression.ts",
     "scripts/regressions/image/sharp-wasm-runtime-missing.regression.ts",
     "scripts/regressions/image/storyboard-prompts.regression.ts",

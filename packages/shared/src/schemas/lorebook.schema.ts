@@ -2,6 +2,7 @@ import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { LIMITS } from "../constants/defaults.js";
 import { avatarCropSchema } from "./avatar-crop.schema.js";
+import type { LorebookNewEntryPlacement } from "../types/lorebook.js";
 import { MAX_DECISION_MEDIA_WITHIN, MAX_DECISION_PICTURES } from "../constants/agent-activation.js";
 
 export const LOREBOOK_CATEGORY_VALUES = ["world", "character", "npc", "spellbook", "uncategorized"] as const;
@@ -167,6 +168,55 @@ export const createLorebookFolderSchema = z.object({
 
 export const updateLorebookFolderSchema = partialInput(createLorebookFolderSchema);
 
+const lorebookEntryPositionSchema = z
+  .number()
+  .int()
+  .refine((value) => value === 0 || value === 1 || value === 2 || value === 7, {
+    message: "Position must be Before, After, At depth, or Outlet",
+  });
+
+/** A lorebook's "New entries" setting: where an entry goes when whatever creates it names no position. */
+export const lorebookNewEntryPlacementSchema = z.object({
+  position: lorebookEntryPositionSchema,
+  outletName: z.string().trim().max(200).default(""),
+  depth: z.number().int().min(0).default(4),
+});
+
+/** The setting from any source: a stored row (JSON text), an import file or an API body. Null when unset or invalid. */
+export function parseLorebookNewEntryPlacement(value: unknown): LorebookNewEntryPlacement | null {
+  let candidate = value;
+  if (typeof value === "string") {
+    try {
+      candidate = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  const parsed = lorebookNewEntryPlacementSchema.safeParse(candidate);
+  return parsed.success ? (parsed.data as LorebookNewEntryPlacement) : null;
+}
+
+/**
+ * The fields a new entry without its own position takes from its lorebook. An Outlet without a name gives nothing:
+ * the prompt drops unnamed Outlet entries, so they would never be read.
+ */
+export function lorebookNewEntryPlacementFields(value: unknown): Partial<LorebookNewEntryPlacement> {
+  const placement = parseLorebookNewEntryPlacement(value);
+  if (!placement) return {};
+  const { position, outletName, depth } = placement;
+  if (position === 7) return outletName ? { position, outletName } : {};
+  return position === 2 ? { position, depth } : { position };
+}
+
+/** createLorebookEntrySchema fills in a position; this takes it out again when the caller sent none. */
+export function withoutDefaultedPosition<T extends { position?: number }>(
+  parsed: T,
+  source: unknown,
+): Omit<T, "position"> & { position?: number } {
+  const sent = (source as { position?: unknown } | null | undefined)?.position !== undefined;
+  return sent ? parsed : { ...parsed, position: undefined };
+}
+
 const lorebookBaseSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().default(""),
@@ -199,6 +249,7 @@ const lorebookBaseSchema = z.object({
     .min(LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MIN)
     .max(LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MAX)
     .default(LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_DEFAULT),
+  newEntryPlacement: lorebookNewEntryPlacementSchema.nullable().default(null),
   characterId: z.string().nullable().default(null),
   characterIds: z.array(z.string()).default([]),
   personaId: z.string().nullable().default(null),
@@ -240,13 +291,7 @@ export const createLorebookEntrySchema = z.object({
   generationTriggerFilterMode: lorebookFilterModeSchema.default("any"),
   generationTriggerFilters: z.array(z.string()).default([]),
   additionalMatchingSources: z.array(lorebookMatchingSourceSchema).default([]),
-  position: z
-    .number()
-    .int()
-    .refine((value) => value === 0 || value === 1 || value === 2 || value === 7, {
-      message: "Position must be Before, After, At depth, or Outlet",
-    })
-    .default(0),
+  position: lorebookEntryPositionSchema.default(0),
   outletName: z.string().trim().max(200).default(""),
   depth: z.number().int().min(0).default(4),
   order: z.number().int().default(100),

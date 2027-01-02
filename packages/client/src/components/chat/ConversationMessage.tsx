@@ -50,6 +50,7 @@ import { useContextMenu } from "../../hooks/use-context-menu";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import { api } from "../../lib/api-client";
+import { removeAttachment } from "../../lib/remove-attachment";
 import { chatKeys } from "../../hooks/use-chats";
 import { useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import type { CharacterMap, MessageSelectionToggle, PersonaInfo } from "./chat-area.types";
@@ -251,7 +252,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const presetVariables = useMessagePresetVariables(`${message.id}:${message.activeSwipeIndex ?? 0}`);
   const scopedRegexMode = useMemo(() => parseChatMetadata(activeChatMetadata).scopedRegexMode, [activeChatMetadata]);
   const chatVariables = useMemo(() => readChatVariables(activeChatMetadata), [activeChatMetadata]);
-  const { applyToAIOutput, applyToUserDisplay } = useApplyRegex();
+  const { applyToAIOutput, applyToUserDisplay, isWaitingForRegex } = useApplyRegex();
 
   const { translate, translations, translationSources, translating } = useTranslate();
   const translatedText = translations[message.id];
@@ -547,6 +548,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           resolveMacros: resolveDisplayMacros,
           scopedMode: scopedRegexMode,
           characterId: message.characterId,
+          live: isStreaming,
         }),
       );
     }
@@ -556,6 +558,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           resolveMacros: resolveDisplayMacros,
           scopedMode: scopedRegexMode,
           characterId: message.characterId,
+          live: isStreaming,
         })
       : message.content;
     return formatTextQuotes(resolveDisplayMacros(userText), quoteFormat);
@@ -563,6 +566,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     applyToAIOutput,
     applyToUserDisplay,
     message.extra,
+    isStreaming,
     isSystem,
     isUser,
     macroContext,
@@ -587,6 +591,8 @@ export const ConversationMessage = memo(function ConversationMessage({
             resolveMacros: resolveDisplayMacros,
             scopedMode: scopedRegexMode,
             characterId: message.characterId,
+            place: `part-${partIndex}`,
+            live: isStreaming,
           }),
         );
       }
@@ -596,6 +602,8 @@ export const ConversationMessage = memo(function ConversationMessage({
             resolveMacros: resolveDisplayMacros,
             scopedMode: scopedRegexMode,
             characterId: message.characterId,
+            place: `part-${partIndex}`,
+            live: isStreaming,
           })
         : part;
       return formatTextQuotes(resolveDisplayMacros(userPart), quoteFormat);
@@ -616,6 +624,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           depth: messageDepth,
           scopedMode: scopedRegexMode,
           characterId: message.characterId,
+          place: `breaks-${index}`,
         });
         if (!breaks.trim()) shownBlankLines = Math.max(0, breaks.split("\n").length - 2);
       }
@@ -627,6 +636,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     applyToUserDisplay,
     message.extra,
     contentParts,
+    isStreaming,
     isSystem,
     isUser,
     macroContext,
@@ -649,34 +659,8 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Attachment removal
   const qc = useQueryClient();
   const handleRemoveAttachment = useCallback(
-    async (index: number) => {
-      const current = (extra.attachments as any[]) ?? [];
-      const updated = current.filter((_: any, i: number) => i !== index);
-      const msgKey = chatKeys.messages(message.chatId);
-      const previous = qc.getQueryData<InfiniteData<Message[]>>(msgKey);
-      qc.setQueryData<InfiniteData<Message[]>>(msgKey, (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) =>
-            page.map((m) => {
-              if (m.id !== message.id) return m;
-              const ex = typeof m.extra === "string" ? JSON.parse(m.extra) : (m.extra ?? {});
-              return { ...m, extra: { ...ex, attachments: updated } } as Message;
-            }),
-          ),
-        };
-      });
-      try {
-        await api.patch(`/chats/${message.chatId}/messages/${message.id}/extra`, { attachments: updated });
-      } catch (err) {
-        qc.setQueryData(msgKey, previous);
-        toastError(err, localizeUi("ui.chat.conversationmessage.failedToRemoveAttachment"));
-      } finally {
-        await qc.invalidateQueries({ queryKey: msgKey });
-      }
-    },
-    [extra.attachments, message.chatId, message.id, qc, localizeUi],
+    (index: number) => void removeAttachment(qc, message.chatId, message.id, index),
+    [message.chatId, message.id, qc],
   );
 
   // Reactions
@@ -820,7 +804,8 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   useEffect(() => {
     if (initialRenderRef.current) {
-      initialRenderRef.current = false;
+      // A text that waits for its slow regexes has not been shown yet, so what replaces it is no new reply to reveal.
+      initialRenderRef.current = isWaitingForRegex("text");
       setInternalVisibleSegments(segmentCount);
       prevContentRef.current = displayedContent;
       prevTranslationOnlyRef.current = showTranslationOnly;
@@ -847,7 +832,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     setInternalVisibleSegments(segmentCount);
     prevContentRef.current = displayedContent;
     prevTranslationOnlyRef.current = showTranslationOnly;
-  }, [displayedContent, segmentCount, showTranslationOnly]);
+  }, [displayedContent, segmentCount, showTranslationOnly, isWaitingForRegex]);
   const visibleSegments =
     segmentCount > 0 ? Math.max(1, Math.min(visibleSegmentCount ?? internalVisibleSegments, segmentCount)) : 0;
 

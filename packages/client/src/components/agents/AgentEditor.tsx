@@ -49,6 +49,7 @@ import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { useOpenGameAssetsFolder } from "../../hooks/use-game-assets";
 import { AgentDetailHeader } from "./AgentDetailHeader";
+import { AgentStartState } from "./PackageStartState";
 import {
   isCustomToolSelectable,
   useCustomToolCapabilities,
@@ -2962,6 +2963,7 @@ export function AgentEditor() {
           }
         />
       )}
+      <AgentStartState agentType={builtIn?.id ?? agentDetailId ?? ""} className="px-4 py-2 text-sm" />
 
       {/* Unsaved warning */}
       {showUnsavedWarning && (

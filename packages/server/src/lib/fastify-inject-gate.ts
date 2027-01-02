@@ -41,6 +41,11 @@ export async function failInjectFastDuring<T>(operation: () => Promise<T> | T): 
   }
 }
 
+/** Whether the caller runs inside an operation started by failInjectFastDuring. */
+export function isInsideActivation(): boolean {
+  return failFastScope.getStore()?.active === true;
+}
+
 export type InjectGateOptions = {
   /** Log a warning, with the caller's stack, for a call still held after this long. */
   warnAfterMs?: number;

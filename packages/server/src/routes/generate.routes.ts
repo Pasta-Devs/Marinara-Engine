@@ -8,6 +8,7 @@ import {
   type GenerationFailure,
   type GenerationRunner,
 } from "../services/generation/run-generation.js";
+import { heldChatIds, isGenerationHeld } from "../services/capability-packages/capability-package-gates.js";
 import { registerParameterPreviewRoute } from "./generate/parameter-preview-route.js";
 import { registerDryRunRoute } from "./generate/dry-run-route.js";
 import { registerRawRoute } from "./generate/raw-route.js";
@@ -67,7 +68,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
   app.get<{ Params: { chatId: string } }>("/status/:chatId", async (req) => {
     const failure = lastFailures.get(req.params.chatId);
     return {
-      active: activeGenerations.has(req.params.chatId) || (activeAgentRuns.get(req.params.chatId)?.size ?? 0) > 0,
+      active:
+        activeGenerations.has(req.params.chatId) ||
+        isGenerationHeld(req.params.chatId) ||
+        (activeAgentRuns.get(req.params.chatId)?.size ?? 0) > 0,
       translating: pendingTranslations.has(req.params.chatId),
       ...(failure && { failure }),
     };
@@ -101,7 +105,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     const body = req.body as { chatId?: string; all?: unknown; agentsOnly?: boolean; stopId?: unknown };
     const registries = { activeGenerations, activeAgentRuns };
     if (body?.all === true) {
-      const chatIds = new Set([...activeGenerations.keys(), ...activeAgentRuns.keys()]);
+      const chatIds = new Set([...activeGenerations.keys(), ...activeAgentRuns.keys(), ...heldChatIds()]);
       const stops = await Promise.all([...chatIds].map((chatId) => stopGeneration(registries, chatId, {})));
       const count = stops.reduce((total, stop) => total + (stop.aborted ? stop.count : 0), 0);
       return reply.send(count > 0 ? { aborted: true, count } : { aborted: false, reason: "No active generation" });

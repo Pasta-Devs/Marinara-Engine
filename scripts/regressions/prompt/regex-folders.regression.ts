@@ -16,6 +16,7 @@ const { createLibraryFoldersStorage } =
   await import("../../../packages/server/src/services/storage/library-folders.storage.js");
 const { createRegexScriptsStorage, DELETED_BUILT_IN_REGEXES_KEY } =
   await import("../../../packages/server/src/services/storage/regex-scripts.storage.js");
+const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { applyRegexScriptsToPromptText } =
@@ -133,7 +134,35 @@ try {
   assert.equal((await scripts.list()).length, before + 700);
   assert.equal((await scripts.getById(results[700]!.id!))?.name, "Pack 699");
 
-  await folders.remove("regex", folder.id);
+  // A file imported for one preset goes into the folder with that preset's name, which the preset's own import made.
+  const importFor = async (presetId: string, ...names: string[]) => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/regex-scripts/import?presetId=${presetId}`,
+      payload: names.map((name) => ({ ...defaults, name, findRegex: "x", targetPromptPresetIds: [presetId] })),
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json<Array<{ id: string }>>().map(({ id }) => id);
+  };
+  const foldersNamed = async (name: string) => (await folders.list("regex")).filter((row) => row.name === name);
+  const presets = createPromptsStorage(db);
+  const ownName = (await presets.create({ name: "Imported: Vivid" }))!;
+  const firstIds = await importFor(ownName.id, "Panel", "Map");
+  const [made, ...doubles] = await foldersNamed("Vivid");
+  assert.deepEqual([made?.itemIds, made?.collapsed, doubles], [firstIds, true, []], "the folder is made, closed");
+  await folders.update("regex", made!.id, { collapsed: false });
+  const laterIds = await importFor(ownName.id, "Tabs");
+  const reused = await foldersNamed("Vivid");
+  assert.deepEqual(
+    reused.map(({ itemIds, collapsed }) => ({ itemIds, collapsed })),
+    [{ itemIds: [...firstIds, ...laterIds], collapsed: false }],
+    "a later file joins the same folder, which stays open",
+  );
+  const folderCount = (await folders.list("regex")).length;
+  await importFor("no-such-preset", "Loose");
+  assert.equal((await folders.list("regex")).length, folderCount, "without the preset there is no folder");
+
+  for (const row of await folders.list("regex")) await folders.remove("regex", row.id);
   const legacy = { id: "legacy-folder", name: "Legacy", sortOrder: 1, itemIds: [disabled.id] };
   const migrated = await app.inject({
     method: "POST",

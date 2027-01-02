@@ -22,6 +22,7 @@ import type {
 import {
   collectEffectivelyDisabledFolderIds,
   createLorebookEntrySchema,
+  withoutDefaultedPosition,
   updateLorebookEntrySchema,
 } from "@marinara-engine/shared";
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
@@ -310,7 +311,7 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
       lorebookId: string,
       entry: CapabilityLorebookEntryInput,
     ): Promise<CapabilityLorebookEntryRow> {
-      const input = createLorebookEntrySchema.parse({ ...entry, lorebookId });
+      const input = withoutDefaultedPosition(createLorebookEntrySchema.parse({ ...entry, lorebookId }), entry);
       const created = await db.transaction(async (tx) => {
         const storage = createLorebooksStorage(tx);
         // Inside the write, so a lorebook deleted meanwhile can't get an entry without a parent.

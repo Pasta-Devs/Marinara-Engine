@@ -154,7 +154,8 @@ function savePendingSpatialTransition(chatId: string, draft: PendingSpatialTrans
 }
 
 /** The model request waits: the provider said it is rate limited, or the connection's own request cap paces it. */
-export interface GenerationPause {
+export type GenerationPause = RatePause | { reason: "packages"; names: string[] };
+export interface RatePause {
   reason: "rate_limited" | "throttled";
   /** Which retry comes next, out of `maxAttempts`. */
   attempt: number;

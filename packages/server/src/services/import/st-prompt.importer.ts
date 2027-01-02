@@ -1,13 +1,12 @@
 import type { DB } from "../../db/connection.js";
 import type { GenerationParameters, MarkerConfig } from "@marinara-engine/shared";
-import { DEFAULT_GENERATION_PARAMS, generationParametersSchema } from "@marinara-engine/shared";
+import { DEFAULT_GENERATION_PARAMS, generationParametersSchema, recordOrEmpty } from "@marinara-engine/shared";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import type { PromptVariableGroup } from "@marinara-engine/shared";
 import { withImportTags, type ImportTagOptions } from "@marinara-engine/shared";
 import type { TimestampOverrides } from "./import-timestamps.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { convertStRegexScripts, countStRegexScriptsLeftOut } from "./st-character.importer.js";
-import { logger } from "../../lib/logger.js";
 import { readStPresetExtras, stPresetExtrasFromFile } from "../prompt/st-preset-export.js";
 import { nameFromFileName } from "./st-world-links.js";
 import {
@@ -209,7 +208,8 @@ export function readSTPresetParameters(raw: Record<string, unknown>) {
 
 /**
  * Import a SillyTavern prompt preset JSON.
- * Parses the prompt array, variable toggle groups and the preset's own sampler settings (readSTPresetParameters).
+ * Parses the prompt array, variable toggle groups, the preset's own sampler settings (readSTPresetParameters) and
+ * its regex scripts.
  */
 export async function importSTPreset(
   raw: Record<string, unknown>,
@@ -228,11 +228,12 @@ export async function importSTPreset(
 
   const variableGroups = detectVariableGroups(preset.prompts ?? []);
   const samplers = readSTPresetParameters(raw);
+  const name = guessPresetName(raw, fileName);
 
   const created = await storage.create(
     {
       // Its own name and no description: where it came from is a tag ("Imported", "ST").
-      name: guessPresetName(raw, fileName),
+      name: name,
       description: "",
       ...(options?.importTags ? { tags: withImportTags([], options.source ?? "st", options.importTags) } : {}),
       variableGroups,
@@ -345,11 +346,10 @@ export async function importSTPreset(
     await storage.reorderSections(created.id, createdSectionIds);
   }
 
-  const regexImported = await importPresetRegexScripts(raw, created.id, db);
   // A changed impersonation prompt becomes a saved impersonate template, picked in Chat settings > Impersonate
   // (panel 4 #48), instead of being named as left out.
   const impersonationTemplate = samplers.leftOut.includes("impersonationPrompt")
-    ? await saveImpersonationTemplate(db, guessPresetName(raw, fileName), raw.impersonation_prompt)
+    ? await saveImpersonationTemplate(db, name, raw.impersonation_prompt)
     : null;
   // The file's settings with no place here are kept, and "Export for SillyTavern" writes them back.
   await storage.setSillyTavernExtras(
@@ -359,17 +359,13 @@ export async function importSTPreset(
   const leftOut = impersonationTemplate
     ? samplers.leftOut.filter((code) => code !== "impersonationPrompt")
     : samplers.leftOut;
-  const presetExtensions =
-    raw.extensions && typeof raw.extensions === "object" ? (raw.extensions as Record<string, unknown>) : null;
-  const regexSkipped = countStRegexScriptsLeftOut(presetExtensions?.regex_scripts);
+  const storedRegex = recordOrEmpty(raw.extensions).regex_scripts;
 
   return {
     success: true,
     presetId: created.id,
     sectionsImported: sectionsCreated,
     variableGroups: variableGroups.length,
-    regexImported,
-    regexSkipped,
     parametersImported: Object.keys(samplers.parameters),
     parametersLeftOut: postHistoryAsUser ? [...leftOut, "postHistoryRole" as const] : leftOut,
     impersonationTemplate: impersonationTemplate?.name,
@@ -380,6 +376,8 @@ export async function importSTPreset(
     promptsMissing,
     // Nothing sends the chat's messages: the preset answers with its system prompt alone.
     noChatHistory: !emittedMarkerTypes.has("chat_history"),
+    regexImported: await importPresetRegexScripts(db, storedRegex, created.id),
+    regexSkipped: countStRegexScriptsLeftOut(storedRegex),
   };
 }
 
@@ -475,6 +473,22 @@ export function withOrderOnlyMarkers(
 }
 
 /**
+ * Create the regex scripts a SillyTavern preset carries, linked to that preset, after every script already here. Regex
+ * scripts shows a preset's linked scripts in a folder of their own, so no folder is made for them. Returns how many
+ * came in.
+ */
+async function importPresetRegexScripts(db: DB, storedRegex: unknown, presetId: string): Promise<number> {
+  const scripts = convertStRegexScripts(storedRegex, { presetIds: [presetId] });
+  if (scripts.length === 0) return 0;
+  await db.transaction(async (tx) => {
+    const regexStorage = createRegexScriptsStorage(tx);
+    const orderBase = await regexStorage.getNextOrder();
+    for (const script of scripts) await regexStorage.create({ ...script, order: orderBase + (script.order ?? 0) });
+  });
+  return scripts.length;
+}
+
+/**
  * Which World Info markers the file really uses: listed in its prompt order (or in its prompts when it
  * has no order), and whether each is on. Both used → separate before/after sections.
  */
@@ -503,30 +517,6 @@ function readWorldInfoLayout(
   const only = before ?? after;
   if (!only) return { split: false, kind: null };
   return { split: false, kind: only.enabled ? "combined" : "off" };
-}
-
-/**
- * SillyTavern keeps a preset's own regex scripts in `extensions.regex_scripts`. They come in
- * linked to the new preset (so they only run with it and show in its folder in Regex scripts),
- * after every existing script in run order.
- */
-async function importPresetRegexScripts(raw: Record<string, unknown>, presetId: string, db: DB) {
-  const extensions =
-    raw.extensions && typeof raw.extensions === "object" ? (raw.extensions as Record<string, unknown>) : null;
-  if (!extensions || !Array.isArray(extensions.regex_scripts) || extensions.regex_scripts.length === 0) return 0;
-  const regexStorage = createRegexScriptsStorage(db);
-  const existing = await regexStorage.list();
-  const orderBase = existing.reduce((maximum, script) => Math.max(maximum, script.order), -1) + 1;
-  let created = 0;
-  for (const input of convertStRegexScripts(extensions.regex_scripts, { presetIds: [presetId] }, orderBase)) {
-    try {
-      await regexStorage.create(input);
-      created += 1;
-    } catch (err) {
-      logger.warn(err, "Failed to import a preset regex script");
-    }
-  }
-  return created;
 }
 
 /**

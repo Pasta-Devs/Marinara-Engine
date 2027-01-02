@@ -5,12 +5,22 @@ import { holdInjectUntilRegistered } from "./lib/fastify-inject-gate.js";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
-import { beginCoreStart, MAX_UPLOAD_BYTES, openCore, registerCoreRoutes, startCoreServices } from "./core-startup.js";
+import {
+  addCoreReplyHooks,
+  beginCoreStart,
+  MAX_UPLOAD_BYTES,
+  openCore,
+  registerCoreRoutes,
+  startCoreServices,
+} from "./core-startup.js";
+import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
+import { capabilityRouteHandover } from "./services/capability-packages/capability-package-gates.js";
+import { setCapabilityRouteHost } from "./services/capability-packages/capability-route-registration.service.js";
 import { appWindowHook } from "./middleware/app-window.js";
 import { ipAllowlistHook } from "./middleware/ip-allowlist.js";
 import { basicAuthHook } from "./middleware/basic-auth.js";
 import { csrfProtectionHook } from "./middleware/csrf-protection.js";
-import { rateLimitAfterAccessHook, rateLimitHook } from "./middleware/rate-limit.js";
+import { DEFAULT_API_RATE_LIMIT, rateLimitAfterAccessHook, rateLimitHook } from "./middleware/rate-limit.js";
 import { securityHeadersHook } from "./middleware/security-headers.js";
 import { compressJsonHook } from "./platform/compress-json.js";
 import { resolve, dirname } from "node:path";
@@ -90,6 +100,11 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   app.addHook("onRequest", androidLocalAuthHook);
   app.addHook("onRequest", rateLimitAfterAccessHook);
 
+  // Last, so only an admitted request reaches a package: package routes live on their own instances.
+  app.addHook("onRequest", capabilityRouteHandover);
+  // Before close() waits for open requests: nothing further loads, and held requests are answered.
+  app.addHook("preClose", async () => capabilityModuleRuntime.beginStop());
+
   // Compress API JSON (never SSE or file streams)
   app.addHook("onSend", compressJsonHook);
 
@@ -98,7 +113,40 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   await app.register(fastifyStatic, { serve: false });
 
   await registerCoreRoutes(app, androidLocalLoginRoute);
-  await startCoreServices(app, core);
+  // One per package activation: set up like the Engine in everything but the onRequest checks, which have
+  // already run when a request is handed over.
+  const createPackageApp = async () => {
+    const packageApp = Fastify({
+      forceCloseConnections: false,
+      loggerInstance: logger as FastifyBaseLogger,
+      logController: new RequestLogController({ disableRequestLogging: true }),
+      genReqId: genRequestId,
+      bodyLimit: MAX_UPLOAD_BYTES,
+    });
+    registerRequestLogging(packageApp, new RequestLogController({ disableRequestLogging: true }));
+    // A route's own limit is only known here. The Engine's hooks counted the request against its shared rules.
+    packageApp.addHook("onRequest", (request, reply, done) => {
+      const limit = request.routeOptions.config?.rateLimit;
+      if (!limit || limit === DEFAULT_API_RATE_LIMIT) return done();
+      if (limit.scope === "afterAccess") return rateLimitAfterAccessHook(request, reply, done);
+      if (limit.scope === "shared") return done();
+      return rateLimitHook(request, reply, done);
+    });
+    await packageApp.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES } });
+    for (const name of ["db", "activeGenerations", "activeAgentRuns", "multiplayer"] as const) {
+      const shared = app as unknown as Record<string, unknown>;
+      if (app.hasDecorator(name)) packageApp.decorate(name, shared[name] as never);
+    }
+    addCoreReplyHooks(packageApp);
+    packageApp.addHook("onSend", compressJsonHook);
+    await packageApp.register(fastifyStatic, { serve: false });
+    // A package's inject() reaches the whole app, not only its own routes.
+    (packageApp as unknown as { inject: unknown }).inject = (...args: unknown[]) =>
+      (app.inject as (...args: unknown[]) => unknown)(...args);
+    setCapabilityRouteHost(packageApp, app);
+    return packageApp;
+  };
+  await startCoreServices(app, core, { createPackageApp });
 
   // Serve client build in production
   const __dirname = dirname(fileURLToPath(import.meta.url));

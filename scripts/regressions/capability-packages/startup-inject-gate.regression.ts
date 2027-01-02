@@ -114,15 +114,18 @@ await app4.close();
   const { buildApp } = await import("../../../packages/server/src/app.js");
   const { capabilityModuleRuntime } =
     await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
-  const startRuntime = capabilityModuleRuntime.start.bind(capabilityModuleRuntime);
+  // buildApp() only marks the packages; they load once it listens.
+  const prepareRuntime = capabilityModuleRuntime.prepare.bind(capabilityModuleRuntime);
   let heldCall: Promise<{ statusCode: number }> | undefined;
-  capabilityModuleRuntime.start = async (host) => {
-    heldCall = host.inject({ method: "GET", url: "/api/health" }) as unknown as Promise<{ statusCode: number }>;
-    return startRuntime(host);
+  capabilityModuleRuntime.prepare = async (createPackageApp) => {
+    await prepareRuntime(createPackageApp);
+    // A package instance's inject() is the app's.
+    const packageApp = await createPackageApp!();
+    heldCall = packageApp.inject({ method: "GET", url: "/api/health" }) as unknown as typeof heldCall;
   };
   const built = await buildApp();
-  capabilityModuleRuntime.start = startRuntime;
-  assert.ok(heldCall, "the package runtime started inside buildApp");
+  capabilityModuleRuntime.prepare = prepareRuntime;
+  assert.ok(heldCall, "the packages were marked inside buildApp");
   assert.equal((await heldCall).statusCode, 200, "the call made while packages start waits for the last route");
   await built.close();
 }
@@ -145,6 +148,8 @@ const { capabilityPackageManager } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { CapabilityHostDependencyError } =
   await import("../../../packages/server/src/platform/capability-native-dependencies.service.js");
+const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+const { fileTable, text } = await import("../../../packages/server/src/db/file-schema.js");
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
 
 type RuntimeApp = Parameters<typeof capabilityModuleRuntime.start>[0];
@@ -312,6 +317,25 @@ try {
           throw new CapabilityHostDependencyError("dependency fixture");
         },
       },
+      {
+        failure: "a stop during a package's table load",
+        error: /closing or closed/u,
+        tooEarly: false,
+        activate: async () => {
+          const db = await createFileNativeDB();
+          const table = fileTable("package_startup_gate_stop", { id: text("id").primaryKey() });
+          const now = performance.now;
+          let clock = 0;
+          performance.now = () => (clock += 1000); // Every step of the read ends in a pause.
+          try {
+            const registered = db._fileStore.registerTables([table], { groupRows: true });
+            setImmediate(() => void db._fileStore.close());
+            await registered;
+          } finally {
+            performance.now = now;
+          }
+        },
+      },
     ].map(({ failure, error, tooEarly, activate }) => ({
       name: `${failure} leaves the package as it was, and the next start runs it`,
       async run() {
@@ -332,12 +356,16 @@ try {
           await capabilityModuleRuntime.start(booted);
           assert.deepEqual(activated, ["updated@1.1.0"], "the version before it is not started in its place");
           assert.deepEqual(await installedState("updated"), before, "no rollback and no saved error");
+          const shown = (await capabilityPackageManager.installed()).find((item) => item.id === "updated");
+          assert.equal(shown?.starting, undefined, "it is not shown as starting for the whole run");
           assert.match(activationError("updated") ?? "it started", error);
           const tooEarlyWarnings = warn.mock.calls.filter(({ arguments: args }) =>
             args.some((arg) => String(arg).includes("the server finished starting too early")),
           );
           assert.equal(tooEarlyWarnings.length, tooEarly ? 1 : 0, "one warning names a server that started too early");
           assert.equal(logError.mock.callCount(), 0, "it is not logged as the package's failure");
+          const stopping = warn.mock.calls.filter(({ arguments: args }) => args.includes("the server is stopping"));
+          assert.equal(stopping.length, failure.startsWith("a stop") ? 1 : 0);
         } finally {
           warn.mock.restore();
           logError.mock.restore();

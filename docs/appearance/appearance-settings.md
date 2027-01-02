@@ -85,7 +85,7 @@ The app keeps this choice on the device you made it on. It is not in your backup
 On a phone at the larger sizes, the screens make room for the bigger text. The top bar's buttons stop growing, and the chat's title shows the mode's symbol without its short code (**CO**, **RP** or **GM**). Home's **Conversation**, **Roleplay** and **Game** buttons wrap onto more rows instead of cutting their names short. **Recent chats** shows each chat's mode as its symbol, which leaves room for the chat's name on up to two lines.
 
 - **Chat font size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px. The size shown is the size at the Default display size; a larger or smaller **Display size** scales chat text with the rest of the app.
-- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which has no height limit. At **Full**, pictures in message text also fill the message width. To size one chat on its own, point at a picture (on a phone, tap the message), select the **Picture size** button in its corner and choose a size. That chat then keeps its own size. A picture that a card styles itself stays as the card wrote it.
+- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which has no height limit. At **Full**, pictures in message text also fill the message width. A chat or a picture that you size on its own keeps that size. See [Change the size of pictures in one chat](#change-the-size-of-pictures-in-one-chat).
 
 ## Accessibility
 
@@ -98,6 +98,18 @@ On a phone at the larger sizes, the screens make room for the bigger text. The t
 | **Reduce motion**             | Stops animations, transitions, **Accent pulse** and theme effects. It turns on by itself when your device asks for less motion.                          |
 | **Theme art strength**        | How strongly a custom theme's background picture and overlay (rain, leaves, scanlines) show. Lower it when a theme's art makes text hard to read.        |
 | **Color-blind-safe colors**   | Blue and orange instead of green and red for status dots, gauges and Delete buttons.                                                                     |
+
+### Change the size of pictures in one chat
+
+1. Right-click a picture in a message. On a phone or tablet, press and hold the picture.
+2. To size only this picture, select **Only this picture**. Clear it later to give the picture the chat's size again.
+3. Drag the **Picture size** slider. At the end of the slider, the size is **Full width**.
+
+The same menu opens from the **Picture options** button. Point at a picture to see the button, or tap the message on a phone. The menu also opens and downloads the picture. On a phone or tablet it can share the picture, if the browser supports sharing. On a computer it can copy the picture too, if you open Marinara Engine on the same computer or over HTTPS.
+
+To take an attached picture out of the message, select **Remove from message** in the menu. Marinara Engine asks you to confirm. A picture that Marinara Engine generated stays in the Gallery. A picture that you attached yourself is saved only in the message, so you can't get it back.
+
+A picture that a card styles itself keeps the card's size. To get the browser's own picture menu back, turn off **Chat messages & avatars** in **Settings → General → Input & editing → Right-click context menus**. On a computer, you can also hold `Shift` while you right-click.
 
 ## Text colors
 

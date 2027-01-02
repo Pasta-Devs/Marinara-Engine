@@ -51,6 +51,41 @@ const mediaRequests = new WeakSet<FastifyRequest>();
 // Fastify's hasContentTypeParser("*") never finds the catch-all, so the apps that have it are kept here.
 const appsTakingAnyBody = new WeakSet<FastifyInstance>();
 
+/** The package instances behind each listening app that answer requests now, by package id. */
+const openRoutesByApp = new WeakMap<FastifyInstance, Map<string, FastifyInstance>>();
+/** A package instance that has started: like a listening app, it takes no new route or parser. */
+const startedApps = new WeakSet<FastifyInstance>();
+/** The listening app a package instance serves behind. */
+const mainApps = new WeakMap<FastifyInstance, FastifyInstance>();
+
+export function setCapabilityRouteHost(packageApp: FastifyInstance, main: FastifyInstance) {
+  mainApps.set(packageApp, main);
+}
+
+export function openCapabilityRoutes(main: FastifyInstance, packageId: string, packageApp: FastifyInstance) {
+  const open = openRoutesByApp.get(main) ?? new Map<string, FastifyInstance>();
+  openRoutesByApp.set(main, open.set(packageId, packageApp));
+  startedApps.add(packageApp);
+}
+
+export function closeCapabilityRoutes(main: FastifyInstance, packageId: string, packageApp?: FastifyInstance) {
+  const open = openRoutesByApp.get(main);
+  if (packageApp && open?.get(packageId) === packageApp) open.delete(packageId);
+}
+
+/** The package instance that has a route for this request. /api/<package id> belongs to that package alone. */
+export function capabilityRouteOwner(request: FastifyRequest, isPackageId: boolean): FastifyInstance | undefined {
+  const open = openRoutesByApp.get(request.server);
+  if (!open) return undefined;
+  const own = open.get(apiSegment(request.url));
+  const candidates = own ? [own] : isPackageId ? [] : [...open.values()];
+  return candidates.find((app) => app.findRoute({ method: request.method as RouteMethod, url: request.url }));
+}
+
+export function apiSegment(url: string): string {
+  return url.split("?", 1)[0]!.split("/")[2] ?? "";
+}
+
 function routeKey(method: RouteMethod, path: string) {
   return `${method} ${path}`;
 }
@@ -76,6 +111,13 @@ function activeSlotFor(request: FastifyRequest) {
  * Fastify matched belongs to a live registration, and the header carries that registration's token.
  */
 export function isCapabilityInternalRouteRequest(request: FastifyRequest): boolean {
+  if (request.is404) {
+    // The Engine's access hooks run before the request is handed to the package that has the route.
+    const own = openRoutesByApp.get(request.server)?.get(apiSegment(request.url));
+    return [...((own && internalRoutesByApp.get(own)) ?? [])].some(
+      ([prefix, state]) => request.url.startsWith(prefix) && carriesInternalRouteToken(request, state),
+    );
+  }
   const slot = activeSlotFor(request);
   return !!slot && carriesInternalRouteToken(request, slot.internalRouteState);
 }
@@ -143,7 +185,12 @@ export async function registerCapabilityPrivilegedRoutes(
     if (existing && existing.packageId !== installed.id) {
       throw new Error(`Capability route ${key} is already registered by ${existing.packageId}`);
     }
-    if (!existing && app.hasRoute({ method: definition.method, url: path })) {
+    const engine = mainApps.get(app) ?? app;
+    if (
+      !existing &&
+      (app.hasRoute({ method: definition.method, url: path }) ||
+        engine.hasRoute({ method: definition.method, url: path }))
+    ) {
       throw new Error(`Capability route ${key} conflicts with an Engine route`);
     }
     return { ...definition, key, path, existing };
@@ -154,12 +201,13 @@ export async function registerCapabilityPrivilegedRoutes(
   if (duplicate) {
     throw new Error(`Capability package ${installed.id} registered duplicate route ${duplicate.key}`);
   }
-  if (app.server.listening && prepared.some((definition) => !definition.existing)) {
+  const closed = app.server.listening || startedApps.has(app);
+  if (closed && prepared.some((definition) => !definition.existing)) {
     throw new Error(
       `Capability package ${installed.id} must be restarted before new privileged routes can be activated`,
     );
   }
-  if (app.server.listening && parsers.length > 0) {
+  if (closed && parsers.length > 0) {
     throw new Error(
       `Capability package ${installed.id} must be restarted before new content type parsers can be activated`,
     );

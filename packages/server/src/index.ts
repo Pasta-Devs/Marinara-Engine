@@ -35,6 +35,7 @@ import { startEnvWatcher } from "./platform/env-file-watcher.js";
 import { migrateTaskbarShortcuts } from "./platform/taskbar-shortcut-migration.js";
 import { getHostCapabilities } from "./platform/host.js";
 import { localModels } from "./services/sidecar/local-models.js";
+import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
 import { startRuntimeMemoryMonitor } from "./platform/runtime-memory.js";
 
 function isAddressInUseError(err: unknown): err is NodeJS.ErrnoException {
@@ -53,11 +54,11 @@ function scheduleTaskbarShortcutMigration() {
 
 function logFatalProcessError(reason: unknown, message: string): void {
   if (reason instanceof Error) {
-    logger.error(reason, message);
+    logger.fatal(reason, message);
     return;
   }
 
-  logger.error({ reason }, message);
+  logger.fatal({ reason }, message);
 }
 
 function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
@@ -171,7 +172,7 @@ async function main() {
       logger.info("Shutdown complete");
       process.exit(exitCode);
     } catch (err) {
-      logger.error(err, "Shutdown failed");
+      logger.fatal(err, "Shutdown failed");
       process.exit(1);
     }
   };
@@ -216,9 +217,16 @@ async function main() {
     // The platform launcher opens its browser only after this child has finished
     // loading configuration, registering routes and binding the listener.
     if (process.connected) {
-      process.send?.({ type: "marinara:ready", ...openedFolders(app.db._fileStore.rootDir) }, (error: Error | null) => {
+      // Packages still load behind a ready server, and the desktop app treats a copy that stops meanwhile as one
+      // that never started. "loaded" follows.
+      const ready = { type: "marinara:ready", loading: true, ...openedFolders(app.db._fileStore.rootDir) };
+      process.send?.(ready, (error: Error | null) => {
         if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
       });
+      void capabilityModuleRuntime.waitForPackages(null).then(
+        () => process.connected && process.send?.({ type: "marinara:loaded" }),
+        () => undefined,
+      );
     }
   } catch (err) {
     if (isShuttingDown) {
@@ -227,13 +235,13 @@ async function main() {
     }
 
     if (isAddressInUseError(err)) {
-      logger.error(
+      logger.fatal(
         err,
         "Port %d is already in use. Marinara Engine could not start. Close the app using that port or set PORT to another value, for example PORT=7869 bash ./start.sh on macOS/Linux or set PORT=7869 && start.bat in Windows cmd.",
         port,
       );
     } else {
-      logger.error(err);
+      logger.fatal(err);
     }
     process.exit(1);
   }
@@ -241,7 +249,7 @@ async function main() {
 
 main().catch((err) => {
   const stage = startup.stageOf(err);
-  logger.error(
+  logger.fatal(
     { err, event: "startup.failed", stage },
     "[startup] Unhandled error during server bootstrap (in %s)",
     stage ?? "unknown step",

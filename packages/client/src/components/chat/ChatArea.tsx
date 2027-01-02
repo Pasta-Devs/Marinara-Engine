@@ -5041,7 +5041,12 @@ const LocalChatArea = memo(function LocalChatArea({
         {resourceDropOverlay}
         <Suspense fallback={surfaceFallback}>
           <ChatContextQuickPickersProvider chat={chat} chatMode={chatMode} chatCharIds={chatCharIds}>
-            <ChatPictureSizeControl chatId={activeChatId} chatSize={chatMeta.pictureSize} selecting={multiSelectMode}>
+            <ChatPictureSizeControl
+              chatId={activeChatId}
+              chatSize={chatMeta.pictureSize}
+              messages={messages}
+              selecting={multiSelectMode}
+            >
               <ChatConversationSurface
                 activeChatId={activeChatId}
                 chat={chat}
@@ -5157,7 +5162,12 @@ const LocalChatArea = memo(function LocalChatArea({
       <Suspense fallback={surfaceFallback}>
         <ChatContextQuickPickersProvider chat={chat} chatMode={chatMode} chatCharIds={chatCharIds}>
           <GroupGreetingIdsContext.Provider value={groupGreetingIds}>
-            <ChatPictureSizeControl chatId={activeChatId} chatSize={chatMeta.pictureSize} selecting={multiSelectMode}>
+            <ChatPictureSizeControl
+              chatId={activeChatId}
+              chatSize={chatMeta.pictureSize}
+              messages={messages}
+              selecting={multiSelectMode}
+            >
               <ChatRoleplaySurface
                 activeChatId={activeChatId}
                 chat={chat}

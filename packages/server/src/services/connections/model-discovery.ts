@@ -25,6 +25,7 @@ import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
 import { fetchSpeechModels, SpeechListError } from "../audio/tts-provider.js";
 import type { DecisionConnectionRow } from "../decision/decision-connection.js";
+import { fetchComfyUi } from "../image/comfyui-routes.js";
 import { buildSpicyApiUrl, normalizeSpicyApiImageModels } from "../image/spicyapi-image.js";
 import { buildHordeUrl, buildStabilityUrl, hordeHeaders, isStabilityV1Base } from "../image/image-generation.js";
 import { buildVeniceApiUrl, normalizeVeniceImageModels } from "../image/venice-image.js";
@@ -122,13 +123,15 @@ export async function fetchComfyUiLoaderModelNames(
   policy: ReturnType<typeof localUrlPolicyForProvider>,
   signal?: AbortSignal,
 ): Promise<ComfyUiLoaderModelsResult> {
-  const res = await safeFetch(`${baseUrl.replace(/\/+$/, "")}/object_info/${nodeName}`, {
-    headers: extraHeaders,
-    policy,
-    signal,
-    maxResponseBytes: 5 * 1024 * 1024,
-    decodeCompressedResponse: true,
-  });
+  const res = await fetchComfyUi(baseUrl, `/object_info/${nodeName}`, (url) =>
+    safeFetch(url, {
+      headers: extraHeaders,
+      policy,
+      signal,
+      maxResponseBytes: 5 * 1024 * 1024,
+      decodeCompressedResponse: true,
+    }),
+  );
   if (!res.ok) return { ok: false, status: res.status, names: null };
   let info: unknown;
   try {

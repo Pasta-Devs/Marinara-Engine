@@ -232,6 +232,7 @@ import {
   buildRoleplaySummaryHistoryContext,
   resolveRoleplayChatSummaryPromptSource,
 } from "../roleplay-summary-retrieval.js";
+import { withHistoryGapMarkers } from "../history-gaps.js";
 import {
   capSummarizedHistory,
   chatHistoryDropStep,
@@ -881,13 +882,14 @@ export async function prepareDryRun(
           (message): message is (typeof mappedMessages)[number] & { id: string } =>
             typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
         );
+  const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+    chatMeta,
+    await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+  );
   const activeChatSummarySource = advancedMemoryEnabled
     ? { text: null, layout: null, recalledSummaries: null }
     : await resolveRoleplayChatSummaryPromptSource({
-        includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
-          chatMeta,
-          await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
-        ),
+        includeHeaders: includeSummaryHeaders,
         characterNames: await resolveCharacterNameMap(allCharacterIds, (id) => chars.getById(id, chatId)),
         chatMode,
         chatMetadata: chatMeta,
@@ -1548,30 +1550,31 @@ export async function prepareDryRun(
     );
     // The story this chat belongs to, the time its characters go by and the other chats they are in, as the live route
     // reads them (#10961), within the room it has for them. The unsaved message counts as sent.
-    const { connectedChatBlock, contextBlock, commandStory, roleplayDmThread } = await resolveConversationPreviewContext({
-      chat,
-      chatMeta,
-      characterIds,
-      primaryCharacterId: dryRunGroupChatMode === "individual" ? promptTargetCharacterId : null,
-      messages: [...allChatMessages, ...chatMessages.filter((message: any) => message.id === "__dryrun_user__")],
-      promptHistory: finalMessages,
-      personaName,
-      userMessage,
-      chats,
-      chars,
-      gameStateStore: createGameStateStorage(db),
-      agentsStore,
-      // A regenerated user message is written as the user too, as in the live route.
-      impersonate:
-        impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
-      userStatus: typeof body.userStatus === "string" ? body.userStatus : null,
-      userActivity: typeof body.userActivity === "string" ? body.userActivity : null,
-      wrapFormat,
-      messageBudget: linkedTextBudget(
-        [{ role: "system", content: conversationSystemPrompt }, ...finalMessages],
-        promptWindow,
-      ),
-    });
+    const { connectedChatBlock, contextBlock, commandStory, roleplayDmThread } =
+      await resolveConversationPreviewContext({
+        chat,
+        chatMeta,
+        characterIds,
+        primaryCharacterId: dryRunGroupChatMode === "individual" ? promptTargetCharacterId : null,
+        messages: [...allChatMessages, ...chatMessages.filter((message: any) => message.id === "__dryrun_user__")],
+        promptHistory: finalMessages,
+        personaName,
+        userMessage,
+        chats,
+        chars,
+        gameStateStore: createGameStateStorage(db),
+        agentsStore,
+        // A regenerated user message is written as the user too, as in the live route.
+        impersonate:
+          impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
+        userStatus: typeof body.userStatus === "string" ? body.userStatus : null,
+        userActivity: typeof body.userActivity === "string" ? body.userActivity : null,
+        wrapFormat,
+        messageBudget: linkedTextBudget(
+          [{ role: "system", content: conversationSystemPrompt }, ...finalMessages],
+          promptWindow,
+        ),
+      });
     previewContextBlock = contextBlock;
     const awarenessBlock =
       chatMeta.crossChatAwareness !== false && !regenerateMessageId && !hostsLiveRoom(chatMeta)
@@ -2179,6 +2182,22 @@ export async function prepareDryRun(
     logger.error(err, "[dryRun] Advanced memory preparation failed");
     return { status: 500, error: err instanceof Error ? err.message : "Dry run memory preparation failed" };
   }
+  // As in a real send: the lines for hidden messages go in last (Advanced Memory prepares its own history).
+  const messagesWithGaps = withHistoryGapMarkers(
+    finalMessages,
+    chatMode === "roleplay" && includeSummaryHeaders && !advancedMemoryEnabled
+      ? {
+          // The unsaved DM texts and message are the chat's next ones.
+          allMessages: [
+            ...allChatMessages,
+            ...chatMessages.filter(
+              (message: any) => message.id === "__dryrun_user__" || message.id?.startsWith(DRY_RUN_STORY_TEXTS_ID),
+            ),
+          ],
+          summaryEntries: chatMeta.summaryEntries,
+        }
+      : null,
+  );
   const fitPreview = () =>
     advancedContext
       ? {
@@ -2189,7 +2208,7 @@ export async function prepareDryRun(
       : // The main-reply preview keeps the newest message whole like a real send, and shows the same error when it
         // cannot fit. Auxiliary dry-run generations (extension and agent calls) still shorten it.
         fitMessagesForModelAccess({
-          messages: limitPastReasoningMetadata(toProviderMessages(finalMessages as any), chatMeta),
+          messages: limitPastReasoningMetadata(toProviderMessages(messagesWithGaps as any), chatMeta),
           policy: { ...modelAccessPolicy, effectiveMaxContext: parameters.effectiveMaxContext },
           maxTokens: parameters.maxTokens,
           keepLatestUserTurn: returnPrompt,

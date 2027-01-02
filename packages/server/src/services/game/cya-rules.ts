@@ -73,3 +73,13 @@ export interface CyaRules {
 }
 
 export class CyaRefused extends Error {}
+
+/**
+ * A fight the player left to the story is told there: the reply to that does not open its screen again, which the tag
+ * that begins a fight would do.
+ */
+export function withFightLeftToStory(reply: string, player: string | null | undefined): string {
+  if (!/\[combat_result\][^[]*OUTCOME: NOT PLAYED/u.test(player ?? "")) return reply;
+  // (`[combat: enemies="..."]` is the older tag that begins one)
+  return reply.replace(/[ \t]*\[(?:state:\s*combat\s*|combat:[^\]]*)\]/giu, "").trimEnd();
+}

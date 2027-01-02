@@ -138,6 +138,25 @@ export function createLibraryFoldersStorage(db: DB) {
       });
     },
 
+    /** A new folder with these items in it. It starts closed, so a pack of hundreds doesn't fill the list. */
+    async createFilled(scope: LibraryFolderScope, name: string, itemIds: string[]) {
+      return db.transaction(async (tx) => {
+        const folders = createLibraryFoldersStorage(tx);
+        const folder = await folders.create(scope, { name });
+        return folders.update(scope, folder!.id, { itemIds, collapsed: true });
+      });
+    },
+
+    /** Puts new items in the folder with this name, which stays open or closed. Without one, makes it. */
+    async addToNamed(scope: LibraryFolderScope, name: string, itemIds: string[]) {
+      return db.transaction(async (tx) => {
+        const folders = createLibraryFoldersStorage(tx);
+        const named = (await folders.list(scope)).find((folder) => folder.name === name);
+        if (!named) return folders.createFilled(scope, name, itemIds);
+        return folders.update(scope, named.id, { addItemIds: itemIds });
+      });
+    },
+
     /**
      * Delete a folder. Its subfolders and items move to its parent (#10402), or to the top level when it had none;
      * nothing inside it is deleted.

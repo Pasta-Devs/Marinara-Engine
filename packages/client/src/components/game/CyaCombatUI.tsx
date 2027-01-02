@@ -171,7 +171,7 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
         kind: "ended",
         lines: [
           "The fight could not be played on its own screen, so nothing of it has happened yet: nobody has won, lost or got away.",
-          "Go on from what the player last said their character does, and play the fight out in the story.",
+          "Go on from what the player last said their character does, and play the fight out in the story. Its screen stays closed: write no [state: combat] for it.",
         ],
       },
     });

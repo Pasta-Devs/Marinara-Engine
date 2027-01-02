@@ -6,6 +6,7 @@
 // grouped the way you think about the items; the clicked item opens on the
 // right in its usual editor. One Library tab per section, not one per item.
 // ──────────────────────────────────────────────
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { InlineModalContext } from "../ui/modal-context";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -518,16 +519,19 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
       lead: <span className="ov-vw__num">{script.order ?? 0}</span>,
       dim: !enabled || !!script.pausedByFolder,
       trail: (
-        <Toggle
-          on={enabled}
-          held={enabled && !!script.pausedByFolder}
-          title={enabled && script.pausedByFolder ? translate("regex.library.pausedByFolder") : undefined}
-          label={localize(enabled ? "Disable regex {{value1}}" : "Enable regex {{value1}}").replace(
-            "{{value1}}",
-            script.name || localize("Untitled script"),
-          )}
-          onChange={(next) => updateRegex.mutate({ id: script.id, enabled: next })}
-        />
+        <>
+          <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
+          <Toggle
+            on={enabled}
+            held={enabled && !!script.pausedByFolder}
+            title={enabled && script.pausedByFolder ? translate("regex.library.pausedByFolder") : undefined}
+            label={localize(enabled ? "Disable regex {{value1}}" : "Enable regex {{value1}}").replace(
+              "{{value1}}",
+              script.name || localize("Untitled script"),
+            )}
+            onChange={(next) => updateRegex.mutate({ id: script.id, enabled: next })}
+          />
+        </>
       ),
     };
   };

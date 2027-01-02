@@ -195,6 +195,7 @@ import {
   useCapabilityClientModuleState,
   useCapabilityAgentRegistry,
   useInstalledCapabilityPackages,
+  isInstalledCapabilityStarting,
 } from "../../hooks/use-capability-packages";
 import {
   dispatchCombatResult,
@@ -2662,6 +2663,10 @@ function GameSurfaceComponent({
     if (!gameExperienceId) return null;
     return selectGameExperiencePackages(installedCapabilityPackages).find((pkg) => pkg.id === gameExperienceId) ?? null;
   }, [gameExperienceId, installedCapabilityPackages]);
+  // A starting Experience still owns its game, so it counts as pending and not as missing.
+  const experienceStarting = (installedCapabilityPackages ?? []).some(
+    (pkg) => pkg.id === gameExperienceId && isInstalledCapabilityStarting(pkg) && capabilityPackageDrawsOwnSurface(pkg),
+  );
   const experienceSurfaceId = experienceSurfacePackage?.id ?? null;
   const experienceClientModule = useCapabilityClientModuleState(experienceSurfaceId ?? "");
   /** Class the manifest asks the host to stamp on the game area, so the package can restyle the shared
@@ -2681,7 +2686,8 @@ function GameSurfaceComponent({
    *  owns nothing either, and Game Mode's own view and chrome play it. */
   const experienceOwnsGame =
     (experienceSurfaceActive && experienceDrawsOwnView) ||
-    (gameExperienceId !== null && installedCapabilityPackagesPending);
+    (gameExperienceId !== null && installedCapabilityPackagesPending) ||
+    experienceStarting;
   // A game made without a world may be given one from the journal, written for its own
   // setting with its own connection; never one an Experience decides, nor one made as Classic Game Mode.
   const canMakeWorld =
@@ -3052,6 +3058,7 @@ function GameSurfaceComponent({
   const experienceStartupInvalid = experienceStartup?.scope === experienceStartupScope && experienceStartup.invalid;
   const experienceStartupBlocked =
     (gameExperienceId !== null && installedCapabilityPackagesPending) ||
+    experienceStarting ||
     (experiencePreparesBeforeStart && startupContext === null);
   const experienceStartupRef = useRef({ blocked: experienceStartupBlocked, context: startupContext });
   experienceStartupRef.current = { blocked: experienceStartupBlocked, context: startupContext };
@@ -14098,6 +14105,10 @@ function GameSurfaceComponent({
 
   // While messages are still loading for an existing active game, show a loading
   // indicator instead of flashing the setup/start screens.
+  if (experienceStarting && gameExperienceId) {
+    return <CapabilityElement packageId={gameExperienceId} view="browser" className="h-full w-full" />;
+  }
+
   if (isMessagesLoading && !needsCreation && sessionStatus !== "setup" && !isSetupActive) {
     return (
       <>

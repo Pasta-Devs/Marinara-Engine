@@ -345,6 +345,9 @@ test("mobile Echo can move, resize, lock and restore its saved window", async ({
       for (const mobile of [true, false]) {
         await page.setViewportSize(mobile ? phoneViewport : { width: 1024, height: phoneViewport.height });
         await expect(panel).toHaveAttribute("data-presentation", "window");
+        // The title bar follows the new width a moment after the page does.
+        if (mobile) await expect(panel).toHaveAttribute("data-header-ornament", "inline");
+        else await expect(panel).not.toHaveAttribute("data-header-ornament", "inline");
         await page.screenshot({
           path: testInfo.outputPath(`echo-crest-${preset}-${theme}-${mobile ? "phone" : "desktop"}.png`),
         });

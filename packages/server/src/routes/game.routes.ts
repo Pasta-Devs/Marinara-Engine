@@ -122,6 +122,7 @@ import { createGameAssets } from "../services/game/game-assets.service.js";
 import { createGameWorldMaker } from "../services/game/game-world-maker.service.js";
 import { createGameHandEdits } from "../services/game/game-data-edit.service.js";
 import { createGameSceneMusic } from "../services/spotify/game-spotify-music.service.js";
+import { waitForChatWorldMaps, waitForWorldMaps } from "../services/capability-packages/capability-package-gates.js";
 
 /** Route-level body ceiling for the experience-state import (#5405): the PUT's per-save formula
  *  (up to 6 raw bytes per stored UTF-16 unit, for \uXXXX escapes) scaled by the row cap, plus a
@@ -302,7 +303,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     applyCampaignProgressionJson,
   } = createGameSessions(app.db, options);
 
-  app.post("/session/start", async (req, reply) => {
+  app.post("/session/start", { preHandler: waitForWorldMaps }, async (req, reply) => {
     const { gameId, sourceChatId, connectionId } = gameRouteStartSessionSchema.parse(req.body);
     // A party and a solo chat can share a campaign. Only retries from the same source share a result.
     const startKey = JSON.stringify([gameId, sourceChatId]);
@@ -532,7 +533,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     walkOverworld,
   } = createGamePlaces(app.db);
 
-  app.put("/map/binding", async (req, reply) =>
+  app.put("/map/binding", { preHandler: waitForChatWorldMaps }, async (req, reply) =>
     sendGameServiceResult(reply, await bindGameMap(gameRouteMapBindingSchema.parse(req.body))),
   );
 
@@ -580,7 +581,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   // State round-trips through the client exactly like classic combat — no DB
   // table; the client persists the snapshot to chat metadata.
 
-  app.post("/combat/tactical/start", async (req, reply) => {
+  app.post("/combat/tactical/start", { preHandler: waitForChatWorldMaps }, async (req, reply) => {
     const parsed = gameRouteCombatTacticalStartBodySchema.safeParse(req.body);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -606,7 +607,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   app.post("/time/advance", async (req) => advanceGameTime(gameRouteTimeAdvanceBodySchema.parse(req.body)));
 
-  app.post("/weather/update", async (req) => updateWeather(gameRouteWeatherUpdateBodySchema.parse(req.body)));
+  app.post("/weather/update", { preHandler: waitForChatWorldMaps }, async (req) =>
+    updateWeather(gameRouteWeatherUpdateBodySchema.parse(req.body)),
+  );
 
   app.post("/reputation/update", async (req) => updateReputation(gameRouteReputationUpdateBodySchema.parse(req.body)));
 
@@ -638,22 +641,31 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     giveGameWorld,
   } = createGameWorldMaker(app.db);
 
-  app.get<{ Params: { chatId: string } }>("/:chatId/world-journal", async (req, reply) =>
-    sendGameServiceResult(reply, await readWorldJournal(req.params.chatId)),
+  app.get<{ Params: { chatId: string } }>(
+    "/:chatId/world-journal",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => sendGameServiceResult(reply, await readWorldJournal(req.params.chatId)),
   );
 
-  app.get<{ Params: { chatId: string } }>("/:chatId/town", async (req, reply) =>
+  app.get<{ Params: { chatId: string } }>("/:chatId/town", { preHandler: waitForChatWorldMaps }, async (req, reply) =>
     sendGameServiceResult(reply, await readTown(req.params.chatId)),
   );
 
   // GET /game/:chatId/town/interior?building=
-  app.get<{ Params: { chatId: string } }>("/:chatId/town/interior", async (req, reply) => {
-    const { building } = gameRouteTownInteriorQuerySchema.parse(req.query);
-    return sendGameServiceResult(reply, await readTownInterior(req.params.chatId, building));
-  });
+  app.get<{ Params: { chatId: string } }>(
+    "/:chatId/town/interior",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => {
+      const { building } = gameRouteTownInteriorQuerySchema.parse(req.query);
+      return sendGameServiceResult(reply, await readTownInterior(req.params.chatId, building));
+    },
+  );
 
-  app.post<{ Params: { chatId: string } }>("/:chatId/town/visit", async (req, reply) =>
-    sendGameServiceResult(reply, await visitTown(req.params.chatId, gameRouteTownVisitBodySchema.parse(req.body))),
+  app.post<{ Params: { chatId: string } }>(
+    "/:chatId/town/visit",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) =>
+      sendGameServiceResult(reply, await visitTown(req.params.chatId, gameRouteTownVisitBodySchema.parse(req.body))),
   );
 
   // Dungeon, cave and station maps
@@ -688,8 +700,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   // POST /game/:chatId/map/enter: the party goes down into the place in town it stands at (a cave, a
   // mine, a crypt, a sewer, by its words): its map, laid out from the game and the
   // place's name as the Game Master's `[map:]` would be, or the one the party is already on.
-  app.post<{ Params: { chatId: string } }>("/:chatId/map/enter", async (req, reply) =>
-    sendGameServiceResult(reply, await enterDungeonMap(req.params.chatId, gameRouteMapEnterBodySchema.parse(req.body))),
+  app.post<{ Params: { chatId: string } }>(
+    "/:chatId/map/enter",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) =>
+      sendGameServiceResult(
+        reply,
+        await enterDungeonMap(req.params.chatId, gameRouteMapEnterBodySchema.parse(req.body)),
+      ),
   );
 
   // The world editor: a game's world as compiled, its hand edits, a place's people
@@ -860,15 +878,20 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return sendGameServiceResult(reply, await giveGameWorld(req.params.chatId, body.data));
   });
 
-  app.get<{ Params: { chatId: string } }>("/:chatId/overworld", async (req, reply) =>
-    sendGameServiceResult(reply, await readOverworld(req.params.chatId)),
+  app.get<{ Params: { chatId: string } }>(
+    "/:chatId/overworld",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => sendGameServiceResult(reply, await readOverworld(req.params.chatId)),
   );
 
-  app.post<{ Params: { chatId: string } }>("/:chatId/overworld/walk", async (req, reply) =>
-    sendGameServiceResult(
-      reply,
-      await walkOverworld(req.params.chatId, gameRouteOverworldWalkBodySchema.parse(req.body)),
-    ),
+  app.post<{ Params: { chatId: string } }>(
+    "/:chatId/overworld/walk",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) =>
+      sendGameServiceResult(
+        reply,
+        await walkOverworld(req.params.chatId, gameRouteOverworldWalkBodySchema.parse(req.body)),
+      ),
   );
 
   app.put<{ Params: { chatId: string; entryIndex: string } }>(
@@ -1017,7 +1040,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     ),
   );
 
-  app.post("/storyboard/generate", async (req, reply) =>
+  app.post("/storyboard/generate", { preHandler: waitForChatWorldMaps }, async (req, reply) =>
     sendGameServiceResult(
       reply,
       await generateStoryboard(
@@ -1077,9 +1100,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { previewGameAssets, generateGameAssets } = createGameAssets(app.db);
 
-  app.post("/generate-assets/preview", async (req) => previewGameAssets(gameRouteGenerateAssetsSchema.parse(req.body)));
+  app.post("/generate-assets/preview", { preHandler: waitForChatWorldMaps }, async (req) =>
+    previewGameAssets(gameRouteGenerateAssetsSchema.parse(req.body)),
+  );
 
-  app.post("/generate-assets", async (req, reply) =>
+  app.post("/generate-assets", { preHandler: waitForChatWorldMaps }, async (req, reply) =>
     generateGameAssets(gameRouteGenerateAssetsSchema.parse(req.body), (timeoutMs, label) =>
       createResponseAbortSignal(reply, timeoutMs, label),
     ),
@@ -1087,7 +1112,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   const { createCheckpoint, loadCheckpoint } = createGameCheckpoints(app.db, options, withExperienceStateWriteLock);
 
-  app.post("/checkpoint", async (req) => createCheckpoint(gameRouteCheckpointCreateSchema.parse(req.body)));
+  app.post("/checkpoint", { preHandler: waitForWorldMaps }, async (req) =>
+    createCheckpoint(gameRouteCheckpointCreateSchema.parse(req.body)),
+  );
 
   app.get("/:chatId/checkpoints", async (req) => {
     const { chatId } = req.params as { chatId: string };
@@ -1104,5 +1131,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { ok: true };
   });
 
-  app.post("/checkpoint/load", async (req) => loadCheckpoint(gameRouteCheckpointLoadSchema.parse(req.body)));
+  app.post("/checkpoint/load", { preHandler: waitForWorldMaps }, async (req) =>
+    loadCheckpoint(gameRouteCheckpointLoadSchema.parse(req.body)),
+  );
 }

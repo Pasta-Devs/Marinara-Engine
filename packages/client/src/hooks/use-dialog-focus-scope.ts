@@ -18,7 +18,7 @@ function restoreDialogFocus(
   restoreFocusRef: RefObject<HTMLElement | null> | undefined,
   fallback: HTMLElement | null,
 ) {
-  window.requestAnimationFrame(() => {
+  return window.requestAnimationFrame(() => {
     // Focus that reached another control before the frame came (a field in a form that opened in this dialog's place)
     // stays there, as Popover leaves it. The frame can be late: WebKit holds frames back.
     const active = document.activeElement;
@@ -39,11 +39,20 @@ export function useDialogFocusScope(
 ) {
   const containFocusRef = useRef(containFocus);
   containFocusRef.current = containFocus;
+  const restoreFrameRef = useRef(0);
+  // Read while the dialog is being drawn: a field with autoFocus has focus before any effect runs.
+  const wasOpenRef = useRef(false);
+  const focusedBeforeRef = useRef<Element | null>(null);
+  if (open && !wasOpenRef.current) focusedBeforeRef.current = document.activeElement;
+  wasOpenRef.current = open;
   useEffect(() => {
     if (!open) return;
+    // Open again before focus went back: it stays. React's development double mount gets here on every opening.
+    window.cancelAnimationFrame(restoreFrameRef.current);
 
     const dialog = containerRef.current;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focused = dialog?.contains(document.activeElement) ? focusedBeforeRef.current : document.activeElement;
+    const opener = focused instanceof HTMLElement ? focused : null;
     const focusInitial = window.requestAnimationFrame(() => {
       const container = containerRef.current;
       // A dialog opened above this one before the frame came (WebKit can hold frames back) owns focus now.
@@ -110,7 +119,7 @@ export function useDialogFocusScope(
       document.removeEventListener("keydown", trapFocus);
       // Closing an underlying dialog must not move focus out of the topmost
       // dialog that was opened above it.
-      if (!isActive || isActive()) restoreDialogFocus(dialog, restoreFocusRef, opener);
+      if (!isActive || isActive()) restoreFrameRef.current = restoreDialogFocus(dialog, restoreFocusRef, opener);
     };
     // isActive is read at event time through a ref-backed callback.
     // eslint-disable-next-line react-hooks/exhaustive-deps

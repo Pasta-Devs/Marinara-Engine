@@ -55,6 +55,7 @@ import {
   gameDmSettingsFromMetadata,
   hasGameDmTag,
 } from "@marinara-engine/shared";
+import { withFightLeftToStory } from "../game/cya-rules.js";
 import { GAME_STARTING_GEAR_TAKEN_KEY, readGameStartingGearTaken } from "../game/game-starting-gear.service.js";
 import {
   currentRoomGeneration,
@@ -501,6 +502,8 @@ import {
   activeRoleplayNoteCharacters,
   RoleplayCommandStreamFilter,
   type RoleplayCommand,
+  commandAgentIds,
+  usesGameMusicDj,
 } from "./roleplay-commands.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
@@ -754,6 +757,7 @@ import {
 import { normalizePromptTimeZone, toZonedWallClockDate } from "../conversation/timezone.js";
 import { resolveStoryClockSource } from "../conversation/story-clock.js";
 import { shouldAttachSummariesToAgents } from "./roleplay-summary-retrieval.js";
+import { withHistoryGapMarkers } from "./history-gaps.js";
 import { executeKnowledgeRetrieval } from "../agents/knowledge-retrieval.js";
 import { executeKnowledgeRouter } from "../agents/knowledge-router.js";
 import { extractFileText, getFilePageSource, getSourceFilePath } from "../../routes/knowledge-sources.routes.js";
@@ -1326,8 +1330,13 @@ import {
   stampLorebookWriteApprovalSource,
 } from "../../routes/generate/agent-write-approval.js";
 import { pickFromRandomPool } from "../connections/random-pool.js";
-import { rollDieSecurely } from "@marinara-engine/shared";
+import { errorMessage, rollDieSecurely } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import {
+  holdGeneration,
+  stopHeldGenerations,
+  waitForChatPackages,
+} from "../capability-packages/capability-package-gates.js";
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
@@ -1402,7 +1411,11 @@ export function createGenerationRunner(
 
   type ActiveGeneration = ActiveAgentRun;
 
-  const executeGeneration: GenerationRunner = async (request, reply) => {
+  const executeGeneration = async (
+    request: Parameters<GenerationRunner>[0],
+    reply: GenerationOutput,
+    held: ReturnType<typeof holdGeneration>,
+  ) => {
     const input = generateRequestSchema.parse(request);
     const chatGenerationTimeoutMs = getChatGenerationTimeoutMs();
     const requestDebug = input.debugMode === true;
@@ -1660,6 +1673,8 @@ export function createGenerationRunner(
     if (activeGenerations.has(input.chatId)) {
       return rejectGenerationOutput(reply, 409, { error: "A generation is already in progress for this chat" });
     }
+    // Stop was pressed between the wait for packages and this point.
+    if (held.signal.aborted) return rejectGenerationOutput(reply, 499, { error: "Stopped before it started." });
     // Register immediately after the concurrency check. The rest of setup
     // awaits DB/connection work, so delaying this left a small double-submit
     // window where two requests for the same chat could both pass the guard.
@@ -1683,6 +1698,7 @@ export function createGenerationRunner(
       stopId: input.stopId,
     };
     activeGenerations.set(input.chatId, activeGenerationRecord);
+    held.release();
     lastFailures.delete(input.chatId);
     const releaseActiveGeneration = () => {
       if (activeGenerations.get(input.chatId)?.abortController === abortController) {
@@ -2799,26 +2815,14 @@ export function createGenerationRunner(
         impersonateBlockAgents: input.impersonateBlockAgents,
       });
       const personaFieldSettings = await loadPersonaStatsFieldSettings(agentsStore);
-      const roleplayCommandAgentIds = new Set<string>();
-      if (chatMode === "roleplay" && !input.impersonate) {
-        if (isRoleplayCommandAllowed(chatMeta, "illustrate", null)) roleplayCommandAgentIds.add("illustrator");
-        if (
-          isRoleplayCommandEnabled(chatMeta, "combat") &&
-          Array.isArray(chatMeta.activeAgentIds) &&
-          chatMeta.activeAgentIds.includes("combat")
-        )
-          roleplayCommandAgentIds.add("combat");
-        if (isRoleplayCommandAllowed(chatMeta, "music", null) && activeMusicPlayerSource)
-          roleplayCommandAgentIds.add("spotify");
-      }
+      const roleplayCommandAgentIds = new Set(
+        chatMode === "roleplay" && !input.impersonate ? commandAgentIds(chatMode, chatMeta) : [],
+      );
+      if (!activeMusicPlayerSource) roleplayCommandAgentIds.delete("spotify");
       const persistedChatActiveAgentIds: string[] = Array.isArray(chatMeta.activeAgentIds)
         ? (chatMeta.activeAgentIds as string[])
         : [];
-      const gameMusicDjEnabled =
-        chatMode === "game" &&
-        (chatMeta.gameUseMusicDj === true ||
-          chatMeta.gameUseSpotifyMusic === true ||
-          persistedChatActiveAgentIds.includes("youtube"));
+      const gameMusicDjEnabled = usesGameMusicDj(chatMode, chatMeta);
       const gameSpotifyMusicEnabled = gameMusicDjEnabled && activeMusicPlayerSource === "spotify";
       const normalizedPersistedChatActiveAgentIds = persistedChatActiveAgentIds.map((agentId) =>
         agentId === "youtube" ? "spotify" : agentId,
@@ -2968,6 +2972,14 @@ export function createGenerationRunner(
           .map((message: any) => message.id),
       );
       const initialLatestUserMessageId = [...chatMessages].reverse().find((message) => message.role === "user")?.id;
+      // A fight left to the story does not open its screen again with the reply that goes on telling it, whatever writes
+      // that reply's last words. What the player sent is read before the reply is saved.
+      const sentBeforeReply =
+        requestChatMode === "game" && !input.impersonate
+          ? (await gameRepliesBefore(db, input.chatId, input.regenerateMessageId ?? input.continueMessageId ?? null))
+              .player
+          : null;
+      const leftToStory = (text: string) => withFightLeftToStory(text, sentBeforeReply);
       // Names in a sent clip's prompt ("Alice: …") stay in its history note; read once, on the first note.
       let chatSpeakerNamesPromise: Promise<string[]> | null = null;
       const getChatSpeakerNames = () => (chatSpeakerNamesPromise ??= resolveChatSpeakerNames(chars, chat));
@@ -3848,13 +3860,14 @@ export function createGenerationRunner(
           chatMetadata: chatMeta,
           contextBudgetTokens: summaryHistoryBudgetTokens,
         });
+        const includeSummaryHeaders = resolveEffectiveChatSummaryIncludeHeaders(
+          chatMeta,
+          await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
+        );
         const activeChatSummarySource = advancedMemoryEnabled
           ? { text: null, layout: null, recalledSummaries: null, picks: [] }
           : await resolveRoleplayChatSummaryPromptSource({
-              includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
-                chatMeta,
-                await appSettings.get(CHAT_SUMMARY_PROMPT_SETTINGS_KEY),
-              ),
+              includeHeaders: includeSummaryHeaders,
               characterNames: await getGroupHistoryCharacterNamesById(),
               chatMode,
               chatMetadata: chatMeta,
@@ -10838,9 +10851,28 @@ export function createGenerationRunner(
             return fit.messages;
           };
 
+          const savedMessageIds = new Set(allChatMessages.map((message) => message.id));
           const initialProviderMessages = advancedPreparedProviderMessages
             ? await fitPromptForSend(advancedPreparedProviderMessages)
-            : prepareProviderMessages(await fitPromptForSend(toProviderMessages(preparedMessagesForGen)));
+            : prepareProviderMessages(
+                await fitPromptForSend(
+                  toProviderMessages(
+                    withHistoryGapMarkers(
+                      preparedMessagesForGen,
+                      chatMode === "roleplay" && includeSummaryHeaders
+                        ? {
+                            // Replies saved earlier in this turn follow the chat as it was read.
+                            allMessages: [
+                              ...allChatMessages,
+                              ...roleplayTimeline.filter((message) => !savedMessageIds.has(message.id)),
+                            ],
+                            summaryEntries: chatMeta.summaryEntries,
+                          }
+                        : null,
+                    ),
+                  ),
+                ),
+              );
           finalPromptSent = initialProviderMessages;
           rememberMainPromptPreviewForAgents(initialProviderMessages);
 
@@ -11328,6 +11360,12 @@ export function createGenerationRunner(
             }
           }
 
+          const keptInStory = leftToStory(fullResponse);
+          if (keptInStory !== fullResponse) {
+            fullResponse = keptInStory;
+            contentReplaced = true;
+          }
+
           // ── LOG_LEVEL=debug or Settings -> Advanced -> Debug mode: log full response + usage to server console ──
           if (isDebug || requestDebug) {
             debugLog("[debug] LLM response (%d chars, %dms):\n%s", fullResponse.length, durationMs, fullResponse);
@@ -11529,7 +11567,7 @@ export function createGenerationRunner(
                 targetCharId,
                 conn.model,
               );
-              fullResponse = promotableThinking;
+              fullResponse = leftToStory(promotableThinking);
               fullThinking = "";
               providerThinking = "";
               replyThinking = "";
@@ -12116,6 +12154,7 @@ export function createGenerationRunner(
                 persona ? personaName : null,
                 chatMeta.gameRuleset != null,
               ).trim();
+              narration = leftToStory(narration);
               fullResponse = [narration, ...records].join("\n");
               if (hierarchicalMapsEnabledForChat) {
                 const spatial = extractAssistantSpatialDirective(fullResponse);
@@ -17841,6 +17880,7 @@ export function createGenerationRunner(
                         );
                       }
                     }
+                    sanitizedEditedText = leftToStory(sanitizedEditedText);
                     const changes = Array.isArray(edData.changes)
                       ? (edData.changes as Array<{ description: string }>)
                       : [{ description: "Rewrote the assistant response." }];
@@ -18692,24 +18732,61 @@ export function createGenerationRunner(
 
   const runGeneration: GenerationRunner = async (request, output, roomContext) => {
     const input = generateRequestSchema.parse(request);
-    const chat = await chats.getById(input.chatId);
-    if (!chat) return rejectGenerationOutput(output, 404, { error: "Chat not found" });
-    let policy;
+    const saved = await chats.getById(input.chatId);
+    if (!saved) return rejectGenerationOutput(output, 404, { error: "Chat not found" });
+    // A closed connection is not a Stop: the held message still runs and is saved for the client to find.
+    const spatialTransition = !!input.pendingSpatialTransition;
+    // While it waits, Stop ends it and the chat's status reports it as active.
+    const held = holdGeneration(input.chatId, input.stopId);
     try {
-      policy = resolveRoomGenerationPolicy(
-        input.chatId,
-        parseExtra(chat.metadata),
-        parseJsonField<string[]>(chat.characterIds, []),
-        roomContext,
-      );
-    } catch (error) {
-      return rejectGenerationOutput(output, 409, { error: (error as Error).message, code: "room_generation_required" });
+      let chat: Awaited<ReturnType<typeof waitForChatPackages<NonNullable<typeof saved>>>>;
+      let stopKeepalive: (() => void) | undefined;
+      try {
+        const signal = roomContext?.signal ? AbortSignal.any([roomContext.signal, held.signal]) : held.signal;
+        chat = await waitForChatPackages(db, saved, signal, { spatialTransition }, (packages) => {
+          startSseReply(output, { "X-Accel-Buffering": "no" });
+          sendSseEvent(output, { type: "packages_starting", data: { packages } });
+          stopKeepalive ??= startSseKeepalive(output);
+        });
+        if (stopKeepalive) sendSseEvent(output, { type: "packages_starting", data: { packages: [] } });
+      } catch (error) {
+        if (!stopKeepalive) throw error;
+        return rejectGenerationOutput(output, 503, { error: (error as Error).message });
+      } finally {
+        stopKeepalive?.();
+      }
+      // A message that did not wait is the run's own to stop from here, unless a Stop came during the check.
+      if (!stopKeepalive && !held.signal.aborted) held.release();
+      if (chat === false) return rejectGenerationOutput(output, 499, { error: "Stopped before it started." });
+      if (!chat) return rejectGenerationOutput(output, 404, { error: "Chat not found" });
+      let policy;
+      try {
+        policy = resolveRoomGenerationPolicy(
+          input.chatId,
+          parseExtra(chat.metadata),
+          parseJsonField<string[]>(chat.characterIds, []),
+          roomContext,
+        );
+      } catch (error) {
+        return rejectGenerationOutput(output, 409, {
+          error: (error as Error).message,
+          code: "room_generation_required",
+        });
+      }
+      // Built-in model requests made while this reply is prepared rank above everything else;
+      // the context drops a level once the reply is written (see local-model-priority.ts).
+      return await runWithLocalModelPriority("prepare", () =>
+        runWithRoomGeneration(policy, () => executeGeneration(input, output, held)),
+      ).catch((error: unknown) => {
+        // After a wait the answer is a stream already, so an error before the run's own stream goes there too.
+        if (!stopKeepalive || "kind" in output) throw error;
+        logger.error(error, "Generation failed after waiting for packages");
+        return rejectGenerationOutput(output, 500, { error: errorMessage(error) });
+      });
+    } finally {
+      // Usually released already, once the run is registered and Stop finds it there.
+      held.release();
     }
-    // Built-in model requests made while this reply is prepared rank above everything else;
-    // the context drops a level once the reply is written (see local-model-priority.ts).
-    return runWithLocalModelPriority("prepare", () =>
-      runWithRoomGeneration(policy, () => executeGeneration(input, output)),
-    );
   };
 
   return runGeneration;
@@ -18724,6 +18801,8 @@ export async function stopGeneration(
   chatId: string,
   body: { agentsOnly?: boolean; stopId?: unknown },
 ): Promise<{ aborted: false; reason: string } | { aborted: true; count: number }> {
+  // A message still waiting for packages has no run yet.
+  const held = stopHeldGenerations(chatId, body.stopId, body.agentsOnly === true);
   const agentRuns = [...(activeAgentRuns.get(chatId) ?? [])];
   const registeredGeneration = activeGenerations.get(chatId);
   const activeGeneration =
@@ -18741,6 +18820,7 @@ export async function stopGeneration(
     ),
   );
   if (abortControllers.length === 0) {
+    if (held > 0) return { aborted: true, count: held };
     return { aborted: false, reason: "No active generation for this chat" };
   }
 
@@ -18763,5 +18843,5 @@ export async function stopGeneration(
   // Keep the entry registered until the generation route reaches its
   // identity-checked finally block. Deleting here opens a same-chat race where
   // a replacement request can register before the aborted request has unwound.
-  return { aborted: true, count: abortControllers.length };
+  return { aborted: true, count: abortControllers.length + held };
 }
