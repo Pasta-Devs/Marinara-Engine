@@ -26,6 +26,8 @@ You can pick only certain places. On a grid map, a square must be next to your p
 2. A **Map position:** chip with the place name appears above the message box.
 3. Type your message and send it. Marinara adds a short line like `*moves to <place>*` to the front of your message.
 
+The GM is told that the party has just arrived, so the next scene takes place at the new location. The tracker's location changes with the move too.
+
 To cancel, click the clear button (X) on the **Map position:** chip. Its tooltip reads **Clear destination**.
 
 On a phone, tap a node once to select it, then tap **Set destination** in the footer. A node marked **You are here** is your current location.
@@ -51,9 +53,25 @@ This is a manual override, separate from the automatic clock. The clock may also
 
 ## How time passes
 
-Every new game starts at Day 1, 08:00. After each turn, scene analysis checks the narration and moves the clock when the story reaches another time of day, such as nightfall or the morning after a night's sleep. Talking or exploring alone does not move it. When it moves to an earlier time of day, such as from night to morning, the day number goes up by one.
+Every new game starts at Day 1, 08:00. Every Game Master turn outside a fight moves the clock. An ordinary turn of talk takes 15 minutes. When a turn takes longer or shorter, the GM says how long, and Marinara moves the clock by a fixed amount for that kind of turn:
 
-Scene analysis needs **Enable agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an experience does not need **Enable agents**. Without scene analysis, set the day and time by hand.
+| Kind of turn   | Time       |
+| -------------- | ---------- |
+| A quick moment | 5 minutes  |
+| Talk           | 15 minutes |
+| Shopping       | 20 minutes |
+| A search       | 25 minutes |
+| Exploring      | 30 minutes |
+| Crafting       | 45 minutes |
+| A rest         | 1 hour     |
+| Travel         | 2 hours    |
+| Sleep          | 8 hours    |
+
+Regenerating or continuing a reply does not move the clock again. A trip on the world map adds the days it takes.
+
+Scene analysis can also move the clock forward when the story clearly reaches another time of day, such as nightfall or the morning after a night's sleep. When it moves to an earlier time of day, such as from night to morning, the day number goes up by one. Scene analysis needs **Enable agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an experience does not need **Enable agents**.
+
+The GM is told the day and time on every turn, together with where the party is.
 
 ## Weather
 

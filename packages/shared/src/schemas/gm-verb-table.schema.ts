@@ -97,6 +97,7 @@ export const RESERVED_GM_TAG_NAMES = Object.freeze([
   "story",
   "tag",
   "thought",
+  "time",
   "whisper",
   "widget",
   "world",
