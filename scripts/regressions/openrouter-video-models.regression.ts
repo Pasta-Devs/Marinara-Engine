@@ -46,6 +46,7 @@ const models = [
   listed("tbc/mischief-2", [5, 10, 15], ["768p"], both, true),
   listed("minimax/hailuo-3", seconds(5, 15), ["2K"], both, true),
   listed("google/veo-3.1", [4, 6, 8], ["720p", "1080p", "4K"], both, true),
+  listed("google/gemini-omni-1.2-flash", seconds(3, 15), ["720p"], both, false),
   listed("minimax/hailuo-2.3", [6, 10], ["1080p"], ["first_frame"], false, { supported_aspect_ratios: ["16:9"] }),
 ];
 const needsAClip = listed("runway/aleph-2", null, null, both, false, { required_input_modalities: ["video"] });
@@ -212,6 +213,8 @@ try {
     ["minimax/hailuo-3", 8, "720p", 8, "2K", both, false],
     ["google/veo-3.1", 10, "768p", 8, "720p", both, false],
     ["google/veo-3.1", 5, "1080p", 4, "1080p", both, false],
+    // Its list says 15 seconds, but Google makes at most ten between two pictures.
+    ["google/gemini-omni-1.2-flash", 15, "720p", 10, "720p", both, undefined],
     ["future/video", 25, "1080p", 25, "1080p", both, false],
   ] as const) {
     const body = await sentRequest("https://openrouter.ai/api/v1", model, duration, resolution);

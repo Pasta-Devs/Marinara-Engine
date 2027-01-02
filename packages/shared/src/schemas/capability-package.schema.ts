@@ -1856,7 +1856,7 @@ const capabilityPackageManifestBaseSchema = z
 // 1.884: `runtime.integrations.videos.animateGalleryImage()` takes a picture to end the clip on (`lastFrameImage`) and
 //        pictures of the people in it (`characterImages`), and `videos.describe()` says what the connection takes of them:
 //        `endsOnPicture`, `characterPictures` and `maxSecondsWithPictures`. Soft seam: an older Engine leaves the three
-//        out and ignores the pictures, so a package feature-detects them. Requires `network`.
+//        out and ignores the pictures, so a package feature-detects them. No new permission.
 export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 884 } as const);
 
 const capabilityApiVersionSchema = z
