@@ -12646,7 +12646,13 @@ export function createGenerationRunner(
               chatMode === "game" && !input.impersonate
                 ? {
                     ...((chatMeta.gameMap as { partyPosition?: unknown } | undefined)?.partyPosition !== undefined
-                      ? { mapAt: (chatMeta.gameMap as { partyPosition?: unknown }).partyPosition }
+                      ? {
+                          mapAt: (chatMeta.gameMap as { partyPosition?: unknown }).partyPosition,
+                          // (which map: two maps can share a cell or a node id)
+                          ...(typeof (chatMeta.gameMap as { id?: unknown }).id === "string"
+                            ? { mapId: (chatMeta.gameMap as { id: string }).id }
+                            : {}),
+                        }
                       : {}),
                     bondWeek: gameBondWeek(typeof clockDay === "number" && Number.isFinite(clockDay) ? clockDay : 1),
                   }
@@ -12786,10 +12792,11 @@ export function createGenerationRunner(
               !turnRowHadTime &&
               (!rowNow || (rowNow as { time?: unknown }).time === (baseSnapshot as { time?: unknown } | null)?.time);
             const rowPatch =
-              madeRow && baseSnapshot
+              // (locks as the row being written has them: a tool may have copied a new lock onto it)
+              madeRow && (rowNow ?? baseSnapshot)
                 ? applyTrackerFieldLocksToGameStatePatch(
                     { ...patch, time: turnRowTime },
-                    parseGameStateRow(baseSnapshot as Record<string, unknown>),
+                    parseGameStateRow((rowNow ?? baseSnapshot) as Record<string, unknown>),
                   )
                 : madeRow
                   ? { ...patch, time: turnRowTime }

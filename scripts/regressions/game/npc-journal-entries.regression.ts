@@ -14,6 +14,7 @@ import {
   gameMemoriesAfterReplies,
   gameMemoriesText,
   gameMemoryEditsAfterSwipeRemoval,
+  gameMemoryNameMentioned,
   gameMemoryPeopleNamed,
 } from "../../../packages/shared/src/features/game-memories.js";
 import { readGameMemories } from "../../../packages/server/src/services/game/game-memories.service.js";
@@ -516,6 +517,11 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
     { "r1~1:1": null, "r2~0:0": "B.", old: "C." },
   );
   assert.equal(gameMemoryEditsAfterSwipeRemoval({ "r2~0:0": "B." }, "r1", 0), null, "no edit of the reply, no change");
+  // A person is named by a word of their name, short names too, never inside another word.
+  assert.equal(gameMemoryNameMentioned("Bo", "I ask Bo about the road."), true);
+  assert.equal(gameMemoryNameMentioned("Old Man", "She told many tales."), false);
+  assert.equal(gameMemoryNameMentioned("Mira Voss", "Voss waves."), true);
+  assert.equal(gameMemoryNameMentioned("明月", "我问明月。"), true, "a script without spaces is looked for as it is");
   // A person may be called anything, "constructor" too.
   const odd = readGameMemories({}, [
     {

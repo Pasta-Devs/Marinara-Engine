@@ -33,6 +33,7 @@ import {
   gameBondOffScreenPairs,
   gameBondWeekText,
   gameMemoriesText,
+  gameMemoryNameMentioned,
   gameMemoryPeopleNamed,
 } from "@marinara-engine/shared";
 import { gameBondTellingsFor } from "../game/game-bonds.service.js";
@@ -433,14 +434,17 @@ export async function injectGameGmPromptRuntime(args: {
   const storedMessages = (await args.chats.listMessages?.(args.chatId)) ?? [];
   const turnBoundary = { replacingMessageId: args.replacingMessageId, continuingMessageId: args.continuingMessageId };
   const lastTurn = lastGameMasterReplyExtra(storedMessages, turnBoundary);
-  const lastTold = lastTurn?.[GAME_TURN_EXTRA] as { mapAt?: unknown; bondWeek?: unknown } | undefined;
+  const lastTold = lastTurn?.[GAME_TURN_EXTRA] as { mapAt?: unknown; mapId?: unknown; bondWeek?: unknown } | undefined;
 
   // One place for the party: its map's, or the tracker's when the game has no map. Only a move since the last turn
   // is an arrival; the first turn starts wherever the game does.
   const mapPlace = gameMap ? gameMapPlaceLabel(gameMap) : null;
   const movedSinceLastTurn =
     lastTold?.mapAt !== undefined
-      ? !!currentMapPos && JSON.stringify(lastTold.mapAt) !== JSON.stringify(currentMapPos)
+      ? !!currentMapPos &&
+        (JSON.stringify(lastTold.mapAt) !== JSON.stringify(currentMapPos) ||
+          // (a reply saved before the map id was kept compares the position only)
+          (typeof lastTold.mapId === "string" && lastTold.mapId !== gameMap?.id))
       : !!lastMapPos && playerMoved;
   let gameWhere: GmPromptContext["gameWhere"];
   try {
@@ -594,12 +598,7 @@ export async function injectGameGmPromptRuntime(args: {
         .map((message) => (typeof message.content === "string" ? message.content.toLowerCase() : ""))
         .join("\n");
       const named = people
-        .filter((person) =>
-          person.name
-            .toLowerCase()
-            .split(/\s+/u)
-            .some((part) => part.length > 2 && recent.includes(part)),
-        )
+        .filter((person) => gameMemoryNameMentioned(person.name, recent))
         .map((person) => person.name);
       const inScene = gameMemoryPeopleNamed(book, [...partyNames, ...present, ...named]).slice(0, 8);
       return (
