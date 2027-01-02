@@ -979,6 +979,7 @@ import {
   createInitialTime,
   formatGameTime,
   gameClockMinutes,
+  gameTurnMinutes,
   type GameTime,
 } from "../game/time.service.js";
 import { runTurnGameBotTurns } from "../turn-games/turn-game-bot-runner.service.js";
@@ -6695,6 +6696,7 @@ export function createGenerationRunner(
             ...(gmCtx.foesLikely ? { foesLikely: gmCtx.foesLikely } : {}),
             sessionNumber,
             gameTime,
+            ...(gmCtx.gameWhere ? { gameWhere: gmCtx.gameWhere } : {}),
             map: gameMap,
             partyNames: gmCtx.partyNames,
             playerName: gmCtx.playerName,
@@ -12779,9 +12781,23 @@ export function createGenerationRunner(
             return projectGameSnapshotLocation(current, await ownerSpatialProjectionPromise);
           };
 
+          // Every Game Master turn out of a fight takes time (the owner's call, 2027-01-02): the kind its [time:] tag
+          // names, or a talk's. A walk or told days already moved the clock, and a regeneration or a continuation
+          // does not move it again.
+          const turnClockMinutes =
+            chatMode === "game" &&
+            !input.impersonate &&
+            !input.regenerateMessageId &&
+            !input.continueMessageId &&
+            chatMeta.gameActiveState !== "combat" &&
+            !turnToldWalk &&
+            !(turnClockDays > 0) &&
+            fullResponse.trim()
+              ? gameTurnMinutes(fullResponse)
+              : 0;
           // A party's clock, consumed walk and aged bag must survive the same interruption.
           const saveTurnClock = async (store: typeof chats, messageId: string, swipeIndex: number, tx?: DB) => {
-            if (!turnToldWalk && !turnToldVisit && !(turnClockDays > 0)) return;
+            if (!turnToldWalk && !turnToldVisit && !(turnClockDays > 0) && !(turnClockMinutes > 0)) return;
             // Cleared first, so a failed write never leaves a told walk pending to be told twice.
             let clock: GameTime | undefined;
             await store.patchMetadata(
@@ -12793,11 +12809,11 @@ export function createGenerationRunner(
                 ...(turnToldVisit && worldTownVisitFromMetadata(fresh)?.id === turnToldVisit.id
                   ? { gameTownVisit: null }
                   : {}),
-                ...(turnClockDays > 0
+                ...(turnClockDays > 0 || turnClockMinutes > 0
                   ? {
                       gameTime: (clock = addMinutes(
                         (fresh.gameTime as GameTime) ?? createInitialTime(),
-                        turnClockDays * 24 * 60,
+                        turnClockDays * 24 * 60 + turnClockMinutes,
                       )),
                     }
                   : {}),
@@ -12827,7 +12843,7 @@ export function createGenerationRunner(
                 });
               else await state.updateLatest(input.chatId, patch);
             }
-            if (!tx) await passGameInventoryTime(db, input.chatId, turnClockDays * 24 * 60);
+            if (!tx) await passGameInventoryTime(db, input.chatId, turnClockDays * 24 * 60 + turnClockMinutes);
           };
 
           let inventoryLive: RulesetLiveStates | undefined;

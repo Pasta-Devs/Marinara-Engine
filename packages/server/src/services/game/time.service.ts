@@ -43,6 +43,38 @@ export function advanceTime(current: GameTime, action: string): GameTime {
   return addMinutes(current, minutes);
 }
 
+/** How long a Game Master's turn takes in the story, by the kind it names in `[time: took="..."]`. The Engine moves
+ *  the clock, never the model, so a long talk passes time even when the narration never says so. */
+export const GAME_TURN_SPANS = Object.freeze({
+  moment: 5,
+  talk: 15,
+  shop: 20,
+  search: 25,
+  explore: 30,
+  craft: 45,
+  rest: 60,
+  travel: 120,
+  sleep: 480,
+} as const);
+export type GameTurnSpan = keyof typeof GAME_TURN_SPANS;
+
+const TURN_TIME_TAG = /\[time:([^[\]]*)\]/giu;
+const TOOK = /\btook\s*=\s*["']?([a-z_ ]+)/iu;
+
+/** The minutes one Game Master reply takes: the longest kind its `[time:]` tags name, or a talk's when it names none. */
+export function gameTurnMinutes(reply: string): number {
+  let minutes = 0;
+  for (const [, body] of reply.matchAll(TURN_TIME_TAG)) {
+    const kind = TOOK.exec(body ?? "")?.[1]
+      ?.trim()
+      .toLowerCase()
+      .replace(/\s+/gu, "_");
+    const span = kind && Object.hasOwn(GAME_TURN_SPANS, kind) ? GAME_TURN_SPANS[kind as GameTurnSpan] : 0;
+    minutes = Math.max(minutes, span);
+  }
+  return minutes || GAME_TURN_SPANS.talk;
+}
+
 /** The clock as minutes since day 0, for how long passed between two times. */
 export function gameTimeMinutes(time: GameTime): number {
   return time.day * 24 * 60 + time.hour * 60 + time.minute;

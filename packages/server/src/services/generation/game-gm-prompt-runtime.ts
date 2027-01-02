@@ -31,10 +31,11 @@ import {
   gameBondsText,
 } from "@marinara-engine/shared";
 import { gameBondTellingsFor } from "../game/game-bonds.service.js";
-import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
+import { buildGmSystemPrompt, gameMapPlaceLabel, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
 import { getMoraleTier, formatMoraleContext } from "../game/morale.service.js";
+import { createInitialTime, formatGameTime, gameClockMinutes, type GameTime } from "../game/time.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { isInferenceAvailable as isSidecarInferenceAvailable } from "../sidecar/sidecar-inference.service.js";
 import { cardPromptText } from "../prompt/card-text.js";
@@ -398,6 +399,10 @@ export async function injectGameGmPromptRuntime(args: {
       if (weatherContext && typeof note === "string" && note.trim()) weatherContext += `\n${note.trim()}`;
       if (snap.time || snap.date) gameTime = [snap.date, snap.time].filter(Boolean).join(", ");
     }
+    // The game's own clock, which every turn moves, wins over the tracker's words for the time.
+    const clock = args.chatMetadata.gameTime as GameTime | undefined;
+    if (gameClockMinutes(clock) !== undefined)
+      gameTime = [snap?.date, formatGameTime({ ...createInitialTime(), ...clock! })].filter(Boolean).join(", ");
   } catch {
     /* ignore */
   }
@@ -418,6 +423,19 @@ export async function injectGameGmPromptRuntime(args: {
     const freshChat = await args.chats.getById(args.chatId);
     const freshMeta = freshChat ? parseExtra(freshChat.metadata) : args.chatMetadata;
     await args.chats.updateMetadata(args.chatId, { ...freshMeta, lastMapPosition: currentMapPos });
+  }
+
+  // One place for the party: its map's, or the tracker's when the game has no map. Only a move since the last turn
+  // is an arrival; the first turn starts wherever the game does.
+  // ponytail: a regeneration after a move loses the arrival line, since the move is recorded when the first telling
+  // is prompted; a per-message record of the position would keep it.
+  const mapPlace = gameMap ? gameMapPlaceLabel(gameMap) : null;
+  let gameWhere: GmPromptContext["gameWhere"];
+  try {
+    const place = mapPlace ?? (await args.selectedGameStateSnapshotPromise)?.location?.trim();
+    if (place) gameWhere = { place, justArrived: !!mapPlace && !!lastMapPos && playerMoved && gameTurnNumber > 1 };
+  } catch {
+    /* non-fatal */
   }
 
   let perceptionHintsBlock: string | undefined;
@@ -500,6 +518,7 @@ export async function injectGameGmPromptRuntime(args: {
       !!args.chatMetadata.gameImageConnectionId,
     artStylePrompt: resolveGameSetupArtStylePrompt(setupConfig) || undefined,
     gameTime,
+    ...(gameWhere ? { gameWhere } : {}),
     weatherContext,
     playerNotes,
     hudWidgets: Array.isArray(args.chatMetadata.gameWidgetState)
