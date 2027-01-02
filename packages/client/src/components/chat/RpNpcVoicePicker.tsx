@@ -1,11 +1,15 @@
+import { useQueries } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import type { GameNpcVoice, PresentCharacter } from "@marinara-engine/shared";
+import { isGamePartyNpcId, type GameNpcVoice, type PresentCharacter } from "@marinara-engine/shared";
+import { characterKeys, usePersona } from "../../hooks/use-characters";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useTTSConfig } from "../../hooks/use-tts";
+import { api } from "../../lib/api-client";
 import { parseChatMetadata } from "../../lib/chat-display";
-import { readRpNpcVoices, resolveRpNpcVoice } from "../../lib/rp-npc-voices";
+import { getChatCharacterIds } from "../../lib/chat-macros";
+import { isCardSpeaker, readRpNpcVoices, resolveRpNpcVoice } from "../../lib/rp-npc-voices";
 import { isTTSNarratorSpeaker } from "../../lib/tts-dialogue";
 import { useChatStore } from "../../stores/chat.store";
 import { useGameStateStore } from "../../stores/game-state.store";
@@ -39,8 +43,20 @@ export function RpNpcVoicePicker({
   const present = useGameStateStore((s) => (s.current?.chatId === chatId ? s.current.presentCharacters : undefined));
   const { mutateAsync } = useUpdateChatMetadata({ serialize: true });
   const name = (typeof target === "string" ? target : target.name).trim();
-  if (!config?.enabled || chat?.id !== chatId || chat.mode !== "roleplay" || !name || isTTSNarratorSpeaker(name))
-    return null;
+  const available = config?.enabled === true && chat?.id === chatId && chat.mode === "roleplay";
+  // The same cards the open chat has loaded already, so this reads the cache.
+  const cards = useQueries({
+    queries: (available ? [...new Set([...getChatCharacterIds(chat), chat.personaCharacterId ?? ""])] : [])
+      .filter((id) => id && !isGamePartyNpcId(id))
+      .map((id) => ({
+        queryKey: characterKeys.detail(id),
+        queryFn: () => api.get<{ id: string; data?: unknown }>(`/characters/${id}`),
+        retry: false,
+        staleTime: 5 * 60_000,
+      })),
+  }).flatMap(({ data }) => (data ? [data] : []));
+  const { data: persona } = usePersona(available ? (chat.personaId ?? null) : null, { inChat: true });
+  if (!available || !name || isTTSNarratorSpeaker(name) || isCardSpeaker(name, cards, persona)) return null;
   const resolve = (metadata: unknown) =>
     resolveRpNpcVoice(readRpNpcVoices(parseChatMetadata(metadata).rpNpcVoices), present ?? [], target);
   const choice = resolve(chat.metadata);

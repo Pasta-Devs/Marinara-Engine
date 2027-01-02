@@ -838,6 +838,27 @@ try {
     gaps.every((ms) => ms >= 170),
     `speaker changes need a beat, got ${gaps}`,
   );
+  // A new reading starts in the pause between two speakers. Ending the old one must not show the new one as idle.
+  let newerReading!: Promise<void>;
+  await ttsService.speakSequence(
+    [
+      { text: "Who is there?", speaker: "Jubilee" },
+      { text: "Nobody.", speaker: "Magik" },
+    ],
+    "interrupted",
+    {
+      progressive: true,
+      onChunkEnd: () => {
+        globalThis.fetch = () => new Promise(() => undefined);
+        newerReading ??= ttsService.speakSequence([{ text: "A newer reply." }], "newer", { progressive: true });
+      },
+    },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual([ttsService.getState(), ttsService.getActiveId()], ["loading", "newer"]);
+  ttsService.stop();
+  globalThis.fetch = speechFetch;
+  await Promise.race([newerReading, new Promise((resolve) => setTimeout(resolve, 20))]);
   queryClient.removeQueries({ queryKey: ["tts", "config"], exact: true });
   assert.deepEqual(failures, [], `Cache identity failures: ${failures.join("; ")}`);
   console.log("TTS sequence cache identity: source, voice, aliases, cleanup and native chat/Game controls passed");

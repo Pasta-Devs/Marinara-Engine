@@ -1,10 +1,17 @@
 import {
+  parseCardData,
   trimmedStringOrNull,
   type ChatMetadata,
   type GameNpcVoice,
   type PresentCharacter,
 } from "@marinara-engine/shared";
-import { normalizeTTSCharacterName } from "./tts-dialogue";
+import {
+  findTTSCharacterIdBySpeakerName,
+  isTTSSpeakerAmbiguous,
+  normalizeTTSCharacterName,
+  type TTSSpeakerCard,
+  type TTSVoicePersona,
+} from "./tts-dialogue";
 import { parseChatMetadata } from "./chat-display";
 
 type RpNpcIdentity = Pick<PresentCharacter, "characterId" | "idAliases" | "name">;
@@ -19,6 +26,38 @@ export function rpVoiceLookup(metadata: unknown, present: readonly RpNpcIdentity
   const entries = readRpNpcVoices(parseChatMetadata(metadata).rpNpcVoices);
   if (!entries.length) return undefined;
   return (name: string) => resolveRpNpcVoice(entries, present, name).voice;
+}
+
+/**
+ * Whether one name has stood for different NPCs in this chat, such as two guards in two towns. An older message then
+ * needs its own scene to tell which of them speaks; the scene of now would give it the wrong voice.
+ */
+export function rpNpcNamesRepeat(metadata: unknown, present: readonly RpNpcIdentity[]): boolean {
+  const entries = readRpNpcVoices(parseChatMetadata(metadata).rpNpcVoices);
+  const keyOf = (npc: { name: string }) => normalizeTTSCharacterName(npc.name);
+  return entries.some(
+    (entry, index) =>
+      entries.some((other, otherIndex) => otherIndex > index && keyOf(other) === keyOf(entry)) ||
+      (entry.ids.length > 0 &&
+        present.some((npc) => keyOf(npc) === keyOf(entry) && !npcIds(npc).some((id) => entry.ids.includes(id)))),
+  );
+}
+
+/** Whether playback gives a name to the chat's cards or its persona. It then never looks for an NPC's voice. */
+export function isCardSpeaker(
+  name: string,
+  cards: readonly { id: string; data?: unknown }[],
+  persona?: TTSVoicePersona | null,
+): boolean {
+  const characters = cards.map(({ id, data }) => {
+    const { name: cardName, extensions } = parseCardData(data);
+    const { convoDisplayName, nameAliases } = extensions as Partial<TTSSpeakerCard>;
+    return [id, { name: cardName, convoDisplayName, nameAliases }] as const;
+  });
+  return (
+    Boolean(findTTSCharacterIdBySpeakerName(name, characters, persona)) ||
+    isTTSSpeakerAmbiguous(name, characters, persona)
+  );
 }
 
 /** Validate untrusted chat metadata, dropping malformed entries whole so a bound voice never becomes unbound. */

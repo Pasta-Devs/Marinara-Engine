@@ -790,6 +790,57 @@ await runNamedCases([
     },
   },
   {
+    name: "Earlier takes that go, over the limit or with their line, take their audio along",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const keyed = (texts: string[], messageId: string) =>
+          withTTSVoiceRequestCacheKeys(
+            texts.map((text) => ({ text, speaker: "Mira", voice: "alloy" })),
+            config,
+            messageId,
+          );
+        const record = async (request: ReturnType<typeof keyed>[number]) => {
+          const blob = new Blob([request.text]);
+          for (const key of [request.cacheKey, ...request.cacheAliases!]) await setCachedTTSAudioBlob(key, blob);
+        };
+        const isCached = async (request: ReturnType<typeof keyed>[number]) =>
+          Promise.all(
+            [request.cacheKey, ...request.cacheAliases!].map(async (key) => Boolean(await getCachedTTSAudioBlob(key))),
+          );
+
+        // Twenty-two recorded versions of one line: the two oldest are over the limit of twenty.
+        const versions = Array.from({ length: 23 }, (_, index) => keyed([`Version ${index}.`], "msg-limit"));
+        for (let index = 0; index < 22; index += 1) {
+          await record(versions[index]![0]!);
+          await migrateLineTakesForRequests(versions[index]!, versions[index + 1]!, { originIndices: [0] });
+        }
+        assert.equal(getLineTakeState(versions[22]![0]!.cacheKey).earlier?.length, 20);
+        assert.deepEqual(
+          [await isCached(versions[1]![0]!), await isCached(versions[2]![0]!)],
+          [
+            [false, false],
+            [true, true],
+          ],
+        );
+
+        // Both lines once said "Yes." The removed one takes its earlier take along; the other still plays that text.
+        const before = keyed(["Yes.", "Well.", "Yes."], "msg-purge");
+        const edited = keyed(["Oh.", "Hm.", "Yes."], "msg-purge");
+        for (const request of before) await record(request);
+        await migrateLineTakesForRequests(before, edited, { originIndices: [0, 1, 2], purgeObsolete: true });
+        const left = keyed(["Yes."], "msg-purge");
+        await migrateLineTakesForRequests(edited, left, { originIndices: [2], purgeObsolete: true });
+        assert.deepEqual(await isCached(before[1]!), [false, false], "the recording is gone under every name");
+        assert.ok(await getCachedTTSAudioBlob(left[0]!.cacheAliases![0]!), "the line that stays keeps its clip");
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
     name: "Repeated identical lines migrate takes via originIndices and purge obsolete takes",
     run: async () => {
       __resetTTSMemoryCacheForTests();

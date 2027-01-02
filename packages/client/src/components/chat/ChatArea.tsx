@@ -3909,7 +3909,18 @@ const LocalChatArea = memo(function LocalChatArea({
           }),
         );
       let announced = !waitForTurn;
+      let ended = false;
       if (announced) announceVoice(true);
+      // A queued reply announces itself when its turn comes, also while its speakers are still being worked out:
+      // the avatars only wait a moment for a voice before they act on the text alone.
+      void waitForTurn?.then(
+        () => {
+          if (ended || signal?.aborted) return;
+          announced = true;
+          announceVoice(true);
+        },
+        () => undefined,
+      );
       try {
         const visualNovel =
           mode === "roleplay" &&
@@ -4045,8 +4056,6 @@ const LocalChatArea = memo(function LocalChatArea({
             return true;
           });
           if (await readingCancelled(queued)) return;
-          announced = true;
-          announceVoice(true);
         }
         await ttsService.speakSequence(playbackLines(), lastMsg.id, {
           chatId: targetChatId,
@@ -4074,6 +4083,7 @@ const LocalChatArea = memo(function LocalChatArea({
           },
         });
       } finally {
+        ended = true;
         if (announced) announceVoice(false);
       }
     },

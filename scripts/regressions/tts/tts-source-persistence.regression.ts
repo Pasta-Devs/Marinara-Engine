@@ -29,7 +29,13 @@ import {
   resolveTTSMessagePersona,
   resolveTTSVoiceForSpeaker,
 } from "../../../packages/client/src/lib/tts-dialogue.ts";
-import { readRpNpcVoices, resolveRpNpcVoice, rpVoiceLookup } from "../../../packages/client/src/lib/rp-npc-voices.ts";
+import {
+  isCardSpeaker,
+  readRpNpcVoices,
+  resolveRpNpcVoice,
+  rpNpcNamesRepeat,
+  rpVoiceLookup,
+} from "../../../packages/client/src/lib/rp-npc-voices.ts";
 import { buildExtractedRoleplayTTSVoiceRequests } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.ts";
 import { isTTSUserMessageReady } from "../../../packages/client/src/lib/tts-autoplay.ts";
 import { normalizeTTSPlaybackDelayMs, ttsService } from "../../../packages/client/src/lib/tts-service.ts";
@@ -1240,6 +1246,30 @@ const lookup = rpVoiceLookup(rpMeta, [suzu]);
 assert.deepEqual(lookup?.("Suzu"), rpPick);
 assert.deepEqual(rpVoiceLookup(rpMeta, [])?.("Suzu"), rpPick);
 assert.equal(rpVoiceLookup({}, [suzu]), undefined);
+// Two guards in two towns: only then does an older message need its own scene, and there it finds its own guard.
+const guard = (characterId: string) => ({ characterId, name: "Guard" });
+const oneGuard = { rpNpcVoices: [{ ids: ["guard-1"], name: "Guard", voice: { id: "bright", source: "x" } }] };
+const twoGuards = {
+  rpNpcVoices: [...oneGuard.rpNpcVoices, { ids: ["guard-2"], name: "Guard", voice: { id: "dark", source: "x" } }],
+};
+assert.equal(rpNpcNamesRepeat(rpMeta, [suzu]), false);
+assert.equal(rpNpcNamesRepeat(oneGuard, [guard("guard-1")]), false);
+assert.equal(rpNpcNamesRepeat(oneGuard, []), false);
+assert.equal(rpNpcNamesRepeat(oneGuard, [guard("guard-2")]), true);
+assert.equal(rpNpcNamesRepeat(twoGuards, []), true);
+assert.equal(rpVoiceLookup(twoGuards, [guard("guard-1")])?.("Guard")?.id, "bright");
+assert.equal(rpVoiceLookup(twoGuards, [guard("guard-2")])?.("Guard")?.id, "dark");
+// Playback gives these names to a card or the persona, so picking an NPC voice for them would do nothing.
+const chatCards = [
+  { id: "alice", data: JSON.stringify({ name: "Alice Liddell", extensions: { nameAliases: ["Lis"] } }) },
+  { id: "bob-1", data: { name: "Bob Stone", extensions: { convoDisplayName: "Bobby" } } },
+  { id: "bob-2", data: { name: "Bob Reed" } },
+  { id: "broken", data: "{" },
+];
+for (const name of ["Alice Liddell", "alice", "Lis", "Bobby", "Bob", "Ylva"])
+  assert.equal(isCardSpeaker(name, chatCards, { id: "me", name: "Ylva" }), true, name);
+for (const name of ["Suzu", "Guard"])
+  assert.equal(isCardSpeaker(name, chatCards, { id: "me", name: "Ylva" }), false, name);
 assert.equal(rpVoiceLookup(rpMeta, [{ ...suzu, characterId: "new" }])?.("Suzu"), null);
 assert.equal(rpVoiceLookup(rpMeta, [suzu, { ...suzu, characterId: "new" }])?.("Suzu"), null);
 assert.deepEqual(rpVoiceLookup(rpMeta, [{ characterId: "new", idAliases: ["npc-1"], name: "Sue" }])?.("Sue"), rpPick);

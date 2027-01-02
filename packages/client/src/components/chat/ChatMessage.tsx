@@ -149,7 +149,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { chatKeys, rememberRecentMessageContentEdit, useChat } from "../../hooks/use-chats";
 import { useShallow } from "zustand/react/shallow";
 import { createMessageMacroResolver, resolveMessageMacros } from "../../lib/chat-macros";
@@ -159,7 +159,7 @@ import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { getDefaultChatTextColor, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { useGameStateStore } from "../../stores/game-state.store";
-import { rpVoiceLookup } from "../../lib/rp-npc-voices";
+import { rpNpcNamesRepeat, rpVoiceLookup } from "../../lib/rp-npc-voices";
 import { useAtRest, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
@@ -199,6 +199,7 @@ import {
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
   type TTSVoiceRequestSegmentOrigin,
+  fetchSceneCharacters,
 } from "../../lib/tts-roleplay-speaker-extractor";
 import { DIALOGUE_QUOTE_PATTERN_SOURCE, HTML_SAFE_DIALOGUE_QUOTE_PATTERN_SOURCE } from "../../lib/dialogue-quotes";
 import { resolveMessageRewriteVersions } from "../../lib/message-rewrite-versions";
@@ -2747,9 +2748,26 @@ export const ChatMessage = memo(function ChatMessage({
   const rpPresent = useGameStateStore((s) =>
     hasRpVoices && s.current?.chatId === message.chatId ? s.current.presentCharacters : undefined,
   );
+  const swipeIndex = message.activeSwipeIndex ?? 0;
+  const isRpSceneNow = useGameStateStore(
+    (s) => hasRpVoices && s.current?.messageId === message.id && s.current.swipeIndex === swipeIndex,
+  );
+  const rpNeedsOwnScene = useMemo(
+    () => hasRpVoices && !isRpSceneNow && rpNpcNamesRepeat(rpVoiceMetadata, rpPresent ?? []),
+    [hasRpVoices, isRpSceneNow, rpVoiceMetadata, rpPresent],
+  );
+  const { data: rpOwnScene } = useQuery({
+    queryKey: chatKeys.sceneCharacters(message.chatId, message.id, swipeIndex),
+    queryFn: () => fetchSceneCharacters(message.chatId, message.id, swipeIndex),
+    enabled: rpNeedsOwnScene,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  // A reply the tracker has not read yet has no scene of its own; the scene of now is the closest.
+  const rpScene = rpNeedsOwnScene && rpOwnScene?.length ? rpOwnScene : rpPresent;
   const rpVoice = useMemo(
-    () => (hasRpVoices ? rpVoiceLookup(rpVoiceMetadata, rpPresent ?? []) : undefined),
-    [hasRpVoices, rpVoiceMetadata, rpPresent],
+    () => (hasRpVoices ? rpVoiceLookup(rpVoiceMetadata, rpScene ?? []) : undefined),
+    [hasRpVoices, rpVoiceMetadata, rpScene],
   );
   // Text to speech reads what the message shows: {{user}}, {{char}} and the other macros resolved with the
   // same context and seed as the display, so "Hello {{user}}" is read as "Hello You", not "Hello user".

@@ -19,6 +19,7 @@ import {
   CustomizableVoiceInput,
   ElevenLabsVoiceIdHint,
   needsElevenLabsVoiceId,
+  CustomizableVoiceSelect,
   VoiceSelect,
 } from "../panels/settings/TTSConfigCard";
 
@@ -164,6 +165,16 @@ export function GameVoicePicker({
               compact
               onChange={(voice) => setDraft({ voice, source: sourceKey })}
               onCommit={() => commitDraftRef.current()}
+            />
+          ) : npc && source === "openai" ? (
+            <CustomizableVoiceSelect
+              value={chosenVoice}
+              options={voiceOptions}
+              placeholder={automaticLabel}
+              ariaLabel={ariaLabel}
+              testId="game-voice-select"
+              compact
+              onChange={changeVoice}
             />
           ) : (
             <VoiceSelect

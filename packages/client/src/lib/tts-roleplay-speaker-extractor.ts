@@ -54,6 +54,13 @@ export type ExtractRoleplayTTSSpeakersInput = {
 
 type SceneCharacter = Pick<GameState["presentCharacters"][number], "characterId" | "name">;
 
+/** Who the tracker saw in the scene at one reply and swipe. */
+export function fetchSceneCharacters(chatId: string, messageId: string, swipeIndex: number): Promise<SceneCharacter[]> {
+  return api.get<SceneCharacter[]>(
+    `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/scene-characters?swipeIndex=${swipeIndex}`,
+  );
+}
+
 async function sceneCharacters(scene: SpeakerScene): Promise<SceneCharacter[]> {
   const { chatId, messageId, swipeIndex } = scene;
   const current = useGameStateStore.getState().current;
@@ -64,9 +71,7 @@ async function sceneCharacters(scene: SpeakerScene): Promise<SceneCharacter[]> {
   )
     return current.presentCharacters;
   try {
-    return await api.get<SceneCharacter[]>(
-      `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/scene-characters?swipeIndex=${swipeIndex}`,
-    );
+    return await fetchSceneCharacters(chatId, messageId, swipeIndex);
   } catch {
     // Missing tracker context should never prevent speech.
     return [];

@@ -78,9 +78,12 @@ function earlierTakeOf(request: CachedTTSVoiceRequest, take: number): TTSEarlier
   return { cacheKey, cacheAliases, text, voice, speaker, characterId, tone, narrator };
 }
 
-/** Audio keys of a line's earlier takes. A first take is also stored under its aliases. */
+/** Audio keys of a line's clips. A first take is also stored under its aliases. */
+const audioKeysOf = (clips: readonly Pick<CachedTTSVoiceRequest, "cacheKey" | "cacheAliases">[] = []): string[] =>
+  clips.flatMap((clip) => [clip.cacheKey, ...(clip.cacheAliases ?? [])]);
+
 function earlierTakeKeys(state: TTSLineTakeState | undefined): string[] {
-  return (state?.earlier ?? []).flatMap((take) => [take.cacheKey, ...(take.cacheAliases ?? [])]);
+  return audioKeysOf(state?.earlier);
 }
 
 function normalizeTakeState(raw: unknown): TTSLineTakeState | null {
@@ -524,6 +527,9 @@ async function migrateLineTakes(
     }
   }
 
+  // An alias names only text and voice, so a line that stays can still play a clip under it.
+  const usedKeys = new Set(audioKeysOf(nextRequests));
+
   // Phase 2: purge obsolete (unmigrated) previous take families if requested.
   let changed = false;
   if (options.purgeObsolete) {
@@ -533,7 +539,7 @@ async function migrateLineTakes(
       const obsoleteState = prevSnapshots.get(obsoleteKey);
       if (!obsoleteState) continue;
       const deleteKeys = obsoleteState.takes.filter((take) => take > 0).map((take) => takeCacheKey(obsoleteKey, take));
-      deleteKeys.push(...(obsoleteState.earlier ?? []).map((take) => take.cacheKey));
+      deleteKeys.push(...earlierTakeKeys(obsoleteState).filter((key) => !usedKeys.has(key)));
       if (deleteKeys.length > 0) {
         await deleteCachedTTSAudioKeys(deleteKeys);
       }
@@ -575,8 +581,16 @@ async function migrateLineTakes(
     const current = takeMap.get(nextKey);
     const takes = [...new Set([...own, ...(current?.takes ?? [])])].sort((a, b) => a - b);
     if (takes.length === 0) takes.push(0);
+    const allEarlier = [...(current?.earlier ?? []), ...earlier];
+    const kept = allEarlier.slice(-MAX_EARLIER_TAKES);
+    // Over the limit the oldest ones go with their audio, or Clear all takes could not find it any more.
+    const keptKeys = new Set(audioKeysOf(kept));
+    const droppedKeys = audioKeysOf(allEarlier.slice(0, -MAX_EARLIER_TAKES)).filter(
+      (key) => !keptKeys.has(key) && !usedKeys.has(key),
+    );
+    if (droppedKeys.length > 0) await deleteCachedTTSAudioKeys(droppedKeys);
     const state = withTakes(
-      { takes, activeTake: 0, earlier: [...(current?.earlier ?? []), ...earlier].slice(-MAX_EARLIER_TAKES) },
+      { takes, activeTake: 0, earlier: kept },
       takes,
       own.at(-1) ?? current?.activeTake ?? 0,
       own.length ? undefined : current?.activeEarlier,

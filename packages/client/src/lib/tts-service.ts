@@ -955,7 +955,8 @@ class TTSService {
               this.abortController = null;
             }
             if (err instanceof Error && err.name === "AbortError") {
-              this.setState("idle");
+              // A newer reading may have stopped this one. The state is that one's by now.
+              if (this.isCurrentSequence(sequence)) this.setState("idle");
               return;
             }
             if (options.throwOnError) throw err;

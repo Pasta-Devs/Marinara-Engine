@@ -543,9 +543,14 @@ export function TTSScriptModal({
   const handleNewLineTake = useCallback(
     async (baseReq: CachedTTSVoiceRequest, index: number) => {
       const activeId = `${lineActivePrefix}${index}`;
+      const targetKey = activeSpeakersCacheKeyRef.current;
+      const finish = () => setRegeneratingLineIndex((current) => (current === index ? null : current));
+      setRegeneratingLineIndex(index);
+      // A voice change can still be moving this line's takes, and would drop a take made before it is done.
+      await settleLineTakeMigrations();
+      if (activeSpeakersCacheKeyRef.current !== targetKey) return finish();
       const { nextTake, previousActiveTake, previousActiveEarlier } = allocateNextLineTake(baseReq.cacheKey);
       const nextReq = applyTakeToTTSVoiceRequest(baseReq, nextTake);
-      setRegeneratingLineIndex(index);
       try {
         await ttsService.speakSequence([nextReq], activeId, {
           chatId,
@@ -562,7 +567,7 @@ export function TTSScriptModal({
         if (!cached) {
           rollbackLineTake(baseReq.cacheKey, nextTake, previousActiveTake, previousActiveEarlier);
         }
-        setRegeneratingLineIndex((current) => (current === index ? null : current));
+        finish();
       }
     },
     [chatId, lineActivePrefix, localizeUi, volume],
@@ -614,6 +619,12 @@ export function TTSScriptModal({
     // Closing the window while the script was extracted or saved: nothing starts to speak afterwards.
     if (!baseLines || baseLines.length === 0 || activeSpeakersCacheKeyRef.current !== targetKey) return;
 
+    setRegeneratingAll(true);
+    await settleLineTakeMigrations();
+    if (activeSpeakersCacheKeyRef.current !== targetKey) {
+      setRegeneratingAll(false);
+      return;
+    }
     const batchAllocations = allocateNextLineTakes(baseLines.map((baseReq) => baseReq.cacheKey));
     const allocated = baseLines.map((baseReq, index) => ({
       baseReq,
@@ -621,7 +632,6 @@ export function TTSScriptModal({
     }));
     const nextRequests = allocated.map(({ baseReq, nextTake }) => applyTakeToTTSVoiceRequest(baseReq, nextTake));
 
-    setRegeneratingAll(true);
     const generatedIndexes = new Set<number>();
     try {
       await onPlayMessage(nextRequests, {

@@ -102,7 +102,7 @@ export function normalizeTTSCharacterBaseName(value?: string | null): string {
 
 /** A chat card as a speaker name may name it: its name, or the Conversation display name the bubbles and group
  *  speaker prefixes use, or one of its explicit aliases. */
-type TTSSpeakerCard = { name: string; convoDisplayName?: string; nameAliases?: readonly string[] | null };
+export type TTSSpeakerCard = { name: string; convoDisplayName?: string; nameAliases?: readonly string[] | null };
 
 /** The chat card a speaker name names, and whether it fitted more than one, so no single card can be meant. */
 function matchTTSSpeaker(
