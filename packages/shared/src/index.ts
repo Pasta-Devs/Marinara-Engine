@@ -403,6 +403,7 @@ export * from "./features/cya-combat/index.js";
 export * from "./features/cya-ruleset/index.js";
 export * from "./features/cya-marinara/index.js";
 export * from "./features/game-bonds.js";
+export * from "./features/game-memories.js";
 
 export * from "./constants/request-timeouts.js";
 export * from "./constants/phone-switches.js";

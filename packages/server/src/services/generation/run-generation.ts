@@ -982,6 +982,7 @@ import {
   gameTurnMinutes,
   type GameTime,
 } from "../game/time.service.js";
+import { GAME_DAY_EXTRA } from "../game/game-memories.service.js";
 import { runTurnGameBotTurns } from "../turn-games/turn-game-bot-runner.service.js";
 import { getTurnGameContextBuilder } from "../turn-games/turn-game-runner.service.js";
 import { getCapabilityService } from "../capability-packages/capability-service-registry.service.js";
@@ -12797,7 +12798,10 @@ export function createGenerationRunner(
               : 0;
           // A party's clock, consumed walk and aged bag must survive the same interruption.
           const saveTurnClock = async (store: typeof chats, messageId: string, swipeIndex: number, tx?: DB) => {
-            if (!turnToldWalk && !turnToldVisit && !(turnClockDays > 0) && !(turnClockMinutes > 0)) return;
+            // The day a reply that adds memories was told on, kept with it (game-memories.ts).
+            const remembers = chatMode === "game" && /\[remember:/iu.test(fullResponse);
+            if (!turnToldWalk && !turnToldVisit && !(turnClockDays > 0) && !(turnClockMinutes > 0) && !remembers)
+              return;
             // Cleared first, so a failed write never leaves a told walk pending to be told twice.
             let clock: GameTime | undefined;
             await store.patchMetadata(
@@ -12820,10 +12824,12 @@ export function createGenerationRunner(
               }),
               { metadataQueueHeld: !!tx },
             );
-            if (turnToldWalk || turnToldVisit) {
+            const toldDay = remembers ? (clock ?? (chatMeta.gameTime as GameTime | undefined))?.day : undefined;
+            if (turnToldWalk || turnToldVisit || typeof toldDay === "number") {
               await store.updateMessageExtra(messageId, {
                 ...(turnToldWalk ? { worldWalk: turnToldWalk } : {}),
                 ...(turnToldVisit ? { worldTownVisit: turnToldVisit } : {}),
+                ...(typeof toldDay === "number" ? { [GAME_DAY_EXTRA]: toldDay } : {}),
               });
             }
 

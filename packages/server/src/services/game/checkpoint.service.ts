@@ -159,6 +159,9 @@ export const CHECKPOINT_GAME_METADATA_KEYS = [
   "gameMarinaraKnown",
   // How the party and the player get on (game-bonds.ts).
   "gameBonds",
+  // What everyone remembers from earlier sessions, and the player's edits to it (game-memories.ts).
+  "gameMemories",
+  "gameMemoryEdits",
 ] as const;
 
 /**

@@ -87,6 +87,7 @@ export const RESERVED_GM_TAG_NAMES = Object.freeze([
   "qte",
   "qte_bonus",
   "qte_result",
+  "remember",
   "reputation",
   "roll",
   "session_end",

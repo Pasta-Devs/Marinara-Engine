@@ -29,8 +29,11 @@ import {
   gameBondBook,
   gameBondsAfterReplies,
   gameBondsText,
+  gameMemoriesText,
+  gameMemoryPeopleNamed,
 } from "@marinara-engine/shared";
 import { gameBondTellingsFor } from "../game/game-bonds.service.js";
+import { readGameMemories } from "../game/game-memories.service.js";
 import { buildGmSystemPrompt, gameMapPlaceLabel, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
@@ -546,6 +549,46 @@ export async function injectGameGmPromptRuntime(args: {
         continuingMessageId: args.continuingMessageId,
       });
       return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names) || undefined;
+    })(),
+    memoriesContext: await (async () => {
+      // What the people in the scene remember: the party, whoever the tracker has present, and anyone with memories
+      // whom the latest turns name.
+      const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
+      const book = readGameMemories(args.chatMetadata, stored, {
+        replacingMessageId: args.replacingMessageId,
+        continuingMessageId: args.continuingMessageId,
+      });
+      const people = Object.values(book);
+      if (!people.length) return undefined;
+      const present: string[] = [];
+      try {
+        const snap = await args.selectedGameStateSnapshotPromise;
+        const listed = snap?.presentCharacters ? parseJsonOrNull(snap.presentCharacters) : null;
+        if (Array.isArray(listed))
+          for (const entry of listed as Array<{ name?: unknown }>)
+            if (typeof entry?.name === "string") present.push(entry.name);
+      } catch {
+        /* non-fatal */
+      }
+      const recent = args.mappedMessages
+        .slice(-3)
+        .map((message) => (typeof message.content === "string" ? message.content.toLowerCase() : ""))
+        .join("\n");
+      const named = people
+        .filter((person) =>
+          person.name
+            .toLowerCase()
+            .split(/\s+/u)
+            .some((part) => part.length > 2 && recent.includes(part)),
+        )
+        .map((person) => person.name);
+      const inScene = gameMemoryPeopleNamed(book, [...partyNames, ...present, ...named]).slice(0, 8);
+      return (
+        gameMemoriesText(
+          inScene,
+          args.hasPlayerIdentity === false || !args.personaName ? undefined : args.personaName,
+        ) || undefined
+      );
     })(),
     moraleContext: (() => {
       const morale = (args.chatMetadata.gameMorale as number) ?? 50;

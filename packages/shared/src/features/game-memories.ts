@@ -1,0 +1,161 @@
+// What each person of a game remembers (the owner, 2027-01-02, after players missed how Modern Life Sim's people kept
+// their own memories): the Game Master writes `[remember: who="Name" what="..."]` when something happens that a person
+// would remember, from their side. The memories are read again from the replies each time, in turn order, so a swipe,
+// a regenerated reply or a deleted turn takes its own memories back. A new session starts from the last session's
+// memories with its turns folded in, and what the player edited or deleted in the Journal is kept with them.
+import { isJsonRecord } from "../utils/json-record.js";
+import { readGmTagAttributes } from "../utils/skill-check-tag.js";
+
+export interface GameMemory {
+  /** The reply's id and the tag's place in it, or the id it was carried with. */
+  id: string;
+  text: string;
+  /** The game day the reply was told on, when the game keeps a clock. */
+  day?: number;
+}
+export interface GameMemoryPerson {
+  /** The name as the Game Master first wrote it. */
+  name: string;
+  /** Oldest first. */
+  memories: GameMemory[];
+}
+/** Kept in the game's metadata as `gameMemories`, by lower-case name. */
+export type GameMemoryBook = Record<string, GameMemoryPerson>;
+/** What the player changed in the Journal, by memory id: new words, or null for a deleted memory. Kept in the game's
+ *  metadata as `gameMemoryEdits`. */
+export type GameMemoryEdits = Record<string, string | null>;
+/** One Game Master reply as the memories read it. */
+export interface GameMemoryTelling {
+  id: string;
+  content: string;
+  day?: number;
+}
+
+/** The most memories kept for one person; older ones are dropped. */
+export const GAME_MEMORIES_KEPT = 30;
+/** The most memories of one person the Game Master reads each turn, the latest. */
+export const GAME_MEMORIES_SHOWN = 6;
+/** The most memories one reply can add. */
+const PER_REPLY = 4;
+const TEXT_MOST = 240;
+const NAME_MOST = 60;
+const REMEMBER_TAG = /\[remember:([^[\]]*)\]/giu;
+
+export const gameMemoryKey = (name: string) => name.trim().toLowerCase();
+
+const keepText = (value: unknown, most: number) =>
+  typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, most) : "";
+
+export function gameMemoryBook(meta: Record<string, unknown> | null | undefined): GameMemoryBook {
+  const out: GameMemoryBook = {};
+  for (const [key, kept] of Object.entries(isJsonRecord(meta?.gameMemories) ? meta.gameMemories : {})) {
+    if (!isJsonRecord(kept) || !Array.isArray(kept.memories)) continue;
+    const name = keepText(kept.name, NAME_MOST) || key;
+    const memories: GameMemory[] = [];
+    for (const memory of kept.memories) {
+      if (!isJsonRecord(memory) || typeof memory.id !== "string") continue;
+      const text = keepText(memory.text, TEXT_MOST);
+      if (!text) continue;
+      const day = typeof memory.day === "number" && Number.isFinite(memory.day) ? memory.day : undefined;
+      memories.push({ id: memory.id, text, ...(day !== undefined ? { day } : {}) });
+    }
+    if (memories.length) out[gameMemoryKey(key)] = { name, memories };
+  }
+  return out;
+}
+
+export function gameMemoryEdits(meta: Record<string, unknown> | null | undefined): GameMemoryEdits {
+  const out: GameMemoryEdits = {};
+  for (const [id, edit] of Object.entries(isJsonRecord(meta?.gameMemoryEdits) ? meta.gameMemoryEdits : {})) {
+    if (edit === null) out[id] = null;
+    else if (typeof edit === "string" && keepText(edit, TEXT_MOST)) out[id] = keepText(edit, TEXT_MOST);
+  }
+  return out;
+}
+
+/** The `[remember:]` tags of one reply: who remembers, and what. */
+export function readGameMemoryTags(reply: string): Array<{ who: string; what: string }> {
+  const out: Array<{ who: string; what: string }> = [];
+  for (const [, body] of reply.matchAll(REMEMBER_TAG)) {
+    const values = new Map(
+      readGmTagAttributes(body ?? "").map((attribute) => [
+        attribute.key.trim().toLowerCase(),
+        attribute.rawValue
+          .trim()
+          .replace(/^["']|["']$/gu, "")
+          .trim(),
+      ]),
+    );
+    const who = keepText(values.get("who") ?? values.get("name"), NAME_MOST);
+    const what = keepText(values.get("what") ?? values.get("text"), TEXT_MOST);
+    if (who && what) out.push({ who, what });
+    if (out.length >= PER_REPLY) break;
+  }
+  return out;
+}
+
+/** The memories with what these replies tell, then the player's edits. */
+export function gameMemoriesAfterReplies(
+  book: GameMemoryBook,
+  tellings: readonly GameMemoryTelling[],
+  edits: GameMemoryEdits = {},
+): GameMemoryBook {
+  const next: GameMemoryBook = {};
+  for (const [key, person] of Object.entries(book)) next[key] = { ...person, memories: [...person.memories] };
+  for (const telling of tellings)
+    readGameMemoryTags(telling.content).forEach(({ who, what }, index) => {
+      const key = gameMemoryKey(who);
+      const person = (next[key] ??= { name: who, memories: [] });
+      person.memories.push({
+        id: `${telling.id}:${index}`,
+        text: what,
+        ...(telling.day !== undefined ? { day: telling.day } : {}),
+      });
+    });
+  for (const [key, person] of Object.entries(next)) {
+    const memories = person.memories
+      .flatMap((memory) => {
+        if (!(memory.id in edits)) return [memory];
+        const edit = edits[memory.id];
+        return edit ? [{ ...memory, text: edit }] : [];
+      })
+      .slice(-GAME_MEMORIES_KEPT);
+    if (memories.length) next[key] = { ...person, memories };
+    else delete next[key];
+  }
+  return next;
+}
+
+/** The memory book's people a scene's names mean: the whole name, or a first name only one of them has. */
+export function gameMemoryPeopleNamed(book: GameMemoryBook, names: readonly string[]): GameMemoryPerson[] {
+  const people = Object.values(book);
+  const found: GameMemoryPerson[] = [];
+  for (const said of names) {
+    const wanted = said.trim().toLowerCase();
+    if (!wanted) continue;
+    const whole = people.find((person) => person.name.toLowerCase() === wanted);
+    const alike = people.filter((person) => person.name.toLowerCase().split(/\s+/u).includes(wanted));
+    const person = whole ?? (alike.length === 1 ? alike[0] : undefined);
+    if (person && !found.includes(person)) found.push(person);
+  }
+  return found;
+}
+
+/** For the Game Master: what the people in the scene remember, and how to add to it. */
+export function gameMemoriesText(people: readonly GameMemoryPerson[], player = "the player"): string {
+  const lines = people
+    .filter((person) => person.memories.length)
+    .map(
+      (person) =>
+        `${person.name}:\n${person.memories
+          .slice(-GAME_MEMORIES_SHOWN)
+          .map((memory) => `- ${memory.day !== undefined ? `(Day ${memory.day}) ` : ""}${memory.text}`)
+          .join("\n")}`,
+    );
+  return lines.length
+    ? [
+        `What the people in this scene remember, oldest first. It is theirs: they act on it, bring it up when it fits and keep to themselves what they would keep. Of ${player} they know only what they saw, were told or remember here.`,
+        ...lines,
+      ].join("\n")
+    : "";
+}
