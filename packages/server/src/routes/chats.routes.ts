@@ -1794,6 +1794,28 @@ export async function chatsRoutes(app: FastifyInstance) {
     return withoutPromptOnlyExtra([row])[0];
   });
 
+  // Who the tracker saw in the scene at one reply. The voice script names them, so a reply that is not the latest
+  // still knows its NPCs.
+  app.get<{ Params: { chatId: string; messageId: string }; Querystring: { swipeIndex?: string } }>(
+    "/:chatId/messages/:messageId/scene-characters",
+    async (req, reply) => {
+      const swipeIndex = Number(req.query.swipeIndex ?? 0);
+      if (!Number.isInteger(swipeIndex) || swipeIndex < 0) {
+        return reply.status(400).send({ error: "swipeIndex must be a non-negative integer" });
+      }
+      const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
+      const { chatId, messageId } = req.params;
+      const snapshot = await createGameStateStorage(app.db).getByChatAndMessage(chatId, messageId, swipeIndex);
+      const present: unknown = parseSnapshotJson(snapshot?.presentCharacters, []);
+      if (!Array.isArray(present)) return [];
+      return present.flatMap((character) =>
+        typeof character?.name === "string"
+          ? [{ characterId: String(character.characterId ?? ""), name: character.name }]
+          : [],
+      );
+    },
+  );
+
   // Total message count for a chat (lightweight, for absolute numbering)
   app.get<{ Params: { id: string } }>("/:id/message-count", async (req) => {
     return { count: await storage.countMessages(req.params.id) };

@@ -102,9 +102,9 @@ export function useFollowVoiceJob() {
     // While a row is chosen the top-level voice fields are the row's, so leaving it loads the source's own.
     const leavesRow = !connectionId && Boolean(config.connectionId.trim());
     const profile = connectionId
-      ? (config.connectionProfiles?.[connectionId] ?? { voice: "" })
+      ? (config.connectionProfiles?.[connectionId] ?? { voice: "", sendEmotion: null })
       : nextSource !== config.source || leavesRow
-        ? (config.sourceProfiles?.[nextSource] ?? { baseUrl: "", apiKey: "", model: "", voice: "" })
+        ? (config.sourceProfiles?.[nextSource] ?? { baseUrl: "", apiKey: "", model: "", voice: "", sendEmotion: null })
         : {};
     await update.mutateAsync({ ...config, ...profile, source: nextSource, connectionId: connectionId ?? "", enabled });
     return () =>

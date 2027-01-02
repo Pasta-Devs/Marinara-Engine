@@ -403,6 +403,22 @@ export async function moveCachedTTSAudioFamily(fromFamily: string, toFamily: str
   await deleteCachedTTSAudioKeys([fromFamily]);
 }
 
+/** Every line that has a stored clip, by the key its request carries (the family of its identity-qualified keys). */
+export async function listCachedTTSAudioFamilies(): Promise<Set<string>> {
+  const families = new Set([...memoryCache.keys()].map(cacheFamilyKey));
+  const db = await openDb();
+  if (!db) return families;
+  try {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const keys = await requestToPromise(tx.objectStore(STORE_NAME).getAllKeys());
+    await transactionDone(tx);
+    for (const key of keys) if (typeof key === "string") families.add(cacheFamilyKey(key));
+  } catch {
+    // The clips in memory still count when IndexedDB is unavailable.
+  }
+  return families;
+}
+
 export async function listCachedTTSAudioMeta(): Promise<CachedTTSAudioMeta[]> {
   const db = await openDb();
   if (!db || !hasMetadataStore(db)) return [];

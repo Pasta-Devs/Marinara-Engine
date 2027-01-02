@@ -13,13 +13,16 @@ import { getCharacterFeatureKey, getCharacterRowKey } from "../../lib/character-
 import { getSpriteExpressionForCharacter } from "../../lib/sprite-expressions";
 import type { TrackerProfileColors } from "../../lib/tracker-profile-style";
 import { AddRowButton, EmptySection, SectionHeader, TRACKER_SECTION_SHELL_CLASS } from "../controls/SectionControls";
+import { TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS } from "../controls/TrackerProfileNameplate";
 import { CharacterTrackerCard } from "../character-card/CharacterTrackerCard";
 import { FeaturedCharacterTrackerCard } from "../character-card/FeaturedCharacterTrackerCard";
+import { RpNpcVoicePicker, useRpNpcVoicesAvailable } from "../../../../components/chat/RpNpcVoicePicker";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const COMPACT_CHARACTER_GHOST_SLOT_CLASS =
   "pointer-events-none relative hidden min-h-0 self-stretch overflow-hidden rounded-md border border-[color-mix(in_srgb,var(--border)_28%,transparent)] bg-[var(--tracker-panel-card-background,linear-gradient(135deg,color-mix(in_srgb,var(--card)_18%,transparent),color-mix(in_srgb,var(--background)_12%,transparent)_48%,transparent))] opacity-55 shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_3%,transparent),inset_0_-1px_0_color-mix(in_srgb,var(--background)_18%,transparent)] @min-[260px]:block before:pointer-events-none before:absolute before:left-0 before:right-2 before:top-0.5 before:h-5 before:rounded-l-[4px] before:rounded-r-[2px] before:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--background)_78%,var(--card)_22%),color-mix(in_srgb,var(--card)_42%,transparent))] before:opacity-65 after:pointer-events-none after:absolute after:inset-1 after:rounded-[4px] after:bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--border)_12%,transparent)_0_1px,transparent_1px_7px)] after:opacity-35";
-const COMPACT_CHARACTER_CARD_SLOT_CLASS = "min-h-0 h-full";
+const COMPACT_CHARACTER_CARD_SLOT_CLASS =
+  "flex min-h-0 h-full flex-col [&>*:first-child]:h-auto [&>*:first-child]:flex-1";
 const CHARACTER_CARD_RENDER_CONTAINMENT_CLASS = "[content-visibility:auto] [contain-intrinsic-size:10rem]";
 
 export function CharacterTrackerPanel({
@@ -45,6 +48,7 @@ export function CharacterTrackerPanel({
   onGeneratePortrait,
   onRevertScenePortrait,
   isCardLookupPending,
+  isNpc,
   deleteMode,
   addMode,
   action,
@@ -73,6 +77,7 @@ export function CharacterTrackerPanel({
   onGeneratePortrait?: (index: number, includeOutfit: boolean) => Promise<void>;
   onRevertScenePortrait?: (index: number) => void;
   isCardLookupPending?: (character: PresentCharacter) => boolean;
+  isNpc?: (character: PresentCharacter) => boolean;
   deleteMode: boolean;
   addMode: boolean;
   action?: ReactNode;
@@ -80,6 +85,7 @@ export function CharacterTrackerPanel({
   onToggleCollapsed?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const voicesAvailable = useRpNpcVoicesAvailable(activeChatId);
   const renderCharacterCards = () => {
     if (characters.length === 0) {
       return (
@@ -127,6 +133,15 @@ export function CharacterTrackerPanel({
           deleteMode={deleteMode}
           addMode={addMode}
           onToggleFeatured={() => onToggleFeatured(entry.cardKey)}
+          voiceControl={
+            voicesAvailable && isNpc?.(entry.character) ? (
+              <RpNpcVoicePicker
+                chatId={activeChatId}
+                target={entry.character}
+                iconClassName={TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS}
+              />
+            ) : undefined
+          }
           onUploadAvatar={entry.cardLookupPending ? undefined : () => onUploadAvatar(entry.index)}
         />
       </div>
@@ -156,6 +171,15 @@ export function CharacterTrackerPanel({
           deleteMode={deleteMode}
           addMode={addMode}
           onToggleFeatured={() => onToggleFeatured(entry.cardKey)}
+          voiceControl={
+            voicesAvailable && isNpc?.(entry.character) ? (
+              <RpNpcVoicePicker
+                chatId={activeChatId}
+                target={entry.character}
+                iconClassName={TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS}
+              />
+            ) : undefined
+          }
           onUploadAvatar={entry.cardLookupPending ? undefined : () => onUploadAvatar(entry.index)}
           onGeneratePortrait={
             onGeneratePortrait && !entry.cardLookupPending

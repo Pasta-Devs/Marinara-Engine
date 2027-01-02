@@ -86,6 +86,10 @@ export type PickerFolderListProps = {
   selectedPillsTrailing?: ReactNode;
   /** Optional trailing sibling action rendered next to each row (e.g. delete tag). */
   renderRowAction?: (item: PickerFolderItem) => ReactNode;
+  /** What the search box starts with. */
+  initialSearch?: string;
+  /** A last row made from the typed text, for a list that also takes values it does not hold; null for none. */
+  typedItem?: (query: string) => PickerFolderItem | null;
 };
 
 type Group = { id: string; name: string };
@@ -117,9 +121,11 @@ export function PickerFolderList({
   selectedPills,
   selectedPillsTrailing,
   renderRowAction,
+  initialSearch = "",
+  typedItem,
 }: PickerFolderListProps) {
   const { t } = useEngineTranslation();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const query = search.trim();
   const [touchedExpanded, setTouchedExpanded] = useState<Set<string> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -268,8 +274,9 @@ export function PickerFolderList({
     );
   };
 
-  const nothingMatches = query !== "" && visibleLeading.length === 0 && visibleItems.length === 0;
-  const empty = items.length === 0 && (leadingItems?.length ?? 0) === 0;
+  const typedRow = query ? typedItem?.(query) : null;
+  const nothingMatches = query !== "" && !typedRow && visibleLeading.length === 0 && visibleItems.length === 0;
+  const empty = !typedRow && items.length === 0 && (leadingItems?.length ?? 0) === 0;
   const derivedPills = useMemo((): readonly PickerSelectedPill[] => {
     if (selectedPills) return selectedPills;
     if (!showSelectedPills || !multiple) return [];
@@ -337,6 +344,7 @@ export function PickerFolderList({
           <>
             {visibleLeading.map((item) => itemRow(item, false))}
             {flatRows(visibleItems)}
+            {typedRow && itemRow(typedRow, false)}
           </>
         ) : (
           <>

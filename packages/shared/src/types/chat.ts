@@ -943,6 +943,8 @@ export interface ChatMetadata {
   gameGmMode?: import("./game.js").GameGmMode;
   /** Character ID used as GM (when gameGmMode is "character") */
   gameGmCharacterId?: string;
+  /** Roleplay voices belong to the chat, independently of tracker snapshot retention. */
+  rpNpcVoices?: { ids: string[]; name: string; voice: import("./game.js").GameNpcVoice }[];
   /** The current narration voice for this campaign. Inherited by the next session. */
   gameGmVoice?: import("./game.js").GameNpcVoice | null;
   /** Party member IDs for the player's party; library character IDs or `npc:<slug>` tracked-NPC IDs. */

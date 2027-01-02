@@ -1,10 +1,13 @@
 import {
+  decodeEncodedSpeakerTags,
+  type GameState,
   ttsRoleplaySpeakerExtractorResponseSchema,
   type TTSConfig,
   type TTSRoleplaySpeakerExtractorResponse,
   type TTSRoleplaySpeakerSegment,
 } from "@marinara-engine/shared";
 import { api } from "./api-client";
+import { useGameStateStore } from "../stores/game-state.store";
 import {
   deleteCachedTTSAudioKeys,
   getCachedTTSAudioBlob,
@@ -25,13 +28,22 @@ import {
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   splitTTSChunks,
+  localNarrationLimit,
+  type CachedTTSVoiceRequest,
   ttsWhisperSegments,
   type TTSVoiceRequest,
+  type RpVoiceLookup,
   type TTSVoicePersona,
 } from "./tts-dialogue";
 import { placeRoleplayWhispers, type RoleplayPersonaWhisper } from "./roleplay-tts-whispers";
 
+type SpeakerScene = Pick<GameState, "chatId" | "messageId" | "swipeIndex"> & {
+  cardIds: readonly string[];
+  autoplay?: boolean;
+};
+
 export type ExtractRoleplayTTSSpeakersInput = {
+  scene?: SpeakerScene;
   message: string;
   group: string;
   user: string;
@@ -40,12 +52,56 @@ export type ExtractRoleplayTTSSpeakersInput = {
   debugMode: boolean;
 };
 
+type SceneCharacter = Pick<GameState["presentCharacters"][number], "characterId" | "name">;
+
+/** Who the tracker saw in the scene at one reply and swipe. */
+export function fetchSceneCharacters(chatId: string, messageId: string, swipeIndex: number): Promise<SceneCharacter[]> {
+  return api.get<SceneCharacter[]>(
+    `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/scene-characters?swipeIndex=${swipeIndex}`,
+  );
+}
+
+async function sceneCharacters(scene: SpeakerScene): Promise<SceneCharacter[]> {
+  const { chatId, messageId, swipeIndex } = scene;
+  const current = useGameStateStore.getState().current;
+  // Auto-play can start before the tracker has processed the new reply.
+  if (
+    current?.chatId === chatId &&
+    (current.messageId === messageId ? current.swipeIndex === swipeIndex : scene.autoplay)
+  )
+    return current.presentCharacters;
+  try {
+    return await fetchSceneCharacters(chatId, messageId, swipeIndex);
+  } catch {
+    // Missing tracker context should never prevent speech.
+    return [];
+  }
+}
+
+function speakerRoster(names: string[], cardIds: readonly string[], present: SceneCharacter[]) {
+  const seen = new Set<string>();
+  const roster: string[] = [];
+  const add = (name: string) => {
+    const key = normalizeTTSCharacterName(name);
+    if (!key || seen.has(key) || name.trim().length > 120 || roster.length >= 100) return;
+    seen.add(key);
+    roster.push(name.trim());
+  };
+  names.forEach(add);
+  for (const npc of present) {
+    if (typeof npc?.name === "string" && !cardIds.includes(npc.characterId)) add(npc.name);
+  }
+  return roster;
+}
+
 export async function extractRoleplayTTSSpeakers(
   input: ExtractRoleplayTTSSpeakersInput,
 ): Promise<TTSRoleplaySpeakerExtractorResponse> {
   // A reply that is only a whisper has no text to split.
   if (!input.message.trim()) return { segments: [] };
-  const response = await api.post<unknown>("/tts/roleplay-speaker-extractor", input);
+  const { scene, ...payload } = input;
+  if (scene) payload.characters = speakerRoster(input.characters, scene.cardIds, await sceneCharacters(scene));
+  const response = await api.post<unknown>("/tts/roleplay-speaker-extractor", payload);
   return ttsRoleplaySpeakerExtractorResponseSchema.parse(response);
 }
 
@@ -57,10 +113,12 @@ export type MessageTTSVoiceRequestsInput = {
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined;
   persona?: TTSVoicePersona | null;
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean;
+  rpVoice?: RpVoiceLookup;
   /** The reply's whispers to the user's persona (roleplayPersonaWhispers), which `text` does not hold. */
   whispers?: readonly RoleplayPersonaWhisper[];
   /** Given for a Roleplay reply: while the speaker extractor is on, it splits the text by speaker. */
   speakers?: {
+    scene?: SpeakerScene;
     chatName?: string | null;
     characters: string[];
     user?: string | null;
@@ -71,6 +129,7 @@ export type MessageTTSVoiceRequestsInput = {
   cachedOnly?: boolean;
 };
 
+const TAGGED_SCRIPT_VERSION = "tagged-v3:";
 /** Adds a reply's whispers to the lines its text was split into. */
 export type AddTTSWhisperSegments = (segments: readonly TTSRoleplaySpeakerSegment[]) => TTSRoleplaySpeakerSegment[];
 
@@ -104,9 +163,12 @@ export function computeTTSSpeakerSegmentsCacheKey(
     debugMode: speakers.debugMode,
   };
   const { debugMode: _debugMode, ...prompt } = extractorInput;
-  const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${hashTTSCacheKey(
+  const tagged = /<speaker="|<\/speaker>/.test(decodeEncodedSpeakerTags(prompt.message));
+  const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${tagged ? TAGGED_SCRIPT_VERSION : ""}${hashTTSCacheKey(
     JSON.stringify([config.roleplaySpeakerExtractorEmotionsEnabled, prompt]),
   )}${whispers.length ? `${WHISPERS_KEY_MARK}${hashTTSCacheKey(JSON.stringify(whispers.map(({ text: whisper }) => whisper)))}` : ""}`;
+  // Scene context is a hint for new extractions. Tracker updates must not discard edits or takes.
+  if (speakers.scene) extractorInput.scene = speakers.scene;
   return {
     extractorInput,
     speakersCacheKey,
@@ -225,7 +287,9 @@ export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): stri
   const suffix = speakersCacheKey.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX)
     ? speakersCacheKey.slice(TTS_SPEAKER_SEGMENTS_KEY_PREFIX.length)
     : speakersCacheKey;
-  return `${TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX}${suffix}`;
+  // Only automatic extractions need refreshing. Keep the original key for saved edits.
+  const fingerprint = suffix.startsWith(TAGGED_SCRIPT_VERSION) ? suffix.slice(TAGGED_SCRIPT_VERSION.length) : suffix;
+  return `${TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX}${fingerprint}`;
 }
 
 /**
@@ -311,6 +375,7 @@ export async function buildMessageTTSVoiceRequests(
     input.resolveCharacterIdForSpeaker,
     input.persona,
     input.isAmbiguousSpeaker,
+    input.rpVoice,
   ] as const;
   const standardRequests = () => buildTTSVoiceRequests(text, config, ...voiceArgs, input.whispers);
   const computed = computeTTSSpeakerSegmentsCacheKey(input);
@@ -345,24 +410,59 @@ export interface TTSVoiceRequestWithSegmentOrigin extends TTSVoiceRequestSegment
 }
 
 /**
- * Map request indices from a newly saved script back to the previous script's request indices using
- * per-segment provenance (`segmentIndex` + `chunkIndex`) so filtering (e.g. `dialogueOnly`) and
- * multi-chunk splitting keep takes aligned on unchanged rows.
+ * Key a script's clips and name the script line each belongs to. Keying can cut a clip at a paragraph or a sound cue,
+ * so the origins are read from the keyed clips rather than from the entries that went in.
  */
-export function mapTTSRequestOriginIndices(
-  previousOrigins: readonly TTSVoiceRequestSegmentOrigin[],
-  nextOrigins: readonly TTSVoiceRequestSegmentOrigin[],
+export function keyTTSRequestsWithOrigins(
+  entries: readonly TTSVoiceRequestWithSegmentOrigin[],
+  key: (requests: TTSVoiceRequest[]) => CachedTTSVoiceRequest[],
+): { requests: CachedTTSVoiceRequest[]; origins: TTSVoiceRequestSegmentOrigin[] } {
+  const requests = key(entries.map(({ request, segmentIndex }) => ({ ...request, segmentIndex })));
+  const clipsPerLine = new Map<number, number>();
+  const origins = requests.map(({ segmentIndex = -1 }) => {
+    const chunkIndex = clipsPerLine.get(segmentIndex) ?? 0;
+    clipsPerLine.set(segmentIndex, chunkIndex + 1);
+    return { segmentIndex, chunkIndex };
+  });
+  return { requests, origins };
+}
+
+type BuiltTTSVoiceRequests = {
+  requests: readonly Pick<CachedTTSVoiceRequest, "cacheAliases">[];
+  origins: readonly TTSVoiceRequestSegmentOrigin[];
+};
+
+/**
+ * Map request indices from a newly saved script back to the previous script's request indices, one script line at a
+ * time, so filtering (e.g. `dialogueOnly`) and multi-chunk splitting keep takes aligned. Within a line, clips that
+ * read the same come first and the rest pair up in order. A line that now has fewer clips hands the takes of the
+ * clips left over to its last one (`merged`: previous index, next index).
+ */
+export function mapTTSRequestOrigins(
+  previous: BuiltTTSVoiceRequests,
+  next: BuiltTTSVoiceRequests,
   segmentOriginIndices: readonly (number | undefined)[],
-): Array<number | undefined> {
-  const previousIndexByKey = new Map<string, number>();
-  previousOrigins.forEach((origin, requestIndex) => {
-    previousIndexByKey.set(`${origin.segmentIndex}:${origin.chunkIndex}`, requestIndex);
-  });
-  return nextOrigins.map((origin) => {
-    const prevSegmentIndex = segmentOriginIndices[origin.segmentIndex];
-    if (prevSegmentIndex === undefined) return undefined;
-    return previousIndexByKey.get(`${prevSegmentIndex}:${origin.chunkIndex}`);
-  });
+): { originIndices: Array<number | undefined>; merged: Array<[number, number]> } {
+  const clipsByLine = (origins: readonly TTSVoiceRequestSegmentOrigin[]) => {
+    const lines = new Map<number, number[]>();
+    origins.forEach(({ segmentIndex }, index) => lines.set(segmentIndex, [...(lines.get(segmentIndex) ?? []), index]));
+    return lines;
+  };
+  const previousLines = clipsByLine(previous.origins);
+  const originIndices = next.origins.map((): number | undefined => undefined);
+  const merged: Array<[number, number]> = [];
+  for (const [segmentIndex, clips] of clipsByLine(next.origins)) {
+    const origin = segmentOriginIndices[segmentIndex];
+    const left = [...(origin === undefined ? [] : (previousLines.get(origin) ?? []))];
+    for (const clip of clips) {
+      const words = next.requests[clip]?.cacheAliases?.[0];
+      const same = words ? left.findIndex((index) => previous.requests[index]?.cacheAliases?.[0] === words) : -1;
+      if (same >= 0) originIndices[clip] = left.splice(same, 1)[0];
+    }
+    for (const clip of clips) originIndices[clip] ??= left.shift();
+    for (const index of left) merged.push([index, clips.at(-1)!]);
+  }
+  return { originIndices, merged };
 }
 
 export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
@@ -373,6 +473,7 @@ export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+  rpVoice?: RpVoiceLookup,
 ): TTSVoiceRequestWithSegmentOrigin[] {
   const fallbackSpeakerKey = normalizeTTSCharacterName(fallbackSpeaker);
   const spokenEntries = segments
@@ -384,7 +485,10 @@ export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
       const voice = resolveTTSNarratorVoice(config);
       const narrator = isTTSNarratorSourceLine(config, "Narrator");
       if (config.source === "elevenlabs" && !voice && !narrator) return [];
-      return splitTTSChunks(cleanTTSInputText(segment.text, config), config).map((text, chunkIndex) => ({
+      // Keep the editable row intact. Cleaning before splitting would erase its paragraph breaks.
+      const limit = localNarrationLimit(config);
+      const narration = limit ? segment.text : cleanTTSInputText(segment.text, config);
+      return splitTTSChunks(narration, config, limit).map((text, chunkIndex) => ({
         segmentIndex,
         chunkIndex,
         request: {
@@ -421,6 +525,7 @@ export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
         characterId,
         npcFallbackHint,
         !characterId && Boolean(isAmbiguousSpeaker?.(speaker)),
+        personaSpeaker ? undefined : rpVoice,
       );
     const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);
     if (config.source === "elevenlabs" && !voice && !narrator) return [];
@@ -457,6 +562,7 @@ export function buildExtractedRoleplayTTSVoiceRequests(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+  rpVoice?: RpVoiceLookup,
 ): TTSVoiceRequest[] {
   return buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
     segments,
@@ -466,5 +572,6 @@ export function buildExtractedRoleplayTTSVoiceRequests(
     resolveCharacterIdForSpeaker,
     persona,
     isAmbiguousSpeaker,
+    rpVoice,
   ).map((entry) => entry.request);
 }

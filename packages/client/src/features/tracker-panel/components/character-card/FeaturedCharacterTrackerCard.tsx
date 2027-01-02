@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import {
   characterCustomFieldTrackerLockKey,
@@ -109,6 +109,7 @@ export function FeaturedCharacterTrackerCard({
   deleteMode,
   addMode,
   onToggleFeatured,
+  voiceControl,
   onUploadAvatar,
   onGeneratePortrait,
   onRevertScenePortrait,
@@ -131,6 +132,8 @@ export function FeaturedCharacterTrackerCard({
   deleteMode: boolean;
   addMode: boolean;
   onToggleFeatured?: () => void;
+  /** The NPC's voice button, shown in the name row. */
+  voiceControl?: ReactNode;
   onUploadAvatar?: () => void;
   onGeneratePortrait?: (includeOutfit: boolean) => Promise<void>;
   onRevertScenePortrait?: () => void;
@@ -335,6 +338,7 @@ export function FeaturedCharacterTrackerCard({
           thoughtControlSide={featuredPortraitSide}
           onToggleThoughts={canToggleThoughts ? () => setThoughtsOpen((open) => !open) : undefined}
           onToggleFeatured={onToggleFeatured}
+          voiceControl={voiceControl}
           characterIndex={characterIndex}
         />
         <div aria-hidden="true" className={FEATURED_COCKPIT_SHELF_CLASS}>

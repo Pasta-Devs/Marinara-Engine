@@ -163,6 +163,7 @@ export function CharacterTrackerCard({
   deleteMode,
   addMode,
   onToggleFeatured,
+  voiceControl,
   onUploadAvatar,
 }: {
   character: PresentCharacter;
@@ -177,6 +178,8 @@ export function CharacterTrackerCard({
   deleteMode: boolean;
   addMode: boolean;
   onToggleFeatured: () => void;
+  /** The NPC's voice button, shown in the name row. */
+  voiceControl?: ReactNode;
   onUploadAvatar?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -344,6 +347,10 @@ export function CharacterTrackerCard({
       >
         <Maximize2 size="0.5625rem" />
       </button>
+      {/* The strip above the portrait is free, so the name keeps its room. */}
+      {voiceControl && !deleteMode && (
+        <div className="absolute left-[1.35rem] top-0 z-[6] flex h-[1.35rem] items-center">{voiceControl}</div>
+      )}
 
       <div className={cn(CHARACTER_HEADER_CLASS, deleteMode && "pr-7")}>
         <div className={CHARACTER_HEADER_VOID_TEXTURE_CLASS} />

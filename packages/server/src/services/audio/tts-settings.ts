@@ -234,6 +234,8 @@ export async function resolveAudioConfig(
     apiKey: row.apiKey,
     elevenLabsGameSoundEffects: row.audioSoundEffects === "true",
     elevenLabsGameMusic: row.audioMusic === "true",
+    // The card's switch belongs to what the card speaks with, not to another connection, such as the narrator's.
+    sendEmotion: explicitlyRequested && row.id !== chosenConnectionId ? null : cfg.sendEmotion,
     audioMusicEndpoint: row.audioMusicEndpoint,
     audioSoundEffectsEndpoint: row.audioSoundEffectsEndpoint,
     audioGenerationFormat: row.audioGenerationFormat,
@@ -344,6 +346,7 @@ export function createTTSSettings(
         baseUrl: narrator.baseUrl,
         model: narrator.model,
         voice: narrator.voice,
+        ...(narrator.sendEmotion == null ? {} : { sendEmotion: narrator.sendEmotion }),
       },
     } satisfies TTSConfigResponse;
   };

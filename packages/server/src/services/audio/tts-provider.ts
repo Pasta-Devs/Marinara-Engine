@@ -8,8 +8,10 @@ import {
   type TTSModelsResponse,
   type TTSVoicesResponse,
   TTS_SOURCE_DEFAULTS,
+  openAiModelSupportsSpeechInstructions,
   TTS_CHUNK_CHAR_LIMIT,
   recordOrNull,
+  ttsSendsEmotion,
   isMistralBaseUrl,
   isNanoGptBaseUrl,
   isOpenRouterBaseUrl,
@@ -394,10 +396,6 @@ function mergeVoiceOptions(voiceOptions: VoiceOption[]): VoiceOption[] {
   return [...byId.values()];
 }
 
-export function openAiModelSupportsSpeechInstructions(model: string) {
-  return /^gpt-4o/i.test(model.trim());
-}
-
 function articleForWord(value: string) {
   return /^[aeiou]/i.test(value.trim()) ? "an" : "a";
 }
@@ -491,6 +489,25 @@ export function wrapTTSPcm16AsWav(pcm: Uint8Array, format: { sampleRate: number;
   return new Uint8Array(wav.buffer, wav.byteOffset, wav.byteLength);
 }
 
+/** A line's tone for a speech server that is not OpenAI's: only the tone, since such a server may read the rest aloud. */
+function buildToneInstruction(tone?: string) {
+  const cue = tone?.trim();
+  return cue ? `Use ${articleForWord(cue)} ${cue} tone.` : undefined;
+}
+
+/** The `instructions` for an OpenAI-style speech request, or nothing when the server is not to get any. */
+export function resolveSpeechInstructions(input: {
+  sendEmotion: boolean | null | undefined;
+  model: string;
+  speaker?: string;
+  tone?: string;
+}) {
+  if (!ttsSendsEmotion(input.sendEmotion, input.model)) return undefined;
+  return openAiModelSupportsSpeechInstructions(input.model)
+    ? buildSpeechInstructions(input)
+    : buildToneInstruction(input.tone);
+}
+
 export function buildSpeechInstructions(input: { speaker?: string; tone?: string; includeSpeaker?: boolean }) {
   const parts: string[] = [];
   if (input.includeSpeaker !== false && input.speaker?.trim()) {
@@ -498,7 +515,7 @@ export function buildSpeechInstructions(input: { speaker?: string; tone?: string
   }
   const tone = input.tone?.trim();
   if (tone) {
-    parts.push(`Use ${articleForWord(tone)} ${tone} tone.`);
+    parts.push(buildToneInstruction(tone)!);
   }
   if (parts.length === 0) return undefined;
   parts.push("Do not read speaker names, brackets, markup, or stage directions aloud.");

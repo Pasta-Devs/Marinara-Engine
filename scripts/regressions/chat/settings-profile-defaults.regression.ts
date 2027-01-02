@@ -103,17 +103,19 @@ try {
         branchParentChatId: "foreign-chat",
         branchParentMessageId: "foreign-message",
         branchMessageId: "foreign-copy",
+        rpNpcVoices: [{ ids: [], name: "Suzu", voice: { id: "foreign", source: "openai" } }],
       },
     }),
     createdAt: "2026-08-10T09:00:00.000Z",
     updatedAt: "2026-08-10T09:00:00.000Z",
   });
+  const ownVoices = [{ ids: ["npc-suzu"], name: "Suzu", voice: { id: "own", source: "openai" } }];
   await db.insert(chats).values({
     id: "legacy-profile-target-chat",
     name: "Legacy profile target",
     mode: "roleplay",
     characterIds: "[]",
-    metadata: JSON.stringify({ enableAgents: true }),
+    metadata: JSON.stringify({ enableAgents: true, rpNpcVoices: ownVoices }),
     sortOrder: 0,
     createdAt: "2026-08-10T09:00:00.000Z",
     updatedAt: "2026-08-10T09:00:00.000Z",
@@ -125,6 +127,7 @@ try {
   assert.ok(legacyProfileTarget, "A same-mode legacy profile must remain applicable");
   const legacyProfileTargetMetadata = JSON.parse(legacyProfileTarget.metadata) as Record<string, unknown>;
   assert.equal(legacyProfileTargetMetadata.enableAgents, false);
+  assert.deepEqual(legacyProfileTargetMetadata.rpNpcVoices, ownVoices, "a profile never touches a chat's NPC voices");
   for (const key of ["branchName", "branchParentChatId", "branchParentMessageId", "branchMessageId"]) {
     assert.equal(
       Object.hasOwn(legacyProfileTargetMetadata, key),

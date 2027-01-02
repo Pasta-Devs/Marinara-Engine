@@ -74,13 +74,15 @@ test("personas share the existing voice selector and assignment shape @desktop-o
     await choices.locator(`[data-pick-row][title="${name} (persona)"]`).click();
     releaseRefetch();
     const voice = card.getByTestId(`tts-custom-voice-input-character-${persona.id}`);
-    await voice.fill("persona-voice");
+    await voice.getByRole("combobox").click();
+    await page.getByPlaceholder(/Search or type a voice/).fill("persona-voice");
+    await page.locator("[data-pick-row]").filter({ hasText: "persona-voice" }).click();
     await expect
       .poll(() => config.voiceAssignments)
       .toEqual([{ characterId: persona.id, characterName: name, voice: "persona-voice" }]);
     await page.reload();
     await openJobSettings(page, "voice");
-    await expect(voice).toHaveValue("persona-voice");
+    await expect(voice.getByRole("combobox")).toHaveAttribute("data-value", "persona-voice");
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(async (theme) => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -254,6 +256,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
       const original = await (await request.get("/api/tts/config")).json();
       let enabledForMode = true;
       let assigned = true;
+      let readsOwn = true;
       let cacheEpoch = 0;
       await page.route("**/api/tts/config", (route) =>
         route.fulfill({
@@ -275,6 +278,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
             autoplayRP: mode === "roleplay" && enabledForMode,
             autoplayConvo: mode === "conversation" && enabledForMode,
             autoplayGame: mode === "game" && enabledForMode,
+            autoplayPersona: readsOwn,
             dialogueOnly: false,
             progressivePlayback: false,
             roleplaySpeakerExtractorEnabled: false,
@@ -373,6 +377,19 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
       await send("This persona has no assigned voice.");
       expect(spoken.some((row) => row.text.includes("This persona has no assigned voice"))).toBe(false);
       expect(spoken.filter((row) => row.text.includes(ownLine))).toHaveLength(1);
+
+      // "My messages" off: the reply is still read, the message before it is not.
+      assigned = true;
+      readsOwn = false;
+      cacheEpoch += 1;
+      await page.reload();
+      const before = spoken.length;
+      await send("Only the reply to this is read.");
+      // This fixture's Conversation reply is not read aloud with the switch on either.
+      if (mode !== "conversation")
+        await expect.poll(() => spoken.slice(before).some((row) => row.text.includes("Companion line."))).toBe(true);
+      expect(spoken.some((row) => row.text.includes("Only the reply to this"))).toBe(false);
+      readsOwn = true;
 
       if (mode === "roleplay") {
         const messages = await (await request.get(`/api/chats/${chat.id}/messages`)).json();

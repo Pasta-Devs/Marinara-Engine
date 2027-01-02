@@ -2,6 +2,7 @@ import {
   decodeEncodedSpeakerTags,
   isShortFormOfCharacterName,
   normalizeTextForMatch,
+  LOCAL_TTS_PLAYBACK_DEFAULTS,
   parseNamePrefixFormat,
   setCharacterVoiceAssignment,
   TTS_CHUNK_CHAR_LIMIT,
@@ -36,6 +37,8 @@ export interface TTSVoiceRequest {
   /** Read by the narrator voice on the narrator's own source (getTTSNarratorSource). */
   narrator?: boolean;
   pauseAfterMs?: number;
+  /** The line of the extracted script this clip reads. Kept when a clip is cut, and not part of its cache key. */
+  segmentIndex?: number;
   /** A whisper to the user's persona (#11880), which is not part of the message text. */
   whisper?: RoleplayWhisperPlace;
 }
@@ -98,8 +101,8 @@ export function normalizeTTSCharacterBaseName(value?: string | null): string {
 }
 
 /** A chat card as a speaker name may name it: its name, or the Conversation display name the bubbles and group
- *  speaker prefixes use. */
-type TTSSpeakerCard = { name: string; convoDisplayName?: string };
+ *  speaker prefixes use, or one of its explicit aliases. */
+export type TTSSpeakerCard = { name: string; convoDisplayName?: string; nameAliases?: readonly string[] | null };
 
 /** The chat card a speaker name names, and whether it fitted more than one, so no single card can be meant. */
 function matchTTSSpeaker(
@@ -139,8 +142,20 @@ function matchTTSSpeaker(
   const baseMatches = entries.filter(([, character]) => normalizeTTSCharacterBaseName(character.name) === speakerBase);
   if (baseMatches.length > 0) return pick(baseMatches);
 
-  // "Junpei" is the chat card "Junpei Iori", so it never borrows another card's voice by that name (#8638).
   if (isTTSNarratorSpeaker(speakerBase)) return { id: null, ambiguous: false };
+  // Match a whole alias before short forms. Count cards, so duplicate aliases on one card are harmless.
+  const aliasMatches = entries.filter(
+    ([id, { nameAliases }]) =>
+      id !== persona?.id &&
+      Array.isArray(nameAliases) &&
+      nameAliases.some((alias) => {
+        if (typeof alias !== "string") return false;
+        const key = normalizeTTSCharacterName(alias);
+        return key === normalizedSpeaker || key === speakerBase;
+      }),
+  );
+  if (aliasMatches.length > 0) return pick(aliasMatches);
+  // "Junpei" is the chat card "Junpei Iori", so it never borrows another card's voice by that name (#8638).
   return pick(entries.filter(([, character]) => isShortFormOfCharacterName(speakerBase, character.name)));
 }
 
@@ -174,6 +189,8 @@ export function isTTSPersonaSpeaker(speaker: string | null | undefined, persona?
 }
 
 export type TTSNpcVoiceGender = "male" | "female" | "unknown";
+
+export type RpVoiceLookup = (speaker: string) => GameNpcVoice | null;
 
 export interface TTSNpcVoiceHint {
   name: string;
@@ -248,6 +265,7 @@ function buildTTSConfigCacheSignature(config: TTSConfig): string {
     config.npcDefaultVoicesEnabled ? "npc-defaults" : "npc-global",
     JSON.stringify(config.npcDefaultMaleVoices ?? []),
     JSON.stringify(config.npcDefaultFemaleVoices ?? []),
+    ...getTTSEmotionCacheKeyParts(config),
   ].join("\n");
 }
 
@@ -377,15 +395,19 @@ export function resolveTTSVoiceForSpeaker(
   npcHint?: TTSNpcVoiceHint | null,
   /** The speaker fits several chat cards (see isTTSSpeakerAmbiguous), so no card outside the chat may voice it. */
   ambiguousInChat = false,
+  rpVoice?: RpVoiceLookup,
 ): string {
   const fallbackVoice = config.voice ?? "";
   if (config.narratorVoiceEnabled && isTTSNarratorSpeaker(speaker)) return config.narratorVoice || fallbackVoice;
 
   // The voice the player picked for this NPC wins over a card's voice and the NPC pool.
-  const npcChosenVoice = getTTSNpcChosenVoice(config, npcHint?.ttsVoice);
+  const choice =
+    npcHint?.ttsVoice ??
+    (speaker && !characterId && !ambiguousInChat && !isTTSNarratorSpeaker(speaker) ? rpVoice?.(speaker) : null);
+  const npcChosenVoice = getTTSNpcChosenVoice(config, choice);
   if (npcChosenVoice) return npcChosenVoice;
 
-  if (config.voiceMode === "per-character") {
+  if (config.voiceMode === "per-character" && !ambiguousInChat) {
     const assignments = Array.isArray(config.voiceAssignments) ? config.voiceAssignments : [];
     // A character's own row wins over another card that only shares its name.
     const ownVoice = characterId ? getCharacterVoiceAssignment(assignments, characterId) : "";
@@ -410,7 +432,7 @@ export function resolveTTSVoiceForSpeaker(
 
     // A speaker no chat card claims may be a voiced card called by part of its name, such as an NPC
     // card "Junpei Iori" named "Junpei" (#8638). Cards that would give it different voices use none.
-    if (!characterId && !ambiguousInChat && normalizedSpeakerBase && !isTTSNarratorSpeaker(normalizedSpeakerBase)) {
+    if (!characterId && normalizedSpeakerBase && !isTTSNarratorSpeaker(normalizedSpeakerBase)) {
       const shortFormVoices = new Set(
         assignments
           .filter((entry) => entry.voice && isShortFormOfCharacterName(normalizedSpeakerBase, entry.characterName))
@@ -484,12 +506,25 @@ export function withGameGmVoice(config: TTSConfigResponse | undefined, choice?: 
   };
 }
 
+/** What the Send emotion switch adds to a clip's key. Untouched, it adds nothing, so older clips stay valid. */
+export function getTTSEmotionCacheKeyParts(config: Pick<TTSConfig, "sendEmotion">): string[] {
+  return config.sendEmotion == null ? [] : [config.sendEmotion ? "send-emotion" : "no-send-emotion"];
+}
+
 /** What a clip read on the narrator's own source is keyed by: the source, its adapter, address and model, and voices. */
 export function getTTSNarratorSourceCacheKeyParts(config: TTSNarratorSourceConfig): string[] {
   const source = getTTSNarratorSource(config);
   const identity = config.narratorSourceIdentity;
   if (!source || !identity) return [];
-  return [source, config.narratorSourceVoice ?? "", identity.source, identity.baseUrl, identity.model, identity.voice];
+  return [
+    source,
+    config.narratorSourceVoice ?? "",
+    identity.source,
+    identity.baseUrl,
+    identity.model,
+    identity.voice,
+    ...getTTSEmotionCacheKeyParts({ sendEmotion: identity.sendEmotion ?? null }),
+  ];
 }
 
 /** Whether the narrator voice reads a speaker's line on the narrator's own source; a persona's own voice wins. */
@@ -698,12 +733,25 @@ function splitCleanTTSInputIntoChunks(value: string, maxChars = TTS_CHUNK_CHAR_L
   return packTTSChunkPieces(sentencePieces, maxChars);
 }
 
-export function splitTTSChunks(value: string, options: TTSReadOptions = {}): string[] {
+type PlaybackConfig = TTSConfig & Partial<Pick<TTSConfigResponse, "local" | "narratorSourceIdentity">>;
+
+export function localSpeechSettings(config?: PlaybackConfig) {
+  return config?.local && config.source === "openai"
+    ? (config.localPlayback ?? LOCAL_TTS_PLAYBACK_DEFAULTS)
+    : undefined;
+}
+
+export function localNarrationLimit(config: PlaybackConfig) {
+  if (!config.progressivePlayback || getTTSNarratorSource(config)) return undefined;
+  return localSpeechSettings(config)?.narrationChars;
+}
+
+export function splitTTSChunks(value: string, options: TTSReadOptions = {}, maxChars = TTS_CHUNK_CHAR_LIMIT): string[] {
   return filterTTSText(value, options)
     .split(/\r?\n+/)
     .map((chunk) => cleanTTSInputText(chunk, options))
     .filter(Boolean)
-    .flatMap((chunk) => splitCleanTTSInputIntoChunks(chunk));
+    .flatMap((chunk) => splitCleanTTSInputIntoChunks(chunk, maxChars));
 }
 
 /**
@@ -761,6 +809,7 @@ export function buildTTSVoiceRequests(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+  rpVoice?: RpVoiceLookup,
   /** The message's whispers to the user's persona, each read at its place in `text` (roleplayPersonaWhispers). */
   whispers: readonly RoleplayPersonaWhisper[] = [],
 ): TTSVoiceRequest[] {
@@ -768,6 +817,7 @@ export function buildTTSVoiceRequests(
   // split it open and get read.
   const normalized = stripTTSMarkup(filterTTSText(decodeEncodedSpeakerTags(text), config), true);
   const hasSpeakerTags = /<speaker="[^"]*">/i.test(normalized);
+  const narrationLimit = localNarrationLimit(config);
   const shouldExtractUtterances = config.dialogueOnly || hasSpeakerTags;
   // Speaker tags win over name prefixes, as in the Conversation bubble (parseGroupedSpeakerSegments). Inline code is
   // never read, so it goes before the split for the same reason.
@@ -776,12 +826,12 @@ export function buildTTSVoiceRequests(
     : splitTTSNamePrefixes(normalized.replace(TTS_INLINE_CODE_RE, " "), fallbackSpeaker, resolveCharacterIdForSpeaker);
   const utterances = parts.flatMap(({ text: part, speaker: partSpeaker }) =>
     hasSpeakerTags && !config.dialogueOnly
-      ? extractSpeakerTaggedUtterances(part, partSpeaker, true, config)
+      ? extractSpeakerTaggedUtterances(part, partSpeaker, true, config, !!narrationLimit)
       : shouldExtractUtterances
         ? extractDialogueUtterances(part, partSpeaker, config)
         : [
             {
-              text: cleanTTSInputText(part, config),
+              text: narrationLimit && isTTSNarratorSpeaker(partSpeaker) ? part : cleanTTSInputText(part, config),
               speaker: partSpeaker || undefined,
             } satisfies TTSUtterance,
           ],
@@ -808,12 +858,13 @@ export function buildTTSVoiceRequests(
         resolvedCharacterId,
         undefined,
         !resolvedCharacterId && Boolean(isAmbiguousSpeaker?.(speaker)),
+        personaSpeaker ? undefined : rpVoice,
       );
     // The narrator's own source has voices of its own, so the main source's missing voice does not silence it.
     const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);
     if (config.source === "elevenlabs" && !voice && !narrator) return [];
 
-    const chunks = splitTTSChunks(utterance.text, config);
+    const chunks = splitTTSChunks(utterance.text, config, isTTSNarratorSpeaker(speaker) ? narrationLimit : undefined);
     return chunks.map((chunk, chunkIndex) => ({
       text: chunk,
       speaker,
@@ -900,6 +951,7 @@ function extractSpeakerTaggedUtterances(
   fallbackSpeaker?: string | null,
   includeNarration = false,
   options: TTSReadOptions = {},
+  preserveNarrationBreaks = false,
 ): TTSUtterance[] {
   const utterances: TTSUtterance[] = [];
   const speakerTagRe = /<speaker="([^"]*)">([\s\S]*?)<\/speaker>/gi;
@@ -909,7 +961,7 @@ function extractSpeakerTaggedUtterances(
   const addNarration = (value: string) => {
     if (!includeNarration) return;
     const spoken = cleanTTSInputText(value, options);
-    if (spoken) utterances.push({ text: spoken, speaker: "Narrator" });
+    if (spoken) utterances.push({ text: preserveNarrationBreaks ? value : spoken, speaker: "Narrator" });
   };
 
   while ((speakerTagMatch = speakerTagRe.exec(text)) !== null) {

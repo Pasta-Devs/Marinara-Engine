@@ -142,6 +142,7 @@ import {
   useId,
   useLayoutEffect,
   useCallback,
+  useContext,
   cloneElement,
   isValidElement,
   type ComponentProps,
@@ -150,6 +151,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { chatKeys, rememberRecentMessageContentEdit, useChat } from "../../hooks/use-chats";
+import { useSceneCharacters } from "../../hooks/use-scene-characters";
 import { useShallow } from "zustand/react/shallow";
 import { createMessageMacroResolver, resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
@@ -157,6 +159,8 @@ import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-pre
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { getDefaultChatTextColor, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useGameStateStore } from "../../stores/game-state.store";
+import { rpNpcNamesRepeat, rpVoiceLookup } from "../../lib/rp-npc-voices";
 import { useAtRest, useOnScreen } from "../../hooks/use-scene-pause";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
@@ -192,6 +196,7 @@ import {
 } from "../../lib/tts-audio-takes";
 import {
   buildExtractedRoleplayTTSVoiceRequestsWithOrigins,
+  keyTTSRequestsWithOrigins,
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
   type TTSVoiceRequestSegmentOrigin,
@@ -2734,6 +2739,30 @@ export const ChatMessage = memo(function ChatMessage({
   // TTS
   const { data: ttsConfig } = useTTSConfig();
   const ttsEnabled = ttsConfig?.enabled ?? false;
+  const rpVoiceMetadata = useChatStore((s) =>
+    isRoleplay && ttsEnabled && message.role !== "user" && s.activeChat?.id === message.chatId
+      ? s.activeChat.metadata
+      : undefined,
+  );
+  const hasRpVoices = useMemo(() => Boolean(parseChatMetadata(rpVoiceMetadata).rpNpcVoices?.length), [rpVoiceMetadata]);
+  const rpPresent = useGameStateStore((s) =>
+    hasRpVoices && s.current?.chatId === message.chatId ? s.current.presentCharacters : undefined,
+  );
+  const swipeIndex = message.activeSwipeIndex ?? 0;
+  const isRpSceneNow = useGameStateStore(
+    (s) => hasRpVoices && s.current?.messageId === message.id && s.current.swipeIndex === swipeIndex,
+  );
+  const rpNeedsOwnScene = useMemo(
+    () => hasRpVoices && !isRpSceneNow && rpNpcNamesRepeat(rpVoiceMetadata, rpPresent ?? []),
+    [hasRpVoices, isRpSceneNow, rpVoiceMetadata, rpPresent],
+  );
+  const { data: rpOwnScene } = useSceneCharacters(message.chatId, message.id, swipeIndex, rpNeedsOwnScene);
+  // A reply the tracker has not read yet has no scene of its own; the scene of now is the closest.
+  const rpScene = rpNeedsOwnScene && rpOwnScene?.length ? rpOwnScene : rpPresent;
+  const rpVoice = useMemo(
+    () => (hasRpVoices ? rpVoiceLookup(rpVoiceMetadata, rpScene ?? []) : undefined),
+    [hasRpVoices, rpVoiceMetadata, rpScene],
+  );
   // Text to speech reads what the message shows: {{user}}, {{char}} and the other macros resolved with the
   // same context and seed as the display, so "Hello {{user}}" is read as "Hello You", not "Hello user".
   // Only while text to speech is on: otherwise nothing reads it.
@@ -2804,12 +2833,14 @@ export const ChatMessage = memo(function ChatMessage({
         resolveTTSCharacterId,
         message.role === "user" && !mappedUserPersona ? undefined : ttsPersona,
         ambiguousTTSSpeaker,
+        rpVoice,
         personaWhispers,
       ),
     );
   }, [
     spokenContent,
     ambiguousTTSSpeaker,
+    rpVoice,
     keyBaseTTSVoiceRequests,
     resolveTTSCharacterId,
     ttsConfig,
@@ -2833,14 +2864,13 @@ export const ChatMessage = memo(function ChatMessage({
         resolveTTSCharacterId,
         ttsPersona,
         ambiguousTTSSpeaker,
+        rpVoice,
       );
-      return {
-        requests: keyBaseTTSVoiceRequests(entries.map((entry) => entry.request)),
-        origins: entries.map(({ segmentIndex, chunkIndex }) => ({ segmentIndex, chunkIndex })),
-      };
+      return keyTTSRequestsWithOrigins(entries, keyBaseTTSVoiceRequests);
     },
     [
       ambiguousTTSSpeaker,
+      rpVoice,
       keyBaseTTSVoiceRequests,
       resolveTTSCharacterId,
       ttsConfig,
@@ -2853,6 +2883,15 @@ export const ChatMessage = memo(function ChatMessage({
   // kept answer brings back the clips Auto-play cached. Asking the extractor is a model call, so it waits for a tap.
   const usesTTSSpeakerExtractor =
     isRoleplay && message.role !== "user" && Boolean(ttsConfig?.roleplaySpeakerExtractorEnabled);
+  const ttsScene = useMemo(
+    () => ({
+      chatId: message.chatId,
+      messageId: message.id,
+      swipeIndex: message.activeSwipeIndex ?? 0,
+      cardIds: chatCharacterIds ?? [],
+    }),
+    [message.chatId, message.id, message.activeSwipeIndex, chatCharacterIds],
+  );
   const fetchExtractedTTSVoiceRequests = useCallback(
     async (cachedOnly = false) => {
       if (!ttsConfig) return { requests: [] as TTSVoiceRequest[] };
@@ -2864,8 +2903,10 @@ export const ChatMessage = memo(function ChatMessage({
         resolveCharacterIdForSpeaker: resolveTTSCharacterId,
         persona: ttsPersona,
         isAmbiguousSpeaker: ambiguousTTSSpeaker,
+        rpVoice,
         whispers: personaWhispers,
         speakers: {
+          scene: ttsScene,
           chatName: getChatDisplayName(useChatStore.getState().activeChat),
           characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
           user: personaInfo?.name,
@@ -2877,6 +2918,8 @@ export const ChatMessage = memo(function ChatMessage({
     },
     [
       ambiguousTTSSpeaker,
+      ttsScene,
+      rpVoice,
       characterMap,
       chatCharacterIds,
       personaInfo?.name,
@@ -2924,6 +2967,7 @@ export const ChatMessage = memo(function ChatMessage({
       fallbackSpeaker: ttsSpeakerName,
       whispers: personaWhispers,
       speakers: {
+        scene: ttsScene,
         chatName: getChatDisplayName(useChatStore.getState().activeChat),
         characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
         user: personaInfo?.name,
@@ -2938,6 +2982,7 @@ export const ChatMessage = memo(function ChatMessage({
     personaWhispers,
     showTTSScriptModal,
     speakerId,
+    ttsScene,
     spokenContent,
     ttsConfig,
     ttsSpeakerName,
@@ -4299,59 +4344,68 @@ export const ChatMessage = memo(function ChatMessage({
 
   const roleplayTtsControls = ttsEnabled && (
     <MessageAudioMenu align="right" dark>
-      {isSpeakingThis && (ttsState === "playing" || ttsState === "paused") && (
+      {(closeMenu) => (
         <>
+          {isSpeakingThis && (ttsState === "playing" || ttsState === "paused") && (
+            <>
+              <ActionBtn
+                icon={
+                  isPausedThis ? <Play size={MESSAGE_ACTION_ICON_SIZE} /> : <Pause size={MESSAGE_ACTION_ICON_SIZE} />
+                }
+                onClick={handlePauseResumeTTS}
+                title={
+                  isPausedThis
+                    ? localizeUi("ui.chat.chatmessage.resumeSpeaking")
+                    : localizeUi("ui.chat.chatmessage.pauseSpeaking")
+                }
+              />
+              <ActionBtn
+                icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
+                onClick={handleRestartTTS}
+                title={localizeUi("ui.chat.chatmessage.restartSpeaking")}
+              />
+            </>
+          )}
           <ActionBtn
-            icon={isPausedThis ? <Play size={MESSAGE_ACTION_ICON_SIZE} /> : <Pause size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={handlePauseResumeTTS}
-            title={
-              isPausedThis
-                ? localizeUi("ui.chat.chatmessage.resumeSpeaking")
-                : localizeUi("ui.chat.chatmessage.pauseSpeaking")
+            icon={
+              isLoadingThis ? (
+                <Spinner size="md" />
+              ) : isSpeakingThis ? (
+                <MicOff size={MESSAGE_ACTION_ICON_SIZE} />
+              ) : (
+                <Mic size={MESSAGE_ACTION_ICON_SIZE} />
+              )
             }
+            onClick={handleSpeak}
+            title={
+              !hasTTSContent
+                ? localizeUi("ui.chat.chatmessage.noDialogueToSpeak")
+                : isLoadingThis
+                  ? localizeUi("ui.panels.ttsconfigcard.loading")
+                  : isSpeakingThis
+                    ? localizeUi("ui.chat.chatmessage.stopSpeaking")
+                    : localizeUi("ui.chat.chatmessage.speak")
+            }
+            disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
           />
           <ActionBtn
-            icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={handleRestartTTS}
-            title={localizeUi("ui.chat.chatmessage.restartSpeaking")}
+            icon={clearingTTS ? <Spinner size="md" /> : <Eraser size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={handleClearCachedVoice}
+            title={localizeUi("ui.chat.chatmessage.clearCachedVoice")}
+            disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
           />
+          <ActionBtn
+            icon={<AudioLines size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => {
+              closeMenu();
+              openTTSScriptModal();
+            }}
+            title={localizeUi("ui.chat.chatmessage.ttsScriptAndTakes")}
+            disabled={!hasTTSContent || clearingTTS}
+          />
+          <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} dark />
         </>
       )}
-      <ActionBtn
-        icon={
-          isLoadingThis ? (
-            <Spinner size="md" />
-          ) : isSpeakingThis ? (
-            <MicOff size={MESSAGE_ACTION_ICON_SIZE} />
-          ) : (
-            <Mic size={MESSAGE_ACTION_ICON_SIZE} />
-          )
-        }
-        onClick={handleSpeak}
-        title={
-          !hasTTSContent
-            ? localizeUi("ui.chat.chatmessage.noDialogueToSpeak")
-            : isLoadingThis
-              ? localizeUi("ui.panels.ttsconfigcard.loading")
-              : isSpeakingThis
-                ? localizeUi("ui.chat.chatmessage.stopSpeaking")
-                : localizeUi("ui.chat.chatmessage.speak")
-        }
-        disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
-      />
-      <ActionBtn
-        icon={clearingTTS ? <Spinner size="md" /> : <Eraser size={MESSAGE_ACTION_ICON_SIZE} />}
-        onClick={handleClearCachedVoice}
-        title={localizeUi("ui.chat.chatmessage.clearCachedVoice")}
-        disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
-      />
-      <ActionBtn
-        icon={<AudioLines size={MESSAGE_ACTION_ICON_SIZE} />}
-        onClick={openTTSScriptModal}
-        title={localizeUi("ui.chat.chatmessage.ttsScriptAndTakes")}
-        disabled={!hasTTSContent || clearingTTS}
-      />
-      <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} dark />
     </MessageAudioMenu>
   );
 
@@ -4577,10 +4631,13 @@ export const ChatMessage = memo(function ChatMessage({
           open={showTTSScriptModal}
           onClose={() => setShowTTSScriptModal(false)}
           messageId={message.id}
+          swipeIndex={swipeIndex}
           chatId={message.chatId}
           volume={ttsLinePlaybackVolume}
           usesSpeakerExtractor={usesTTSSpeakerExtractor}
           baseVoiceRequests={baseTTSVoiceRequests}
+          npcChatId={isRoleplay && message.role !== "user" ? message.chatId : undefined}
+          canPickNpcVoice={(name) => !resolveTTSCharacterId(name) && !ambiguousTTSSpeaker(name)}
           buildBaseRequestsWithOrigins={buildBaseTTSRequestsWithOrigins}
           extractorInfo={ttsExtractorInfo}
           speakerSuggestions={ttsSpeakerSuggestions}
@@ -5804,65 +5861,72 @@ export const ChatMessage = memo(function ChatMessage({
               items={buildMessageActionItems(
                 ttsEnabled ? (
                   <MessageAudioMenu align={isUser ? "right" : "left"}>
-                    {isSpeakingThis && !isLoadingThis && (
+                    {(closeMenu) => (
                       <>
+                        {isSpeakingThis && !isLoadingThis && (
+                          <>
+                            <ActionBtn
+                              icon={
+                                isPausedThis ? (
+                                  <Play size={MESSAGE_ACTION_ICON_SIZE} />
+                                ) : (
+                                  <Pause size={MESSAGE_ACTION_ICON_SIZE} />
+                                )
+                              }
+                              onClick={handlePauseResumeTTS}
+                              title={
+                                isPausedThis
+                                  ? localizeUi("ui.chat.chatmessage.resumeSpeaking")
+                                  : localizeUi("ui.chat.chatmessage.pauseSpeaking")
+                              }
+                            />
+                            <ActionBtn
+                              icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
+                              onClick={handleRestartTTS}
+                              title={localizeUi("ui.chat.chatmessage.restartSpeaking")}
+                            />
+                          </>
+                        )}
                         <ActionBtn
                           icon={
-                            isPausedThis ? (
-                              <Play size={MESSAGE_ACTION_ICON_SIZE} />
+                            isLoadingThis ? (
+                              <Spinner size="md" />
+                            ) : isSpeakingThis ? (
+                              <VolumeX size={MESSAGE_ACTION_ICON_SIZE} />
                             ) : (
-                              <Pause size={MESSAGE_ACTION_ICON_SIZE} />
+                              <Volume2 size={MESSAGE_ACTION_ICON_SIZE} />
                             )
                           }
-                          onClick={handlePauseResumeTTS}
+                          onClick={handleSpeak}
                           title={
-                            isPausedThis
-                              ? localizeUi("ui.chat.chatmessage.resumeSpeaking")
-                              : localizeUi("ui.chat.chatmessage.pauseSpeaking")
+                            !hasTTSContent
+                              ? localizeUi("ui.chat.chatmessage.noDialogueToSpeak")
+                              : isLoadingThis
+                                ? localizeUi("ui.panels.ttsconfigcard.loading")
+                                : isSpeakingThis
+                                  ? localizeUi("ui.chat.chatmessage.stopSpeaking")
+                                  : localizeUi("ui.chat.chatmessage.speak")
                           }
+                          disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
                         />
                         <ActionBtn
-                          icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
-                          onClick={handleRestartTTS}
-                          title={localizeUi("ui.chat.chatmessage.restartSpeaking")}
+                          icon={clearingTTS ? <Spinner size="md" /> : <Eraser size={MESSAGE_ACTION_ICON_SIZE} />}
+                          onClick={handleClearCachedVoice}
+                          title={localizeUi("ui.chat.chatmessage.clearCachedVoice")}
+                          disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
                         />
+                        <ActionBtn
+                          icon={<AudioLines size={MESSAGE_ACTION_ICON_SIZE} />}
+                          onClick={() => {
+                            closeMenu();
+                            openTTSScriptModal();
+                          }}
+                          title={localizeUi("ui.chat.chatmessage.ttsScriptAndTakes")}
+                          disabled={!hasTTSContent || clearingTTS}
+                        />
+                        <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} />
                       </>
                     )}
-                    <ActionBtn
-                      icon={
-                        isLoadingThis ? (
-                          <Spinner size="md" />
-                        ) : isSpeakingThis ? (
-                          <VolumeX size={MESSAGE_ACTION_ICON_SIZE} />
-                        ) : (
-                          <Volume2 size={MESSAGE_ACTION_ICON_SIZE} />
-                        )
-                      }
-                      onClick={handleSpeak}
-                      title={
-                        !hasTTSContent
-                          ? localizeUi("ui.chat.chatmessage.noDialogueToSpeak")
-                          : isLoadingThis
-                            ? localizeUi("ui.panels.ttsconfigcard.loading")
-                            : isSpeakingThis
-                              ? localizeUi("ui.chat.chatmessage.stopSpeaking")
-                              : localizeUi("ui.chat.chatmessage.speak")
-                      }
-                      disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
-                    />
-                    <ActionBtn
-                      icon={clearingTTS ? <Spinner size="md" /> : <Eraser size={MESSAGE_ACTION_ICON_SIZE} />}
-                      onClick={handleClearCachedVoice}
-                      title={localizeUi("ui.chat.chatmessage.clearCachedVoice")}
-                      disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
-                    />
-                    <ActionBtn
-                      icon={<AudioLines size={MESSAGE_ACTION_ICON_SIZE} />}
-                      onClick={openTTSScriptModal}
-                      title={localizeUi("ui.chat.chatmessage.ttsScriptAndTakes")}
-                      disabled={!hasTTSContent || clearingTTS}
-                    />
-                    <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} />
                   </MessageAudioMenu>
                 ) : null,
               )}
@@ -5923,13 +5987,20 @@ function MessageAudioMenu({
   align = "left",
   dark,
 }: {
-  children: React.ReactNode;
+  /** Given `close` for an action that opens a window, which the menu would otherwise stay on top of. */
+  children: React.ReactNode | ((close: () => void) => React.ReactNode);
   align?: "left" | "right";
   dark?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { open, setOpen, buttonRef, close } = useMessageActionPopover();
   const contentRef = useRef<HTMLDivElement>(null);
+  // Set when this menu is a row of More, which then closes along with it.
+  const moreRow = useContext(MessageActionRowContext);
+  const closeAll = () => {
+    close();
+    moreRow?.onActivate();
+  };
   const label = localizeUi("ui.chat.chatmessage.voiceControls");
 
   useEffect(() => {
@@ -5965,7 +6036,9 @@ function MessageAudioMenu({
         className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel p-1.5"
       >
         <div ref={contentRef} className="flex flex-row flex-wrap items-center gap-1">
-          <MessageActionRowContext.Provider value={null}>{children}</MessageActionRowContext.Provider>
+          <MessageActionRowContext.Provider value={null}>
+            {typeof children === "function" ? children(closeAll) : children}
+          </MessageActionRowContext.Provider>
         </div>
       </Popover>
     </>

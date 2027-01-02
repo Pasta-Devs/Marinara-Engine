@@ -205,6 +205,13 @@ export const ELEVENLABS_TTS_LANGUAGE_OPTIONS = [
   { code: "cy", label: "Welsh" },
 ] as const;
 
+export const LOCAL_TTS_PLAYBACK_DEFAULTS = { linesAhead: 6, narrationChars: 320, speakerPauseMs: 180 };
+const localTTSPlaybackSchema = z.object({
+  linesAhead: z.number().int().min(1).max(12).default(LOCAL_TTS_PLAYBACK_DEFAULTS.linesAhead),
+  narrationChars: z.number().int().min(150).max(900).default(LOCAL_TTS_PLAYBACK_DEFAULTS.narrationChars),
+  speakerPauseMs: z.number().int().min(0).max(500).default(LOCAL_TTS_PLAYBACK_DEFAULTS.speakerPauseMs),
+});
+
 const ttsConfigBaseSchema = z.object({
   enabled: z.boolean().default(false),
   source: ttsSourceSchema.default("openai"),
@@ -240,7 +247,10 @@ const ttsConfigBaseSchema = z.object({
   autoplayRP: z.boolean().default(false),
   autoplayConvo: z.boolean().default(false),
   autoplayGame: z.boolean().default(false),
+  /** Whether auto-play also reads the user's own messages, for a persona with a voice. Speak on a message always works. */
+  autoplayPersona: z.boolean().default(true),
   progressivePlayback: z.boolean().default(false),
+  localPlayback: localTTSPlaybackSchema.prefault({}),
   dialogueOnly: z.boolean().default(false),
   skipTagContent: z.boolean().default(false),
   skipCodeBlocks: z.boolean().default(true),
@@ -261,6 +271,11 @@ const ttsConfigBaseSchema = z.object({
     .default(TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS * 1000)
     .transform(normalizeDialoguePauseMs),
   audioFormat: ttsAudioFormatSchema.default("mp3"),
+  /**
+   * Own speech server only: send a line's tone as `instructions`. Null goes by the model name, since a strict server may
+   * reject a field it does not know.
+   */
+  sendEmotion: z.boolean().nullable().default(null),
   /** How long a speech request from these settings may take. An audio connection has its own. */
   requestTimeoutMs: z.number().default(TTS_REQUEST_TIMEOUT_MS.default).transform(resolveTtsRequestTimeoutMs),
   /** Global gate for Conversation-mode calls. Individual chats opt in separately. */
@@ -303,6 +318,7 @@ export const ttsSourceProfileSchema = ttsConfigBaseSchema.pick({
   npcDefaultMaleVoices: true,
   npcDefaultFemaleVoices: true,
   audioFormat: true,
+  sendEmotion: true,
 });
 export type TTSSourceProfile = z.infer<typeof ttsSourceProfileSchema>;
 
@@ -350,11 +366,23 @@ export type TTSConfigResponse = TTSConfig & {
   /** PocketTTS, or a source at a loopback, private-network or LAN address: listed On this device (#8921). */
   local: boolean;
   /**
-   * The narrator's own source (#9970) while narration can be read there: its adapter, address, model and own voice.
+   * The narrator's own source (#9970) while narration can be read there: its adapter, address, model and own voice,
+   * and its own Send emotion choice where it has one.
    * Null while narration reads with the main source: none is chosen, it is gone, or it is ElevenLabs with no voice.
    */
-  narratorSourceIdentity?: Pick<TTSConfig, "source" | "baseUrl" | "model" | "voice"> | null;
+  narratorSourceIdentity?:
+    (Pick<TTSConfig, "source" | "baseUrl" | "model" | "voice"> & { sendEmotion?: boolean }) | null;
 };
+
+/** OpenAI's own speech models that take `instructions`. */
+export function openAiModelSupportsSpeechInstructions(model: string): boolean {
+  return /^gpt-4o/i.test(model.trim());
+}
+
+/** Whether a line's tone goes to an own speech server: the user's choice, else by the model name. */
+export function ttsSendsEmotion(sendEmotion: boolean | null | undefined, model: string): boolean {
+  return sendEmotion ?? openAiModelSupportsSpeechInstructions(model);
+}
 
 export function ttsConnectionProfileFromConfig(config: TTSConfig): TTSConnectionProfile {
   const {
@@ -389,6 +417,7 @@ export function ttsSourceProfileFromConfig(config: TTSConfig): TTSSourceProfile 
     npcDefaultMaleVoices: config.npcDefaultMaleVoices,
     npcDefaultFemaleVoices: config.npcDefaultFemaleVoices,
     audioFormat: config.audioFormat,
+    sendEmotion: config.sendEmotion,
   };
 }
 

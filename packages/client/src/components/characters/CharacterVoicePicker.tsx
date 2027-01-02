@@ -15,6 +15,7 @@ import { openAddConnection } from "../../lib/add-connection";
 import {
   buildTTSVoiceOptions,
   CustomizableVoiceInput,
+  CustomizableVoiceSelect,
   ElevenLabsVoiceIdHint,
   needsElevenLabsVoiceId,
   VoiceSelect,
@@ -168,13 +169,22 @@ export function CharacterVoicePicker({
     <div className="space-y-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex min-w-32 flex-1">
-          {config.source === "openai" || needsVoiceId ? (
+          {config.source === "openai" ? (
+            <CustomizableVoiceSelect
+              value={voice}
+              options={voiceOptions}
+              placeholder={emptyVoiceLabel}
+              ariaLabel={ariaLabel}
+              testId="character-voice-input"
+              onChange={changeVoice}
+            />
+          ) : needsVoiceId ? (
             <CustomizableVoiceInput
               value={voice}
               options={voiceOptions}
               placeholder={emptyVoiceLabel}
               ariaLabel={ariaLabel}
-              describedBy={needsVoiceId ? voiceIdHintId : undefined}
+              describedBy={voiceIdHintId}
               testId="character-voice-input"
               onChange={changeVoice}
             />

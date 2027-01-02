@@ -20,6 +20,8 @@ import {
   collectAllTakeCacheRequests,
   getActiveLineTake,
   getLineTakeState,
+  removeEarlierLineTake,
+  selectEarlierLineTake,
   getTTSTakesSnapshotVersion,
   migrateLineTakesForRequests,
   removeLineTake,
@@ -42,10 +44,13 @@ import {
   buildExtractedRoleplayTTSVoiceRequestsWithOrigins,
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
-  mapTTSRequestOriginIndices,
+  keyTTSRequestsWithOrigins,
+  mapTTSRequestOrigins,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
+  extractRoleplayTTSSpeakers,
 } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
+import { withRoleplayTTSParagraphs } from "../../../packages/client/src/lib/roleplay-vn-tts.js";
 import { ttsService } from "../../../packages/client/src/lib/tts-service.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -120,7 +125,7 @@ function standardLines(message: ReturnType<typeof replyWithWhispers>, options: {
   const lineConfig = { ...config, roleplaySpeakerExtractorEnabled: false, ...options };
   const whispers = roleplayPersonaWhispers(message.content, message, "ash");
   return withTTSVoiceRequestCacheKeys(
-    buildTTSVoiceRequests(message.content, lineConfig, "Mira", null, undefined, null, undefined, whispers),
+    buildTTSVoiceRequests(message.content, lineConfig, "Mira", null, undefined, null, undefined, undefined, whispers),
     lineConfig,
     message.id,
   );
@@ -223,14 +228,14 @@ await runNamedCases([
 
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0], activeTake: 0 });
         const firstAlloc = allocateNextLineTake(line0.cacheKey);
-        assert.deepEqual(firstAlloc, { nextTake: 1, previousActiveTake: 0 });
+        assert.deepEqual(firstAlloc, { nextTake: 1, previousActiveTake: 0, previousActiveEarlier: undefined });
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0, 1], activeTake: 1 });
         assert.equal(getActiveLineTake(line0.cacheKey), 1);
         assert.equal(notifications, 1);
         assert.equal(getTTSTakesSnapshotVersion(), versionBefore + 1);
 
         const secondAlloc = allocateNextLineTake(line0.cacheKey);
-        assert.deepEqual(secondAlloc, { nextTake: 2, previousActiveTake: 1 });
+        assert.deepEqual(secondAlloc, { nextTake: 2, previousActiveTake: 1, previousActiveEarlier: undefined });
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0, 1, 2], activeTake: 2 });
 
         rollbackLineTake(line0.cacheKey, secondAlloc.nextTake, secondAlloc.previousActiveTake);
@@ -345,6 +350,51 @@ await runNamedCases([
           config,
           speakers: { chatName: "Tavern", characters: ["Mira"], user: "Ash", messageAuthor: "Mira", debugMode: false },
         };
+        const fetchAudio = globalThis.fetch;
+        const paths: string[] = [];
+        try {
+          globalThis.fetch = async (url, init) => {
+            paths.push(String(url));
+            if (!init?.body)
+              return Response.json([
+                { characterId: "mira", name: "Alias" },
+                { characterId: "npc-1", name: " mira " },
+                { characterId: "npc-2", name: "Suzu", thoughts: "private" },
+                { characterId: "npc-3", name: "Suzu" },
+              ]);
+            const body = JSON.parse(String(init.body));
+            assert.deepEqual(body.characters, ["Mira", "Disabled card", "Suzu"]);
+            assert.ok(!("scene" in body) && !String(init.body).includes("private"));
+            return Response.json({ segments: [] });
+          };
+          await extractRoleplayTTSSpeakers({
+            message: scriptInput.text,
+            group: "Tavern",
+            user: "Ash",
+            debugMode: false,
+            characters: ["Mira", "Disabled card"],
+            scene: { chatId: "room", messageId: "reply", swipeIndex: 2, cardIds: ["mira", "disabled"] },
+          });
+          assert.ok(paths[0]?.endsWith("/chats/room/messages/reply/scene-characters?swipeIndex=2"));
+          assert.ok(paths[1]?.endsWith("/tts/roleplay-speaker-extractor"));
+        } finally {
+          globalThis.fetch = fetchAudio;
+        }
+        const tagged = computeTTSSpeakerSegmentsCacheKey({
+          ...scriptInput,
+          text: '<speaker="Mira">"Hi!"</speaker>',
+        });
+        assert.ok(tagged);
+        const previousKey = tagged.speakersCacheKey.replace("tagged-v3:", "");
+        assert.notEqual(previousKey, tagged.speakersCacheKey);
+        await saveCachedRoleplayTTSSegments(previousKey, [{ kind: "narration", text: "</speaker>" }], {
+          userEdited: false,
+        });
+        assert.equal(await readCachedRoleplayTTSSegments(tagged.speakersCacheKey), null);
+        const edited = await saveCachedRoleplayTTSSegments(previousKey, [
+          { kind: "dialogue", speaker: "Mira", text: "My edit" },
+        ]);
+        assert.deepEqual(await readCachedRoleplayTTSSegments(tagged.speakersCacheKey), edited);
         const computed = computeTTSSpeakerSegmentsCacheKey(scriptInput);
         assert.ok(computed, "extractor cache key is computed when enabled");
         assert.equal(
@@ -656,6 +706,150 @@ await runNamedCases([
     },
   },
   {
+    name: "A changed line keeps its recorded takes, and gets them back as its own when it is changed back",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const keyed = (text: string, voice: string) =>
+          withTTSVoiceRequestCacheKeys(
+            [{ text, speaker: "Mira", characterId: "mira", voice }],
+            config,
+            "msg-earlier-1",
+          );
+        const change = (from: ReturnType<typeof keyed>, to: ReturnType<typeof keyed>) =>
+          migrateLineTakesForRequests(from, to, { originIndices: [0], purgeObsolete: true });
+        const original = keyed("Yes.", "alloy");
+        const edited = keyed("Oh, yes.", "alloy");
+        const revoiced = keyed("Oh, yes.", "nova");
+        const key = original[0]!.cacheKey;
+        allocateNextLineTake(key);
+        const first = new Blob(["first"]);
+        const second = new Blob(["second"]);
+        await setCachedTTSAudioBlob(key, first);
+        await setCachedTTSAudioBlob(takeCacheKey(key, 1), second);
+
+        // Two quick changes in a row. The edited text was never read, so it leaves no take behind.
+        await Promise.all([change(original, edited), change(edited, revoiced)]);
+        assert.deepEqual(
+          getLineTakeState(revoiced[0]!.cacheKey).earlier?.map((take) => [take.text, take.voice]),
+          [
+            ["Yes.", "alloy"],
+            ["Yes.", "alloy"],
+          ],
+        );
+        assert.equal(applyActiveTTSTakes(revoiced)[0]!.cacheKey, revoiced[0]!.cacheKey, "the new version plays");
+        assert.equal(await getCachedTTSAudioBlob(takeCacheKey(key, 1)), second, "the old audio is still there");
+
+        selectEarlierLineTake(revoiced[0]!.cacheKey, takeCacheKey(key, 1));
+        // The line may belong to someone else by now; the old take stays Mira's.
+        const played = applyActiveTTSTakes([{ ...revoiced[0]!, speaker: "Ash", characterId: "ash" }])[0]!;
+        assert.deepEqual(
+          [played.text, played.voice, played.speaker, played.characterId, played.cacheKey],
+          ["Yes.", "alloy", "Mira", "mira", takeCacheKey(key, 1)],
+        );
+
+        await change(revoiced, original);
+        assert.deepEqual(getLineTakeState(key), { takes: [0, 1], activeTake: 1 }, "changed back: its own takes again");
+
+        // Line 1 takes over the words of line 0, which is gone: line 0's takes are not line 1's.
+        const other = withTTSVoiceRequestCacheKeys(
+          [{ text: "Yes.", speaker: "Mira", voice: "alloy" }, { text: "No." }],
+          config,
+          "msg-earlier-2",
+        );
+        const taken = withTTSVoiceRequestCacheKeys(
+          [{ text: "Yes.", speaker: "Mira", voice: "alloy" }],
+          config,
+          "msg-earlier-2",
+        );
+        allocateNextLineTake(other[0]!.cacheKey);
+        await setCachedTTSAudioBlob(other[1]!.cacheKey, new Blob(["no"]));
+        await migrateLineTakesForRequests(other, taken, { originIndices: [1], purgeObsolete: true });
+        const takenState = getLineTakeState(taken[0]!.cacheKey);
+        assert.deepEqual([takenState.takes, takenState.earlier?.map((take) => take.text)], [[0], ["No."]]);
+        // As read back from storage, where unset fields are gone: the old take must not borrow the new line's.
+        delete takenState.earlier![0]!.voice;
+        delete takenState.earlier![0]!.speaker;
+        selectEarlierLineTake(taken[0]!.cacheKey, other[1]!.cacheKey);
+        const borrowed = applyActiveTTSTakes(taken)[0]!;
+        assert.deepEqual([borrowed.text, borrowed.voice, borrowed.speaker], ["No.", undefined, undefined]);
+
+        await change(original, edited);
+        await removeEarlierLineTake(edited[0]!.cacheKey, key);
+        assert.equal(await getCachedTTSAudioBlob(key), null);
+        assert.equal(getLineTakeState(edited[0]!.cacheKey).earlier?.length, 1);
+        await clearLineTakesForMessage("msg-earlier-1");
+        assert.equal(await getCachedTTSAudioBlob(takeCacheKey(key, 1)), null, "clearing the message clears old takes");
+        assert.deepEqual(getLineTakeState(edited[0]!.cacheKey), { takes: [0], activeTake: 0 });
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
+    name: "Earlier takes that go, over the limit or with their line, take their audio along",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const keyed = (texts: string[], messageId: string) =>
+          withTTSVoiceRequestCacheKeys(
+            texts.map((text) => ({ text, speaker: "Mira", voice: "alloy" })),
+            config,
+            messageId,
+          );
+        const record = async (request: ReturnType<typeof keyed>[number]) => {
+          const blob = new Blob([request.text]);
+          for (const key of [request.cacheKey, ...request.cacheAliases!]) await setCachedTTSAudioBlob(key, blob);
+        };
+        const isCached = async (request: ReturnType<typeof keyed>[number]) =>
+          Promise.all(
+            [request.cacheKey, ...request.cacheAliases!].map(async (key) => Boolean(await getCachedTTSAudioBlob(key))),
+          );
+
+        // Twenty-two recorded versions of one line: the two oldest are over the limit of twenty.
+        const versions = Array.from({ length: 23 }, (_, index) => keyed([`Version ${index}.`], "msg-limit"));
+        for (let index = 0; index < 22; index += 1) {
+          await record(versions[index]![0]!);
+          await migrateLineTakesForRequests(versions[index]!, versions[index + 1]!, { originIndices: [0] });
+        }
+        assert.equal(getLineTakeState(versions[22]![0]!.cacheKey).earlier?.length, 20);
+        assert.deepEqual(
+          [await isCached(versions[1]![0]!), await isCached(versions[2]![0]!)],
+          [
+            [false, false],
+            [true, true],
+          ],
+        );
+
+        // Both lines once said "Yes." The removed one takes its earlier take along; the other still plays that text.
+        const before = keyed(["Yes.", "Well.", "Yes."], "msg-purge");
+        const edited = keyed(["Oh.", "Hm.", "Yes."], "msg-purge");
+        for (const request of before) await record(request);
+        await migrateLineTakesForRequests(before, edited, { originIndices: [0, 1, 2], purgeObsolete: true });
+        const left = keyed(["Yes."], "msg-purge");
+        await migrateLineTakesForRequests(edited, left, { originIndices: [2], purgeObsolete: true });
+        assert.deepEqual(await isCached(before[1]!), [false, false], "the recording is gone under every name");
+        assert.ok(await getCachedTTSAudioBlob(left[0]!.cacheAliases![0]!), "the line that stays keeps its clip");
+
+        // Two lines share one recording, and both have it as an earlier take. Removing one leaves it to the other.
+        const twins = keyed(["Right.", "Right."], "msg-shared");
+        await record(twins[0]!);
+        const changed = keyed(["Oh.", "Hm."], "msg-shared");
+        await migrateLineTakesForRequests(twins, changed, { originIndices: [0, 1], purgeObsolete: true });
+        const one = keyed(["Hm."], "msg-shared");
+        await migrateLineTakesForRequests(changed, one, { originIndices: [1], purgeObsolete: true });
+        assert.equal(getLineTakeState(one[0]!.cacheKey).earlier?.length, 1);
+        assert.ok(await getCachedTTSAudioBlob(twins[1]!.cacheAliases![0]!), "its earlier take still plays");
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
     name: "Repeated identical lines migrate takes via originIndices and purge obsolete takes",
     run: async () => {
       __resetTTSMemoryCacheForTests();
@@ -930,9 +1124,12 @@ await runNamedCases([
           dialogueOnlyConfig,
           "msg-split-1",
         );
-        const originIndices = mapTTSRequestOriginIndices(prevBuilt, nextBuilt, [1, undefined]);
-        assert.equal(originIndices[0], 0);
-        assert.equal(originIndices[1], 1);
+        const { originIndices, merged } = mapTTSRequestOrigins(
+          { origins: prevBuilt, requests: prevRequests },
+          { origins: nextBuilt, requests: nextRequests },
+          [1, undefined],
+        );
+        assert.deepEqual([originIndices[0], originIndices[1], merged.length], [0, 1, 0]);
 
         await migrateLineTakesForRequests(prevRequests, nextRequests, {
           originIndices,
@@ -952,6 +1149,102 @@ await runNamedCases([
         __resetTTSMemoryCacheForTests();
         __resetTTSTakesForTests();
       }
+    },
+  },
+  {
+    name: "A line that loses a clip keeps every clip's takes, and a failed take returns to the selected old one",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const line = (...texts: string[]) => ({
+          requests: withTTSVoiceRequestCacheKeys(
+            texts.map((text) => ({ text, voice: "alloy" })),
+            config,
+            "msg-fewer-clips",
+          ),
+          origins: texts.map((_text, chunkIndex) => ({ segmentIndex: 0, chunkIndex })),
+        });
+        const before = line("Rain falls.", "Nobody moves.", "A bell rings.");
+        const after = line("Rain falls. Nobody moves.", "A bell rings.");
+        for (const { cacheKey } of before.requests) {
+          allocateNextLineTake(cacheKey);
+          await setCachedTTSAudioBlob(takeCacheKey(cacheKey, 1), new Blob([cacheKey]));
+        }
+        const origins = mapTTSRequestOrigins(before, after, [0]);
+        assert.deepEqual(origins, { originIndices: [0, 2], merged: [[1, 1]] });
+        await migrateLineTakesForRequests(before.requests, after.requests, { ...origins, purgeObsolete: true });
+
+        const [changed, last] = after.requests.map((request) => request.cacheKey);
+        assert.deepEqual(
+          getLineTakeState(changed!).earlier?.map((take) => take.text),
+          ["Rain falls."],
+        );
+        const lastState = getLineTakeState(last!);
+        assert.deepEqual([lastState.takes, lastState.activeTake], [[0, 1], 1], "the unchanged clip keeps its own take");
+        assert.deepEqual(
+          lastState.earlier?.map((take) => take.text),
+          ["Nobody moves."],
+        );
+        const old = lastState.earlier![0]!.cacheKey;
+        assert.ok(await getCachedTTSAudioBlob(old), "the audio of the clip that is gone is still there");
+
+        selectEarlierLineTake(last!, old);
+        const failed = allocateNextLineTake(last!);
+        assert.equal(getLineTakeState(last!).activeEarlier, undefined, "the new take is selected while it is made");
+        rollbackLineTake(last!, failed.nextTake, failed.previousActiveTake, failed.previousActiveEarlier);
+        assert.equal(getLineTakeState(last!).activeEarlier, old);
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
+    name: "Clips cut at a sound cue or paragraph stay with their script line",
+    run: () => {
+      const config = ttsConfigSchema.parse({ source: "openai", voice: "alloy", roleplaySpeakerExtractorEnabled: true });
+      const narration = "The door creaks open. Cold air rolls in.";
+      const paragraphs = "Rain falls.\n\nNobody moves.";
+      const text = `${narration}\n\n"Who is there?"\n\n${paragraphs}`;
+      const entries = buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
+        [
+          { kind: "narration", text: narration },
+          { kind: "dialogue", speaker: "Mira", text: "Who is there?" },
+          { kind: "narration", text: paragraphs },
+        ],
+        config,
+        "Mira",
+      );
+      const { requests, origins } = keyTTSRequestsWithOrigins(entries, (lines) =>
+        withTTSVoiceRequestCacheKeys(
+          placeRoleplaySoundCues(withRoleplayTTSParagraphs(lines, text, config), text, [
+            { offset: text.indexOf("Cold"), description: "wind" },
+          ]).lines,
+          config,
+          "msg-cut",
+        ),
+      );
+      assert.deepEqual(
+        requests.map((request, index) => [origins[index]!.segmentIndex, origins[index]!.chunkIndex, request.text]),
+        [
+          [0, 0, "The door creaks open."],
+          [0, 1, "Cold air rolls in."],
+          [1, 0, "Who is there?"],
+          [2, 0, "Rain falls."],
+          [2, 1, "Nobody moves."],
+        ],
+      );
+      const plain = withTTSVoiceRequestCacheKeys(
+        requests.map(({ segmentIndex: _line, cacheKey: _key, cacheAliases: _aliases, ...request }) => request),
+        config,
+        "msg-cut",
+      );
+      assert.deepEqual(
+        requests.map((request) => request.cacheKey),
+        plain.map((request) => request.cacheKey),
+        "the script line is not part of the cache key, so saved audio is still found",
+      );
     },
   },
   {

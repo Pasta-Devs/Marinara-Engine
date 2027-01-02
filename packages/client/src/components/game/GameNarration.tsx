@@ -79,6 +79,7 @@ import { ttsService } from "../../lib/tts-service";
 import { TTS_AUTOPLAY_VOICE_EVENT, type TTSAutoplayVoiceDetail } from "../../lib/tts-autoplay";
 import { getOrCreateCachedTTSAudioBlob } from "../../lib/tts-audio-cache";
 import {
+  getTTSEmotionCacheKeyParts,
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getTTSNarratorSource,
@@ -755,6 +756,7 @@ function buildVoiceConfigSignature(config?: GameVoiceConfig | null): string {
     // A campaign pick can route differently even if it has the same voice name as the global narrator.
     ...(config.campaignNarratorSource !== undefined ? ["gm", config.campaignNarratorSource] : []),
     ...getTTSNarratorSourceCacheKeyParts(config),
+    ...getTTSEmotionCacheKeyParts(config),
   ].join("|");
 }
 
@@ -776,6 +778,7 @@ function buildVoiceLineTextCacheKey(
     job.chunk,
     ...(job.campaignNarratorSource !== undefined ? ["gm", job.campaignNarratorSource] : []),
     ...(job.narrator ? getTTSNarratorSourceCacheKeyParts(config) : []),
+    ...getTTSEmotionCacheKeyParts(config),
   ].join("\n");
   return `game-voice-line-v2:${rawKey.length}:${hashVoiceKey(rawKey)}`;
 }
@@ -1407,6 +1410,14 @@ export function GameNarration({
   const getGameVoiceEntry = (key: string) =>
     gameVoiceCacheRef.current.get(key) ?? (gameVoiceIdleKeysRef.current.has(key) ? GAME_VOICE_IDLE_ENTRY : undefined);
   const gameVoicePendingRef = useRef<Map<string, AbortController>>(new Map());
+  /** The one line being generated; the other pending ones still wait for their turn. */
+  const generatingGameVoiceKeyRef = useRef<string | null>(null);
+  /**
+   * The voice settings each line was first voiced under. When they change, lines already on screen are not all voiced
+   * again: each keeps a play button and gets its new voice once the player reaches it.
+   */
+  const gameVoiceLineSettingsRef = useRef(new Map<string, string>());
+  const reachedGameVoiceLineRef = useRef<string | null>(null);
   const gameVoiceAudioRef = useRef<HTMLAudioElement | null>(null);
   // Every voice <audio> currently created/playing. gameVoiceAudioRef only tracks
   // the single most-recent element, so when two playback attempts interleave the
@@ -2790,6 +2801,13 @@ export function GameNarration({
 
   useLayoutEffect(() => {
     cancelPendingManualPlayback();
+    // Lines still waiting were asked for with the old settings.
+    for (const [key, controller] of gameVoicePendingRef.current) {
+      if (key === generatingGameVoiceKeyRef.current) continue;
+      controller.abort();
+      gameVoicePendingRef.current.delete(key);
+      if (gameVoiceCacheRef.current.get(key)?.status === "loading") gameVoiceCacheRef.current.delete(key);
+    }
   }, [cancelPendingManualPlayback, gameVoiceConfigSignature]);
 
   const handleGameVoiceButtonClick = useCallback(
@@ -3709,6 +3727,21 @@ export function GameNarration({
     });
   }, [active, narrationMessageChanged, scenePreparing, doneTyping, onReadable]);
 
+  // Reaching a line that waited for its new voice asks for it, and for the next one so reading goes on without a gap.
+  useEffect(() => {
+    const line = segments[activeIndex];
+    if (!line || reachedGameVoiceLineRef.current === line.id) return;
+    reachedGameVoiceLineRef.current = line.id;
+    let released = false;
+    for (const segment of segments.slice(activeIndex, activeIndex + 2)) {
+      const settings = gameVoiceLineSettingsRef.current.get(segment.id);
+      if (settings === undefined || settings === gameVoiceConfigSignature) continue;
+      gameVoiceLineSettingsRef.current.set(segment.id, gameVoiceConfigSignature);
+      released = true;
+    }
+    if (released) setGameVoiceRequestTick((tick) => tick + 1);
+  }, [activeIndex, gameVoiceConfigSignature, segments]);
+
   useEffect(() => {
     if (!ttsConfig || !gameVoiceAvailable || isStreaming || generationFailed || disableVoiceGeneration) {
       // A line asked for now can't be generated; drop the request so it never starts playing later on its own.
@@ -3737,14 +3770,14 @@ export function GameNarration({
 
     const plans: GameVoiceEntryPlan[] = [];
     let idleAdded = false;
-    const queuePlan = (key: string | null, requests: GameSegmentVoiceRequest[]) => {
+    const queuePlan = (key: string | null, requests: GameSegmentVoiceRequest[], waits: boolean) => {
       if (!key || gameVoicePendingRef.current.has(key)) return;
-      const wanted = gameVoiceEnabled || requestedGameVoiceKeysRef.current.has(key);
+      const wanted = (gameVoiceEnabled && !waits) || requestedGameVoiceKeysRef.current.has(key);
       if (gameVoiceCacheRef.current.has(key)) return;
       const audioJobs = buildGameVoiceAudioJobs(key, requests, ttsConfig);
       if (audioJobs.length === 0) return;
       if (!wanted) {
-        // Autoplay is off: show a play button for the line without spending a request on it yet.
+        // Autoplay is off, or the line waits for its new voice: show a play button for the line without spending a request on it yet.
         if (!gameVoiceIdleKeysRef.current.has(key)) {
           gameVoiceIdleKeysRef.current.add(key);
           idleAdded = true;
@@ -3767,7 +3800,10 @@ export function GameNarration({
 
     for (const [segmentIndex, segment] of segments.entries()) {
       const requests = getVoiceRequestsForSegment(segment);
-      queuePlan(getGameSegmentVoiceKeyForRequests(segment, gameVoiceConfigSignature, requests), requests);
+      const settings = gameVoiceLineSettingsRef.current.get(segment.id);
+      if (settings === undefined) gameVoiceLineSettingsRef.current.set(segment.id, gameVoiceConfigSignature);
+      const waits = settings !== undefined && settings !== gameVoiceConfigSignature;
+      queuePlan(getGameSegmentVoiceKeyForRequests(segment, gameVoiceConfigSignature, requests), requests, waits);
 
       const sideLines = sideLineMap.get(segmentIndex) ?? [];
       for (const [sideIndex, line] of sideLines.entries()) {
@@ -3775,6 +3811,7 @@ export function GameNarration({
         queuePlan(
           getGameSideLineVoiceKeyForRequests(segment, line, sideIndex, gameVoiceConfigSignature, sideRequests),
           sideRequests,
+          waits,
         );
       }
     }
@@ -3789,6 +3826,7 @@ export function GameNarration({
       for (const plan of plans) {
         const { key, audioJobs, controller } = plan;
         if (controller.signal.aborted) continue;
+        generatingGameVoiceKeyRef.current = key;
 
         const blobs: Blob[] = [];
         let failed = false;
@@ -3830,7 +3868,9 @@ export function GameNarration({
             });
           }
         } finally {
-          gameVoicePendingRef.current.delete(key);
+          if (generatingGameVoiceKeyRef.current === key) generatingGameVoiceKeyRef.current = null;
+          // A line aborted while it waited may have been asked for again under the same key.
+          if (gameVoicePendingRef.current.get(key) === controller) gameVoicePendingRef.current.delete(key);
           if (!controller.signal.aborted) {
             setGameVoiceVersion((version) => version + 1);
           }
@@ -3858,16 +3898,6 @@ export function GameNarration({
     ttsConfig,
   ]);
 
-  // A line asked for while autoplay is off plays as soon as its voice is ready.
-  useEffect(() => {
-    const key = playWhenReadyGameVoiceKeyRef.current;
-    if (!key) return;
-    const entry = gameVoiceCacheRef.current.get(key);
-    if (!entry || entry.status === "loading" || entry.status === "idle") return;
-    playWhenReadyGameVoiceKeyRef.current = null;
-    if (entry.status === "ready" && gameVoiceAvailable) playGameVoiceKey(key);
-  }, [gameVoiceAvailable, gameVoiceVersion, playGameVoiceKey]);
-
   const activeVoiceKey = active ? getVoiceKeyForSegment(active) : null;
   const activeSideLines = useMemo(
     () => (active ? (sideLineMap.get(activeIndex) ?? EMPTY_GAME_SIDE_LINES) : EMPTY_GAME_SIDE_LINES),
@@ -3883,7 +3913,7 @@ export function GameNarration({
     if (!gameVoiceEnabled || generationFailed) return false;
 
     if (activeVoiceKey) {
-      const entry = gameVoiceCacheRef.current.get(activeVoiceKey);
+      const entry = getGameVoiceEntry(activeVoiceKey);
       if (!entry || entry.status === "loading") return true;
       if (entry.status === "ready") {
         if (gameVoicePlayingKey === activeVoiceKey) return true;
@@ -3892,7 +3922,7 @@ export function GameNarration({
     }
 
     if (activeSideVoiceKeys.length > 0) {
-      const entries = activeSideVoiceKeys.map((key) => gameVoiceCacheRef.current.get(key));
+      const entries = activeSideVoiceKeys.map((key) => getGameVoiceEntry(key));
       if (entries.some((entry) => !entry || entry.status === "loading")) return true;
       if (activeSideVoiceKeys.includes(gameVoicePlayingKey ?? "")) return true;
       const hasUnplayedSideVoice = activeSideVoiceKeys.some(
@@ -3913,6 +3943,36 @@ export function GameNarration({
     clearSideVoiceAutoPlayRetry();
     stopGameVoicePlayback();
   }, [activeIndex, activeVoiceKey, clearSideVoiceAutoPlayRetry, stopGameVoicePlayback]);
+
+  // The line on screen counts as played only once it started, so one that fails to start can be tried again.
+  const playActiveGameVoiceKey = useCallback(
+    (key: string) => {
+      autoPlayInFlightVoiceKeyRef.current = key;
+      playGameVoiceKey(key, {
+        onStarted: (startedKey) => {
+          if (startedKey === key) lastAutoPlayedVoiceKeyRef.current = key;
+          if (autoPlayInFlightVoiceKeyRef.current === startedKey) autoPlayInFlightVoiceKeyRef.current = null;
+        },
+        onBlocked: (blockedKey) => {
+          if (autoPlayInFlightVoiceKeyRef.current === blockedKey) autoPlayInFlightVoiceKeyRef.current = null;
+        },
+      });
+    },
+    [playGameVoiceKey],
+  );
+
+  // A line asked for with its play button plays as soon as its voice is ready.
+  useEffect(() => {
+    const key = playWhenReadyGameVoiceKeyRef.current;
+    if (!key) return;
+    const entry = gameVoiceCacheRef.current.get(key);
+    if (!entry || entry.status === "loading" || entry.status === "idle") return;
+    playWhenReadyGameVoiceKeyRef.current = null;
+    if (entry.status !== "ready" || !gameVoiceAvailable) return;
+    // Autoplay below would start the line on screen a second time.
+    if (key === activeVoiceKey) playActiveGameVoiceKey(key);
+    else playGameVoiceKey(key);
+  }, [activeVoiceKey, gameVoiceAvailable, gameVoiceVersion, playActiveGameVoiceKey, playGameVoiceKey]);
 
   useEffect(() => {
     if (gameVoiceAvailable && !isStreaming && !scenePreparing && !directionsActive && !gameVoicePlaybackBlocked) return;
@@ -3951,22 +4011,7 @@ export function GameNarration({
     if (autoPlayInFlightVoiceKeyRef.current === activeVoiceKey) return;
     const entry = gameVoiceCacheRef.current.get(activeVoiceKey);
     if (!entry || entry.status !== "ready") return;
-    autoPlayInFlightVoiceKeyRef.current = activeVoiceKey;
-    playGameVoiceKey(activeVoiceKey, {
-      onStarted: (startedKey) => {
-        if (startedKey === activeVoiceKey) {
-          lastAutoPlayedVoiceKeyRef.current = activeVoiceKey;
-        }
-        if (autoPlayInFlightVoiceKeyRef.current === startedKey) {
-          autoPlayInFlightVoiceKeyRef.current = null;
-        }
-      },
-      onBlocked: (blockedKey) => {
-        if (autoPlayInFlightVoiceKeyRef.current === blockedKey) {
-          autoPlayInFlightVoiceKeyRef.current = null;
-        }
-      },
-    });
+    playActiveGameVoiceKey(activeVoiceKey);
   }, [
     activeVoiceKey,
     directionsActive,
@@ -3974,7 +4019,7 @@ export function GameNarration({
     gameVoicePlaybackBlocked,
     gameVoiceVersion,
     isStreaming,
-    playGameVoiceKey,
+    playActiveGameVoiceKey,
     scenePreparing,
   ]);
 

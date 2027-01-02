@@ -1,6 +1,6 @@
 // TTS Configuration Card (Connections Panel)
 import { saveBlobToDevice } from "../../../lib/file-download";
-import { useState, useEffect, useId, useMemo, useRef } from "react";
+import { useId, useState, useEffect, useMemo, useRef } from "react";
 import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
@@ -40,9 +40,11 @@ import type {
   TTSConversationCallAudioInputMode,
 } from "@marinara-engine/shared";
 import {
+  ttsSendsEmotion,
   ELEVENLABS_TTS_LANGUAGE_OPTIONS,
   elevenLabsModelSupportsSpeed,
   TTS_API_KEY_MASK,
+  LOCAL_TTS_PLAYBACK_DEFAULTS,
   TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS,
   TTS_DIALOGUE_PAUSE_MAX_SECONDS,
   TTS_DIALOGUE_PAUSE_MIN_SECONDS,
@@ -50,6 +52,8 @@ import {
   TTS_SOURCE_CONNECTION_PREFIX,
   isChatProvider,
   isEndingOpenAiTtsModel,
+  isMistralBaseUrl,
+  isOpenRouterBaseUrl,
   ttsSourceOfConnectionId,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
@@ -460,8 +464,18 @@ function TtsSectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return <SettingsCheckbox label={label} checked={checked} onChange={onChange} align="between" />;
+function ToggleRow({
+  label,
+  help,
+  checked,
+  onChange,
+}: {
+  label: string;
+  help?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return <SettingsCheckbox label={label} help={help} checked={checked} onChange={onChange} align="between" />;
 }
 
 type TtsSearchableSelectOption = {
@@ -483,6 +497,7 @@ function TtsSearchableSelect({
   ariaLabel,
   optionKind,
   compact = false,
+  allowTyped = false,
   onChange,
 }: {
   value: string;
@@ -492,6 +507,8 @@ function TtsSearchableSelect({
   ariaLabel: string;
   optionKind: "character" | "voice";
   compact?: boolean;
+  /** Also take a voice the list does not hold, such as a mix. */
+  allowTyped?: boolean;
   onChange: (value: string) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -512,11 +529,22 @@ function TtsSearchableSelect({
           })),
           // A saved value the list no longer offers (a deleted character, a list still loading) still shows as itself,
           // as a saved voice does, instead of reading as unassigned.
-          ...(value && !options.some((option) => option.id === value) ? [{ value, label: value, icon }] : []),
+          ...(value && !allowTyped && !options.some((option) => option.id === value)
+            ? [{ value, label: value, icon }]
+            : []),
         ]}
         onChange={(next) => onChange(next === TTS_NONE ? "" : next)}
         disabled={disabled}
         searchable={options.length > 8}
+        typed={
+          allowTyped
+            ? {
+                rowLabel: (voice) => localizeUi("ui.panels.ttsconfigcard.useTypedVoice", { voice }),
+                searchLabel: localizeUi("ui.panels.ttsconfigcard.searchOrTypeVoice"),
+                icon,
+              }
+            : undefined
+        }
         className={cn("mari-chrome-field w-full min-w-0 cursor-pointer", compact && "mari-chrome-field--compact")}
       />
     </div>
@@ -558,6 +586,49 @@ export function VoiceSelect({
   );
 }
 
+/** The voice list for a server that also takes voices it does not list, such as a Kokoro mix: type one to use it. */
+export function CustomizableVoiceSelect({
+  value,
+  options,
+  placeholder,
+  ariaLabel,
+  testId,
+  compact = false,
+  onChange,
+}: {
+  value: string;
+  options: VoiceOption[];
+  placeholder: string;
+  ariaLabel: string;
+  testId: string;
+  compact?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1" data-testid={testId}>
+      <TtsSearchableSelect
+        value={value}
+        // A picked voice the server does not list counts as typed, so it can be changed in the search box.
+        options={options
+          .filter((option) => option.category !== "saved" || option.id !== value)
+          .map((option) => ({
+            id: option.id,
+            label: formatVoiceOptionLabel(option),
+            searchText: readVoiceMetadata(option),
+          }))}
+        disabled={false}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        optionKind="voice"
+        compact={compact}
+        allowTyped
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
+/** A voice ID typed by hand, for an ElevenLabs account whose voices cannot be listed. */
 export function CustomizableVoiceInput({
   value,
   options,
@@ -803,6 +874,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const [autoplayRP, setAutoplayRP] = useState(false);
   const [autoplayConvo, setAutoplayConvo] = useState(false);
   const [autoplayGame, setAutoplayGame] = useState(false);
+  const [autoplayPersona, setAutoplayPersona] = useState(true);
+  const [localPlayback, setLocalPlayback] = useState(LOCAL_TTS_PLAYBACK_DEFAULTS);
   const [progressivePlayback, setProgressivePlayback] = useState(false);
   const [dialogueOnly, setDialogueOnly] = useState(false);
   const [skipTagContent, setSkipTagContent] = useState(false);
@@ -814,6 +887,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const [roleplaySpeakerExtractorEmotionsEnabled, setRoleplaySpeakerExtractorEmotionsEnabled] = useState(false);
   const [dialoguePauseSeconds, setDialoguePauseSeconds] = useState(TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS);
   const [audioFormat, setAudioFormat] = useState<TTSAudioFormat>("mp3");
+  /** Null until switched: then the model name decides. */
+  const [sendEmotion, setSendEmotion] = useState<boolean | null>(null);
   const [requestTimeoutMs, setRequestTimeoutMs] = useState<number>(TTS_REQUEST_TIMEOUT_MS.default);
   const [callAudioEnabled, setCallAudioEnabled] = useState(false);
   const [callAudioInputMode, setCallAudioInputMode] = useState<TTSConversationCallAudioInputMode>("local_whisper");
@@ -932,6 +1007,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     setAutoplayRP(savedConfig.autoplayRP);
     setAutoplayConvo(savedConfig.autoplayConvo);
     setAutoplayGame(savedConfig.autoplayGame);
+    setAutoplayPersona(savedConfig.autoplayPersona ?? true);
+    setLocalPlayback(savedConfig.localPlayback ?? LOCAL_TTS_PLAYBACK_DEFAULTS);
     setProgressivePlayback(savedConfig.progressivePlayback ?? false);
     setDialogueOnly(savedConfig.dialogueOnly ?? false);
     setSkipTagContent(savedConfig.skipTagContent ?? false);
@@ -943,6 +1020,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     setRoleplaySpeakerExtractorEmotionsEnabled(savedConfig.roleplaySpeakerExtractorEmotionsEnabled ?? false);
     setDialoguePauseSeconds((savedConfig.dialoguePauseMs ?? TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS * 1000) / 1000);
     setAudioFormat(savedConfig.audioFormat ?? "mp3");
+    setSendEmotion(savedConfig.sendEmotion ?? null);
     setRequestTimeoutMs(savedConfig.requestTimeoutMs ?? TTS_REQUEST_TIMEOUT_MS.default);
     setCallAudioEnabled(savedConfig.callAudioEnabled ?? false);
     setCallAudioInputMode(savedConfig.callAudioInputMode ?? "local_whisper");
@@ -1027,7 +1105,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     autoplayRP,
     autoplayConvo,
     autoplayGame,
+    autoplayPersona,
     progressivePlayback,
+    localPlayback,
     dialogueOnly,
     skipTagContent,
     skipCodeBlocks,
@@ -1038,6 +1118,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     roleplaySpeakerExtractorEmotionsEnabled,
     dialoguePauseMs: dialoguePauseSeconds * 1000,
     audioFormat,
+    sendEmotion,
     requestTimeoutMs,
     callAudioEnabled,
     callSttConnectionId: "",
@@ -1078,6 +1159,12 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       setSaveStatus((s) => (s === "saved" ? "idle" : s));
       statusTimerRef.current = null;
     }, 2000);
+  };
+
+  const changeLocalPlayback = (key: keyof typeof localPlayback, value: number) => {
+    const next = { ...localPlayback, [key]: value };
+    setLocalPlayback(next);
+    mark({ localPlayback: next });
   };
 
   const mark = (overrides?: Partial<TTSConfig>) => {
@@ -1323,6 +1410,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const allCharactersAssigned =
     characterOptions.length > 0 && characterOptions.every((option) => assignedCharacterIds.has(option.id));
   const selectedSource = TTS_SOURCE_DEFAULTS[source];
+  const speechBaseUrl = baseUrl || selectedSource.baseUrl;
   const previewVoice = voice || voiceAssignments.find((assignment) => assignment.voice)?.voice || "";
   const speedMin = source === "elevenlabs" || source === "xai" ? 0.7 : 0.25;
   const speedMax = source === "elevenlabs" ? 1.2 : source === "xai" ? 1.5 : 4.0;
@@ -1483,11 +1571,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   return (
     <div data-component="TTSConfigCard" className="space-y-4">
       <TtsSectionTitle>{localizeUi("connections.jobSettings.whoSpeaks")}</TtsSectionTitle>
-      {enabled &&
-        source === "openai" &&
-        isEndingOpenAiTtsModel(baseUrl || selectedSource.baseUrl, model || selectedSource.model) && (
-          <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
-        )}
+      {enabled && source === "openai" && isEndingOpenAiTtsModel(speechBaseUrl, model || selectedSource.model) && (
+        <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
+      )}
       <FieldRow
         label={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
         help={
@@ -1515,15 +1601,25 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 mark({ voice: nextVoice });
               }}
             />
-          ) : source === "openai" || needsVoiceId ? (
+          ) : source === "openai" ? (
+            <CustomizableVoiceSelect
+              value={voice}
+              options={voiceOptions}
+              placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
+              ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
+              testId="tts-custom-voice-input-global"
+              onChange={(nextVoice) => {
+                setVoice(nextVoice);
+                mark({ voice: nextVoice });
+              }}
+            />
+          ) : needsVoiceId ? (
             <CustomizableVoiceInput
               value={voice}
               options={voiceOptions}
-              placeholder={localizeUi(
-                needsVoiceId ? "tts.voiceId.label" : "ui.panels.ttsconfigcard.customVoiceOrKokoroMix",
-              )}
+              placeholder={localizeUi("tts.voiceId.label")}
+              describedBy={voiceIdHintId}
               ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
-              describedBy={needsVoiceId ? voiceIdHintId : undefined}
               testId="tts-custom-voice-input-global"
               onChange={(nextVoice) => {
                 setVoice(nextVoice);
@@ -1593,15 +1689,24 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 onChange={(characterId) => handleVoiceAssignmentCharacterChange(index, characterId)}
               />
               <div className="flex min-w-0 items-center gap-2">
-                {source === "openai" || needsVoiceId ? (
+                {source === "openai" ? (
+                  <CustomizableVoiceSelect
+                    value={assignment.voice}
+                    onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
+                    options={voiceOptions}
+                    placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
+                    ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
+                      name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
+                    })}
+                    testId={`tts-custom-voice-input-character-${assignment.characterId || index}`}
+                  />
+                ) : needsVoiceId ? (
                   <CustomizableVoiceInput
                     value={assignment.voice}
                     onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
                     options={voiceOptions}
-                    placeholder={localizeUi(
-                      needsVoiceId ? "tts.voiceId.label" : "ui.panels.ttsconfigcard.customVoiceOrKokoroMix",
-                    )}
-                    describedBy={needsVoiceId ? voiceIdHintId : undefined}
+                    placeholder={localizeUi("tts.voiceId.label")}
+                    describedBy={voiceIdHintId}
                     ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
@@ -1709,14 +1814,21 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   inputLabel={localizeUi("ui.panels.ttsconfigcard.pocketNarratorVoiceInput")}
                   onChange={changeNarratorVoice}
                 />
-              ) : narratorVoiceSource === "openai" || narratorNeedsVoiceId ? (
+              ) : narratorVoiceSource === "openai" ? (
+                <CustomizableVoiceSelect
+                  value={narratorVoiceValue}
+                  options={narratorVoiceOptions}
+                  placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
+                  ariaLabel={localizeUi("ui.panels.ttsconfigcard.narratorVoice")}
+                  testId="tts-custom-voice-input-narrator"
+                  onChange={changeNarratorVoice}
+                />
+              ) : narratorNeedsVoiceId ? (
                 <CustomizableVoiceInput
                   value={narratorVoiceValue}
                   options={narratorVoiceOptions}
-                  placeholder={localizeUi(
-                    narratorNeedsVoiceId ? "tts.voiceId.label" : "ui.panels.ttsconfigcard.customVoiceOrKokoroMix",
-                  )}
-                  describedBy={narratorNeedsVoiceId ? narratorVoiceIdHintId : undefined}
+                  placeholder={localizeUi("tts.voiceId.label")}
+                  describedBy={narratorVoiceIdHintId}
                   ariaLabel={localizeUi("ui.panels.ttsconfigcard.narratorVoice")}
                   testId="tts-custom-voice-input-narrator"
                   onChange={changeNarratorVoice}
@@ -1806,6 +1918,18 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             className="mari-chrome-field w-full cursor-pointer"
           />
         </FieldRow>
+      )}
+      {/* OpenRouter and Mistral take no instructions, so the switch would do nothing there. */}
+      {source === "openai" && !isOpenRouterBaseUrl(speechBaseUrl) && !isMistralBaseUrl(speechBaseUrl) && (
+        <ToggleRow
+          label={localizeUi("ui.panels.ttsconfigcard.sendEmotion")}
+          help={localizeUi("ui.panels.ttsconfigcard.sendEmotionHelp")}
+          checked={ttsSendsEmotion(sendEmotion, model)}
+          onChange={(v) => {
+            setSendEmotion(v);
+            mark({ sendEmotion: v });
+          }}
+        />
       )}
       <FieldRow label={speedLabel} help={speedHelp}>
         <Slider
@@ -1953,6 +2077,15 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           }}
         />
         <ToggleRow
+          label={localizeUi("ui.panels.ttsconfigcard.myMessages")}
+          help={localizeUi("ui.panels.ttsconfigcard.myMessagesHelp")}
+          checked={autoplayPersona}
+          onChange={(v) => {
+            setAutoplayPersona(v);
+            mark({ autoplayPersona: v });
+          }}
+        />
+        <ToggleRow
           label={localizeUi("ui.panels.ttsconfigcard.progressivePlayback")}
           checked={progressivePlayback}
           onChange={(v) => {
@@ -1960,6 +2093,60 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             mark({ progressivePlayback: v });
           }}
         />
+        {progressivePlayback &&
+          source === "openai" &&
+          savedConfig?.local &&
+          savedConfig.source === source &&
+          savedConfig.connectionId === connectionId &&
+          savedConfig.baseUrl === baseUrl && (
+            <>
+              <FieldRow
+                label={localizeUi("ui.panels.ttsconfigcard.localLinesAhead")}
+                help={localizeUi("ui.panels.ttsconfigcard.localLinesAheadHelp")}
+              >
+                <Slider
+                  aria-label={localizeUi("ui.panels.ttsconfigcard.localLinesAhead")}
+                  min={1}
+                  max={12}
+                  step={1}
+                  value={localPlayback.linesAhead}
+                  className="min-w-0 flex-1"
+                  readout={localPlayback.linesAhead}
+                  onChange={(value) => changeLocalPlayback("linesAhead", value)}
+                />
+              </FieldRow>
+              <FieldRow
+                label={localizeUi("ui.panels.ttsconfigcard.localNarrationChars")}
+                help={localizeUi("ui.panels.ttsconfigcard.localNarrationCharsHelp")}
+              >
+                <Slider
+                  aria-label={localizeUi("ui.panels.ttsconfigcard.localNarrationChars")}
+                  min={150}
+                  max={900}
+                  step={10}
+                  value={localPlayback.narrationChars}
+                  className="min-w-0 flex-1"
+                  readout={localPlayback.narrationChars}
+                  onChange={(value) => changeLocalPlayback("narrationChars", value)}
+                />
+              </FieldRow>
+              <FieldRow
+                label={localizeUi("ui.panels.ttsconfigcard.localSpeakerPauseMs")}
+                help={localizeUi("ui.panels.ttsconfigcard.localSpeakerPauseMsHelp")}
+              >
+                <Slider
+                  aria-label={localizeUi("ui.panels.ttsconfigcard.localSpeakerPauseMs")}
+                  min={0}
+                  max={500}
+                  step={10}
+                  value={localPlayback.speakerPauseMs}
+                  className="min-w-0 flex-1"
+                  readout={localPlayback.speakerPauseMs}
+                  onChange={(value) => changeLocalPlayback("speakerPauseMs", value)}
+                />
+              </FieldRow>
+            </>
+          )}
         <ToggleRow
           label={localizeUi("ui.panels.ttsconfigcard.onlyReadDialogues")}
           checked={dialogueOnly}

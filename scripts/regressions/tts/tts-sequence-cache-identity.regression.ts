@@ -1,20 +1,24 @@
 // Real sequence/cache boundary with synthetic audio: no network provider or browser playback.
+import { prepareTTSBeforeTurn, queueTTSReading } from "../../../packages/client/src/lib/tts-autoplay.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { ttsConfigSchema } from "../../../packages/shared/src/types/tts.js";
 import {
   buildTTSVoiceRequests,
+  getTTSEmotionCacheKeyParts,
   getTTSNarratorSourceCacheKeyParts,
   withTTSVoiceRequestCacheKeys,
 } from "../../../packages/client/src/lib/tts-dialogue.js";
 import {
   TTS_SOUND_CUE_WAIT_MS,
+  localSpeechPauseMs,
   ttsService,
   type TTSSpeakRequest,
 } from "../../../packages/client/src/lib/tts-service.js";
 import {
   buildExtractedRoleplayTTSVoiceRequests,
+  buildExtractedRoleplayTTSVoiceRequestsWithOrigins,
   buildMessageTTSVoiceRequests,
 } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
 import {
@@ -157,6 +161,70 @@ try {
   }
   check(states.includes("playing:identity"), "the line playing while another is prepared still plays");
   check(sent.length === beforePrepare + 3, "a line is prepared while another plays to its end");
+
+  // A local reply starts synthesis before persona playback ends. Later turns
+  // cannot overtake the persona even when an early reading is skipped.
+  let finishPersona!: () => void;
+  const persona = new Promise<void>((resolve) => {
+    finishPersona = resolve;
+  });
+  let prepared!: () => void;
+  const warmed = new Promise<void>((resolve) => {
+    prepared = resolve;
+  });
+  const sequence: string[] = [];
+  const beforeReply = sent.length;
+  const reply = queueTTSReading(persona, true, async (turn) => {
+    assert.ok(turn);
+    sequence.push("extract");
+    await prepareTTSBeforeTurn(turn, ["one", "two", "three"], 2, async (line) => {
+      await ttsService.prepareAudio(line, { ...lineOptions, cacheKey: "reply-" + line });
+      sequence.push(line);
+      if (line === "two") prepared();
+      return true;
+    });
+    sequence.push("play");
+    await play([{ text: "one", voice: "voice-a", speaker: "Mari", cacheKey: "reply-one" }], "connection-a");
+  });
+  const skippedReply = queueTTSReading(persona, true, async () => {});
+  const later = queueTTSReading(skippedReply, false, async () => {
+    sequence.push("later");
+  });
+  await warmed;
+  assert.deepEqual(sequence, ["extract", "one", "two"]);
+  finishPersona();
+  await Promise.all([reply, later]);
+  assert.equal(sent.length, beforeReply + 2);
+  assert.deepEqual(sequence.slice(3).sort(), ["later", "play"]);
+  let interrupted = false;
+  const pending = ttsService.speakSequence([{ text: "Stop here." }], "persona", {
+    progressive: true,
+    onInterrupted: () => {
+      interrupted = true;
+    },
+  });
+  ttsService.stop();
+  await pending;
+  assert.equal(interrupted, true);
+
+  // A clip the browser cannot play is a failure, not a stop: the reply queued behind it must still be read.
+  interrupted = false;
+  const { play: playable } = FixtureAudio.prototype;
+  FixtureAudio.prototype.play = async function (this: FixtureAudio & { onerror?: () => void }) {
+    this.onerror?.();
+  };
+  try {
+    await ttsService.speakSequence([{ text: "Broken clip." }], "persona", {
+      progressive: true,
+      onInterrupted: () => {
+        interrupted = true;
+      },
+    });
+    assert.deepEqual([ttsService.getState(), interrupted], ["error", false]);
+  } finally {
+    FixtureAudio.prototype.play = playable;
+    ttsService.stop();
+  }
 
   // 1.858: a package's line is cleaned with the saved TTS settings Speak reads (useTTSConfig's query), so it speaks
   // the text Speak would send, and "" means nothing is left to say.
@@ -451,8 +519,9 @@ try {
     const compiled = ts.transpileModule(code.join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022 } });
     const api = new Function(
       "getTTSNarratorSourceCacheKeyParts",
+      "getTTSEmotionCacheKeyParts",
       `${compiled.outputText};return {signature:${signature}${file === "GameNarration.tsx" ? ",textKey:buildVoiceLineTextCacheKey" : ""}};`,
-    )(getTTSNarratorSourceCacheKeyParts) as {
+    )(getTTSNarratorSourceCacheKeyParts, getTTSEmotionCacheKeyParts) as {
       signature: (value: typeof config) => string;
       textKey?: (value: typeof config, job: { chunk: string; voice: string }) => string;
     };
@@ -638,6 +707,159 @@ try {
   check(unread.join() === "sfx/generated/bell.mp3", "a sound plays as it comes unless a reading holds it");
   releaseUnplaced();
   check(unread.length === 2, "a held sound the reading had no place for plays when the reading ends");
+  const localConfig = { ...ttsConfigSchema.parse({ progressivePlayback: true }), local: true };
+  assert.deepEqual(localConfig.localPlayback, { linesAhead: 6, narrationChars: 320, speakerPauseMs: 180 });
+  const sentence = "The door opens. ".repeat(10).trim();
+  const paragraph = sentence + " " + sentence;
+  const row = { kind: "narration" as const, text: paragraph + "\n\nThen silence." };
+  const split = (cfg: typeof localConfig) => buildExtractedRoleplayTTSVoiceRequestsWithOrigins([row], cfg);
+  assert.deepEqual(
+    split(localConfig).map((x) => x.request.text),
+    [paragraph, "Then silence."],
+  );
+  const smaller = { ...localConfig, localPlayback: { ...localConfig.localPlayback, narrationChars: 160 } };
+  assert.deepEqual(
+    split(smaller).map((x) => [x.segmentIndex, x.chunkIndex, x.request.text]),
+    [
+      [0, 0, sentence],
+      [0, 1, sentence],
+      [0, 2, "Then silence."],
+    ],
+  );
+  assert.equal(split({ ...localConfig, local: false }).length, 1);
+  assert.equal(split({ ...localConfig, progressivePlayback: false }).length, 1);
+  const remoteNarrator = {
+    ...localConfig,
+    narratorVoiceEnabled: true,
+    narratorSource: "other",
+    narratorSourceIdentity: { source: "elevenlabs" as const, voice: "a", baseUrl: "", model: "m" },
+  };
+  assert.equal(split(remoteNarrator).length, 1);
+  assert.deepEqual(
+    buildTTSVoiceRequests(row.text + '<speaker="Jubilee">Wait!</speaker>', smaller).map((x) => x.text),
+    [sentence, sentence, "Then silence.", "Wait!"],
+  );
+  assert.ok(!ttsConfigSchema.safeParse({ localPlayback: { linesAhead: 13 } }).success);
+  // Hold a sound between the first two lines while the generator fills its window.
+  const scene = Array.from({ length: 9 }, (_, index) => ({ text: `Line ${index}`, narrator: index === 2 }));
+  const speechFetch = globalThis.fetch;
+  for (const mode of ["own", "custom", "remote", "builtin", "override", "narrator", "cancel", "failed"]) {
+    queryClient.setQueryData(["tts", "config"], {
+      ...ttsConfigSchema.parse({
+        source: mode === "builtin" ? "builtin" : "openai",
+        localPlayback: { linesAhead: mode === "custom" ? 3 : 6, speakerPauseMs: 0 },
+      }),
+      local: mode !== "remote",
+      narratorSourceIdentity: mode === "narrator" ? { source: "elevenlabs" } : null,
+    });
+    let release!: (play: null) => void;
+    const cue = new Promise<null>((resolve) => {
+      release = resolve;
+    });
+    const played: number[] = [];
+    const start = sent.length;
+    let pending = false;
+    globalThis.fetch = async (url, init) => {
+      check(!pending, "speech requests stay serial");
+      pending = true;
+      const response = await speechFetch(url, init);
+      await new Promise((resolve) => setImmediate(resolve));
+      pending = false;
+      if (mode === "failed" && sent.length === start + 3) throw new Error("expected lookahead failure");
+      return response;
+    };
+    const sequence = ttsService.speakSequence(scene, mode, {
+      progressive: true,
+      audioConnectionId: mode === "override" ? "other" : undefined,
+      soundCues: () => [{ index: 1, ready: cue }],
+      onChunkStart: (_, index) => played.push(index),
+    });
+
+    const expected = mode === "failed" ? 3 : mode === "own" || mode === "cancel" ? 7 : mode === "custom" ? 4 : 2;
+    // Blob reads can take multiple event loop turns. Wait for the expected window, then
+    // give an accidental extra request time to start before releasing the cue.
+    for (let turn = 0; turn < 100 && (sent.length - start < expected || pending); turn++)
+      await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    check(sent.length === start + expected, `${mode} expected ${expected} requests, got ${sent.length - start}`);
+    assert.deepEqual(played, [0]);
+    if (mode === "cancel") ttsService.stop();
+    release(null);
+    await sequence;
+    if (mode === "cancel") {
+      assert.deepEqual(played, [0]);
+      check(sent.length === start + 7, "stop discards pending lookahead");
+    } else if (mode === "failed") {
+      assert.deepEqual(played, [0, 1]);
+      check(sent.length === start + 3 && ttsService.getState() === "error", "failure stops generation in order");
+    } else {
+      assert.deepEqual(
+        played,
+        scene.map((_, i) => i),
+      );
+      assert.deepEqual(
+        sent.slice(start).map((body) => body.text),
+        scene.map((line) => line.text),
+      );
+    }
+  }
+  globalThis.fetch = speechFetch;
+  queryClient.setQueryData(["tts", "config"], { ...ttsConfigSchema.parse({ source: "openai" }), local: true });
+  const first = { text: "First.", speaker: "Magik", paragraphIndex: 0 };
+  const second = { text: "Second.", speaker: "Jubilee" };
+  assert.equal(localSpeechPauseMs(first, second), 180);
+  assert.equal(localSpeechPauseMs(first, second, 0), 0);
+  assert.equal(localSpeechPauseMs(first, second, 420), 420);
+  assert.equal(localSpeechPauseMs(first, { ...first, speaker: "magik", paragraphIndex: 1 }), 0);
+  assert.equal(localSpeechPauseMs(first), 0);
+  assert.equal(localSpeechPauseMs({ ...first, pauseAfterMs: 1000 }, second), 1000);
+  assert.equal(localSpeechPauseMs({ ...first, pauseAfterMs: 100 }, second), 180);
+  let ended = 0;
+  const gaps: number[] = [];
+  await ttsService.speakSequence(
+    [
+      { text: "Did you hear that?", speaker: "Jubilee" },
+      { text: "Wait.", speaker: "Magik" },
+      { text: "The door opened.", speaker: "Narrator", narrator: true },
+    ],
+    "speaker-gaps",
+    {
+      progressive: true,
+      onChunkEnd: () => {
+        ended = performance.now();
+      },
+      onChunkStart: () => {
+        if (ended) gaps.push(performance.now() - ended);
+      },
+    },
+  );
+  assert.equal(gaps.length, 2);
+  assert.ok(
+    gaps.every((ms) => ms >= 170),
+    `speaker changes need a beat, got ${gaps}`,
+  );
+  // A new reading starts in the pause between two speakers. Ending the old one must not show the new one as idle.
+  let newerReading!: Promise<void>;
+  await ttsService.speakSequence(
+    [
+      { text: "Who is there?", speaker: "Jubilee" },
+      { text: "Nobody.", speaker: "Magik" },
+    ],
+    "interrupted",
+    {
+      progressive: true,
+      onChunkEnd: () => {
+        globalThis.fetch = () => new Promise(() => undefined);
+        newerReading ??= ttsService.speakSequence([{ text: "A newer reply." }], "newer", { progressive: true });
+      },
+    },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual([ttsService.getState(), ttsService.getActiveId()], ["loading", "newer"]);
+  ttsService.stop();
+  globalThis.fetch = speechFetch;
+  await Promise.race([newerReading, new Promise((resolve) => setTimeout(resolve, 20))]);
+  queryClient.removeQueries({ queryKey: ["tts", "config"], exact: true });
   assert.deepEqual(failures, [], `Cache identity failures: ${failures.join("; ")}`);
   console.log("TTS sequence cache identity: source, voice, aliases, cleanup and native chat/Game controls passed");
 } finally {

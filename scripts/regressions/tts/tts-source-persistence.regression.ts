@@ -20,6 +20,8 @@ import {
   filterTTSText,
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
+  getTTSEmotionCacheKeyParts,
+  getTTSVoiceSourceKey,
   getCharacterNameVoice,
   withTTSVoiceRequestCacheKeys,
   getCharacterVoiceAssignment,
@@ -27,6 +29,13 @@ import {
   resolveTTSMessagePersona,
   resolveTTSVoiceForSpeaker,
 } from "../../../packages/client/src/lib/tts-dialogue.ts";
+import {
+  isCardSpeaker,
+  readRpNpcVoices,
+  resolveRpNpcVoice,
+  rpNpcNamesRepeat,
+  rpVoiceLookup,
+} from "../../../packages/client/src/lib/rp-npc-voices.ts";
 import { buildExtractedRoleplayTTSVoiceRequests } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.ts";
 import { isTTSUserMessageReady } from "../../../packages/client/src/lib/tts-autoplay.ts";
 import { normalizeTTSPlaybackDelayMs, ttsService } from "../../../packages/client/src/lib/tts-service.ts";
@@ -278,9 +287,10 @@ const combatCacheCode = combatCacheFunctions
   })
   .join("\n");
 const combatCache = new Function(
+  "getTTSEmotionCacheKeyParts",
   `${ts.transpileModule(combatCacheCode, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}
    return { signature: buildCombatVoiceConfigSignature, key: buildCombatVoiceLineKey };`,
-)() as {
+)(getTTSEmotionCacheKeyParts) as {
   signature: (config: typeof filteredConfig) => string;
   key: (
     signature: string,
@@ -616,6 +626,174 @@ assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorEnabled, f
 assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorConnectionId, "");
 assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorEmotionsEnabled, false);
 
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    '{"dialogue":[]}',
+    '<speaker="Mira">Wait</speaker><speaker="Mira">Listen</speaker>',
+    false,
+  ).segments,
+  [
+    { kind: "dialogue", speaker: "Mira", text: "Wait" },
+    { kind: "dialogue", speaker: "Mira", text: "Listen" },
+  ],
+);
+
+const wrapped = '<speaker="Mira">"Yes."</speaker>';
+const annotated = (speech: string) =>
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({ dialogue: [{ speaker: "Mira", text: wrapped, speech }] }),
+    wrapped,
+    true,
+  ).segments;
+assert.deepEqual(annotated('[bright] "Yes."'), [{ kind: "dialogue", speaker: "Mira", text: '[bright] "Yes."' }]);
+assert.throws(() => annotated('[bright] "No."'), /changed dialogue/);
+
+const taggedReply = '<speaker="Mira">"Wait."</speaker> A bell rings. <speaker="Ash">"Wait."</speaker> "Go!"';
+const taggedOutput = JSON.stringify({
+  dialogue: [
+    { speaker: "Wrong", text: '"Wait."', speech: '[quiet] "Wait."' },
+    { speaker: "Wrong", text: '"Wait."' },
+    { speaker: "Lee", text: '"Go!"' },
+  ],
+});
+assert.deepEqual(parseRoleplaySpeakerExtractorOutput(taggedOutput, taggedReply, true).segments, [
+  { kind: "dialogue", speaker: "Mira", text: '[quiet] "Wait."' },
+  { kind: "narration", text: "A bell rings." },
+  { kind: "dialogue", speaker: "Ash", text: '"Wait."' },
+  { kind: "dialogue", speaker: "Lee", text: '"Go!"' },
+]);
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    '{"dialogue":[]}',
+    '&lt;speaker=&quot;Mira&quot;&gt;First&lt;/speaker&gt;<speaker="Ash">Next</speaker>',
+    false,
+  ).segments,
+  [
+    { kind: "dialogue", speaker: "Mira", text: "First" },
+    { kind: "dialogue", speaker: "Ash", text: "Next" },
+  ],
+);
+
+// A tag without a usable name leaves the speaker to the model instead of failing the whole script.
+for (const name of ["", " ", "x".repeat(121)])
+  assert.deepEqual(
+    parseRoleplaySpeakerExtractorOutput(
+      '{"dialogue":[{"speaker":"Mira","text":"Hi."}]}',
+      `<speaker="${name}">Hi.</speaker>`,
+      false,
+    ).segments,
+    [{ kind: "dialogue", speaker: "Mira", text: "Hi." }],
+  );
+
+// Actions inside a tag are read by the narrator; emphasis, missed quotes and stray markup stay with the speaker.
+const actionReply =
+  '<speaker="Raven">*She folds her arms.* I *really* mean it. She looks away. Go.</speaker><speaker="Ash">*Grins.* "Fine." "Later."</speaker>';
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({
+      dialogue: [
+        { speaker: "Raven", text: "I *really* mean it.", speech: "[flat] I *really* mean it." },
+        { speaker: "Raven", text: "Go." },
+        { speaker: "Ash", text: '"Fine."' },
+      ],
+    }),
+    actionReply,
+    true,
+  ).segments,
+  [
+    { kind: "narration", text: "*She folds her arms.*" },
+    { kind: "dialogue", speaker: "Raven", text: "[flat] I *really* mean it." },
+    { kind: "narration", text: "She looks away." },
+    { kind: "dialogue", speaker: "Raven", text: "Go." },
+    { kind: "narration", text: "*Grins.*" },
+    { kind: "dialogue", speaker: "Ash", text: '"Fine." "Later."' },
+  ],
+);
+
+// A quoted word inside an action is not speech, also when the model leaves the quote marks out of a line. Speech it
+// missed between actions stays with the speaker.
+const taggedTurn = (reply: string, ...lines: string[]) =>
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({ dialogue: lines.map((text) => ({ speaker: "Ash", text })) }),
+    `<speaker="Ash">${reply}</speaker>`,
+    false,
+  ).segments.map((segment) => `${segment.kind}: ${segment.text}`);
+assert.deepEqual(taggedTurn('She points at the "Exit" sign. "Go."', '"Go."'), [
+  'narration: She points at the "Exit" sign.',
+  'dialogue: "Go."',
+]);
+assert.deepEqual(taggedTurn('She smiles. "Go." She waits. "Now."', "Go.", "Now."), [
+  "narration: She smiles.",
+  'dialogue: "Go."',
+  "narration: She waits.",
+  'dialogue: "Now."',
+]);
+assert.deepEqual(taggedTurn("“Go.” He turns. “I mean it,” he adds. “Now.”", "“Go.”", "“Now.”"), [
+  "dialogue: “Go.”",
+  "narration: He turns.",
+  "dialogue: “I mean it,”",
+  "narration: he adds.",
+  "dialogue: “Now.”",
+]);
+assert.deepEqual(taggedTurn('"Go." "Later"', '"Go."'), ['dialogue: "Go." "Later"']);
+
+// A word a long reply repeats is refused as a sound effect quickly: every cue used to read the whole reply each time.
+const repetitive = "Thud goes the door. ".repeat(5000);
+const soundsStarted = performance.now();
+assert.equal(
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({
+      dialogue: [{ speaker: "Ash", text: '"Go."' }],
+      sounds: Array.from({ length: 10 }, () => ({ text: "Thud", speech: "[dull] Thud" })),
+    }),
+    `${repetitive}"Go."`,
+    true,
+  ).segments.length,
+  2,
+);
+assert.ok(performance.now() - soundsStarted < 2000, "ten cues in a long reply are checked in well under two seconds");
+
+// A sound effect on its own gets a line with its cue. A bad one is left alone and never costs the dialogue.
+const soundReply = 'You push. *Whumm.* Gold rolls up. "What?" The door goes thud and shuts.\n\nSPLOOSH\n\nSilence.';
+const withSounds = (sounds: unknown) =>
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({ dialogue: [{ speaker: "Suzu", text: '"What?"' }], sounds }),
+    soundReply,
+    true,
+  ).segments.map((segment) => segment.text);
+assert.deepEqual(
+  withSounds([
+    { text: "Whumm.", speech: "[deep boom] Whumm." },
+    { text: "thud", speech: "[dull] thud" },
+    { text: "SPLOOSH", speech: "[huge wet splash] SPLOOSH" },
+    { text: "Silence.", speech: "[quiet] Nothing." },
+    { text: "Bang!", speech: "[sharp] Bang!" },
+  ]),
+  [
+    "You push.",
+    "[deep boom] Whumm.",
+    "Gold rolls up.",
+    '"What?"',
+    "The door goes thud and shuts.",
+    "[huge wet splash] SPLOOSH",
+    "Silence.",
+  ],
+);
+// The same sound inside a sentence first: the one that stands on its own gets the cue.
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({
+      dialogue: [{ speaker: "Suzu", text: '"What?"' }],
+      sounds: [{ text: "Thud", speech: "[dull] Thud" }],
+    }),
+    'Thud goes the door. "What?"\n\nThe wall says Thud again.\n\nThud\n\nSilence.',
+    true,
+  ).segments.map((segment) => segment.text),
+  ["Thud goes the door.", '"What?"', "The wall says Thud again.", "[dull] Thud", "Silence."],
+);
+assert.equal(withSounds("nonsense").length, 3);
+assert.equal(withSounds(undefined).length, 3);
+
 const extractorMessage = 'Dottore sighs. "Enough of this," he says. A pause follows. "Skill issue," Mari chuckles.';
 const extractedSegments = parseRoleplaySpeakerExtractorOutput(
   JSON.stringify({
@@ -807,7 +985,7 @@ assert.deepEqual(
 const narratorIdentity = { source: "openai" as const, baseUrl: "http://narrator/v1", model: "kokoro", voice: "" };
 const narratorSourceKeys = (
   narratorSource: string,
-  narratorSourceIdentity: typeof narratorIdentity | null = narratorIdentity,
+  narratorSourceIdentity: (typeof narratorIdentity & { sendEmotion?: boolean }) | null = narratorIdentity,
   main: Partial<TTSConfig> = {},
 ) => {
   const config = { ...extractedVoiceConfig, ...main, narratorSource, narratorSourceIdentity };
@@ -835,6 +1013,12 @@ assert.equal(narratorOnA[1]!.cacheKey, narratorOnB[1]!.cacheKey, "dialogue keeps
 const narratorOnNewModel = narratorSourceKeys("connection-a", { ...narratorIdentity, model: "eleven_v4" });
 assert.notEqual(narratorOnA[0]!.cacheKey, narratorOnNewModel[0]!.cacheKey, "a new model never replays the old clip");
 assert.equal(narratorOnA[1]!.cacheKey, narratorOnNewModel[1]!.cacheKey);
+// So does its own Send emotion switch, which reads the same words in another tone.
+const [narratorWithTone, narratorWithoutTone] = [true, false].map((sendEmotion) =>
+  narratorSourceKeys("connection-a", { ...narratorIdentity, sendEmotion }),
+);
+assert.equal(new Set([narratorOnA, narratorWithTone!, narratorWithoutTone!].map(([line]) => line!.cacheKey)).size, 3);
+assert.equal(narratorOnA[1]!.cacheKey, narratorWithTone![1]!.cacheKey);
 assert.ok(
   narratorSourceKeys("").every(({ narrator }) => narrator === undefined),
   "without a narrator source no line is marked",
@@ -1003,6 +1187,138 @@ assert.equal(
   "default-voice",
   "a speaker found as a card of its own keeps that card's voice, not another card's",
 );
+const aliasChat = [
+  ["magik", { name: "Magik", nameAliases: ["Illyana", "ILLYANA", "Dark Child", "Narrator", "You"] }],
+  ["other", { name: "Illyana Smith" }],
+] as const;
+const aliasConfig = ttsConfigSchema.parse({
+  source: "openai",
+  voice: "default-voice",
+  voiceMode: "per-character",
+  voiceAssignments: [
+    { characterId: "outside", characterName: "Illyana", voice: "unrelated" },
+    { characterId: "magik", characterName: "Magik", voice: "magik-voice" },
+  ],
+});
+const aliasId = (name?: string | null) => findTTSCharacterIdBySpeakerName(name, aliasChat);
+assert.equal(aliasId("Illyana"), "magik");
+assert.equal(aliasId("**Illyana:** [quiet]"), "magik");
+assert.equal(aliasId(" dark_child "), "magik");
+assert.equal(aliasId("Dark"), null);
+assert.equal(aliasId("Narrator"), null);
+assert.equal(findTTSCharacterIdBySpeakerName("You", aliasChat, { id: "p", name: "Ash" }), "p");
+assert.equal(findTTSCharacterIdBySpeakerName("Illyana", [...aliasChat, ["exact", { name: "Illyana" }]]), "exact");
+assert.equal(
+  findTTSCharacterIdBySpeakerName("Illyana", [
+    ...aliasChat,
+    ["display", { name: "Yana", convoDisplayName: "Illyana" }],
+  ]),
+  "display",
+);
+const sharedAlias = [...aliasChat, ["second", { name: "Other", nameAliases: ["illyana"] }]] as const;
+assert.equal(isTTSSpeakerAmbiguous("Illyana", sharedAlias), true);
+for (const cards of [aliasChat, sharedAlias]) {
+  const checks = [
+    (name?: string | null) => findTTSCharacterIdBySpeakerName(name, cards),
+    undefined,
+    (name?: string | null) => isTTSSpeakerAmbiguous(name, cards),
+  ] as const;
+  for (const requests of [
+    buildTTSVoiceRequests('<speaker="Illyana">"Hello."</speaker>', aliasConfig, null, null, ...checks),
+    buildExtractedRoleplayTTSVoiceRequests(
+      [{ kind: "dialogue", speaker: "Illyana", text: '"Hello."' }],
+      aliasConfig,
+      null,
+      null,
+      ...checks,
+    ),
+  ]) {
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0]?.speaker, "Illyana");
+    assert.equal(requests[0]?.voice, cards === aliasChat ? "magik-voice" : "default-voice");
+  }
+}
+const rpConfig = ttsConfigSchema.parse({
+  source: "openai",
+  voice: "default",
+  voiceMode: "per-character",
+  voiceAssignments: [{ characterId: "card", characterName: "Suzu", voice: "card-voice" }],
+});
+const suzu = { characterId: "npc-1", name: "Suzu" };
+const rpPick = { id: "bright", source: getTTSVoiceSourceKey(rpConfig) };
+const rpEntries = resolveRpNpcVoice([], [suzu], "suzu").update(rpPick);
+const rpMeta = JSON.stringify({ rpNpcVoices: rpEntries });
+const lookup = rpVoiceLookup(rpMeta, [suzu]);
+assert.deepEqual(lookup?.("Suzu"), rpPick);
+assert.deepEqual(rpVoiceLookup(rpMeta, [])?.("Suzu"), rpPick);
+assert.equal(rpVoiceLookup({}, [suzu]), undefined);
+// Two guards in two towns: only then does an older message need its own scene, and there it finds its own guard.
+const guard = (characterId: string) => ({ characterId, name: "Guard" });
+const oneGuard = { rpNpcVoices: [{ ids: ["guard-1"], name: "Guard", voice: { id: "bright", source: "x" } }] };
+const twoGuards = {
+  rpNpcVoices: [...oneGuard.rpNpcVoices, { ids: ["guard-2"], name: "Guard", voice: { id: "dark", source: "x" } }],
+};
+assert.equal(rpNpcNamesRepeat(rpMeta, [suzu]), false);
+assert.equal(rpNpcNamesRepeat(oneGuard, [guard("guard-1")]), false);
+assert.equal(rpNpcNamesRepeat(oneGuard, []), false);
+assert.equal(rpNpcNamesRepeat(oneGuard, [guard("guard-2")]), true);
+assert.equal(rpNpcNamesRepeat(twoGuards, []), true);
+assert.equal(rpVoiceLookup(twoGuards, [guard("guard-1")])?.("Guard")?.id, "bright");
+assert.equal(rpVoiceLookup(twoGuards, [guard("guard-2")])?.("Guard")?.id, "dark");
+// Playback gives these names to a card or the persona, so picking an NPC voice for them would do nothing.
+const chatCards = [
+  { id: "alice", data: JSON.stringify({ name: "Alice Liddell", extensions: { nameAliases: ["Lis"] } }) },
+  { id: "bob-1", data: { name: "Bob Stone", extensions: { convoDisplayName: "Bobby" } } },
+  { id: "bob-2", data: { name: "Bob Reed" } },
+  { id: "broken", data: "{" },
+];
+for (const name of ["Alice Liddell", "alice", "Lis", "Bobby", "Bob", "Ylva"])
+  assert.equal(isCardSpeaker(name, chatCards, { id: "me", name: "Ylva" }), true, name);
+for (const name of ["Suzu", "Guard"])
+  assert.equal(isCardSpeaker(name, chatCards, { id: "me", name: "Ylva" }), false, name);
+assert.equal(rpVoiceLookup(rpMeta, [{ ...suzu, characterId: "new" }])?.("Suzu"), null);
+assert.equal(rpVoiceLookup(rpMeta, [suzu, { ...suzu, characterId: "new" }])?.("Suzu"), null);
+assert.deepEqual(rpVoiceLookup(rpMeta, [{ characterId: "new", idAliases: ["npc-1"], name: "Sue" }])?.("Sue"), rpPick);
+assert.deepEqual(resolveRpNpcVoice(rpEntries, [suzu], suzu).update(null), []);
+const unbound = resolveRpNpcVoice([], [], "Suzu").update(rpPick);
+assert.deepEqual(resolveRpNpcVoice(unbound, [suzu], suzu).voice, rpPick);
+assert.deepEqual(readRpNpcVoices([{ ids: [null], name: "Suzu", voice: rpPick }, null]), []);
+const rpTag = '<speaker="Suzu">"Hi."</speaker>';
+assert.equal(
+  buildTTSVoiceRequests(rpTag, rpConfig, null, null, undefined, null, undefined, lookup)[0]?.voice,
+  "bright",
+);
+assert.equal(
+  buildTTSVoiceRequests(rpTag, rpConfig, null, null, () => "card", null, undefined, lookup)[0]?.voice,
+  "card-voice",
+);
+assert.equal(
+  buildTTSVoiceRequests(
+    rpTag,
+    { ...rpConfig, connectionId: "other" },
+    null,
+    null,
+    undefined,
+    null,
+    undefined,
+    lookup,
+  )[0]?.voice,
+  "card-voice",
+);
+assert.equal(
+  buildExtractedRoleplayTTSVoiceRequests(
+    [{ kind: "dialogue", speaker: "Suzu", text: "Hi." }],
+    rpConfig,
+    null,
+    null,
+    undefined,
+    null,
+    undefined,
+    lookup,
+  )[0]?.voice,
+  "bright",
+);
+
 // A chat card claims its own short name first, so it never speaks with another card's voice.
 const unvoicedJunpeiChat = [...aigisOnlyChat, ["iori-chat-id", { name: "Junpei Iori" }]] as const;
 assert.equal(findTTSCharacterIdBySpeakerName("Junpei", unvoicedJunpeiChat), "iori-chat-id");

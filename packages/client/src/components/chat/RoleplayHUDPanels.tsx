@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useTrackerPanelModel } from "../../features/tracker-panel/hooks/use-tracker-panel-model";
+import { RpNpcVoicePicker } from "./RpNpcVoicePicker";
 import {
   CalendarDays,
   Backpack,
@@ -355,6 +357,12 @@ export function CombinedPlayerPanel({
   isTrackerRetryBusy,
 }: CombinedPlayerPanelProps) {
   const { t: localizeUi } = useUiTranslation();
+  const { resolveCardCharacterStatus } = useTrackerPanelModel({
+    activeChatId: showCharacters ? chatId : null,
+    presentCharacters: characters,
+    trackerPanelSectionOrder: ["characters"],
+    trackerPanelUseExpressionSprites: false,
+  });
   const { lockMode, onSetLockMode, onUpdateFieldLocks, onUpdateHiddenFields } = useTrackerLockContext();
   const cardBars = usePersonaCardBars();
   const updateBar = (idx: number, field: "value" | "max" | "name", val: number | string) => {
@@ -635,6 +643,13 @@ export function CombinedPlayerPanel({
                           value1: char.name || localizeUi("ui.noodle.noodlehome.character"),
                         })}
                       />
+                      {resolveCardCharacterStatus(char).status === "npc" && (
+                        <RpNpcVoicePicker
+                          chatId={chatId}
+                          target={char}
+                          iconClassName="relative flex size-6 shrink-0 items-center justify-center rounded text-[var(--muted-foreground)] transition-colors before:absolute before:-inset-2 before:content-[''] hover:text-[var(--foreground)]"
+                        />
+                      )}
                       <button
                         onClick={() => removeCharacter(idx)}
                         className="text-[var(--muted-foreground)]/40 hover:text-[var(--marinara-app-accent-static)] transition-colors shrink-0"

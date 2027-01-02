@@ -1,4 +1,4 @@
-import { type RefObject } from "react";
+import { type ReactNode, type RefObject } from "react";
 import { Brain, Minimize2 } from "lucide-react";
 import { characterTrackerLockKey, isTrackerFieldLocked, type PresentCharacter } from "@marinara-engine/shared";
 import { cn } from "../../../../lib/utils";
@@ -21,6 +21,7 @@ export function FeaturedCharacterNameplate({
   thoughtControlSide,
   onToggleThoughts,
   onToggleFeatured,
+  voiceControl,
   characterIndex,
 }: {
   character: PresentCharacter;
@@ -30,6 +31,7 @@ export function FeaturedCharacterNameplate({
   thoughtControlSide: TrackerProfileSide;
   onToggleThoughts?: () => void;
   onToggleFeatured?: () => void;
+  voiceControl?: ReactNode;
   characterIndex: number;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -78,6 +80,7 @@ export function FeaturedCharacterNameplate({
   ) : null;
   const headerControls = (
     <>
+      {thoughtControl && voiceControl}
       {emojiControl}
       {onToggleFeatured && (
         <button
@@ -101,9 +104,11 @@ export function FeaturedCharacterNameplate({
       onSave={(name) =>
         onUpdate({ ...character, name: name || localizeUi("commandCenter.values.lorebookCategory.character") })
       }
-      primaryControl={thoughtControl}
+      primaryControl={thoughtControl ?? voiceControl}
       primaryControlSide={thoughtControlSide}
       secondaryControls={headerControls}
+      // Three buttons on one side need more room than the row keeps for two.
+      className={thoughtControl && voiceControl ? "px-14" : undefined}
       lockKey={nameLockKey}
     />
   );

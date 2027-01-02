@@ -13,7 +13,9 @@ import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
 import { getCharacterRowKey } from "../lib/character-tracker-data";
 import { getSpriteExpressionForCharacter } from "../lib/sprite-expressions";
 import { FeaturedCharacterTrackerCard } from "./character-card/FeaturedCharacterTrackerCard";
+import { RpNpcVoicePicker, useRpNpcVoicesAvailable } from "../../../components/chat/RpNpcVoicePicker";
 import { AddRowButton, EmptySection, SectionIconButton } from "./controls/SectionControls";
+import { TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS } from "./controls/TrackerProfileNameplate";
 import { useTrackerLockContext } from "./TrackerLockContext";
 import { TrackerPicturePicker } from "./TrackerPicturePicker";
 
@@ -36,6 +38,7 @@ export function TrackerWindowCharacters({
   isTrackerRetryBusy: boolean;
 }) {
   const { t } = useTranslation();
+  const voicesAvailable = useRpNpcVoicesAvailable(chatId);
   const trackerPanelSide = useUIStore((state) => state.trackerPanelSide);
   const trackerPanelSizeProfile = useUIStore((state) => state.trackerPanelSizeProfile);
   const trackerStatDisplayMode = useUIStore((state) => state.trackerStatDisplayMode);
@@ -223,6 +226,15 @@ export function TrackerWindowCharacters({
                       : undefined
                   }
                   onRevertScenePortrait={() => revertScenePortrait(index)}
+                  voiceControl={
+                    voicesAvailable && cardLookupStatus === "npc" ? (
+                      <RpNpcVoicePicker
+                        chatId={chatId}
+                        target={character}
+                        iconClassName={TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS}
+                      />
+                    ) : undefined
+                  }
                 />
               </div>
             );

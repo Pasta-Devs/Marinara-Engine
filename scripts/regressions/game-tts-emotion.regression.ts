@@ -17,6 +17,7 @@ import {
   withGameGmVoice,
   extractDialogueUtterances,
   getTTSNarratorSource,
+  getTTSEmotionCacheKeyParts,
   getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
   isTTSNarratorSpeaker,
@@ -76,6 +77,7 @@ const dependencies = {
   normalizeGameTtsEmotion,
   splitTTSChunks,
   getTTSNarratorSource,
+  getTTSEmotionCacheKeyParts,
   getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
   isTTSNarratorSpeaker,
@@ -299,6 +301,8 @@ assert.equal(narratorRequest?.narrator, true);
 // A source the server no longer reports leaves narration to the main source: ElevenLabs with no voice skips it.
 const narratorSourceGone = { ...narratorSourceConfig, narratorSourceIdentity: null };
 assert.equal(game.request(gameNarration, narratorSourceGone), null);
+// The Send emotion switch makes new clips once it is used.
+assert.notEqual(game.signature({ ...config, sendEmotion: true }), game.signature({ ...config, sendEmotion: null }));
 // A new model on the narrator's source makes new narration clips.
 const narratorOnNewModel = { ...narratorSourceConfig, narratorSourceIdentity: { ...narratorIdentity, model: "v4" } };
 assert.notEqual(game.signature(narratorOnNewModel), game.signature(narratorSourceConfig));
@@ -417,9 +421,10 @@ const combatCode = declarations(combat, [
   "buildCombatVoiceLineKey",
 ]);
 const combatCache = new Function(
+  "getTTSEmotionCacheKeyParts",
   `${ts.transpileModule(combatCode, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}
    return { signature: buildCombatVoiceConfigSignature, key: buildCombatVoiceLineKey };`,
-)() as {
+)(getTTSEmotionCacheKeyParts) as {
   signature: (config: TTSConfig) => string;
   key: (signature: string, line: PartyDialogueLine, chunks: string[], voice?: string) => string;
 };
