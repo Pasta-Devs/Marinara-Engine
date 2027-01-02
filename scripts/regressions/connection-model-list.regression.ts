@@ -16,7 +16,7 @@ const { APP_VERSION } = await import("../../packages/shared/src/constants/defaul
 const { MAX_MODEL_ID_LENGTH, MAX_PINNED_MODELS, parsePinnedModels } =
   await import("../../packages/shared/src/types/connection.js");
 const { sanitizeProfileTableRows, quarantineProfileApiConnectionRow, quarantineProfileConnectionAccountRow } =
-  await import("../../packages/server/src/routes/backup.routes.js");
+  await import("../../packages/server/src/services/backup/profile-rows.js");
 const { connectionAccounts } = await import("../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../packages/server/src/db/file-query.js");
 const { connectionsRoutes } = await import("../../packages/server/src/routes/connections.routes.js");
@@ -425,6 +425,63 @@ try {
     if (previousLocalUrls === undefined) delete process.env.PROVIDER_LOCAL_URLS_ENABLED;
     else process.env.PROVIDER_LOCAL_URLS_ENABLED = previousLocalUrls;
   }
+
+  // A new AI Horde account started on whatever model stood first, often a tiny one that answers nonsense. AI Horde's
+  // list of 2026-12-29, shortened, with more volunteers for some models that must not win: context, longest reply,
+  // volunteers and queue. Read twice, since the window that offers the model may read the saved copy.
+  await import("./fixtures/vite-module-shim.js");
+  (globalThis as { localStorage?: unknown }).localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+  const { usesOf } = await import("../../packages/client/src/components/modals/create-connection/UseForStep.js");
+  const recorded: Array<[string, number, number, number, number]> = [
+    ["koboldcpp/Qwen2.5-0.5B-Instruct", 2048, 512, 1, 0],
+    ["koboldcpp/Qwen3.5-4B", 4096, 256, 1, 512],
+    ["koboldcpp/Llama-3.2-3B-Instruct", 12288, 512, 6, 0],
+    ["koboldcpp/mini-magnum-12b-v1.1", 24576, 2048, 1, 11004],
+    ["Qwen/Qwen3.8-Flash-Next", 65536, 3584, 6, 6144],
+    ["koboldcpp/gemma-4-E4B-it", 16384, 2048, 3, 2536],
+    ["koboldcpp/L3-8B-Lunaris-v1.i1-Q4_K_M", 4096, 300, 4, 316],
+    // Two models to AI Horde. The Engine sends the ID without the blank, so only the second one can answer.
+    [" koboldcpp/gemma-4-31B-it-heretic", 262144, 262144, 4, 512],
+    ["koboldcpp/gemma-4-31B-it-heretic", 262144, 262144, 8, 1628],
+    ["koboldcpp/L3-8B-Stheno-v3.4-Q4_K_M", 32768, 2048, 1, 0],
+    ["koboldcpp/L3-8B-Stheno-v3.2", 8192, 2048, 5, 8108],
+    ["koboldcpp/Mixtral-8x7B-Instruct", 8192, 512, 3, 0],
+    ["Qwen/Qwen4-35B-A3B", 65536, 4096, 2, 0],
+    [" koboldcpp/Only-With-A-Blank-12B", 16384, 2048, 9, 0],
+  ];
+  catalog = recorded.map(([id, context, reply, workers, queued]) => ({
+    id,
+    context_length: context,
+    architecture: { input_modalities: ["text"], output_modalities: ["text"] },
+    top_provider: { context_length: context, max_completion_tokens: reply },
+    x_horde: { workers, queued },
+  })) as never;
+  const horde = (await storage.create(
+    createConnectionSchema.parse({ name: "Horde", provider: "custom", baseUrl, apiKey: "0000000000" }),
+  ))!;
+  await get(`/connections/${horde.id}/models`);
+  let left = (await get(`/connections/${horde.id}/models`)).json().models as Array<{ id: string; name: string }>;
+  const start = (rows: Parameters<typeof usesOf>[2] = []) => usesOf(["chat"], "custom", rows, left)[0]!.model;
+  const picks: string[] = [];
+  for (let round = 0; round < 7; round++) {
+    picks.push(start());
+    left = left.filter((model) => model.id !== picks.at(-1));
+  }
+  assert.deepEqual(
+    picks,
+    [
+      "koboldcpp/gemma-4-31B-it-heretic",
+      "koboldcpp/L3-8B-Stheno-v3.2",
+      "koboldcpp/Mixtral-8x7B-Instruct",
+      "Qwen/Qwen4-35B-A3B",
+      "koboldcpp/L3-8B-Stheno-v3.4-Q4_K_M",
+      "koboldcpp/mini-magnum-12b-v1.1",
+      "koboldcpp/Qwen2.5-0.5B-Instruct",
+    ],
+    "7B and more with enough room: most volunteers, then the shorter queue; else the first model as before",
+  );
+  const chosen = { id: "own", provider: "custom", model: "koboldcpp/Qwen3.5-4B" } as never;
+  assert.equal(start([chosen]), "koboldcpp/Qwen3.5-4B", "a model the person saved stays");
 
   console.info(
     "Connection model lists are saved with their fetch time, reused, refreshed and kept apart from secrets.",

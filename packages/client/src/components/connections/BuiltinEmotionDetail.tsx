@@ -21,6 +21,7 @@ import {
   StateWord,
   type EngineTone,
 } from "./DeviceDetail";
+import { LocalModelUnavailable } from "./LocalModelUnavailable";
 import { ProviderIcon } from "./ProviderIcon";
 import { Button } from "../ui/Button";
 
@@ -33,7 +34,7 @@ const MODEL_MEMORY_BYTES = 1_100_000_000;
 export function useBuiltinEmotionState(): { name: string; tone: EngineTone; state: string; detail: string } | null {
   const { t } = useTranslation();
   const { data } = useAvatarEmotionModelStatus();
-  if (!data || data.unsupported === "lite") return null;
+  if (!data) return null;
   const name = t("connections.builtinEmotion.name");
   const detail = t("connections.builtinEmotion.short");
   if (data.unsupported) return { name, tone: "off", detail, state: t("connections.builtinEmotion.state.wordsOnly") };
@@ -96,13 +97,6 @@ export function BuiltinEmotionDetail() {
     if (confirmed) remove.mutate(undefined, { onError: report });
   };
 
-  const unsupportedText =
-    data.unsupported === "low-memory"
-      ? t("connections.builtinEmotion.lowMemory")
-      : data.unsupported
-        ? t("connections.builtinEmotion.noRuntime")
-        : null;
-
   return (
     <div className="flex flex-col gap-3" data-component="BuiltinEmotionDetail">
       <DetailHero icon={<ProviderIcon provider="emotions" size="lg" />} title={t("connections.builtinEmotion.name")}>
@@ -110,10 +104,12 @@ export function BuiltinEmotionDetail() {
         <span>· {t("connections.accounts.section.device")}</span>
       </DetailHero>
 
-      {unsupportedText && (
+      {data.unsupported === "low-memory" ? (
         <div className="mari-device-warn rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-2.5 text-[0.6875rem]">
-          <p className="text-[var(--foreground)]">{unsupportedText}</p>
+          <p className="text-[var(--foreground)]">{t("connections.builtinEmotion.lowMemory")}</p>
         </div>
+      ) : (
+        data.unsupported && <LocalModelUnavailable use="moods" />
       )}
 
       {data.state === "failed" && (

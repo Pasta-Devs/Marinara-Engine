@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -36,6 +37,7 @@ test("Codex connections set their thinking level in connection settings", async 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, id);
+    await waitForModelEditor(page);
     await expect(page.getByPlaceholder("Model name", { exact: true })).toHaveValue("Codex effort fixture");
   };
 
@@ -50,7 +52,7 @@ test("Codex connections set their thinking level in connection settings", async 
     await defaults.press("Space");
     await expect(defaults).toBeChecked();
 
-    const reasoning = page.getByText("Reasoning Effort", { exact: true }).locator("../../..");
+    const reasoning = page.getByText("Reasoning effort", { exact: true }).locator("../../..");
     await expect(reasoning.locator("button[aria-pressed]")).toHaveText([
       "Default",
       "Low",
@@ -67,7 +69,7 @@ test("Codex connections set their thinking level in connection settings", async 
     );
     await reasoning.getByRole("button", { name: "Show help", exact: true }).click();
     await expect(
-      page.getByText("How long Codex thinks before answering; Default keeps Codex's own level for the model.", {
+      page.getByText("How long Codex thinks before answering. Default uses Codex's own setting for the model.", {
         exact: true,
       }),
     ).toBeVisible();

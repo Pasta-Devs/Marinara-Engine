@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Download, Pencil, Plus, Regex, Trash2, Upload } from "lucide-react";
 import {
   useRegexScripts,
-  useImportRegexScript,
+  useImportRegexFile,
   useDeleteRegexScript,
   useUpdateRegexScript,
   type RegexScriptRow,
@@ -17,18 +17,9 @@ import { useUIStore } from "../../stores/ui.store";
 import { hasEditorLeaveHandler } from "../../lib/editor-leave";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
-import { isPatternSafe } from "@marinara-engine/shared";
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import { cn } from "../../lib/utils";
-import {
-  createRegexScriptExport,
-  describeImportError,
-  getNextRegexOrderBase,
-  getRegexImportEntries,
-  getUnsupportedStRegexPlacements,
-  normalizeRegexImportEntry,
-  parseStringArray,
-  regexImportSkipReason,
-} from "../../lib/regex-script-transfer";
+import { createRegexScriptExport, parseStringArray } from "../../lib/regex-script-transfer";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -41,7 +32,7 @@ export function CharacterRegexSection({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { data: regexScripts } = useRegexScripts();
-  const importRegex = useImportRegexScript();
+  const { importFile } = useImportRegexFile();
   const updateRegex = useUpdateRegexScript();
   const deleteRegex = useDeleteRegexScript();
   const openRegexDetail = useUIStore((s) => s.openRegexDetail);
@@ -100,12 +91,7 @@ export function CharacterRegexSection({
       `${safeName}-regexes.json`,
     ).then((saveStatus) => {
       if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.characters.characterregexsection.exportedValue1RegexValue2", {
-            value1: scopedScripts.length,
-            value2: scopedScripts.length === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es"),
-          }),
-        );
+        toast.success(localizeUi("regex.library.exportedRegexes", { count: scopedScripts.length }));
     });
   }, [scopedScripts, characterName, localizeUi]);
 
@@ -118,72 +104,29 @@ export function CharacterRegexSection({
       if (!file || !characterId) return;
 
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        const entries = getRegexImportEntries(parsed);
-        if (entries.length === 0) throw new Error("No regex scripts found in file");
-
-        let imported = 0;
-        const failed: string[] = [];
-        const warnings: string[] = [];
-        const orderBase = getNextRegexOrderBase((regexScripts ?? []) as RegexScriptRow[]);
-        for (const [index, entry] of entries.entries()) {
-          const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-          const normalized = normalizeRegexImportEntry(entry, orderBase + index);
-          if (!normalized) {
-            const skipReason = regexImportSkipReason(entry);
-            failed.push(
-              localizeUi("ui.regex.importEntryRejected", {
-                number: index + 1,
-                reason: skipReason ?? localizeUi("ui.regex.importEntryMissingFields"),
-              }),
-            );
-            continue;
-          }
-          try {
-            // Force-scope every imported script to this character.
-            await importRegex.mutateAsync({ ...normalized, targetCharacterIds: [characterId] });
-            imported++;
-            if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-              warnings.push(
-                localizeUi("ui.regex.importUnsafePatternWarning", {
-                  value1: index + 1,
-                  value2: normalized.name,
-                }),
-              );
-            }
-            if (unsupportedPlacements.length > 0) {
-              warnings.push(
-                localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-                  value1: index + 1,
-                  value2: unsupportedPlacements.join(", "),
-                }),
-              );
-            }
-          } catch (error) {
-            failed.push(`Entry ${index + 1} (${normalized.name}): ${describeImportError(error)}`);
-          }
-        }
-
+        const { imported, failed, warnings } = await importFile(file, { characterId });
         if (imported > 0) {
-          setImportSuccess(`Imported ${imported} regex script${imported === 1 ? "" : "s"}.`);
+          setImportSuccess(localizeUi("ui.characters.characterregexsection.imported", { count: imported }));
         }
         if (failed.length > 0) {
-          setImportError(`Skipped ${failed.length} regex script${failed.length === 1 ? "" : "s"}. ${failed[0]}`);
+          setImportError(
+            localizeUi("ui.characters.characterregexsection.skipped", { count: failed.length, reason: failed[0] }),
+          );
         }
         if (warnings.length > 0) {
           setImportWarning(warnings.join(" "));
         }
-        if (imported === 0 && failed.length === 0) {
-          setImportError("No valid regex scripts found in file.");
-        }
       } catch (error) {
-        setImportError(error instanceof Error ? error.message : "Failed to import regex scripts");
+        setImportError(
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.characters.characterregexsection.failedToImportRegexScripts"),
+        );
       }
 
       event.target.value = "";
     },
-    [characterId, importRegex, regexScripts, localizeUi],
+    [characterId, importFile, localizeUi],
   );
 
   const handleDelete = useCallback(
@@ -290,6 +233,7 @@ export function CharacterRegexSection({
                         <span className="max-w-[6.25rem] truncate font-mono text-[0.5625rem] text-[var(--muted-foreground)]">
                           /{script.findRegex}/{script.flags}
                         </span>
+                        <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
                       </div>
                     </button>
                     <SettingsSwitch

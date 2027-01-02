@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 
 // The sidebar libraries' toolbar since #10442: Select (and its Exit selection twin) lives in the ⋯ More actions menu,
 // and import sits behind an Import / Export button whose choice dialog opens the library's import dialog.
@@ -25,12 +26,14 @@ export async function chooseMoreAction(scope: Page | Locator, item: string) {
 export async function openLibraryImport(scope: Page | Locator, library: string, dialog: string) {
   const page = pageOf(scope);
   await scope.getByRole("button", { name: library, exact: true }).click();
-  const importCard = page.getByRole("dialog", { name: library, exact: true }).getByRole("button", { name: /^Import/u });
+  const choice = page.getByRole("dialog", { name: library, exact: true });
+  const importCard = choice.getByRole("button", { name: /^Import/u });
   await expect(importCard).toBeVisible();
   // Agents' card stays aria-disabled until the panel has read the import policy; a click then only explains why.
   await expect(importCard).not.toHaveAttribute("aria-disabled", "true");
+  await waitForPickerWindow(choice);
   await importCard.click();
   const importDialog = page.getByRole("dialog", { name: dialog, exact: true });
-  await expect(importDialog).toBeVisible();
+  await waitForPickerWindow(importDialog);
   return importDialog;
 }

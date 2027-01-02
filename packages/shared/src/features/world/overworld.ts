@@ -290,8 +290,8 @@ export function worldWalkText(game: GameWorld, walk: WorldWalk): string {
   const ways = walk.ways.map((id) => kit.travel.find((way) => way.id === id)?.label ?? id).join(" and ");
   const trip = `${worldTripDays(kit, walk.days)}${ways ? ` by ${ways}` : ""}`;
   return walk.from === walk.to
-    ? `On the overworld, the party has travelled out from ${name(walk.from)} and back (${trip}). That time is counted already: tell how the trip went and what the party finds back in ${name(walk.to)}, and do not record those days again.`
-    : `On the overworld, the party has travelled from ${name(walk.from)} to ${name(walk.to)} (${trip}). That time is counted already: tell the end of the journey and the arrival in ${name(walk.to)}, and do not record those days again.`;
+    ? `On the overworld, the party has travelled out from ${name(walk.from)} and back (${trip}). The Engine has already counted that time. Describe how the trip went and what the party finds back in ${name(walk.to)}. Do not record those days again.`
+    : `On the overworld, the party has travelled from ${name(walk.from)} to ${name(walk.to)} (${trip}). The Engine has already counted that time. Describe the end of the journey and the arrival in ${name(walk.to)}. Do not record those days again.`;
 }
 
 /** The tags a reply that tells a walk carries, answered with it, so the world steps by the walk's whole

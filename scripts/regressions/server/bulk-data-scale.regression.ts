@@ -8,6 +8,8 @@
 //    ran a 2 GB Node heap out of memory.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -21,6 +23,7 @@ process.env.MARINARA_FILE_STORAGE_DIR = fileStorageDir;
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 
+const { unlink } = fsPromises;
 let app: {
   close(): Promise<void>;
   ready(): Promise<unknown>;
@@ -108,6 +111,17 @@ try {
   mkdirSync(join(dataDir, "gallery"), { recursive: true });
   for (let index = 0; index < 30; index++) writeFileSync(join(dataDir, "gallery", `${index}.png`), "x");
 
+  // What a status request reads at the moment the finished clear removes its marker.
+  let stateAtRemoval = "";
+  fsPromises.unlink = async (path) => {
+    if (String(path).endsWith("expunge-in-progress.json")) {
+      const response = await app!.inject({ method: "GET", url: "/api/admin/expunge/status" });
+      stateAtRemoval = JSON.parse(response.body).job.state;
+    }
+    return unlink(path);
+  };
+  syncBuiltinESMExports();
+
   const start = await app.inject({
     method: "POST",
     url: "/api/admin/expunge",
@@ -142,6 +156,7 @@ try {
   assert.equal((await db.select().from(schema.customEmojis)).length, 3, "other data is untouched");
   assert.ok(!existsSync(join(dataDir, "expunge-in-progress.json")), "a finished clear removes its marker");
   assert.equal(status.interrupted, null);
+  assert.equal(stateAtRemoval, "running", "a clear is done only once its marker is gone");
 
   // A marker without a running clear means the server stopped partway.
   writeFileSync(
@@ -237,6 +252,8 @@ try {
 
   console.info("Bulk data scale regressions passed.");
 } finally {
+  fsPromises.unlink = unlink;
+  syncBuiltinESMExports();
   await app?.close();
   rmSync(dataDir, { recursive: true, force: true });
 }

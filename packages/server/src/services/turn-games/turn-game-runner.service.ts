@@ -23,7 +23,6 @@ import {
 } from "../storage/game-engine-state.storage.js";
 import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -31,7 +30,7 @@ const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(
 // without this, a newer "experience:<id>" row shadows an active turn-game (unknown gameType →
 // loadGame null → views/bot loop/commands all see "no game"), and start/resign would silently
 // destroy an Experience's entire save history.
-const TURN_GAME_SCOPE = { excludePrefix: EXPERIENCE_GAME_TYPE_PREFIX } as const;
+export const TURN_GAME_SCOPE = { excludePrefix: EXPERIENCE_GAME_TYPE_PREFIX } as const;
 
 export interface TurnGameStartOptions {
   gameType: string;

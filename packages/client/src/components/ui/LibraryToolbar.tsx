@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { useUIStore } from "../../stores/ui.store";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SearchInput } from "./SearchInput";
@@ -35,6 +36,8 @@ interface LibraryRowButton {
   title?: string;
   icon: LucideIcon;
   onClick: () => void;
+  /** Why it can't be used here: greyed and announced as unavailable, but a click still reaches `onClick` to say so. */
+  disabledReason?: string;
 }
 
 type ImportAction = { label: string; title: string; disabledReason?: string; unified?: boolean; onClick: () => void };
@@ -44,12 +47,10 @@ interface LibraryToolbarProps {
   tabActive?: boolean;
   tone: LibraryToolbarTone;
   /**
-   * The row above the actions. One entry renders a full-width button (Agents' Agent Organizer); two render the
-   * Download / Open Library segmented row of Characters and Personas.
+   * The full-width button above the actions (Download, or the Agents panel's Agent Organizer).
    */
   library?: {
     download: LibraryRowButton & { badge?: string };
-    openLibrary?: LibraryRowButton;
     /** The row's data-component, for e2e and theme hooks (CharacterLibraryActions …). */
     dataComponent?: string;
   };
@@ -92,6 +93,8 @@ interface LibraryToolbarProps {
 // and .mari-panel-gradient-button padding beat plain utilities.
 export const ACTION_BUTTON_LAYOUT = "min-w-0 flex-1 !shrink !px-2 text-xs";
 const FOLDER_BUTTON_LAYOUT = "flex-1 justify-start text-[0.6875rem]";
+/** Grey, as a button that can't be used here, though a click still says why. */
+const UNAVAILABLE_BUTTON = "cursor-not-allowed grayscale opacity-45";
 const SEGMENTED_BUTTON =
   "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.6875rem] leading-normal";
 
@@ -102,10 +105,14 @@ interface SegmentedButton {
   title?: string;
   icon?: LucideIcon;
   onClick: () => void;
+  /** See LibraryRowButton. */
+  disabledReason?: string;
   /** A tab or toggle button's selected state. */
   pressed?: boolean;
   /** Small attention dot next to the label (e.g. broken jobs on Connections' Jobs tab). */
   attention?: boolean;
+  /** `data-tour`: the name the introduction to AI roleplay finds the button by. */
+  tour?: string;
 }
 
 /** A compact cell's icon and the gap after it, in rem (the Presets panel's four tabs). */
@@ -213,7 +220,7 @@ export function ActionContent({
 }
 
 /**
- * One long button split by "|": Download | Open Library, and the Presets panel's Prompts | Regexes | Tools |
+ * One long button split by "|": the library Download row, and the Presets panel's Prompts | Regexes | Tools |
  * Profiles, so every panel's top row has the same height and look.
  */
 export function SegmentedButtons({
@@ -263,39 +270,43 @@ export function SegmentedButtons({
       // The unlayered .mari-chrome-segmented rule beats grid-cols-* utilities.
       style={{ gridTemplateColumns: `repeat(${buttons.length}, minmax(0, 1fr))` }}
     >
-      {buttons.map(({ id, panelId, label, title, icon: Icon, onClick, pressed, attention }, index) => (
-        <button
-          key={id ?? label}
-          id={id}
-          type="button"
-          role={isTabs ? "tab" : undefined}
-          onClick={onClick}
-          onKeyDown={isTabs ? (event) => handleTabKeyDown(event, index) : undefined}
-          tabIndex={isTabs ? (pressed ? 0 : -1) : undefined}
-          // `!`: the unlayered .mari-chrome-segmented__button gap beats a plain gap utility.
-          className={cn(SEGMENTED_BUTTON, compact && "!gap-0.5 px-0.5")}
-          title={title ?? label}
-          aria-pressed={isTabs ? undefined : pressed}
-          aria-selected={isTabs ? Boolean(pressed) : undefined}
-          aria-controls={isTabs ? panelId : undefined}
-        >
-          {Icon && (!compact || iconsFit) ? (
-            <span className="shrink-0 leading-none">
-              <Icon size={compact ? `${COMPACT_ICON_REM}rem` : "0.875rem"} />
+      {buttons.map(
+        ({ id, panelId, label, title, icon: Icon, onClick, disabledReason, pressed, attention, tour }, index) => (
+          <button
+            key={id ?? label}
+            id={id}
+            type="button"
+            role={isTabs ? "tab" : undefined}
+            onClick={onClick}
+            onKeyDown={isTabs ? (event) => handleTabKeyDown(event, index) : undefined}
+            tabIndex={isTabs ? (pressed ? 0 : -1) : undefined}
+            // `!`: the unlayered .mari-chrome-segmented__button gap beats a plain gap utility.
+            className={cn(SEGMENTED_BUTTON, compact && "!gap-0.5 px-0.5", disabledReason && UNAVAILABLE_BUTTON)}
+            title={disabledReason ?? title ?? label}
+            aria-disabled={disabledReason ? true : undefined}
+            aria-pressed={isTabs ? undefined : pressed}
+            aria-selected={isTabs ? Boolean(pressed) : undefined}
+            aria-controls={isTabs ? panelId : undefined}
+            data-tour={tour}
+          >
+            {Icon && (!compact || iconsFit) ? (
+              <span className="shrink-0 leading-none">
+                <Icon size={compact ? `${COMPACT_ICON_REM}rem` : "0.875rem"} />
+              </span>
+            ) : null}
+            <span data-fit-label="" className="min-w-0 truncate pb-px leading-normal">
+              {label}
             </span>
-          ) : null}
-          <span data-fit-label="" className="min-w-0 truncate pb-px leading-normal">
-            {label}
-          </span>
-          {attention ? (
-            <span
-              aria-hidden="true"
-              data-segmented-attention=""
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--warning)]"
-            />
-          ) : null}
-        </button>
-      ))}
+            {attention ? (
+              <span
+                aria-hidden="true"
+                data-segmented-attention=""
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--warning)]"
+              />
+            ) : null}
+          </button>
+        ),
+      )}
     </div>
   );
 }
@@ -395,6 +406,8 @@ export function LibraryToolbar({
 }: LibraryToolbarProps) {
   const { t: localizeUi } = useUiTranslation();
   const importBlocked = Boolean(importAction.disabledReason);
+  // A library filling the window has the width for one row of controls; stacked full-width bars would push the cards down.
+  const full = useUIStore((s) => s.libraryFullscreen === tone);
   const actionRowRef = useRef<HTMLDivElement>(null);
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   const isUnified = importAction.unified === true;
@@ -421,36 +434,41 @@ export function LibraryToolbar({
   ];
 
   return (
-    <>
-      {library &&
-        (library.openLibrary ? (
-          <SegmentedButtons buttons={[library.download, library.openLibrary]} dataComponent={library.dataComponent} />
-        ) : (
-          <Button
-            onClick={library.download.onClick}
-            variant="primary"
-            className="w-full text-xs"
-            data-component={library.dataComponent}
-            title={library.download.title}
-          >
-            <library.download.icon size="0.875rem" />
-            {library.download.label}
-            {library.download.badge && (
-              <span className="rounded-md bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
-                {library.download.badge}
-              </span>
-            )}
-          </Button>
-        ))}
+    <div className={full ? "contents md:flex md:shrink-0 md:flex-wrap md:items-center md:gap-2" : "contents"}>
+      {library && (
+        <Button
+          onClick={library.download.onClick}
+          variant="primary"
+          className={cn(
+            "w-full whitespace-nowrap text-xs",
+            full && "md:order-3 md:w-auto",
+            library.download.disabledReason && UNAVAILABLE_BUTTON,
+          )}
+          data-component={library.dataComponent}
+          data-tour={`download-${tone}`}
+          // aria-disabled, not disabled: the click still reaches the handler, which says why.
+          aria-disabled={library.download.disabledReason ? true : undefined}
+          title={library.download.disabledReason ?? library.download.title}
+        >
+          <library.download.icon size="0.875rem" />
+          {library.download.label}
+          {library.download.badge && (
+            <span className="rounded-md bg-[var(--marinara-chat-chrome-accent,var(--primary))] px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[var(--primary-foreground)]">
+              {library.download.badge}
+            </span>
+          )}
+        </Button>
+      )}
 
-      {/* Add and Import / Export: two equal halves aligned with the Download | Open Library row above. */}
-      <div ref={actionRowRef} className="flex gap-2">
+      {/* Add and Import / Export: two equal halves aligned with the Download row above. */}
+      <div ref={actionRowRef} className={cn("flex gap-2", full && "md:order-2 md:w-80")}>
         <button
           type="button"
           onClick={create.onClick}
           className={`mari-panel-gradient-button mari-panel-gradient--${tone} ${ACTION_BUTTON_LAYOUT}`}
           aria-label={create.label}
           title={create.title}
+          data-tour={`add-${tone}`}
         >
           <ActionContent icon={Plus} label={actionLabels.add} showIcon={showIcons} />
         </button>
@@ -460,16 +478,17 @@ export function LibraryToolbar({
           onClick={() => importAction.onClick()}
           data-library-toolbar-secondary=""
           variant="primary"
-          className={cn(ACTION_BUTTON_LAYOUT, importBlocked && "cursor-not-allowed grayscale opacity-45")}
+          className={cn(ACTION_BUTTON_LAYOUT, importBlocked && UNAVAILABLE_BUTTON)}
           aria-label={importAction.label}
           aria-disabled={importBlocked || undefined}
           title={importAction.disabledReason ?? importAction.title}
+          data-tour={`import-${tone}`}
         >
           <ActionContent icon={isUnified ? ArrowUpDown : Download} label={actionLabels.import} showIcon={showIcons} />
         </Button>
       </div>
 
-      <div className="flex gap-1.5">
+      <div className={cn("flex gap-1.5", full && "md:order-1 md:min-w-72 md:flex-1")}>
         <SearchInput
           value={search.value}
           onChange={search.onChange}
@@ -502,7 +521,7 @@ export function LibraryToolbar({
               ]}
               onChange={sort.onChange}
               searchable={false}
-              className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9 [&>svg]:hidden"
+              className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-5 md:h-9 [&>svg]:hidden"
               label={sort.label}
             />
             <ArrowUpDown
@@ -542,7 +561,7 @@ export function LibraryToolbar({
       </div>
 
       {folder && (
-        <div className="flex flex-col gap-0.5">
+        <div className={cn("flex flex-col gap-0.5", full && "md:order-4")}>
           <div className="flex items-center gap-1">
             <Button size="small" onClick={folder.onCreate} disabled={folder.disabled} className={FOLDER_BUTTON_LAYOUT}>
               <FolderPlus size="0.75rem" />
@@ -565,7 +584,9 @@ export function LibraryToolbar({
         </div>
       )}
 
-      {children}
-    </>
+      <div className={full ? "contents md:order-5 md:flex md:basis-full md:flex-col md:gap-2" : "contents"}>
+        {children}
+      </div>
+    </div>
   );
 }

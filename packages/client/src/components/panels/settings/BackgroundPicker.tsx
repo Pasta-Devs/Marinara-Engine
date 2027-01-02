@@ -134,8 +134,6 @@ type BackgroundPickerProps = {
 };
 
 const NO_OWNER_BACKGROUNDS: OwnerBackground[] = [];
-const CARD_TEXT_FIELD_CLASS =
-  "min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-[0.6875rem] max-sm:!text-base text-[var(--foreground)] outline-none focus:border-[var(--primary)]";
 
 /**
  * The rename input keeps its draft here rather than in the picker, so typing a name
@@ -168,7 +166,8 @@ function CardNameForm({
         onSubmit(value.trim());
       }}
     >
-      <input
+      <Input
+        compact
         type="text"
         value={value}
         maxLength={100}
@@ -180,7 +179,7 @@ function CardNameForm({
         }}
         aria-label={ariaLabel}
         placeholder={placeholder}
-        className={CARD_TEXT_FIELD_CLASS}
+        className="min-w-0 flex-1"
         autoFocus
       />
       <SettingsButton type="submit" disabled={pending}>
@@ -218,7 +217,8 @@ function CardTagInput({
 
   return (
     <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
-      <input
+      <Input
+        compact
         type="text"
         value={value}
         onChange={(event) => setValue(event.target.value)}
@@ -233,7 +233,7 @@ function CardTagInput({
           }
         }}
         placeholder={placeholder}
-        className="w-full min-w-0 rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-[0.6875rem] max-sm:!text-base text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
+        className="w-full min-w-0"
         data-background-tag-input
         autoFocus
         list={datalistId}
@@ -678,20 +678,14 @@ export function BackgroundPicker({
           void refreshGameAssetManifest().catch(() => undefined);
           onSelect(successfulUploads[successfulUploads.length - 1]!.url);
           toast.success(
-            localizeUi("ui.panels.backgroundpicker.importedValue1BackgroundValue2", {
-              value1: successfulUploads.length,
-              value2: successfulUploads.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
+            localizeUi("ui.panels.backgroundpicker.importedBackgrounds", { count: successfulUploads.length }),
           );
         }
         if (failed > 0) {
           const rejected = uploads.find((result) => result.status === "rejected");
           toastError(
             rejected?.status === "rejected" ? rejected.reason : null,
-            localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
-              value1: failed,
-              value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
+            localizeUi("ui.panels.backgroundpicker.backgroundImportsFailed", { count: failed }),
           );
         }
       } catch {
@@ -767,17 +761,17 @@ export function BackgroundPicker({
   const handleDeleteFolder = useCallback(
     async (folder: BackgroundLibraryFolder, itemCount: number) => {
       const confirmed = await confirmNonEmptyFolderDelete(itemCount, {
-        title: "Delete Background Folder",
+        title: localizeUi("settings.backgroundPicker.deleteFolderTitle"),
         message:
           itemCount > 0
-            ? `Delete “${folder.name}”? Its ${itemCount} background${itemCount === 1 ? "" : "s"} will return to the unfiled list.`
-            : `Delete “${folder.name}”?`,
-        confirmLabel: "Delete Folder",
+            ? localizeUi("settings.backgroundPicker.deleteFolderWithContents", { name: folder.name, count: itemCount })
+            : localizeUi("settings.backgroundPicker.deleteFolder", { name: folder.name }),
+        confirmLabel: localizeUi("settings.backgroundPicker.deleteFolderButton"),
         tone: "destructive",
       });
       if (confirmed) deleteFolder.mutate(folder.id);
     },
-    [deleteFolder],
+    [deleteFolder, localizeUi],
   );
 
   const assignBackground = useCallback(
@@ -1498,11 +1492,12 @@ export function BackgroundPicker({
             <div className="relative min-w-0 flex-1">
               <Search size="0.8125rem" className="mari-chrome-field-icon absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
+                compact
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={localizeUi("ui.panels.backgroundpicker.searchBackgrounds")}
-                className="h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
+                className="h-10 w-full pl-8 pr-8 md:h-9"
               />
               {searchQuery.trim() && (
                 <Button
@@ -1541,7 +1536,7 @@ export function BackgroundPicker({
                   folderDrag.setActive(value === "custom");
                   if (value !== "custom") setSort(value);
                 }}
-                className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 py-0 pl-2.5 pr-7 text-[0.6875rem] max-sm:!text-[13px] max-md:!w-10 max-md:!px-0 max-md:!text-transparent [&>svg]:hidden md:h-9 disabled:opacity-50"
+                className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-5 max-md:!w-10 max-md:!px-0 max-md:!text-transparent [&>svg]:hidden md:h-9"
                 label={localizeUi("ui.panels.backgroundpicker.sortBackgrounds")}
               />
               <ArrowUpDown
@@ -1725,8 +1720,10 @@ export function BackgroundPicker({
               <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-[0.625rem] max-sm:!text-[13px] text-[var(--muted-foreground)]">
                 <span className="flex flex-wrap items-center gap-2">
                   <span>
-                    {visibleBackgrounds.length} {localizeUi("ui.noodle.noodlehome.of")} {backgrounds.length}{" "}
-                    {localizeUi("ui.panels.backgroundpicker.backgrounds")}
+                    {localizeUi("ui.panels.backgroundpicker.shownBackgrounds", {
+                      shown: visibleBackgrounds.length,
+                      count: backgrounds.length,
+                    })}
                   </span>
                   {hasVersions && (
                     <SettingsButton

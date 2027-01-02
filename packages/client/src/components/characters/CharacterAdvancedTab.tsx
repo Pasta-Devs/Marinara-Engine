@@ -1,7 +1,4 @@
 // A character's Advanced section: prompt overrides, depth prompt and regex scripts.
-// Character Editor — Full-page detail view
-// Replaces the chat area when editing a character.
-// Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
 import { MariFieldReview } from "./MariFieldReview";
 import { CharacterRegexSection } from "./CharacterRegexSection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
@@ -44,7 +41,6 @@ export function AdvancedTab({
               title={localizeUi("ui.characters.advancedtab.systemPrompt")}
               showMarkdownPreview
               selfCharacterId={characterId}
-              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
               placeholder={localizeUi(
                 "ui.characters.advancedtab.characterSpecificInstructionsInsertedThroughCharsysinfoOrTheCharacter",
               )}
@@ -66,13 +62,11 @@ export function AdvancedTab({
               title={localizeUi("ui.characters.advancedtab.postHistoryInstructions")}
               showMarkdownPreview
               selfCharacterId={characterId}
-              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
               placeholder={localizeUi("ui.characters.advancedtab.textInsertedAfterTheChatHistoryButBeforeGeneration")}
             />
           </MariFieldReview>
         </div>
 
-        {/* Depth Prompt */}
         <div className="mari-editor-card" data-mari-field="extensions.depth_prompt">
           <h3 className="mari-editor-card-title inline-flex items-center gap-1">
             {localizeUi("ui.characters.advancedtab.depthPrompt")}{" "}
@@ -87,7 +81,6 @@ export function AdvancedTab({
             title={localizeUi("ui.characters.advancedtab.depthPrompt")}
             showMarkdownPreview
             selfCharacterId={characterId}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none focus:border-[var(--primary)]/40"
             placeholder={localizeUi("ui.characters.advancedtab.promptInjectedAtASpecificDepthInTheChat")}
             tokenCountFooter={
               <div className="flex flex-wrap items-center gap-4">
@@ -102,7 +95,7 @@ export function AdvancedTab({
                     allowEmpty
                     commitOnValidChange
                     onCommit={(next) => updateExtension("depth_prompt", { ...depthPrompt, depth: next ?? 0 })}
-                    className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-center text-xs outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                    className="mari-chrome-field w-16 text-center"
                   />
                 </label>
                 <div className="flex items-center gap-2 text-xs">
@@ -111,7 +104,7 @@ export function AdvancedTab({
                     label={localizeUi("ui.characters.advancedtab.role")}
                     value={depthPrompt.role}
                     onChange={(next) => updateExtension("depth_prompt", { ...depthPrompt, role: next })}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                    className="mari-chrome-field"
                     options={[
                       { value: "system", label: localizeUi("ui.characters.advancedtab.system") },
                       { value: "user", label: localizeUi("ui.characters.advancedtab.user") },

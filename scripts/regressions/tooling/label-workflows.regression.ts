@@ -1,7 +1,7 @@
 // The label workflows: issue-triage.yml (an issue's type label follows its title prefix), pull-request-triage.yml
 // (a pull request's type label follows its title prefix or branch) and issue-status-from-prs.yml (an issue gets the
-// area labels of the pull requests that close it). Each case runs the workflow's real github-script body against an
-// in-memory GitHub.
+// area labels of the pull requests that close it), and the Licence sentence that pull-request-triage.yml asks for in a
+// pull request's description. Each case runs the workflow's real github-script body against an in-memory GitHub.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { extractNamedStep } from "../../validate-pr-triage.mjs";
@@ -33,6 +33,9 @@ const pullRequestTriage = new AsyncFunction(
   "core",
   stepScript("pull-request-triage.yml", "Label by title or branch"),
 );
+const licenceStep = "Check for the Licence sentence";
+const licenceScript = stepScript("pull-request-triage.yml", licenceStep);
+const licenceCheck = new AsyncFunction("github", "context", "core", licenceScript);
 const issueStatus = new AsyncFunction(
   "github",
   "context",
@@ -181,6 +184,85 @@ for (const [name, title, head, labels, expected] of pullRequestCases) {
       };
       await pullRequestTriage(fakeGitHub(items), { repo, payload }, core);
       assert.deepEqual(sorted(items[40].labels), [...expected].sort());
+    },
+  });
+}
+
+// --- pull-request-triage.yml: a pull request's description carries the template's Licence sentence.
+const licenceFrom = Date.parse(licenceScript.match(/requiredFrom = '([^']+)'/u)?.[1] ?? "");
+assert.equal(
+  licenceFrom,
+  Date.parse("2026-12-25T00:00:00Z"),
+  "the Licence check does not start on the date the maintainer chose",
+);
+const licenceSentence =
+  "By opening this pull request I agree that my contribution is under AGPL-3.0 with the app store permission in CONTRIBUTING.md.";
+const template = read(".github/pull_request_template.md");
+const licenceCondition = extractNamedStep(read(".github/workflows/pull-request-triage.yml"), licenceStep)
+  .split("if: >-\n")[1]
+  ?.split("\n        uses:")[0];
+assert.ok(licenceCondition, "the Licence check has no condition");
+// The parts of GitHub's expression language that this condition uses read the same in JavaScript.
+const licenceApplies = new Function("github", "contains", "fromJSON", "cancelled", `return (${licenceCondition});`) as (
+  ...args: unknown[]
+) => boolean;
+
+// The failure the author sees, or undefined when the check passes or skips the pull request.
+async function licenceFailure(body: string | null, { author = "CONTRIBUTOR", base = "staging", createdAt = 0 } = {}) {
+  const pull_request = {
+    body,
+    author_association: author,
+    base: { ref: base },
+    created_at: new Date(licenceFrom + createdAt).toISOString(),
+  };
+  const contains = (list: string[], value: string) => list.includes(value);
+  if (!licenceApplies({ event: { pull_request } }, contains, JSON.parse, () => false)) {
+    return undefined;
+  }
+  let failure: string | undefined;
+  await licenceCheck({}, { repo, payload: { pull_request } }, { setFailed: (message: string) => (failure = message) });
+  return failure;
+}
+
+const withoutLicence = template.split("## Licence")[0]!;
+const openInCode = "  <!-- closed -->\n\n```html\n<!-- a\n```\n\n";
+const licenceCases: [string, string | null, "passes" | "fails", Parameters<typeof licenceFailure>[1]?][] = [
+  ["the template as it is passes", template, "passes"],
+  ["the sentence without the link passes", `Closes #1\n\n${licenceSentence}`, "passes"],
+  ["the sentence wrapped across lines passes", template.replace(/agree that|store permission/gu, "$&\r\n "), "passes"],
+  ["a description without the sentence fails", withoutLicence, "fails"],
+  ["an empty description fails", null, "fails"],
+  ["a reworded sentence fails", template.replace("I agree that", "I agree in principle that"), "fails"],
+  ["a sentence without the permission fails", template.replace(/ with the app store permission.*/u, "."), "fails"],
+  [
+    "a sentence that links elsewhere fails",
+    template.replace(/\]\(\S+#licence/u, "](https://example.com/#licence"),
+    "fails",
+  ],
+  ["a sentence hidden in a comment fails", `Closes #1\n<!--\n${licenceSentence}\n-->`, "fails"],
+  ["a sentence after a comment that is never closed fails", template.replace("UI changes -->", "UI changes"), "fails"],
+  ["a sentence after an unclosed <!-- inside a line passes", `Keeps the \`<!--\` text\n\n${licenceSentence}`, "passes"],
+  ["a sentence after a code block with an unclosed <!-- passes", `${openInCode}${licenceSentence}`, "passes"],
+  ["a sentence after a code block and an unclosed comment fails", `${openInCode}<!-- b\n${licenceSentence}`, "fails"],
+  ["a pull request created before the date passes without it", withoutLicence, "passes", { createdAt: -1000 }],
+  ["a pull request created after the date fails without it", withoutLicence, "fails", { createdAt: 1000 }],
+  ["a pull request into main is not asked", withoutLicence, "passes", { base: "main" }],
+  ...["MEMBER", "OWNER", "COLLABORATOR"].map((author): (typeof licenceCases)[number] => [
+    `the template check still skips a pull request by a ${author}`,
+    withoutLicence,
+    "passes",
+    { author },
+  ]),
+];
+for (const [name, body, expected, pullRequest] of licenceCases) {
+  cases.push({
+    name: `licence: ${name}`,
+    run: async () => {
+      const failure = await licenceFailure(body, pullRequest);
+      if (expected === "passes") return assert.equal(failure, undefined);
+      // The author reads what to put back, and where it is explained.
+      assert.ok(failure?.includes(licenceSentence), `expected a failure that quotes the sentence, got ${failure}`);
+      assert.match(failure ?? "", /\/CONTRIBUTING\.md#licence-of-your-contribution$/u);
     },
   });
 }

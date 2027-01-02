@@ -780,7 +780,7 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
   assert.equal(firstOf(swing.events, "attack").defense, who(rough, "ash").defense);
 }
 
-// ── Cover by degrees (combat C6a-2): read from the attacker, on a save too, and somebody in the way ──
+// ── Cover by degrees: read from the attacker, on a save too, and somebody in the way ──
 {
   const graded = parsedOrThrow(
     variant(fiveEText, (doc) => {

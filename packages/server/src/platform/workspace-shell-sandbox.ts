@@ -1,7 +1,7 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { lstat, mkdir, mkdtemp, readdir, readlink, rename, rm, symlink } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readdir, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
 import type { Stats } from "node:fs";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { homedir, tmpdir } from "node:os";
@@ -11,12 +11,16 @@ import { readFile } from "node:fs/promises";
 import {
   MARI_WRITABLE_DATA_FOLDERS,
   MAX_REVIEW_FILE_BYTES,
+  PACKAGE_STORE_DIR_NAMES,
   escapeRegExp,
   isBuildOutputPath,
   isProtectedDataPath,
   workspacePathAccessPolicy,
 } from "../services/professor-mari/workspace-change-review.service.js";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { endGroup, endWithServer, groupRuns } from "./end-with-server.js";
+import { MACOS_SANDBOX_MACH_SERVICES } from "./macos-sandbox-services.js";
+import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 
@@ -30,6 +34,8 @@ export type WorkspaceSandboxedShell = {
   backend: WorkspaceProcessIsolationBackend;
   child: ChildProcess;
   cleanup: () => Promise<void>;
+  /** Whether a shell line called `mari` (writeMariStandIn). Known once `cleanup` has settled. */
+  mariCalled?: () => boolean;
 };
 
 type SpawnWorkspaceShellInput = {
@@ -51,6 +57,8 @@ export type SpawnWorkspaceProcessInput = {
    * needs to read its own files.
    */
   codeCheck?: boolean;
+  /** Only her shell lines: `mari` in them runs a stand-in that records the call and fails. */
+  mariStandIn?: boolean;
 };
 
 const MACOS_SANDBOX_EXEC = "/usr/bin/sandbox-exec";
@@ -131,7 +139,7 @@ function uniqueExistingMountPaths(paths: Array<string | undefined>) {
 // The walk runs fresh on every spawn on purpose: caching would let a newly
 // created secret file slip past the deny list. It is async so a large
 // workspace scan yields to the event loop instead of blocking other requests.
-// #5892: package-store trees become READ-ONLY in the sandbox. Sandboxed bash
+// #5892: package-store trees (PACKAGE_STORE_DIR_NAMES) become READ-ONLY in the sandbox. Sandboxed bash
 // has no legitimate install path (isPackageManagerMutationCommand refuses
 // package-manager mutations before execution, and approved dependency
 // installs run OUTSIDE the sandbox), so the #5786 residual - planting
@@ -139,7 +147,6 @@ function uniqueExistingMountPaths(paths: Array<string | undefined>) {
 // require - closes structurally. Build-tool caches that legitimately live
 // inside the store get writable carve-outs, pre-created when absent so a
 // first build is not broken by its own missing cache directory.
-const PACKAGE_STORE_DIR_NAMES = new Set(["node_modules", ".pnpm", ".pnpm-store"]);
 // .vite-temp: modern Vite bundles a TS/ESM config into node_modules/.vite-temp
 // before anything else runs (probed against this repo's vite@7.x), so without
 // the carve-out every default-scaffold build fails on a read-only store.
@@ -176,12 +183,11 @@ export async function packageStoreCacheCarveouts(nodeModulesStores: string[]): P
 
 /** Exported for the regression lane; production goes through the profile builders. */
 export async function workspacePolicyPaths(workspaceRoot: string) {
-  // CWE-59 (#5894 review): the containment checks below compare CANONICAL
-  // store targets against this root - a symlinked root (macOS tmpdirs live
-  // under /var -> /private/var) would reject every in-workspace linked store
-  // as "outside" and silently drop its bind rule AND its storeLinks entry,
-  // leaving nothing to restore post-run. Resolve the root to its physical
-  // path before anything is measured against it.
+  // CWE-59 (#5894): the containment checks below compare CANONICAL store targets against this root:
+  // a symlinked root (macOS tmpdirs live under /var -> /private/var) would reject every
+  // in-workspace linked store as "outside" and silently drop its bind rule AND its storeLinks
+  // entry, leaving nothing to restore post-run. Resolve the root to its physical path before
+  // anything is measured against it.
   try {
     workspaceRoot = realpathSync(workspaceRoot);
   } catch {
@@ -318,7 +324,7 @@ export async function workspacePolicyPaths(workspaceRoot: string) {
 // after it, so an unreviewed write is detected no matter what command shape
 // produced it.
 //
-// Hardening rules (adversarial review, #5786):
+// Hardening rules (#5786):
 // - Only REGULAR files are ever opened. A symlink is fingerprinted by its
 //   own identity and never followed - this scan runs in the unsandboxed
 //   server process, and following a link named package.json would read
@@ -563,16 +569,14 @@ function stageableText(content: Buffer | null): string | null {
 }
 
 /**
- * #5894 review (CWE-59, third edition): the mount layer protects a linked
- * store's TARGET, but the link entry itself sits in the writable workspace -
- * a command can unlink it and recreate it as a real directory, writing into
- * an unprotected impostor that shadows the read-only store (require() would
- * resolve planted code from it with no sensitive-named file involved).
- * Post-run, every snapshot-time store link is verified: an impostor is
- * QUARANTINED BY RENAME (never deleted - a concurrent legitimate writer is
- * conceivable, and the quarantine name is not skip-named, so the normal scan
- * still stages any sensitive-by-name files inside it) and the link restored.
- * Returns engine lines describing what happened.
+ * #5894 (CWE-59): the mount layer protects a linked store's TARGET, but the link entry itself sits
+ * in the writable workspace - a command can unlink it and recreate it as a real directory, writing
+ * into an unprotected impostor that shadows the read-only store (require() would resolve planted
+ * code from it with no sensitive-named file involved). Post-run, every snapshot-time store link is
+ * verified: an impostor is QUARANTINED BY RENAME (never deleted - a concurrent legitimate writer is
+ * conceivable, and the quarantine name is not skip-named, so the normal scan still stages any
+ * sensitive-by-name files inside it) and the link restored. Returns engine lines describing what
+ * happened.
  */
 export async function restoreReplacedStoreLinks(snapshot: SensitiveWorkspaceSnapshot): Promise<string[]> {
   const lines: string[] = [];
@@ -647,7 +651,7 @@ async function pathPresent(path: string) {
 
 // #5894 review: the destination must be unguessable and collisions retried - rename onto a NON-EMPTY directory
 // fails, so a command that pre-planted content at a predictable name would keep its impostor in place.
-async function quarantineByRename(path: string): Promise<string> {
+export async function quarantineByRename(path: string): Promise<string> {
   let renameFailure: unknown = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const candidate = `${path}.unreviewed-${randomBytes(6).toString("hex")}`;
@@ -755,6 +759,52 @@ async function workspaceHeadCommit(workspaceRoot: string) {
   }
 }
 
+/** The desktop app's program, when this server runs on Electron's Node (#11270); null on plain Node. */
+function electronProgram() {
+  return process.versions.electron ? nodeProgram() : null;
+}
+
+/** Node's own folder, or the files Electron's program loads: its folder can also hold the app's resources. */
+function nodeReadRoots() {
+  const electron = electronProgram();
+  return electron ? nodeProgramFiles(electron).files : [dirname(process.execPath)];
+}
+
+/**
+ * The folder of a `node` for her shell that starts the desktop app's program as Node. The variable is in the sandbox's
+ * environment too, but a script can start `node` with an environment of its own.
+ * ponytail: a system that mounts its temporary folder noexec cannot run this `node`. A Node on PATH still works there;
+ * keep the file in the data dir if that is ever not enough.
+ */
+async function writeNodeLauncher(program: NodeProgram, sandboxTemp: string) {
+  const folder = join(sandboxTemp, "app-node");
+  await mkdir(folder);
+  const script = `#!/bin/sh\nexport ELECTRON_RUN_AS_NODE=1\nexec ${quotedForShell(program.executable)} "$@"\n`;
+  await writeFile(join(folder, "node"), script, { mode: 0o755 });
+  return folder;
+}
+
+const quotedForShell = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
+
+/**
+ * #11471: the `mari` a line in her shell finds. The sandbox has no network, so the real one cannot reach the Engine from
+ * there, and the rest of the line can still end with exit code 0. This one leaves a record and fails, however the line
+ * came to call it, so the server knows afterwards that a `mari` command in the line did not run.
+ *
+ * The line can write in this folder, so it can delete the record or make one itself. It gains nothing by that: the
+ * record only ever turns a success into a failure.
+ * ponytail: a system that mounts its temporary folder noexec cannot run this file, and a line there ends as before.
+ * Keep it in the data dir if that is ever not enough.
+ */
+async function writeMariStandIn(sandboxTemp: string) {
+  const folder = join(sandboxTemp, "mari-stand-in");
+  const record = join(folder, "called");
+  await mkdir(folder);
+  const script = `#!/bin/sh\n: > ${quotedForShell(record)}\necho "mari: not available inside a longer shell line" >&2\nexit 1\n`;
+  await writeFile(join(folder, "mari"), script, { mode: 0o755 });
+  return { folder, record };
+}
+
 function macosReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, sandboxTemp: string, codeCheck: boolean) {
   const pathRoots = (env.PATH ?? "").split(delimiter).filter(Boolean);
   return uniqueExistingPaths([
@@ -773,7 +823,7 @@ function macosReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, sandboxTe
     "/opt/homebrew",
     "/opt/local",
     "/usr/local",
-    dirname(process.execPath),
+    ...nodeReadRoots(),
     ...pathRoots,
     ...(codeCheck ? pnpmReadRoots(env) : []),
   ]);
@@ -854,14 +904,17 @@ export async function buildMacosWorkspaceShellProfile(
   // workspace. Under bubblewrap the PID namespace ends every process with the command, and her file tools never run
   // beside a command, so Linux keeps links.
   const symlinkRule = "(deny file-write-create (vnode-type SYMLINK))";
+  // Signalling is kept to processes of this same sandbox: a command may stop the children it started, but may not
+  // reach a process running outside the sandbox. Stop still ends the run from the server process (see
+  // killSandboxedProcessTree), which is outside the sandbox and unaffected by this rule.
   const processRules = allowChildProcesses
-    ? `(allow process*)\n(allow signal)`
+    ? `(allow process*)\n(allow signal (target same-sandbox))`
     : `(allow process-exec (literal ${sandboxLiteral(executable)}))\n(allow process-info* (target self))\n(allow signal (target self))`;
   return `(version 1)
 (deny default)
 ${processRules}
 (allow sysctl-read)
-(allow mach-lookup)
+${MACOS_SANDBOX_MACH_SERVICES}
 (allow ipc-posix*)
 (allow file-read-metadata)
 (allow file-read*
@@ -942,7 +995,7 @@ function linuxReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, codeCheck
   };
   return uniqueExistingMountPaths([
     ...systemRoots,
-    dirname(process.execPath),
+    ...nodeReadRoots(),
     workspaceRoot,
     ...pathRoots.map(pathMount),
     ...(codeCheck ? pnpmReadRoots(env) : []),
@@ -1046,20 +1099,32 @@ export async function spawnWorkspaceSandboxedProcess(
   const safeEnv = sanitizeWorkspaceShellEnv(input.env);
   const pnpmHome = codeCheck ? pnpmHomeDir(input.env) : null;
   const commit = codeCheck ? input.env.MARINARA_GIT_COMMIT || (await workspaceHeadCommit(workspaceRoot)) : null;
-  const env: NodeJS.ProcessEnv = {
-    ...safeEnv,
-    HOME: workspaceRoot,
-    TMPDIR: sandboxTemp,
-    TMP: sandboxTemp,
-    TEMP: sandboxTemp,
-    XDG_CACHE_HOME: sandboxTemp,
-    XDG_CONFIG_HOME: sandboxTemp,
-    XDG_DATA_HOME: sandboxTemp,
-    ...(pnpmHome && existsSync(pnpmHome) ? { PNPM_HOME: pnpmHome } : {}),
-    ...(commit ? { MARINARA_GIT_COMMIT: commit } : {}),
-  };
   let child: ChildProcess;
+  let standIn: { folder: string; record: string } | null = null;
+  // The node launcher is written into sandboxTemp, so it is created under the same rollback that removes the folder:
+  // a failed write would otherwise leave the folder behind.
   try {
+    const electron = electronProgram();
+    // Last on PATH, so a Node the computer has stays the one she gets, as on plain Node, and pnpm check runs on it.
+    const launcher = electron && allowChildProcesses ? await writeNodeLauncher(electron, sandboxTemp) : null;
+    // First on PATH, before the folder that holds the real `mari`.
+    standIn = input.mariStandIn ? await writeMariStandIn(sandboxTemp) : null;
+    const env: NodeJS.ProcessEnv = {
+      ...safeEnv,
+      ...(launcher || standIn
+        ? { PATH: [standIn?.folder, safeEnv.PATH, launcher].filter(Boolean).join(delimiter) }
+        : {}),
+      ...electron?.env,
+      HOME: workspaceRoot,
+      TMPDIR: sandboxTemp,
+      TMP: sandboxTemp,
+      TEMP: sandboxTemp,
+      XDG_CACHE_HOME: sandboxTemp,
+      XDG_CONFIG_HOME: sandboxTemp,
+      XDG_DATA_HOME: sandboxTemp,
+      ...(pnpmHome && existsSync(pnpmHome) ? { PNPM_HOME: pnpmHome } : {}),
+      ...(commit ? { MARINARA_GIT_COMMIT: commit } : {}),
+    };
     if (status.backend === "macos-seatbelt") {
       child = spawn(
         MACOS_SANDBOX_EXEC,
@@ -1099,30 +1164,57 @@ export async function spawnWorkspaceSandboxedProcess(
     throw error;
   }
 
+  const { pid } = child;
+  const seatbelt = status.backend === "macos-seatbelt";
+  // bubblewrap's --die-with-parent does this on Linux.
+  const stopGuard = seatbelt
+    ? endWithServer(child, "[mari] This command or data transform would outlive a crash of the server", {
+        group: true,
+      })
+    : undefined;
+  // Nothing can join a group that has ended, and its number can go to a new process. The clean-up can come minutes
+  // later, when a process outside the group holds the command's output open, so it must not signal that number then.
+  let groupLeft = true;
+  child.once("exit", () => (groupLeft = pid !== undefined && groupRuns(pid)));
   let cleaned = false;
+  let mariCalled = false;
   return {
     backend: status.backend,
     child,
+    mariCalled: () => mariCalled,
     cleanup: async () => {
       if (cleaned) return;
       cleaned = true;
       // A job the command started in the background, and left without its output, would outlive it on macOS and
       // keep changing the workspace after the post-run checks. The command is done, so its process group goes too, as
-      // bubblewrap's PID namespace ends everything on Linux.
-      killSandboxedProcessTree(child, "SIGKILL");
-      await rm(sandboxTemp, { recursive: true, force: true });
+      // bubblewrap's PID namespace ends everything on Linux. The guard goes last: it covers a server that is killed
+      // while the group is being ended.
+      if (!seatbelt) killSandboxedProcessTree(child, "SIGKILL");
+      else if (pid !== undefined && groupLeft && !(await endGroup(pid))) {
+        logger.warn("[mari] Could not end every process of a finished command or data transform (group %d)", pid);
+      }
+      stopGuard?.();
+      // Nothing of the line runs any more, so a call from a job in its background counts too.
+      mariCalled = standIn !== null && (await pathPresent(standIn.record));
+      // A command can leave a folder that cannot be deleted. No caller handles a rejection here, and an unhandled one
+      // ends the server, so what is left of the folder stays and the log says so.
+      await rm(sandboxTemp, { recursive: true, force: true }).catch((err: unknown) =>
+        logger.warn(err, "[mari] Could not delete a sandbox's temporary folder"),
+      );
     },
   };
 }
 
 /**
- * #5892: signal the sandboxed process GROUP (the spawn is detached, so the
- * child leads its own group), taking backgrounded grandchildren with it - the
- * macOS teardown-survivor residual, since seatbelt has no PID-namespace
- * equivalent of bubblewrap's --die-with-parent. Residuals: a process that
- * setsid()s itself out of the group, and - macOS only - a tree orphaned by a
- * hard SERVER crash (teardown never runs; Linux is covered by
- * --die-with-parent regardless of grouping).
+ * #5892: signal the sandboxed process GROUP (the spawn is detached, so the child leads its own group), taking
+ * backgrounded grandchildren with it: Seatbelt has no equivalent of bubblewrap's PID namespace, which ends them on
+ * Linux. When the server itself is killed or crashes, nothing here runs. endWithServer then ends the same group on
+ * macOS (#11484), and --die-with-parent ends the command on Linux.
+ *
+ * This sends one signal, so that Stop and the time limits can start with SIGTERM. On macOS one signal to a group misses
+ * a process that is being forked at that moment. Every run ends in cleanup(), which repeats SIGKILL there until nothing
+ * of the group runs (#11491). One gap is left there: neither that nor endWithServer reaches a process that leaves the
+ * group.
  */
 export function killSandboxedProcessTree(child: Pick<ChildProcess, "pid" | "kill">, signal: NodeJS.Signals): void {
   if (typeof child.pid === "number" && process.platform !== "win32") {
@@ -1144,6 +1236,8 @@ export async function spawnWorkspaceSandboxedShell(input: SpawnWorkspaceShellInp
       workspaceRoot: input.workspaceRoot,
       env: input.env,
       codeCheck: input.codeCheck,
+      // `mari code check` is a lone `mari` command that runs `pnpm check` here, so it keeps the PATH it had.
+      mariStandIn: !input.codeCheck,
     });
     sandboxed.child.stdin?.end();
     return sandboxed;

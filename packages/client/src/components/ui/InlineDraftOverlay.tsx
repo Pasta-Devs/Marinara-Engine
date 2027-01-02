@@ -30,7 +30,7 @@ export function InlineDraftOverlay({
   scrollTop?: number;
   /** Extra inline styles, e.g. a field's computed font and padding when classes can't be repeated. */
   style?: CSSProperties;
-  /** Draws the suffix as a small hint pill ("Tab to link") instead of grey completion text. */
+  /** Draws the suffix as a small hint pill instead of grey completion text. */
   hint?: boolean;
   /** Makes the suffix tappable. Called on pointer down, so the field never loses focus. */
   onAccept?: () => void;

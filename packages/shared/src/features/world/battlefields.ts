@@ -100,10 +100,10 @@ function placeWordsLike(text: string | null | undefined): TacticalEnvironment | 
 }
 
 /**
- * The scene a fight is laid out as, from the Game Master's scene word and the place it described (an iron arena and an underground cistern were fought on Plains boards). A
- * setting's own scene is kept as the setting says it; an engine scene is kept too, except the open
- * plains where the place is plainly a cistern, an arena or a hall. A word that is no scene at all is read
- * for the place it names, then the description. Undefined where neither says anything.
+ * The scene a fight is laid out as, from the Game Master's scene word and the place it described. A setting's own scene
+ * is kept as the setting says it; an engine scene is kept too, except the open plains where the place is plainly a
+ * cistern, an arena or a hall. A word that is no scene at all is read for the place it names, then the description.
+ * Undefined where neither says anything.
  */
 export function worldSceneForPlace(
   fields: WorldBattlefields,

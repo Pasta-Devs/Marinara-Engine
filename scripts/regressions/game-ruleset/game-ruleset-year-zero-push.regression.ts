@@ -389,7 +389,7 @@ try {
     assert.match(reminder, /how many of the Base, Gear dice show 1/);
     assert.match(
       reminder,
-      /with the same dc and push="true" and no rolls or result: the engine takes the character's roll of it from your previous reply/,
+      /with the same dc and push="true" and no rolls or result: the engine takes that character's roll for this check from your previous reply/,
     );
 
     const manifest = (minor: number) => ({

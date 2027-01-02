@@ -152,7 +152,7 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
               value={addText}
               onChange={(event) => setAddText(event.target.value)}
               placeholder={t("characters.bulkTags.addPlaceholder")}
-              className="h-9 w-full px-3 text-xs"
+              className="w-full"
             />
           </label>
 
@@ -198,7 +198,7 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
                     setRenames((current) => current.map((item, i) => (i === index ? { ...item, from: next } : item)))
                   }
                   label={t("characters.bulkTags.renameFrom")}
-                  className="mari-chrome-field h-9 min-w-0 flex-1 px-2 text-xs"
+                  className="mari-chrome-field min-w-0 flex-1"
                   options={[
                     { value: "", label: t("characters.bulkTags.renameFrom") },
                     ...existingTags.map(([tag]) => ({ value: tag, label: tag })),
@@ -214,7 +214,7 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
                   }
                   placeholder={t("characters.bulkTags.renameTo")}
                   aria-label={t("characters.bulkTags.renameTo")}
-                  className="h-9 min-w-0 flex-1 px-2 text-xs"
+                  className="min-w-0 flex-1"
                 />
                 <Button
                   onClick={() => setRenames((current) => current.filter((_, i) => i !== index))}
@@ -242,7 +242,10 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
           <p className="text-sm leading-relaxed">
             {summary.changedIds.length === 0
               ? t("characters.bulkTags.noChanges")
-              : t("characters.bulkTags.willChange", { count: summary.changedIds.length, total: characters.length })}
+              : t("characters.bulkTags.changedOfSelected", {
+                  changed: summary.changedIds.length,
+                  count: characters.length,
+                })}
           </p>
           <ul className="space-y-1 text-xs text-[var(--muted-foreground)]">
             {summary.renamed.map((item) => (

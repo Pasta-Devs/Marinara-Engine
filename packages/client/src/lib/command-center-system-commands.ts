@@ -1,3 +1,4 @@
+import { RUNS_ON_PHONE } from "./build-flags";
 import {
   defineCommand,
   resolveCommandCenterTitles,
@@ -6,6 +7,14 @@ import {
 } from "./command-center-definitions";
 
 const AVAILABLE = { status: "available" } as const;
+
+/** A phone's own core reads no SillyTavern folder, has no update to check for and searches no card sites. */
+const NOT_ON_PHONE: ReadonlySet<string> = new Set([
+  "import-sillytavern",
+  "updates",
+  "card-browser",
+  "lorebook-browser",
+]);
 
 export function createResourceCommandDefinitions(source: CommandCenterTitleSource): DeclarativeCommandDefinition[] {
   const title = resolveCommandCenterTitles(source);
@@ -122,6 +131,16 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       action: { kind: "navigate", target: { kind: "window", window: "tutorial" } },
     }),
     defineCommand({
+      id: "introduction",
+      title: title.introduction,
+      kind: "navigation",
+      icon: "documentation",
+      aliases: ["new to roleplaying", "beginner guide", "first chat"],
+      keywords: ["learn roleplay", "make my first character", "first steps"],
+      availability: AVAILABLE,
+      action: { kind: "navigate", target: { kind: "window", window: "introduction" } },
+    }),
+    defineCommand({
       id: "widgets",
       title: title.widgets,
       kind: "navigation",
@@ -190,36 +209,6 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       keywords: ["discover lorebooks", "find world info"],
       availability: AVAILABLE,
       action: { kind: "navigate", target: { kind: "surface", surface: "lorebook-downloads" } },
-    }),
-    defineCommand({
-      id: "character-library",
-      title: title.characterLibrary,
-      kind: "resource",
-      icon: "character",
-      aliases: ["character cards", "character collection"],
-      keywords: ["my characters", "character list"],
-      availability: AVAILABLE,
-      action: { kind: "navigate", target: { kind: "surface", surface: "character-library" } },
-    }),
-    defineCommand({
-      id: "persona-library",
-      title: title.personaLibrary,
-      kind: "resource",
-      icon: "persona",
-      aliases: ["persona cards", "persona collection"],
-      keywords: ["my personas", "persona list"],
-      availability: AVAILABLE,
-      action: { kind: "navigate", target: { kind: "surface", surface: "persona-library" } },
-    }),
-    defineCommand({
-      id: "lorebook-library",
-      title: title.lorebookLibrary,
-      kind: "resource",
-      icon: "lorebook",
-      aliases: ["lorebook gallery", "world info library", "lorebook collection"],
-      keywords: ["my lorebooks", "lorebook list", "world info"],
-      availability: AVAILABLE,
-      action: { kind: "navigate", target: { kind: "surface", surface: "lorebook-library" } },
     }),
     defineCommand({
       id: "agent-library",
@@ -362,5 +351,6 @@ export function createSettingsCommandDefinitions(source: CommandCenterTitleSourc
 }
 
 export function createSystemCommandDefinitions(source: CommandCenterTitleSource): DeclarativeCommandDefinition[] {
-  return [...createResourceCommandDefinitions(source), ...createSettingsCommandDefinitions(source)];
+  const commands = [...createResourceCommandDefinitions(source), ...createSettingsCommandDefinitions(source)];
+  return RUNS_ON_PHONE ? commands.filter((command) => !NOT_ON_PHONE.has(command.id)) : commands;
 }

@@ -35,10 +35,8 @@ import { GAME_DIALOG_CLASS } from "../../lib/chat-widget-colors";
 import type { InventoryBag } from "./GameInventory";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { inputClass, labelClass } from "../rulesets/RulesetTypedInput";
 
-const inputClass =
-  "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs text-[var(--foreground)]";
-const labelClass = "text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
 const chipClass =
   "rounded-full border border-[var(--border)] px-1.5 py-0.5 text-[0.625rem] text-[var(--muted-foreground)]";
 

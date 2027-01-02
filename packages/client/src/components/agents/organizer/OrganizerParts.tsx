@@ -6,8 +6,10 @@ import { cn } from "../../../lib/utils";
 import { resolveCapabilityCatalogEntryDisplay } from "../../../lib/capability-package-localization";
 import { AgentArtwork } from "../AgentArtwork";
 import {
+  getsAgain,
   hasUpdate,
   iconOf,
+  offReasonKey,
   taglineOf,
   typeLabelKey,
   typeOf,
@@ -37,7 +39,7 @@ export const OrganizerContext = createContext<OrganizerActions | null>(null);
 
 export function useOrganizer(): OrganizerActions {
   const actions = useContext(OrganizerContext);
-  if (!actions) throw new Error("useOrganizer must be used inside the Agent Organizer");
+  if (!actions) throw new Error("useOrganizer must be used inside the Agent organizer");
   return actions;
 }
 
@@ -64,7 +66,7 @@ export function AgentIcon({ entry, className }: { entry: OrganizerEntry; classNa
   );
 }
 
-/** Get, Update or Open; nothing for an installed non-app that is current. */
+/** Get, Update or Open; nothing for an installed non-app that is current, nor for what this phone cannot run. */
 // White pill for buttons that sit on store artwork, like the featured cards.
 const LIGHT_ACTION =
   "inline-flex items-center justify-center rounded-full bg-white text-black shadow-sm transition-colors hover:bg-white/85 disabled:opacity-60";
@@ -81,6 +83,7 @@ export function AgentAction({
   const { installedById, busyId, pending, install, open } = useOrganizer();
   const { t: localizeUi } = useUiTranslation();
   const installed = installedById.get(entry.manifest.id);
+  const off = offReasonKey(entry, installed) !== null;
   const sizing = size === "lg" ? "h-10 px-5 text-sm" : "h-8 px-3 text-xs [@media(pointer:coarse)]:h-11";
   const stop = (event: MouseEvent) => event.stopPropagation();
   if (busyId === entry.manifest.id) {
@@ -91,7 +94,10 @@ export function AgentAction({
       </span>
     );
   }
-  if (!installed || hasUpdate(entry, installed)) {
+  if (!installed && off) return null;
+  const again = getsAgain(entry, installed);
+  if (!installed || again || hasUpdate(entry, installed)) {
+    const update = installed && !again;
     return (
       <button
         type="button"
@@ -107,15 +113,15 @@ export function AgentAction({
           stop(event);
           install(entry);
         }}
-        aria-label={localizeUi(installed ? "ui.agents.organizer.updateName" : "ui.agents.organizer.getName", {
+        aria-label={localizeUi(update ? "ui.agents.organizer.updateName" : "ui.agents.organizer.getName", {
           name: entry.manifest.name,
         })}
       >
-        {localizeUi(installed ? "ui.agents.agentcatalogview.update" : "ui.agents.organizer.get")}
+        {localizeUi(update ? "ui.agents.agentcatalogview.update" : "ui.agents.organizer.get")}
       </button>
     );
   }
-  if (typeOf(entry) === "app") {
+  if (typeOf(entry) === "app" && !off) {
     return (
       <button
         type="button"
@@ -188,9 +194,10 @@ export function AgentRow({
   action?: ReactNode;
   children?: ReactNode;
 }) {
-  const { go } = useOrganizer();
+  const { go, installedById } = useOrganizer();
   const { t: localizeUi } = useUiTranslation();
   const shown = useShownEntry(entry);
+  const offReason = offReasonKey(entry, installedById.get(entry.manifest.id));
   return (
     <li className="border-b border-[var(--border)] last:border-b-0">
       <div className="flex items-center gap-3 py-3">
@@ -208,6 +215,11 @@ export function AgentRow({
             <span className="mt-0.5 block truncate text-[0.6875rem] text-[var(--muted-foreground)]/80">
               {meta ?? localizeUi(typeLabelKey(typeOf(entry)))}
             </span>
+            {offReason && (
+              <span className="mt-0.5 block text-[0.6875rem] font-semibold text-[var(--muted-foreground)]">
+                {localizeUi(offReason)}
+              </span>
+            )}
           </span>
           {side && <span className="hidden shrink-0 text-xs text-[var(--muted-foreground)] lg:block">{side}</span>}
         </button>

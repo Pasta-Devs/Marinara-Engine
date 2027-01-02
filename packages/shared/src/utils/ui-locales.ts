@@ -31,6 +31,7 @@ export interface LoadedLocale {
   messages: Record<string, string>;
 }
 
+// Plural endings the app no longer shows. Packs downloaded before 3.0.0 still have them empty and must keep loading.
 const INTENTIONALLY_EMPTY_TRANSLATION_KEYS = new Set([
   "ui.lorebooks.lorebookeditor.es",
   "ui.noodle.stageprofileview.s",
@@ -59,6 +60,13 @@ export function normalizeLocaleResource(locale: string, input: unknown): LoadedL
       throw new Error(`${locale}.json key ${key} must contain non-empty text`);
     }
     messages[key] = value;
+  }
+  // Polish, Russian and Arabic count in more forms than one and other, and i18next takes a missing one from English
+  // ("2 messages"). The language's own "other" stands in for it.
+  for (const form of new Intl.PluralRules(locale).resolvedOptions().pluralCategories) {
+    for (const [key, value] of Object.entries(messages)) {
+      if (key.endsWith("_other")) messages[key.replace(/other$/, form)] ??= value;
+    }
   }
   return { metadata: { locale, direction }, messages };
 }

@@ -20,11 +20,18 @@ assert.match(transfer, /const model = stringOrEmpty\(value\.model\)\.trim\(\);/)
 assert.match(transfer, /if \(isChatProvider\(provider\) && !model\) return null;/);
 for (const provider of NON_CHAT_PROVIDERS) {
   for (const model of [undefined, "", "   "]) {
-    const source = { name: provider, provider, model, audioGenerationSource: "elevenlabs" };
+    const source = {
+      name: provider,
+      provider,
+      model,
+      imageReferenceConnectionId: "here",
+      audioGenerationSource: "elevenlabs",
+    };
     const exported = createConnectionExportEnvelope([source]);
     const imported = normalizeImportedConnectionEntry(exported.connections[0]);
     assert.ok(imported, `${provider} containers can have no model ID`);
     assert.equal(imported.connection.model, "");
+    assert.equal(imported.connection.imageReferenceConnectionId, null, "another install has no such connection");
   }
 }
 for (const model of [undefined, "", "   "]) {

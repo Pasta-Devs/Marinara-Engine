@@ -8,10 +8,8 @@ import assert from "node:assert/strict";
 import { fiveEText, parsed } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
-  applyRulesetCombatChoice,
   createRulesetEncounter,
   rulesetCombatant,
-  rulesetWindowOptions,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";

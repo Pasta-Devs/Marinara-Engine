@@ -436,7 +436,10 @@ export function MariWorkTimeline({
   // A read she could not do and worked around is amber on its step; it does not fail the run.
   const runTools = toolItems.map(({ tool }) => tool);
   const hardFailure = (tool: WorkspaceToolCall) => isHardStepFailure(tool, runTools.slice(runTools.indexOf(tool) + 1));
-  const failed = !active && (runFailed || runTools.some(hardFailure));
+  const hardFailures = runTools.filter(hardFailure);
+  const failed = !active && (runFailed || hardFailures.length > 0);
+  // Every failed step needed something this device lacks: trying again cannot work, so she does not offer it.
+  const notOnDevice = !runFailed && hardFailures.length > 0 && hardFailures.every((tool) => tool.notOnDevice);
   const missedTools = toolItems.filter(({ tool }) => tool.status === "error" && !hardFailure(tool));
   // The running step is the live line itself, so it is not also a row in the list.
   const shownItems = active ? items.filter((item) => item.type !== "tool" || item.tool.status !== "running") : items;
@@ -566,11 +569,10 @@ export function MariWorkTimeline({
             const { id, tool } = step;
             const described = describeStep(tool, t, characterPreviews, lorebookPreviews);
             return (
-              // Append-only - no layout animation (an earlier one fought the container's height transition
-              // and produced a frame of overlapping/ghost rows). Still true here: no `layout` prop, no height
-              // animation, the row never moves. The key includes status so a step's running->done/error
-              // transition remounts just that row (a "changed" plop); an unrelated re-render (duration
-              // ticking, sibling update) keeps the same key and replays nothing.
+              // Append-only: no `layout` prop and no height animation (either would fight the container's
+              // height transition), the row never moves. The key includes status so a step's
+              // running->done/error transition remounts just that row (a "changed" plop); an unrelated
+              // re-render (duration ticking, sibling update) keeps the same key and replays nothing.
               <motion.li
                 key={`${id}:${tool.status}`}
                 data-status={described.missed ? "missed" : described.previewed ? "previewed" : tool.status}
@@ -644,7 +646,7 @@ export function MariWorkTimeline({
   const restStoryText =
     // Waiting on you has no words here; the "Needs you" card says what she waits for.
     restStory && restStory !== "idle" && restStory !== "success" && restStory !== "approval"
-      ? t(`mari.stories.${restStory}`)
+      ? t(`mari.stories.${restStory === "retry" && notOnDevice ? "notOnDevice" : restStory}`)
       : null;
   const technicalDetails = (tool: WorkspaceToolCall) => (
     <div className="mari-live-work__step-details-body">

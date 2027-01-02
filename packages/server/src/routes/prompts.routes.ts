@@ -1,8 +1,6 @@
-import { applyChatModelOverride, readChatModelOverride } from "../services/generation/connection-resolution.js";
 import type { FastifyInstance } from "fastify";
 import {
   createPromptPresetSchema,
-  DEFAULT_GENERATION_PARAMS,
   updatePromptPresetSchema,
   createPromptSectionSchema,
   updatePromptSectionSchema,
@@ -12,26 +10,12 @@ import {
   updateChoiceBlockSchema,
   createFolderEntry,
   isStockMarinaraUniversalPreset,
-  normalizeAdvancedMemorySettings,
   withoutPresetTokenLimits,
-  type LorebookEntryTimingState,
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import type { DB } from "../db/connection.js";
-import { assemblePrompt, normalizeChatMacroVariables, type AssemblerInput } from "../services/prompt/index.js";
-import { parsePresetParameters } from "../services/prompt/assembler.js";
 import { parseStoredGenerationParameters } from "./generate/generate-route-utils.js";
-import { resolveReasoningMacroValue } from "../services/generation/provider-generation-runtime.js";
-import { cardPromptText, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
-import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
-import { hasCapabilityLorebookProvider } from "../services/capability-packages/capability-lorebook-claims.service.js";
-import { capabilityPromptLocation } from "../services/generation/capability-prompt-runtime.js";
-import { resolveOwnerSpatialProjection } from "../services/spatial-context/projection.js";
-import { createChatsStorage } from "../services/storage/chats.storage.js";
-import { createConnectionsStorage } from "../services/storage/connections.storage.js";
-import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { MemoryZip } from "../lib/zip-writer.js";
 import { openMediaStore } from "../platform/media-store.js";
@@ -39,7 +23,6 @@ import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.
 import { isPlainPictureName, sendStoredPicture } from "../utils/media-file-security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
 import { logger } from "../lib/logger.js";
-import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { notFound } from "../utils/not-found.js";
 import { parseJsonArray } from "../utils/large-json.js";
 import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
@@ -423,180 +406,5 @@ export async function promptsRoutes(app: FastifyInstance) {
     if (!Array.isArray(variableIds)) return reply.status(400).send({ error: "variableIds array is required" });
     await storage.reorderVariables(req.params.presetId, variableIds);
     return { success: true };
-  });
-
-  // Prompt Preview (Assembled)
-
-  /**
-   * POST /:id/preview — Preview the assembled prompt for a given chat.
-   * Body: { chatId: string, choices?: Record<string, string> }
-   */
-  app.post<{ Params: { id: string } }>("/:id/preview", async (req, reply) => {
-    const { chatId, choices } = (req.body ?? {}) as { chatId: string; choices?: Record<string, string> };
-    const preset = await storage.getById(req.params.id);
-    if (!preset) return notFound(reply, "Preset not found");
-
-    const chats = createChatsStorage(app.db);
-    const chat = await chats.getById(chatId);
-    if (!chat) return notFound(reply, "Chat not found");
-
-    const characterIds: string[] = JSON.parse(chat.characterIds as string);
-    let lorebookCharacterIds = characterIds;
-    const chatMessages = await chats.listMessages(chatId);
-    let chatMeta: Record<string, unknown> = {};
-    try {
-      chatMeta =
-        typeof chat.metadata === "string"
-          ? JSON.parse(chat.metadata)
-          : ((chat.metadata as Record<string, unknown>) ?? {});
-    } catch {
-      chatMeta = {};
-    }
-    if (chat.mode === "roleplay" && normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled) {
-      const preview = await forwardPromptPreview(app, req, { chatId, presetId: preset.id, presetChoices: choices });
-      if (preview.statusCode >= 400) return reply.status(preview.statusCode).send(preview.body);
-      const messages = preview.body.prompt?.messages ?? [];
-      return {
-        messages,
-        parameters: preview.body.parameters ?? {},
-        messageCount: messages.length,
-        advancedMemory: preview.body.prompt?.advancedMemory,
-      };
-    }
-    // Lorebook providers run inside this preview's scan, so their claims apply. Prompt-context contributors and the
-    // claimed-book fallback don't run here (the advanced-memory branch above forwards to the dry run, which runs them),
-    // so a book claimed by a package without a provider stays in the native scan instead of vanishing.
-    const ownerSpatialProjection = await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat.mode, chatMeta, {
-      chatId,
-      currentLocation: capabilityPromptLocation(ownerSpatialProjection, chat.mode),
-    });
-    // One selection for both exclusion and dispatch: a provider registered after this point isn't in the list, so
-    // the scan neither runs it nor loses the book from the native scan it was never excluded from.
-    const providerClaims = lorebookScopeExclusions.claims.filter((claim) =>
-      hasCapabilityLorebookProvider(claim.packageId),
-    );
-    const previewExcludedLorebookIds = [
-      ...new Set([
-        ...lorebookScopeExclusions.unclaimedExcludedLorebookIds,
-        ...providerClaims.flatMap((claim) => claim.lorebookIds),
-      ]),
-    ];
-    const capabilityLorebookContext = lorebookScopeExclusions.capabilityProvider && {
-      ...lorebookScopeExclusions.capabilityProvider,
-      claims: providerClaims,
-      claimsAreProviders: true,
-    };
-    const mappedMessages = chatMessages.map((m: any) => ({
-      role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
-      content: m.content as string,
-    }));
-
-    // Resolve persona
-    const charStorage = createCharactersStorage(app.db);
-    let personaId: string | null = null;
-    let personaName = "User";
-    let personaDescription = "";
-    let personaFields: {
-      example?: string;
-      phoneticName?: string;
-      personality?: string;
-      scenario?: string;
-      backstory?: string;
-      appearance?: string;
-      publicFace?: string;
-      outfit?: string;
-      currentWardrobe?: string;
-      wardrobeTriggers?: string;
-    } = {};
-    const activePersona = await resolveChatUserIdentity(charStorage, chat);
-    if (activePersona) {
-      // A character-backed identity must stay in character scope so lorebook
-      // and macro processing does not treat it as a persona record. [PR #5583]
-      if (activePersona.source === "character") {
-        if (!lorebookCharacterIds.includes(activePersona.id)) {
-          lorebookCharacterIds = [...lorebookCharacterIds, activePersona.id];
-        }
-      } else {
-        personaId = activePersona.id;
-      }
-      personaName = activePersona.name;
-      personaDescription = cardPromptText(activePersona.description);
-      personaFields = personaPromptFields(activePersona);
-    }
-
-    const [sections, groups, choiceBlocks] = await Promise.all([
-      storage.listSections(req.params.id),
-      storage.listGroups(req.params.id),
-      storage.listChoiceBlocksForPreset(req.params.id),
-    ]);
-
-    const connections = createConnectionsStorage(app.db);
-    const stored = chat.connectionId ? await connections.getById(chat.connectionId) : await connections.getDefault();
-    // A preview shows what generation sends: the chat's catalog pick on its own Model.
-    const connection = stored ? applyChatModelOverride(stored, readChatModelOverride(chat)) : null;
-    const assemblerInput: AssemblerInput = {
-      db: app.db,
-      model: connection?.model,
-      reasoning: connection
-        ? resolveReasoningMacroValue({
-            connection,
-            chatMode: chat.mode,
-            chatParameters: chatMeta.chatParameters,
-            baseReasoningEffort: isStockMarinaraUniversalPreset(preset)
-              ? DEFAULT_GENERATION_PARAMS.reasoningEffort
-              : (parsePresetParameters(preset.parameters).reasoningEffort ?? null),
-          })
-        : undefined,
-      preset: preset as any,
-      sections: sections as any,
-      groups: groups as any,
-      choiceBlocks: choiceBlocks as any,
-      chatChoices: choices ?? {},
-      // Chat variables win over built-in macros of the same name, as in generation.
-      localVariables: normalizeChatMacroVariables(chatMeta.macroVariables),
-      chatId,
-      characterIds,
-      lorebookCharacterIds,
-      personaId,
-      personaName,
-      personaDescription,
-      personaFields,
-      sendPersonaPublicFace: sendsPersonaPublicFace(chat.mode, chatMeta, { impersonate: false }),
-      chatMessages: mappedMessages,
-      activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds) ? (chatMeta.activeLorebookIds as string[]) : [],
-      excludedLorebookIds: previewExcludedLorebookIds,
-      excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-      capabilityLorebookContext,
-      chatEmbedding: null,
-      entryStateOverrides:
-        (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&
-        typeof (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) === "object"
-          ? ((chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) as Record<
-              string,
-              { ephemeral?: number | null; enabled?: boolean }
-            >)
-          : undefined,
-      entryTimingStates:
-        (chatMeta.entryTimingStates ?? chatMeta.lorebookEntryTimingStates) &&
-        typeof (chatMeta.entryTimingStates ?? chatMeta.lorebookEntryTimingStates) === "object"
-          ? ((chatMeta.entryTimingStates ?? chatMeta.lorebookEntryTimingStates) as Record<
-              string,
-              LorebookEntryTimingState
-            >)
-          : undefined,
-      lorebookTokenBudget: typeof chatMeta.lorebookTokenBudget === "number" ? chatMeta.lorebookTokenBudget : undefined,
-      generationTriggers: Array.isArray(chatMeta.generationTriggers)
-        ? (chatMeta.generationTriggers as string[])
-        : undefined,
-      previewOnly: true,
-    };
-
-    const result = await assemblePrompt(assemblerInput);
-    return {
-      messages: result.messages,
-      parameters: result.parameters,
-      messageCount: result.messages.length,
-    };
   });
 }

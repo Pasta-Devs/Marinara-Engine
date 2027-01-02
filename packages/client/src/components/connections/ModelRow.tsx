@@ -207,7 +207,7 @@ export function ModelRow({
       />
     </>
   );
-  // Role or status, as before: a status (Needs key, Off) replaces the role badge.
+  // Role or status: a status (Needs key, Off) replaces the role badge.
   const badge = detailPill ? null : status ? (
     <span
       data-connection-role

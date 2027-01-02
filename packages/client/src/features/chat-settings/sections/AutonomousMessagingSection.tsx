@@ -4,7 +4,7 @@ import { useUpdateChatMetadata, chatKeys, conversationStatusKeys } from "../../.
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { useUIStore } from "../../../stores/ui.store";
 import { api } from "../../../lib/api-client";
-import { useCharacters, usePersonaCardRows } from "../../../hooks/use-characters";
+import { useScheduleCards } from "../../../hooks/use-characters";
 import { getLinkedCharacterNames, readScheduleLinkRoster } from "../../../lib/character-schedule-links";
 import { toast } from "sonner";
 import { toastError } from "../../../lib/error-text";
@@ -16,6 +16,7 @@ import { ConversationTimeZoneSelect } from "../../../components/chat/Conversatio
 import { type Chat, type WeekSchedule } from "@marinara-engine/shared";
 import { Select } from "../../../components/ui/Select";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
+import { Textarea } from "../../../components/ui/Input";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 interface AutonomousMessagingSectionProps {
@@ -44,8 +45,8 @@ export function AutonomousMessagingSection({
   const qc = useQueryClient();
   const updateMeta = useUpdateChatMetadata();
   // Who shares time with whom, for the Edit schedules rows (links owned by persona cards count too).
-  const { data: characterRows } = useCharacters(open && isConversation);
-  const { data: personaCardRows } = usePersonaCardRows(open && isConversation);
+  const { data: characterRows } = useScheduleCards(open && isConversation);
+  const { data: personaCardRows } = useScheduleCards(open && isConversation, "persona");
   const linkRoster = useMemo(() => {
     const roster = readScheduleLinkRoster(characterRows);
     for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
@@ -121,10 +122,9 @@ export function AutonomousMessagingSection({
           .filter(Boolean);
 
         if (errorMessages.length > 0) {
-          const prefix = errorMessages[0]?.startsWith("Refused to fetch")
-            ? "Connection failed"
-            : "Schedule generation failed";
-          const summary = `${prefix}: ${errorMessages[0]}`;
+          const summary = errorMessages[0]?.startsWith("Refused to fetch")
+            ? localizeUi("ui.chat.chatsettingsdrawer.scheduleConnectionFailed", { reason: errorMessages[0] })
+            : localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationFailedValue", { reason: errorMessages[0] });
           if (generatedCount + sharedCount + freshCount > 0) {
             toast.error(
               localizeUi("ui.chat.chatsettingsdrawer.value1Value2GeneratedValue3ReusedValue4AlreadyFresh", {
@@ -142,23 +142,19 @@ export function AutonomousMessagingSection({
 
         if (generatedCount > 0 || sharedCount > 0) {
           const parts: string[] = [];
-          if (generatedCount > 0) parts.push(`${generatedCount} generated`);
-          if (sharedCount > 0) parts.push(`${sharedCount} reused`);
-          if (freshCount > 0) parts.push(`${freshCount} already fresh`);
-          if (skippedCount > 0) parts.push(`${skippedCount} skipped`);
+          if (generatedCount > 0)
+            parts.push(localizeUi("ui.chat.chatsettingsdrawer.generatedCount", { count: generatedCount }));
+          if (sharedCount > 0) parts.push(localizeUi("ui.chat.chatsettingsdrawer.reusedCount", { count: sharedCount }));
+          if (freshCount > 0)
+            parts.push(localizeUi("ui.chat.chatsettingsdrawer.alreadyUpToDateCount", { count: freshCount }));
+          if (skippedCount > 0)
+            parts.push(localizeUi("ui.chat.chatsettingsdrawer.skippedCount", { count: skippedCount }));
           toast.success(localizeUi("ui.chat.chatsettingsdrawer.schedulesReadyValue1", { value1: parts.join(", ") }));
           return;
         }
 
         if (freshCount > 0) {
-          toast.info(
-            localizeUi("ui.chat.chatsettingsdrawer.schedulesAreAlreadyUpToDateValue1", {
-              value1:
-                freshCount > 1
-                  ? localizeUi("ui.chat.chatsettingsdrawer.forValue1Characters", { value1: freshCount })
-                  : "",
-            }),
-          );
+          toast.info(localizeUi("ui.chat.chatsettingsdrawer.schedulesUpToDate", { count: freshCount }));
           return;
         }
 
@@ -224,7 +220,7 @@ export function AutonomousMessagingSection({
                       autonomousDailyCapOverride: value === "numeric" ? (autonomousDailyCapOverride ?? 8) : null,
                     })
                   }
-                  className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+                  className="mari-chrome-field mari-chrome-field--compact w-full"
                 />
                 {autonomousDailyCapOverride !== null && (
                   <label className="flex items-center justify-between gap-3 rounded-md bg-[var(--background)]/35 px-2.5 py-2">
@@ -240,8 +236,8 @@ export function AutonomousMessagingSection({
                           autonomousDailyCapOverride: value,
                         })
                       }
-                      ariaLabel="Numeric chat check-in ceiling"
-                      className="mari-chrome-field w-24 !rounded-md px-2 py-1.5 text-right text-xs"
+                      ariaLabel={localizeUi("ui.chat.chatsettingsdrawer.checkInCeilingInput")}
+                      className="mari-chrome-field mari-chrome-field--compact w-24 text-right"
                     />
                   </label>
                 )}
@@ -288,7 +284,6 @@ export function AutonomousMessagingSection({
         />
 
         <div ref={scheduleControlsRef} className="scroll-mt-2 space-y-2">
-          {/* Schedule status */}
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] px-3 py-2.5">
             <div className="flex-1 min-w-0">
               <span className="text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
@@ -342,11 +337,12 @@ export function AutonomousMessagingSection({
                 text={localizeUi("ui.chat.chatsettingsdrawer.freeFormGuidanceThatSteersHowCharacterSchedulesAre")}
               />
             </span>
-            <textarea
+            <Textarea
+              compact
               value={schedulePreferences}
               onChange={(e) => setSchedulePreferences(e.target.value)}
               placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGMakeEveryoneGoToSleepBeforeMidnight")}
-              className="min-h-[5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--muted-foreground)]/40"
+              className="min-h-[5rem] resize-y"
             />
             <p className="text-[0.59375rem] text-[var(--muted-foreground)]/70">
               {localizeUi("ui.chat.chatsettingsdrawer.globalSettingAppliesToEveryConversationChatSNext")}
@@ -392,7 +388,9 @@ export function AutonomousMessagingSection({
                     className="flex w-full items-center justify-between gap-3 rounded-lg bg-[var(--secondary)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--accent)]/50"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-medium">{charNameMap.get(charId) ?? "Unknown"}</span>
+                      <span className="block truncate text-xs font-medium">
+                        {charNameMap.get(charId) ?? localizeUi("commandCenter.values.unknown")}
+                      </span>
                       {linkedNames.length > 0 && (
                         <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
                           {localizeUi("schedule.links.cardSummary", { names: linkedNames.join(", ") })}
@@ -401,10 +399,7 @@ export function AutonomousMessagingSection({
                     </span>
                     <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
                       {schedule
-                        ? localizeUi("ui.chat.chatsettingsdrawer.value1DayValue2Scheduled", {
-                            value1: scheduledDayCount,
-                            value2: scheduledDayCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                          })
+                        ? localizeUi("ui.chat.chatsettingsdrawer.daysScheduled", { count: scheduledDayCount })
                         : localizeUi("ui.chat.chatsettingsdrawer.createSchedule")}
                     </span>
                   </button>

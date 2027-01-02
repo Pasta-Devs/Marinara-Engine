@@ -18,21 +18,20 @@ These agents use retrieval-augmented generation (RAG): Marinara finds the entrie
 | Best for | Smaller sources, or a tidy summary | Large lorebooks with good entry descriptions |
 
 - **Knowledge Retrieval** reads every enabled entry in your chosen lorebooks, plus uploaded files, and asks the AI to summarize the facts that fit the recent messages. This costs more because the AI reads all the source text.
-- **Knowledge Router** builds a small catalog of your entries. Each line holds an ID, a name, a few keywords and a short summary. The AI picks entries from the catalog, and Marinara adds them in full. The AI never reads every entry, so the router stays cheap with a big lorebook.
+- **Knowledge Router** builds a small catalog of your entries. Each line of the catalog has an ID, a name, a few keywords and a short summary. The AI picks entries from the catalog, and Marinara adds them in full. The AI never reads every entry, so the router stays cheap with a big lorebook.
 
 You can add both to one chat, but they overlap and raise cost. The agent editor warns you when both are set up. Pick one.
 
 ## Add a Knowledge agent to a chat
 
-Before you start: install the agent from **Agent Organizer**. See [Agents overview](agents-overview.md).
+Before you start: install the agent from **Agent organizer**. See [Agents overview](agents-overview.md).
 
-1. In a Roleplay chat, open **Chat Settings**.
-2. Find the **Agents** section and turn on **Enable Agents**.
-3. Click **Add Agent**.
-4. Open the **Writer Agents** group and choose **Knowledge Retrieval** or **Knowledge Router**.
-5. In the setup dialog, pick your sources (see below).
+1. In a Roleplay chat, open **Chat settings**.
+2. Find the **Agents** section and turn on **Enable agents**.
+3. Open the **Writer agents** group and click **Knowledge Retrieval** or **Knowledge Router**.
+4. In the setup dialog, pick your sources (see below), then click **Add agent**.
 
-The agent's settings card then appears in **Agents**, and it runs on each new turn. While Knowledge Retrieval works, the progress indicator can show **Retrieving knowledge...**.
+The agent's settings card then appears in **Agents**, and it runs on each new turn. While Knowledge Retrieval works, the progress indicator can show **Retrieving knowledge…**.
 
 > **Note:** These agents run on new turns only. They do not run again when you regenerate a reply.
 
@@ -41,7 +40,7 @@ The agent's settings card then appears in **Agents**, and it runs on each new tu
 Both agents share the same source controls.
 
 - **Use chat-active lorebooks** is on by default. The agent editor calls the same toggle **Use this chat's active lorebooks**. While it is on and you pick no fixed lorebooks, the agent reads the lorebooks active in the current chat.
-- **Fixed source override** (**Fixed Source Lorebooks** in the setup dialog) locks the agent to the lorebooks you pick. A fixed selection always wins over chat-active lorebooks, in every chat that uses this agent.
+- **Fixed source override** (**Fixed source lorebooks** in the setup dialog) locks the agent to the lorebooks you pick. A fixed selection always wins over chat-active lorebooks, in every chat that uses this agent.
 
 Use fixed sources when one agent should always read the same reference lorebook. Leave the toggle on, with no fixed picks, to follow whatever the chat uses.
 
@@ -78,14 +77,14 @@ This matters most for Knowledge Router, which picks entries by their **Descripti
 
 The router uses the description only to choose entries. It is not sent to the main AI as story content. With no description, the router falls back to the start of the entry's content, which is less precise.
 
-When you pick source lorebooks for the router, a coverage badge appears next to **Fixed source override**, for example **75% described (9/12)**. The dot is green at 75% and up, amber from 25% to 74%, and red below 25%. It reads **No entries yet** for empty lorebooks. Aim for green.
+When you pick source lorebooks for the router, a coverage badge appears next to **Fixed source override**, for example **75% described (9/12)**. The dot is green at 75% and up, amber from 25% to 74%, and red below 25%. The badge reads **No entries yet** for empty lorebooks. Aim for green.
 
 ## Optional: shortlist by meaning
 
 Knowledge Router can also find candidate entries by meaning, not only by keyword. This uses an embedder, a small model that turns text into numbers so Marinara can compare meaning. The router works without it.
 
 1. Open the lorebook editor and find **Semantic search (embeddings)**.
-2. Pick an account that has an embedding model. If you set an **Embeddings** job on the **Jobs** page in **Connections**, it is picked for you unless you chose another source earlier.
+2. Pick an account that has an embedding model. If you set an **Embeddings** job on the **Jobs** tab in **Connections**, it is picked for you unless you chose another source earlier.
 3. Use the same embedding source as your chat account. Vectors of a different size are skipped.
 4. Click the vectorize button. It shows how many entries still need vectors. **Re-vectorize all** redoes every entry.
 

@@ -4,20 +4,25 @@ import {
   normalizeTextForMatch,
   parseNamePrefixFormat,
   setCharacterVoiceAssignment,
+  TTS_CHUNK_CHAR_LIMIT,
   TTS_SOURCE_CONNECTION_PREFIX,
+  TTS_WHISPER_TONE,
   TTS_VOICE_MAX_LENGTH,
   type GameNpcVoice,
   type TTSConfig,
   type TTSConfigResponse,
+  type TTSRoleplaySpeakerSegment,
   type TTSVoiceAssignment,
 } from "@marinara-engine/shared";
 import { DIALOGUE_QUOTE_CAPTURE_GROUP_PATTERN_SOURCE, stripSurroundingDialogueQuotes } from "./dialogue-quotes";
 import { parseMessageExtraRecord } from "./chat-message-extra";
+import { placeRoleplayWhispers, type RoleplayPersonaWhisper, type RoleplayWhisperPlace } from "./roleplay-tts-whispers";
 
 export interface TTSUtterance {
   text: string;
   speaker?: string;
   tone?: string;
+  whisper?: RoleplayWhisperPlace;
 }
 
 export interface TTSVoiceRequest {
@@ -31,6 +36,8 @@ export interface TTSVoiceRequest {
   /** Read by the narrator voice on the narrator's own source (getTTSNarratorSource). */
   narrator?: boolean;
   pauseAfterMs?: number;
+  /** A whisper to the user's persona (#11880), which is not part of the message text. */
+  whisper?: RoleplayWhisperPlace;
 }
 
 export interface CachedTTSVoiceRequest extends TTSVoiceRequest {
@@ -250,7 +257,11 @@ export function withTTSVoiceRequestCacheKeys(
   messageId: string,
 ): CachedTTSVoiceRequest[] {
   const configSignature = buildTTSConfigCacheSignature(config);
-  return requests.map((request, index) => {
+  let lines = 0;
+  let whispers = 0;
+  return requests.map((request) => {
+    // Whispers are counted apart, so the lines around them keep the keys, and the takes, they had without them.
+    const index = request.whisper ? `whisper-${whispers++}` : lines++;
     const requestSignature = [
       configSignature,
       request.voice ?? "",
@@ -610,8 +621,6 @@ export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): 
   return emojiFree === markupFree || /[\p{L}\p{N}]/u.test(speech) ? cleaned : "";
 }
 
-const DEFAULT_TTS_CHUNK_CHAR_LIMIT = 900;
-
 /** Keep cue punctuation/spacing out of split decisions while retaining original text offsets. */
 function matchTTSChunkPieces(value: string, pattern: RegExp): string[] {
   const protectedText = value.replace(TTS_CUE_RE, (cue) => cue.replace(/[.!?…。！？,;:\s]/g, "\uE000"));
@@ -680,7 +689,7 @@ function packTTSChunkPieces(pieces: string[], maxChars: number): string[] {
   return chunks;
 }
 
-function splitCleanTTSInputIntoChunks(value: string, maxChars = DEFAULT_TTS_CHUNK_CHAR_LIMIT): string[] {
+function splitCleanTTSInputIntoChunks(value: string, maxChars = TTS_CHUNK_CHAR_LIMIT): string[] {
   if (value.length <= maxChars) return [value];
   const sentencePieces = matchTTSChunkPieces(
     value,
@@ -718,6 +727,32 @@ function splitTTSNamePrefixes(
   return segments.map((segment) => ({ text: segment.text, speaker: segment.speaker ?? fallbackSpeaker }));
 }
 
+/**
+ * What a whisper to the user's persona says, as lines of the message's speaker. Models write most whispers without
+ * quotes, so one without them is a single spoken line, also with Only read dialogues (#11880).
+ */
+export function ttsWhisperSegments(
+  whisper: RoleplayPersonaWhisper,
+  config: TTSConfig,
+  speaker?: string | null,
+): Extract<TTSRoleplaySpeakerSegment, { kind: "dialogue" }>[] {
+  const quoted = config.dialogueOnly ? extractDialogueUtterances(whisper.text, null, config) : [];
+  const lines = quoted.length ? quoted : [{ text: cleanTTSInputText(whisper.text, config) }];
+  return lines.flatMap(({ text }) =>
+    text
+      ? [
+          {
+            kind: "dialogue" as const,
+            speaker: speaker ?? "",
+            text,
+            tone: TTS_WHISPER_TONE,
+            whisper: { offset: whisper.offset, index: whisper.index },
+          },
+        ]
+      : [],
+  );
+}
+
 export function buildTTSVoiceRequests(
   text: string,
   config: TTSConfig,
@@ -726,6 +761,8 @@ export function buildTTSVoiceRequests(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+  /** The message's whispers to the user's persona, each read at its place in `text` (roleplayPersonaWhispers). */
+  whispers: readonly RoleplayPersonaWhisper[] = [],
 ): TTSVoiceRequest[] {
   // Markup goes first, speaker tags apart, so a "Name:" line inside a non-speech block or a tag's attribute cannot
   // split it open and get read.
@@ -751,7 +788,7 @@ export function buildTTSVoiceRequests(
   );
 
   const fallbackSpeakerKey = normalizeTTSCharacterName(fallbackSpeaker);
-  return utterances.flatMap((utterance, utteranceIndex) => {
+  const readUtterance = (utterance: TTSUtterance, pauseAfter: boolean): TTSVoiceRequest[] => {
     const speaker = utterance.speaker || fallbackSpeaker || undefined;
     const speakerKey = normalizeTTSCharacterName(speaker);
     const resolvedCharacterId = speaker
@@ -784,14 +821,19 @@ export function buildTTSVoiceRequests(
       tone: utterance.tone,
       voice,
       ...(narrator ? { narrator } : {}),
-      ...(config.dialogueOnly &&
-      utteranceIndex < utterances.length - 1 &&
-      chunkIndex === chunks.length - 1 &&
-      config.dialoguePauseMs > 0
+      ...(utterance.whisper ? { whisper: utterance.whisper } : {}),
+      ...(config.dialogueOnly && pauseAfter && chunkIndex === chunks.length - 1 && config.dialoguePauseMs > 0
         ? { pauseAfterMs: config.dialoguePauseMs }
         : {}),
     }));
-  });
+  };
+  const lines = utterances.flatMap((utterance, index) =>
+    readUtterance(utterance, whispers.length > 0 || index < utterances.length - 1),
+  );
+  if (!whispers.length) return lines;
+  return placeRoleplayWhispers(lines, text, whispers, (whisper) =>
+    ttsWhisperSegments(whisper, config, fallbackSpeaker).flatMap((line) => readUtterance(line, true)),
+  ).map((line, index, all) => (index === all.length - 1 ? { ...line, pauseAfterMs: undefined } : line));
 }
 
 function isLikelyTTSVNSpeaker(value: string): boolean {

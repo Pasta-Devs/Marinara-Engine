@@ -16,7 +16,7 @@ const dir = mkdtempSync(join(tmpdir(), "marinara-preset-update-sections-"));
 process.env.FILE_STORAGE_DIR = dir;
 
 const drainKeep = async (mari: MariDbService) => {
-  for (const approval of mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
+  for (const approval of await mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
 };
 
 try {
@@ -62,7 +62,7 @@ try {
     assert.match(String(live.error), /preset\.addSection/);
     assert.deepEqual(await order(), fullOrder, "the refused update leaves the order whole");
     assert.equal(await sectionCount(), 3, "no section row was added");
-    assert.equal(mari.getPendingApprovals().length, 0, "the refusal made no review card");
+    assert.equal((await mari.getPendingApprovals()).length, 0, "the refusal made no review card");
 
     const topLevel = await mari.executeAction({
       action: "preset.update",
@@ -167,7 +167,7 @@ try {
       "a saved lorebook set keeps an id that only matches a preset",
     );
 
-    const [review] = mari.getPendingApprovals();
+    const [review] = await mari.getPendingApprovals();
     assert.ok(review, "the delete made a review card");
     await mari.restoreAppliedReview(review.id);
     assert.deepEqual(await folderItems("folder-presets"), [presetId, "other-preset"], "Restore puts the id back");

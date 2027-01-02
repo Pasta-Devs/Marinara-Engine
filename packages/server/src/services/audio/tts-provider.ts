@@ -1,5 +1,6 @@
 import {
   ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION,
+  TTS_WHISPER_TONE,
   elevenLabsModelSupportsAudioTags,
   type GameTtsEmotion,
   type TTSSource,
@@ -7,8 +8,12 @@ import {
   type TTSModelsResponse,
   type TTSVoicesResponse,
   TTS_SOURCE_DEFAULTS,
+  TTS_CHUNK_CHAR_LIMIT,
   recordOrNull,
+  isMistralBaseUrl,
   isNanoGptBaseUrl,
+  isOpenRouterBaseUrl,
+  listsVoicesPerModel,
 } from "@marinara-engine/shared";
 import { localModels } from "../sidecar/local-models.js";
 import { isProviderLocalUrlsEnabled, isTtsLocalUrlsEnabled } from "../../config/runtime-config.js";
@@ -18,24 +23,15 @@ import { elevenLabsHeaders, nanoGptHeaders, openAiHeaders, optionalBearerHeaders
 import { openAiVoiceUrl } from "../../utils/openai-voice-url.js";
 import { logger } from "../../lib/logger.js";
 import { isRefusedFetch } from "../decision/system-one.client.js";
+import { errorMessageWithReason } from "../../utils/error-reason.js";
 import { pcm16ToWav } from "../../utils/wav.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
 const XAI_FALLBACK_VOICES = ["eve", "ara", "rex", "sal", "leo"];
-const ELEVENLABS_DEFAULT_VOICES: VoiceOption[] = [
-  { id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel", category: "ElevenLabs default" },
-  { id: "AZnzlk1XvdvUeBnXmlld", name: "Domi", category: "ElevenLabs default" },
-  { id: "EXAVITQu4vr4xnSDxMaL", name: "Bella", category: "ElevenLabs default" },
-  { id: "ErXwobaYiN019PkySvjV", name: "Antoni", category: "ElevenLabs default" },
-  { id: "MF3mGyEYCl7XYWbV9V6O", name: "Elli", category: "ElevenLabs default" },
-  { id: "TxGEqnHWrfWFTfGW9XjX", name: "Josh", category: "ElevenLabs default" },
-  { id: "VR6AewLTigWG4xSOukaG", name: "Arnold", category: "ElevenLabs default" },
-  { id: "pNInz6obpgDQGcFmaJgB", name: "Adam", category: "ElevenLabs default" },
-  { id: "yoZ06aMxZJJ28mfd3POQ", name: "Sam", category: "ElevenLabs default" },
-];
 const ELEVENLABS_FALLBACK_MODELS = [
   "eleven_v4",
+  "eleven_v4_turbo",
   "eleven_v3",
   "eleven_multilingual_v2",
   "eleven_flash_v2_5",
@@ -43,7 +39,7 @@ const ELEVENLABS_FALLBACK_MODELS = [
   "eleven_flash_v2",
 ];
 
-export const ELEVENLABS_NON_TTS_MODELS = new Set(["eleven_ttv_v3", "eleven_multilingual_ttv_v2"]);
+export const ELEVENLABS_NON_TTS_MODELS = new Set(["eleven_ttv_v4", "eleven_ttv_v3", "eleven_multilingual_ttv_v2"]);
 const NANOGPT_TTS_MODEL_ALIASES: Record<string, string> = {
   eleven_v3: "Elevenlabs-V3",
   "elevenlabs-v3": "Elevenlabs-V3",
@@ -151,9 +147,8 @@ function builtinVoices(): TTSVoicesResponse {
 
 export function fallbackVoices(source: TTSSource): TTSVoicesResponse {
   if (source === "builtin") return builtinVoices();
-  if (source === "elevenlabs") {
-    return responseFromVoiceOptions(source, ELEVENLABS_DEFAULT_VOICES, false);
-  }
+  // ElevenLabs removes and replaces its voices, so a fixed list goes stale (#12042). The pickers ask for a voice ID.
+  if (source === "elevenlabs") return responseFromVoiceOptions(source, [], false);
 
   if (source === "pockettts") {
     const voices = [
@@ -309,7 +304,7 @@ export function clampXaiSpeed(speed: number) {
 }
 
 export function isNanoGptElevenLabsModel(model: string) {
-  return /^elevenlabs[-_]/i.test(model.trim());
+  return /^elevenlabs[-_]/i.test(model.trim()) || elevenLabsModelSupportsAudioTags(model);
 }
 
 function readString(value: unknown) {
@@ -512,8 +507,9 @@ export function buildSpeechInstructions(input: { speaker?: string; tone?: string
 
 /**
  * The text ElevenLabs speaks: the line's tone as a leading audio tag, only for a model that acts on tags (any other
- * reads the bracket aloud). A game expression becomes the documented tag that means it, or no tag; any other tone is a
- * cue written to be performed (the Roleplay speaker extractor's) and is kept as written (#8619).
+ * reads the bracket aloud). A game expression becomes the documented tag that means it, or no tag, and a whisper to the
+ * persona the documented whisper tag (#11880); any other tone is a cue written to be performed (the Roleplay speaker
+ * extractor's) and is kept as written (#8619).
  */
 export function buildElevenLabsTextInput(text: string, tone: string | undefined, model: string): string {
   if (!elevenLabsModelSupportsAudioTags(model)) return text;
@@ -522,14 +518,17 @@ export function buildElevenLabsTextInput(text: string, tone: string | undefined,
   const expression = cue.toLowerCase();
   const tag = Object.hasOwn(ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION, expression)
     ? ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION[expression as GameTtsEmotion]
-    : cue;
+    : expression === TTS_WHISPER_TONE
+      ? "whispers"
+      : cue;
   if (!tag || text.trimStart().startsWith(`[${tag}]`)) return text;
   return `[${tag}] ${text}`;
 }
 
 export function resolveTTSRequestVoice(configuredVoice: string, requestedVoice?: string | null): string {
   const trimmedRequest = requestedVoice?.trim();
-  return trimmedRequest || configuredVoice;
+  // A voice ID pasted with a space around it is still that voice.
+  return trimmedRequest || configuredVoice.trim();
 }
 
 export async function fetchElevenLabsVoiceOptions(
@@ -596,10 +595,10 @@ export async function fetchAllElevenLabsVoiceOptions(baseUrl: string, apiKey: st
   if (successfulResults.length === 0) {
     const errors = results
       .filter((result): result is PromiseRejectedResult => result.status === "rejected")
-      .map((result) => (result.reason instanceof Error ? result.reason.message : String(result.reason)));
+      .map((result) => errorMessageWithReason(result.reason, String(result.reason)));
     throw new Error(
       errors.length > 0
-        ? `ElevenLabs voice discovery failed: ${errors.join("; ")}`
+        ? `ElevenLabs voice discovery failed: ${[...new Set(errors)].join("; ")}`
         : "ElevenLabs voice discovery failed",
     );
   }
@@ -636,24 +635,69 @@ async function fetchElevenLabsModelOptions(baseUrl: string, apiKey: string): Pro
   return parseElevenLabsModelOptions(await res.json());
 }
 
-/** NanoGPT answered the speech model list with an error status. */
-export class NanoGptSpeechListError extends Error {
-  constructor(public readonly status: number) {
-    super(`NanoGPT speech models request failed (${status})`);
+/** A service answered its speech model list with an error status. */
+export class SpeechListError extends Error {
+  constructor(
+    service: string,
+    public readonly status: number,
+  ) {
+    super(`${service} speech models request failed (${status})`);
   }
 }
 
+/** A speech model with its own voices, and what OpenRouter says one of its models takes. */
+export type SpeechModel = ModelOption & {
+  voices: string[];
+  formats?: string[];
+  /** Null when the model has no speed setting. */
+  speed?: { min: number; max: number } | null;
+};
+
+function readNanoGptSpeechModel(model: Record<string, unknown>): SpeechModel | null {
+  const id = readString(model.id);
+  if (!id || recordOrNull(model.capabilities)?.text_to_speech !== true) return null;
+  const voices = parseVoiceOptions(recordOrNull(model.supported_parameters)).map((voice) => voice.id);
+  return voices.length > 0 ? { id, name: readString(model.name) ?? id, voices } : null;
+}
+
+/** https://openrouter.ai/docs/guides/overview/multimodal/tts#via-the-speech-models-api */
+function readOpenRouterSpeechModel(model: Record<string, unknown>): SpeechModel | null {
+  const id = readString(model.id);
+  const part = (list: unknown, type: string) =>
+    (Array.isArray(list) ? list : []).map(recordOrNull).find((entry) => entry?.type === type);
+  const speech = part(model.output_modalities, "speech");
+  if (!id || !speech) return null;
+  // Marinara reads up to this many characters at once, so a model that takes fewer would refuse ordinary lines.
+  const maxCharacters = part(model.input_modalities, "text")?.max_characters;
+  if (typeof maxCharacters === "number" && maxCharacters < TTS_CHUNK_CHAR_LIMIT) return null;
+  const parameters = recordOrNull(speech.supported_parameters);
+  const values = (name: string) => {
+    const list = recordOrNull(parameters?.[name])?.values;
+    return Array.isArray(list) ? list.filter((value): value is string => !!readString(value)) : [];
+  };
+  const speed = recordOrNull(parameters?.speed);
+  return {
+    id,
+    name: readString(model.name) ?? id,
+    voices: values("voice"),
+    formats: values("response_format"),
+    speed: typeof speed?.min === "number" && typeof speed.max === "number" ? { min: speed.min, max: speed.max } : null,
+  };
+}
+
 /**
- * NanoGPT's speech models with each one's own voices. Its `/models` list leaves them out; they are in a separate
- * audio list (https://docs.nano-gpt.com/api-reference/endpoint/audio-models), whose `tts` filter also returns music
- * and sound tools. A speech model without voices needs a recording or a voice description, so it is left out.
+ * The speech models of a service that lists them apart, each with its own voices (`listsVoicesPerModel`). NanoGPT's
+ * `/models` list leaves them out (https://docs.nano-gpt.com/api-reference/endpoint/audio-models), and the `tts` filter
+ * of its audio list also returns music and sound tools; a NanoGPT speech model without voices needs a recording or a
+ * voice description, so it is left out. An OpenRouter model without voices speaks when none is sent.
  */
-export async function fetchNanoGptSpeechModels(
-  baseUrl: string,
-  apiKey: string,
-): Promise<Array<ModelOption & { voices: string[] }>> {
-  const res = await safeFetch(`${nanoGptV1BaseUrl(baseUrl)}/audio-models?type=tts`, {
-    headers: nanoGptHeaders(apiKey),
+export async function fetchSpeechModels(baseUrl: string, apiKey: string): Promise<SpeechModel[]> {
+  const openRouter = isOpenRouterBaseUrl(baseUrl);
+  const url = openRouter
+    ? openAiVoiceUrl(baseUrl, "/audio/speech/models")
+    : `${nanoGptV1BaseUrl(baseUrl)}/audio-models?type=tts`;
+  const res = await safeFetch(url, {
+    headers: openRouter ? openAiHeaders(apiKey) : nanoGptHeaders(apiKey),
     signal: AbortSignal.timeout(10_000),
     policy: {
       allowLocal: isProviderLocalUrlsEnabled(),
@@ -663,18 +707,65 @@ export async function fetchNanoGptSpeechModels(
     maxResponseBytes: 5 * 1024 * 1024,
     decodeCompressedResponse: true,
   });
-  if (!res.ok) throw new NanoGptSpeechListError(res.status);
+  if (!res.ok) throw new SpeechListError(openRouter ? "OpenRouter" : "NanoGPT", res.status);
   const data = recordOrNull(await res.json())?.data;
   const models = (Array.isArray(data) ? data : []).flatMap((value) => {
     const model = recordOrNull(value);
-    const id = readString(model?.id);
-    if (!id || recordOrNull(model?.capabilities)?.text_to_speech !== true) return [];
-    const voices = parseVoiceOptions(recordOrNull(model?.supported_parameters)).map((voice) => voice.id);
-    return voices.length > 0 ? [{ id, name: readString(model?.name) ?? id, voices }] : [];
+    return (model && (openRouter ? readOpenRouterSpeechModel(model) : readNanoGptSpeechModel(model))) ?? [];
   });
   // The model Marinara speaks with by default comes first, so it is the one offered for Voice.
   const rank = (model: ModelOption) => (model.id === TTS_SOURCE_DEFAULTS.openai.model ? 0 : 1);
   return models.sort((a, b) => rank(a) - rank(b));
+}
+
+let openRouterSpeechModels: { readAgainAt: number; models: SpeechModel[] } = { readAgainAt: 0, models: [] };
+
+/**
+ * What OpenRouter's list says about one of its speech models, or undefined when it does not name the model or was
+ * never read. Every spoken line asks, so a list serves for ten minutes, and a failed read is repeated after one.
+ */
+export async function openRouterSpeechModel(baseUrl: string, apiKey: string, id: string) {
+  if (Date.now() >= openRouterSpeechModels.readAgainAt) {
+    try {
+      const models = await fetchSpeechModels(baseUrl, apiKey);
+      openRouterSpeechModels = { readAgainAt: Date.now() + 10 * 60_000, models };
+    } catch (error) {
+      openRouterSpeechModels.readAgainAt = Date.now() + 60_000;
+      logger.warn(error, "[tts] Could not read OpenRouter's speech model list");
+    }
+  }
+  return openRouterSpeechModels.models.find((model) => model.id === id);
+}
+
+/** Mistral's preset and own voices, page by page (https://docs.mistral.ai/api/endpoint/audio/voices). */
+async function fetchMistralVoiceOptions(baseUrl: string, apiKey: string): Promise<VoiceOption[]> {
+  const url = new URL("/v2/audio/voices?page_size=100&type=all", baseUrl);
+  const voices: VoiceOption[] = [];
+  for (let page = 0; page < 100; page += 1) {
+    const res = await safeFetch(url, {
+      headers: openAiHeaders(apiKey),
+      signal: AbortSignal.timeout(10_000),
+      policy: { allowLocal: false, allowedProtocols: ["https:"], flagName: "TTS_LOCAL_URLS_ENABLED" },
+      maxResponseBytes: 2 * 1024 * 1024,
+      decodeCompressedResponse: true,
+    });
+    if (!res.ok) {
+      const detail = readProviderErrorDetail(await res.text().catch(() => ""));
+      throw new Error(`Mistral voices request failed (${res.status})${detail ? `: ${detail}` : ""}`);
+    }
+    const data = recordOrNull(await res.json());
+    for (const value of Array.isArray(data?.data) ? data.data : []) {
+      const voice = recordOrNull(value);
+      // A preset voice is named by its slug; a voice of the account has none and is named by its ID.
+      const option = voice && parseVoiceOption({ ...voice, id: readString(voice.slug) ?? voice.id });
+      const gender = readString(voice?.gender);
+      if (option) voices.push({ ...option, ...(gender ? { labels: { gender } } : {}) });
+    }
+    const next = readString(data?.next_page_token);
+    if (!next || next === url.searchParams.get("page_token")) break;
+    url.searchParams.set("page_token", next);
+  }
+  return voices;
 }
 
 export async function fetchProviderModels(cfg: TTSConfig): Promise<TTSModelsResponse> {
@@ -747,12 +838,17 @@ export async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResp
     return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
   }
 
-  // NanoGPT has no `/audio/voices`: each speech model lists its own voices. A model it does not list gets none, not OpenAI's.
-  if (isNanoGptBaseUrl(base)) {
-    const id = normalizeNanoGptTtsModelId(cfg.model);
-    const model = (await fetchNanoGptSpeechModels(base, cfg.apiKey)).find((candidate) => candidate.id === id);
+  // NanoGPT and OpenRouter have no `/audio/voices`: each speech model lists its own voices. A model they do not list
+  // gets none, not OpenAI's.
+  if (listsVoicesPerModel(base)) {
+    const id = isNanoGptBaseUrl(base) ? normalizeNanoGptTtsModelId(cfg.model) : cfg.model.trim();
+    const model = (await fetchSpeechModels(base, cfg.apiKey)).find((candidate) => candidate.id === id);
     const voices = (model?.voices ?? []).map((voice) => ({ id: voice, name: voice }));
     return responseFromVoiceOptions(cfg.source, voices, !!model);
+  }
+
+  if (isMistralBaseUrl(base)) {
+    return responseFromVoiceOptions(cfg.source, await fetchMistralVoiceOptions(base, cfg.apiKey), true);
   }
 
   const res = await safeFetch(openAiVoiceUrl(base, "/audio/voices"), {

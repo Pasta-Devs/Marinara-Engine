@@ -5,6 +5,7 @@ import {
   ExternalLink,
   EyeOff,
   Gauge,
+  IdCard,
   Lock,
   PanelLeft,
   PanelRight,
@@ -23,9 +24,9 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 
 const TRACKER_PANEL_SIZE_SEQUENCE: TrackerPanelSizeProfile[] = ["compact", "standard", "expanded"];
 const TRACKER_PANEL_SIZE_LABELS: Record<TrackerPanelSizeProfile, string> = {
-  compact: "Compact",
-  standard: "Standard",
-  expanded: "Expanded",
+  compact: "ui.panels.appearancesettings.trackerSizeCompact",
+  standard: "ui.panels.appearancesettings.trackerSizeStandard",
+  expanded: "ui.panels.appearancesettings.trackerSizeExpanded",
 };
 /** Package buttons in the header look like its own icon buttons, and stay lit while their window is open. */
 export const TRACKER_HEADER_PACKAGE_BUTTON_CLASS =
@@ -39,6 +40,7 @@ const TRACKER_TOOLBAR_ITEM_ORDER = [
   "lock",
   "add",
   "delete",
+  "cardSync",
   "stateEditor",
 ] as const;
 type TrackerToolbarItem = (typeof TRACKER_TOOLBAR_ITEM_ORDER)[number];
@@ -59,6 +61,7 @@ export function TrackerSidebarHeader({
   onToggleDetached,
   onClose,
   onOpenStateEditor,
+  cardSync,
   launchers,
 }: {
   trackerPanelSide: TrackerPanelSide;
@@ -74,6 +77,8 @@ export function TrackerSidebarHeader({
   onClose: () => void;
   /** Opens the State Editor on this chat's game state; the button is hidden without it. */
   onOpenStateEditor?: () => void;
+  /** Brings the cards' bars and fields into this chat; the button is hidden without it. */
+  cardSync?: { run: () => Promise<unknown>; busy: boolean } | null;
   /** Package buttons, such as the one that opens Quartermaster's dock. */
   launchers?: ReactNode;
 }) {
@@ -92,9 +97,12 @@ export function TrackerSidebarHeader({
       : toolbarFocusIndex;
   const sizeIndex = Math.max(0, TRACKER_PANEL_SIZE_SEQUENCE.indexOf(sizeProfile));
   const nextSizeProfile = TRACKER_PANEL_SIZE_SEQUENCE[(sizeIndex + 1) % TRACKER_PANEL_SIZE_SEQUENCE.length]!;
-  const sizeLabel = TRACKER_PANEL_SIZE_LABELS[sizeProfile];
-  const nextSizeLabel = TRACKER_PANEL_SIZE_LABELS[nextSizeProfile];
-  const sizeTitle = `Tracker panel size: ${sizeLabel}. Click for ${nextSizeLabel}.`;
+  const sizeLabel = localizeUi(TRACKER_PANEL_SIZE_LABELS[sizeProfile]);
+  const nextSizeLabel = localizeUi(TRACKER_PANEL_SIZE_LABELS[nextSizeProfile]);
+  const sizeTitle = localizeUi("ui.trackerPanel.trackersidebarheader.panelSize", {
+    size: sizeLabel,
+    next: nextSizeLabel,
+  });
   const gaugesSelected = statDisplayMode === "gauges";
   const statDisplayTitle = localizeUi(
     gaugesSelected
@@ -414,6 +422,21 @@ export function TrackerSidebarHeader({
         >
           <Trash2 size="0.75rem" />
         </button>
+        {cardSync ? (
+          <button
+            {...getToolbarItemProps("cardSync")}
+            type="button"
+            onClick={() => {
+              if (!cardSync.busy) void cardSync.run();
+            }}
+            aria-disabled={cardSync.busy}
+            title={localizeUi("ui.trackerPanel.cardSync.action")}
+            aria-label={localizeUi("ui.trackerPanel.cardSync.action")}
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-[var(--muted-foreground)]/55 ring-1 ring-transparent transition-all hover:bg-[var(--accent)] hover:text-[var(--muted-foreground)] hover:ring-[var(--border)] active:scale-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          >
+            <IdCard size="0.8rem" />
+          </button>
+        ) : null}
         {onOpenStateEditor ? (
           <button
             {...getToolbarItemProps("stateEditor")}

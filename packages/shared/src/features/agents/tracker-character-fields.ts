@@ -26,7 +26,8 @@ export interface CharacterTrackerFieldSettings {
   defaultCustomFields: string[];
 }
 
-function comparableFieldName(name: string): string {
+/** How two field names are compared: trimmed, ignoring case. */
+export function comparableFieldName(name: string): string {
   return name.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/\s+/gu, " ");
 }
 

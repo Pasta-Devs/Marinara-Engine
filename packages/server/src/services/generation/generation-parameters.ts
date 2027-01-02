@@ -250,11 +250,10 @@ function isGeminiFunctionCallPart(part: unknown): boolean {
 /**
  * Fold one tool round's Gemini parts into the parts saved on the finished message.
  *
- * A tool turn is several rounds but one saved message: its content is every round's text
- * joined together, so its parts have to be every round's parts. Keeping a single slot would
- * save the last round only, and `formatGoogleContents` replays stored parts *instead of* the
- * content — so the turn would read back to the model as half of what the player saw, with
- * nothing in the transcript to show for it.
+ * A tool turn is several rounds but one saved message: its content is every round's text joined
+ * together, so its parts have to be every round's parts. Keeping a single slot would save the last
+ * round only, and `formatGoogleContents` replays stored parts *instead of* the content, so the
+ * model would read back half of what the player saw.
  *
  * functionCall parts are dropped. The tool exchange is not saved as messages, so a replayed
  * call would arrive with no matching functionResponse, which Gemini rejects outright.
@@ -277,8 +276,7 @@ export function appendRoundGeminiParts(
  * DeepSeek is left out too, and for a different reason: it only accepts a reasoning prefill through chat prefix
  * completion, which requires the `/beta` base URL and a `prefix: true` flag on the final assistant message. The
  * default `/v1` endpoint we ship has neither, so a prefill built here would be sent in a format DeepSeek rejects.
- * Adding it back is a real option — DeepSeek's own docs cover it — but it means the beta endpoint and the flag,
- * not just this allowlist.
+ * Adding it back means the beta endpoint and the flag, not just this allowlist.
  */
 export function supportsAssistantReasoningPrefill(provider: string): boolean {
   return ["openrouter", "nanogpt", "xai", "cohere", "arli", "zai", "custom"].includes(provider);

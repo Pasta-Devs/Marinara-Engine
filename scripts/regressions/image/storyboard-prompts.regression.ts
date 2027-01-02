@@ -11,6 +11,7 @@ import {
   GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES,
   STORYBOARD_OPTIMIZED_IMAGE_PROMPT_TEMPLATE_ID,
   normalizeGameStoryboardKeyframeCount,
+  gameRouteGenerateAssetsSchema,
 } from "../../../packages/shared/src/index.js";
 import {
   resolveComfyUiVideoWorkflowPlaceholders,
@@ -53,9 +54,11 @@ import {
 import { buildIllustrationNarrationSummaryMessages } from "../../../packages/server/src/services/game/game-image-prompts.js";
 import {
   buildStoryboardIllustratorMessages,
+  buildStoryboardRoleplayContextBlock,
   selectStoryboardAppearanceCharacterNames,
 } from "../../../packages/server/src/services/game/game-storyboards.js";
-import { listPromptOverrideKeys } from "../../../packages/server/src/services/prompt-overrides/index.js";
+import { type ChatMessage, fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
+import { getPromptOverrideDef } from "../../../packages/server/src/services/prompt-overrides/index.js";
 import {
   normalizeIllustratorAppearance,
   readIllustratorAppearance,
@@ -421,8 +424,11 @@ const cases: RegressionCase[] = [
       });
       assert.equal(boundedEpisode.status, "ready");
       if (boundedEpisode.status !== "ready") return;
-      assert.ok(boundedEpisode.sections.length <= 20);
-      assert.ok(boundedEpisode.sections.reduce((total, section) => total + section.content.length, 0) <= 12_000);
+      assert.equal(boundedEpisode.sections.length, 20);
+      assert.ok(
+        boundedEpisode.sections.every((section) => section.content.length === 1_000),
+        "each of the newest messages arrives whole",
+      );
     },
   },
   {
@@ -710,8 +716,8 @@ const cases: RegressionCase[] = [
       assert.equal(normalizeGameStoryboardKeyframeCount(12), 12);
       assert.doesNotMatch(sharedPlannerSource, /You are Marinara's/u);
       assert.doesNotMatch(sharedImageSource, /promptTemplate:/u);
-      assert.equal(listPromptOverrideKeys().includes("game.storyboardIllustrationDirector"), false);
-      assert.equal(listPromptOverrideKeys().includes("game.storyboardAnimationDirector"), false);
+      assert.equal(getPromptOverrideDef("game.storyboardIllustrationDirector"), undefined);
+      assert.equal(getPromptOverrideDef("game.storyboardAnimationDirector"), undefined);
       for (const source of [drawerSource, roleplayAgentsSource, agentRenderersSource, chatAgentsSource]) {
         assert.doesNotMatch(source, /gameStoryboard/u);
       }
@@ -926,7 +932,7 @@ const cases: RegressionCase[] = [
       assert.match(serviceSource, /meta\.gameSceneConnectionId \?\? config\.connectionId/u);
       assert.match(serviceSource, /meta\.gameImageConnectionId \?\? settings\.imageConnectionId/u);
       assert.match(serviceSource, /meta\.gameVideoConnectionId \?\? settings\.videoConnectionId/u);
-      assert.match(storyboardServiceSource, /Install the Storyboard Agent before generating Game storyboards/u);
+      assert.match(storyboardServiceSource, /Install the Storyboard agent before generating Game storyboards/u);
       assert.match(storyboardServiceSource, /storyboardAgentImageConnectionId/u);
       assert.match(storyboardServiceSource, /storyboardAgentVideoConnectionId/u);
       assert.match(storyboardServiceSource, /meta\.storyboardAgentIncludeCharacterAppearance !== false/u);
@@ -977,7 +983,7 @@ const cases: RegressionCase[] = [
       }).videoTemplates[0];
       assert.deepEqual(
         { id: relabeledVideoTemplate?.id, name: relabeledVideoTemplate?.name },
-        { id: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID, name: "Narration Passthrough" },
+        { id: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID, name: "Narration passthrough" },
         "Existing Storyboard configs should receive the clearer Stage 4 built-in label without changing its id",
       );
 
@@ -1035,7 +1041,7 @@ const cases: RegressionCase[] = [
         .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
         .join("\n");
 
-      assert.equal(videoPreset?.name, "Narration Passthrough");
+      assert.equal(videoPreset?.name, "Narration passthrough");
       assert.equal(videoPreset?.promptTemplate, LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE);
       assert.equal(LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE, "${narrationSummary}");
       assert.doesNotMatch(storyboardSource, /ltxDirectorPrompt:\s*promptBuild/);
@@ -1732,6 +1738,93 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Storyboard planners read long scenes whole, and a small window keeps their instructions",
+    async run() {
+      const long = `${"The tide turns under the old stone bridge. ".repeat(800)}TEXT_END`;
+      const appearanceBlock = buildGameIllustratorAppearanceContextBlock([`Mira's Appearance: ${long}`]);
+      const template = (id: string, promptTemplate: string) => [{ id, name: id, promptTemplate }];
+      const shared = { keyframeCount: 1, durationSeconds: 6, aspectRatio: "16:9" as const, generateVideos: false };
+      const game = await buildStoryboardIllustratorMessages({
+        ...shared,
+        meta: {
+          // A planner template of the player's own can hold the turn as well.
+          gameStoryboardPromptTemplates: template(
+            "planner",
+            "Plan the shots.\n${sourceSectionsBlock}\nReturn JSON with keyframes.",
+          ),
+          gameStoryboardIllustrationPlannerTemplateIds: ["planner"],
+          gameStoryboardIllustrationPromptTemplateId: "planner",
+          gameWorldOverview: long,
+        },
+        setupConfig: null,
+        latestState: null,
+        sourceNarration: long,
+        sections: [{ index: 0, kind: "narration", content: long }],
+        allowedCharacterNames: ["Mira"],
+        maxVisibleCharacters: 1,
+        characterAppearanceContextBlock: appearanceBlock,
+      });
+      const roleplay = buildRoleplayStoryboardMessages({
+        ...shared,
+        continuityContextBlock: buildStoryboardRoleplayContextBlock({
+          latestState: { presentCharacters: [{ name: "Mira", thoughts: long }] },
+        }),
+        characterAppearanceContextBlock: appearanceBlock,
+        meta: {
+          roleplayStoryboardEpisodeTemplates: template("episode", "Plan the episode."),
+          roleplayStoryboardStyleTemplates: template("style", "Comic style."),
+          roleplayStoryboardOutputTemplates: template("output", "Return JSON with keyframes."),
+        },
+        sections: [{ index: 0, kind: "assistant", speaker: "Assistant", messageId: "a", content: long }],
+      });
+      const refinement = buildStoryboardAnimationRefinementMessages({
+        templates: template(
+          "shot",
+          "Sources: ${sourceSections}. Picture: ${imagePrompt}. Return narrationBeat as JSON.",
+        ),
+        templateId: "shot",
+        title: "The bridge",
+        motionIntent: "She turns",
+        imagePrompt: long,
+        sourceSections: long,
+        characters: ["Mira"],
+        durationSeconds: 6,
+        aspectRatio: "16:9",
+        referenceImage: { base64: "cGl4ZWxz", mimeType: "image/png" },
+      });
+      const planners: Array<[name: string, times: number, messages: ChatMessage[]]> = [
+        ["Game", 4, game.messages],
+        ["Roleplay", 3, roleplay.messages],
+        ["image-aware shot", 2, refinement],
+      ];
+      for (const [name, times, messages] of planners) {
+        const pieces = messages.map((message) => message.content.split(long));
+        assert.equal(pieces.flat().length - messages.length, times, `${name}: every text arrives whole`);
+        const fitted = fitMessagesToContext(messages, { maxContext: 8_192, maxTokens: 2_048 }).messages;
+        assert.equal(fitted.length, messages.length, name);
+        assert.ok(!fitted.some((message) => message.content.includes(long)), `${name}: the text gives way`);
+        for (const [index, instructions] of pieces.entries()) {
+          for (const instruction of instructions) {
+            assert.ok(fitted[index]!.content.includes(instruction), `${name}: ${instruction}`);
+          }
+        }
+      }
+
+      // The appearance lines stand before the tasks in the system prompt: they give way instead of the tasks.
+      const window = { maxContext: 8_192, maxTokens: 2_048 };
+      const summary = await buildIllustrationNarrationSummaryMessages({
+        illustration: { prompt: "Mira on the bridge.", characters: ["Mira"] },
+        narration: "Mira crosses the bridge.",
+        characterAppearanceContextBlock: appearanceBlock,
+      });
+      const [before, tasks] = summary[0]!.content.split(long);
+      assert.ok(before && tasks, "the appearance arrives whole");
+      const fittedSummary = fitMessagesToContext(summary, window).messages;
+      assert.ok(fittedSummary[0]!.content.startsWith(before));
+      assert.ok(fittedSummary[0]!.content.endsWith(tasks));
+    },
+  },
+  {
     name: "Storyboard animation refinement sees the generated illustration after image generation",
     async run() {
       const motionIntent =
@@ -1916,11 +2009,23 @@ const cases: RegressionCase[] = [
         });
       assert.match((await plan(false, "Plan the scene.")).systemPrompt, /^Plan the scene\./u);
       await assert.rejects(plan(false, "   "), {
-        message: "The Storyboard Agent has no illustration planner prompt configured.",
+        message: "The Storyboard agent has no illustration planner prompt configured.",
       });
       await assert.rejects(plan(true, ""), {
-        message: "The Storyboard Agent has no animation planner prompt configured.",
+        message: "The Storyboard agent has no animation planner prompt configured.",
       });
+    },
+  },
+  {
+    name: "a long Game turn reaches the illustration writer whole",
+    async run() {
+      const illustrationNarration = `The caravan leaves at dawn. ${"The road is long. ".repeat(3000)}They arrive.`;
+      const request = gameRouteGenerateAssetsSchema.parse({ chatId: "chat", illustrationNarration });
+      const messages = await buildIllustrationNarrationSummaryMessages({
+        illustration: { prompt: "A caravan on the road.", characters: [] },
+        narration: request.illustrationNarration!,
+      });
+      assert.ok(messages.some((message) => message.content.includes(illustrationNarration)));
     },
   },
 ];

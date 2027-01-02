@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Code2, Pencil, RefreshCw, Sparkles, Square, Trash2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Code2,
+  History,
+  Pencil,
+  RefreshCw,
+  Sparkles,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react";
 import { BUILT_IN_AGENTS, publicAgentOutput, type Message, type AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { useAdvancedMemoryAction } from "../../hooks/use-advanced-memory";
 import { AdvancedMemoryProgress } from "./AdvancedMemoryProgress";
@@ -12,9 +24,11 @@ import {
   type AgentFailure,
 } from "../../lib/agent-failures";
 import { ContextInjectionPanel } from "../agents/ContextInjectionPanel";
+import { AgentThinkingPanel } from "../agents/AgentThinkingPanel";
 import { AgentTaskStatus } from "../agents/AgentTaskStatus";
 import { AgentOutputSpoiler } from "../agents/AgentOutputSpoiler";
 import { selectPackageAlert, selectPackageBusy, useAgentStore } from "../../stores/agent.store";
+import { useTrackerBackfillStore } from "../../stores/backfill.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
@@ -25,6 +39,8 @@ import { cn } from "../../lib/utils";
 import { EmptySection } from "../../features/tracker-panel/components/controls/SectionControls";
 import { TRACKER_TEXT_ROW } from "../../features/tracker-panel/lib/tracker-panel.constants";
 import { formatClockTime } from "../../lib/format";
+import { translate } from "../../localization/i18n";
+import { Textarea } from "../ui/Input";
 
 const TRACKER_ACTIVITY_OUTPUT_CLASS = cn(
   TRACKER_TEXT_ROW,
@@ -56,6 +72,8 @@ interface RoleplayHUDActionsMenuProps {
   enabledAgentTypes?: Set<string>;
   clearGameState: () => void;
   onRetriggerTrackers?: () => void;
+  /** Opens the tracker backfill (#11942), or the one that is running; the button is hidden without it. */
+  onBackfillTrackers?: () => void;
   onRetryFailedAgents?: () => void;
   onStopAgents?: () => Promise<void>;
   failedAgentTypes?: string[];
@@ -80,6 +98,7 @@ export function RoleplayHUDActionsMenu({
   enabledAgentTypes,
   clearGameState,
   onRetriggerTrackers,
+  onBackfillTrackers,
   onRetryFailedAgents,
   onStopAgents,
   failedAgentTypes,
@@ -91,6 +110,10 @@ export function RoleplayHUDActionsMenu({
   const { t: localizeUi } = useUiTranslation();
   const memoryAction = useAdvancedMemoryAction(chatId);
   const taskProgress = useAgentStore((state) => state.taskProgress);
+  const backfillRunning = useTrackerBackfillStore((state) => chatId in state.runs);
+  const hasAgentThinking = useAgentStore(
+    (state) => showInjectionsTab === true && state.agentThinking.some((entry) => entry.chatId === chatId),
+  );
   const reportedAgentTypes = useMemo(
     () =>
       new Set(
@@ -155,8 +178,10 @@ export function RoleplayHUDActionsMenu({
     hasCustomRuns ||
     customAgentRunsLoading;
   const tabs = [
-    { id: "activity" as const, label: "Activity" },
-    ...(showInjectionsTab ? [{ id: "injections" as const, label: "Injections" }] : []),
+    { id: "activity" as const, label: localizeUi("chatInsights.activity.title") },
+    ...(showInjectionsTab
+      ? [{ id: "injections" as const, label: localizeUi("ui.chat.roleplayhudactionsmenu.injections") }]
+      : []),
   ] as const;
   const currentTabIndex = tabs.findIndex((t) => t.id === tab);
   const safeTabIndex = currentTabIndex >= 0 ? currentTabIndex : 0;
@@ -255,16 +280,16 @@ export function RoleplayHUDActionsMenu({
               />
             </div>
           )}
-          {thoughtBubbles.length > 0 && (
+          {(thoughtBubbles.length > 0 || hasAgentThinking) && (
             <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-1.5">
-              <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {uniqueAgentCount} {localizeUi("ui.agents.agentcatalogview.agent")}
-                {uniqueAgentCount !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
-                {localizeUi("ui.chat.roleplayhudactionsmenu.triggered")}
-              </span>
+              {thoughtBubbles.length > 0 && (
+                <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.roleplayhudactionsmenu.agentsTriggered", { count: uniqueAgentCount })}
+                </span>
+              )}
               <button
                 onClick={clearThoughtBubbles}
-                className="text-[0.625rem] text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
+                className="ml-auto text-[0.625rem] text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
               >
                 {localizeUi("ui.chat.roleplayhudactionsmenu.clearAll")}
               </button>
@@ -343,8 +368,8 @@ export function RoleplayHUDActionsMenu({
               collapsible
               latestNote={
                 showHistoricalCustomRuns
-                  ? "Showing the latest saved custom-agent output until new activity arrives."
-                  : "Showing only the latest saved output for each active custom agent."
+                  ? localizeUi("ui.chat.roleplayhudactionsmenu.showingTheLatestSavedCustomAgentOutputUntil")
+                  : localizeUi("ui.chat.roleplayhudactionsmenu.showingOnlyTheLatestSavedOutputForEach")
               }
             />
           )}
@@ -361,6 +386,7 @@ export function RoleplayHUDActionsMenu({
             agentConfigs={agentConfigs}
             enabledAgentTypes={enabledAgentTypes}
           />
+          <AgentThinkingPanel chatId={chatId} agentConfigs={agentConfigs} />
           {hasActiveCustomPromptAgent && (
             <CustomAgentRunsSection
               trackerPanel={trackerPanel}
@@ -370,7 +396,7 @@ export function RoleplayHUDActionsMenu({
               emptyText={localizeUi("ui.chat.roleplayhudactionsmenu.noSavedPromptSectionOutputYet")}
               countMode="latest"
               collapsible
-              latestNote="Showing the latest saved output per custom agent with Add as Prompt Section enabled."
+              latestNote={localizeUi("ui.chat.roleplayhudactionsmenu.showingTheLatestSavedOutputPerCustomAgent")}
             />
           )}
         </>
@@ -471,6 +497,22 @@ export function RoleplayHUDActionsMenu({
                   : localizeUi("ui.chat.roleplayhudactionsmenu.reRunTrackers")}
             </button>
           )}
+          {showTrackerActions && onBackfillTrackers && (
+            <button
+              onClick={() => {
+                onBackfillTrackers();
+                onClose();
+              }}
+              disabled={isGenerationBusy && !backfillRunning}
+              className={cn(
+                "flex w-full items-center gap-2 px-3 py-2 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]/45 hover:text-[var(--foreground)] disabled:opacity-50 max-sm:min-h-11",
+                trackerPanel && TRACKER_ACTIVITY_ACTION_CLASS,
+              )}
+            >
+              <History size="0.6875rem" />
+              {localizeUi(backfillRunning ? "chat.trackers.backfill.showProgress" : "chat.trackers.backfill.action")}
+            </button>
+          )}
           {showRetryFailedAction && (
             <button
               onClick={() => {
@@ -515,7 +557,7 @@ function CustomAgentRunsSection({
   trackerPanel?: boolean;
 }) {
   const [open, setOpen] = useState(!collapsible);
-  const countLabel = loading ? "Loading..." : runs.length > 0 ? String(runs.length) : "";
+  const countLabel = loading ? translate("navigation.common.loading") : runs.length > 0 ? String(runs.length) : "";
   const heading = (
     <>
       <span className="flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -563,7 +605,7 @@ function CustomAgentRunsSection({
           )}
           {!loading && countMode === "latest" && runs.length > 0 && (
             <div className="px-1 text-[0.5625rem] text-[var(--muted-foreground)]/70">
-              {latestNote ?? "Showing the latest saved output per custom agent."}
+              {latestNote ?? translate("ui.chat.roleplayhudactionsmenu.latestOutputPerAgent")}
             </div>
           )}
         </div>
@@ -683,7 +725,7 @@ function parseDraft(
   try {
     return { ok: true, value: JSON.parse(draft) };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Invalid JSON" };
+    return { ok: false, error: err instanceof Error ? err.message : translate("ui.stateEditor.sections.invalid") };
   }
 }
 
@@ -836,7 +878,8 @@ function AgentRunField({
 
       {editing && (
         <div className="mt-2 space-y-1.5">
-          <textarea
+          <Textarea
+            compact
             aria-label={label}
             value={draft}
             onChange={(event) => {
@@ -844,7 +887,7 @@ function AgentRunField({
               setError(null);
             }}
             spellCheck={false}
-            className="min-h-24 w-full resize-y rounded-md border border-[var(--input)] bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+            className={cn("min-h-24 w-full resize-y", mode === "json" && "font-mono")}
           />
           {error && (
             <div role="alert" className="text-[0.5625rem] text-[var(--destructive)]">

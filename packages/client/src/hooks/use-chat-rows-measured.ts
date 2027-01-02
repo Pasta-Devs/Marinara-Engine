@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { observeAddedElements } from "../lib/observe-added-elements";
 
 /**
  * Off-screen chat rows skip rendering at their last rendered height (content-visibility, globals.css). A row
@@ -16,14 +17,9 @@ export function useChatRowsMeasured(scrollRef: RefObject<HTMLElement | null>) {
         measured.unobserve(target);
       }
     });
-    const observeNewRows = () => {
-      for (const row of scroller.querySelectorAll("[data-message-id]:not([data-row-measured])")) measured.observe(row);
-    };
-    // ponytail: every insertion in the transcript (a streamed token too) rescans it for unmeasured rows, a
-    // selector over the mounted window. Watch only the row containers if that ever shows in a profile.
-    const added = new MutationObserver(observeNewRows);
-    added.observe(scroller, { childList: true, subtree: true });
-    observeNewRows();
+    const selector = "[data-message-id]:not([data-row-measured])";
+    const added = observeAddedElements(scroller, selector, (row) => measured.observe(row));
+    for (const row of scroller.querySelectorAll(selector)) measured.observe(row);
     return () => {
       added.disconnect();
       measured.disconnect();

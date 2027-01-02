@@ -20,7 +20,7 @@ import {
   type RulesetRef,
 } from "../../schemas/ruleset.schema.js";
 
-/** The pin's `options` record, which is also where a later slice's own keys would live. */
+/** The pin's `options` record. */
 export type RulesetLayerOptions = RulesetRef["options"];
 
 /** Only `layers` is read, so a caller with a listed definition (catalog entries stripped) or with
@@ -99,7 +99,7 @@ export function rulesetLayerSelectionIssues(
 }
 
 /** The ruleset a game on this pin actually plays by. The SAME reference comes back when no layer
- *  is on, so a game without layers is byte for byte the game it was, and nothing downstream has to
+ *  is on, so a game without layers is unchanged, and nothing downstream has to
  *  know layers exist.
  *
  *  The result is re-validated with the ruleset's own rules (relaxed only where a merged string is
@@ -151,15 +151,29 @@ export function resolveRulesetLayers(
 /** A catalog as the ruleset LISTING sends it to a client: the inline entries are left out (they are
  *  asked for on their own) and a count stands in for them. The file schema rightly refuses that
  *  shape, and a layer never touches a catalog's entries, so such a catalog is checked with an empty
- *  entry list and handed back exactly as it came. The file schema itself is not loosened. */
+ *  entry list and handed back exactly as it came. A weapon's `ammo` in such a catalog names an entry
+ *  that is not here to look for, so it is left out of the check, and a layer never touches the `cya`
+ *  block either. The file schema itself is not loosened. */
 function validated(candidate: RulesetDefinition): RulesetDefinition | null {
   const catalogs = candidate.catalogs as ReadonlyArray<Record<string, unknown>> | undefined;
   const listed = (catalogs ?? []).some(
     (catalog) => "entryCount" in catalog || (catalog.entries === undefined && catalog.asset === undefined),
   );
+  const { cya } = candidate;
+  const elsewhere = new Set((catalogs ?? []).flatMap((one) => (one.entries === undefined ? [one.id] : [])));
+  const loaded = <Arm extends { ammo?: string }>({ ammo, ...arm }: Arm) =>
+    ammo && !elsewhere.has(ammo.split("/")[0]) ? { ...arm, ammo } : arm;
   const subject = listed
     ? {
         ...candidate,
+        ...(cya?.weapons
+          ? {
+              cya: {
+                ...cya,
+                weapons: { ...cya.weapons, bare: loaded(cya.weapons.bare), known: cya.weapons.known.map(loaded) },
+              },
+            }
+          : {}),
         catalogs: catalogs!.map((catalog) => {
           const { entryCount: _entryCount, ...rest } = catalog;
           return rest.entries === undefined && rest.asset === undefined ? { ...rest, entries: [] } : rest;
@@ -169,7 +183,7 @@ function validated(candidate: RulesetDefinition): RulesetDefinition | null {
   const parsed = rulesetEffectiveDefinitionSchema.safeParse(subject);
   if (!parsed.success) return null;
   const checked = parsed.data as RulesetDefinition;
-  return listed ? { ...checked, catalogs: candidate.catalogs } : checked;
+  return listed ? { ...checked, catalogs: candidate.catalogs, ...(cya ? { cya } : {}) } : checked;
 }
 
 /** The base definition with these layers' effects on it, before validation. */

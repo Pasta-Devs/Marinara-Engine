@@ -2,10 +2,12 @@
 // on an empty data folder through its entry (packages/server/src/core-entry.ts). The app's side is played here: its
 // settings, the files the Engine ships with as the phone build writes them (read from the build's folder, as the app
 // reads them from its own files), an in-memory store for its data folder (fixtures/device-files-backend.ts) and its
-// HTTP, which reaches a fake OpenAI-compatible provider on this computer and nothing else, as a phone with no internet.
+// HTTP, which reaches a fake OpenAI-compatible provider on this computer and nothing else, as a phone with no internet
+// (the last package case alone publishes an Agent catalog there).
 // Everything after the hand-over goes through handle(), as the app's page asks:
 // - the phone build ships the files its list names, at their sizes, nothing it leaves out, and stops with what to do
 //   when an entry of the server's assets has no decision;
+// - the iPhone app's build leaves out the guides that are not for an iPhone, and none that stays links to a missing one;
 // - the entry refuses to start, naming what is missing, until all four are handed over, and starts once per page; a
 //   saved encryption key the storage cannot read stops the files from opening unless the host hands over a key;
 // - start-up runs the computer's steps in its order, seeds what a computer's first start seeds (the default preset,
@@ -19,6 +21,8 @@
 // - a chat export streams a ZIP from the ZIP writer (platform/zip-stream.ts) on the phone's stand-ins, and Node opens it;
 // - every request is this device's own: a privileged route answers as for a local request on a computer, whatever
 //   forwarding headers or host the Request carries;
+// - a request the app's relay carries from the interface (handleRelayed()) reaches the core with its Host, Origin,
+//   Referer, Cookie, Sec-Fetch-Site and forwarding headers as received, and gets a computer's answer from each check;
 // - a feature that is off on a phone answers 501 with its reason;
 // - flush(), then close() while a reply still streams, which it waits for; a second start on the same files, in a fresh
 //   copy of the bundle, finds all of it, both replies included, seeds nothing again and streams another reply with the
@@ -30,7 +34,12 @@
 // - close() ends a reply still open at its deadline and saves the store, and a file change the storage refused rejects
 //   it and every later close(), since that change is lost;
 // - a third start whose close() meets a stop step that fails still drains the files and reports both failures;
-// - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close().
+// - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close();
+// - a package's fetch to the Engine's own address is answered from the start to the end of the core, over a close() that
+//   failed, and refused after it as a port nobody listens on;
+// - the Agent catalog's version without a phone file is refused, as an install and as an update, with a message a person
+//   can read and before its download, and not offered as an update; one with a phone file is installed;
+// - the core keeps none of the bytes it read to check a package's files once its phone file has run.
 // No start may have a read refused because a file was not ready, and none changes a shipped file (no route writes
 // there; web-core-device-files.regression.ts refuses each change). It prints both starts' times, the bytes each wrote
 // to the data folder and what the file layer held (deviceFileStats).
@@ -48,9 +57,12 @@ import {
 } from "node:fs";
 import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join, posix, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import {
   ASSETS,
   BUILD_META,
@@ -66,16 +78,23 @@ import {
 } from "../../build-web-core.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { gameAssetsBundleHash } from "../../../packages/server/src/platform/game-assets-bundle-hash.ts";
+import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.ts";
 import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
+import { installedPackageFiles, PHONE_PACKAGE_ID } from "../fixtures/phone-package.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
 type Core = Awaited<ReturnType<Entry["startCore"]>>;
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
+const AdmZip = createRequire(join(root, "packages/server/package.json"))("adm-zip") as new () => {
+  addFile(name: string, data: Buffer): void;
+  toBuffer(): Buffer;
+};
 const scratch = mkdtempSync(join(tmpdir(), "web-core-first-boot-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 // The data folder where a phone keeps it when the settings name none.
@@ -89,8 +108,6 @@ const OFFLINE_WARNINGS = [
 
 const built = Date.now();
 const { text } = await buildWebCore({ root, minify: false });
-const bundleFile = join(scratch, "core-entry.mjs");
-writeFileSync(bundleFile, text, "utf8");
 console.info(`Phone bundle built in ${Date.now() - built} ms: ${(text.length / 1024 / 1024).toFixed(2)} MB unminified`);
 // The files the Engine ships with, as the phone build writes them beside the bundle. The app reads one by its path in
 // the list; here it is read from the build's folder, and every read is counted.
@@ -156,12 +173,11 @@ const watchedTimers = {
     pageTimers.clearTimeout(timer);
   }) as typeof clearTimeout,
 };
-let copies = 0;
 /** A fresh copy of the bundle, with module state of its own, as after the app starts again. */
 async function loadBundle(): Promise<Entry> {
   Object.assign(globalThis, watchedTimers);
   try {
-    return await import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
+    return await loadPhoneBundle<Entry>(text);
   } finally {
     Object.assign(globalThis, pageTimers);
   }
@@ -226,14 +242,27 @@ const provider = await startFakeProvider(async (request, response: ServerRespons
 
 /** The app's HTTP: the fake provider is reachable, nothing else is (no internet), and every request is recorded. */
 const outbound: string[] = [];
+/** The files of Marinara-Agents its host serves, whatever the branch, once a case publishes some there. */
+const published = new Map<string, Uint8Array>();
+const CATALOG_HOST = "raw.githubusercontent.com";
 const appHttp = {
   async resolve(hostname: string) {
     outbound.push(`resolve ${hostname}`);
+    if (published.size && hostname === CATALOG_HOST) return [{ address: "185.199.108.133", family: 4 as const }];
     throw Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname}`), { code: "EAI_AGAIN" });
   },
   async request(request: Any) {
     const url = new URL(request.url);
     outbound.push(`${request.method} ${url.origin}${url.pathname}`);
+    if (published.size && url.hostname === CATALOG_HOST) {
+      const body = published.get(url.pathname.split("/").slice(4).join("/"));
+      return {
+        status: body ? 200 : 404,
+        headers: [["content-type", url.pathname.endsWith(".json") ? "text/plain" : "application/octet-stream"]],
+        reachedAddress: request.connectTo,
+        body: new Response(body && new Uint8Array(body)).body,
+      };
+    }
     if (url.origin !== provider.origin) {
       throw Object.assign(new Error(`connect ENETUNREACH ${url.host}`), { code: "ENETUNREACH" });
     }
@@ -465,6 +494,12 @@ try {
         for (const { path } of SHIPPED_FILES) {
           assert.ok(manifest.files.some((file) => under(file.path, path)) || path.endsWith("/board-packs"), `${path}`);
         }
+        // The README is the repository's without its link to Ko-fi, which the phone apps do not have.
+        const lines = (path: string) => readFileSync(path, "utf8").split("\n");
+        assert.deepEqual(
+          lines(shippedAt("README.md")),
+          lines(join(root, "README.md")).filter((line) => !/ko-fi/iu.test(line)),
+        );
         // The default game assets' hash, from the shipped copy with the seed's own function: what a computer's seed
         // computes from the repository's files, so the phone's start can take it from the list instead of the files.
         assert.deepEqual(manifest.folderHashes, {
@@ -498,6 +533,38 @@ try {
             .map((part) => `${part.path} ${part.bytes.toLocaleString("en")} bytes`)
             .join(", ")} the largest`,
         );
+      },
+    },
+    {
+      name: "the iPhone app has no guide for Android or the web app, and no guide links to one that is not there",
+      run: async () => {
+        const out = join(scratch, "iphone");
+        const guides = ["android-app", "android-termux", "ios-pwa"].map((name) => `docs/installation/${name}.md`);
+        const onIphone = (await writeShippedFiles({ root, out, iphone: true })).files.map(({ path }) => path);
+        const onAndroid = manifest.files.map(({ path }) => path);
+        assert.deepEqual(
+          onAndroid.filter((path) => !onIphone.includes(path)),
+          guides,
+        );
+        // The guides that Professor Mari finds there, the README among them.
+        const { canonicalDocumentationFiles } =
+          await import("../../../packages/server/src/platform/mari-documentation-files.ts");
+        const { commit } = JSON.parse(readFileSync(join(out, SHIPPED_FOLDER, BUILD_META), "utf8"));
+        const atBuild = `https://github.com/Pasta-Devs/Marinara-Engine/blob/${commit}/`;
+        const onGitHub = new Set<string>();
+        for (const { path, absolutePath } of (await canonicalDocumentationFiles(join(out, SHIPPED_FOLDER))).files) {
+          // Links in brackets, with a title or not, reference definitions and HTML's href.
+          const links = /(?:\]\(<?|\]:\s*<?|href=["'])([^()\s<>"']+?\.md)(?=[#)>"'\s]|$)/gimu;
+          for (const [, link] of readFileSync(absolutePath, "utf8").matchAll(links)) {
+            const file = posix.join(posix.dirname(path), link!);
+            assert.ok(
+              onIphone.includes(file) || !onAndroid.includes(file),
+              `${path} links to ${file}, which is not there`,
+            );
+            if (link!.startsWith(atBuild)) onGitHub.add(link!.slice(atBuild.length));
+          }
+        }
+        assert.deepEqual([...onGitHub].sort(), guides);
       },
     },
     {
@@ -891,6 +958,68 @@ try {
       },
     },
     {
+      name: "a relayed request is judged by the headers the app's server received, as on a computer's port",
+      run: async () => {
+        const { core } = first!;
+        const own = "http://127.0.0.1:27860";
+        const relayed = async (method: string, path: string, headers: Record<string, string>, body?: unknown) => {
+          const bytes = body === undefined ? null : new TextEncoder().encode(JSON.stringify(body));
+          const answer = await core.handleRelayed({
+            method,
+            path,
+            headers: [
+              ...(bytes
+                ? [["Content-Type", "application/json"] as const, ["Content-Length", String(bytes.byteLength)] as const]
+                : []),
+              ...Object.entries(headers),
+            ],
+            body: bytes && new Response(bytes).body,
+            signal: new AbortController().signal,
+          });
+          const text = await new Response(answer.body).text();
+          return { ...answer, json: JSON.parse(text), header: (name: string) => new Headers(answer.headers).get(name) };
+        };
+        const page = { Host: "127.0.0.1:27860", Referer: `${own}/`, "Sec-Fetch-Site": "same-origin" };
+        const change = { ...page, Origin: own, "X-Marinara-CSRF": "1" };
+        const folder = (headers: Record<string, string>) =>
+          relayed("POST", "/api/backgrounds/folders", headers, { name: "Relayed" });
+
+        // The interface's own requests, and one with no caller's header at all, as the app's own checks make.
+        const refusals = "/api/access/refusals";
+        for (const headers of [page, {}]) {
+          const read = await relayed("GET", refusals, headers);
+          assert.equal(read.status, 200, JSON.stringify(read.json));
+          assert.equal(read.header("x-frame-options"), "DENY");
+          // A page or worker under /api/ may open no plain connection to another port of the phone either.
+          assert.match(read.header("content-security-policy") ?? "", /; connect-src 'self' https: wss:; /u);
+        }
+        assert.equal((await folder(change)).status, 200);
+
+        // Another origin's page, by each header that names it. A computer's login gate refuses a same-origin request
+        // whose Origin or Referer names a host elsewhere (some proxy forwarded it); the cross-site check the rest.
+        const evil = "https://evil.example";
+        const { Referer: _referer, ...noReferer } = change;
+        const { Origin: _origin, ...noOrigin } = change;
+        for (const [headers, reason] of [
+          [{ ...noReferer, Origin: evil }, /BASIC_AUTH_USER/u],
+          [{ ...noOrigin, Referer: `${evil}/page` }, /BASIC_AUTH_USER/u],
+          [{ ...noReferer, Origin: evil, "Sec-Fetch-Site": "cross-site" }, /"CSRF_CROSS_SITE"/u],
+          [{ ...noReferer, "Sec-Fetch-Site": "same-site", "X-Marinara-CSRF": "" }, /"CSRF_MISSING_HEADER"/u],
+        ] as const) {
+          const refused = await folder(headers);
+          assert.equal(refused.status, 403);
+          assert.match(JSON.stringify(refused.json), reason);
+        }
+        // A name a page could point at this device.
+        const rebound = await relayed("GET", "/api/health", { ...page, Host: "evil.example:27860" });
+        assert.equal(rebound.status, 421, JSON.stringify(rebound.json));
+        assert.equal(rebound.header("x-frame-options"), "DENY");
+        // A caller some proxy forwarded is not this device: the list only this computer may read is refused.
+        const forwarded = await relayed("GET", refusals, { ...page, "X-Forwarded-For": "203.0.113.9" });
+        assert.equal(forwarded.status, 403, JSON.stringify(forwarded.json));
+      },
+    },
+    {
       name: "a feature that is off on a phone answers as its off switch says",
       run: async () => {
         const refused = await ask(first!.core, "POST", "/api/fonts/open-folder");
@@ -1109,7 +1238,10 @@ try {
             () => null,
             (error: unknown) => error,
           );
-          report.push(`close() with a reply still open settled after ${Date.now() - asked} ms`);
+          const settled = Date.now() - asked;
+          report.push(`close() with a reply still open settled after ${settled} ms`);
+          // SHUTDOWN_FORCE_EXIT_DEADLINE_MS, which the iPhone app gives a closing core too (closingSteps, LocalEngine.swift).
+          assert.ok(settled < 8_000, `close() ends within the time a computer gives it: ${settled} ms`);
           assert.ok(refused, "close() rejects with the file change the storage refused");
           // The page's read failed at the deadline, while the provider still held the last piece.
           const read = await Promise.race([
@@ -1190,6 +1322,151 @@ try {
           fourth = undefined;
         } finally {
           backend.refuseWrite = null;
+        }
+      },
+    },
+    {
+      name: "a package's fetch is answered by the Engine while its core is open, and refused as by no port once it closed",
+      run: async () => {
+        const phoneServer = "exports.activate = () => { globalThis.__packageFetch = fetch; };";
+        for (const [path, bytes] of installedPackageFiles([{ phoneServer }])) {
+          const folders = path.split("/").slice(0, -1);
+          folders.forEach((_, index) => backend.folders.add(folders.slice(0, index + 1).join("/")));
+          backend.files.set(path, new Uint8Array(bytes));
+        }
+        const { core } = await startPhone();
+        const { __packageFetch: packageFetch } = globalThis as unknown as { __packageFetch: typeof fetch };
+        const health = async () => {
+          const answer = await packageFetch("http://127.0.0.1:7860/api/health");
+          return [answer.status, ((await answer.json()) as Any).status];
+        };
+        assert.deepEqual(await health(), [200, "ok"]);
+        const character = await ask(core, "POST", "/api/characters/", { data: { name: "Kept in memory" } });
+        assert.equal(character.status, 200, character.text);
+        backend.refuseWrite = () => true;
+        await assert.rejects(core.close());
+        backend.refuseWrite = null;
+        assert.deepEqual(await health(), [200, "ok"], "the core is still open");
+        await core.close();
+        await assert.rejects(health(), (error: Error & { cause: { code: string } }) => {
+          assert.deepEqual([error.message, error.cause.code], ["fetch failed", "ECONNREFUSED"]);
+          return true;
+        });
+      },
+    },
+    {
+      name: "a package version without a phone file is refused before its download, as an install and as an update",
+      run: async () => {
+        // phone-package 1.0.0 is installed, with a phone file, from the case before.
+        const hashes = new Map<string, string>();
+        const entries = [
+          { id: PHONE_PACKAGE_ID, version: "1.1.0", phoneServer: null },
+          { id: "desk-package", version: "1.0.0", phoneServer: null },
+          { id: "pocket-package", version: "1.0.0", phoneServer: "exports.activate = () => {};" },
+        ].map(({ id, version, phoneServer }) => {
+          const zip = new AdmZip();
+          let listed: Any;
+          for (const [path, bytes] of installedPackageFiles([{ id, phoneServer }])) {
+            const name = path.split(`/${id}/1.0.0/`)[1];
+            if (name === "manifest.json") {
+              listed = { ...JSON.parse(Buffer.from(bytes).toString()), version, restartRequired: true };
+            } else if (name) zip.addFile(name, Buffer.from(bytes));
+          }
+          zip.addFile("manifest.json", Buffer.from(JSON.stringify(listed)));
+          const bytes = zip.toBuffer();
+          const file = `artifacts/${id}-${version}.zip`;
+          const sha256 = createHash("sha256").update(bytes).digest("hex");
+          published.set(file, bytes);
+          hashes.set(id, sha256);
+          const url = `https://${CATALOG_HOST}/Pasta-Devs/Marinara-Agents/main/${file}`;
+          return { manifest: listed, artifact: { url, sha256, bytes: bytes.byteLength } };
+        });
+        const { core } = await startPhone();
+        try {
+          const catalog = { schemaVersion: 1, generatedAt: "2026-12-23T00:00:00.000Z", packages: entries };
+          published.set(`catalog/v${APP_VERSION.split(".")[0]}/catalog.json`, Buffer.from(JSON.stringify(catalog)));
+          const install = (id: string, version: string) =>
+            ask(core, "POST", `/api/capability-packages/${id}/install`, {
+              expectedVersion: version,
+              expectedArtifactSha256: hashes.get(id),
+            });
+          const installed = async () =>
+            ((await ask(core, "GET", "/api/capability-packages/installed")).json as Any[])
+              .map(({ id, version, status }) => `${id} ${version} ${status}`)
+              .sort();
+          outbound.length = 0;
+          for (const [id, version] of [
+            [PHONE_PACKAGE_ID, "1.1.0"],
+            ["desk-package", "1.0.0"],
+          ] as const) {
+            const refused = await install(id, version);
+            assert.equal(refused.status, 409, refused.text);
+            assert.deepEqual(refused.json, {
+              error: `Test package ${id} ${version} has no phone version yet, so it can't be installed on this device.`,
+            });
+          }
+          assert.deepEqual(await installed(), [`${PHONE_PACKAGE_ID} 1.0.0 active`], "the installed version stays");
+          const offered = await ask(core, "GET", "/api/capability-packages/updates/pending");
+          assert.deepEqual([offered.status, offered.json], [200, []], "it is not offered as an update either");
+          assert.deepEqual(
+            outbound.filter((request) => request.endsWith(".zip")),
+            [],
+            "nothing is downloaded for a refused version",
+          );
+          const taken = await install("pocket-package", "1.0.0");
+          assert.equal(taken.status, 200, taken.text);
+          assert.deepEqual(await installed(), [
+            `${PHONE_PACKAGE_ID} 1.0.0 active`,
+            "pocket-package 1.0.0 restart-required",
+          ]);
+        } finally {
+          published.clear();
+          await core.close();
+        }
+      },
+    },
+    {
+      name: "once a package's phone file has run, the core holds none of the bytes it read to check the package's files",
+      run: async () => {
+        const files = new MemoryBackend();
+        const SIZE = 16 * 1024 * 1024;
+        // A phone checks a computer's server file as well, and never runs it.
+        const server = "//".padEnd(SIZE, " ");
+        const phoneServer = "exports.activate = () => { globalThis.__startedPackage = true; };";
+        for (const [path, bytes] of installedPackageFiles([{ server, phoneServer }])) {
+          const folders = path.split("/").slice(0, -1);
+          folders.forEach((_, index) => files.folders.add(folders.slice(0, index + 1).join("/")));
+          files.files.set(path, new Uint8Array(bytes));
+        }
+        setFlagsFromString("--expose_gc");
+        const gc = runInNewContext("gc") as () => void;
+        // V8 gives back the memory of the buffers a collection found dead on a background thread, which a busy machine
+        // delays, so they can still count when gc() returns. The next collection finishes that work before it starts.
+        const bytesHeld = () => {
+          gc();
+          gc();
+          return process.memoryUsage().arrayBuffers;
+        };
+        let before: number | undefined;
+        const checked = new Set<string>();
+        const read = files.read.bind(files);
+        files.read = (path) => {
+          if (path.startsWith("capability-packages/versions/")) {
+            before ??= bytesHeld();
+            checked.add(path.split("/").at(-1)!);
+          }
+          return read(path);
+        };
+        const { core } = await startPhone(files);
+        try {
+          assert.equal((globalThis as Any).__startedPackage, true);
+          assert.deepEqual([...checked].sort(), ["note.txt", "phone-server.js", "server.mjs"]);
+          await sleep(0);
+          const kept = bytesHeld() - before!;
+          assert.ok(kept < SIZE / 4, `${kept} bytes more than before the package's files were read`);
+          report.push(`A package with a ${SIZE}-byte file left ${kept} bytes in memory after its start`);
+        } finally {
+          await core.close();
         }
       },
     },

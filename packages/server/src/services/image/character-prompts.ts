@@ -19,8 +19,8 @@ export const NOVELAI_V4_MAX_CHARACTER_PROMPTS = 6;
 export const NOVELAI_V5_MAX_CHARACTER_PROMPTS = 22;
 
 const NOVELAI_CHARACTER_PROMPT_MODEL =
-  /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full))?)(?:-inpainting)?$/i;
-const NOVELAI_V5_MODEL = /^nai-diffusion-5(?:-(?:curated|full))?(?:-inpainting)?$/i;
+  /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full(?:-medium)?))?)(?:-inpainting)?$/i;
+const NOVELAI_V5_MODEL = /^nai-diffusion-5(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i;
 
 function promptText(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
@@ -187,6 +187,18 @@ export function buildMariCharacterPromptRules(limit: number): string[] {
   ];
 }
 
+/**
+ * How many captions to read from the writer's answer: what the connection that draws takes. One without native captions
+ * still gets those written for the other connection of the request, as generateImage adds them to its prompt.
+ */
+export function writtenCaptionLimit(
+  drawing: Parameters<typeof supportsNovelAiCharacterPrompts>[0],
+  ...others: Array<Parameters<typeof supportsNovelAiCharacterPrompts>[0]>
+): number {
+  const connection = [drawing, ...others].find(supportsNovelAiCharacterPrompts);
+  return connection ? resolveNovelAiCharacterPromptLimit(String(connection.model ?? "")) : 0;
+}
+
 /** Read a prompt writer's characterPrompts field off its parsed JSON result. */
 export function readCharacterPrompts(
   data: Record<string, unknown>,
@@ -288,6 +300,22 @@ export function buildIllustratorAppearanceSources(
         ]
       : []),
   ];
+}
+
+/**
+ * Who has looks in the appearance reference that comes with NovelAI caption rules, which has the writer copy them into
+ * the captions. Attach card appearance off, or no captions: nobody. A worn outfit alone says nothing of their looks.
+ */
+export function namesWithWrittenCaptionLooks(
+  context: Pick<AgentContext, "characters" | "persona" | "memory">,
+): Set<string> {
+  if (context.memory._illustratorCaptionAppearanceReference !== true) return new Set();
+  const outfits = new Set([...context.characters, context.persona].map((card) => card?.outfit?.trim() ?? ""));
+  return new Set(
+    buildIllustratorAppearanceSources(context)
+      .filter((source) => !outfits.has(source.appearance.trim()) && source.appearance.trim() !== "")
+      .map((source) => source.name.trim()),
+  );
 }
 
 /**
@@ -514,11 +542,11 @@ function appearanceAlreadyInPrompt(appearance: string, prompt: Set<string>): boo
 /**
  * The appearance text the server appends to an Illustrator image prompt (Attach Card Appearance).
  *
- * - Captions survived validation: every pictured character the writer didn't caption, as before.
+ * - Captions survived validation: every pictured character the writer didn't caption.
  * - No captions: only the cast the writer says is visible (`characters`). The resolver also selects anyone the
  *   reply mentions, which is right for references but put strangers' appearance into the picture. `characters: []`
- *   means nobody is visible (a scenery shot): nothing. A writer that didn't say (no `characters` key, mostly custom
- *   agents) keeps the resolver's whole cast, as before.
+ *   means nobody is visible (a scenery shot): nothing. A writer that didn't say (no `characters` key, mostly
+ *   custom agents) keeps the resolver's whole cast.
  * - When the writer already had the appearance reference and wrote no captions anyway (it was asked for one per
  *   visible character, a solo one included), it put the traits in its prompt, so a character whose tags are mostly
  *   there already is not appended again.

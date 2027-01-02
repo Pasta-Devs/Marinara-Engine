@@ -13,7 +13,7 @@ import { resolveMacros } from "./macro-engine.js";
 /**
  * Questions a card may carry. The editor stops adding at this count and imports
  * keep only the first ones: every question is an editor card, so thousands of
- * them freeze the Character Editor (#7308 review).
+ * them freeze the Character Editor (#7308).
  */
 export const ONBOARDING_MAX_QUESTIONS = 100;
 
@@ -61,7 +61,7 @@ export function withoutUnreadableOnboarding(data: unknown): unknown {
  * Gives every question, and every option within a question, its own non-empty
  * id. The editor edits, deletes and reorders by id, so a hand-edited card with
  * repeated ids would change both twins at once, or let a reorder multiply them
- * past the cap (#7308 review). Deterministic, so re-reading a card yields the
+ * past the cap (#7308). Deterministic, so re-reading a card yields the
  * same ids; returns the same object when nothing needed fixing.
  */
 export function withUniqueOnboardingIds<T extends CharacterOnboarding>(onboarding: T): T {
@@ -70,7 +70,7 @@ export function withUniqueOnboardingIds<T extends CharacterOnboarding>(onboardin
    * unused anywhere in the list. Each base remembers where its search stopped
    * (`taken` only grows and `all` is fixed, so a skipped suffix never frees up):
    * restarting at `_2` for every repeat was quadratic, and an imported card with
-   * thousands of repeated option ids blocked the server for minutes (#7308 review).
+   * thousands of repeated option ids blocked the server for minutes (#7308).
    */
   const uniquer = (ids: string[], fallback: string) => {
     const all = new Set(ids);
@@ -170,7 +170,7 @@ export function getOnboardingVariables(onboarding: CharacterOnboarding): Charact
 
 /**
  * The answer stored under `name`, own properties only: a question named
- * `toString` or `constructor` must not find `Object.prototype`'s (#7308 review).
+ * `toString` or `constructor` must not find `Object.prototype`'s (#7308).
  */
 function ownAnswer(answers: OnboardingAnswers, name: string): OnboardingAnswer | undefined {
   return Object.prototype.hasOwnProperty.call(answers, name) ? answers[name] : undefined;
@@ -272,7 +272,7 @@ function onboardingNames(onboarding: CharacterOnboarding): Set<string> {
  * `{{variables}}`, `{{char}}` is the card's name, `{{user}}` the player's name,
  * and anything not answered yet shows as "…". Questions without text are left
  * out. One shared context for all of them, so a card with thousands of
- * questions stays linear (#7308 review).
+ * questions stays linear (#7308).
  */
 export function resolveOnboardingQuestions(
   onboarding: CharacterOnboarding,
@@ -417,19 +417,17 @@ export function shouldFillGreetingFromPersona(
 }
 
 /**
- * One greeting with the player's persona answers filled in, as plain text. A
- * greeting that mentions no persona question is returned untouched, byte for byte.
+ * One greeting with the player's persona answers filled in, as plain text. A greeting that mentions
+ * no persona question is returned untouched, byte for byte.
  *
- * Read like the persona: same answer context, so `{{#if}}`, macros inside option
- * values and unanswered follow-ups going blank all behave alike, and `{{user}}` /
- * `{{char}}` stay live. Tags the persona answers don't own (`{{time}}`,
- * `{{random}}`) resolve here, once, as they do when a persona is created.
+ * Read like the persona: same answer context, `{{#if}}` and macros inside option values work,
+ * unanswered follow-ups go blank, and `{{user}}` / `{{char}}` stay live. Tags the persona answers
+ * don't own (`{{time}}`, `{{random}}`) resolve here, once, as they do when a persona is created.
  *
- * `characterAnswers` are the chat's character-question answers. They are only
- * read: a condition on one (`{{#if relationshipToUser == friend}}`) has to take
- * the right branch, because the text this returns can't be re-evaluated. For the
- * same reason a plain `{{relationshipToUser}}` in a greeting like this is filled
- * in as well, and stops following later edits of that answer.
+ * `characterAnswers` are the chat's character-question answers, only read: a condition on one
+ * (`{{#if relationshipToUser == friend}}`) has to take the right branch now, because the returned
+ * text can't be evaluated again. For the same reason a plain `{{relationshipToUser}}` is filled in
+ * too, and stops following later edits of that answer.
  */
 export function resolveOnboardingGreeting(
   onboarding: CharacterOnboarding,
@@ -506,20 +504,16 @@ export interface CardOnboarding {
 }
 
 /**
- * The onboarding block a card's data declares, plus the card name and the five
- * fields the questions feed. `null` when the data cannot be read or carries no
- * onboarding the schema accepts.
+ * The onboarding block a card's data declares, plus the card name and the five fields the questions
+ * feed. `null` when the data cannot be read or carries no onboarding the schema accepts.
  *
- * `enabled` is deliberately NOT part of the gate: the seeding path writes only
- * for an enabled block, the player-facing paths also require
- * `hasOnboardingContent`, and a removal has to see a remaining card's
- * declarations even when its onboarding is switched off (its fields can still
- * read the name).
+ * `enabled` is NOT part of the gate: callers that need it check it, and a removal has to see a
+ * remaining card's declarations even when its onboarding is switched off (its fields can still read
+ * the name).
  *
- * Reads both shapes the app stores: the row's JSON string and an already-parsed
- * object. Ids are made unique here because the editor, the questions window and
- * the seeding all key by id, and cards saved before that rule (or written via
- * the API) may still repeat one.
+ * Reads the row's JSON string and an already-parsed object. Ids are made unique here because the
+ * editor, the questions window and the seeding all key by id, and a saved card may still repeat
+ * one.
  */
 export function readCardOnboarding(data: unknown): CardOnboarding | null {
   let card: unknown = data;
@@ -619,18 +613,12 @@ export function getRelevantCardVariables(
 }
 
 /**
- * The names the Card tab offers as insertable chips, in card order.
+ * The names the Card tab offers as insertable chips, in card order. Kept out of the editor so a
+ * regression can check the rule itself.
  *
- * Lives here, not in the editor, so the rule can be pinned by a regression
- * instead of a test that restates it — a copy of the rule would keep passing
- * after the editor's changed.
- *
- * The gate is the user's: nothing at all unless onboarding is enabled and the
- * card actually declares questions. Every declared name is then offered, whether
- * or not a field reads it yet. A usage filter would invert the workflow, because
- * a name is unused precisely until the author inserts it — the chip would only
- * appear after the tag had been typed by hand. The unused warning reports the
- * "nothing reads this" case instead, and one answer may belong in several fields.
+ * None unless onboarding is enabled and the card declares questions. Every declared name is then
+ * offered, whether or not a field reads it yet: a name is unused until the author inserts it, so a
+ * usage filter would hide the chip exactly when it is needed.
  */
 export function getCardVariableChipNames(onboarding: CharacterOnboarding | null | undefined): string[] {
   if (!onboarding?.enabled) return [];
@@ -741,21 +729,17 @@ export function resolveCardVariables(
     if (!isAnswered(ownAnswer(answers, name))) continue;
     taken.add(name);
     const value = blankOnboardingNames(names, ctx.variables[name] ?? "").trim();
-    // A leftover tag is only usable when something still resolves it. The engine
-    // runs its built-in passes before the `{{name}}` catch-all, so `{{user}}` /
-    // `{{char}}` stay live and are filled in when the prompt is built — dropping
-    // them would lose an answer like `"{{user}}'s old friend"`. Any OTHER
-    // leftover names a question, which nothing resolves once this map is
-    // written, so the prompt would show it raw and the answer is not stored.
+    // A leftover tag is only usable when something still resolves it. The engine runs its built-in
+    // passes before the `{{name}}` catch-all, so `{{user}}` / `{{char}}` stay live and are filled
+    // in when the prompt is built (`"{{user}}'s old friend"`). Any OTHER leftover names a question,
+    // which the prompt would show raw, so the answer is not stored.
     //
-    // Order matters: the blanking above only rewrites names in THIS list, so a
-    // reference to a sibling question is already substituted or emptied by the
-    // time this runs, and the guard covers what it leaves. A value that blanks
-    // down to nothing fails the `!value` test rather than being stored empty.
+    // Order matters: the blanking above only rewrites names in THIS list, so a reference to a
+    // sibling question is already substituted or emptied here. A value that blanks down to nothing
+    // fails the `!value` test.
     //
-    // Length is capped to the route's limit too: a longer answer makes
-    // PATCH /chats/:id/metadata reject the WHOLE macroVariables patch, so one
-    // long answer would lose every other answer with it.
+    // Length is capped to the route's limit too: a longer answer makes PATCH /chats/:id/metadata
+    // reject the WHOLE macroVariables patch, and every other answer with it.
     if (!value || value.length > MAX_CHAT_VARIABLE_VALUE_LENGTH || unresolvedNonMacroName(value) !== null) continue;
     entries.push([name, value]);
     stored += 1;
@@ -765,22 +749,18 @@ export function resolveCardVariables(
 }
 
 /**
- * Rebuild the answers a chat already holds, so a questions window opened after
- * setup shows what the chat saved instead of every question's first option.
- * Without this, saving an answer the player DID edit also rewrites the ones they
- * did not touch (#7797 review).
+ * Rebuild the answers a chat already holds, so a questions window opened after setup shows what the
+ * chat saved. With every question's first option shown instead, saving one edited answer would
+ * rewrite the others (#7797).
  *
- * The stored string is what `resolveCardVariables` wrote: a free-text answer as
- * typed, or a chosen option's VALUE (the label when the value is blank), joined by
- * the separator for a multi-select. Matching both forms is what puts a choice back
- * on its own option.
+ * The stored string is what `resolveCardVariables` wrote: a free-text answer as typed, or a chosen
+ * option's VALUE (the label when the value is blank), joined by the separator for a multi-select.
+ * Both forms are matched.
  *
- * A value the current options cannot express — the author edited the choices, or
- * an option value is a macro whose expansion was stored — becomes an EMPTY choice,
- * which renders unselected and writes nothing: the stored value survives an
- * untouched save, and picking an option still replaces it. A single choice that
- * allows an own answer takes that value as typed text instead, because that is
- * where the window keeps player-written answers.
+ * A value the current options cannot express (the author edited the choices, or the stored value is
+ * an expanded macro) becomes an EMPTY choice, which renders unselected and writes nothing, so the
+ * stored value survives an untouched save. A single choice that allows an own answer takes it as
+ * typed text instead.
  */
 export function answersFromStoredValues(
   variables: readonly CharacterOnboardingVariable[],
@@ -828,18 +808,12 @@ function storedOptionId(variable: CharacterOnboardingVariable, part: string): st
 /**
  * The one map written to a chat when several cards ask their questions at once.
  *
- * Every card's answers share the chat's variables, so a name two cards declare is
- * written once, by the last card that asks it — the same card the clash warning
- * names last.
+ * Every card's answers share the chat's variables, so a name two cards declare is written once, by
+ * the last card that asks it — the same card the clash warning names last.
  *
- * The merge keeps only names the card actually ASKS, and that filter is the point
- * of this helper. `resolveCardVariables` writes a declared name even when nothing
- * asked it, because its answer map carries a default for every declared question.
- * Such a name is not "relevant", so it never reaches the clash warning and is
- * never rendered — merging it anyway let a card overwrite another card's real
- * answer for that name with its own first option, with nothing shown to the
- * player. Restricting the merge to the asked names makes what is written exactly
- * what the window displayed.
+ * Only names the card actually ASKS are merged. `resolveCardVariables` also writes a default for
+ * every declared question nobody was asked, and merging those would let a card overwrite another
+ * card's real answer without anything shown to the player.
  */
 export function mergeCardVariables(
   entries: ReadonlyArray<{ onboarding: CharacterOnboarding; answers: OnboardingAnswers }>,
@@ -856,18 +830,14 @@ export function mergeCardVariables(
 }
 
 /**
- * The chat variables a roster change should remove: names the LEAVING cards'
- * enabled character questions own, minus every name a card that stays declares.
+ * The chat variables a roster change should remove: names the LEAVING cards' enabled character
+ * questions own, minus every name a card that stays declares.
  *
- * The leaving side is gated on `enabled` because that is the only state in which
- * onboarding wrote these names (the seeding and the questions window both check
- * it); a switched-off block owns nothing. The staying side is NOT gated: a card
- * whose onboarding was switched off after its values were written can still read
- * the name in its own fields, and deleting a value another card may read is the
- * worse outcome.
+ * The leaving side is gated on `enabled`, because onboarding only writes these names in that state.
+ * The staying side is NOT: a card switched off after its values were written can still read the
+ * name in its own fields, and deleting a value another card may read is the worse outcome.
  *
- * A staying card that only READS a name without declaring a question for it is
- * not protected: a cross-card reference is not a declaration.
+ * A staying card that only READS a name without declaring a question for it is not protected.
  */
 export function cardVariableNamesToDrop(
   removed: ReadonlyArray<CharacterOnboarding | null | undefined>,
@@ -891,24 +861,17 @@ export function cardVariableNamesToDrop(
 }
 
 /**
- * The card variables a chat should START with, so a card field never reaches the
- * model with a raw `{{tag}}` in it.
+ * The card variables a chat should START with, so a card field never reaches the model with a raw
+ * `{{tag}}` in it.
  *
- * Only the Roleplay wizard asks the character questions, but a chat can also be
- * created without it (Quick Start, the conversation wizard, start-from-card).
- * Those paths have no answers at all, so every declared name is seeded with its
- * own default — the value the question would have shown first. A field is then
- * filled with something sensible instead of the literal tag.
+ * Only the Roleplay wizard asks the character questions. A chat created another way (Quick Start,
+ * the conversation wizard, start-from-card) has no answers, so every declared name is seeded with
+ * the value the question would have shown first. The wizard's own answers and a `{{setvar}}` write
+ * during play overwrite the seed.
  *
- * This is a starting point, not a decision: the wizard's own answers overwrite
- * whatever it seeded (its `macroVariables` patch runs after creation), and a
- * `{{setvar}}` write during play overwrites both.
- *
- * `{{user}}` and `{{char}}` stay LIVE in a seeded value, exactly as they do in
- * the persona path: this file's own convention resolves both to themselves, so
- * `"{{user}}'s old friend"` seeds that text and the engine fills in the name at
- * generation time. Any OTHER name still holding a tag is dropped instead, since
- * the prompt inserts a value in one non-recursive pass and would show it raw.
+ * `{{user}}` and `{{char}}` stay LIVE in a seeded value, as in the persona path. A value still
+ * holding any OTHER tag is dropped, since the prompt inserts it in one non-recursive pass and would
+ * show it raw.
  */
 export function seedCardVariables(onboarding: CharacterOnboarding | null | undefined): Record<string, string> {
   const variables = onboarding?.cardVariables ?? [];
@@ -1069,9 +1032,8 @@ export function validateOnboarding(onboarding: CharacterOnboarding, card?: Onboa
       : readNames(
           [
             ...onboardingCardFieldTexts(card),
-            // A card question reached only from another card question's option is
-            // used, exactly as on the persona side above. Without this it was
-            // flagged unused while the question that asks it was not.
+            // A card question reached only from another card question's option is used, exactly as
+            // on the persona side above.
             ...(onboarding.cardVariables ?? []).flatMap((variable) => variable.options.map((option) => option.value)),
           ].join("\n"),
         ),

@@ -33,9 +33,11 @@ import { useContextMenu } from "../../hooks/use-context-menu";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 import { api } from "../../lib/api-client";
+import { removeAttachment } from "../../lib/remove-attachment";
 import { chatKeys } from "../../hooks/use-chats";
 import { useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import type { CharacterMap, MessageSelectionToggle, PersonaInfo } from "./chat-area.types";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { userMessageAvatar } from "./user-message-avatar";
 import { MESSAGE_SELECTION_SURFACE_CLASS } from "./message-selection-styles";
 import { GenerationReplayDetailsModal, hasGenerationReplayDetails } from "./GenerationReplayDetailsModal";
@@ -45,11 +47,13 @@ import {
   ConversationMessageLightbox,
   ConversationMessageEditForm,
   ConversationMessageSwipes,
+  type ConversationMessagePart,
   type MessageData,
   type MessageRenderContext,
 } from "./ConversationMessageShared";
 import { MessageReplyPreview } from "./MessageReplyPreview";
 import { ConversationMessageActions } from "./ConversationMessageActions";
+import { buildAIVisibilityCharacters } from "./AIVisibilityAvatars";
 import { SystemMessage } from "./SystemMessage";
 import { RoleplayMessagePreview } from "./ChatMessage";
 import { MessageMarkIndicators } from "./MessageMarks";
@@ -62,6 +66,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { resolveMessageReasoningDisplay } from "../../lib/message-reasoning";
+import { hasPartBySomeoneElse } from "../../lib/message-speaker";
 import {
   findRetargetableUserReaction,
   removeCharacterReaction,
@@ -71,6 +76,7 @@ import {
   USER_REACTOR,
   type ReactionSegmentTarget,
 } from "../../lib/reactions";
+import type { TFunction } from "i18next";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { formatClockTime } from "../../lib/format";
@@ -79,17 +85,18 @@ const EMPTY_CUSTOM_EMOJI_MAP = new Map<string, string>();
 const EMPTY_CUSTOM_STICKER_MAP = new Map<string, string>();
 const CONVERSATION_MESSAGE_CHROME_RING_CLASS = "ring-[var(--marinara-chat-chrome-focus-ring)]";
 
-function formatCallDuration(value: unknown): string | null {
+function formatCallDuration(value: unknown, localize: TFunction): string | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   const seconds = Math.max(0, Math.round(value / 1000));
   const minutes = Math.floor(seconds / 60);
   const remaining = seconds % 60;
-  if (minutes <= 0) return `${remaining} seconds`;
-  if (minutes === 1) return remaining > 0 ? `1 minute ${remaining} seconds` : "1 minute";
-  return remaining > 0 ? `${minutes} minutes ${remaining} seconds` : `${minutes} minutes`;
+  const parts: string[] = [];
+  if (minutes > 0) parts.push(localize("errors.duration.minutes", { count: minutes }));
+  if (remaining > 0 || minutes === 0) {
+    parts.push(localize("errors.duration.seconds", { count: remaining }));
+  }
+  return parts.join(" ");
 }
-
-// Public props interface (unchanged external API)
 
 interface ConversationMessageProps {
   message: MessageData;
@@ -102,7 +109,7 @@ interface ConversationMessageProps {
   plainUserMessages?: boolean;
   forceShowActions?: boolean;
   messageStyle?: ConversationMessageStyle;
-  contentParts?: string[];
+  contentParts?: ConversationMessagePart[];
   visiblePartCount?: number;
   visibleSegmentCount?: number;
   bubbleGroupPosition?: "single" | "first" | "middle" | "last";
@@ -214,7 +221,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const presetVariables = useMessagePresetVariables(`${message.id}:${message.activeSwipeIndex ?? 0}`);
   const scopedRegexMode = useMemo(() => parseChatMetadata(activeChatMetadata).scopedRegexMode, [activeChatMetadata]);
   const chatVariables = useMemo(() => readChatVariables(activeChatMetadata), [activeChatMetadata]);
-  const { applyToAIOutput, applyToUserDisplay } = useApplyRegex();
+  const { applyToAIOutput, applyToUserDisplay, isWaitingForRegex } = useApplyRegex();
 
   const { translate, translations, translationSources, translating } = useTranslate();
   const translatedText = translations[message.id];
@@ -226,7 +233,9 @@ export const ConversationMessage = memo(function ConversationMessage({
   const isSystem = message.role === "system";
   const isBubbleStyle = messageStyle === "bubble";
   const isGuided = guideGenerations && hasDraftInput;
-  const regenerateButtonTitle = isGuided ? "Regenerate (guided)" : "Regenerate";
+  const regenerateButtonTitle = isGuided
+    ? localizeUi("ui.chat.chatmessage.regenerateGuided")
+    : localizeUi("ui.chat.chatmessage.regenerate");
   const regenerateGuidedClass = isGuided
     ? "text-[var(--primary)] bg-[var(--primary)]/15 ring-1 ring-[var(--primary)]/30 hover:text-[var(--primary)] hover:bg-[var(--primary)]/20"
     : undefined;
@@ -238,7 +247,6 @@ export const ConversationMessage = memo(function ConversationMessage({
     [chatFontSize, chatFontColor],
   );
 
-  // Parse extra
   const extra = useMemo(() => {
     if (!message.extra) return {} as Record<string, any>;
     return typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
@@ -319,6 +327,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     return new Map(Array.from(characterMap).filter(([id]) => allowedIds.has(id)));
   }, [characterMap, chatCharacterIds, message.characterId]);
 
+  const speakerCharacters = useMemo(
+    () => buildAIVisibilityCharacters(chatCharacterIds, characterMap),
+    [characterMap, chatCharacterIds],
+  );
+
   const charInfo = message.characterId && scopedCharacterMap ? scopedCharacterMap.get(message.characterId) : null;
   const fallbackChatCharacterEntry = useMemo(() => {
     if (!scopedCharacterMap) return null;
@@ -361,11 +374,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     : getAvatarCropStyle(resolvedCharacterInfo?.avatarCrop);
   const displayName = isUser
     ? plainUserMessages
-      ? "You"
+      ? localizeUi("chat.settings.branchGraphSpeakerYou")
       : msgPersona
-        ? (msgPersona.name ?? "You")
-        : (personaInfo?.name ?? "You")
-    : (primaryCharInfo?.name ?? "Assistant");
+        ? (msgPersona.name ?? localizeUi("chat.settings.branchGraphSpeakerYou"))
+        : (personaInfo?.name ?? localizeUi("chat.settings.branchGraphSpeakerYou"))
+    : (primaryCharInfo?.name ?? localizeUi("chat.advancedMemory.speaker.assistant"));
   const nameColor = isUser
     ? plainUserMessages
       ? undefined
@@ -456,9 +469,8 @@ export const ConversationMessage = memo(function ConversationMessage({
       }
     : undefined;
 
-  // #3164: seed display randomness by message identity — this site previously
-  // passed no seed, so every {{random}}/{{roll}} re-rolled (Math.random) on
-  // every recompute, even for finished messages.
+  // #3164: seed display randomness by message identity. Without a seed every {{random}}/{{roll}}
+  // re-rolls on every recompute, even for finished messages.
   const renderedContent = useMemo(() => {
     const randomSeed = `${message.id}:${message.activeSwipeIndex ?? 0}`;
     const resolveDisplayMacros = (value: string) => resolveMessageMacros(value, macroContext, { randomSeed });
@@ -469,6 +481,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           resolveMacros: resolveDisplayMacros,
           scopedMode: scopedRegexMode,
           characterId: message.characterId,
+          live: isStreaming,
         }),
       );
     }
@@ -478,6 +491,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           resolveMacros: resolveDisplayMacros,
           scopedMode: scopedRegexMode,
           characterId: message.characterId,
+          live: isStreaming,
         })
       : message.content;
     return formatTextQuotes(resolveDisplayMacros(userText), quoteFormat);
@@ -485,6 +499,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     applyToAIOutput,
     applyToUserDisplay,
     message.extra,
+    isStreaming,
     isSystem,
     isUser,
     macroContext,
@@ -499,7 +514,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const renderedContentParts = useMemo(() => {
     if (!contentParts?.length) return null;
     const count = Math.max(1, Math.min(visiblePartCount ?? contentParts.length, contentParts.length));
-    return contentParts.slice(0, count).map((part, partIndex) => {
+    const rendered = contentParts.slice(0, count).map(({ text: part }, partIndex) => {
       const randomSeed = `${message.id}:${message.activeSwipeIndex ?? 0}:${partIndex}`;
       const resolveDisplayMacros = (value: string) => resolveMessageMacros(value, macroContext, { randomSeed });
       if (!isUser && !isSystem) {
@@ -509,6 +524,8 @@ export const ConversationMessage = memo(function ConversationMessage({
             resolveMacros: resolveDisplayMacros,
             scopedMode: scopedRegexMode,
             characterId: message.characterId,
+            place: `part-${partIndex}`,
+            live: isStreaming,
           }),
         );
       }
@@ -518,15 +535,41 @@ export const ConversationMessage = memo(function ConversationMessage({
             resolveMacros: resolveDisplayMacros,
             scopedMode: scopedRegexMode,
             characterId: message.characterId,
+            place: `part-${partIndex}`,
+            live: isStreaming,
           })
         : part;
       return formatTextQuotes(resolveDisplayMacros(userPart), quoteFormat);
     });
+    const paragraphs: ConversationMessagePart[] = [];
+    for (const [index, text] of rendered.entries()) {
+      const { continuesParagraph, blankLinesBefore = 0 } = contentParts[index]!;
+      if (continuesParagraph) {
+        paragraphs[paragraphs.length - 1]!.text += "\n" + text;
+        continue;
+      }
+      // The display scripts see each part alone, so they get the line breaks between two parts here. The built-in
+      // Collapse Excess Newlines then works as it does in Bubbles. A script that writes text there keeps the count.
+      let shownBlankLines = blankLinesBefore;
+      if (blankLinesBefore > 1) {
+        // One line break ends the part before, and each blank line adds one.
+        const breaks = applyToAIOutput("\n".repeat(blankLinesBefore + 1), {
+          depth: messageDepth,
+          scopedMode: scopedRegexMode,
+          characterId: message.characterId,
+          place: `breaks-${index}`,
+        });
+        if (!breaks.trim()) shownBlankLines = Math.max(0, breaks.split("\n").length - 2);
+      }
+      paragraphs.push({ text, blankLinesBefore: shownBlankLines });
+    }
+    return paragraphs;
   }, [
     applyToAIOutput,
     applyToUserDisplay,
     message.extra,
     contentParts,
+    isStreaming,
     isSystem,
     isUser,
     macroContext,
@@ -549,34 +592,8 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Attachment removal
   const qc = useQueryClient();
   const handleRemoveAttachment = useCallback(
-    async (index: number) => {
-      const current = (extra.attachments as any[]) ?? [];
-      const updated = current.filter((_: any, i: number) => i !== index);
-      const msgKey = chatKeys.messages(message.chatId);
-      const previous = qc.getQueryData<InfiniteData<Message[]>>(msgKey);
-      qc.setQueryData<InfiniteData<Message[]>>(msgKey, (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) =>
-            page.map((m) => {
-              if (m.id !== message.id) return m;
-              const ex = typeof m.extra === "string" ? JSON.parse(m.extra) : (m.extra ?? {});
-              return { ...m, extra: { ...ex, attachments: updated } } as Message;
-            }),
-          ),
-        };
-      });
-      try {
-        await api.patch(`/chats/${message.chatId}/messages/${message.id}/extra`, { attachments: updated });
-      } catch (err) {
-        qc.setQueryData(msgKey, previous);
-        toastError(err, localizeUi("ui.chat.conversationmessage.failedToRemoveAttachment"));
-      } finally {
-        await qc.invalidateQueries({ queryKey: msgKey });
-      }
-    },
-    [extra.attachments, message.chatId, message.id, qc, localizeUi],
+    (index: number) => void removeAttachment(qc, message.chatId, message.id, index),
+    [message.chatId, message.id, qc],
   );
 
   // Reactions
@@ -612,7 +629,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   );
 
   // Toggle the human's reaction. `target` aims it at one grouped speaker segment
-  // (issue #3210); omitted, it applies to the whole message as before.
+  // (issue #3210); omitted, it applies to the whole message.
   const handleToggleReaction = useCallback(
     (emoji: string, imageUrl: string | null, target?: ReactionSegmentTarget) =>
       applyReactions(toggleReaction(reactions, emoji, USER_REACTOR, imageUrl, target)),
@@ -622,8 +639,10 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Resolve a reactor id to a display name for the chip tooltips.
   const resolveReactorName = useCallback(
     (reactorId: string) =>
-      reactorId === USER_REACTOR ? "You" : (scopedCharacterMap?.get(reactorId)?.name ?? "Someone"),
-    [scopedCharacterMap],
+      reactorId === USER_REACTOR
+        ? localizeUi("chat.settings.branchGraphSpeakerYou")
+        : (scopedCharacterMap?.get(reactorId)?.name ?? localizeUi("chat.notifications.someone")),
+    [scopedCharacterMap, localizeUi],
   );
 
   // Toggle the user's membership in an existing reaction entry (chip click) —
@@ -718,7 +737,8 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   useEffect(() => {
     if (initialRenderRef.current) {
-      initialRenderRef.current = false;
+      // A text that waits for its slow regexes has not been shown yet, so what replaces it is no new reply to reveal.
+      initialRenderRef.current = isWaitingForRegex("text");
       setInternalVisibleSegments(segmentCount);
       prevContentRef.current = displayedContent;
       prevTranslationOnlyRef.current = showTranslationOnly;
@@ -745,7 +765,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     setInternalVisibleSegments(segmentCount);
     prevContentRef.current = displayedContent;
     prevTranslationOnlyRef.current = showTranslationOnly;
-  }, [displayedContent, segmentCount, showTranslationOnly]);
+  }, [displayedContent, segmentCount, showTranslationOnly, isWaitingForRegex]);
   const visibleSegments =
     segmentCount > 0 ? Math.max(1, Math.min(visibleSegmentCount ?? internalVisibleSegments, segmentCount)) : 0;
 
@@ -899,7 +919,9 @@ export const ConversationMessage = memo(function ConversationMessage({
 
   // Bubble-specific derived values
   const streamingBubbleDraftContent =
-    isBubbleStyle && !!isStreaming && displayedContentParts?.length ? displayedContentParts.join("\n\n") : null;
+    isBubbleStyle && !!isStreaming && displayedContentParts?.length
+      ? displayedContentParts.map((part) => part.text).join("\n\n")
+      : null;
   const shouldHideUserAvatar = (isUser && !!hideUserAvatar) || (isBubbleStyle && isUser);
   const bubbleCornerClass = isUser
     ? bubbleGroupPosition === "single"
@@ -1047,7 +1069,8 @@ export const ConversationMessage = memo(function ConversationMessage({
     isUser,
     isGrouped: !!isGrouped,
     displayName: headerDisplayName,
-    avatarUrl,
+    // Only the small portrait uses the preview. About Me and the full viewer keep the original.
+    avatarUrl: isUser ? avatarUrl : avatarPreviewSrc(avatarUrl, resolvedCharacterInfo?.avatarCrop),
     avatarCropStyle,
     avatarCornerClass: conversationAvatarShape === "square" ? "rounded-lg" : "rounded-full",
     nameColor,
@@ -1173,6 +1196,11 @@ export const ConversationMessage = memo(function ConversationMessage({
           open={showGenerationReplay}
           replay={generationReplay}
           message={message}
+          guideTargets={
+            charIdByName && hasPartBySomeoneElse(message.content, message.characterId, charIdByName)
+              ? undefined
+              : speakerCharacters
+          }
           onClose={() => setShowGenerationReplay(false)}
         />
       )}
@@ -1209,7 +1237,6 @@ export const ConversationMessage = memo(function ConversationMessage({
     </>
   );
 
-  // System message
   if (isSystem) {
     if (turnGameResult) {
       return (
@@ -1272,18 +1299,18 @@ export const ConversationMessage = memo(function ConversationMessage({
     }
     if (conversationCallEvent) {
       const status = typeof conversationCallEvent.status === "string" ? conversationCallEvent.status : "";
-      const duration = formatCallDuration(conversationCallEvent.durationMs);
+      const duration = formatCallDuration(conversationCallEvent.durationMs, localizeUi);
       const timestamp = formatClockTime(message.createdAt);
       const title =
         status === "ended"
-          ? "Call Ended"
+          ? localizeUi("ui.chat.conversationmessage.callEnded")
           : status === "declined"
-            ? "Call Declined"
+            ? localizeUi("ui.chat.conversationmessage.callDeclined")
             : status === "missed"
-              ? "Missed Call"
+              ? localizeUi("ui.chat.conversationmessage.missedCall")
               : status === "ringing"
-                ? "Incoming Call"
-                : "Call Started";
+                ? localizeUi("ui.chat.conversationmessage.incomingCall")
+                : localizeUi("ui.chat.conversationmessage.callStarted");
       const subtitle =
         status === "ended" && duration
           ? `${duration}${timestamp ? ` - ${timestamp}` : ""}`
@@ -1478,7 +1505,7 @@ export const ConversationMessage = memo(function ConversationMessage({
                 {localizeUi("ui.chat.conversationmessage.failedReply")}
               </button>
               <span aria-hidden="true">·</span>
-              <button type="button" onClick={onRetryFailedReply} className="mari-link">
+              <button type="button" data-tour="failed-reply-retry" onClick={onRetryFailedReply} className="mari-link">
                 {localizeUi("ui.chat.conversationmessage.retryFailedReply")}
               </button>
             </p>
@@ -1518,6 +1545,7 @@ export const ConversationMessage = memo(function ConversationMessage({
               onShowThinking={() => setShowThinking(true)}
               onPickReaction={handleToggleReaction}
               speech={speechAction}
+              speakerCharacters={groupedSegments || isStreaming ? undefined : speakerCharacters}
               contextMenu={messageContextMenu.menu}
               onCloseContextMenu={messageContextMenu.close}
             />

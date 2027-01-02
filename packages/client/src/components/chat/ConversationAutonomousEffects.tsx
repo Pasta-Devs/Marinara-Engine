@@ -8,6 +8,7 @@ import { generateClientId } from "../../lib/utils";
 import { useAutonomousMessaging } from "../../hooks/use-autonomous-messaging";
 import type { CharacterMap } from "./chat-area.types";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 
 type ConversationAutonomousEffectsProps = {
   chatId: string;
@@ -36,7 +37,7 @@ export function ConversationAutonomousEffects({
   const handleAutonomousMessage = useCallback(
     (characterId: string) => {
       const charInfo = characterMap.get(characterId);
-      const name = charInfo?.name ?? "Someone";
+      const name = charInfo?.name ?? translate("chat.notifications.someone");
 
       const uiState = useUIStore.getState();
       playConfiguredNotificationPing(uiState.convoNotificationSound, uiState.notificationSoundsOnlyWhenUnfocused);

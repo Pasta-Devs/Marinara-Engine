@@ -8,9 +8,8 @@ export const updateGameStateToolManifest = {
     type: "object",
     properties: {
       type: {
-        // Only these two are written back to the game state. The four that used to be
-        // listed here (stat_change, inventory_add, inventory_remove, quest_update) were
-        // reported as applied and then dropped, so they are no longer offered.
+        // Only these two are written back to the game state, so nothing else is offered: a change
+        // listed here without being written would be reported as applied and then dropped.
         type: "string",
         description: "Type of update",
         enum: ["location_change", "time_advance"],

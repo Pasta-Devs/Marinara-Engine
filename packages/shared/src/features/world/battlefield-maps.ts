@@ -38,9 +38,9 @@ const damageWords = z.array(z.string().trim().min(1).max(40)).max(16).optional()
 export const worldBattlefieldPropSchema = z
   .object({
     /** `p<n>`, as the editor numbers them. */
-    id: z.string().regex(/^p\d{1,4}$/, "A prop's id is p and a number"),
+    id: z.string().regex(/^p\d{1,4}$/, "A prop's id must be p followed by a number"),
     label: promptSafeText(40)
-      .refine((value) => value.trim().length > 0, "A prop's label needs more than spaces")
+      .refine((value) => value.trim().length > 0, "A prop's label cannot be blank")
       // The recap lists what broke split by semicolons, and a story reads it back that way.
       .refine((value) => !value.includes(";"), "A prop's label cannot contain a semicolon"),
     cells: z
@@ -67,7 +67,11 @@ export const worldBattlefieldPropSchema = z
       .strict()
       .optional(),
     /** Its sprite in the board's pack (1.333): `bp_<name>`, and `bp_<name>_broken` once broken. */
-    art: z.string().max(60).regex(BOARD_PROP_ART, "A prop's art is bp_ then lowercase words joined by _").optional(),
+    art: z
+      .string()
+      .max(60)
+      .regex(BOARD_PROP_ART, "A prop's art must be bp_ followed by lowercase words joined by _")
+      .optional(),
   })
   .strict();
 export type WorldBattlefieldProp = z.infer<typeof worldBattlefieldPropSchema>;
@@ -82,7 +86,7 @@ const boardCarry = z
  *  ice cracking, a wheel turning, the ground freezing in rings. */
 export const worldBattlefieldEventSchema = z
   .object({
-    id: z.string().regex(/^e\d{1,4}$/, "A board event's id is e and a number"),
+    id: z.string().regex(/^e\d{1,4}$/, "A board event's id must be e followed by a number"),
     label: promptSafeText(60).optional(),
     at: z.enum(["round-start", "round-end"]),
     from: z.number().int().min(1).max(100).optional(),
@@ -145,20 +149,20 @@ export const worldBattlefieldEventSchema = z
         tell: promptSafeText(200).optional(),
       })
       .strict()
-      .refine((change) => Object.keys(change).length > 0, "A board event changes something"),
+      .refine((change) => Object.keys(change).length > 0, "A board event must change something"),
   })
   .strict()
   .refine(
     (event) => !event.change.rotate || ("block" in event.where && event.where.block.w === event.where.block.h),
-    "Only a square block turns",
+    "Only a square block can be rotated",
   );
 export type WorldBattlefieldEvent = z.infer<typeof worldBattlefieldEventSchema>;
 
 export const worldBattlefieldMapSchema = z
   .object({
     /** `b<n>`, as the editor numbers them. */
-    id: z.string().regex(/^b\d{1,4}$/, "A battlefield's id is b and a number"),
-    name: promptSafeText(60).refine((value) => value.trim().length > 0, "A name needs more than spaces"),
+    id: z.string().regex(/^b\d{1,4}$/, "A battlefield's id must be b followed by a number"),
+    name: promptSafeText(60).refine((value) => value.trim().length > 0, "A name cannot be blank"),
     /** The place it is fought at: a compiled place or one added by hand. */
     place: z.string().min(1).max(16),
     size: z.enum(["small", "medium", "large"]),
@@ -171,18 +175,18 @@ export const worldBattlefieldMapSchema = z
       .max(80)
       .regex(
         /^(?:[a-z0-9][a-z0-9_-]{0,15}\/)?[a-z0-9][a-z0-9_-]{0,63}$/,
-        "A pack's id is lowercase letters, digits, _ and -",
+        "A pack's id must use only lowercase letters, digits, _ and -",
       )
       .optional(),
     /** Its tiles, a row of characters each (p plains, f forest, m mountain, r ruin, w water, # wall). */
     rows: z
-      .array(z.string().regex(/^[pfmrw#]{1,14}$/, "A battlefield row is p, f, m, r, w or # per tile"))
+      .array(z.string().regex(/^[pfmrw#]{1,14}$/, "A battlefield row must use p, f, m, r, w or # for each tile"))
       .min(1)
       .max(10),
     /** How high each tile stands, a row of digits 0 to 3 each, the same shape as `rows`.
      *  Left out on level ground. A step of two levels or more is a cliff nobody walks. */
     heights: z
-      .array(z.string().regex(/^[0-3]{1,14}$/, "A battlefield's height row is a digit from 0 to 3 per tile"))
+      .array(z.string().regex(/^[0-3]{1,14}$/, "A battlefield's height row must use a digit from 0 to 3 for each tile"))
       .min(1)
       .max(10)
       .optional(),
@@ -191,7 +195,7 @@ export const worldBattlefieldMapSchema = z
     /** Growth on its tiles from the start (Capability API 1.318), a row of characters each, the same
      *  shape as `rows`: g growth, . none. */
     growth: z
-      .array(z.string().regex(/^[g.]{1,14}$/, "A battlefield's growth row is g or . per tile"))
+      .array(z.string().regex(/^[g.]{1,14}$/, "A battlefield's growth row must use g or . for each tile"))
       .min(1)
       .max(10)
       .optional(),
@@ -250,14 +254,14 @@ export const worldBattlefieldMapSchema = z
       })
       .strict()
       .refine((rule) => !!rule.tracks || !!rule.applies, {
-        message: "A light rule moves a track or puts a condition on",
+        message: "A light rule must change a track or apply a condition",
       })
       .optional(),
     /** The season each tile is in (Capability API 1.351), a row of letters each, the same shape as `rows`:
      *  a letter `seasonKeys` names, or `.` for the season of the place it is fought at. A fight starts with
      *  them, and the round's map events may change them. */
     seasons: z
-      .array(z.string().regex(/^[a-z.]{1,14}$/, "A battlefield's season row is a letter or . per tile"))
+      .array(z.string().regex(/^[a-z.]{1,14}$/, "A battlefield's season row must use a letter or . for each tile"))
       .min(1)
       .max(10)
       .optional(),
@@ -290,25 +294,25 @@ export function worldBattlefieldIssues(map: WorldBattlefieldMap): string[] {
     map.growth &&
     (map.growth.length !== map.rows.length || map.growth.some((row, y) => row.length !== map.rows[y]!.length))
   )
-    issues.push("Its growth rows are not the shape of its tiles");
+    issues.push("The growth rows do not match the size of the tile rows");
   const eventIds = new Set<string>();
   for (const event of map.events ?? []) {
-    if (eventIds.has(event.id)) issues.push(`Two board events are numbered ${event.id}`);
+    if (eventIds.has(event.id)) issues.push(`Two board events have the id ${event.id}`);
     eventIds.add(event.id);
   }
   for (const prop of map.props ?? []) {
-    if (ids.has(prop.id)) issues.push(`Two props are numbered ${prop.id}`);
+    if (ids.has(prop.id)) issues.push(`Two props have the id ${prop.id}`);
     ids.add(prop.id);
     if (prop.cells.some((cell) => cell.x >= grid.width || cell.y >= grid.height)) {
-      issues.push(`${prop.label} stands off the board`);
+      issues.push(`${prop.label} is outside the board`);
     }
   }
   if (map.seasons) {
     if (map.seasons.length !== map.rows.length || map.seasons.some((row, y) => row.length !== map.rows[y]!.length)) {
-      issues.push("Its seasons are not the shape of its tiles.");
+      issues.push("The season rows do not match the size of the tile rows.");
     }
     const unnamed = [...new Set(map.seasons.join("").replace(/\./g, ""))].filter((key) => !map.seasonKeys?.[key]);
-    if (unnamed.length) issues.push(`Its seasons use ${unnamed.join(", ")}, which seasonKeys does not name.`);
+    if (unnamed.length) issues.push(`The season rows use ${unnamed.join(", ")}, which seasonKeys does not list.`);
   }
   return issues;
 }

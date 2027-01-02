@@ -63,6 +63,8 @@ export function isSseReplyWritable(reply: GenerationOutput): boolean {
 
 export function startSseReply(reply: GenerationOutput, extraHeaders: Record<string, string> = {}) {
   if (isEventSink(reply)) return reply.start(extraHeaders);
+  // Already started when the request had to wait for packages.
+  if (reply.raw.headersSent) return;
   reply.raw.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -89,11 +91,17 @@ export function startSseKeepalive(reply: GenerationOutput, intervalMs = 15_000):
 /** Outputs that have told their client how the generation ended, with a "done" or an "error" event. */
 const settledOutputs = new WeakSet<GenerationOutput>();
 
+/** What the first "error" event of an output said, also when its client was gone by then and never heard it. */
+const outputErrors = new WeakMap<GenerationOutput, string>();
+
 /**
  * False when the event was not written, and also when it was but the response's buffer is now full: a loop that
  * forwards a provider's pieces then waits with waitForOutputRoom().
  */
 export function sendSseEvent(reply: GenerationOutput, payload: SsePayload): boolean {
+  if (payload.type === "error" && typeof payload.data === "string" && !outputErrors.has(reply)) {
+    outputErrors.set(reply, payload.data);
+  }
   if (!isSseReplyWritable(reply)) return false;
   if (payload.type === "done" || payload.type === "error") settledOutputs.add(reply);
   try {
@@ -151,6 +159,11 @@ export function generationOutputSettled(reply: GenerationOutput): boolean {
   return settledOutputs.has(reply);
 }
 
+/** The text of the output's first "error" event, sent or not. */
+export function generationOutputError(reply: GenerationOutput): string | undefined {
+  return outputErrors.get(reply);
+}
+
 export function endGenerationOutput(reply: GenerationOutput): void {
   if (isEventSink(reply)) reply.finish(200);
   else reply.raw.end();
@@ -158,6 +171,12 @@ export function endGenerationOutput(reply: GenerationOutput): void {
 
 export function rejectGenerationOutput(reply: GenerationOutput, statusCode: number, body: unknown): unknown {
   if (isEventSink(reply)) return reply.finish(statusCode, body);
+  // A stream that has started can only carry the refusal as an event.
+  if (reply.raw.headersSent) {
+    const { error, code } = body as { error?: unknown; code?: unknown };
+    sendSseEvent(reply, { type: "error", data: error, status: statusCode, code });
+    return void reply.raw.end();
+  }
   return reply.status(statusCode).send(body);
 }
 

@@ -1,4 +1,4 @@
-// Guards the tiered [fetch:] resolver introduced for #4768 phase 2: exact name →
+// Guards the tiered [fetch:] resolver introduced for #4768: exact name →
 // substring → semantic embedding shortlist, auto-opening only a single confident
 // hit and returning a candidate list on weak/ambiguous matches.
 //

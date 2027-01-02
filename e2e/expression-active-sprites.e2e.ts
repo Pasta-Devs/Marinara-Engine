@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
+import { waitForPickerWindow } from "./character-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -219,7 +220,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
         )
         .toBe(true);
       await page.screenshot({ path: info.outputPath("expression-toggle.png"), animations: "disabled" });
-      await drawer.getByRole("button", { name: "Close Chat Settings" }).click();
+      await drawer.getByRole("button", { name: "Close Chat settings" }).click();
       await expect(drawer).toHaveCount(0);
       await expect(sprites).toHaveCount(2);
       await expect(sprite(alice.id)).toBeVisible();
@@ -264,8 +265,9 @@ for (const presentation of ["classic", "visual-novel"] as const) {
       await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
       // Touch confirmation mounts asynchronously; an immediate visibility check can miss it.
       if (await page.evaluate(() => window.matchMedia("(pointer: coarse)").matches)) {
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate message", exact: true }));
         await page
-          .getByRole("dialog", { name: "Regenerate Message", exact: true })
+          .getByRole("dialog", { name: "Regenerate message", exact: true })
           .getByRole("button", { name: "Regenerate", exact: true })
           .click();
       }
@@ -295,7 +297,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
         }))
         .toEqual({ swipe: 1, ids: [bob.id] });
       await waitForGeneration();
-      const returnToVisualNovel = page.getByRole("button", { name: "Return to Visual Novel" });
+      const returnToVisualNovel = page.getByRole("button", { name: "Return to Visual novel" });
       if (await returnToVisualNovel.isVisible()) await returnToVisualNovel.click();
 
       // A retry must persist its completed set too, including a valid empty result.
@@ -332,7 +334,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
       await expect(toggle).toBeChecked();
       await toggleLabel.scrollIntoViewIfNeeded();
       await toggleLabel.click();
-      await drawer.getByRole("button", { name: "Close Chat Settings" }).click();
+      await drawer.getByRole("button", { name: "Close Chat settings" }).click();
       await expect(sprites).toHaveCount(3);
       expect(errors).toEqual([]);
     } finally {

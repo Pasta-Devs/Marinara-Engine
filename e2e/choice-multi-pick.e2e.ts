@@ -2,6 +2,7 @@
 // <select multiple>. It now opens the shared multi-pick window, and the picks are listed under the field.
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 
@@ -52,11 +53,12 @@ test("a multi-pick preset variable in list mode picks through the shared multi-p
     );
     await page.goto("/");
     const settings = await openChatSettings(page);
-    await settings.getByText("Prompt Preset", { exact: true }).click();
+    await settings.getByText("Prompt preset", { exact: true }).click();
     await page.getByRole("button", { name: "Edit preset variables", exact: true }).click();
     const modal = page.getByRole("dialog").filter({ hasText: "Choose the toppings" }).last();
     await expect(page.locator("select[multiple]")).toHaveCount(0);
     const field = modal.getByRole("button", { name: "Choose the toppings", exact: true });
+    await waitForPickerWindow(modal);
     await field.click();
     const picker = page.getByRole("dialog", { name: /^Choose the toppings/u }).last();
     // Picked out of order: the saved value still follows the list.

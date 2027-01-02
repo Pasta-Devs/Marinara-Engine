@@ -1,26 +1,26 @@
 # Character Schedules and Autonomous Messaging
 
-Autonomous messages are messages a character sends you first, after you have been quiet for a while. A schedule is a character's weekly plan that makes it seem awake, busy or asleep at different times. Both work only in Conversation Mode.
+Autonomous messages are messages a character sends you first, after you have been quiet for a while. A schedule is a character's weekly plan that makes it seem awake, busy or asleep at different times. Both work only in Conversation mode.
 
 Schedules are optional. With schedules off, characters still reach out based on their talkativeness (how often a character starts a conversation) and your presence.
 
-Jump to: [Turn on schedules](#turn-on-schedules) if you only want a schedule.
+If you only want a schedule, go to [Turn on schedules](#turn-on-schedules).
 
 ## Turn on autonomous messages
 
 Before you start: open a Conversation chat. New chats start with this on (see [Conversation Mode: Getting Started](getting-started.md)).
 
-1. Open **Chat Settings** in the chat.
-2. Find the **Autonomous Messaging** section.
-3. Turn on **Autonomous Messages**.
+1. Open **Chat settings** in the chat.
+2. Find the **Autonomous messaging** section.
+3. Turn on **Autonomous messages**.
 
-If it did not work: characters stay silent while your presence is **Do Not Disturb** (see [Your presence status](getting-started.md#your-presence-status)).
+If it did not work: characters stay silent while your presence is **Do not disturb** (see [Your presence status](getting-started.md#your-presence-status)).
 
 ### Set the check-in limit
 
-In **Chat Settings → Autonomous Messaging**, **Chat Check-In Cap** limits how many check-ins characters may send per day in this chat.
+In **Chat settings → Autonomous messaging**, **Chat check-in cap** limits how many check-ins characters may send per day in this chat.
 
-- **Default chat ceiling (talkativeness-based)** takes the limit from each character's talkativeness (table below).
+- **Default chat ceiling (talkativeness-based)** sets the limit from each character's talkativeness (table below).
 - **Numeric value** shows a number field. Enter any whole number of 1 or more. High numbers can mean many model requests and notifications.
 
 A character can also have its own **Daily safety limit** (set in its schedule). The limit for a character works like this:
@@ -39,23 +39,21 @@ A character can also have its own **Daily safety limit** (set in its schedule). 
 
 ## Turn on schedules
 
-Before you start: turn on **Autonomous Messages**.
-
-1. In **Chat Settings → Autonomous Messaging**, turn on **Schedules**. (In the new-chat wizard the same option is called **Generate Schedules**.) Schedules that already exist appear at once.
+1. In **Chat settings → Autonomous messaging**, turn on **Schedules**. (In the new-chat wizard the same option is called **Generate schedules**.) Existing schedules appear right away.
 2. Pick your time zone in the field below it.
 3. Click **Generate** to make schedules for characters that have none. The button reads **Regenerate** once schedules exist.
 4. Wait for it to finish. An **Edit schedules** list then appears with one row per character. A row says how many days are filled (for example **3 days scheduled**) or **Create schedule**. The list shows only once schedules exist.
 5. Click a character's row to open its schedule editor (next section).
 
-A schedule belongs to the character and is reused in every Conversation chat. Turning **Schedules** off in a chat keeps it off there and keeps the schedule.
+A schedule belongs to the character and is used in every Conversation chat. Turning **Schedules** off in a chat keeps it off there and keeps the schedule.
 
-Every schedule request uses the model of the **Schedules** job in **Connections → Jobs**. While that job has no model, it uses the chat's model, or Main when no chat is open. The job's **If it fails** model answers once when the first one returns an error. The **Character Schedule Manager** and the schedule editor each have a **Generation model** list that overrides the job for that window only; it is not saved. Renewals and the other places that generate schedules use the job.
+Every schedule request uses the model of the **Schedules** job in **Connections → Jobs**. While that job has no model, it uses the chat's model, or Main when no chat is open. The job's **If it fails** model answers once when the first one returns an error. The **Character schedule manager** and the schedule editor each have a **Generation model** list that overrides the job for that window only; it is not saved. Renewals and the other places that generate schedules use the job.
 
-Automatic weekly renewal is off unless you turn on **Renew weekly** for that character in the **Character Schedule Manager**. Open it with the calendar button at the bottom of **Chats** on the **CONVO** tab, next to the status box.
+Automatic weekly renewal is off unless you turn on **Renew weekly** for that character in the **Character schedule manager**. Open it with the calendar button at the bottom of **Chats** on the **CONVO** tab, next to the status box.
 
 Marinara tries a renewal once for each chat each time the app page loads. If it fails, it does not try again until you reload the page. Click **Generate** to try again.
 
-**Schedule generation preferences**, below the time zone in **Chat Settings → Autonomous Messaging**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
+**Schedule generation preferences**, below the time zone in **Chat settings → Autonomous messaging**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -71,7 +69,7 @@ At the top, **Routine profile** shows a plain-language summary of the week. Clic
 
 Open **Tuning** for the main controls.
 
-- **Chat talkativeness**: a slider with **Rare**, **Quiet**, **Balanced**, **Social** and **Very frequent**. The default is **Balanced**. It sets how often the character starts messages and joins group talk, and its default daily limit.
+- **Chat talkativeness**: a slider with **Rare**, **Quiet**, **Balanced**, **Social** and **Very frequent**. The default is **Balanced**. It sets how often the character starts messages and joins group conversations, and the default daily limit.
 - **Wait before checking in**: quiet minutes before the character may check in. The default is 120. You can use 15 to 360.
 - **Check-in moments**: chips for **Morning**, **Goodnight**, **Meal breaks**, **After busy** and **Long absence**. All are on. Click one to turn it off.
 
@@ -81,11 +79,11 @@ Open **Advanced timing** inside **Tuning** for three more controls.
 - **Delay while you're away**: extra minutes before the character replies while its status is **Away**. Leave it blank for a random 1 to 3 minutes. You can use 0 to 120.
 - **Delay while you're busy**: the same while its status is **Busy**. Leave it blank for a random 2 to 5 minutes. You can use 0 to 120.
 
-A reply to an `@mention` waits for these delays too, so 0 makes the character answer at once. With a field left blank, an `@mention` reply comes sooner: 5 to 15 seconds while **Away**, 30 to 90 seconds while **Busy**.
+A reply to an `@mention` waits for these delays too, so set the field to 0 to make the character answer immediately. With a field left blank, an `@mention` reply comes sooner: 5 to 15 seconds while **Away**, 30 to 90 seconds while **Busy**.
 
 ### Shared time: link characters' schedules
 
-Link characters who share their days, such as roommates, a squad or a couple. **Schedule AI** then plans this character's week around theirs. A link never changes the other character's schedule.
+Link characters who share their days, such as roommates, a squad or a couple. **Schedule AI** then plans this character's week around the linked characters' weeks. A link never changes the other character's schedule.
 
 1. Open **Shared time** in the schedule editor.
 2. Click **Link characters** and pick one or more characters. Each one gets a row. The characters of the open chat are listed first, under **In this chat**.
@@ -96,35 +94,35 @@ Link characters who share their days, such as roommates, a squad or a couple. **
 | Link type | Result |
 | --- | --- |
 | **Together** | Both characters plan around each other. |
-| **Follows** | This character fits around the other character's schedule. |
-| **Leads** | The other character fits around this character's schedule. |
+| **Follows** | This character's schedule is planned around the other character's. |
+| **Leads** | The other character's schedule is planned around this character's. |
 
-Each pair of characters has one link. Both characters' editors show it, each from its own side (**Follows** on one side is **Leads** on the other), and you can change or remove it from either one. If **Follows** links go in a circle through three or more characters (A follows B, B follows C and C follows A), each directly linked pair plans around each other, as with **Together**.
+Each pair of characters has one link. Both characters' editors show it, each from that character's point of view (**Follows** on one side is **Leads** on the other), and you can change or remove it from either one. If **Follows** links form a loop through three or more characters (A follows B, B follows C and C follows A), each directly linked pair plans around each other, as with **Together**.
 
-When you generate schedules for several characters at once, with **Generate** in **Chat Settings** or in the **Character Schedule Manager**, linked characters are planned as a group:
+When you generate schedules for several characters at once, with **Generate** in **Chat settings** or in the **Character schedule manager**, linked characters are planned as a group:
 
-1. **Schedule AI** first settles what each linked group does together, such as team training or dinner, with one time for everyone in it. The **Character Schedule Manager** shows **Planning shared time** on the rows meanwhile.
-2. Each character's week is then drafted around those plans. The characters others follow go first, and their followers plan around the new schedules.
+1. **Schedule AI** first decides what each linked group does together, such as team training or dinner, with one time for everyone in it. The **Character schedule manager** shows **Planning shared time** on the rows meanwhile.
+2. Each character's week is then drafted around those plans. Characters that others follow are drafted first, and their followers are planned around the new schedules.
 
-The plans a schedule takes part in are listed in its editor under **Shared time**, after **Planned with the group**. They are read-only; generate the group again to change them.
+The group plans in a schedule are listed in its editor under **Shared time**, after **Planned with the group**. They are read-only; generate the group again to change them.
 
-The **Weekly schedule** card in the **Character Editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**. The rows under **Edit schedules** in **Chat Settings** and in the **Character Schedule Manager** name them too.
+The **Weekly schedule** card in the **Character editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**. The rows under **Edit schedules** in **Chat settings** and in the **Character schedule manager** name them too.
 
 #### Out of date schedules
 
 A schedule remembers the linked schedules it was planned around. When one of those changes later, the schedule is marked **Out of date**, with the name of the character whose schedule changed:
 
-- a badge on its row in the **Character Schedule Manager**, which can also **Select out of date** to regenerate them together,
+- a badge on its row in the **Character schedule manager**, which can also **Select out of date** to regenerate them together,
 - a line on that character's row under **Shared time** in the editor,
-- a line on the **Weekly schedule** card in the **Character Editor**.
+- a line on the **Weekly schedule** card in the **Character editor**.
 
-A link added after the schedule was drafted, or a linked character with no schedule, doesn't mark anything out of date.
+Adding a link after the schedule was drafted, or linking a character with no schedule, doesn't mark anything as out of date.
 
 #### Redraft linked schedules
 
 When you save a changed schedule that other characters plan around, the editor offers **Redraft N linked schedules** before it closes. It redrafts those characters' weeks around the saved one and saves them directly, as **Generate** does, with each character's progress. Click **Done** to skip it. A linked character whose schedule is out of date because of this one can also be redrafted on its own, with **Redraft** on its row under **Shared time**.
 
-> **Note:** Each **Together** or **Follows** link adds the other character's schedule to the Schedule AI request, so more links use more tokens. A **Leads** link adds nothing to this character's request, unless the links run in a circle: a circle counts as **Together**. A linked character with no schedule yet is described by **What they share** and by its card's summary (or the start of its description). Generating several linked characters at once adds one more Schedule AI request per group, for the plans they share.
+> **Note:** Each **Together** or **Follows** link adds the other character's schedule to the Schedule AI request, so more links use more tokens. A **Leads** link adds nothing to this character's request, unless the links form a loop, which counts as **Together**. A linked character with no schedule yet is described by **What they share** and by its card's summary (or the start of its description). Generating several linked characters at once adds one more Schedule AI request per group, for the plans they share.
 
 ### Schedule AI: redraft the week
 
@@ -143,7 +141,7 @@ Open **Schedule AI** to have the model rewrite the schedule. Pick one **Week act
 4. Click the button that names your action, such as **Rewrite week**.
 5. Click **Save schedule** to keep the result. Until then it is a draft only (**Unsaved draft**).
 
-If it did not work: your draft is kept. When the call still fails after the **If it fails** model, click the button again. A reply the model wrote in the wrong shape is not sent to the **If it fails** model. Click **Stop** or close the editor to cancel a running request. If the editor shows **Edit generated schedule JSON**, the model returned text it could not read. Correct the text there and click **Apply to draft**.
+If it did not work: your draft is kept. When the call still fails after the **If it fails** model, click the button again. A reply in the wrong format is not sent to the **If it fails** model. Click **Stop** or close the editor to cancel a running request. If the editor shows **Edit generated schedule JSON**, the model returned text that Marinara could not read. Correct the text there and click **Apply to draft**.
 
 ### Daily blocks
 
@@ -156,7 +154,7 @@ Each day from Monday to Sunday has its own row. An empty day shows **No blocks s
 
 Use the trash icon to remove a block. To redraft one day, type a hint in **Guide Monday** (or the day you want) and click **Regenerate Monday**.
 
-During an **Offline** block the character never messages first and leaves your messages unanswered. During a **Busy** block it waits three times longer than usual.
+During an **Offline** block the character never messages first and does not answer your messages. During a **Busy** block the character waits three times longer than usual.
 
 ### Move a schedule between characters
 
@@ -164,19 +162,19 @@ Click **Export schedule** to download the draft as a JSON file (weekly blocks, s
 
 ## Get a reply when a character is offline
 
-When a character is **Offline**, your message stays unanswered. A card under it says who is offline, what they are doing and when their schedule has them back, for example "Mira is offline" with "sleeping · back around 7:00 AM" below. It stays until a reply comes, also after you reload the chat.
+When a character is **Offline**, your message stays unanswered. A card under it says who is offline, what they are doing and when their schedule says they will be back, for example "Mira is offline" with "sleeping · back around 7:00 AM" below. The card stays until a reply arrives, also after you reload the chat.
 
 Click **Get reply now** to have the character answer anyway. They answer as if they checked their phone.
 
-With autonomous messages on, the card adds "they'll reply when they're back": the character then answers on their own once their schedule has them back. With autonomous messages off, nobody answers until you click **Get reply now** or send another message once they are back.
+With autonomous messages on, the card adds "they'll reply when they're back": the character then answers automatically when their schedule says they are back. With autonomous messages off, nobody answers until you click **Get reply now** or send another message once they are back.
 
-When a character is **Busy** or **Away**, the same card says they'll respond when they're back, and **Get reply now** ends the wait. Choosing a character in the **Trigger Response** picker works the same way: they answer at once, even when they are **Offline**.
+When a character is **Busy** or **Away**, the same card says they'll respond when they're back, and **Get reply now** ends the wait. Choosing a character in the **Trigger response** picker works the same way: they answer at once, even when they are **Offline**.
 
 A character who is inside a running scene can't answer, even with **Get reply now**.
 
 ## Set a status with /status
 
-`/status` sets or clears a temporary status for a character without changing its saved schedule. It works only in Conversation Mode. The status belongs to the character, so it applies in every chat that character is in.
+`/status` sets or clears a temporary status for a character without changing its saved schedule. It works only in Conversation mode. The status belongs to the character, so it applies in every chat that character is in.
 
 Type one of these in the message box:
 
@@ -197,7 +195,7 @@ A status you set stays until you clear it, and a character cannot replace it.
 
 ## Let characters change their own status
 
-With **Schedule Updates** on in **Chat Settings → Agents → Commands**, a character can set its own temporary status and activity. For example, if you ask it to focus for an hour, it can switch to **Busy** with the activity "Studying".
+With **Schedule updates** on in **Chat settings → Agents → Commands**, a character can set its own temporary status and activity. For example, if you ask it to focus for an hour, it can switch to **Busy** with the activity "Studying".
 
 - The change lasts as long as the character says, or one hour if it does not say. The longest is seven days.
 - When time is up, the character returns to its schedule, or **Online** if it has none.
@@ -208,17 +206,30 @@ With **Schedule Updates** on in **Chat Settings → Agents → Commands**, a cha
 | Rule | Detail |
 | --- | --- |
 | First check-in | The character waits until you have been silent for its **Wait before checking in** time (120 minutes by default). |
-| Reaction | A reaction from you with no new message opens a shorter wait. |
+| Reaction | If you react without sending a new message, the wait before a check-in is shorter. |
 | **Offline** status | No check-in. |
 | **Busy** status | The wait is three times longer. |
 | Follow-ups | Up to two more while you stay silent, three in total. The first follow-up comes after twice the wait, the second after four times the wait. |
 | Your reply | The count resets. |
 | Several characters ready | The one with the highest talkativeness and best timing goes first. A character that is **Online** ranks higher. |
 
-In a group chat where each character answers in its own reply (see [Group Chats](../chats/group-chats.md)), the characters share one daily limit and one pace. After any character checks in, the next check-in from anyone waits like a follow-up. Any character whose own wait has passed can send it, and the one with the fewest check-ins that day goes first. After a long absence, only one character checks in.
+In a group chat where each character answers in its own reply (see [Group chats](../chats/group-chats.md)), the characters share one daily limit and one check-in timing. After any character checks in, the next check-in from anyone waits like a follow-up. Any character whose own wait has passed can send it, and the one with the fewest check-ins that day goes first. After a long absence, only one character checks in.
+
+## Let group characters talk to each other
+
+Turn on **Character exchanges** in **Chat settings → Autonomous messaging** to let the characters talk to each other, not only to you. It is off by default and appears only in a group chat. It works with or without character schedules.
+
+- **After your message.** In an **Individual** chat, once the characters have answered you, another character answers the last one after a short pause. The more talkative a character is, the more likely they are to answer. Up to two more replies may follow, each depending on the talkativeness of the character who answers. Sending a new message or pressing **Stop** ends it. This works with **Autonomous messages** on or off, runs only in the chat you have open, and doesn't count toward the daily message limit. In a **Grouped** chat, the characters already talk to each other inside the one reply.
+- **On their own.** Only while **Autonomous messages** is on too. Once the chat has been quiet for a character's check-in wait, that character may start a conversation with the others. More talkative characters start more often. A character who is offline, busy, paused in the group or in a scene doesn't take part. The characters start talking only after you have written in the chat at least once.
+- **How replies are written.** In a **Grouped** chat, the opening character and the others talk in one reply. In an **Individual** chat, the others answer one at a time, up to three replies per exchange. After a check-in, the others can still answer it the same way.
+- **When it pauses.** After two exchanges you haven't seen, the characters wait until you open the chat. After six exchanges since your last message, they wait until you write something, whether you read them or not. Each exchange without a reply from you also makes the next one wait a little longer.
+- **Limits.** Exchanges that start on their own, and replies to a check-in, share the daily message limit of autonomous messages. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+- **Where it runs.** Exchanges that start on their own run while Marinara is open, in this chat or in the background, and on the server while no browser has Marinara open.
+- **With a linked Roleplay.** When the chat follows its Roleplay's time, the characters don't start an exchange while you are playing that Roleplay.
 
 ## Related guides
 
 - [Conversation Mode: Getting Started](getting-started.md)
 - [Conversation Mode Profiles](profiles.md)
 - [Chat Settings Overview](../chats/chat-settings.md)
+- [Group Chats and Group Conversations](../chats/group-chats.md)

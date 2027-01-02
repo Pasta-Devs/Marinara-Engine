@@ -35,6 +35,7 @@ import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensionContributionSlot";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
+import { LibraryFullscreenButton } from "../ui/library-grid";
 import { FALLBACK_PANEL_CONFIG, PANEL_CONFIG, PANEL_CONTRIBUTION_SURFACES, PanelHeaderIdentity } from "./panel-config";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
@@ -261,8 +262,7 @@ export function PanelFloatHost<L extends string>({
   // springs back) leaves the memory as it was.
   const pullCandidateRef = useRef<PullBefore | null>(null);
   // Let go on its top-bar button, or back on it in the pull that brought it out: it is put away there, closed, whatever
-  // it was before (#10065: the sidebar coming back open from a state you no longer remember felt random). Torn
-  // out of the sidebar and let go where the pull started, it goes back into the sidebar.
+  // it was before (#10065). Torn out of the sidebar and let go where the pull started, it goes back into the sidebar.
   const goHome = (onButton: boolean) => {
     pullBeforeRef.current = null;
     const ui = useUIStore.getState();
@@ -437,6 +437,7 @@ export function PanelFloatHost<L extends string>({
             {headerSurface && (
               <PersonalExtensionContributionSlot surface={headerSurface} position="header" className="max-w-28" />
             )}
+            <LibraryFullscreenButton panel={id} />
             <IconButton
               onClick={() => useUIStore.getState().setPanelPresentation(id, "sidebar")}
               aria-pressed="true"

@@ -1,6 +1,7 @@
 import { Send, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
+import { Textarea } from "./Input";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "./neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
@@ -85,8 +86,7 @@ export function ImagePromptReviewModal({
   }, [draftSource, open]);
 
   const hasEmptyPrompt = useMemo(() => items.some((item) => !(drafts[item.id] ?? item.prompt).trim()), [drafts, items]);
-  const mediaLabel = mediaType === "video" ? "video" : "image";
-  const mediaTitle = mediaType === "video" ? "Video" : "Image";
+  const isVideo = mediaType === "video";
 
   const handleConfirm = () => {
     if (hasEmptyPrompt || isSubmitting) return;
@@ -107,11 +107,10 @@ export function ImagePromptReviewModal({
       open={open}
       onClose={onCancel}
       closeDisabled={isSubmitting}
-      title={
-        items.length === 1
-          ? localizeUi("ui.ui.imagepromptreviewmodal.reviewValue1Prompt", { value1: mediaTitle })
-          : localizeUi("ui.ui.imagepromptreviewmodal.reviewValue1Prompts", { value1: mediaTitle })
-      }
+      title={localizeUi(
+        isVideo ? "ui.ui.imagepromptreviewmodal.videoTitle" : "ui.ui.imagepromptreviewmodal.imageTitle",
+        { count: items.length },
+      )}
       width="max-w-4xl"
       pullToClose={false}
       closeButtonClassName="max-sm:hidden"
@@ -136,12 +135,9 @@ export function ImagePromptReviewModal({
       <div className="flex flex-col gap-4">
         {notice}
         <div className="text-xs leading-relaxed text-[var(--muted-foreground)]">
-          {localizeUi("ui.ui.imagepromptreviewmodal.editThePrompt")}
-          {items.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-          {localizeUi("ui.ui.imagepromptreviewmodal.belowBeforeMarinaraSendsThe")} {mediaLabel}{" "}
-          {localizeUi("ui.ui.imagepromptreviewmodal.request")}
-          {items.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-          {localizeUi("ui.ui.imagepromptreviewmodal.toYourProvider")}
+          {localizeUi(isVideo ? "ui.ui.imagepromptreviewmodal.videoIntro" : "ui.ui.imagepromptreviewmodal.imageIntro", {
+            count: items.length,
+          })}
         </div>
 
         <div className="min-h-0 flex-1 space-y-3">
@@ -160,40 +156,49 @@ export function ImagePromptReviewModal({
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-[var(--foreground)]">{item.title}</div>
                     <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                      {/* Only the kind is capitalized: the details carry account names and model IDs as written. */}
-                      <span className="capitalize">{item.kind}</span>
+                      <span>
+                        {localizeUi(
+                          item.kind === "video"
+                            ? "connections.add.type.video"
+                            : `ui.panels.imagestyleprofileseditor.kinds.${item.kind}`,
+                        )}
+                      </span>
                       {itemDetails ? localizeUi("ui.ui.imagepromptreviewmodal.value1", { value1: itemDetails }) : ""}
                     </div>
                   </div>
                   <span className="rounded-md bg-[var(--background)] px-2 py-1 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                    {value.trim().length}
                     {item.maxLength
-                      ? localizeUi("ui.ui.imagepromptreviewmodal.value1_1d0dfc9", { value1: item.maxLength })
-                      : ""}{" "}
-                    {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
+                      ? localizeUi("ui.ui.imagepromptreviewmodal.lengthOfMax", {
+                          length: value.trim().length,
+                          max: item.maxLength,
+                        })
+                      : localizeUi("ui.ui.imagepromptreviewmodal.length", {
+                          count: value.trim().length,
+                          length: value.trim().length,
+                        })}
                   </span>
                 </div>
-                <textarea
+                <Textarea
                   value={value}
                   onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
                   maxLength={item.maxLength}
                   rows={8}
                   spellCheck={false}
-                  className="min-h-40 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]/70 focus:border-[var(--primary)]"
+                  className="min-h-40"
                 />
                 {(item.negativePrompt !== undefined || negativeValue) && (
                   <div className="flex flex-col gap-1">
                     <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("ui.agents.agenteditor.negativePrompt")}
                     </span>
-                    <textarea
+                    <Textarea
                       value={negativeValue}
                       onChange={(event) =>
                         setNegativeDrafts((current) => ({ ...current, [item.id]: event.target.value }))
                       }
                       rows={4}
                       spellCheck={false}
-                      className="min-h-24 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]/70 focus:border-[var(--primary)]"
+                      className="min-h-24"
                     />
                   </div>
                 )}
@@ -239,14 +244,13 @@ export function ImagePromptReviewModal({
         <div>
           {hasEmptyPrompt ? (
             <span className="text-[0.625rem] text-[var(--destructive)]">
-              {localizeUi("ui.chat.summarypopover.every")} {mediaLabel}{" "}
-              {localizeUi("ui.ui.imagepromptreviewmodal.requestNeedsAPrompt")}
+              {localizeUi(
+                isVideo ? "ui.ui.imagepromptreviewmodal.videoEmpty" : "ui.ui.imagepromptreviewmodal.imageEmpty",
+              )}
             </span>
           ) : (
             <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {items.length} {localizeUi("ui.ui.imagepromptreviewmodal.request")}
-              {items.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-              {localizeUi("ui.ui.imagepromptreviewmodal.ready")}
+              {localizeUi("ui.ui.imagepromptreviewmodal.requestsReady", { count: items.length })}
             </span>
           )}
         </div>

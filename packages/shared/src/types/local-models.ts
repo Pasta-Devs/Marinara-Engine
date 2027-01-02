@@ -43,7 +43,19 @@ export interface LocalModelsStatus {
   memory: { system: LocalModelMemoryReading | null; gpu: LocalModelMemoryReading | null };
   /** The built-in chat model's slot count. Filled in by the route. */
   parallel?: SidecarParallelInfo;
+  /**
+   * Why the small models that run inside the server can't run here, or null when they can: Marinara's own search, the
+   * built-in voices, Local Whisper and the avatars' mood reader. The models in `slots` are a separate program and may
+   * still run. Filled in by the route.
+   */
+  smallModelsUnsupported?: SmallModelsUnsupported | null;
 }
+
+/**
+ * `device`: ONNX Runtime has no add-on for this device, such as a Mac with an Intel processor or a phone, so no install
+ * could run them. `lite`: a Lite build leaves them out. `install`: this device could, but its install lost the add-on.
+ */
+export type SmallModelsUnsupported = "device" | "lite" | "install";
 
 /** How many replies the built-in chat model works on at once, and why. */
 export interface SidecarParallelInfo {

@@ -4,6 +4,7 @@
 // - in an Individual group each responder's prompt gets its own Outlet entries, not another character's;
 // - Peek shows the filled Outlet, both the saved prompt and Show current context;
 // - no placeholder or raw Outlet macro reaches the model.
+// The same routes also show that Peek, the dry run and the reply pick the same text from other chats (#12153).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
@@ -18,11 +19,14 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { eq } = await import("../../../packages/server/src/db/file-query.js");
+const { promptPresets } = await import("../../../packages/server/src/db/schema/index.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { personaWriteFromEncoded } =
   await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { characterDataSchema, createLorebookEntrySchema, createLorebookSchema } =
@@ -354,6 +358,68 @@ try {
   // A decoded branch names the responder, not the shared context's character.
   for (const [prompt, own] of gatedRequests.map((prompt) => [prompt, /IS_CARA/u.test(prompt) ? "Cara" : "Dov"])) {
     assert.match(prompt!, new RegExp(`IN_${own}:${own.toUpperCase()}_DESC\\|OUT_${own}`, "u"), prompt);
+  }
+
+  // ── Text from other chats: a linked Roleplay and Mari's other Conversation ───
+  // Max tokens is as large as the window by default here, and the older preset's own Context size is one a reply
+  // never uses: neither takes the text away. Where the window is too small for all of it, Peek and the dry run show the reply's
+  // choice.
+  const line = (label: string, index: number) => `${label}-${index} ${"The harbor lights go out. ".repeat(24)}`.trim();
+  const linesOf = async (name: string, mode: "roleplay" | "conversation", label: string) => {
+    const created = await chats.create({ name, mode, characterIds: [mari.id], connectionId: connection.id });
+    assert(created);
+    // Written a minute ago: awareness reads up to now, and messages saved in a burst get times just ahead of it.
+    for (let index = 0; index < 12; index++)
+      await chats.createMessage(
+        { chatId: created.id, role: "user", characterId: null, content: line(label, index) },
+        { createdAt: new Date(Date.now() - 60_000 + index).toISOString() },
+      );
+    return created.id;
+  };
+  const story = await linesOf("Harbor", "roleplay", "STORY");
+  await linesOf("Mari's DM", "conversation", "OTHER");
+  const smallPreset = await createPromptsStorage(db).create({ name: "Small" });
+  assert(smallPreset);
+  // Saving a preset drops its Context size, but one saved before that still has it.
+  await db
+    .update(promptPresets)
+    .set({ parameters: JSON.stringify({ maxContext: 2048 }) })
+    .where(eq(promptPresets.id, smallPreset.id));
+  const picked = async (maxContext: number) => {
+    await createConnectionsStorage(db).update(connection.id, { maxContext });
+    const chatId = await conversation([mari.id]);
+    await chats.update(chatId, { promptPresetId: smallPreset.id });
+    await chats.connectChats(chatId, story);
+    await chats.createMessage({ chatId, role: "user", characterId: null, content: "Hello there." });
+    const post = async (url: string, payload: Record<string, unknown>) => {
+      const result = await app.inject({ method: "POST", url, payload });
+      assert.equal(result.statusCode, 200, result.body);
+      return result.json();
+    };
+    const prompts = {
+      peek: (await post(`/api/chats/${chatId}/peek-prompt`, { current: true })).messages,
+      dryRun: (await post("/api/generate/dryRun", { chatId, returnPrompt: true })).prompt.messages,
+      reply: (await send(chatId, { userMessage: null }))[0]!,
+    };
+    return Object.fromEntries(
+      Object.entries(prompts).map(([name, messages]) => [
+        name,
+        ["STORY", "OTHER"].flatMap((label) =>
+          Array.from({ length: 12 }, (_, index) => line(label, index)).filter((part) =>
+            joined(messages).includes(part),
+          ),
+        ),
+      ]),
+    ) as Record<keyof typeof prompts, string[]>;
+  };
+  const roomy = await picked(32_768);
+  assert.equal(roomy.reply.length, 24, "a window with room gets every line whole");
+  const tight = await picked(8192);
+  assert(tight.reply.length > 4 && tight.reply.length < 24, `a small window gets the newest: ${tight.reply.length}`);
+  assert(tight.reply.includes(line("STORY", 11)) && tight.reply.includes(line("OTHER", 11)));
+  for (const choice of [roomy, tight]) {
+    assert.deepEqual(choice.peek, choice.reply, "Peek shows what the reply gets");
+    assert.deepEqual(choice.dryRun, choice.reply, "so does the dry run");
   }
 
   console.log("Conversation outlets route regression passed.");

@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { activeGame, createChat } from "./chat-fixture.js";
+import { prepareApp, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -145,7 +146,7 @@ test("a hidden verb-only anchor does not blank the GM narration panel", { tag: "
     await expect(narrationPanel).not.toContainText(HIDDEN_CONTEXT);
 
     await page.getByRole("button", { name: "Logs", exact: true }).click();
-    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     await expect(logs).toBeVisible();
     await expect(logs).toContainText(GM_NARRATION);
     await expect(logs).toContainText(EARLIER_NARRATION);
@@ -217,5 +218,59 @@ test("a reloaded game opens on its last GM turn, not on an empty scene @desktop-
     });
   } finally {
     await request.delete(`/api/chats/${chatId}`);
+  }
+});
+
+test("Game resumes an unfinished line after wheel navigation without rendering the panel on every tick @desktop-only", async ({
+  page,
+  request,
+}) => {
+  const content = `${GM_NARRATION} The guard checks the letter against the seal and steps aside. Across the courtyard, you see a heap of broken crates and a staircase descending into the dark.`;
+  const chat = await createChat(request, {
+    name: "Unfinished narration",
+    mode: "game",
+    metadata: activeGame("wheel-resume"),
+    messages: [
+      { role: "assistant", content: EARLIER_NARRATION, createdAt: "2026-01-01T10:00:00.000Z" },
+      { role: "assistant", content, createdAt: "2026-01-01T10:01:00.000Z" },
+    ],
+  });
+  try {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await prepareApp(page, {
+      chatId: chat.id,
+      ui: {
+        gameMiddleMouseNav: true,
+        gameInstantTextReveal: false,
+        gameTextSpeed: 50,
+        gameDialogueDisplayMode: "classic",
+        reduceAmbientEffects: false,
+      },
+    });
+    await page.addInitScript(() => localStorage.setItem("mariPerfVerbose", "1"));
+    let panelRenders = 0;
+    let lineRenders = 0;
+    page.on("console", (event) => {
+      if (event.text().includes("game-narration render+commit")) panelRenders++;
+      if (event.text().includes("game-narration-text render+commit")) lineRenders++;
+    });
+    await page.goto("/");
+    const panel = page.locator('[data-component="GameNarration.ActivePanel"]');
+    await expect(panel).toContainText(GM_NARRATION, { timeout: 30_000 });
+    await wheelBackOneEntry(page);
+    await expect(panel).toContainText(EARLIER_NARRATION);
+    await panel.getByRole("button", { name: "Return to present" }).click();
+    await expect(panel).toContainText(GM_NARRATION);
+    await expect(panel).not.toContainText("descending into the dark.");
+
+    // Count commits during the reveal, allowing unrelated panel updates on a busy page.
+    expect(panelRenders).toBeGreaterThan(0);
+    panelRenders = 0;
+    lineRenders = 0;
+    await expect(panel).toContainText(content, { timeout: 15_000 });
+    expect(lineRenders).toBeGreaterThan(5);
+    expect(panelRenders).toBeLessThan(lineRenders / 2);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
   }
 });

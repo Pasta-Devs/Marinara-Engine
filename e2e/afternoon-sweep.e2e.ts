@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import AdmZip from "adm-zip";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections.js";
 import { downloadExport } from "./export-save.js";
 import { prepareApp } from "./ui-state-fixture.js";
@@ -142,7 +144,7 @@ test("agent categories fit and built-in context selections survive save, export 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openAgentDetail("world-state");
     });
-    // Characters and Persona are three-way choices: Off, Full card or Public Face (#9426).
+    // Characters and Persona are three-way choices: Off, Full card or Public face (#9426).
     const characters = page.getByRole("radiogroup", { name: "Characters", exact: true });
     const persona = page.getByRole("radiogroup", { name: "Persona", exact: true });
     await expect(page.getByRole("switch", { name: /^Recalled memories\b/ })).toBeDisabled();
@@ -153,7 +155,7 @@ test("agent categories fit and built-in context selections survive save, export 
     await characters.getByRole("radio", { name: "Full card" }).focus();
     await characters.getByRole("radio", { name: "Full card" }).press("Home");
     await expect(characters.getByRole("radio", { name: "Off" })).toBeChecked();
-    await persona.getByRole("radio", { name: "Public Face" }).click();
+    await persona.getByRole("radio", { name: "Public face" }).click();
     await page.locator("button.mari-editor-action--primary").click();
     const saved = async () => {
       const value = await (await request.get(`/api/agents/${agent.id}`)).json();
@@ -182,7 +184,7 @@ test("agent categories fit and built-in context selections survive save, export 
       useUIStore.getState().openAgentDetail("world-state");
     });
     await expect(characters.getByRole("radio", { name: "Off" })).toBeChecked();
-    await expect(persona.getByRole("radio", { name: "Public Face" })).toBeChecked();
+    await expect(persona.getByRole("radio", { name: "Public face" })).toBeChecked();
     await expect(previousOutput).toBeChecked();
     await page.screenshot({ path: info.outputPath("built-in-context.png") });
     await page.route("**/api/personas", (route) => route.fulfill({ json: [] }));
@@ -268,6 +270,7 @@ test("SwarmUI backend saving is opt-in and survives a connection reload", async 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, connection.id);
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Native SwarmUI fixture", exact: true }));
     await page.getByRole("button", { name: /ComfyUI generation setup/ }).click();
     const saveImages = page.getByRole("checkbox", { name: /^Save images in SwarmUI/ });
     await expect(saveImages).not.toBeChecked();
@@ -302,6 +305,7 @@ test("request timeouts can be found, saved and reloaded in Advanced Settings", a
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openRightPanel("settings");
       });
+      await waitForSidebar(page);
       await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("request timeouts");
       await page.getByRole("button", { name: /Advanced › Request timeouts Request timeouts/ }).click();
       // The search jump focuses its section after two animation frames.

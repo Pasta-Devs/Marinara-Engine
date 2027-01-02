@@ -1,6 +1,6 @@
 // Professor Mari's workspace paths on this machine: where a path she names really lands (through links, in the data
-// folder or in build output), mari arguments that name files, the PATH entry for her command shims and the Windows
-// shell check. These read the disk or process.platform, so they live apart from her service, which re-exports them.
+// folder or in build output), the PATH entry for her command shims and the Windows shell check. These read the disk or
+// process.platform, so they live apart from her service, which re-exports them.
 import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
@@ -11,7 +11,10 @@ import {
   INSTALLED_APP_FILE_REFUSAL,
   isBuildOutputPath,
   isMariDataFolderPath,
+  isPackageStorePath,
   isProtectedDataPath,
+  PACKAGE_STORE_WRITE_REFUSAL,
+  SOURCE_MODE_FILE_REFUSAL,
   workspacePathAccessPolicy,
 } from "../services/professor-mari/workspace-change-review.service.js";
 
@@ -62,104 +65,6 @@ export function isWithin(parent: string, child: string): boolean {
   );
 }
 
-const DIRECT_MARI_PATH_FLAGS = new Set([
-  "--json-file",
-  "--file",
-  "--css-file",
-  "--image",
-  "--image-file",
-  "--avatar-file",
-  "--path",
-]);
-
-function shellLikeSplit(command: string): string[] | null {
-  const tokens: string[] = [];
-  let current = "";
-  let quote: "'" | '"' | null = null;
-  let escaped = false;
-  for (const char of command) {
-    if (escaped) {
-      current += char;
-      escaped = false;
-      continue;
-    }
-    if (char === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === "'" || char === '"') {
-      quote = char;
-      continue;
-    }
-    if (/\s/.test(char)) {
-      if (current) {
-        tokens.push(current);
-        current = "";
-      }
-      continue;
-    }
-    current += char;
-  }
-  if (quote || escaped) return null;
-  if (current) tokens.push(current);
-  return tokens;
-}
-
-function commandHasShellOperators(command: string): boolean {
-  return /(^|\s)(?:&&|\|\||[|;<>])/.test(command);
-}
-
-function normalizeMariPathFlagArgs(argv: string[], cwd: string): string[] {
-  const out: string[] = [];
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index]!;
-    out.push(token);
-    const equalsIndex = token.indexOf("=");
-    const inlineFlag = equalsIndex > 0 ? token.slice(0, equalsIndex) : null;
-    const inlineValue = equalsIndex > 0 ? token.slice(equalsIndex + 1) : null;
-    if (inlineFlag && inlineValue !== null && DIRECT_MARI_PATH_FLAGS.has(inlineFlag)) {
-      const candidates = [inlineValue];
-      let consumed = 0;
-      for (let cursor = index + 1; cursor < argv.length && !argv[cursor]!.startsWith("--"); cursor += 1) {
-        candidates.push(argv[cursor]!);
-        const joined = candidates.join(" ");
-        if (existsSync(resolve(cwd, joined))) consumed = cursor - index;
-      }
-      if (consumed > 0) {
-        out[out.length - 1] = `${inlineFlag}=${candidates.slice(0, consumed + 1).join(" ")}`;
-        index += consumed;
-      }
-      continue;
-    }
-    if (!DIRECT_MARI_PATH_FLAGS.has(token) || index + 1 >= argv.length) continue;
-    const candidates: string[] = [];
-    let consumed = 0;
-    for (let cursor = index + 1; cursor < argv.length && !argv[cursor]!.startsWith("--"); cursor += 1) {
-      candidates.push(argv[cursor]!);
-      const joined = candidates.join(" ");
-      if (existsSync(resolve(cwd, joined))) consumed = cursor - index;
-    }
-    if (consumed > 0) {
-      out.push(candidates.slice(0, consumed).join(" "));
-      index += consumed;
-    }
-  }
-  return out;
-}
-
-export function parseDirectMariArgv(command: string, cwd: string): string[] | null {
-  const trimmed = command.trim();
-  if (!/^mari(?:\s|$)/.test(trimmed) || commandHasShellOperators(trimmed)) return null;
-  const tokens = shellLikeSplit(trimmed);
-  if (!tokens || tokens[0] !== "mari") return null;
-  return normalizeMariPathFlagArgs(tokens.slice(1), cwd);
-}
-
 /** The data dir as configured and, when it exists, its real path, for a DATA_DIR reached through a link. */
 function dataDirPaths(): string[] {
   const dataDirs = [resolve(getDataDir())];
@@ -168,12 +73,34 @@ function dataDirPaths(): string[] {
 }
 
 /**
+ * #11632: in source mode she has two places. Her workspace is the app's copy of the source, and the data folder's
+ * folders that she adds files to are beside it. Those keep the names that they have with source mode off, `fonts/a.ttf`,
+ * which the source itself does not use. Their absolute paths lead there as well, and so does the data folder's place in
+ * a checkout, which the copy does not use. Null for a path of the copy, or of neither.
+ */
+function dataFolderPathInSourceMode(copy: string, absolute: string): string | null {
+  const dataDir = resolve(getDataDir());
+  const inCheckout = join(copy, "packages", "server", "data");
+  if (isWithin(inCheckout, absolute)) return resolve(dataDir, relative(inCheckout, absolute));
+  if (isMariDataFolderPath(copy, absolute)) return resolve(dataDir, relative(copy, absolute));
+  return dataDirPaths().some((dir) => isMariDataFolderPath(dir, absolute)) ? absolute : null;
+}
+
+/** Which of her two places a path is in, which its rules and the path she is shown start from: elsewhere she has one. */
+export function workspacePlaceOf(workspaceRoot: string, absolute: string): string {
+  const { engineSource, sourceCheckout } = getHostCapabilities();
+  const inData = engineSource && !sourceCheckout && !isWithin(workspaceRoot, absolute);
+  return inData ? resolve(getDataDir()) : workspaceRoot;
+}
+
+/**
  * #5778: resolves a workspace path AND reports where a mutation would really
  * land. `sensitiveTarget` is non-null when either the requested path or the
  * file the OS would actually write (through any symlink, dangling ones
  * included) is supply-chain sensitive - callers must stage that target for
- * approval instead of writing directly. Build output is refused unless the
- * caller only reads (`readOnly`). Exported for the regression lane.
+ * approval instead of writing directly. Build output and installed libraries
+ * are refused unless the caller only reads (`readOnly`). Exported for the
+ * regression lane.
  */
 export function workspaceMutationTargetForPath(
   workspaceRootInput: string,
@@ -186,15 +113,24 @@ export function workspaceMutationTargetForPath(
   } = {},
 ): { absolute: string; sensitiveTarget: string | null } {
   const rawPath = inputPath.trim() || ".";
-  const workspaceRoot = resolve(workspaceRootInput);
-  const absolute = resolve(workspaceRoot, rawPath);
+  let workspaceRoot = resolve(workspaceRootInput);
+  let absolute = resolve(workspaceRoot, rawPath);
+  const { engineSource, sourceCheckout } = getHostCapabilities();
+  const sourceMode = engineSource && !sourceCheckout;
+  const inData = sourceMode ? dataFolderPathInSourceMode(workspaceRoot, absolute) : null;
+  if (inData) {
+    workspaceRoot = resolve(getDataDir());
+    absolute = inData;
+  }
   // #11270: the installed app has no program files, so its data folder is her workspace, and her file tools reach only
-  // the folders she adds files to there, for reads too. The real paths count below, as for every other rule.
-  const installedApp = !getHostCapabilities().sourceCheckout;
+  // the folders she adds files to there, for reads too. The real paths count below, as for every other rule. In source
+  // mode the same holds for a path in the data folder.
+  const installedApp = !engineSource || inData !== null;
+  const fileRefusal = sourceMode ? SOURCE_MODE_FILE_REFUSAL : INSTALLED_APP_FILE_REFUSAL;
   const inMariDataFolder = (path: string) => dataDirPaths().some((dir) => isMariDataFolderPath(dir, path));
-  if (installedApp && !inMariDataFolder(absolute)) throw new Error(INSTALLED_APP_FILE_REFUSAL);
+  if (installedApp && !inMariDataFolder(absolute)) throw new Error(fileRefusal);
   if (!isWithin(workspaceRoot, absolute)) {
-    throw new Error(`Path escapes the workspace: ${inputPath}`);
+    throw new Error(sourceMode ? fileRefusal : `Path escapes the workspace: ${inputPath}`);
   }
   const canonicalRoot = existsSync(workspaceRoot) ? realpathSync(workspaceRoot) : workspaceRoot;
   let existingAncestor = absolute;
@@ -245,7 +181,7 @@ export function workspaceMutationTargetForPath(
     throw new Error(`Path escapes the workspace through a symbolic link: ${inputPath}`);
   }
   if (installedApp && (!inMariDataFolder(canonicalTarget) || !inMariDataFolder(effectiveTarget))) {
-    throw new Error(INSTALLED_APP_FILE_REFUSAL);
+    throw new Error(fileRefusal);
   }
   const requestedPolicy = workspacePathAccessPolicy(workspaceRoot, absolute);
   const canonicalPolicy = workspacePathAccessPolicy(canonicalRoot, canonicalTarget);
@@ -273,6 +209,15 @@ export function workspaceMutationTargetForPath(
       )
     ) {
       throw new Error(DATA_DIR_WRITE_REFUSAL);
+    }
+    // Installed libraries too, by the same three paths: a link elsewhere can lead into them, and one of theirs out of
+    // them. A package.json there is refused here as well, before it can wait for approval.
+    if (
+      isPackageStorePath(workspaceRoot, absolute) ||
+      isPackageStorePath(canonicalRoot, canonicalTarget) ||
+      isPackageStorePath(canonicalRoot, effectiveTarget)
+    ) {
+      throw new Error(PACKAGE_STORE_WRITE_REFUSAL);
     }
   }
   if (

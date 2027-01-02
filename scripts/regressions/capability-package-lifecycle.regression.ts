@@ -104,7 +104,7 @@ try {
   const legacyManifest = capabilityPackageManifestSchema.parse(installedPackage("legacy", ["agent"]).manifest);
   assert.equal(legacyManifest.schemaVersion, 1, "Existing manifest v1 packages must remain readable");
   assert.equal(getCapabilityApiCompatibilityIssue(legacyManifest), null);
-  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 876 });
+  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 883 });
 
   const manifestV2 = capabilityPackageManifestSchema.parse({
     ...legacyManifest,
@@ -140,7 +140,7 @@ try {
   });
   assert.match(
     getCapabilityApiCompatibilityIssue(unsupportedMajorManifest) ?? "",
-    /requires capability API 2\.0; this Engine supports 1\.876/,
+    /requires capability API 2\.0; this Engine supports 1\.883/,
   );
   const currentMinorManifest = capabilityPackageManifestSchema.parse({
     ...manifestV2,
@@ -340,6 +340,21 @@ try {
     () => capabilityPackageManifestSchema.parse({ ...defaultsManifest, capabilityApi: { major: 1, minor: 339 } }),
     /defaults require capabilityApi 1\.372/,
   );
+  // The narrated combat style (1.878).
+  const narratedDefaults = (minor: number) => ({
+    ...defaultsManifest,
+    capabilityApi: { major: 1, minor },
+    contributions: { slots: ["game-surface"], gameSurface: { setup: { defaults: { combatStyle: "narrated" } } } },
+  });
+  assert.equal(
+    capabilityPackageManifestSchema.parse(narratedDefaults(878)).contributions?.gameSurface?.setup?.defaults
+      ?.combatStyle,
+    "narrated",
+  );
+  assert.throws(
+    () => capabilityPackageManifestSchema.parse(narratedDefaults(877)),
+    /narrated combat style requires capabilityApi 1\.878/,
+  );
   assert.throws(() =>
     capabilityPackageManifestSchema.parse({
       ...defaultsManifest,
@@ -445,7 +460,8 @@ try {
       packages: [validInstalled, unsupportedInstalledRecord, unsupportedTopLevelRecord],
     }),
   );
-  await capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready");
+  capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready");
+  await capabilityPackageManager.saveRuntimeStates();
   const preservedRegistry = JSON.parse(readFileSync(registryPath, "utf8"));
   assert.equal(
     preservedRegistry.packages.find((item: { id: string }) => item.id === validInstalled.id).readiness,
@@ -491,7 +507,8 @@ try {
     registryPath,
     JSON.stringify({ schemaVersion: 1, packages: [validInstalled, futureInstalled, unsupportedInstalledRecord] }),
   );
-  await capabilityPackageManager.markRuntimeReadiness(futureInstalled.id, "ready");
+  capabilityPackageManager.markRuntimeReadiness(futureInstalled.id, "ready");
+  await capabilityPackageManager.saveRuntimeStates();
   assert.equal(
     JSON.parse(readFileSync(registryPath, "utf8")).packages.filter(
       (item: { id: string }) => item.id === futureInstalled.id,
@@ -509,7 +526,8 @@ try {
   ]) {
     writeFileSync(registryPath, invalidRegistry);
     await assert.rejects(() => capabilityPackageManager.installed(), "Malformed outer registries remain strict");
-    await assert.rejects(() => capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready"));
+    capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready");
+    await assert.rejects(() => capabilityPackageManager.saveRuntimeStates());
     assert.equal(readFileSync(registryPath, "utf8"), invalidRegistry, "Rejected files must not be rewritten");
   }
   writeRegistry([]);

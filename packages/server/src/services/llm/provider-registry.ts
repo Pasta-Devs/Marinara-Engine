@@ -1,4 +1,5 @@
 import { chatRequestBaseUrl } from "@marinara-engine/shared";
+import { normalizeCohereOpenAIBaseUrl } from "./cohere-base-url.js";
 import { OpenAIProvider } from "./providers/openai.provider.js";
 import { OpenAIChatGPTProvider } from "./providers/openai-chatgpt.provider.js";
 import { AnthropicProvider } from "./providers/anthropic.provider.js";
@@ -11,25 +12,6 @@ import { withConnectionDefaultParameters } from "./connection-default-provider.j
 import { withConnectionAdmissionProvider } from "../generation/connection-admission.js";
 import { withRateLimitAwareProvider } from "./rate-limit-aware-provider.js";
 import { withSharedGpuTurnProvider } from "../generation/shared-gpu-turns.js";
-
-export function normalizeCohereOpenAIBaseUrl(baseUrl: string): string {
-  const trimmed = baseUrl.replace(/\/+$/, "");
-  const lower = trimmed.toLowerCase();
-
-  if (lower.includes("/compatibility/v1")) return trimmed;
-  if (
-    lower === "https://api.cohere.com" ||
-    lower === "https://api.cohere.ai" ||
-    lower === "https://api.cohere.com/v1" ||
-    lower === "https://api.cohere.ai/v1" ||
-    lower === "https://api.cohere.com/v2" ||
-    lower === "https://api.cohere.ai/v2"
-  ) {
-    return "https://api.cohere.ai/compatibility/v1";
-  }
-
-  return trimmed;
-}
 
 /**
  * Factory that creates the correct LLM provider for a given provider type.

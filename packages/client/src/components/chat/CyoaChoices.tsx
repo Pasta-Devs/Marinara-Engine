@@ -17,6 +17,8 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
+import { Input, Textarea } from "../ui/Input";
+import { translate } from "../../localization/i18n";
 
 type CyoaChoice = {
   label: string;
@@ -36,7 +38,7 @@ interface Props {
 function normalizeChoices(choices: CyoaChoice[]) {
   return choices
     .map((choice, index) => ({
-      label: choice.label.trim() || `Choice ${index + 1}`,
+      label: choice.label.trim() || translate("ui.chat.cyoachoices.choiceNumber", { number: index + 1 }),
       text: choice.text.trim(),
     }))
     .filter((choice) => choice.text.length > 0);
@@ -419,14 +421,14 @@ export function CyoaChoices({ messages, guidance, onGuidanceChange }: Props) {
           <span className="text-xs font-semibold text-[var(--foreground)]">
             {localizeUi("ui.chat.cyoachoices.guidedReRollLabel")}
           </span>
-          <textarea
+          <Textarea
             ref={guidanceRef}
             value={guidance}
             onChange={(event) => onGuidanceChange(event.target.value)}
             maxLength={2000}
             rows={4}
             placeholder={localizeUi("ui.chat.cyoachoices.guidedReRollPlaceholder")}
-            className="min-h-24 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed text-[var(--foreground)] outline-none max-sm:text-base placeholder:text-[var(--muted-foreground)]/50 focus:border-[var(--primary)]/45 focus:ring-1 focus:ring-[var(--primary)]/25"
+            className="min-h-24 w-full resize-y"
           />
         </label>
       </Modal>
@@ -440,19 +442,21 @@ export function CyoaChoices({ messages, guidance, onGuidanceChange }: Props) {
               key={index}
               className="rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 p-3 dark:border-white/8 dark:bg-black/30"
             >
-              <input
+              <Input
+                compact
                 type="text"
                 value={choice.label}
                 onChange={(e) => updateDraftChoice(index, "label", e.target.value)}
                 placeholder={localizeUi("ui.chat.cyoachoices.choiceValue1", { value1: index + 1 })}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 px-3 py-2 text-[0.6875rem] font-semibold text-[var(--marinara-chat-chrome-panel-title)] outline-none transition-colors focus:border-[var(--marinara-chat-chrome-input-border-focus)] dark:border-white/10 dark:bg-black/35"
+                className="w-full font-semibold"
               />
-              <textarea
+              <Textarea
+                compact
                 value={choice.text}
                 onChange={(e) => updateDraftChoice(index, "text", e.target.value)}
                 rows={Math.min(Math.max(choice.text.split("\n").length, 2), 6)}
                 placeholder={localizeUi("ui.chat.cyoachoices.describeTheActionOrDialogueSentWhenThisChoice")}
-                className="mt-2 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 px-3 py-2 text-[0.6875rem] leading-relaxed text-[var(--foreground)]/80 outline-none transition-colors focus:border-[var(--marinara-chat-chrome-input-border-focus)] dark:border-white/10 dark:bg-black/35 dark:text-white/75"
+                className="mt-2 w-full resize-y"
               />
             </div>
           ))}

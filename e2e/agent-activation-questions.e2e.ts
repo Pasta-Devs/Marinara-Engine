@@ -1,7 +1,15 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { hideExistingItems, openJobSettings, openJobsPage, showConnectionsList } from "./connections-panel.js";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
+import {
+  hideExistingItems,
+  openJobSettings,
+  openJobsPage,
+  showConnectionsList,
+  waitForModelEditor,
+} from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -86,13 +94,13 @@ test("Decision settings, test errors and custom-agent questions survive reload",
     // The gear opens the job's settings window (#8995).
     if (!(await settings.isVisible()))
       await page.getByRole("button", { name: "Decision settings", exact: true }).click();
-    await expect(settings).toBeVisible();
+    await waitForPickerWindow(settings);
   };
   const pickDecision = async (choice: (picker: Locator) => Locator) => {
     // The window's Model row opens the job's picker.
     await settings.locator('[aria-haspopup="dialog"]').first().click();
     const picker = page.getByRole("dialog", { name: "Model for Decision", exact: true });
-    await expect(picker).toBeVisible();
+    await waitForPickerWindow(picker);
     // Checked first, so a missing choice fails here and the cleanup below still runs.
     await expect(choice(picker)).toBeVisible();
     await choice(picker).click();
@@ -115,7 +123,7 @@ test("Decision settings, test errors and custom-agent questions survive reload",
     // dropped the disabled built-in and decision-sidecar entries (with their reasons) from the Decision model list:
     // the picker offers only models that can answer, and the job's settings offer to set the built-in model up.
     await expect(page.getByRole("button", { name: "Set up the built-in model", exact: true })).toBeVisible();
-    const smartOrder = page.getByLabel(/pick who speaks in Smart response order/u);
+    const smartOrder = page.getByLabel(/pick who speaks when Response order is Smart/u);
     // Offered once a model is chosen: with None there is nothing to ask.
     await expect(smartOrder).toHaveCount(0);
     // The only Model the page knows is this Decision connection, so the picker has no chat models to list.
@@ -132,6 +140,7 @@ test("Decision settings, test errors and custom-agent questions survive reload",
       useUIStore.getState().closeAllDetails();
       useUIStore.getState().openConnectionDetail(id);
     }, connection.id);
+    await waitForModelEditor(page);
     const testButton = page.getByRole("button", { name: "Test provider", exact: true });
     await testButton.click();
     await expect(page.getByRole("status").filter({ hasText: "Probability of yes: 0.800" })).toBeVisible();
@@ -458,6 +467,7 @@ test("OpenRouter decision shortcut links a key and warns before its deletion", a
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("connections");
     });
+    await waitForSidebar(page);
     const actions = page.getByRole("button", { name: `Actions for ${name}`, exact: true });
     await actions.scrollIntoViewIfNeeded();
     await actions.click();
@@ -503,7 +513,8 @@ test("OpenRouter decision shortcut links a key and warns before its deletion", a
     await accountActions.click();
     await page.getByRole("menuitem", { name: "Delete account", exact: true }).click();
     const warning = page.getByRole("dialog", { name: "Delete account", exact: true });
-    await expect(warning).toContainText(`Delete ${sourceAccountName}? Its 2 models go too.`);
+    await waitForPickerWindow(warning);
+    await expect(warning).toContainText(`Delete ${sourceAccountName}? Its 2 models will be deleted too.`);
     await expect(warning).toContainText(name);
     await warning.getByRole("button", { name: "Delete with its 2 models", exact: true }).click();
     // The window deletes the Models one after another, then the Connection.
@@ -528,6 +539,7 @@ test("OpenRouter decision shortcut links a key and warns before its deletion", a
       useUIStore.getState().closeAllDetails();
       useUIStore.getState().openRightPanel("connections");
     });
+    await waitForSidebar(page);
     // The panel keeps the Jobs page the editor was opened from (#9760); the lender's row is on the list.
     await showConnectionsList(page);
     const lenderActions = page.getByRole("button", { name: `Actions for ${lenderName}`, exact: true });
@@ -535,9 +547,11 @@ test("OpenRouter decision shortcut links a key and warns before its deletion", a
     await lenderActions.click();
     await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
     const removeModel = page.getByRole("dialog", { name: "Delete model", exact: true });
+    await waitForPickerWindow(removeModel);
     await expect(removeModel).toContainText(borrowerName);
     await removeModel.getByRole("button", { name: "Delete", exact: true }).click();
     const keyWarning = page.getByRole("dialog", { name: "This key is used for decisions", exact: true });
+    await waitForPickerWindow(keyWarning);
     await expect(keyWarning).toContainText(`${borrowerName} will need another linked account or a separate key.`);
     await keyWarning.getByRole("button", { name: "Delete account", exact: true }).click();
     await expect.poll(() => status(`/api/connections/${lenderId}`)).toBe(404);
@@ -550,6 +564,7 @@ test("OpenRouter decision shortcut links a key and warns before its deletion", a
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, borrowerId);
+    await waitForModelEditor(page);
     await page.getByRole("button", { name: "Test provider", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: `Decision test failed: ${relink}` })).toBeVisible();
   } finally {

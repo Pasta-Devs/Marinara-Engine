@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Copy, Download, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
@@ -12,6 +12,7 @@ import { downloadJsonFile } from "../../lib/download-json";
 import { cn } from "../../lib/utils";
 import { translate } from "../../localization/i18n";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { ColorPicker } from "../ui/ColorPicker";
 import { AgentSettingsActionButton } from "../chat/AgentSettingsControls";
@@ -56,8 +57,7 @@ const DEFAULT_ICONS: Record<HudWidgetType, string> = {
   timer: "◷",
 };
 
-const WIDGET_NUMBER_INPUT_CLASS =
-  "w-full rounded-lg border border-transparent bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/40";
+const WIDGET_FIELD_CLASS = "mari-chrome-field mari-chrome-field--compact min-h-9 w-full";
 
 interface NormalizeGameHudWidgetsOptions {
   mode?: "persisted" | "draft";
@@ -76,11 +76,19 @@ function isHudWidgetType(value: unknown): value is HudWidgetType {
   );
 }
 
-function formatWidgetTypeLabel(type: HudWidgetType) {
-  return type
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+const WIDGET_TYPE_LABEL_KEYS: Record<HudWidgetType, string> = {
+  progress_bar: "ui.game.gamewidgetsetupeditor.type.progressBar",
+  gauge: "ui.game.gamewidgetsetupeditor.type.gauge",
+  relationship_meter: "ui.game.gamewidgetsetupeditor.type.relationshipMeter",
+  counter: "ui.game.gamewidgetsetupeditor.type.counter",
+  stat_block: "ui.game.gamewidgetsetupeditor.type.statBlock",
+  list: "ui.game.gamewidgetsetupeditor.type.list",
+  inventory_grid: "ui.game.gamewidgetsetupeditor.type.inventoryGrid",
+  timer: "ui.game.gamewidgetsetupeditor.type.timer",
+};
+
+export function formatWidgetTypeLabel(type: HudWidgetType) {
+  return translate(WIDGET_TYPE_LABEL_KEYS[type]);
 }
 
 function slugifyWidgetId(value: string) {
@@ -122,15 +130,23 @@ function nextStatBlockName(stats: readonly { name?: unknown }[]) {
       .filter(Boolean),
   );
   let index = stats.length + 1;
-  let candidate = `Stat ${index}`;
+  let candidate = translate("ui.game.gamewidgetsetupeditor.statNumber", { number: index });
   while (used.has(candidate.toLowerCase())) {
-    candidate = `Stat ${++index}`;
+    candidate = translate("ui.game.gamewidgetsetupeditor.statNumber", { number: ++index });
   }
   return candidate;
 }
 
-function buildInventoryGridContentsFromText(
-  value: string,
+/** The entries of a text with one on each line. */
+function parseLines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function buildInventoryGridContents(
+  names: string[],
   previousContents: NonNullable<HudWidgetConfig["contents"]>,
 ): NonNullable<HudWidgetConfig["contents"]> {
   const previousByName = new Map<string, NonNullable<HudWidgetConfig["contents"]>>();
@@ -142,26 +158,14 @@ function buildInventoryGridContentsFromText(
     previousByName.set(key, bucket);
   }
 
-  return value
-    .split(/\r?\n/)
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .map((name) => {
-      const previous = previousByName.get(normalizeTextForMatch(name))?.shift();
-      return {
-        ...previous,
-        name,
-        quantity: previous?.quantity ?? 1,
-      };
-    });
-}
-
-function parseListItemsDraft(value: string): string[] {
-  return value
-    .split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .slice(0, 5);
+  return names.map((name) => {
+    const previous = previousByName.get(normalizeTextForMatch(name))?.shift();
+    return {
+      ...previous,
+      name,
+      quantity: previous?.quantity ?? 1,
+    };
+  });
 }
 
 function defaultWidgetConfig(type: HudWidgetType): HudWidgetConfig {
@@ -175,7 +179,14 @@ function defaultWidgetConfig(type: HudWidgetType): HudWidgetConfig {
     case "counter":
       return { count: 0 };
     case "stat_block":
-      return { stats: [{ name: "Status", value: "Stable" }] };
+      return {
+        stats: [
+          {
+            name: translate("ui.game.gamewidgetsetupeditor.defaultStatName"),
+            value: translate("ui.game.gamewidgetsetupeditor.defaultStatValue"),
+          },
+        ],
+      };
     case "list":
       return { items: [] };
     case "inventory_grid":
@@ -251,7 +262,7 @@ function normalizeConfig(
 export function createDefaultGameHudWidget(type: HudWidgetType, widgets: readonly HudWidget[]): HudWidget {
   const label = formatWidgetTypeLabel(type);
   return {
-    id: nextWidgetId(label, widgets),
+    id: nextWidgetId(type, widgets),
     type,
     label,
     icon: DEFAULT_ICONS[type],
@@ -337,7 +348,7 @@ async function importGameHudWidgetsFromFile(file: File) {
   const parsed = JSON.parse(text) as unknown;
   const widgets = normalizeGameHudWidgets(getImportedWidgetSource(parsed));
   if (widgets.length === 0) {
-    throw new Error("No valid game widgets were found in that file.");
+    throw new Error(translate("ui.game.gamewidgetsetupeditor.noValidGameWidgetsWereFoundInThat"));
   }
   return widgets;
 }
@@ -423,7 +434,8 @@ export function GameWidgetSetupEditor({
 }: GameWidgetSetupEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const [newWidgetType, setNewWidgetType] = useState<HudWidgetType>("progress_bar");
-  const normalizedWidgets = useMemo(() => normalizeGameHudWidgets(widgets), [widgets]);
+  // The texts stay as typed, an empty one and a space at the end too. Whoever saves the widgets cleans them.
+  const normalizedWidgets = useMemo(() => normalizeGameHudWidgets(widgets, { mode: "draft" }), [widgets]);
   const canAddWidget = normalizedWidgets.length < MAX_GAME_SETUP_WIDGETS;
 
   const replaceWidget = (widgetId: string, patch: Partial<HudWidget>) => {
@@ -471,7 +483,7 @@ export function GameWidgetSetupEditor({
       {
         ...widget,
         id: nextWidgetId(`${label} copy`, normalizedWidgets),
-        label: `${label} copy`,
+        label: localizeUi("ui.game.gamewidgetsetupeditor.copyLabel", { label }),
         config: structuredClone(widget.config),
       },
     ]);
@@ -489,7 +501,7 @@ export function GameWidgetSetupEditor({
             value={newWidgetType}
             onChange={(next) => setNewWidgetType(next as HudWidgetType)}
             disabled={disabled || !canAddWidget}
-            className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs text-[var(--foreground)] disabled:opacity-50"
+            className="mari-chrome-field mari-chrome-field--compact min-w-0"
             options={WIDGET_TYPES.map((type) => ({ value: type, label: formatWidgetTypeLabel(type) }))}
           />
           <AgentSettingsActionButton
@@ -524,23 +536,25 @@ export function GameWidgetSetupEditor({
                   <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.game.gamewidgetsetupeditor.icon")}
                   </span>
-                  <input
+                  <Input
                     value={widget.icon ?? ""}
                     maxLength={8}
                     disabled={disabled}
                     onChange={(event) => replaceWidget(widget.id, { icon: event.target.value })}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    compact
+                    className="min-h-9 w-full"
                   />
                 </label>
                 <label className="space-y-1">
                   <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.game.gamewidgetsetupeditor.label")}
                   </span>
-                  <input
+                  <Input
                     value={widget.label}
                     disabled={disabled}
                     onChange={(event) => replaceWidget(widget.id, { label: event.target.value })}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    compact
+                    className="min-h-9 w-full"
                   />
                 </label>
                 <div className="space-y-1">
@@ -552,7 +566,7 @@ export function GameWidgetSetupEditor({
                     value={widget.type}
                     disabled={disabled}
                     onChange={(next) => replaceWidget(widget.id, { type: next as HudWidgetType })}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    className={WIDGET_FIELD_CLASS}
                     options={WIDGET_TYPES.map((type) => ({ value: type, label: formatWidgetTypeLabel(type) }))}
                   />
                 </div>
@@ -587,7 +601,7 @@ export function GameWidgetSetupEditor({
                   <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.game.gamewidgetsetupeditor.id")}
                   </span>
-                  <input
+                  <Input
                     key={widget.id}
                     defaultValue={widget.id}
                     disabled={disabled}
@@ -597,7 +611,8 @@ export function GameWidgetSetupEditor({
                     onKeyDown={(event) => {
                       if (event.key === "Enter") event.currentTarget.blur();
                     }}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    compact
+                    className="min-h-9 w-full"
                   />
                 </label>
                 <div className="space-y-1">
@@ -611,7 +626,7 @@ export function GameWidgetSetupEditor({
                     onChange={(next) =>
                       replaceWidget(widget.id, { position: next === "hud_right" ? "hud_right" : "hud_left" })
                     }
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+                    className={WIDGET_FIELD_CLASS}
                     options={[
                       { value: "hud_left", label: localizeUi("ui.game.gamewidgetsetupeditor.leftHud") },
                       { value: "hud_right", label: localizeUi("ui.game.gamewidgetsetupeditor.rightHud") },
@@ -674,7 +689,7 @@ function WidgetConfigFields({
               onConfigChange({ value: next, startingValue: next });
             }}
             selectOnFocus
-            className={WIDGET_NUMBER_INPUT_CLASS}
+            className={WIDGET_FIELD_CLASS}
           />
         </label>
         <label className="space-y-1">
@@ -687,7 +702,7 @@ function WidgetConfigFields({
             disabled={disabled}
             onCommit={(next) => onConfigChange({ max: next })}
             selectOnFocus
-            className={WIDGET_NUMBER_INPUT_CLASS}
+            className={WIDGET_FIELD_CLASS}
           />
         </label>
       </div>
@@ -705,7 +720,7 @@ function WidgetConfigFields({
           disabled={disabled}
           onCommit={(next) => onConfigChange({ count: Math.round(next) })}
           selectOnFocus
-          className={WIDGET_NUMBER_INPUT_CLASS}
+          className={WIDGET_FIELD_CLASS}
         />
       </label>
     );
@@ -723,7 +738,7 @@ function WidgetConfigFields({
               containerQueries ? "@lg:grid-cols-[minmax(0,1fr)_7rem_auto]" : "sm:grid-cols-[minmax(0,1fr)_7rem_auto]",
             )}
           >
-            <input
+            <Input
               value={stat.name}
               disabled={disabled}
               onChange={(event) => {
@@ -733,9 +748,10 @@ function WidgetConfigFields({
                 onConfigChange({ stats: next });
               }}
               placeholder={localizeUi("ui.game.widgeteditormodal.stat")}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+              compact
+              className="min-h-9 w-full"
             />
-            <input
+            <Input
               value={String(stat.value ?? "")}
               disabled={disabled}
               onChange={(event) => {
@@ -745,7 +761,8 @@ function WidgetConfigFields({
                 onConfigChange({ stats: next });
               }}
               placeholder={localizeUi("ui.game.widgeteditormodal.value")}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+              compact
+              className="min-h-9 w-full"
             />
             <button
               type="button"
@@ -774,7 +791,14 @@ function WidgetConfigFields({
   if (widget.type === "list") {
     const items = Array.isArray(widget.config.items) ? widget.config.items : [];
     return (
-      <ListItemsField items={items.map((item) => String(item))} disabled={disabled} onConfigChange={onConfigChange} />
+      <LinesField
+        label={localizeUi("ui.game.widgeteditormodal.items")}
+        lines={items.map((item) => String(item))}
+        max={5}
+        disabled={disabled}
+        onChange={(items) => onConfigChange({ items })}
+        className="mt-2 block"
+      />
     );
   }
 
@@ -797,25 +821,15 @@ function WidgetConfigFields({
             disabled={disabled}
             onCommit={(next) => onConfigChange({ slots: Math.round(next) })}
             selectOnFocus
-            className={WIDGET_NUMBER_INPUT_CLASS}
+            className={WIDGET_FIELD_CLASS}
           />
         </label>
-        <label className="space-y-1">
-          <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-            {localizeUi("ui.game.widgetconfigfields.contents")}
-          </span>
-          <textarea
-            value={contents.map((item) => item.name).join("\n")}
-            disabled={disabled}
-            rows={3}
-            onChange={(event) =>
-              onConfigChange({
-                contents: buildInventoryGridContentsFromText(event.target.value, contents),
-              })
-            }
-            className="w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
-          />
-        </label>
+        <LinesField
+          label={localizeUi("ui.game.widgetconfigfields.contents")}
+          lines={contents.map((item) => item.name)}
+          disabled={disabled}
+          onChange={(names) => onConfigChange({ contents: buildInventoryGridContents(names, contents) })}
+        />
       </div>
     );
   }
@@ -832,7 +846,7 @@ function WidgetConfigFields({
           disabled={disabled}
           onCommit={(next) => onConfigChange({ seconds: Math.round(next) })}
           selectOnFocus
-          className={WIDGET_NUMBER_INPUT_CLASS}
+          className={WIDGET_FIELD_CLASS}
         />
       </label>
       <label className="flex items-center gap-2 self-end rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)]">
@@ -848,39 +862,42 @@ function WidgetConfigFields({
   );
 }
 
-function ListItemsField({
-  items,
+/** One entry on each line. The text stays as typed, with the spaces and empty lines that the entries don't have. */
+function LinesField({
+  label,
+  lines,
+  max,
   disabled,
-  onConfigChange,
+  onChange,
+  className,
 }: {
-  items: string[];
+  label: string;
+  lines: string[];
+  /** The most entries it takes. */
+  max?: number;
   disabled?: boolean;
-  onConfigChange: (patch: Partial<HudWidgetConfig>) => void;
+  onChange: (lines: string[]) => void;
+  className?: string;
 }) {
-  const { t: localizeUi } = useUiTranslation();
-  const externalValue = items.join("\n");
-  const [draft, setDraft] = useState(externalValue);
-
-  useEffect(() => {
-    setDraft(externalValue);
-  }, [externalValue]);
+  const parse = (text: string) => parseLines(text).slice(0, max);
+  const saved = lines.join("\n");
+  const [draft, setDraft] = useState(saved);
+  // Entries that changed elsewhere (another widget type, Reset) take the place of what was typed.
+  const value = parse(draft).join("\n") === saved ? draft : saved;
 
   return (
-    <label className="mt-2 block space-y-1">
-      <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-        {localizeUi("ui.game.widgeteditormodal.items")}
-      </span>
-      <textarea
-        value={draft}
+    <label className={cn("space-y-1", className)}>
+      <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
+      <Textarea
+        value={value}
         disabled={disabled}
         rows={3}
         onChange={(event) => {
-          const nextDraft = event.target.value;
-          const nextItems = parseListItemsDraft(nextDraft);
-          setDraft(nextDraft);
-          onConfigChange({ items: nextItems });
+          setDraft(event.target.value);
+          onChange(parse(event.target.value));
         }}
-        className="w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+        compact
+        className="w-full"
       />
     </label>
   );

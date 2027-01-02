@@ -178,10 +178,6 @@ export async function discardImportedLorebookImages(
         });
 }
 
-export async function restoreLorebookImages(value: unknown): Promise<LorebookEntryImage[]> {
-  return saveDecodedLorebookImages(await decodeLorebookImages(value));
-}
-
 /** Keep local character mirrors small; embed bytes only at the export boundary. */
 export async function embedCharacterBookImages<T extends Record<string, any>>(
   data: T,

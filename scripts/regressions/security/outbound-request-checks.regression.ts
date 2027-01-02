@@ -7,11 +7,13 @@
 // what only the phone's transport does: what it asks of the app, and the core's own fetch.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import type { HostHttpRequest, HostHttpResponse } from "../../../packages/server/src/platform-web/host-http.js";
-import { isAllowedResponseContentType, validateOutboundUrl } from "../../../packages/server/src/utils/security.js";
+import {
+  isAllowedResponseContentType,
+  validateOutboundUrl,
+} from "../../../packages/server/src/platform/http-client.js";
 import * as node from "../../../packages/server/src/utils/security.js";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
@@ -33,8 +35,7 @@ process.env.LOG_LEVEL = "silent";
 for (const name of ["NODE_USE_ENV_PROXY", "TRUSTED_PRIVATE_NETWORKS"]) delete process.env[name];
 
 // The phone's build: utils/security.ts reaches platform/http-client.ts's web version through the switch, with the
-// stand-ins and the globals, and the settings handed over before the core loads, as the app does. The platform modules
-// without a web version yet (the storage the logger's settings name) stay Node's: the bundle imports their files.
+// stand-ins and the globals, and the settings handed over before the core loads, as the app does.
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const handOver = {
   name: "host-hand-over",
@@ -78,11 +79,9 @@ const { result: built, found: phoneBuild } = await bundleWithSwitch(
     metafile: true,
     plugins: [handOver as never],
   },
-  { root, mode: "probe" },
+  { root },
 );
-const phoneText = built.outputFiles[0]!.text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
-  JSON.stringify(pathToFileURL(join(root, module)).href),
-);
+const phoneText = built.outputFiles[0]!.text;
 // The source URL names the bundle in stack traces, which would otherwise print it whole.
 const phoneModule = `${phoneText}\n//# sourceURL=phone-core.mjs\n`;
 const phone = await import(`data:text/javascript;base64,${Buffer.from(phoneModule).toString("base64")}`);
@@ -846,6 +845,13 @@ const phoneCases = [
       assert.ok(refused instanceof TypeError);
       assert.equal(refused.message, "fetch failed");
       assert.equal(causeCode(refused), "ECONNREFUSED");
+      // What the person has to allow in the phone's settings is the message itself.
+      const kept = await withAnswer(
+        () => Promise.reject(Object.assign(new Error("Android does not let the app"), { code: "EPERM" })),
+        () => phoneSafeFetch("https://public.test/ok").catch((error: unknown) => error),
+      );
+      assert.ok(kept instanceof TypeError);
+      assert.equal(kept.message, "Android does not let the app");
     },
   },
   {

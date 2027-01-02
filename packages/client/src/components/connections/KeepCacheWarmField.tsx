@@ -44,7 +44,7 @@ export function KeepCacheWarmField({
             max={999}
             onCommit={(times) => onChange(times ?? -1)}
             placeholder={localizeUi("ui.connections.connectioneditor.keepCacheWarmNoLimit")}
-            className="mari-chrome-field mari-chrome-field--compact h-8 w-20 px-2 text-right text-xs"
+            className="mari-chrome-field mari-chrome-field--compact w-20 text-right"
             selectOnFocus
             commitOnValidChange
           />

@@ -1,7 +1,8 @@
 // Speech to Text: an OpenAI-compatible transcription server
 // that Calls can use instead of Local Whisper
 import {
-  SPEECH_TO_TEXT_DEFAULT_MODEL,
+  defaultSpeechToTextModel,
+  isMistralBaseUrl,
   SPEECH_TO_TEXT_SETTINGS_KEY,
   TTS_API_KEY_MASK,
   speechToTextConfigSchema,
@@ -12,10 +13,11 @@ import { z } from "zod";
 import type { DB } from "../db/connection.js";
 import { isSttLocalUrlsEnabled } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
-import { decryptApiKey, encryptApiKey } from "../utils/crypto.js";
+import { cleanApiKey, decryptApiKey, encryptApiKey } from "../utils/crypto.js";
 import { safeFetch } from "../utils/security.js";
 import { pcm16ToWav } from "../utils/wav.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
+import { requireProviderPermission } from "./connections/provider-permission.js";
 
 /** OpenAI's own upload limit. A call recording (at most a minute of 16 kHz WAV) stays far below it. */
 export const SPEECH_TO_TEXT_MAX_AUDIO_BYTES = 25 * 1024 * 1024;
@@ -56,7 +58,7 @@ export function saveSpeechToTextConfig(db: DB, input: SpeechToTextConfig): Promi
   // One write at a time, so a save sending the mask cannot put back a key a newer save replaced.
   const run = configWrites.then(async () => {
     const existing = await readStoredConfig(db);
-    const apiKey = input.apiKey === TTS_API_KEY_MASK ? existing.apiKey : encryptApiKey(input.apiKey.trim());
+    const apiKey = input.apiKey === TTS_API_KEY_MASK ? existing.apiKey : encryptApiKey(cleanApiKey(input.apiKey));
     await createAppSettingsStorage(db).set(SPEECH_TO_TEXT_SETTINGS_KEY, JSON.stringify({ ...input, apiKey }));
   });
   configWrites = run.catch(() => undefined);
@@ -124,13 +126,18 @@ export async function transcribeWithSpeechToTextServer(
     throw new Error("The recording is too large for the speech-to-text server.");
   }
   const endpoint = transcriptionUrl(config.baseUrl);
+  requireProviderPermission(endpoint.href);
   const filename = options.filename && SAFE_FILENAME.test(options.filename) ? options.filename : "audio.wav";
   const mimeType = options.mimeType && SAFE_AUDIO_TYPE.test(options.mimeType) ? options.mimeType : "audio/wav";
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(audio)], { type: mimeType }), filename);
-  form.append("model", config.model || SPEECH_TO_TEXT_DEFAULT_MODEL);
-  form.append("response_format", "json");
-  if (config.language) form.append("language", config.language);
+  const model = config.model || defaultSpeechToTextModel(config.baseUrl);
+  form.append("model", model);
+  // Mistral always answers in JSON and documents no such field.
+  if (!isMistralBaseUrl(config.baseUrl)) form.append("response_format", "json");
+  // gpt-transcribe takes a list of languages in place of the single one
+  // (https://developers.openai.com/api/docs/guides/speech-to-text).
+  if (config.language) form.append(/^gpt-transcribe/iu.test(model) ? "languages[]" : "language", config.language);
   // Encode the upload before sending: cancelling a request while undici still streams a FormData
   // body throws outside the request's promise and takes the whole server down.
   const upload = new Request("http://upload.invalid", { method: "POST", body: form });

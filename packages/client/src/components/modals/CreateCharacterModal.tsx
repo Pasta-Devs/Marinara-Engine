@@ -9,6 +9,7 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { Sparkles, User, Camera } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 
 interface Props {
@@ -88,7 +89,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
 
       const charId = (result as { id: string })?.id;
 
-      // Upload avatar if one was selected
       if (charId && avatarDataUrl) {
         try {
           await uploadAvatar.mutateAsync({ id: charId, avatar: avatarDataUrl });
@@ -121,6 +121,7 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
           <button
             onClick={handleCreate}
             disabled={!name.trim() || createCharacter.isPending}
+            data-tour="character-create"
             className={SHEET_BUTTON_PRIMARY}
           >
             {createCharacter.isPending ? <Spinner size="sm" /> : <Sparkles size="0.75rem" />}
@@ -133,7 +134,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
       }
     >
       <div className="flex flex-col items-center gap-4">
-        {/* Avatar picker */}
         <button
           type="button"
           onClick={() => pickFiles({ accept: "image/*", onSelect: handleAvatarPick })}
@@ -154,15 +154,16 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
           <label className="mb-1 block text-xs font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.modals.createcharactermodal.name")}
           </label>
-          <input
+          <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={localizeUi("ui.modals.createcharactermodal.characterName")}
             autoFocus
+            data-tour="character-name"
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();
             }}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="w-full"
           />
         </div>
       </div>

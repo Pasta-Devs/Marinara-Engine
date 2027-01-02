@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 
 /**
  * Since #8456 the Connections panel, the editors and the model switcher read every model's list. A fixture, or a
@@ -62,10 +63,16 @@ export async function panelSearch(container: Locator) {
   return search;
 }
 
+/** Wait until the open model editor takes a press: on a phone it is a sheet that slides up. */
+export async function waitForModelEditor(page: Page) {
+  await waitForPickerWindow(page.locator('[role="dialog"]:is(.mari-editor-shell, :has(.mari-editor-shell))'));
+}
+
 /** Variant D: a Model shows on its Connection's page; the panel search lists every Model first. */
 export async function openConnectionsPanelModel(panel: Locator, name: string) {
   await (await panelSearch(panel)).fill(name);
   await panel.locator("[data-connection-id]").filter({ hasText: name }).first().click();
+  await waitForModelEditor(panel.page());
 }
 
 /** Opens the Jobs tab in the Connections panel, unless it shows already. */
@@ -95,6 +102,7 @@ export async function openConnectionsPanel(page: Page) {
     if (!(await panel.count())) await clickTopbarPanel(page, "connections");
     await expect(panel.first()).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 20_000 });
+  await waitForSidebar(page);
 }
 
 /** Switches to the Accounts tab and backs out of any narrow detail page. */
@@ -141,5 +149,7 @@ export async function openJobSettings(page: Page, job: string) {
   const role = (await openJobsPage(page)).locator(`[data-defaults-role="${job}"]`);
   await role.scrollIntoViewIfNeeded();
   await role.getByRole("button", { name: / settings$/ }).click();
-  return page.getByRole("dialog");
+  const settings = page.getByRole("dialog");
+  await waitForPickerWindow(settings);
+  return settings;
 }

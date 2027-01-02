@@ -124,7 +124,12 @@ function CustomFieldList({
                 {onUpdate ? (
                   <InlineEdit
                     value={field.name}
-                    onSave={(name) => updateField(index, { ...field, name: name || "Field" })}
+                    onSave={(name) =>
+                      updateField(index, {
+                        ...field,
+                        name: name || localizeUi("ui.trackerPanel.charactertrackercard.field"),
+                      })
+                    }
                     placeholder={localizeUi("ui.trackerPanel.charactertrackercard.field")}
                     className={cn("min-w-0 px-0.5 py-0 font-semibold", allowWrap && "min-h-5")}
                     previewLineCount={allowWrap ? 2 : undefined}
@@ -142,7 +147,7 @@ function CustomFieldList({
                       allowWrap ? "line-clamp-2 break-words" : "truncate",
                     )}
                   >
-                    {visibleText(field.name, "Field")}
+                    {visibleText(field.name, localizeUi("ui.trackerPanel.charactertrackercard.field"))}
                   </span>
                 )}
                 {onUpdate ? (
@@ -150,6 +155,7 @@ function CustomFieldList({
                     value={field.value}
                     onSave={(value) => updateField(index, { ...field, value })}
                     placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
+                    expandTitle={field.name || localizeUi("ui.trackerPanel.charactertrackercard.field")}
                     className={cn(
                       "min-w-0 justify-start px-0.5 py-0 text-left",
                       valueTypography,
@@ -175,7 +181,7 @@ function CustomFieldList({
                         : "truncate",
                     )}
                   >
-                    {visibleText(field.value, "Empty")}
+                    {visibleText(field.value, localizeUi("editor.status.empty"))}
                   </span>
                 )}
                 {onUpdate && deleteMode && (
@@ -186,7 +192,10 @@ function CustomFieldList({
                       className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--background)]/85 text-[var(--destructive)] shadow-sm ring-1 ring-[var(--border)]/70 backdrop-blur-sm transition-all hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-[var(--border)] active:scale-90"
                       title={localizeUi("ui.trackerPanel.customfieldlist.removeField")}
                       aria-label={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", {
-                        value1: visibleText(field.name, "field"),
+                        value1: visibleText(
+                          field.name,
+                          localizeUi("ui.trackerPanel.charactertrackercard.fieldInSentence"),
+                        ),
                       })}
                     >
                       <X size="0.5625rem" />
@@ -234,7 +243,9 @@ export function CustomTrackerPanel({
             addMode ? (
               <AddRowButton
                 title={localizeUi("ui.trackerPanel.customtrackerpanel.addCustomStat")}
-                onClick={() => onUpdateFields([...fields, { name: "New Field", value: "" }])}
+                onClick={() =>
+                  onUpdateFields([...fields, { name: localizeUi("ui.chat.roleplayhudpanels.newField"), value: "" }])
+                }
                 className="rounded-sm"
               />
             ) : undefined

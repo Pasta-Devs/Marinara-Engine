@@ -8,6 +8,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { translate } from "../../localization/i18n";
 
 type GameJsonRepairModalProps = {
   request: JsonRepairRequest | null;
@@ -30,7 +31,10 @@ function validateJson(raw: string): { valid: true; parsed: unknown } | { valid: 
   try {
     return { valid: true, parsed: JSON.parse(extractJsonCandidate(raw)) };
   } catch (error) {
-    return { valid: false, error: error instanceof Error ? error.message : "Invalid JSON" };
+    return {
+      valid: false,
+      error: error instanceof Error ? error.message : translate("ui.stateEditor.sections.invalid"),
+    };
   }
 }
 
@@ -75,7 +79,8 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
       toast.success(localizeUi("ui.game.gamejsonrepairmodal.repairedJsonApplied"));
       onApplied(result, request);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to apply repaired JSON.";
+      const message =
+        error instanceof Error ? error.message : localizeUi("ui.game.gamejsonrepairmodal.failedToApplyRepairedJson");
       setServerError(message);
       toast.error(message);
     } finally {
@@ -115,7 +120,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
       onClose={onClose}
       pullToClose={false}
       closeDisabled={isApplying}
-      title={request?.title ?? "Repair JSON"}
+      title={request?.title ?? ""}
       width="max-w-5xl"
       panelClassName={GAME_DIALOG_CLASS}
     >
@@ -147,11 +152,11 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
           </div>
         )}
 
-        <div className="grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] focus-within:border-[var(--primary)] max-md:min-h-[52vh]">
+        <div className="mari-chrome-field grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden p-0 max-md:min-h-[52vh]">
           <pre
             ref={lineNumbersRef}
             aria-hidden="true"
-            className="select-none overflow-hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-xs max-sm:text-base leading-relaxed text-[var(--muted-foreground)]/70"
+            className="select-none overflow-hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-[var(--muted-foreground)]/70"
           >
             {lineNumbers}
           </pre>
@@ -167,7 +172,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
               }
             }}
             spellCheck={false}
-            className="min-h-[45vh] w-full resize-y border-0 bg-transparent px-3 py-2 font-mono text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)] max-md:min-h-[52vh]"
+            className="min-h-[45vh] w-full resize-y bg-transparent px-3 py-2 font-mono outline-none max-md:min-h-[52vh]"
           />
         </div>
       </div>

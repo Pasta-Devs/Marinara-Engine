@@ -1,7 +1,6 @@
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
 import { toast } from "sonner";
-
-const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+import { translate } from "../localization/i18n";
 
 // One toast per offending origin per cooldown window. Without this a page
 // that fires several mutations in parallel (e.g. opening a panel that loads
@@ -44,17 +43,17 @@ function notifyCsrf(body: CsrfErrorBody): void {
   const code = typeof body.code === "string" ? body.code : "";
   const title =
     code === "CSRF_MISSING_HEADER"
-      ? "Save blocked: missing CSRF header"
+      ? translate("errors.csrf.missingHeader")
       : code === "CSRF_CROSS_SITE"
-        ? "Save blocked: cross-site request rejected"
-        : "Save blocked: origin not trusted";
+        ? translate("errors.csrf.crossSite")
+        : translate("errors.csrf.untrustedOrigin");
 
   const description =
     typeof body.hint === "string" && body.hint
       ? body.hint
       : typeof body.error === "string" && body.error
         ? body.error
-        : "Marinara rejected this request as untrusted. Add this origin to CSRF_TRUSTED_ORIGINS in your .env, then try again.";
+        : translate("errors.csrf.fix");
 
   toast.error(title, {
     description,
@@ -78,17 +77,14 @@ async function inspectForCsrf(response: Response): Promise<void> {
 export function installCsrfFetchShim() {
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-    const unsafeSameOriginApi = UNSAFE_METHODS.has(method) && isSameOriginApi(input);
+    if (!isSameOriginApi(input)) return nativeFetch(input, init);
 
-    if (!unsafeSameOriginApi) {
-      return nativeFetch(input, init);
-    }
-
+    // Reads too: admin access saved in this browser counts only on requests with this header, and packages load their
+    // data with a plain fetch.
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
-    // The caller's init goes to fetch as is. Wrapping it in a new Request lost aborts on WebKit: the fetch follows that
-    // Request's signal only weakly, so once the Request was garbage collected a cancel no longer stopped it (#9968).
+    // The caller's init goes to fetch as is. Wrapping it in a new Request loses aborts on WebKit: the fetch follows that
+    // Request's signal only weakly, so once the Request is garbage collected a cancel no longer stops it (#9968).
     const response = await nativeFetch(input, { ...init, headers });
     // Fire-and-forget — never block the caller on toast logic.
     void inspectForCsrf(response);

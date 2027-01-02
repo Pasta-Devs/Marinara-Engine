@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 // Run: pnpm exec playwright test e2e/connections-design-reference.e2e.ts (desktop-chromium project)
@@ -60,6 +61,7 @@ const connection = (
   imageService: null,
   imageEndpointId: null,
   imagePromptInstructions: null,
+  imageReferenceConnectionId: null,
   videoGenerationSource: null,
   videoService: null,
   videoPromptInstructions: null,
@@ -137,6 +139,7 @@ test("connections concept A reference renders without overflow", async ({ browse
     await page.goto("/");
     const panel = page.locator("[data-connections-panel]");
     await expect(panel).toBeVisible({ timeout: 30_000 });
+    await waitForSidebar(page);
     await expect(panel).toContainText("Bifrost Proxy");
     await expect(panel).toContainText("Arli AI");
     await expect(panel.locator("[data-connection-account-id] [data-connection-group-count]")).toHaveCount(2);
@@ -225,6 +228,7 @@ test("connections concept A reference renders without overflow", async ({ browse
       const spare = connection("c-standalone-2", "Second standalone", "custom", "local/fixture-2", null);
       await page.route("**/api/connections", (route) => route.fulfill({ json: [...connections, standalone, spare] }));
       await page.reload();
+      await waitForSidebar(page);
       const search = panel.getByRole("searchbox", { name: /^Search \d+ models?$/u });
       const row = panel.locator('[data-connection-id="c-standalone"]');
       // A search lists a Model with no account in place.
@@ -240,7 +244,7 @@ test("connections concept A reference renders without overflow", async ({ browse
   }
 });
 
-// Slice F: the card header (name alone on line 1), the usage meter, cost badges and Escape inside ⋯ menus.
+// The card header (name alone on line 1), the usage meter, cost badges and Escape inside ⋯ menus.
 // Mocked like the test above; screenshots go to .tmp/combined-design/result-f/.
 const nanoAccount = {
   ...account("acc-nano", "NanoGPT subscription with a long name", "nanogpt", "https://nano-gpt.com/api/v1", 2),
@@ -338,6 +342,7 @@ for (const [size, theme] of [
     const panel = page.locator("[data-connections-panel]").filter({ visible: true });
     await expect(panel).toBeVisible({ timeout: 30_000 });
 
+    await waitForSidebar(page);
     // Line 1 is the name alone; the count moved to line 2 with the plan word and host.
     const claude = panel.locator('[data-connection-account-id="acc-claude"]');
     const nano = panel.locator('[data-connection-account-id="acc-nano"]');
@@ -484,3 +489,108 @@ for (const [size, theme] of [
     await context.close();
   });
 }
+
+// Edit account of a DeepSeek account says until when DeepSeek charges half, from the clock alone: outside reads are
+// not allowed here. The prices next to its models follow the same hours. Mocked like the tests above.
+test("DeepSeek's half-price hours and prices change on the hour, only at its own address @desktop-only", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ baseURL, timezoneId: "America/New_York", reducedMotion: "reduce" });
+  const page = await context.newPage();
+  // A Friday, 4:58 AM in New York: DeepSeek's last peak hour of the week ends at 10:00 UTC.
+  await page.clock.install({ time: new Date("2027-01-08T09:58:00Z") });
+  const official = { ...account("acc-ds", "DeepSeek", "deepseek", "", 1), balanceSource: "deepseek", usageKeys: {} };
+  const proxy = { ...official, id: "acc-ds-proxy", name: "DeepSeek proxy", baseUrl: "https://proxy.example/v1" };
+  await page.route("**/api/**", (route) => route.abort());
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.route("**/api/connection-accounts", (route) => route.fulfill({ json: [official, proxy] }));
+  await page.route("**/api/connections", (route) =>
+    route.fulfill({
+      json: [official, proxy].map(({ id }) => connection(`c-${id}`, "V4 Pro", "deepseek", "deepseek-v4-pro", id)),
+    }),
+  );
+  // The server marks only the prices of DeepSeek's own API; "Other" stands for a price without the mark.
+  const model = (id: string, name: string, prompt: number, completion: number, marked: boolean) => ({
+    id,
+    name,
+    cost: "paid",
+    pricing: { prompt, completion, source: "models.dev", fetchedAt: now, ...(marked ? { doublesAtPeak: true } : {}) },
+  });
+  await page.route(/\/api\/connections\/[^/]+\/models(\?.*)?$/, (route) => {
+    const own = route.request().url().includes(`/c-${official.id}/`);
+    return route.fulfill({
+      json: {
+        billing: null,
+        fetchedAt: now,
+        models: [
+          model("deepseek-v4-pro", "V4 Pro", 0.66, 1.98, own),
+          model("deepseek-next", "Next", 0.15, 0.6, own),
+          model("other", "Other", 0.2, 0.8, false),
+        ],
+      },
+    });
+  });
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    chibiProfessorMariEnabled: false,
+    rightPanelOpen: true,
+    rightPanel: "connections",
+  });
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+  const openAccount = (accountId: string) =>
+    page.evaluate(async (accountId) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openModal("connection-account", { accountId });
+    }, accountId);
+  const editor = page.getByRole("dialog", { name: "Edit account", exact: true });
+  const usage = editor.locator("[data-connection-usage]");
+  const price = (accountId: string) =>
+    page.locator(`[data-connections-panel] [data-connection-id="c-${accountId}"] [data-model-cost="price"]`);
+
+  await expect(price(official.id)).toHaveText("$1.32 · $3.96");
+  await expect(price(official.id)).toHaveAttribute("title", /\nFull price until 5:00\sAM, then half price$/);
+  await openAccount(official.id);
+  const hours = usage.locator("[data-price-hours]");
+  await expect(hours).toContainText("Full price until 5:00 AM, then half price");
+  await expect(hours.getByRole("link", { name: /^DeepSeek's prices/ })).toHaveAttribute(
+    "href",
+    "https://api-docs.deepseek.com/quick_start/pricing",
+  );
+  await page.clock.fastForward("02:00");
+  await expect(hours).toContainText("Half price until Sunday, 8:00 PM");
+  await expect(price(official.id)).toHaveText("$0.66 · $1.98");
+  await expect(price(official.id)).toHaveAttribute("title", /\nHalf price until Sunday, 8:00\sPM$/);
+  await expect(price(proxy.id)).toHaveText("$0.66 · $1.98");
+  await expect(price(proxy.id)).not.toHaveAttribute("title", /price until/);
+
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await openAccount(proxy.id);
+  await expect(editor.locator("[data-account-name]")).toHaveValue("DeepSeek proxy");
+  await expect(usage).toBeVisible();
+  await expect(hours).toHaveCount(0);
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+
+  // The picker sorts what it does not recommend by the price of the moment, and its details show that price. Peak
+  // hours begin again on Monday, 01:00 UTC.
+  await page.getByRole("button", { name: "Actions for DeepSeek", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Add model", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Add models to DeepSeek", exact: true });
+  await picker.getByRole("combobox", { name: "Sort models" }).click();
+  await page.getByRole("option", { name: "Cheapest first" }).click();
+  const order = () =>
+    picker
+      .locator('[data-model-section="all"] [data-model-id]')
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-model-id")));
+  await expect.poll(order).toEqual(["deepseek-next", "other"]);
+  await picker.locator('[data-model-id="deepseek-next"]').hover();
+  const detail = picker.locator("[data-model-detail]");
+  await expect(detail).toContainText("$0.15 in · $0.60 out per 1M tokens");
+  await page.clock.fastForward(63 * 3_600_000);
+  await expect.poll(order).toEqual(["other", "deepseek-next"]);
+  await expect(detail).toContainText("$0.30 in · $1.20 out per 1M tokens");
+  await context.close();
+});

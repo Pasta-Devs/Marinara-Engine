@@ -72,23 +72,23 @@ test("a ruleset package file is reviewed with its catalogs and imported; one hol
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), appVersion);
     await page.goto("/");
     await clickTopbarPanel(page, "agents");
-    // People pick a ruleset from Import / Export → Import → Game Mode ruleset (#10442). The Import card waits for the
+    // People pick a ruleset from Import / Export → Import → Game mode ruleset (#10442). The Import card waits for the
     // panel to read the import policy; until then a file is refused as if imports were off.
     const chooseRuleset = async (buffer: Buffer) => {
-      const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
+      const importDialog = await openLibraryImport(page, "Import / Export agents", "Import agents");
       const opened = page.waitForEvent("filechooser");
-      await importDialog.getByRole("button", { name: "Game Mode ruleset", exact: true }).click();
+      await importDialog.getByRole("button", { name: "Game mode ruleset", exact: true }).click();
       const chooser = await opened;
       await chooser.setFiles({ name: "ember-roads-package.ruleset.json", mimeType: "application/json", buffer });
     };
 
     // Anything but a ruleset's files refuses the package, with the reason.
     await chooseRuleset(packageOf(files, { "payload.js": Buffer.from("alert(1)").toString("base64") }));
-    await expect(page.getByText(/"payload\.js" is not a file a ruleset package has/)).toBeVisible();
+    await expect(page.getByText(/"payload\.js" is not a file that a ruleset package can contain/)).toBeVisible();
 
     // The package as a ruleset editor makes it: reviewed with its catalog and entries, then imported.
     await chooseRuleset(packageOf(files));
-    const review = page.getByRole("dialog", { name: "Import a Game Mode ruleset" });
+    const review = page.getByRole("dialog", { name: "Import a Game mode ruleset" });
     await expect(review).toBeVisible();
     await expect(review).toContainText(`${first.label} (${catalog.entries.length} entries)`);
     await review.getByRole("button", { name: "Import", exact: true }).click();

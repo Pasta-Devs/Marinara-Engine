@@ -4,6 +4,7 @@ import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
   buildIllustratorAppearanceSources,
+  namesWithWrittenCaptionLooks,
 } from "../image/character-prompts.js";
 import {
   measureContextBudget,
@@ -14,11 +15,16 @@ import {
   type LLMToolCall,
   type LLMUsage,
 } from "../llm/base-provider.js";
+import { type PromptPart, userMessageFromParts } from "../llm/prompt-parts.js";
+import { systemMessageWithTexts } from "../generation/prompt-texts.js";
 import {
   attachWriterReferencePictures,
+  buildReferencePictureLine,
   KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY,
   logWriterReferenceAttach,
+  readImageModelPictures,
   readWriterReferencePayload,
+  STYLE_PICTURE_LINE,
   withWriterReferenceFallback,
   withWriterReferencePictures,
   writerRejectsPictures,
@@ -38,6 +44,7 @@ import type {
   GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import {
+  escapeXmlAttribute,
   AGENT_RESULT_TYPE_VALUES,
   customAgentHasCapability,
   resolveTrackerWardrobeSettings,
@@ -45,6 +52,9 @@ import {
   DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
+  comparableFieldName,
+  isBuiltInAutoStyleText,
+  isNamedTrackerRow,
   isTrackerRowsUpdate,
   MIN_AGENT_MAX_TOKENS,
   normalizeCustomAgentCapabilities,
@@ -60,6 +70,8 @@ import {
   resolveCharacterTrackerFieldSettings,
   flattenAgentConditionalMacros,
   normalizeRpgStatPools,
+  findPersonaStatBar,
+  personaStatMin,
   resolveMacros,
   extractLeadingThinkingBlocks,
   findInvalidInventoryTrackerRow,
@@ -67,6 +79,7 @@ import {
   resolveTrackerRowsUpdate,
   type CustomAgentContextSources,
   escapeRegExp,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import {
   AGENT_MAX_TOOL_ROUNDS,
@@ -74,7 +87,7 @@ import {
   getMaxToolRounds,
   isDebugAgentsEnabled,
 } from "../../config/runtime-config.js";
-import { logger, logDebugOverride } from "../../lib/logger.js";
+import { logger } from "../../lib/logger.js";
 import { collectExternalLocalMusicTracks, normalizeExternalMusicFolder } from "../../platform/local-music-folder.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
 import { failureLevel } from "../../lib/log-context.js";
@@ -83,10 +96,10 @@ import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
-import { completeAgentCall } from "./agent-progress.js";
+import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
+import { showRoleplayMasks, showRoleplayMasksIn, withRoleplayMaskLine } from "../generation/roleplay-commands.js";
 import { normalizeCyoaChoiceOutput } from "./cyoa-choice-normalization.js";
 import { getAssetManifest } from "../game/asset-manifest.service.js";
 import { toolRoundsAsText } from "../tools/tool-executor.js";
@@ -115,6 +128,7 @@ import {
   omitCharacterTrackerFieldsFromPreviousOutput,
   omitPersonaStatsFieldsFromPreviousOutput,
   omitPersonaStatsFields,
+  personaCustomFieldSeedsOf,
   resolveAgentTrackerSections,
   trackerSectionsForAgents,
   trackerSectionsForAgentTypes,
@@ -125,17 +139,17 @@ import {
 export { compactGameStateForAgentContext } from "./agent-tracker-context.js";
 
 const EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES = 2;
-const EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT = 1200;
-const EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT = 6000;
 const DEFAULT_AGENT_TEMPERATURE = 0.7;
 const AGENT_BATCH_FALLBACK_MAX_CONCURRENT = 4;
 
-/** Strip HTML/XML-style tags (e.g. <div style="..."> <br> <speaker>) from text to save tokens. */
-/** Per-message history cap for agent context. Beholder opts out: a truncated
- *  turn silently hides whatever state the rest of the message described. */
-const HISTORY_MESSAGE_MAX_CHARS = 2000;
+/** What a tracker backfill's step adds: tracker prompts speak of the latest reply, and a step reads many. */
+const STORY_STRETCH_INSTRUCTION =
+  "The messages are one stretch of the story. Follow every change in them in order and return the state at its end.";
 
-/** `keepSpeakerTags` preserves merged group replies' only record of who said each line. */
+/**
+ * Strip HTML/XML-style tags (e.g. `<div style="...">`, `<br>`, `<speaker>`) from text to save
+ * tokens. `keepSpeakerTags` preserves merged group replies' only record of who said each line.
+ */
 function stripHtmlTags(text: string, keepSpeakerTags = false): string {
   const tagPattern = keepSpeakerTags ? /<\/?(?!speaker\b)[a-zA-Z][^>]*>/g : /<\/?[a-zA-Z][^>]*>/g;
   // Strip to a fixed point: one pass over `<scr<b>ipt>` leaves a working tag behind.
@@ -774,10 +788,25 @@ function debugMessages(messages: ChatMessage[]): AgentCallDebugEvent["messages"]
 }
 
 export function prepareAgentProviderMessages(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((message) => ({
-    ...message,
-    content: flattenAgentConditionalMacros(message.content),
-  }));
+  return withRoleplayMaskLine(
+    messages.map((message) => {
+      let from = 0;
+      let start = 0;
+      // The marked texts move with what is flattened before and in them.
+      const scopedParts = message.scopedParts?.map((part) => {
+        start += flattenAgentConditionalMacros(message.content.slice(from, part.start)).length;
+        const moved = { ...part, start, text: flattenAgentConditionalMacros(part.text) };
+        start += moved.text.length;
+        from = part.start + part.text.length;
+        return moved;
+      });
+      return {
+        ...message,
+        content: flattenAgentConditionalMacros(message.content),
+        ...(scopedParts ? { scopedParts } : {}),
+      };
+    }),
+  );
 }
 
 function debugToolNames(tools?: LLMToolDefinition[]): string[] | undefined {
@@ -798,40 +827,6 @@ function debugUsage(usage?: LLMUsage): Partial<AgentCallDebugEvent> {
   return fields;
 }
 
-function emitAgentDebug(context: AgentContext, event: AgentCallDebugEvent): void {
-  const debugOverrideEnabled = Boolean(context.agentDebug) || isDebugAgentsEnabled();
-  if ((event.stage === "request" || event.stage === "retry_request") && event.messages) {
-    const prompt = event.messages
-      .map((message) => `[${message.role}${message.name ? `:${message.name}` : ""}] ${message.content}`)
-      .join("\n\n");
-    const tools = event.tools?.length ? `\navailable tools: ${event.tools.join(", ")}` : "";
-    logDebugOverride(
-      debugOverrideEnabled,
-      "[agent-debug] %s %s request%s:\n%s%s",
-      event.agentType,
-      event.stage === "retry_request" ? "retry" : "provider",
-      event.round ? ` (round ${event.round})` : "",
-      prompt,
-      tools,
-    );
-  } else if ((event.stage === "response" || event.stage === "retry_response") && typeof event.response === "string") {
-    logDebugOverride(
-      debugOverrideEnabled,
-      "[agent-debug] %s %s response (%d chars):\n%s",
-      event.agentType,
-      event.stage === "retry_response" ? "retry" : "raw",
-      event.response.length,
-      event.response,
-    );
-  }
-
-  try {
-    context.agentDebug?.(event);
-  } catch (err) {
-    logger.warn(err, "[agent-debug] Failed to emit debug event for %s", event.agentType);
-  }
-}
-
 function agentDebugBase(
   config: AgentExecConfig,
   model: string,
@@ -849,10 +844,14 @@ function agentDebugBase(
   };
 }
 
-function responseDebugFields(response: string): Pick<AgentCallDebugEvent, "response" | "responsePreview"> {
+function responseDebugFields(
+  response: string,
+  thinking: string | undefined,
+): Pick<AgentCallDebugEvent, "response" | "responsePreview" | "thinking"> {
   return {
     response,
     responsePreview: response.length > 1200 ? `${response.slice(0, 1200)}...` : response,
+    ...(thinking ? { thinking } : {}),
   };
 }
 
@@ -913,17 +912,24 @@ export async function runAgentModelCall<T>(args: {
       messages: debugMessages(messages),
     });
     let streamedText = "";
-    const result = await completeAgentCall(context, [config], provider, messages, {
-      ...options,
-      stream: args.stream,
-      onToken:
-        args.stream && args.collectStreamedText
-          ? (chunk) => {
-              streamedText += chunk;
-            }
-          : undefined,
-      signal: args.signal,
-    });
+    const result = await completeAgentCall(
+      context,
+      [config],
+      provider,
+      messages,
+      {
+        ...options,
+        stream: args.stream,
+        onToken:
+          args.stream && args.collectStreamedText
+            ? (chunk) => {
+                streamedText += chunk;
+              }
+            : undefined,
+        signal: args.signal,
+      },
+      retry ? { retry } : {},
+    );
     const responseText = (streamedText || result.content || "").trim();
     if (retry) {
       logger.info(
@@ -944,7 +950,7 @@ export async function runAgentModelCall<T>(args: {
       durationMs: Date.now() - startTime,
       finishReason: result.finishReason,
       ...debugUsage(result.usage),
-      ...responseDebugFields(responseText),
+      ...responseDebugFields(responseText, result.thinking),
     });
     return { responseText, result };
   };
@@ -1126,7 +1132,6 @@ async function runAgent(
       collectStreamedText: streamResponses,
       signal: context.signal,
       startTime,
-      // Parse the result based on agent type
       evaluate: (responseText) => {
         const parsed = parseAgentResponse(config, responseText, context);
         const invalidJson = shouldFailInvalidJsonResult(config, parsed.data);
@@ -1222,25 +1227,33 @@ async function executeBeholderLanePasses(args: {
         ...agentDebugBase(config, model, temperature, maxTokens),
         messageCount: messages.length,
         messages: debugMessages(messages),
+        lane,
       });
 
       let laneText = "";
-      const result = await completeAgentCall(context, [config], provider, messages, {
-        model,
-        temperature,
-        maxTokens,
-        enableCaching: config.enableCaching,
-        anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-        cachingAtDepth: config.cachingAtDepth,
-        ...args.requestOptions,
-        stream: streamResponses,
-        onToken: streamResponses
-          ? (chunk) => {
-              laneText += chunk;
-            }
-          : undefined,
-        signal: context.signal,
-      });
+      const result = await completeAgentCall(
+        context,
+        [config],
+        provider,
+        messages,
+        {
+          model,
+          temperature,
+          maxTokens,
+          enableCaching: config.enableCaching,
+          anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+          cachingAtDepth: config.cachingAtDepth,
+          ...args.requestOptions,
+          stream: streamResponses,
+          onToken: streamResponses
+            ? (chunk) => {
+                laneText += chunk;
+              }
+            : undefined,
+          signal: context.signal,
+        },
+        { lane },
+      );
       if (!laneText && result.content) laneText = result.content;
       laneText = laneText.trim();
       logger.debug(`[agent] ${config.type} [${lane}] raw response: ${laneText.slice(0, 500)}`);
@@ -1251,7 +1264,8 @@ async function executeBeholderLanePasses(args: {
         durationMs: Date.now() - startTime,
         finishReason: result.finishReason,
         ...debugUsage(result.usage),
-        ...responseDebugFields(laneText),
+        ...responseDebugFields(laneText, result.thinking),
+        lane,
       });
       return { laneText, tokens: result.usage?.totalTokens ?? 0 };
     },
@@ -1285,15 +1299,14 @@ async function executeBeholderLanePasses(args: {
 
   const merged = mergeBeholderLaneDeltas(laneResponses);
 
-  // Compound take-off repair. When one sentence both removes a garment and adds
-  // another, the extractor reports the addition and drops the removal — and the
-  // garment it failed to take off stays in state and is fed back into every later
-  // turn, so a single miss compounds for the rest of the scene. Re-asking the worn
-  // lane with just the take-off clause recovers it, because removal-only prose is
-  // what the model handles reliably. Only worn_remove is taken from the answer.
+  // Compound take-off repair. When one sentence both removes a garment and adds another, the
+  // extractor reports the addition and drops the removal, and the garment stays in state for every
+  // later turn. Re-asking the worn lane with just the take-off clause recovers it, because
+  // removal-only prose is what the model handles reliably. Only worn_remove is taken from the
+  // answer.
   //
-  // Costs one extra call, and only on a turn that shows something coming off and
-  // reported no removal — an ordinary turn pays nothing.
+  // Costs one extra call, and only on a turn that shows something coming off and reported no
+  // removal.
   const takeoffClause = beholderDeltaLacksRemoval(merged.delta)
     ? beholderTakeoffClause(beholderNarration(config, context))
     : null;
@@ -1306,24 +1319,44 @@ async function executeBeholderLanePasses(args: {
       // miss precisely because it is conditional, and it is the call you most want to
       // see when a removal did not come back.
       emitAgentDebug(context, {
-        stage: "request",
+        stage: "retry_request",
         ...agentDebugBase(config, model, temperature, maxTokens),
         messageCount: repairMessages.length,
         messages: debugMessages(repairMessages),
+        lane: "worn",
       });
-      const repair = await completeAgentCall(context, [config], provider, repairMessages, {
-        model,
-        temperature,
-        maxTokens,
-        enableCaching: config.enableCaching,
-        anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-        cachingAtDepth: config.cachingAtDepth,
-        ...args.requestOptions,
-        stream: false,
-        signal: context.signal,
-      });
+      const repairStartedAt = Date.now();
+      const repair = await completeAgentCall(
+        context,
+        [config],
+        provider,
+        repairMessages,
+        {
+          model,
+          temperature,
+          maxTokens,
+          enableCaching: config.enableCaching,
+          anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+          cachingAtDepth: config.cachingAtDepth,
+          ...args.requestOptions,
+          stream: false,
+          signal: context.signal,
+        },
+        { lane: "worn", retry: true },
+      );
       totalTokens += repair.usage?.totalTokens ?? 0;
-      const repairData = parseAgentResponse(config, (repair.content ?? "").trim()).data;
+      const repairText = (repair.content ?? "").trim();
+      emitAgentDebug(context, {
+        stage: "retry_response",
+        ...agentDebugBase(config, model, temperature, maxTokens),
+        messageCount: repairMessages.length,
+        durationMs: Date.now() - repairStartedAt,
+        finishReason: repair.finishReason,
+        ...debugUsage(repair.usage),
+        ...responseDebugFields(repairText, repair.thinking),
+        lane: "worn",
+      });
+      const repairData = parseAgentResponse(config, repairText).data;
       if (isBeholderLaneResponse(repairData) && isRecord(repairData) && repairData.changed === true) {
         mergeBeholderWornRemovals(merged.delta, repairData.delta);
         merged.changed = true;
@@ -1394,21 +1427,28 @@ async function executeAgentWithTools(
       tools: debugToolNames(toolContext.tools),
       round: round + 1,
     });
-    const result = await completeAgentCall(context, [config], provider, providerMessages, {
-      model,
-      temperature,
-      maxTokens,
-      enableCaching: config.enableCaching,
-      anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-      cachingAtDepth: config.cachingAtDepth,
-      ...requestOptions,
-      // No responseFormat on tool rounds: a JSON grammar would constrain the
-      // completion before the model can emit its tool-call tokens. The final
-      // no-tools round below carries it instead.
-      stream: streamResponses,
-      tools: toolContext.tools,
-      signal: context.signal,
-    });
+    const result = await completeAgentCall(
+      context,
+      [config],
+      provider,
+      providerMessages,
+      {
+        model,
+        temperature,
+        maxTokens,
+        enableCaching: config.enableCaching,
+        anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+        cachingAtDepth: config.cachingAtDepth,
+        ...requestOptions,
+        // No responseFormat on tool rounds: a JSON grammar would constrain the
+        // completion before the model can emit its tool-call tokens. The final
+        // no-tools round below carries it instead.
+        stream: streamResponses,
+        tools: toolContext.tools,
+        signal: context.signal,
+      },
+      { round: round + 1 },
+    );
 
     totalTokens += result.usage?.totalTokens ?? 0;
     emitAgentDebug(context, {
@@ -1421,10 +1461,9 @@ async function executeAgentWithTools(
       elapsedMs: Date.now() - startTime,
       finishReason: result.finishReason,
       ...debugUsage(result.usage),
-      ...responseDebugFields(result.content?.trim() ?? ""),
+      ...responseDebugFields(result.content?.trim() ?? "", result.thinking),
     });
 
-    // No tool calls → final response
     if (!result.toolCalls || result.toolCalls.length === 0) {
       const responseText = result.content?.trim() ?? "";
       const parsed = parseAgentResponse(config, responseText, context);
@@ -1451,7 +1490,6 @@ async function executeAgentWithTools(
       ...(result.providerMetadata ? { providerMetadata: result.providerMetadata } : {}),
     });
 
-    // Execute each tool call and append results
     for (const tc of result.toolCalls) {
       logger.info("[agent-tools] %s calling: %s", config.type, tc.function.name);
       if (debugAgentsEnabled) {
@@ -1493,18 +1531,25 @@ async function executeAgentWithTools(
     round: maxToolRounds + 1,
   });
   const finalRoundStartedAt = Date.now();
-  const finalResult = await completeAgentCall(context, [config], provider, finalProviderMessages, {
-    model,
-    temperature,
-    maxTokens,
-    enableCaching: config.enableCaching,
-    anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-    cachingAtDepth: config.cachingAtDepth,
-    ...requestOptions,
-    ...responseFormatOverride,
-    stream: streamResponses,
-    signal: context.signal,
-  });
+  const finalResult = await completeAgentCall(
+    context,
+    [config],
+    provider,
+    finalProviderMessages,
+    {
+      model,
+      temperature,
+      maxTokens,
+      enableCaching: config.enableCaching,
+      anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
+      cachingAtDepth: config.cachingAtDepth,
+      ...requestOptions,
+      ...responseFormatOverride,
+      stream: streamResponses,
+      signal: context.signal,
+    },
+    { round: maxToolRounds + 1 },
+  );
   totalTokens += finalResult.usage?.totalTokens ?? 0;
   const responseText = finalResult.content?.trim() ?? "";
   emitAgentDebug(context, {
@@ -1516,7 +1561,7 @@ async function executeAgentWithTools(
     elapsedMs: Date.now() - startTime,
     finishReason: finalResult.finishReason,
     ...debugUsage(finalResult.usage),
-    ...responseDebugFields(responseText),
+    ...responseDebugFields(responseText, finalResult.thinking),
   });
   const parsed = parseAgentResponse(config, responseText, context);
   const invalidJson = shouldFailInvalidJsonResult(config, parsed.data);
@@ -1775,11 +1820,18 @@ export async function executeAgentBatch(
       durationMs,
       finishReason: result.finishReason,
       ...debugUsage(result.usage),
-      ...responseDebugFields(responseText),
+      ...responseDebugFields(responseText, result.thinking),
       batchedAgentTypes: configs.map((config) => config.type),
     });
 
-    const { parsed, failed } = parseBatchResponse(configs, context, responseText, durationMs, totalTokens);
+    const { parsed, failed } = parseBatchResponse(
+      configs,
+      context,
+      responseText,
+      durationMs,
+      totalTokens,
+      result.finishReason,
+    );
 
     logger.info(
       "[agent-batch] Batch parse: %d parsed, %d failed %s",
@@ -1906,7 +1958,12 @@ function buildBatchSystemPrompt(
       role,
       parts.join("\n"),
       extras.rules,
-      buildLoreBlock(context, contextSources, trackerSectionsForAgents(configs)),
+      buildLoreBlock(
+        context,
+        contextSources,
+        trackerSectionsForAgents(configs),
+        configs.some((config) => config.type === "persona-stats"),
+      ),
       extras.data,
       extras.summary,
       extras.lorebook,
@@ -1927,6 +1984,7 @@ function parseBatchResponse(
   responseText: string,
   totalDurationMs: number,
   totalTokens: number = 0,
+  finishReason?: string,
 ): { parsed: AgentResult[]; failed: AgentExecConfig[] } {
   const perAgentDuration = Math.round(totalDurationMs / configs.length);
   const perAgentTokens = Math.round(totalTokens / configs.length);
@@ -1946,6 +2004,18 @@ function parseBatchResponse(
   );
 
   for (const config of configs) {
+    // Repair closes the shared answer, so a half-written part looks like a whole one. The agent runs again alone, with
+    // its own output budget; a part that was whole costs that one call too.
+    if (cutOffResultError(config, finishReason)) {
+      logger.warn(
+        "[agent-batch] The shared answer stopped before it finished (%s); running %s again alone",
+        finishReason,
+        config.type,
+      );
+      failed.push(config);
+      continue;
+    }
+
     const matchedOutput =
       jsonResults?.get(config.type) ??
       explicitResults.get(config.type) ??
@@ -2132,8 +2202,25 @@ function shouldFailInvalidJsonResult(config: Pick<AgentExecConfig, "type" | "set
   );
 }
 
-const CUT_OFF_TEXT_REWRITE_ERROR =
-  "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.";
+/**
+ * Results that an unfinished answer is refused for, and what the user is told. A model that stops at the output limit
+ * (a reasoning model can spend most of it thinking) leaves half an answer, and JSON repair closes it as if it were
+ * whole. A rewrite applied from it cuts the streamed reply short (#8643); a lorebook update leaves half an entry in the
+ * book for every later prompt (#11779). Other results keep what repair recovers.
+ */
+const CUT_OFF_RESULT_ERRORS: Partial<Record<AgentResultType, string>> = {
+  text_rewrite:
+    "The rewrite stopped before it finished (often the agent's max tokens), so the reply was kept as written. Raise this agent's max tokens and try again.",
+  lorebook_update:
+    "The lorebook update stopped before it finished (often the agent's max tokens), so nothing from it was saved to the lorebook. Raise this agent's max tokens and try again.",
+};
+
+function cutOffResultError(
+  config: Pick<AgentExecConfig, "type" | "settings">,
+  finishReason: string | undefined,
+): string | undefined {
+  return replyUnfinished(finishReason) ? CUT_OFF_RESULT_ERRORS[resolveAgentResultType(config)] : undefined;
+}
 
 /** Why parsed JSON was still unusable, when parseAgentResponse knows. */
 function invalidResultReason(data: unknown): string | undefined {
@@ -2153,12 +2240,8 @@ function resolveStructuredAgentResult(
   data: unknown,
   finishReason?: string,
 ): { data: unknown; valid: boolean; error?: string } {
-  // A rewrite cut off at the output limit (a reasoning model can spend most of it thinking) holds only the start
-  // of the reply, and JSON repair closes its editedText as if it were whole: applied, it would silently cut the
-  // reply short (#8643). The reply is kept as written instead.
-  if (replyUnfinished(finishReason) && resolveAgentResultType(config) === "text_rewrite") {
-    return { data, valid: false, error: CUT_OFF_TEXT_REWRITE_ERROR };
-  }
+  const cutOffError = cutOffResultError(config, finishReason);
+  if (cutOffError) return { data, valid: false, error: cutOffError };
   if (config.type !== "beholder") return { data, valid: true };
   const resolution = resolveBeholderStateResponse(data, context.memory._beholderState, context.persona?.name ?? "User");
   return { data: resolution.state, valid: resolution.valid, error: resolution.error };
@@ -2288,6 +2371,12 @@ function buildCustomAgentTriggeredLorebookBlock(config: AgentExecConfig, context
   return parts.join("\n");
 }
 
+/** The writer's prompt as an agent that may edit it reads it. */
+function mainPromptPreview(context: AgentContext): string {
+  const preview = context.memory._mainPromptPreview;
+  return typeof preview === "string" && preview.trim() ? escapeXml(preview) : "";
+}
+
 function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: AgentContext): string {
   const capabilities = normalizeCustomAgentCapabilities(config.settings);
   const enabled = Object.entries(capabilities)
@@ -2329,11 +2418,10 @@ function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: Agent
     parts.push(
       `Main prompt editing is enabled. Return prompt patch JSON instead of ordinary prose when you need to alter the outbound prompt.`,
     );
-    const promptPreview =
-      typeof context.memory._mainPromptPreview === "string" ? context.memory._mainPromptPreview : "";
-    if (promptPreview.trim()) {
+    const promptPreview = mainPromptPreview(context);
+    if (promptPreview) {
       parts.push(`<main_generation_prompt_preview>`);
-      parts.push(escapeXml(promptPreview));
+      parts.push(promptPreview);
       parts.push(`</main_generation_prompt_preview>`);
     }
   }
@@ -2398,9 +2486,10 @@ function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: Agent
  */
 function beholderNarration(config: AgentExecConfig, context: AgentContext): string {
   const contextSize = normalizeAgentContextSize(config.settings.contextSize);
-  const recent = contextSize > 0 ? context.recentMessages.slice(-contextSize) : [];
-  return recent
-    .map((message) => normalizeBeholderProse(message.content))
+  const earlier = contextSize > 0 ? context.recentMessages.slice(-contextSize) : [];
+  // The reply it runs for is not among the recent messages, live or on a re-run.
+  return [...earlier.map((message) => message.content), context.mainResponse ?? ""]
+    .map(normalizeBeholderProse)
     .filter((text) => text.length > 0)
     .join("\n");
 }
@@ -2456,7 +2545,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     ].join("\n"),
     extras.rules,
     buildCustomAgentCapabilityBlock(config, context),
-    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config)),
+    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config), config.type === "persona-stats"),
     extras.data,
     extras.summary,
     extras.lorebook,
@@ -2516,13 +2605,13 @@ function buildKnowledgeRetrievalAgentMessages(
 
   const agentContextSize = normalizeAgentContextSize(config.settings.contextSize);
   const recent = context.recentMessages.slice(-agentContextSize).filter((message) => message.content.trim());
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
 
   if (recent.length > 0) {
     userParts.push(`<conversation_messages>`);
     for (const message of recent) {
       const speaker = knowledgeRetrievalSpeakerLabel(message, context);
-      userParts.push(`${speaker}: ${truncateAgentText(message.content, 2000)}`);
+      userParts.push(agentChatText(message.content, `${speaker}: `));
     }
     userParts.push(`</conversation_messages>`);
     userParts.push(``);
@@ -2541,18 +2630,16 @@ function buildKnowledgeRetrievalAgentMessages(
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemParts.join("\n"), contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemParts.join("\n"), contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 function knowledgeRetrievalSpeakerLabel(
-  message: { role: string; characterId?: string },
+  message: { role: string; characterId?: string | null },
   context: AgentContext,
 ): string {
   if (message.role === "user") return context.persona?.name?.trim() || "User";
   if (message.role === "assistant") {
+    if (message.characterId === null) return NARRATOR_SPEAKER_NAME;
     if (message.characterId) {
       const character = context.characters.find((entry) => entry.id === message.characterId);
       if (character?.name?.trim()) return character.name.trim();
@@ -2562,16 +2649,9 @@ function knowledgeRetrievalSpeakerLabel(
   return message.role || "Message";
 }
 
-function truncateAgentText(text: string, maxChars: number): string {
-  const cleaned = stripHtmlTags(text);
-  const chars = Array.from(cleaned);
-  if (chars.length <= maxChars) return cleaned;
-
-  const marker = "\n\n[Trimmed to keep this agent request compact]\n\n";
-  const available = Math.max(0, maxChars - marker.length);
-  const head = Math.floor(available * 0.4);
-  const tail = available - head;
-  return chars.slice(0, head).join("") + marker + chars.slice(-tail).join("");
+/** A message for an agent whose prompt holds the chat as one block: whole, without its HTML tags. */
+function agentChatText(text: string, prefix = ""): PromptPart {
+  return { chatText: `${prefix}${stripHtmlTags(text)}` };
 }
 
 function findLatestAssistantMessage(context: AgentContext): { index: number; content: string } | null {
@@ -2702,13 +2782,13 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   const latestGameTurn = context.mainResponse?.trim() || findLatestAssistantMessage(context)?.content || "";
   const agentContextSize = normalizeAgentContextSize(config.settings.contextSize);
   const recentContext = context.recentMessages.slice(-agentContextSize).filter((message) => message.content.trim());
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
 
   if (recentContext.length > 0) {
     userParts.push(`<recent_context>`);
     for (const message of recentContext) {
       const speaker = knowledgeRetrievalSpeakerLabel(message, context);
-      userParts.push(`${speaker}: ${truncateAgentText(message.content, 1200)}`);
+      userParts.push(agentChatText(message.content, `${speaker}: `));
     }
     userParts.push(`</recent_context>`);
     userParts.push(``);
@@ -2723,14 +2803,14 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
 
   if (latestUser?.content) {
     userParts.push(`<last_user_input>`);
-    userParts.push(truncateAgentText(latestUser.content, 2000));
+    userParts.push(agentChatText(latestUser.content));
     userParts.push(`</last_user_input>`);
     userParts.push(``);
   }
 
   if (latestGameTurn) {
     userParts.push(isGame ? `<last_game_turn>` : `<last_roleplay_turn>`);
-    userParts.push(truncateAgentText(latestGameTurn, 5000));
+    userParts.push(agentChatText(latestGameTurn));
     userParts.push(isGame ? `</last_game_turn>` : `</last_roleplay_turn>`);
     userParts.push(``);
   }
@@ -2758,10 +2838,7 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemPrompt, contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemPrompt, contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 function buildExpressionAgentMessages(config: AgentExecConfig, template: string, context: AgentContext): ChatMessage[] {
@@ -2798,12 +2875,12 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
     .slice(-EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES)
     .filter((message) => message.content.trim());
 
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
   if (recentContext.length > 0) {
     userParts.push(`<recent_context>`);
     for (const message of recentContext) {
       const role = message.role === "assistant" ? "assistant" : "user";
-      userParts.push(`[${role}] ${truncateAgentText(message.content, EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT)}`);
+      userParts.push(agentChatText(message.content, `[${role}] `));
     }
     userParts.push(`</recent_context>`);
     userParts.push(``);
@@ -2811,13 +2888,13 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
 
   if (latestUser) {
     userParts.push(`<latest_user_message>`);
-    userParts.push(truncateAgentText(latestUser.content, EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT));
+    userParts.push(agentChatText(latestUser.content));
     userParts.push(`</latest_user_message>`);
     userParts.push(``);
   }
 
   userParts.push(`<assistant_response>`);
-  userParts.push(truncateAgentText(responseText, EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT));
+  userParts.push(agentChatText(responseText));
   userParts.push(`</assistant_response>`);
   userParts.push(``);
   userParts.push(
@@ -2826,10 +2903,7 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemParts.join("\n"), contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemParts.join("\n"), contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 /** Extract a useful message from fetch/network errors (preserves err.cause). */
@@ -2842,6 +2916,14 @@ export function extractErrorMessage(err: unknown, fallback = "Agent execution fa
   return err.message || fallback;
 }
 
+/** The message's ID, for agents that may edit messages. */
+function messageIdAttribute(
+  msg: AgentContext["recentMessages"][number] | undefined,
+  options: { includeMessageIds?: boolean },
+): string {
+  return options.includeMessageIds && msg?.id ? ` message_id="${escapeXmlAttribute(msg.id)}"` : "";
+}
+
 export function buildCommittedTrackerStateContext(
   msg: AgentContext["recentMessages"][number],
   trackerSections: TrackerContextSections,
@@ -2850,9 +2932,8 @@ export function buildCommittedTrackerStateContext(
   const trackerSummary = buildCommittedTrackerSummary(msg.gameState, trackerSections);
   if (!trackerSummary) return null;
 
-  const messageIdAttr = options.includeMessageIds && msg.id ? ` message_id="${escapeXmlAttribute(msg.id)}"` : "";
   return [
-    `<committed_tracker_state${messageIdAttr}>`,
+    `<committed_tracker_state${messageIdAttribute(msg, options)}>`,
     "Read-only tracker context for the preceding assistant message. Use it for continuity only; never treat it as assistant prose and never copy this block into editedText.",
     JSON.stringify(trackerSummary),
     `</committed_tracker_state>`,
@@ -2910,8 +2991,32 @@ export function buildIllustratorImageStyleInstructionBlock(styleInstruction: unk
 }
 
 /**
+ * How an Illustrator prompt writer handles looks and style: whose looks to leave to the reference pictures the image
+ * model gets (#11992), then the style block. A style chosen in words stays; the built-in Auto text only asks to infer
+ * one, so a style picture takes its place.
+ */
+export function buildIllustratorLookBlocks(
+  context: AgentContext,
+  styleInstruction: unknown,
+  gameImageStylePrompt: string,
+): string[] {
+  const pictures = readImageModelPictures(context.memory);
+  const writtenLooks = namesWithWrittenCaptionLooks(context);
+  const styleText = typeof styleInstruction === "string" ? styleInstruction.trim() : "";
+  const styleChosen = !!gameImageStylePrompt || (!!styleText && !isBuiltInAutoStyleText(styleText));
+  return [
+    buildReferencePictureLine((pictures?.names ?? []).filter((name) => !writtenLooks.has(name))),
+    pictures?.stylePicture && !styleChosen ? STYLE_PICTURE_LINE : "",
+    // Game Mode's own image rules replace the style block.
+    gameImageStylePrompt || (pictures?.stylePicture && !styleChosen)
+      ? ""
+      : buildIllustratorImageStyleInstructionBlock(styleText),
+  ].filter(Boolean);
+}
+
+/**
  * The recent chat as multi-turn messages after the system message, for every agent and for the
- * manual Illustrator writer: HTML stripped, group speakers named before same-role turns merge,
+ * manual Illustrator writer: each message whole, HTML stripped, group speakers named before same-role turns merge,
  * and the committed tracker state of the last three assistant messages as read-only context.
  */
 export function appendAgentHistoryMessages(
@@ -2939,7 +3044,8 @@ export function appendAgentHistoryMessages(
     for (let msgIdx = 0; msgIdx < recent.length; msgIdx++) {
       const msg = recent[msgIdx]!;
       const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
-      let content = stripHtmlTags(msg.content, true).slice(0, HISTORY_MESSAGE_MAX_CHARS);
+      // Whole messages: a cut turn silently hides what its end says. The context fit drops the oldest turns instead.
+      let content = stripHtmlTags(msg.content, true);
       // A turn that was only markup leaves nothing to read, and some providers reject an empty message.
       if (content.trim()) {
         // Consecutive same-role turns merge below, so group speakers must be named here.
@@ -2958,13 +3064,19 @@ export function appendAgentHistoryMessages(
 
         // Merge consecutive messages with the same role (API requirement)
         const last = messages[messages.length - 1]!;
-        if (last.role === role) {
-          messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
-        } else {
-          // Marked as history so a prompt larger than the model's window loses its oldest turns first. Unmarked,
-          // the context fit cut the agent's reply budget to its 128-token floor before dropping anything (#10452).
-          messages.push({ role, content, contextKind: "history" });
+        const merges = last.role === role;
+        // Marked as history so a prompt larger than the model's window loses its oldest turns first. Unmarked,
+        // the context fit cut the agent's reply budget to its 128-token floor before dropping anything (#10452).
+        const turn: ChatMessage = merges
+          ? { ...last, content: last.content + "\n\n" + content }
+          : { role, content, contextKind: "history" };
+        if (role === "user") {
+          // The last user turn also gets the agent's request, so the context fit has to know which part is chat text.
+          const start = merges ? last.content.length + 2 : 0;
+          turn.scopedParts = [...(turn.scopedParts ?? []), { start, text: content }];
         }
+        if (merges) messages[messages.length - 1] = turn;
+        else messages.push(turn);
       }
 
       // Tracker state is reference material, not assistant prose. Keep it in a
@@ -3030,8 +3142,9 @@ function buildAgentMessages(
     authorNotes?: string;
   } = {},
 ): ChatMessage[] {
-  // 1. System message — already contains <role>, <lore>, <agents>, and extras
-  const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
+  // 1. System message — already contains <role>, <lore>, <agents>, and extras. On a window that is too small, the
+  // preview of the writer's prompt gives way and the instructions around it stay.
+  const messages: ChatMessage[] = [systemMessageWithTexts(systemPrompt, [mainPromptPreview(context)])];
 
   // 2. Chat history as proper multi-turn messages
   appendAgentHistoryMessages(messages, context, {
@@ -3048,9 +3161,11 @@ function buildAgentMessages(
   // This turn's data changes every turn, so it sits after the history: the prompt above it stays cacheable.
   const turnContext = options.turnContext?.trim();
   if (turnContext) finalParts.push(turnContext, "");
+  if (context.isStoryStretch) finalParts.push(STORY_STRETCH_INSTRUCTION);
 
   if (context.mainResponse) {
-    finalParts.push(`<assistant_response>`);
+    // A re-run's history leaves its reply out, and the reply can still be edited.
+    finalParts.push(`<assistant_response${messageIdAttribute(context.retriedReply, options)}>`);
     finalParts.push(formatAgentMainResponseForPrompt(context, options.preserveAssistantResponseMarkup === true));
     finalParts.push(`</assistant_response>`);
   }
@@ -3163,6 +3278,9 @@ export function formatAgentMainResponseForPrompt(context: AgentContext, preserve
     .join("\n\n");
 }
 
+/** What the Persona Stats agent reads about a bar's direction; the usual one goes without saying. */
+const PERSONA_STAT_DIRECTION_HINTS = { low_bad: "", high_bad: ", high is bad", neutral: ", neutral" } as const;
+
 /**
  * Build the lore block for the system message from the agent context.
  * Contains the character and persona context selected for this request.
@@ -3171,6 +3289,8 @@ export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
   trackerSections: TrackerContextSections = new Set(),
+  /** This request includes the Persona Stats agent, the only reader of a bar's direction and the card's tracking notes. */
+  tracksPersonaStats = false,
 ): string {
   const parts: string[] = [];
   // Card pool values leave the lore only when this agent's own game state carries them live.
@@ -3234,8 +3354,18 @@ export function buildLoreBlock(
         context.gameState?.personaStats,
         context.persona.personaStats.bars,
       )) {
-        parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
+        const bar = findPersonaStatBar(context.persona.personaStats.bars, definition.name);
+        const min = personaStatMin(bar, definition.max);
+        const direction = tracksPersonaStats ? PERSONA_STAT_DIRECTION_HINTS[bar?.direction ?? "low_bad"] : "";
+        const note = tracksPersonaStats ? trackingNoteText(context, bar?.trackingNote) : "";
+        parts.push(
+          `- ${definition.name} (${min !== 0 ? `min ${min}, ` : ""}max ${definition.max}${direction}, color ${definition.color})${note ? `: ${note}` : ""}`,
+        );
       }
+    }
+    if (tracksPersonaStats) {
+      const notes = personaCustomFieldNotes(context);
+      if (notes.length > 0) parts.push(`Custom field notes:`, ...notes);
     }
     if (context.persona.rpgStats?.enabled) {
       const rpg = context.persona.rpgStats;
@@ -3265,7 +3395,41 @@ export function buildLoreBlock(
   return parts.join("\n");
 }
 
-const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;
+/** A card's tracking note on one line. Its macros resolve like an agent prompt's, so what one writes stays inside it. */
+function trackingNoteText(context: AgentContext, note: string | undefined): string {
+  return note ? resolveMacros(note, buildAgentPromptMacroContext(context)).replace(/\s+/gu, " ").trim() : "";
+}
+
+/** The chat's persona custom fields, each with the tracking note its card field has. */
+function notedPersonaCustomFields(context: AgentContext): Array<{ name: string; note: string | undefined }> {
+  const notes = new Map(
+    context.persona?.customFields?.map((field) => [comparableFieldName(field.name), field.trackingNote]),
+  );
+  return (context.gameState?.playerStats?.personaCustomFields ?? [])
+    .filter(isNamedTrackerRow)
+    .map(({ name }) => ({ name, note: notes.get(comparableFieldName(name)) }));
+}
+
+/** A line for each of the chat's persona custom fields whose card field has a tracking note. */
+function personaCustomFieldNotes(context: AgentContext): string[] {
+  return notedPersonaCustomFields(context).flatMap(({ name, note }) => {
+    const text = trackingNoteText(context, note);
+    return text ? [`- ${name}: ${text}`] : [];
+  });
+}
+
+/** The tracking notes an agent's request shows, as the card has them, so that their Decision questions are asked too. */
+export function agentTrackingNotes(agentType: string, context: AgentContext): string[] {
+  if (agentType !== "persona-stats") return [];
+  const config = context.persona?.personaStats;
+  const bars = config?.enabled && !context.personaStatsFieldSettings?.fieldsOff.includes("stats") ? config.bars : [];
+  return [
+    ...resolvePersonaStatBars(context.gameState?.personaStats, bars).map(
+      ({ name }) => findPersonaStatBar(bars, name)?.trackingNote,
+    ),
+    ...notedPersonaCustomFields(context).map(({ note }) => note),
+  ].flatMap((note) => note || []);
+}
 
 /**
  * The story's current Maps location for image prompts, gated by "Tracker data". The
@@ -3278,12 +3442,11 @@ export function buildAgentCurrentLocationBlock(
 ): string {
   const location = context.currentLocation;
   if (!sources.trackerData || !location?.path) return "";
-  const description = location.description.slice(0, MAX_CURRENT_LOCATION_DESCRIPTION_CHARS);
   return [
     "<current_location>",
     "The story's current location, from the chat's map. Use it for the image's setting and background. If it contradicts the scene, the scene wins: treat it as outdated and ignore it.",
     `Path: ${location.path}`,
-    ...(description ? [`Description: ${description}`] : []),
+    ...(location.description ? [`Description: ${location.description}`] : []),
     "</current_location>",
   ].join("\n");
 }
@@ -3375,10 +3538,6 @@ function anyAgentProducesImagePrompt(configs: readonly AgentExecConfig[]): boole
   return configs.some((config) => agentProducesImagePrompt(config));
 }
 
-/**
- * Build agent-specific context blocks (sprites, backgrounds, source material, etc.)
- * that go into the system message after lore.
- */
 /**
  * Whose Wardrobe an agent may change from the story: a tracker with "Change outfits from the story" on (#10134) the
  * chat characters', Persona Stats with it on the persona's (#10465). Built-in agents, or custom agents returning those
@@ -3486,11 +3645,6 @@ function agentChangesBackgrounds(config: { type: string; settings?: Record<strin
   return config.type === "background" || customAgentHasCapability(config.settings ?? {}, "change_backgrounds");
 }
 
-/**
- * Joins an agent prompt's blocks with a blank line, dropping empty ones. Agent system prompts follow one order
- * (#10162): role, instructions and fixed rules first, then the cards, then the context that rarely changes, so
- * the model reads its job before the data and the unchanging start of the prompt can be cached.
- */
 /** The chat's Author's Notes depth as the main prompt reads it: a whole number from 0, default 4. */
 export function normalizeAuthorNotesDepth(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 4;
@@ -3519,6 +3673,11 @@ export function insertAgentAuthorNotes(messages: ChatMessage[], block: string | 
   messages.splice(index, 0, { role: "system", content: block, contextKind: "prompt" });
 }
 
+/**
+ * Joins an agent prompt's blocks with a blank line, dropping empty ones. Agent system prompts follow one order
+ * (#10162): role, instructions and fixed rules first, then the cards, then the context that rarely changes, so
+ * the model reads its job before the data and the unchanging start of the prompt can be cached.
+ */
 function joinAgentPromptBlocks(blocks: Array<string | null | undefined>): string {
   return blocks.filter((block): block is string => typeof block === "string" && block.trim().length > 0).join("\n\n");
 }
@@ -3539,6 +3698,10 @@ export interface AgentExtraSections {
   turn: string;
 }
 
+/**
+ * Build agent-specific context blocks (sprites, backgrounds, source material, etc.)
+ * that go into the system message after lore.
+ */
 function buildAgentExtras(
   context: AgentContext,
   agentTypes: string[] = [],
@@ -3637,7 +3800,11 @@ function buildAgentExtras(
     ? { ...context.gameState, personaStats: resolvePersonaStatBars(context.gameState?.personaStats, personaBars.bars) }
     : context.gameState;
   const trackerState = context.personaStatsFieldSettings
-    ? omitPersonaStatsFields(trackerStateWithBars, context.personaStatsFieldSettings, true)
+    ? omitPersonaStatsFields(
+        trackerStateWithBars,
+        context.personaStatsFieldSettings,
+        personaCustomFieldSeedsOf(context, context.personaStatsFieldSettings),
+      )
     : trackerStateWithBars;
   const currentGameState = sources.trackerData
     ? buildCurrentGameStateJson(trackerState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))
@@ -3663,14 +3830,10 @@ function buildAgentExtras(
 
   const gameImageStylePrompt = gameImageStylePromptFor(context);
 
-  if (imageCapable && !gameImageStylePrompt) {
-    const illustratorStyleBlock = buildIllustratorImageStyleInstructionBlock(
-      context.memory._illustratorImageStyleInstruction,
-    );
-    if (illustratorStyleBlock) rules.push(illustratorStyleBlock);
-  }
-
   if (imageCapable) {
+    rules.push(
+      ...buildIllustratorLookBlocks(context, context.memory._illustratorImageStyleInstruction, gameImageStylePrompt),
+    );
     // #7053: an enabled, non-empty card override replaces the card appearance
     // for IMAGE prompts only. Confined to this illustrator block on purpose —
     // `context.characters[].appearance` is shared with buildLoreBlock and the
@@ -4017,13 +4180,10 @@ export function resolveAgentResultType(config: Pick<AgentExecConfig, "type" | "s
 }
 
 /**
- * Agents whose output has to parse as JSON gain nothing from a visible
- * thinking pass — the reasoning is discarded, never injected. On local models
- * it actively breaks them: a reasoning model can spend its entire completion
- * budget thinking and return empty content, which fails the JSON parse and
- * triggers a second, equally wasteful retry. Observed on Gemma-4 12B backing
- * prose-guardian: two calls, finish_reason "length", 4096 completion tokens
- * each, empty content both times, ~273s for a turn that should take seconds.
+ * Agents whose output has to parse as JSON gain nothing from a visible thinking pass — the
+ * reasoning is discarded, never injected. On local models it breaks them: a reasoning model can
+ * spend its entire completion budget thinking and return empty content, which fails the JSON parse
+ * and triggers a second, equally wasteful retry.
  *
  * Ask for reasoning off, unless the agent's own connection deliberately turned
  * that parameter's send-switch off (in which case the provider default stands).
@@ -4050,16 +4210,12 @@ type JsonResponseFormatOverride = { responseFormat?: { type: "json_object" } };
 /**
  * Grammar-constrain JSON agent responses on the local sidecar (#5537).
  *
- * Agents ask for JSON by prompt alone, which leaves them exposed to anything
- * the model puts in front of the payload — most recently inline thinking after
- * reasoning_format:"none" started shipping on sidecar requests. llama.cpp's
- * json_object mode constrains generation itself, so the parse cannot be
- * poisoned. Scoped to the sidecar model: it is the runtime we ship and the
- * one guaranteed to support the parameter, while remote providers keep their
- * existing prompt-only behavior. The MLX backend strips responseFormat in
- * LocalSidecarProvider, so this is safe on both sidecar backends. Note that
- * a set responseFormat also switches the sidecar to greedy sampling, which is
- * the desired decoding for machine-readable output.
+ * Agents ask for JSON by prompt alone, which leaves them exposed to anything the model puts in
+ * front of the payload, such as inline thinking. llama.cpp's json_object mode constrains generation
+ * itself, so the parse cannot be poisoned. Scoped to the sidecar model, the one runtime guaranteed
+ * to support the parameter. The MLX backend strips responseFormat in LocalSidecarProvider, so this
+ * is safe on both sidecar backends. A set responseFormat also switches the sidecar to greedy
+ * sampling, which suits machine-readable output.
  */
 function localSidecarJsonResponseFormat(model: string): JsonResponseFormatOverride {
   if (model !== LOCAL_SIDECAR_MODEL) return {};
@@ -4109,12 +4265,9 @@ const JSON_AGENTS = new Set([
 ]);
 
 /**
- * Strip leaked synthetic tags from a text-injection agent's response.
- *
- * Background: when a text-injection agent is shown read-only tracker context,
- * smaller models may still echo tracker JSON before/around their intended
- * directive. Strip that leaked content before it can be injected into the
- * main prompt.
+ * Strip leaked synthetic tags from a text-injection agent's response: shown read-only tracker
+ * context, smaller models may echo tracker JSON before or around their directive, and it must not
+ * reach the main prompt.
  */
 function sanitizeTextAgentResponse(text: string): string {
   // A reasoning level chosen on the connection can make a local endpoint answer with its thinking inline (#7131).
@@ -4185,9 +4338,7 @@ function placeInventoryTrackerRootRows(
   return { data: grouped, placed, unplaced };
 }
 
-/**
- * Parse the raw LLM response into a typed result.
- */
+/** Parse the raw LLM response into a typed result, without the truth of any [mask: …] copied from the story. */
 function parseAgentResponse(
   config: Pick<AgentExecConfig, "type" | "settings">,
   responseText: string,
@@ -4203,7 +4354,7 @@ function parseAgentResponse(
       // Repairing a cut-off inventory array turns missing rows into deletions.
       // Require complete JSON before any saved inventory can be replaced.
       const jsonStr = extractJson(responseText, resultType !== "inventory_tracker_update");
-      const parsedData: unknown = JSON.parse(jsonStr);
+      const parsedData: unknown = showRoleplayMasksIn(JSON.parse(jsonStr));
       if (!parsedData || typeof parsedData !== "object" || Array.isArray(parsedData)) {
         throw new Error("Structured agent response must be a JSON object");
       }
@@ -4238,7 +4389,7 @@ function parseAgentResponse(
           const names = placement.unplaced.join(", ");
           logger.warn("[agent] %s returned ungrouped inventory changes it could not place: %s", config.type, names);
           const reason = `Changes to ${names} named no group, and no single tracked group holds them. Put every change under "currencies", "equipped" or "inventory".`;
-          return { type: resultType, data: { raw: responseText, parseError: true, reason } };
+          return { type: resultType, data: { raw: showRoleplayMasks(responseText), parseError: true, reason } };
         }
         if (placement.placed > 0) {
           logger.warn(
@@ -4256,13 +4407,13 @@ function parseAgentResponse(
       }
       return { type: resultType, data };
     } catch {
-      return { type: resultType, data: { raw: responseText, parseError: true } };
+      return { type: resultType, data: { raw: showRoleplayMasks(responseText), parseError: true } };
     }
   }
 
   // Text-based context-injection agents. Sanitize before injection so
   // leaked tracker/roleplay content can't reach the main prompt.
-  return { type: resultType, data: { text: sanitizeTextAgentResponse(responseText) } };
+  return { type: resultType, data: { text: showRoleplayMasks(sanitizeTextAgentResponse(responseText)) } };
 }
 
 /** Extract JSON from a response that may contain markdown fences. */

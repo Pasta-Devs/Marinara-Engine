@@ -2,10 +2,9 @@
 // modules run there unchanged now: package-file-store.ts, profile-import-staging.ts and backup/safety-copy-files.ts.
 // The whole core runs as the phone app gets it (scripts/build-web-core.mjs), over an in-memory store for the phone's
 // files (fixtures/device-files-backend.ts), and each feature is compared with the same feature on Node:
-// - the three modules are on platform-web/runs-unchanged.txt, none is left out, and no module is on both lists;
-// - adoptLegacyFolder, the one function that sets file times and makes hard links, is reached only through a
-//   package's server code: on Node a start copies the package's old folder, on the phone the same start runs no
-//   package code and copies nothing;
+// - the three modules are on platform-web/runs-unchanged.txt and the phone bundle uses them unchanged;
+// - adoptLegacyFolder is reached only through a package's server code: on Node a start copies the package's old
+//   folder, on the phone the same start runs no package code and copies nothing;
 // - a profile exported on Node, holding every kind of file an archive carries and a package's files with its copy
 //   record, imports on the phone as on Node, file for file, and the core answers for what it brought;
 // - the safety copy the import made is there, holds every file from before, is offered for Undo and opens on Node;
@@ -14,9 +13,10 @@
 // - an import that storage refuses in the middle, and one that fills storage, leave the data folder as it was, as on
 //   Node, and the temporary folders empty;
 // - a 200 MiB profile is exported and imported with the most bytes the page held asserted;
-// - on the phone, utimes and link answer as Node does where a file system cannot set times or link, and
-//   adoptLegacyFolder fails there with that answer and leaves the old folder, the copy's folder and the record as they
-//   were, for a first copy and for a restored one, as on Node when utimes fails.
+// - on the phone, utimes and link answer as Node does where a file system cannot set times or link;
+// - adoptLegacyFolder over the phone's files, for a first copy and for a merge after an import: it copies and checks
+//   every file as on Node, but with the time of the copy, never replaces a file written meanwhile, keeps its copies when
+//   storage refused the finished record but made it, and starts again without loss after a stop before any of its changes.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -36,15 +36,16 @@ import { syncBuiltinESMExports } from "node:module";
 import { constants as osConstants, tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { join, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { crc32, deflateSync } from "node:zlib";
-import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
+import { buildWebCore, DEFAULT_PRESET, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { bundleWithSwitch, modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -110,11 +111,19 @@ function png(seed = 0x80) {
   ]);
 }
 const PNG = png();
+const RAINY_INN = { prompt: "An inn.", weather: "rain", time: "night" };
+const LOFT = { prompt: "A loft.", weather: "" };
 const PNG_URL = `data:image/png;base64,${PNG.toString("base64")}`;
 /** The start of an MP4 file, which the core's video check reads as one. */
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom", "latin1"), Buffer.alloc(500, 7)]);
 
 // ── Data folders as trees ──
+
+/**
+ * What a start keeps of the message files for the next one. It is written five seconds after a start, so a slow case has
+ * it and a quick one does not, and no profile holds it: the trees leave it out.
+ */
+const isKeptIndex = (path: string) => path.startsWith(`storage/${MESSAGE_INDEX_CACHE_FILENAME}`);
 
 /** The files and folders under `dir` on this computer's disk, links left out: the phone's storage holds none. */
 function treeOnDisk(dir: string): Tree {
@@ -127,7 +136,7 @@ function treeOnDisk(dir: string): Tree {
       if (entry.isDirectory()) {
         tree.folders.add(path);
         walk(absolute, path);
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() && !isKeptIndex(path)) {
         tree.files.set(path, contentOf(path, readFileSync(absolute)));
       }
     }
@@ -138,7 +147,7 @@ function treeOnDisk(dir: string): Tree {
 
 /** The phone's data folder as a tree, its temporary folder left out. */
 function treeOnPhone(backend: MemoryBackend): Tree {
-  const kept = (path: string) => path !== TEMPORARY && !path.startsWith(`${TEMPORARY}/`);
+  const kept = (path: string) => path !== TEMPORARY && !path.startsWith(`${TEMPORARY}/`) && !isKeptIndex(path);
   return {
     files: new Map(
       [...backend.files].filter(([path]) => kept(path)).map(([path, bytes]) => [path, contentOf(path, bytes)]),
@@ -195,16 +204,19 @@ function changes(before: Tree, after: Tree) {
 const { buildApp } = await import("../../../packages/server/src/app.ts");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.ts");
-const { inspectStoredBackupArchiveForRegression, readProfileImportArchive } =
-  await import("../../../packages/server/src/platform/backup/profile-archive.ts");
+const { readProfileZipArchive } = await import("../../../packages/server/src/platform/backup/stored-zip.ts");
+const { readProfileImportArchive } = await import("../../../packages/server/src/platform/backup/profile-archive.ts");
 const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.ts");
+const { MESSAGE_INDEX_CACHE_FILENAME } = await import("../../../packages/server/src/platform/message-index-cache.ts");
 const { PROFILE_ASSET_DIRS } = await import("../../../packages/server/src/services/backup/profile-archive-rules.ts");
 type App = Awaited<ReturnType<typeof buildApp>>;
 let nodeApp: App | undefined;
 
 async function startNode(): Promise<App> {
   const app = await buildApp();
-  await app.ready();
+  // Packages load once the server listens.
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  await capabilityModuleRuntime.waitForPackages(null);
   nodeApp = app;
   return app;
 }
@@ -280,19 +292,28 @@ const watchPackageCode = {
     }));
   },
 };
-// Minified, as the app gets it: under tsx each copy of the bundle a start loads costs half the memory it would unminified.
+// Minified, as the app gets it.
 const built = await buildWebCore({ root, minify: true, plugins: [watchPackageCode] }).catch((error: Error) => error);
-const bundleFile = join(scratch, "core-entry.mjs");
-if (!(built instanceof Error)) writeFileSync(bundleFile, built.text, "utf8");
+// With the default preset as Node has it. The phone's own lacks a choice, so a start on Node's data would replace it.
+const presetOnNode = readFileSync(join(root, DEFAULT_PRESET));
+const shippedManifest = await writeShippedFiles({ root, out: scratch });
 const appFiles = {
-  manifest: await writeShippedFiles({ root, out: scratch }),
+  manifest: {
+    ...shippedManifest,
+    files: shippedManifest.files.map((file) =>
+      file.path === DEFAULT_PRESET ? { ...file, size: presetOnNode.length } : file,
+    ),
+  },
   read: async (path: string) =>
-    new Uint8Array(await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
+    new Uint8Array(
+      path === DEFAULT_PRESET
+        ? presetOnNode
+        : await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/"))),
+    ),
 };
-let copies = 0;
 function loadBundle(): Promise<Entry> {
   if (built instanceof Error) throw new Error(`The phone build did not bundle: ${built.message}`);
-  return import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
+  return loadPhoneBundle<Entry>(built.text);
 }
 
 /** The app's HTTP: no internet. */
@@ -554,7 +575,10 @@ async function answersFor(ask: (method: string, path: string) => Promise<Answer>
     "/api/app-settings/ui",
     made.pictureUrl!,
     made.videoUrl!,
+    made.mariUrl!,
+    made.mariUrlHere!,
     "/api/backgrounds/",
+    "/api/backgrounds/weather-mask/inn--wx-rain.png",
     "/api/knowledge-sources/",
   ];
   const answers: Record<string, { status: number; body: unknown }> = {};
@@ -658,7 +682,14 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
   await assertNothingLeftOver(backend);
 }
 
-/** How many files Node's profile holds: an import of it moves each into place. */
+/** The list of Professor Mari's pictures, which an import joins with the one here instead of moving it into place. */
+const MARI_LIST = "gallery/mari-images/manifest.json";
+/** What the Engine records about the background library's pictures, which an import joins in the same way (#11460). */
+const SCENES = "backgrounds/scenes.json";
+const GALLERY_LINKS = "backgrounds/gallery-links.json";
+const MASKS = "backgrounds/weather-masks/masks.json";
+const JOINED = [SCENES, GALLERY_LINKS, MASKS, MARI_LIST];
+/** How many files Node's profile holds: an import of it moves each but the joined ones into place. */
 let assetsInProfile: number | undefined;
 const assetCount = () =>
   (assetsInProfile ??= JSON.parse(zipFiles(profileFromNode).get("marinara-profile.json")!.toString("utf8")).data
@@ -673,7 +704,7 @@ async function outcome(run: () => unknown, root: string): Promise<Any> {
       .join("<root>")
       .split("\\")
       .join("/")
-      .replace(/[0-9a-f-]{36}\.tmp/gu, "<random>.tmp");
+      .replace(/[0-9a-f]{12}\.tmp/gu, "<random>.tmp");
   try {
     const value = await run();
     return { value: value === undefined ? "undefined" : JSON.parse(clean(JSON.stringify(value))) };
@@ -692,12 +723,11 @@ type Small = {
   fsp: typeof fsPromises;
   loadStore: () => Promise<typeof import("../../../packages/server/src/platform/package-file-store.ts")>;
 };
-let smallFile: string | undefined;
-let smallCopies = 0;
+let smallText: string | undefined;
 /** A fresh copy of the small bundle: each opens the phone's files once. */
 async function smallPhone(): Promise<Small> {
-  if (!smallFile) smallFile = await bundleSmallPhone();
-  return (await import(`${pathToFileURL(smallFile).href}?copy=${++smallCopies}`)) as Small;
+  smallText ??= await bundleSmallPhone();
+  return loadPhoneBundle<Small>(smallText);
 }
 async function bundleSmallPhone(): Promise<string> {
   const handOver = {
@@ -732,13 +762,62 @@ async function bundleSmallPhone(): Promise<string> {
       logLevel: "silent",
       plugins: [handOver],
     },
-    { root, mode: "build", leftOut: LEFT_OUT_OF_PHONE_BUILD },
+    { root },
   );
   assert.deepEqual(found.missing, []);
-  const file = join(scratch, "small-phone.mjs");
-  writeFileSync(file, result.outputFiles[0]!.text, "utf8");
   (globalThis as Any).__shippedFiles = appFiles;
-  return file;
+  return result.outputFiles[0]!.text;
+}
+
+/** A package's old folder, for the cases that call adoptLegacyFolder on the small phone. */
+const OLD_FOLDER = {
+  "gallery/slurp2-media/a.png": png(1),
+  "gallery/slurp2-media/b.png": png(2),
+  "gallery/slurp2-media/sub/c.png": png(3),
+};
+const RECORD = "package-data/slurp2/.marinara/legacy-folders.json";
+const recorded = (records: object) => Buffer.from(JSON.stringify(records, null, 2));
+/** The package has copied another folder before, and this one never. */
+const FIRST_COPY: Record<string, Buffer> = {
+  ...OLD_FOLDER,
+  [RECORD]: recorded({ "old-media": { state: "done", into: "old", files: 0, bytes: 0, at: "x" } }),
+};
+/** An import brought the package's copy from another install: a.png is there, with other bytes, the rest is not. */
+const RESTORED: Record<string, Buffer> = {
+  ...OLD_FOLDER,
+  "package-data/slurp2/media/a.png": png(9),
+  [RECORD]: recorded({ "gallery/slurp2-media": { state: "restored", into: "media", abandoned: {} } }),
+};
+
+/** The app's storage holding `files`. */
+function phoneStorage(files: Record<string, Buffer>): MemoryBackend {
+  const backend = new MemoryBackend();
+  for (const [path, bytes] of Object.entries(files)) {
+    const parts = path.split("/");
+    for (let depth = 1; depth < parts.length; depth += 1) backend.folders.add(parts.slice(0, depth).join("/"));
+    backend.files.set(path, new Uint8Array(bytes));
+  }
+  return backend;
+}
+
+/** `backend` for an app that is stopped: after `stopAfter(changes)`, that many more are made and no later call ends. */
+function stoppable(backend: MemoryBackend) {
+  let stop!: () => void;
+  const stopped = new Promise<void>((resolve) => (stop = resolve));
+  const reads = new Set<PropertyKey>(["list", "read", "readPart", "sync"]);
+  let left = Number.POSITIVE_INFINITY;
+  const storage = new Proxy(backend, {
+    get(target, name) {
+      const member = Reflect.get(target, name);
+      if (typeof member !== "function") return member;
+      return (...args: unknown[]) => {
+        if (reads.has(name) ? left >= 0 : left-- > 0) return member.apply(target, args);
+        stop();
+        return new Promise<never>(() => undefined);
+      };
+    },
+  });
+  return { storage, stopped, stopAfter: (changes: number) => void (left = changes) };
 }
 
 /** The most bytes the page may hold while a large file goes through an export or an import: a few storage parts. */
@@ -747,27 +826,16 @@ const HELD_BOUND = 4 * PART_BYTES;
 try {
   await runNamedCases([
     {
-      name: "the three modules run unchanged in the phone build, none is left out, and no module is on both lists",
+      name: "the three modules run unchanged in the phone build",
       run: () => {
         if (built instanceof Error) throw built;
         assert.deepEqual(built.found.missing, []);
         const unchanged = new Set(modulesRunningUnchanged(root));
-        const leftOut = Object.keys(LEFT_OUT_OF_PHONE_BUILD);
-        assert.deepEqual(
-          leftOut.filter((module) => unchanged.has(module)),
-          [],
-          "a module on both lists would be bundled as it is while the list says every use throws",
-        );
         for (const module of MODULES) {
           assert.ok(unchanged.has(module), `${module} is on runs-unchanged.txt`);
-          assert.ok(!leftOut.includes(module), `${module} is not left out`);
           assert.ok(
             built.found.unchanged.some((use: Any) => use.module === `${PLATFORM}${module}`),
             `the core reaches ${module} and bundles it as it is`,
-          );
-          assert.ok(
-            !built.found.leftOut.some((use: Any) => use.module === `${PLATFORM}${module}`),
-            `${module} is not bundled as a left-out module`,
           );
         }
       },
@@ -870,6 +938,32 @@ try {
         );
         write("gallery/slurp2-media/m1.png", png(0x60));
         write("gallery/slurp2-media/m2.png", png(0x70));
+        // Two pictures Professor Mari made, one before the export and one after it, each with its entry in her list.
+        const mariPicture = (id: string, createdAt: string, seed: number) => {
+          const filename = `mari-${id}.png`;
+          const url = `/api/gallery/file/mari-images/${filename}`;
+          rmSync(join(nodeData, "gallery/mari-images"), { recursive: true, force: true });
+          write(`gallery/mari-images/${filename}`, png(seed));
+          const entry = { id, filename, filePath: `mari-images/${filename}`, url, prompt: `A ${id} view.`, createdAt };
+          write(MARI_LIST, JSON.stringify([entry], null, 2));
+          return url;
+        };
+        made.mariUrl = mariPicture("first", "2026-12-01T10:00:00.000Z", 0x78);
+        // A generated background with its weather version and window stencil, a version of the gallery picture, and the
+        // three indexes that tell the Engine so.
+        const galleryFile = decodeURIComponent(made.pictureUrl!.split("/").pop()!);
+        const galleryStem = `gallery-${sha(Buffer.from(`characters/${made.characterId}/${galleryFile}`)).slice(0, 12)}`;
+        made.galleryVersion = `${galleryStem}--wx-snow.png`;
+        write("backgrounds/inn.png", png(0x21));
+        write("backgrounds/inn--wx-rain.png", png(0x22));
+        write(`backgrounds/${made.galleryVersion}`, png(0x23));
+        write("backgrounds/weather-masks/inn-1.png", png(0x24));
+        write(
+          SCENES,
+          JSON.stringify({ "inn.png": { prompt: "An inn.", weather: "" }, "inn--wx-rain.png": RAINY_INN }, null, 2),
+        );
+        write(GALLERY_LINKS, JSON.stringify({ [galleryStem]: made.pictureUrl }, null, 2));
+        write(MASKS, JSON.stringify({ "inn.png": "inn-1.png" }, null, 2));
         const exported = await askNode("GET", "/api/backup/export-profile?format=zip");
         assert.equal(exported.status, 200, exported.text);
         profileFromNode = exported.bytes;
@@ -901,6 +995,23 @@ try {
         await made_("PATCH", `/api/characters/${made.characterId}`, { data: { description: "Changed since." } });
         await made_("DELETE", `/api/lorebooks/${made.lorebookId}`);
         await made_("PUT", "/api/app-settings/ui", { value: JSON.stringify({ theme: "changed" }) });
+        made.mariUrlHere = mariPicture("second", "2026-12-02T10:00:00.000Z", 0x7c);
+        // Another inn since, without a version, and a loft: the indexes here are about those.
+        for (const path of [
+          "inn--wx-rain.png",
+          made.galleryVersion!,
+          "gallery-links.json",
+          "weather-masks/inn-1.png",
+        ]) {
+          rmSync(join(nodeData, "backgrounds", path));
+        }
+        write("backgrounds/inn.png", png(0x25));
+        write("backgrounds/loft.png", png(0x26));
+        write(
+          SCENES,
+          JSON.stringify({ "inn.png": { prompt: "Another inn.", weather: "" }, "loft.png": LOFT }, null, 2),
+        );
+        write(MASKS, JSON.stringify({ "inn.png": "none", "loft.png": "none" }, null, 2));
         rmSync(join(nodeData, "package-data/slurp2/media/m2.png"));
         rmSync(join(nodeData, "package-data/quartermaster"), { recursive: true });
         await stopNode();
@@ -908,13 +1019,14 @@ try {
       },
     },
     {
-      name: "adoptLegacyFolder is reached only through a package's server code, so a phone's start copies nothing",
+      name: "adoptLegacyFolder is reached only through a package's server code, so a start without it copies nothing",
       run: async () => {
         if (built instanceof Error) throw built;
         // Who can reach it in the bundle: the store's importers, and capability-package-files.ts's. Only
         // createCapabilityPackageFiles opens a store, only a package's activation (capability-module-runtime) calls
-        // it, and it does so after it loads the package's server code through capability-runtime-snapshots, which
-        // the phone build swaps for its web version. moved-package-folders.ts takes only legacyDataFolderRefusal.
+        // it, and it does so after it loads the package's server code through capability-runtime-snapshots, whose web
+        // version refuses a package that has no phone server file. moved-package-folders.ts takes only
+        // legacyDataFolderRefusal.
         const storeImporters = [
           ...new Set(
             built.found.unchanged
@@ -940,7 +1052,7 @@ try {
                 "packages/server/src/services/capability-packages/capability-module-runtime.service.ts" &&
               use.webVersion === "packages/server/src/platform-web/capability-runtime-snapshots.ts",
           ),
-          "the phone build loads no package's server code",
+          "the phone build loads package code through its web version",
         );
 
         // The data folder from before the import with Slurp 2 installed and its old folder not copied yet: on Node, the
@@ -958,7 +1070,10 @@ try {
         await stopPhone();
         const slurp = diagnostics.json?.capabilityPackages?.packages?.find((item: Any) => item.id === "slurp2");
         assert.equal(slurp?.state, "failed", diagnostics.text);
-        assert.equal(slurp?.error, "Running a package's server code is not available on this device.");
+        assert.equal(
+          slurp?.error,
+          "Slurp 2 (test) has no phone version yet, so its server code is not available on this device.",
+        );
         assert.equal((globalThis as Any).__packageStoresOpened, undefined, "no package file store was opened");
         // A start rewrites the store's manifest, the game assets' list and the package's readiness, and nothing else.
         const { changed, ...made_ } = changes(before, treeOnPhone(backend));
@@ -1014,6 +1129,20 @@ try {
         assert.equal((phoneAnswers["/api/app-settings/ui"]!.body as Any).value, JSON.stringify({ theme: "seeded" }));
         assert.equal(phoneAnswers[made.pictureUrl!]!.body, sha(png(0x40)));
         assert.equal(phoneAnswers[made.videoUrl!]!.body, sha(MP4));
+        // Professor Mari's pictures: the profile's and the one here, both on her list (#11455).
+        assert.equal(phoneAnswers[made.mariUrl!]!.body, sha(png(0x78)));
+        assert.equal(phoneAnswers[made.mariUrlHere!]!.body, sha(png(0x7c)));
+        // What is known about the backgrounds: the profile's of the pictures it brought, this install's of the loft.
+        assert.deepEqual(JSON.parse(readOnPhone(phoneBackend, SCENES)), {
+          "inn.png": { prompt: "An inn.", weather: "" },
+          "loft.png": LOFT,
+          "inn--wx-rain.png": RAINY_INN,
+        });
+        assert.deepEqual(JSON.parse(readOnPhone(phoneBackend, MASKS)), { "inn.png": "inn-1.png", "loft.png": "none" });
+        const backgrounds = phoneAnswers["/api/backgrounds/"]!.body as Any[];
+        const versionOf = (filename: string) => backgrounds.find((item) => item.filename === filename)?.versionOf;
+        assert.equal(versionOf("inn--wx-rain.png"), "inn.png");
+        assert.equal(versionOf(made.galleryVersion!), made.pictureUrl);
         assert.equal(phoneAfter.files.get("package-data/slurp2/media/m2.png"), sha(png(0x70)));
         assert.equal(
           phoneAfter.files.get("gallery/slurp2-media/m2.png"),
@@ -1072,13 +1201,14 @@ try {
         assert.deepEqual(opened[0], opened[1]);
 
         // Offered for Undo on both, and Undo puts back what the import wrote, on both alike.
+        const undoUrl = (offer: Any) => `/api/backup/import-profile/undo?copy=${encodeURIComponent(offer.json.copy)}`;
         await startNode();
         const nodeOffer = await askNode("GET", "/api/backup/import-profile/undo");
         await stopNode();
         const nodeImported = treeOnDisk(nodeData);
         await startNode();
         const nodeUndone = lastEvent(
-          await askNode("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
+          await askNode("POST", undoUrl(nodeOffer), undefined, { accept: "text/event-stream" }),
         );
         await stopNode();
         // The phone the case above started again.
@@ -1086,13 +1216,14 @@ try {
         await phone!.core.flush();
         const phoneImported = treeOnPhone(backend);
         const phoneUndone = lastEvent(
-          await askPhone("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
+          await askPhone("POST", undoUrl(phoneOffer), undefined, { accept: "text/event-stream" }),
         );
         const description = await askPhone("GET", `/api/characters/${made.characterId}`);
         await phone!.core.flush();
         for (const offer of [nodeOffer, phoneOffer]) {
           assert.equal(offer.status, 200, offer.text);
           assert.equal(offer.json.available, true, offer.text);
+          assert.equal(offer.json.unfinished, false, offer.text);
           assert.ok(!Number.isNaN(Date.parse(offer.json.savedAt)), offer.text);
         }
         assert.equal(nodeUndone.event, "done", nodeUndone.text);
@@ -1182,19 +1313,24 @@ try {
         importFailing(
           "refused in the middle",
           (backend) => {
-            // The last file the import moves into place, once it has moved every other.
-            let renames = 0;
-            backend.refuse = (call) =>
-              call.startsWith("rename .profile-import-") && call.includes("/staged/") && ++renames === assetCount();
+            // Professor Mari's list, which the import writes last, once every other file is in place and the background
+            // indexes are written.
+            let moved = 0;
+            backend.refuse = (call) => {
+              if (call.startsWith("rename .profile-import-") && call.includes("/staged/")) moved += 1;
+              return call.startsWith("rename ") && call.endsWith(MARI_LIST) && moved === assetCount() - JOINED.length;
+            };
           },
           () => {
-            let renames = 0;
+            let moved = 0;
             const original = fsPromises.rename;
             Object.assign(fsPromises, {
-              rename: (from: string, to: string) =>
-                isStaged(from) && ++renames === assetCount()
+              rename: (from: string, to: string) => {
+                if (isStaged(from)) moved += 1;
+                return to === join(nodeData, ...MARI_LIST.split("/")) && moved === assetCount() - JOINED.length
                   ? Promise.reject(errnoError("EIO", "i/o error", "rename", from, to))
-                  : original(from, to),
+                  : original(from, to);
+              },
             });
             syncBuiltinESMExports();
             return () => {
@@ -1364,11 +1500,12 @@ try {
           assert.ok(count.exportIn >= SIZE, "the export read the large file in parts");
           const onDisk = join(scratch, "large-profile.zip");
           writeFileSync(onDisk, exported.bytes);
-          const { entries } = await inspectStoredBackupArchiveForRegression(onDisk);
+          const { entries } = await readProfileZipArchive(onDisk);
           rmSync(onDisk);
           const large = entries.find(({ entryName }) => `/${entryName}`.endsWith(`/${LARGE}`));
           assert.ok(large, "the export holds the large file");
-          Object.assign(entry, { start: large.dataOffset, end: large.dataOffset + large.compressedSize });
+          const { dataOffset, compressedSize } = large.header;
+          Object.assign(entry, { start: dataOffset, end: dataOffset + compressedSize });
           importing = true;
           // The archive goes up as a browser sends a file: in parts, each as the core asks for it.
           const boundary = "----large-profile";
@@ -1428,10 +1565,7 @@ try {
           assert.ok(held.safetyCopy <= HELD_BOUND, `the safety copy held ${held.safetyCopy} bytes`);
           assert.ok(held.staging <= HELD_BOUND, `staging held ${held.staging} bytes`);
           assert.ok(stagingKept <= HELD_BOUND, `staging kept ${stagingKept} bytes of its parts halfway`);
-          // The host router reads a multipart body whole before it hands out the file (its ponytail in
-          // host-router/multipart.ts), so the upload is held once, as for every upload on the phone.
-          const archive = exported.bytes.byteLength;
-          assert.ok(held.upload <= archive + HELD_BOUND, `the upload held ${held.upload} of ${archive} bytes`);
+          assert.ok(held.upload <= HELD_BOUND, `the upload held ${held.upload} bytes`);
         } finally {
           backend.readPart = readPart;
           backend.writePart = writePart;
@@ -1502,78 +1636,238 @@ try {
       },
     },
     {
-      name: "adoptLegacyFolder on the phone fails at the first file and leaves everything as it was, as on Node",
+      name: "adoptLegacyFolder on the phone copies and checks every file as on Node, each with the time of its copy",
       run: async () => {
         const { openPackageFileStore: openOnNode } =
           await import("../../../packages/server/src/platform/package-file-store.ts");
-        const RECORD = "package-data/slurp2/.marinara/legacy-folders.json";
-        const firstCopy = {
-          "gallery/slurp2-media/a.png": png(1),
-          "gallery/slurp2-media/sub/b.png": png(2),
-          [RECORD]: JSON.stringify(
-            { "old-media": { state: "done", into: "old", files: 0, bytes: 0, at: "x" } },
-            null,
-            2,
-          ),
-        };
-        // An import brought the package's copy from another install: a.png is there, b.png is not.
-        const restored = {
-          ...firstCopy,
-          "package-data/slurp2/media/a.png": png(9),
-          [RECORD]: JSON.stringify(
-            { "gallery/slurp2-media": { state: "restored", into: "media", abandoned: {} } },
-            null,
-            2,
-          ),
-        };
-        // Node, where utimes fails as it does on such a file system.
-        const utimes = fsPromises.utimes;
-        Object.assign(fsPromises, {
-          utimes: (path: string) => Promise.reject(errnoError("EPERM", "operation not permitted", "utime", path)),
-        });
-        syncBuiltinESMExports();
-        try {
-          for (const [name, files] of Object.entries({ firstCopy, restored })) {
-            const small = await smallPhone();
-            const { openPackageFileStore: openOnPhone } = await small.loadStore();
-            const dir = join(scratch, `adopt-${name}`);
-            for (const [path, bytes] of Object.entries(files)) {
-              mkdirSync(join(dir, ...path.split("/").slice(0, -1)), { recursive: true });
-              writeFileSync(join(dir, ...path.split("/")), bytes);
-            }
-            const backend = new MemoryBackend();
-            for (const path of treeOnDisk(dir).folders) backend.folders.add(path);
-            for (const [path, bytes] of Object.entries(files))
-              backend.files.set(path, new Uint8Array(Buffer.from(bytes)));
-            await small.deviceFiles.openDeviceFiles(backend, "/data");
-            const [nodeBefore, phoneBefore] = [treeOnDisk(dir), treeOnPhone(backend)];
-            const node = await outcome(
-              () => openOnNode(dir, "slurp2").adoptLegacyFolder("gallery/slurp2-media", "media"),
-              dir,
-            );
-            const onPhone = await outcome(
-              () => openOnPhone("/data", "slurp2").adoptLegacyFolder("gallery/slurp2-media", "media"),
-              "/data",
-            );
-            await small.deviceFiles.flushDeviceFiles();
-            assert.deepEqual(onPhone, node, `${name}: the answer`);
-            assert.equal((onPhone as Any).code, "EPERM", `${name}: ${JSON.stringify(onPhone)}`);
-            const nodeChanges = changes(nodeBefore, treeOnDisk(dir));
-            const phoneChanges = changes(phoneBefore, treeOnPhone(backend));
-            assert.deepEqual(phoneChanges, nodeChanges, `${name}: what changed`);
+        for (const [name, files] of Object.entries({ firstCopy: FIRST_COPY, restored: RESTORED })) {
+          const dir = join(scratch, `adopt-${name}`);
+          for (const [path, bytes] of Object.entries(files)) {
+            mkdirSync(join(dir, ...path.split("/").slice(0, -1)), { recursive: true });
+            writeFileSync(join(dir, ...path.split("/")), bytes);
+          }
+          const saved = new Date("2025-01-02T03:04:05Z");
+          for (const path of Object.keys(OLD_FOLDER)) {
+            await fsPromises.utimes(join(dir, ...path.split("/")), saved, saved);
+          }
+          const backend = MemoryBackend.fromFolder(dir);
+          const small = await smallPhone();
+          await small.deviceFiles.openDeviceFiles(backend, "/data");
+          const onPhone = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+          const onNode = openOnNode(dir, "slurp2");
+          const [nodeBefore, phoneBefore] = [treeOnDisk(dir), treeOnPhone(backend)];
+          const started = Date.now();
+          const answer = await onPhone.adoptLegacyFolder("gallery/slurp2-media", "media");
+          await small.deviceFiles.flushDeviceFiles();
+          assert.deepEqual(
+            answer,
+            await onNode.adoptLegacyFolder("gallery/slurp2-media", "media"),
+            `${name}: the answer`,
+          );
+          const [nodeAfter, phoneAfter] = [treeOnDisk(dir), treeOnPhone(backend)];
+          const record = (text: string) => JSON.parse(text, (key, value) => (key === "at" ? undefined : value));
+          assert.deepEqual(
+            record(readOnPhone(backend, RECORD)),
+            record(readFileSync(join(dir, ...RECORD.split("/")), "utf8")),
+            `${name}: the record`,
+          );
+          for (const tree of [nodeAfter, phoneAfter]) tree.files.delete(RECORD);
+          assert.deepEqual(phoneAfter, nodeAfter, `${name}: what the data folder holds`);
+          const copied = name === "restored" ? ["b.png", "sub/c.png"] : ["a.png", "b.png", "sub/c.png"];
+          for (const [before, after] of [
+            [nodeBefore, nodeAfter],
+            [phoneBefore, phoneAfter],
+          ] as const) {
+            const { added, removed, changed } = changes(before, after);
             assert.deepEqual(
-              { ...phoneChanges, foldersAdded: [] },
-              { added: [], removed: [], changed: [], foldersAdded: [], foldersRemoved: [] },
-              `${name}: no file changed`,
-            );
-            const folders = phoneChanges.foldersAdded.join(", ") || "none";
-            console.log(
-              `# adoptLegacyFolder, ${name}: "${(onPhone as Any).message}"; folders added as on Node: ${folders}`,
+              { added, removed, changed },
+              { added: copied.map((path) => `package-data/slurp2/media/${path}`), removed: [RECORD], changed: [] },
+              `${name}: only the copies are new (the record is compared above)`,
             );
           }
-        } finally {
-          Object.assign(fsPromises, { utimes });
-          syncBuiltinESMExports();
+          for (const path of copied) {
+            assert.equal(
+              (await onNode.stat(`media/${path}`))?.lastModified,
+              saved.getTime(),
+              `${name}: ${path} on Node`,
+            );
+            const time = (await onPhone.stat(`media/${path}`))!.lastModified;
+            assert.ok(time >= started && time <= Date.now(), `${name}: ${path} has the time of its copy, not ${time}`);
+          }
+          assert.equal(
+            (await onPhone.adoptLegacyFolder("gallery/slurp2-media", "media")).status,
+            "already-done",
+            `${name}: a later start`,
+          );
+        }
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone leaves everything as it was when a copy is not the original's bytes",
+      run: async () => {
+        for (const [name, files] of Object.entries({ firstCopy: FIRST_COPY, restored: RESTORED })) {
+          const backend = phoneStorage(files);
+          const before = treeOnPhone(backend);
+          const write = backend.write.bind(backend);
+          backend.write = (path, bytes) =>
+            write(path, sha(bytes) === sha(png(3)) ? bytes.subarray(0, bytes.byteLength - 1) : bytes);
+          const small = await smallPhone();
+          await small.deviceFiles.openDeviceFiles(backend, "/data");
+          const store = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+          await assert.rejects(
+            () => store.adoptLegacyFolder("gallery/slurp2-media", "media"),
+            /^Error: The copy of gallery\/slurp2-media\/sub\/c\.png does not match the original$/u,
+            name,
+          );
+          await small.deviceFiles.flushDeviceFiles();
+          assert.deepEqual(treeOnPhone(backend).files, before.files, `${name}: every file is as it was`);
+          backend.write = write;
+          assert.equal((await store.adoptLegacyFolder("gallery/slurp2-media", "media")).status, "copied", name);
+        }
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone never replaces a file written while it merges into an imported copy",
+      run: async () => {
+        const backend = phoneStorage(RESTORED);
+        const small = await smallPhone();
+        await small.deviceFiles.openDeviceFiles(backend, "/data");
+        const store = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+        // The package writes sub/c.png once the merge has seen that the name is free and is making its copy.
+        const theirs = "package-data/slurp2/media/sub/c.png";
+        const write = backend.write.bind(backend);
+        let written: Promise<void> | undefined;
+        backend.write = (path, bytes) => {
+          if (path !== theirs && sha(bytes) === sha(png(3))) {
+            assert.equal(backend.files.has(theirs), false, "the name is free while the copy is made");
+            written ??= small.fsp.writeFile(`/data/${theirs}`, png(7));
+          }
+          return write(path, bytes);
+        };
+        const before = treeOnPhone(backend);
+        await assert.rejects(
+          () => store.adoptLegacyFolder("gallery/slurp2-media", "media"),
+          (error: NodeJS.ErrnoException) => error.code === "EEXIST",
+        );
+        await written;
+        await small.deviceFiles.flushDeviceFiles();
+        assert.deepEqual(
+          changes(before, treeOnPhone(backend)),
+          {
+            added: [theirs],
+            removed: [],
+            changed: [],
+            foldersAdded: ["package-data/slurp2/media/sub"],
+            foldersRemoved: [],
+          },
+          "only the package's own file is new",
+        );
+        assert.equal(sha(backend.files.get(theirs)!), sha(png(7)), "the package's file is as it wrote it");
+        // The next start finishes the merge around it.
+        const { status, files, skipped } = await store.adoptLegacyFolder("gallery/slurp2-media", "media");
+        assert.deepEqual({ status, files, skipped }, { status: "copied", files: 1, skipped: ["a.png", "sub/c.png"] });
+        await small.deviceFiles.flushDeviceFiles();
+        assert.equal(sha(backend.files.get(theirs)!), sha(png(7)), "the package's file is still there");
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone keeps its copies unless storage certainly refused the finished record",
+      run: async () => {
+        const copy = "package-data/slurp2/media/sub/c.png";
+        for (const [name, files] of Object.entries({ restored: RESTORED, firstCopy: FIRST_COPY })) {
+          for (const how of ["refused", "made, then refused", "made, then refused and unreadable"]) {
+            const when = `${name}, the record ${how}`;
+            const backend = phoneStorage(files);
+            const before = treeOnPhone(backend);
+            const small = await smallPhone();
+            await small.deviceFiles.openDeviceFiles(backend, "/data");
+            const store = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+            // The record's one rename while the copies are there is the one that says they are finished.
+            let refusals = 0;
+            const refused = (call: string) => {
+              if (!call.startsWith("rename ") || !call.endsWith(` ${RECORD}`) || !backend.files.has(copy)) return false;
+              refusals += 1;
+              return true;
+            };
+            if (how === "refused") backend.refuse = refused;
+            else backend.refuseAfter = refused;
+            if (how.endsWith("unreadable")) {
+              backend.refuse = (call) => refusals > 0 && /^read(Part)? /u.test(call) && call.includes(RECORD);
+            }
+            await assert.rejects(() => store.adoptLegacyFolder("gallery/slurp2-media", "media"), undefined, when);
+            await small.deviceFiles.flushDeviceFiles();
+            backend.refuse = null;
+            backend.refuseAfter = null;
+            assert.ok(refusals > 0, `${when}: storage refused it`);
+            if (how === "refused") assert.deepEqual(treeOnPhone(backend).files, before.files, `${when}: as it was`);
+            // The next start opens what storage held then.
+            const next = await smallPhone();
+            await next.deviceFiles.openDeviceFiles(backend, "/data");
+            const again = await (
+              await next.loadStore()
+            )
+              .openPackageFileStore("/data", "slurp2")
+              .adoptLegacyFolder("gallery/slurp2-media", "media");
+            await next.deviceFiles.flushDeviceFiles();
+            assert.equal(again.status, how === "refused" ? "copied" : "already-done", when);
+            for (const [path, bytes] of Object.entries(OLD_FOLDER)) {
+              const copied = path.replace("gallery/slurp2-media", "package-data/slurp2/media");
+              const expected = name === "restored" && path.endsWith("/a.png") ? png(9) : bytes;
+              assert.ok(backend.files.has(copied), `${when}: ${copied} is there`);
+              assert.equal(sha(backend.files.get(copied)!), sha(expected), `${when}: ${copied}`);
+              assert.equal(sha(backend.files.get(path)!), sha(bytes), `${when}: the old ${path}`);
+            }
+          }
+        }
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone starts again without loss when the app was stopped before any of its changes",
+      run: async () => {
+        for (const [name, files] of Object.entries({ firstCopy: FIRST_COPY, restored: RESTORED })) {
+          let stops = 0;
+          for (let finished = false; !finished;) {
+            const backend = phoneStorage(files);
+            const first = await smallPhone();
+            const app = stoppable(backend);
+            await first.deviceFiles.openDeviceFiles(app.storage, "/data");
+            app.stopAfter(stops);
+            const store = (await first.loadStore()).openPackageFileStore("/data", "slurp2");
+            finished = await Promise.race([
+              store
+                .adoptLegacyFolder("gallery/slurp2-media", "media")
+                .then(() => first.deviceFiles.flushDeviceFiles())
+                .then(() => true),
+              app.stopped.then(() => false),
+            ]);
+            // The next start opens what storage held then.
+            const next = await smallPhone();
+            await next.deviceFiles.openDeviceFiles(backend, "/data");
+            const again = await (
+              await next.loadStore()
+            )
+              .openPackageFileStore("/data", "slurp2")
+              .adoptLegacyFolder("gallery/slurp2-media", "media");
+            await next.deviceFiles.flushDeviceFiles();
+            const when = `${name}, stopped before change ${stops + 1}: ${again.status}`;
+            const held: Record<string, string> = {};
+            for (const [path, bytes] of backend.files) {
+              if (!path.startsWith("package-data/slurp2/.marinara/")) held[path] = sha(bytes);
+            }
+            const expected: Record<string, string> = {};
+            for (const [path, bytes] of Object.entries(OLD_FOLDER)) {
+              expected[path] = sha(bytes);
+              expected[path.replace("gallery/slurp2-media", "package-data/slurp2/media")] = sha(bytes);
+            }
+            if (name === "restored") expected["package-data/slurp2/media/a.png"] = sha(png(9));
+            assert.deepEqual(held, expected, `${when}: the old folder, a full copy and nothing else`);
+            const records = JSON.parse(readOnPhone(backend, RECORD));
+            assert.equal(records["gallery/slurp2-media"].state, "done", when);
+            if (!finished) stops += 1;
+          }
+          // The record, each file and the record again, at the least.
+          assert.ok(stops >= 4, `${name}: the adoption was stopped before each of its ${stops} changes`);
+          console.log(`# adoptLegacyFolder, ${name}: started again after a stop before each of its ${stops} changes`);
         }
       },
     },

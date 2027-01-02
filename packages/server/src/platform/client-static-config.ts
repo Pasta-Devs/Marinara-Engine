@@ -5,7 +5,8 @@ import { basename, resolve, sep } from "node:path";
 import { notFound } from "../utils/not-found.js";
 
 const REVALIDATE_FILES = new Set(["index.html"]);
-const NO_STORE_FILES = new Set(["manifest.json", "sw.js", "registerSW.js"]);
+const NO_STORE_FILES = new Set(["manifest.json", "sw.js"]);
+const PICTURE = /\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/u;
 
 export function createClientNotFoundHandler(clientIndex: string) {
   return async (req: FastifyRequest, reply: FastifyReply) => {
@@ -33,6 +34,7 @@ export function createClientNotFoundHandler(clientIndex: string) {
 
 export function createClientStaticOptions(clientDist: string): FastifyStaticOptions {
   const immutableAssetPrefix = `${resolve(clientDist, "assets")}${sep}`;
+  const mariSpritePrefix = `${resolve(clientDist, "sprites", "mari")}${sep}`;
 
   return {
     root: clientDist,
@@ -67,9 +69,17 @@ export function createClientStaticOptions(clientDist: string): FastifyStaticOpti
 
       // Vite fingerprints every file emitted beneath dist/assets, including
       // lazy JS chunks, CSS, and fonts. Those URLs are safe to cache forever.
-      if (filePath.startsWith(immutableAssetPrefix)) {
+      // So are the addresses of Professor Mari's sprite packs that carry
+      // ?v=MARI_SPRITE_VERSION (the client's lib/mari-work-animations.ts).
+      const versionedSprite = filePath.startsWith(mariSpritePrefix) && "v" in (res.request.query as object);
+      if (filePath.startsWith(immutableAssetPrefix) || versionedSprite) {
         res.header("Cache-Control", "public, max-age=31536000, immutable");
+        return;
       }
+
+      // Every other picture keeps its name when it is replaced (home/, tactical/, the icons). For a day after
+      // its download the browser does not ask for it again, so an update's new picture shows within that day.
+      if (PICTURE.test(fileName)) res.header("Cache-Control", "public, max-age=86400");
     },
   };
 }

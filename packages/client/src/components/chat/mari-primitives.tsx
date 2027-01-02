@@ -8,9 +8,6 @@ import { cn } from "../../lib/utils";
  * Small layout primitives shared by Professor Mari's workspace. Turns use
  * `TranscriptRow`, controls use `.mari-chrome-control`, and a risky prompt
  * is a `MariCard`.
- *
- * Direction A: text first, chrome last. The R numbers below (R41-R48) are rules
- * of the omnibar concept, which is not kept in the repository.
  */
 
 /** One muted line. Colour is its only variation. */
@@ -95,7 +92,7 @@ export function MariCard({
 }
 
 /**
- * Cards v5 (`docs/development/mockups/mari-v5`): rows that stack share ONE inset group: one
+ * Rows that stack share ONE inset group: one
  * hairline, one radius, dividers inset to the text edge. `head` is a short sentence-case label above
  * it ("Needs your OK", "Changed", "Next"); `cols` sets two rows side by side once the group is 36rem
  * wide. An empty group draws nothing.

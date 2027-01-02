@@ -6,7 +6,13 @@ import type {
   MultiplayerStoredRoom,
   MultiplayerStoredRound,
 } from "@marinara-engine/shared";
-import { normalizeCharacterLookupName, normalizeGameInventoryStacks } from "@marinara-engine/shared";
+import {
+  gameDmSettingsFromMetadata,
+  hasGameDmTag,
+  neutralizeGameDmTags,
+  normalizeCharacterLookupName,
+  normalizeGameInventoryStacks,
+} from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import type { DB } from "../../db/connection.js";
 import { ItemUseRefused, useGameRulesetItemHeld } from "../game/game-item-use.service.js";
@@ -264,7 +270,17 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
       return null;
     const claimed = claim(room);
     if (!claimed) return null;
-    for (const id of round.requiredParticipantIds) {
+    // The host's move carries the DM's scene and directions in a game a human DM runs: it comes last,
+    // after the moves it answers. Only the host's text can hold a DM tag (guests' are made plain words).
+    const hostId = room.participants.find((p) => p.isHost)?.id;
+    const order =
+      hostId && hasGameDmTag(round.submissions[hostId]?.text)
+        ? [
+            ...round.requiredParticipantIds.filter((id) => id !== hostId),
+            ...round.requiredParticipantIds.filter((id) => id === hostId),
+          ]
+        : round.requiredParticipantIds;
+    for (const id of order) {
       const participant = room.participants.find((p) => p.id === id);
       const submission = round.submissions[id]!;
       if (participant && !(quietPasses && submission.pass)) await appendSubmission(chats, participant, submission);
@@ -340,6 +356,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           if (chat.mode === "game" || room.status !== "active" || room.generation === "running")
             throw new MultiplayerError("busy");
           const command = roomPlayerCommand(action.text);
+          if (command.text && !participant.isHost) command.text = neutralizeGameDmTags(command.text);
           if (command.text) messageIds.push(await appendUser(chats, participant, command.text, action.operationId));
           if (command.response === "request" || (room.automaticReplies && command.response === "automatic")) {
             room.pendingResponse = true;
@@ -362,12 +379,19 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
             throw new MultiplayerError("stale-action");
           const command = action.type === "submit-action" ? roomPlayerCommand(action.text) : null;
           if (command?.response === "request") throw new MultiplayerError("restricted-command");
+          // Only the host is the DM: another player's text can never direct the Game Master.
+          if (command?.text && !participant.isHost) command.text = neutralizeGameDmTags(command.text);
           round.submissions[participantId] = {
             operationId: action.operationId,
             revision: action.submissionRevision,
             text: command?.text ?? "",
             pass: action.type === "pass",
           };
+          const dm = gameDmSettingsFromMetadata(record(chat.metadata));
+          // The Dungeon Master's scene is the turn: whoever has not acted yet passes.
+          if (dm.mode === "player" && participant.isHost && action.type === "submit-action")
+            for (const id of round.requiredParticipantIds)
+              round.submissions[id] ??= { operationId: newId(), revision: 0, text: "", pass: true };
           claimed = await closeRound(room, chats);
         } else if (
           action.type === "gear-response" ||

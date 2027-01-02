@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../lib/app-error.js";
+import { temporaryPathFor } from "../platform/atomic-write.js";
 import { join, extname, basename, dirname, relative, resolve, sep } from "../platform/host-path.js";
 import { z } from "zod";
 import { assetTagNeedsMatch, base64ToBytes, utf8ByteLength } from "@marinara-engine/shared";
@@ -74,35 +75,6 @@ function fieldValue(fields: unknown, name: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-/**
- * Register all game-asset routes on the given Fastify instance.
- *
- * Endpoints:
- * - GET  /manifest
- * - POST /rescan
- * - GET  /meaning-match
- * - PUT  /meaning-match
- * - POST /resolve
- * - GET  /file/*
- * - POST /upload
- * - DELETE /file/*
- * - POST /open-folder
- * - GET  /tree
- * - PATCH /folders/description
- * - POST /folders
- * - DELETE /folders/*
- * - POST /rename
- * - POST /move
- * - POST /copy
- * - POST /move-bulk
- * - POST /copy-bulk
- * - POST /delete-bulk
- * - GET  /file-content/*
- * - PUT  /file-content/*
- * - GET  /file-info/*
- *
- * @param app - Fastify instance
- */
 export async function gameAssetsRoutes(app: FastifyInstance) {
   app.get("/manifest", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     return getAssetManifest();
@@ -185,14 +157,14 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (IMAGE_EXTS.has(ext)) {
       const image = await validateImageAssetFile(filePath, safeRelativePath, { allowSvg: true });
       if (!image) return notFound(reply, "Asset not found");
-      // A generated WebP is passive even if the source path is swapped after validation.
+      // A generated preview is a passive picture even if the source path is swapped after validation.
       const width = parseThumbnailWidth((req.query as { w?: string }).w);
       // The store at the folder's real place, so the preview is keyed by the file's real path.
       const thumbPath = width ? await resolveThumbPath(assets, relative(assets.root, filePath), width, image) : null;
       if (thumbPath) {
         await image.handle.close().catch(() => undefined);
         return reply
-          .header("Content-Type", "image/webp")
+          .header("Content-Type", MIME_MAP[extname(thumbPath)] ?? "image/webp")
           .header("Cache-Control", "public, max-age=604800")
           .send((await openFileForReading(thumbPath)).createReadStream());
       }
@@ -301,7 +273,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
       const { assets } = target;
       // A short hidden name beside the target: the store's write streams to a temporary name of its own first.
-      const tempPath = join(dirname(target.targetPath), `.upload-${crypto.randomUUID()}.tmp`);
+      const tempPath = temporaryPathFor(join(dirname(target.targetPath), "upload"));
       try {
         await assets.write(tempPath, file.file);
       } catch (error) {

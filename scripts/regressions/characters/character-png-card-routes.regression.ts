@@ -3,7 +3,8 @@
 // - a sprite set too large for a PNG card is refused, and an oversized sprite is never read into memory;
 // - replacing the avatar with a card's data waits for an edit in progress, and drops another character's
 //   gallery image;
-// - a .charx is not refused for holding many or large files.
+// - a .charx is not refused for holding many or large files;
+// - a Compatible file (JSON, PNG, .charx or a bulk ZIP) brings the Title / comment back, and an update from one does not.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -42,11 +43,11 @@ app.setErrorHandler(errorHandler);
 await app.register(multipart);
 await app.register(charactersRoutes, { prefix: "/api/characters" });
 await app.register(importRoutes, { prefix: "/api/import" });
-const upload = (filename: string, bytes: Buffer) => {
+const upload = (filename: string, bytes: Buffer, url = "/api/import/st-character") => {
   const boundary = "marinara-png-card";
   return app.inject({
     method: "POST",
-    url: "/api/import/st-character",
+    url,
     headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
     payload: Buffer.concat([
       Buffer.from(
@@ -155,7 +156,103 @@ try {
   assert.equal(archive.statusCode, 200, archive.body);
   assert.equal(archive.json().success, true, archive.body);
   assert.equal((await cardData(archive.json().characterId)).name, "Big Archive");
-  console.info("Character PNG card and avatar routes keep sprites, limits, gallery owners and edit order.");
+
+  // The Title / comment sits beside the card. Every Compatible file carries the row's own, and its import puts it back
+  // beside the new card, never inside it (#11584).
+  const title = "Modern AU version";
+  const titled = (await characters.create(
+    characterDataSchema.parse({ name: "Titled", extensions: { marinara: { kept: true, comment: "Stale" } } }),
+    undefined,
+    null,
+    title,
+  ))!;
+  const titledPersona = (await characters.createPersona({ data: { name: "Titled persona" }, comment: title }))!;
+  const importedRow = async (response: Awaited<ReturnType<typeof upload>>) => {
+    const result = response.json().results?.[0] ?? response.json();
+    assert.equal(result.success, true, response.body);
+    return (await characters.getById(result.characterId))!;
+  };
+  const compatible = await app.inject({ method: "GET", url: `/api/characters/${titled.id}/export?format=compatible` });
+  const titledPng = await app.inject({ method: "GET", url: `/api/characters/${titled.id}/export-png` });
+  const personaPng = await app.inject({ method: "GET", url: `/api/characters/${titledPersona.id}/export-png` });
+  const titledCharx = new AdmZip();
+  titledCharx.addFile("card.json", compatible.rawPayload);
+  const bulkFile = async (url: string, id: string, format: string) => {
+    const zip = await app.inject({ method: "POST", url, payload: { ids: [id], format } });
+    assert.equal(zip.statusCode, 200, zip.body);
+    const [entry] = new AdmZip(zip.rawPayload).getEntries();
+    return { filename: entry!.entryName, bytes: entry!.getData() };
+  };
+  const characterFiles = [
+    { filename: "titled.json", bytes: compatible.rawPayload },
+    { filename: "titled.png", bytes: titledPng.rawPayload },
+    { filename: "titled.charx", bytes: titledCharx.toBuffer() },
+    await bulkFile("/api/characters/export-bulk", titled.id, "compatible"),
+    await bulkFile("/api/characters/export-bulk", titled.id, "compatible-png"),
+  ];
+  // With a sprite too large for a PNG card, the bulk ZIP holds Compatible JSON instead.
+  mkdirSync(join(dataDir, "sprites", titled.id), { recursive: true });
+  writeFileSync(join(dataDir, "sprites", titled.id, "huge.png"), Buffer.alloc(MAX_FILE_SIZES.SPRITE + 1));
+  const fallback = await bulkFile("/api/characters/export-bulk", titled.id, "compatible-png");
+  assert.match(fallback.filename, /\.json$/);
+  for (const { filename, bytes } of [...characterFiles, fallback]) {
+    const row = await importedRow(await upload(filename, bytes));
+    assert.equal(row.comment, title, `${filename} brings the Title / comment back`);
+    assert.deepEqual(
+      JSON.parse(row.data).extensions.marinara,
+      { kept: true },
+      `${filename} leaves no copy in the card`,
+    );
+  }
+  for (const { filename, bytes } of [
+    { filename: "persona.png", bytes: personaPng.rawPayload },
+    await bulkFile("/api/characters/personas/export-bulk", titledPersona.id, "compatible-png"),
+  ]) {
+    const row = await importedRow(await upload(filename, bytes, "/api/import/st-character/batch?library=persona"));
+    assert.equal(row.library, "persona");
+    assert.equal(row.comment, title, `${filename} brings the persona's Title / comment back`);
+  }
+
+  // The file is somebody else's: only text is a title, and no format leaves a copy in the card.
+  const importCard = (payload: Record<string, unknown>) =>
+    app.inject({ method: "POST", url: "/api/import/st-character", payload });
+  const foreignCard = (comment: unknown) => ({
+    spec: "chara_card_v2",
+    spec_version: "2.0",
+    data: { name: "Foreign", extensions: { marinara: { comment } } },
+  });
+  for (const comment of [42, true, null, ["a"], { text: "a" }, ""]) {
+    const row = await importedRow(await importCard(foreignCard(comment)));
+    assert.equal(row.comment, "", `${JSON.stringify(comment)} is no title`);
+    assert.deepEqual(JSON.parse(row.data).extensions.marinara, {});
+  }
+  const long = "x".repeat(20_000);
+  assert.equal((await importedRow(await importCard(foreignCard(long)))).comment, long, "no schema limits its length");
+  const rootExtensions = await importedRow(
+    await importCard({ type: "character", data: { name: "Risu" }, extensions: { marinara: { comment: title } } }),
+  );
+  assert.equal(rootExtensions.comment, title);
+  assert.deepEqual(JSON.parse(rootExtensions.data).extensions.marinara, {});
+  // A card without the key gets no title, whatever else it calls a comment.
+  for (const card of [
+    { name: "Flat", comment: "Not ours", extensions: { comment: "Not ours", chub: { id: 1 } } },
+    { spec: "chara_card_v3", spec_version: "3.0", data: { name: "V3", comment: "Not ours", extensions: {} } },
+  ]) {
+    const row = await importedRow(await importCard(card));
+    assert.equal(row.comment, "");
+    assert.equal(Object.hasOwn(JSON.parse(row.data).extensions, "marinara"), false);
+  }
+
+  // An update from a card file keeps the title the character has, an empty one included.
+  for (const own of ["My own title", ""]) {
+    const target = (await characters.create(characterDataSchema.parse({ name: "Mine" }), undefined, null, own))!;
+    const row = await importedRow(await importCard({ ...foreignCard("From the file"), updateCharacterId: target.id }));
+    assert.equal(row.id, target.id);
+    assert.equal(JSON.parse(row.data).name, "Foreign", "the card itself is updated");
+    assert.equal(row.comment, own);
+    assert.deepEqual(JSON.parse(row.data).extensions.marinara, {});
+  }
+  console.info("Character card and avatar routes keep sprites, titles, limits, gallery owners and edit order.");
 } finally {
   await app.close();
   await closeDB();

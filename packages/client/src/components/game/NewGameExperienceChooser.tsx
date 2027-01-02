@@ -9,6 +9,7 @@ import { ExperienceFileImportModal } from "./ExperienceFileImportModal";
 import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { Input } from "../ui/Input";
 import { Switch } from "../ui/Switch";
 import { pickFiles } from "../../lib/pick-files";
 const SECONDARY_BUTTON =
@@ -157,7 +158,7 @@ export function NewGameExperienceChooser({
                       <label className="min-w-0 flex-1 text-xs text-[var(--foreground)]">
                         {exp.manifest.contributions.gameSurface.setup.seed.label ||
                           localizeUi("game.experienceSetup.seed")}
-                        <input
+                        <Input
                           type="number"
                           step={1}
                           min={0}
@@ -166,7 +167,7 @@ export function NewGameExperienceChooser({
                           onChange={(event) => onSeedChange(event.target.value)}
                           disabled={launching}
                           aria-invalid={seedInvalid}
-                          className="mt-1 block min-h-11 w-full rounded-lg bg-[var(--secondary)] px-3 text-sm outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+                          className="mt-1 block min-h-11 w-full"
                         />
                       </label>
                       <button type="button" className={SECONDARY_BUTTON} disabled={launching} onClick={onRandomize}>

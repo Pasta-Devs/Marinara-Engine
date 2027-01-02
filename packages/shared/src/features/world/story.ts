@@ -64,7 +64,7 @@ export const STORY_PLAYER = "player";
 /** What a fight can end in, as the combat recap says it. */
 export const STORY_FIGHT_OUTCOMES = Object.freeze(["victory", "defeat", "flee"] as const);
 
-const id = z.string().regex(/^[a-z0-9_-]{1,40}$/, "An id is 1 to 40 lowercase letters, digits, _ or -");
+const id = z.string().regex(/^[a-z0-9_-]{1,40}$/, "An id must be 1 to 40 lowercase letters, digits, _ or -");
 /** A name written into a tag (a group, a background): one line, no brackets or quotes. */
 const tagWord = (max: number) =>
   promptSafeText(max).refine((value) => !value.includes('"'), "Text cannot contain double quotes");
@@ -131,7 +131,7 @@ const trigger = z.discriminatedUnion("on", [
     .strict(),
   /** Nothing has happened for `turns` replies (1.349): no story event, no walk and no fight. */
   z.object({ on: z.literal("idle"), turns: z.number().int().min(1).max(50) }).strict(),
-  /** The party walks onto a cell (map editor item 4): of a settlement's town, or of a place's hand-made map
+  /** The party walks onto a cell: of a settlement's town, or of a place's hand-made map
    *  (`place` says which: a settlement never has one). From the map's top-left, 0-based. */
   z
     .object({
@@ -275,17 +275,18 @@ const fightCreatures = z
                 z
                   .object({ from: z.number().int().min(1).max(30), ...fightAdjustShape })
                   .strict()
-                  .refine(fightAdjustChanges, { message: "A level's adjust changes something" }),
+                  .refine(fightAdjustChanges, { message: "A level's adjustment must change something" }),
               )
               .max(8)
               .refine((levels) => levels.every((each, index) => index === 0 || each.from > levels[index - 1]!.from), {
-                message: "An adjust's levels are each from a higher level",
+                message: "Each level in an adjustment must be higher than the one before",
               })
               .optional(),
           })
           .strict()
           .refine((each) => fightAdjustChanges(each) || !!each.levels?.length, {
-            message: "An adjust changes its Legendary Resistance, its health or whom its actions call",
+            message:
+              "An adjustment must change the creature's Legendary Resistance, its health or which creatures its actions call",
           })
           .optional(),
       })
@@ -293,7 +294,7 @@ const fightCreatures = z
   )
   .min(1)
   .max(STORY_MAX.fightCreatures);
-const fightBoard = z.string().regex(/^b\d{1,4}$/, "A battlefield is b and a number");
+const fightBoard = z.string().regex(/^b\d{1,4}$/, "A battlefield must be b followed by a number");
 
 const page = z
   .object({
@@ -465,7 +466,7 @@ export const storyScriptSchema = z
           })
           .strict()
           .refine((each) => !!each.tracks || !!each.applies, {
-            message: "An exposure moves a track or puts a condition on",
+            message: "An exposure must change a track or apply a condition",
           }),
       )
       .max(16)
@@ -516,7 +517,7 @@ export const storyScriptSchema = z
               background: z
                 .string()
                 .max(120)
-                .regex(/^backgrounds:[a-z0-9:_-]+$/i, "A background is a backgrounds: tag")
+                .regex(/^backgrounds:[a-z0-9:_-]+$/i, "A background must be a backgrounds: tag")
                 .optional(),
               pages: z.array(page).min(1).max(STORY_MAX.pages),
             })
@@ -566,7 +567,7 @@ export const storyScriptSchema = z
                         .strict()
                         .refine(
                           (range) => range.max === undefined || range.min <= range.max,
-                          "A party's min is not above its max",
+                          "A party's min cannot be above its max",
                         ),
                     ]),
                     creatures: fightCreatures,
@@ -748,7 +749,7 @@ export function checkStoryScript(
       if (!flag) continue;
       if (!fits(flag, condition.value)) issues.push(`${where}: "${flag.id}" is a ${flag.kind} flag.`);
       if (flag.kind === "bool" && condition.is !== "=" && condition.is !== "!=") {
-        issues.push(`${where}: a yes-or-no flag is only = or !=.`);
+        issues.push(`${where}: a yes-or-no flag can only be compared with = or !=.`);
       }
     }
   };
@@ -766,22 +767,23 @@ export function checkStoryScript(
 
   for (const flag of story.flags) {
     const where = `Flag "${flag.id}"`;
-    if (!fits(flag, flag.initial)) issues.push(`${where}: its first value is not a ${flag.kind}.`);
-    if (flag.quest?.goal !== undefined && flag.kind !== "number") issues.push(`${where}: only a number has a goal.`);
-    if (flag.clock && flag.kind !== "number") issues.push(`${where}: only a number flag is a clock.`);
+    if (!fits(flag, flag.initial)) issues.push(`${where}: its starting value is not a ${flag.kind}.`);
+    if (flag.quest?.goal !== undefined && flag.kind !== "number")
+      issues.push(`${where}: only a number flag can have a goal.`);
+    if (flag.clock && flag.kind !== "number") issues.push(`${where}: only a number flag can be a clock.`);
     if (flag.min !== undefined || flag.max !== undefined) {
-      if (flag.kind !== "number") issues.push(`${where}: only a number flag has a min or a max.`);
+      if (flag.kind !== "number") issues.push(`${where}: only a number flag can have a min or a max.`);
       else if (flag.min !== undefined && flag.max !== undefined && flag.min > flag.max)
         issues.push(`${where}: its min is above its max.`);
       else if (typeof flag.initial === "number" && storyBounded(flag, flag.initial) !== flag.initial)
-        issues.push(`${where}: its first value is outside its min and max.`);
+        issues.push(`${where}: its starting value is outside its min and max.`);
     }
   }
   for (const direction of story.directions) checkConditions(direction.if, `Direction "${direction.id}"`);
   const heldSeasons = new Set<string>();
   for (const held of story.seasons) {
     if (held.place) placeOk(held.place, `Season of "${held.place}"`);
-    if (heldSeasons.has(held.place ?? "*")) issues.push(`Two seasons hold "${held.place ?? "the world"}".`);
+    if (heldSeasons.has(held.place ?? "*")) issues.push(`Two seasons are set for "${held.place ?? "the world"}".`);
     heldSeasons.add(held.place ?? "*");
   }
   const heldIds = new Set<string>();
@@ -792,7 +794,7 @@ export function checkStoryScript(
     if (held.place !== undefined) placeOk(held.place, where);
     const bonus = held.release?.owing?.bonus;
     if (bonus && typeof bonus === "object" && story.flags.find((flag) => flag.id === bonus.flag)?.kind !== "number")
-      issues.push(`${where}: its release's bonus names "${bonus.flag}", which is no number flag of the script.`);
+      issues.push(`${where}: its release's bonus names "${bonus.flag}", which is not a number flag in the script.`);
     checkConditions(held.if, where);
   }
   const exposureIds = new Set<string>();
@@ -807,13 +809,13 @@ export function checkStoryScript(
     const where = `Knowledge "${known.id}"`;
     checkConditions(known.if, where);
     if (known.person) personOk(known.person, where);
-    else if (!known.keys) issues.push(`${where}: it needs a person or keys to come in by.`);
+    else if (!known.keys) issues.push(`${where}: it needs a person or keys so that it can come up.`);
   }
   for (const event of story.events) {
     const where = `Event "${event.id}"`;
     checkConditions(event.if, where);
     const when = event.when;
-    if (when.on === "gm" && !event.gm) issues.push(`${where}: only the Game Master trips it, so it must be its.`);
+    if (when.on === "gm" && !event.gm) issues.push(`${where}: the Game Master triggers it, so it must set gm.`);
     if (when.on === "arrive" || when.on === "leave") placeOk(when.place, where);
     if (when.on === "fight" && when.fight && !fightIds.has(when.fight))
       issues.push(`${where}: no fight "${when.fight}".`);
@@ -842,7 +844,7 @@ export function checkStoryScript(
         if (flag && !fits(flag, action.value)) issues.push(`${where}: "${flag.id}" is a ${flag.kind} flag.`);
       } else if ("add" in action) {
         const flag = flagOf(action.add, where);
-        if (flag && flag.kind !== "number") issues.push(`${where}: only a number flag is added to.`);
+        if (flag && flag.kind !== "number") issues.push(`${where}: you can only add to a number flag.`);
       } else if ("show" in action) {
         const flag = flagOf(action.show, where);
         if (flag && !flag.quest && !flag.clock)
@@ -856,12 +858,13 @@ export function checkStoryScript(
           const texts = scene.kind === "pages" ? scene.pages.map((page) => page.text) : scene.beats;
           const speaks = scene.kind === "pages" && scene.pages.some((page) => page.speaker === person.id);
           if (speaks || texts.some((text) => text.toLowerCase().includes(name))) {
-            issues.push(`${where}: its own scene names ${person.name}, so it would meet them again every turn.`);
+            issues.push(`${where}: its own scene names ${person.name}, so the meeting would trigger again every turn.`);
           }
         }
       } else if ("fight" in action) {
         if (!fightIds.has(action.fight)) issues.push(`${where}: no fight "${action.fight}".`);
-        if (event.repeat && when.on === "fight") issues.push(`${where}: it starts a fight when one ends, every time.`);
+        if (event.repeat && when.on === "fight")
+          issues.push(`${where}: it starts a new fight every time a fight ends.`);
       } else if ("ending" in action) {
         if (!endingIds.has(action.ending)) issues.push(`${where}: no ending "${action.ending}".`);
       } else if ("season" in action) {
@@ -872,7 +875,8 @@ export function checkStoryScript(
         personOk(action.dismiss, where);
       } else if ("move" in action) {
         placeOk(action.move, where);
-        if (event.repeat && when.on === "arrive") issues.push(`${where}: it moves the party, every time it arrives.`);
+        if (event.repeat && when.on === "arrive")
+          issues.push(`${where}: it moves the party every time the party arrives.`);
       } else if ("give" in action) {
         if (storyGiveItems(action.give).some((item) => !item.trim())) issues.push(`${where}: give needs an item.`);
       } else if ("world" in action) {
@@ -880,9 +884,9 @@ export function checkStoryScript(
         if (NEEDS_GROUP.includes(deed.deed) && !deed.group) issues.push(`${where}: ${deed.deed} needs a group.`);
         if (NEEDS_PLACE.includes(deed.deed) && !deed.place) issues.push(`${where}: ${deed.deed} needs a place.`);
         if ((deed.deed === "befriend" || deed.deed === "set_against") && !deed.with) {
-          issues.push(`${where}: ${deed.deed} needs the group it is with.`);
+          issues.push(`${where}: ${deed.deed} needs a second group (with).`);
         }
-        if (deed.deed === "crown" && !deed.who) issues.push(`${where}: crown needs who is crowned.`);
+        if (deed.deed === "crown" && !deed.who) issues.push(`${where}: crown needs the new leader (who).`);
         if (deed.place) placeOk(deed.place, where);
         if (
           when.on === "deed" &&
@@ -890,14 +894,14 @@ export function checkStoryScript(
           (!when.deed || when.deed === deed.deed) &&
           (!when.place || when.place === deed.place)
         ) {
-          issues.push(`${where}: it does the deed it waits for, so it would happen again every turn.`);
+          issues.push(`${where}: it performs the same deed that triggers it, so it would repeat every turn.`);
         }
         groupOk(deed.group, where);
         groupOk(deed.with, where);
         // As the world's ledger answers it: a kind of change the kit has off is always refused.
         if (!game.kit.change.kinds[WORLD_DEED_KINDS[deed.deed]].on) {
           issues.push(
-            `${where}: this kit has "${WORLD_DEED_KINDS[deed.deed]}" changes off, so ${deed.deed} never happens.`,
+            `${where}: this kit turns "${WORLD_DEED_KINDS[deed.deed]}" changes off, so ${deed.deed} never happens.`,
           );
         }
         if (deed.with && deed.group && deed.with.toLowerCase() === deed.group.toLowerCase()) {
@@ -940,7 +944,7 @@ export function checkStoryScript(
     .reduce((sum, event) => sum + gmEventBeats(event, scenes).reduce((chars, beat) => chars + beat.length, 0), 0);
   if (gmBeatChars > STORY_MAX.gmBeatChars) {
     issues.push(
-      `The Game Master's own events have ${gmBeatChars} characters of beats, told on every turn; keep them to ${STORY_MAX.gmBeatChars}.`,
+      `The Game Master's own events have ${gmBeatChars} characters of beats, which are sent on every turn. Keep them to ${STORY_MAX.gmBeatChars} or fewer.`,
     );
   }
   const unique20 = [...new Set(issues)].slice(0, 20);
@@ -964,7 +968,7 @@ export function storyStepIssue(game: GameWorld, step: { place: string; x: number
     if (step.x >= town.width || step.y >= town.height)
       return `${cell} is outside ${place.name} (${town.width} by ${town.height}).`;
     const at = step.y * town.width + step.x;
-    if (!worldTownReach(town).has(at)) return `${cell} of ${place.name} is not ground a walk from the square reaches.`;
+    if (!worldTownReach(town).has(at)) return `${cell} of ${place.name} cannot be reached on foot from the square.`;
     const under = (box: { x: number; y: number; w: number; h: number }) =>
       step.x >= box.x && step.y >= box.y && step.x < box.x + box.w && step.y < box.y + box.h;
     const freeLot = town.lots.find(
@@ -982,11 +986,11 @@ export function storyStepIssue(game: GameWorld, step: { place: string; x: number
     return null;
   }
   const map = worldPlaceMap(game, place.id);
-  if (!map) return `${place.name} has no map made by hand, so its cells cannot be named.`;
+  if (!map) return `${place.name} has no hand-made map, so its cells cannot be used.`;
   if (step.x >= map.width || step.y >= map.height)
     return `${cell} is outside ${place.name}'s map (${map.width} by ${map.height}).`;
   if (!worldPlaceMapReach(map).has(step.y * map.width + step.x))
-    return `${cell} of ${place.name}'s map is not floor a walk from its entry reaches.`;
+    return `${cell} of ${place.name}'s map is not floor that can be reached from the map's entry.`;
   return null;
 }
 
@@ -1247,7 +1251,7 @@ export function storyCapabilityMinor(story: StoryScript): number {
   if (
     story.events.some((event) =>
       event.do.some(
-        // A lone word is a name to an older Engine, as it always was, so only a list needs 1.370.
+        // A lone word is a name to an older Engine, so only a list needs 1.370.
         (action) => "give" in action && typeof action.give.item !== "string",
       ),
     )
@@ -1455,6 +1459,8 @@ export interface StoryTurnWorld {
   day: number;
   /** What this turn's player message says a fight ended in. */
   fight: StoryFightOutcome | null;
+  /** The game tells its fights in the story (`narrated` combat style): the Engine starts and settles none. */
+  narratedFights?: boolean;
   /** The game's clock, in minutes from its start (1.362), for what being in a place does over time. */
   clock?: number;
   /** Whether any of the party carries a shade lit (1.365), for an exposure `sparedByShade`. */
@@ -1492,6 +1498,8 @@ export interface StoryTurn {
   shown: string[];
   /** What the story asks of the Game Master this turn. */
   tells: string[];
+  /** As `StoryTurnWorld.narratedFights`. */
+  narratedFights?: boolean;
   /** Scenes for the Game Master to narrate this turn, each a list of beats. */
   beats: string[][];
   /** The story after this turn's trips: what the Game Master is told of its flags and directions. */
@@ -1581,9 +1589,10 @@ export function storyHeldGroundReleaseInFight(
   return storyConditionsHold(held.if, flags, fight.party) ? null : storyHeldGroundRelease(held, flags);
 }
 
-/** What Held Ground means, for the Game Master (1.366). */
-export function storyHeldGroundText(held: StoryScript["heldGround"][number]): string {
-  return `${held.label ?? "Held Ground"}: death is held here. Whoever reaches no health in a fight is felled instead (out of it, stable, never dying), and gets up again later unless reaped${held.condition ? `; the felled are ${held.condition}` : ""}${held.marks?.length ? `; each felled character takes ${held.marks.map((mark) => `${mark.by} ${mark.track}`).join(" and ")}` : ""}. The Engine keeps this in fights.`;
+/** What Held Ground means, for the Game Master (1.366). In a game that tells its fights in the story, no
+ *  fight of the Engine's keeps it. */
+export function storyHeldGroundText(held: StoryScript["heldGround"][number], narratedFights = false): string {
+  return `${held.label ?? "Held Ground"}: nobody dies here. Anyone who drops to zero health in a fight is felled instead (out of it, stable, never dying), and gets up again later unless reaped${held.condition ? `. Felled characters are ${held.condition}` : ""}${held.marks?.length ? `; each felled character takes ${held.marks.map((mark) => `${mark.by} ${mark.track}`).join(" and ")}` : ""}.${narratedFights ? "" : " The Engine applies this in fights."}`;
 }
 
 /** The held ground a fight is fought on, from what the story recorded (1.366): what the fight director
@@ -1647,7 +1656,7 @@ export function storyExposureSaveOutcome(
     (roll) =>
       `${roll.who} ${roll.failed === 0 ? "saved" : roll.failed === roll.totals.length ? "failed" : `failed ${roll.failed} of ${roll.totals.length}`} (${roll.totals.join(", ")})`,
   );
-  const tell = `${bite.label} has told on the party: ${bite.times === 1 ? "once" : `${bite.times} times`} more since the last reply (every ${bite.hours} hour${bite.hours === 1 ? "" : "s"} there), and the Engine rolled each one's ${bite.save} save against ${bite.difficulty}${bite.times === 1 ? "" : " each time"}: ${each.length ? each.join("; ") : "nobody had a sheet to roll on"}. ${sheet.length ? "Those who failed have it marked on their sheets." : "Nobody failed."}${bite.tell ? ` ${bite.tell}` : ""}`;
+  const tell = `${bite.label} has affected the party ${bite.times === 1 ? "one more time" : `${bite.times} more times`} since the last reply (every ${bite.hours} hour${bite.hours === 1 ? "" : "s"} there), and the Engine rolled each member's ${bite.save} save against ${bite.difficulty}${bite.times === 1 ? "" : " each time"}: ${each.length ? each.join("; ") : "nobody had a sheet to roll on"}. ${sheet.length ? "The Engine has marked the effects on the sheets of those who failed." : "Nobody failed."}${bite.tell ? ` ${bite.tell}` : ""}`;
   return { sheet, tell };
 }
 
@@ -1753,7 +1762,7 @@ export type StoryItemLabel = (ref: string) => string | undefined;
 function storyGiveTag(give: Extract<StoryAction, { give: unknown }>["give"], label: StoryItemLabel | undefined) {
   const items = storyGiveItems(give);
   // The first the ruleset offers (1.370): an id, or a bare entry id in whichever catalog has it; else the
-  // first by name. A lone bare id the ruleset has not is a name, as it always was.
+  // first by name. A lone bare id the ruleset has not is a name.
   const found = items.find((each) => (storyIsRef(each) || storyIsBareEntry(each)) && label?.(each));
   const byName =
     items.find((each) => !storyIsRef(each) && !storyIsBareEntry(each)) ?? items.find((each) => !storyIsRef(each));
@@ -2117,7 +2126,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
     const flag = story.flags.find((each) => each.id === spend.flag);
     const name = flag?.clock?.title ?? flag?.quest?.title ?? spend.flag;
     tells.push(
-      `${spend.label ? `Using ${spend.label}` : "An item's use"} ${spend.add < 0 ? "cost the party" : "gave the party"} ${Math.abs(spend.add)} of ${name}; it is ${entry.set[0]![1]} now.`,
+      `${spend.label ? `Using ${spend.label}` : "An item's use"} ${spend.add < 0 ? "cost the party" : "gave the party"} ${Math.abs(spend.add)} of ${name}; ${name} is now ${entry.set[0]![1]}.`,
     );
   }
   // What being where the party is has done to it since it came (1.362), on the game's clock.
@@ -2161,7 +2170,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
             for (const condition of exposure.applies ?? [])
               sheet.push(`[sheet: who="party" op="condition" condition="${condition}" state="on"]`);
             tells.push(
-              `${exposure.label ?? `Being in ${place}`} has told on the party: ${due === 1 ? "once" : `${due} times`} more since the last reply (every ${exposure.hours} hour${exposure.hours === 1 ? "" : "s"} there), and the Engine has marked it on each of their sheets.${exposure.tell ? ` ${exposure.tell}` : ""}`,
+              `${exposure.label ?? `Being in ${place}`} has affected the party ${due === 1 ? "one more time" : `${due} more times`} since the last reply (every ${exposure.hours} hour${exposure.hours === 1 ? "" : "s"} there), and the Engine has recorded the effect on each of their sheets.${exposure.tell ? ` ${exposure.tell}` : ""}`,
             );
           }
         }
@@ -2187,8 +2196,8 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
       const before = was ? story.heldGround.find((each) => each.id === was) : undefined;
       tells.push(
         holding
-          ? `${storyHeldGroundText(holding)}${holding.tell ? ` ${holding.tell}` : ""}`
-          : `${before?.label ?? "Held Ground"} no longer holds here: death is death again.`,
+          ? `${storyHeldGroundText(holding, world.narratedFights)}${holding.tell ? ` ${holding.tell}` : ""}`
+          : `${before?.label ?? "Held Ground"} no longer applies here: characters can die normally again.`,
       );
     }
   }
@@ -2198,7 +2207,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
     const as = ended ? storyFightForParty(ended, world.partySize) : null;
     if (as?.forParty) {
       tells.push(
-        `The fight that just ended was the story's "${as.name}", as set for a party of ${as.forParty}: ${as.creatures.map((each) => `${each.count} ${each.name ?? each.creature}`).join(", ")}.`,
+        `The fight that just ended was the story's "${as.name}", in its version for a party of ${as.forParty}: ${as.creatures.map((each) => `${each.count} ${each.name ?? each.creature}`).join(", ")}.`,
       );
     }
   }
@@ -2231,7 +2240,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
         // Where the party is from here on this turn, so an arrival the move brings trips now.
         goTo(action.move, now);
         const place = game.world.places.find((each) => each.id === action.move);
-        if (place) tells.push(`The story has taken the party to ${place.name}. Tell how they come to be there.`);
+        if (place) tells.push(`The story has moved the party to ${place.name}. Describe how they get there.`);
       } else if ("fight" in action && byEngine) {
         // A fight the Game Master's own trip started is in its reply already (`[state: combat]`), and
         // fought by the time its trip is delivered: it is not told as starting again.
@@ -2239,7 +2248,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
         const fight = set ? storyFightForParty(set, world.partySize) : undefined;
         if (fight) {
           tells.push(
-            `The story starts the fight "${fight.name}"${fight.forParty ? ` (as set for a party of ${fight.forParty})` : ""} now${fight.note ? ` (${fight.note})` : ""}. Lead straight into it; the Engine starts it with its own opponents: ${fight.creatures.map((each) => `${each.count} ${each.name ?? each.creature}`).join(", ")}.`,
+            `The story starts the fight "${fight.name}"${fight.forParty ? ` (its version for a party of ${fight.forParty})` : ""} now${fight.note ? ` (${fight.note})` : ""}. Lead straight into the fight. ${world.narratedFights ? "Its opponents are" : "The Engine starts the fight with these opponents"}: ${fight.creatures.map((each) => `${each.count} ${each.name ?? each.creature}`).join(", ")}.`,
           );
         }
       } else if (("recruit" in action || "dismiss" in action) && byEngine) {
@@ -2247,8 +2256,8 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
         if (person?.named) {
           tells.push(
             "recruit" in action
-              ? `${person.name} joins the party now. Tell how they come to travel with it.`
-              : `${person.name} leaves the party now. Tell how they part ways.`,
+              ? `${person.name} joins the party now. Describe how they start travelling with the party.`
+              : `${person.name} leaves the party now. Describe how they part ways.`,
           );
         }
       } else if ("ending" in action) {
@@ -2436,6 +2445,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
     prepend: prepend.length ? `${prepend.join("\n\n")}\n\n` : "",
     shown,
     tells,
+    ...(world.narratedFights ? { narratedFights: true } : {}),
     beats,
     state: {
       flags,
@@ -2717,17 +2727,17 @@ export function storyScriptPromptText(story: StoryScript): string {
   if (!events.length && !flags.length) return "";
   const cutscenes = new Map(story.cutscenes.map((cutscene) => [cutscene.id, cutscene]));
   return [
-    "This world has a story script. When the story reaches one of these moments, mark it with a story tag; the Engine answers it in place, and refuses anything else.",
+    "This world has a story script. When the story reaches one of these moments, mark it with a story tag. The Engine answers the tag in place, and refuses anything else.",
     ...(events.length
       ? [
-          'Moments you may trip, with [story: event="<id>"]:',
+          'Moments you can trigger, with [story: event="<id>"]:',
           ...events.flatMap((event) => {
             const beats = gmEventBeats(event, cutscenes);
             return [
               `- ${event.id}${event.note ? `: ${event.note}` : ""}`,
               ...(beats.length
                 ? [
-                    "  When you mark it, narrate this with it, in your own words, beat by beat:",
+                    "  When you mark this moment, also narrate the following in your own words, beat by beat:",
                     ...beats.map((beat) => `  - ${beat}`),
                   ]
                 : []),
@@ -2760,7 +2770,7 @@ export function storyTurnPromptText(story: StoryScript, turn: StoryTurn): string
   const party: StoryParty = Object.assign(new Set(turn.party), { partySize: turn.partySize });
   const directions = story.directions.filter((direction) => storyConditionsHold(direction.if, turn.state.flags, party));
   if (directions.length)
-    lines.push("Keep to these while they hold:", ...directions.map((direction) => `- ${direction.text}`));
+    lines.push("Follow these directions while they apply:", ...directions.map((direction) => `- ${direction.text}`));
   if (turn.shown.length) {
     lines.push(
       "Just before your reply, the player was shown this scene as written. Carry on from it; do not repeat it:",
@@ -2782,26 +2792,27 @@ export function storyTurnPromptText(story: StoryScript, turn: StoryTurn): string
     );
   }
   for (const clock of turn.filled ?? []) {
-    lines.push(`The clock "${clock.title}" has just filled. Bring this about now: ${clock.text}`);
+    lines.push(`The clock "${clock.title}" has just filled. Make this happen now: ${clock.text}`);
   }
   if (turn.season.held) {
-    lines.push(`It is ${turn.season.season} here, whatever the date: the story holds it so.`);
+    lines.push(`It is ${turn.season.season} here, whatever the date, because the story sets the season.`);
   }
   // Every turn it holds, not only the one it began (1.366): a fight can start on any of them.
   const held = turn.state.held ? story.heldGround.find((each) => each.id === turn.state.held) : undefined;
-  if (held && !turn.tells.some((tell) => tell.startsWith(storyHeldGroundText(held)))) {
-    lines.push(storyHeldGroundText(held));
+  if (held) {
+    const meaning = storyHeldGroundText(held, turn.narratedFights);
+    if (!turn.tells.some((tell) => tell.startsWith(meaning))) lines.push(meaning);
   }
   if (turn.knowledge.length) {
     lines.push(
-      "What people here know and may say, if it comes up (in their own words, never all at once):",
+      "What people here know and can say if the topic comes up (in their own words, never all at once):",
       ...turn.knowledge.map((known) => `- ${known.who ? `${known.who}: ` : ""}${known.text}`),
     );
   }
-  if (turn.tells.length) lines.push("The story asks this of you now:", ...turn.tells.map((tell) => `- ${tell}`));
+  if (turn.tells.length) lines.push("The story asks you to do this now:", ...turn.tells.map((tell) => `- ${tell}`));
   const ended = turn.state.ended ? story.endings.find((ending) => ending.id === turn.state.ended) : undefined;
   if (ended && !turn.tripped.length) {
-    lines.push(`The story has ended ("${ended.title}"). Mark no more of its moments.`);
+    lines.push(`The story has ended ("${ended.title}"). Do not mark any more story moments.`);
   }
   // Its own moments it cannot mark now (done, held back by their conditions, or the Engine's this turn),
   // so it never marks, and tells the beats of, a moment the Engine would refuse. Only the marking is

@@ -8,9 +8,7 @@ export { CSRF_HEADER, CSRF_HEADER_VALUE };
 // from this path.
 export {
   PUBLIC_HTTPS_ONLY,
-  createDispatcher,
   decodePossiblyCompressedBody,
-  isAllowedResponseContentType,
   normalizeLoopbackUrl,
   publicHttpsFetch,
   requestHeadersWithDefaultUserAgent,

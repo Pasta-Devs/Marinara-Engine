@@ -1,6 +1,7 @@
 import { expect, test, request as createRequest, type CDPSession, type Page, type Locator } from "@playwright/test";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { isSpriteImageFile } from "../packages/client/src/lib/sprite-folder-import.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections.js";
 import { chooseOption } from "./select-field.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
@@ -27,11 +28,13 @@ async function importCharacterImages(page: Page, library: Locator, directory: st
   await upload.click();
   const files = readdirSync(directory);
   await (await opened).setFiles(files.map((name) => `${directory}/${name}`));
-  if (files.some((name) => isSpriteImageFile({ name })))
+  if (files.some((name) => isSpriteImageFile({ name }))) {
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Import images", exact: true }));
     await page
       .getByRole("dialog", { name: "Import images", exact: true })
       .getByRole("button", { name: "Import", exact: true })
       .click();
+  }
 }
 
 test("sprite metadata stays optional and folder moves work without dragging", async ({ page, request }, info) => {
@@ -115,6 +118,7 @@ test("sprite metadata stays optional and folder moves work without dragging", as
       // Both libraries render the shared CardSpritesTab, so the folder move lives in the sprite's preview.
       await library.getByRole("button", { name: "Preview sad", exact: true }).press("Enter");
       const dialog = page.getByRole("dialog").last();
+      await waitForPickerWindow(dialog);
       const folder = dialog.getByRole("combobox", { name: "Folder", exact: true });
       await expect(folder).toBeEnabled();
       await chooseOption(page, folder, "Front");
@@ -398,6 +402,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       .locator("xpath=ancestor::section[1]")
       .getByRole("button", { name: "Remove folder", exact: true })
       .click();
+    await waitForPickerWindow(page.getByRole("dialog").last());
     await page.getByRole("dialog").last().getByRole("button", { name: "Remove folder", exact: true }).click();
     await expect.poll(folderOrder).toEqual([front, alternate]);
     await page.reload();
@@ -416,14 +421,14 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await expect(library.getByRole("slider")).toHaveCount(0);
 
     await sheetSection.getByRole("button", { name: "Manage", exact: true }).click();
-    await expect(sheetSection.getByRole("heading", { name: "Character Sheet", exact: true })).toBeVisible();
+    await expect(sheetSection.getByRole("heading", { name: "Character sheet", exact: true })).toBeVisible();
     await expect(sheetSection.getByText("No character sheet selected", { exact: true })).toBeVisible();
-    await expect(sheetSection.getByRole("switch", { name: /Use character sheet/ })).toBeDisabled();
+    await expect(sheetSection.getByRole("switch", { name: "Use as reference for illustrations" })).toHaveCount(0);
     await sheetSection.getByRole("button", { name: "Close", exact: true }).click();
     await library.getByRole("button", { name: "Add sprites", exact: true }).click();
     const addPanel = library.getByRole("region", { name: "Add sprites", exact: true });
     const upload = (await addPanel.getByRole("button", { name: "Upload images", exact: true }).boundingBox())!;
-    const generate = (await addPanel.getByRole("button", { name: "Generate Sprite", exact: true }).boundingBox())!;
+    const generate = (await addPanel.getByRole("button", { name: "Generate sprite", exact: true }).boundingBox())!;
     if (desktop) {
       expect(Math.abs(upload.y + upload.height / 2 - (generate.y + generate.height / 2))).toBeLessThan(2);
     } else {
@@ -431,8 +436,9 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       expect(Math.abs(upload.width - generate.width)).toBeLessThan(2);
     }
 
-    await addPanel.getByRole("button", { name: "Generate Sprite", exact: true }).click();
+    await addPanel.getByRole("button", { name: "Generate sprite", exact: true }).click();
     const generation = page.getByRole("dialog").last();
+    await waitForPickerWindow(generation);
     await generation.getByRole("checkbox", { name: /^Match existing expression sprites/ }).check();
     await expect(generation.getByText("pleased", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -638,20 +644,10 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         .locator("xpath=ancestor::*[@data-sprite-card][1]");
       const picture = card.locator("img");
       await expect(picture).toHaveAttribute("draggable", "false");
-      await card.scrollIntoViewIfNeeded();
-      let previousY: number | null = null;
-      await expect
-        .poll(
-          async () => {
-            const box = await card.boundingBox();
-            const stable = box !== null && previousY !== null && Math.abs(previousY - box.y) < 1;
-            previousY = box?.y ?? null;
-            return stable;
-          },
-          { intervals: [300], timeout: 15000 },
-        )
-        .toBe(true);
       for (const fromImage of [true, false]) {
+        // The press is near the tile's lower edge, which a scroll into view can leave a fraction of a pixel below it.
+        await card.evaluate((element) => element.scrollIntoView({ block: "center" }));
+        await settled(card);
         const bounds = await (fromImage ? picture : card).boundingBox();
         expect(bounds).not.toBeNull();
         const x = fromImage ? bounds!.x + bounds!.width / 2 : bounds!.x + 2;
@@ -683,18 +679,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
         await expect(original).toHaveAttribute("draggable", "true");
         await expect(looseArea).toHaveCSS("background-color", looseRestingColor);
       }
-      previousY = null;
-      await expect
-        .poll(
-          async () => {
-            const box = await card.boundingBox();
-            const stable = box !== null && previousY !== null && Math.abs(previousY - box.y) < 1;
-            previousY = box?.y ?? null;
-            return stable;
-          },
-          { intervals: [300], timeout: 15000 },
-        )
-        .toBe(true);
+      await settled(card);
       // The loose area sits below the fold. dragTo would press, then scroll to it mid-gesture, and Chromium never
       // starts the drag; bring it into view first and drag in steps like the checks above.
       const looseDrop = library.locator("[data-sprite-loose]");
@@ -786,7 +771,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await library.getByRole("button", { name: "Select", exact: true }).click();
     const selectAll = library.getByRole("button", { name: "Select all sprites", exact: true });
     const deselectAll = library.getByRole("button", { name: "Deselect all sprites", exact: true });
-    const cleanupAction = library.getByRole("button", { name: "Clean Backgrounds", exact: true });
+    const cleanupAction = library.getByRole("button", { name: "Clean backgrounds", exact: true });
     const deleteAction = library.getByRole("button", { name: "Delete selected", exact: true });
     await expect(selectAll).toBeVisible();
     await expect(cleanupAction).toBeDisabled();
@@ -814,6 +799,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     const details = page.getByRole("dialog").last();
     await expect(details.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
     await expect(details.getByRole("button", { name: "Frame", exact: true })).toBeVisible();
+    await waitForPickerWindow(details);
     // Delay a real save response: Escape and the editor's own X must not expose
     // replacement/deletion while that save is pending.
     let frameSaveStarted = () => {};
@@ -832,20 +818,23 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       await route.fulfill({ response });
     });
     await details.getByRole("button", { name: "Frame", exact: true }).click();
-    await details.getByRole("button", { name: "Apply Frame", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Frame", exact: true }));
+    await details.getByRole("button", { name: "Apply frame", exact: true }).click();
     await frameStarted;
     await expect(details.getByRole("button", { name: "Close frame editor", exact: true })).toBeDisabled();
     await page.keyboard.press("Escape");
-    await expect(details.getByRole("button", { name: "Apply Frame", exact: true })).toBeVisible();
-    await expect(details.getByRole("button", { name: "Apply Frame", exact: true })).toBeDisabled();
+    await expect(details.getByRole("button", { name: "Apply frame", exact: true })).toBeVisible();
+    await expect(details.getByRole("button", { name: "Apply frame", exact: true })).toBeDisabled();
     releaseFrameSave();
     await expect(details.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
+    await waitForPickerWindow(details);
     await page.unroute(`**${path}`);
     await chooseOption(page, details.getByRole("combobox", { name: "Folder", exact: true }), "Alternate");
     await expectFolder("full_idle", alternate);
-    await details.getByRole("button", { name: "Delete Sprite", exact: true }).click();
+    await details.getByRole("button", { name: "Delete sprite", exact: true }).click();
     const singleDelete = page.getByRole("dialog").last();
     await expect(singleDelete.getByRole("button", { name: /Delete (these|selected|all)/i })).toHaveCount(0);
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete sprite", exact: true }));
     await singleDelete.getByRole("button", { name: "Cancel", exact: true }).click();
     expect((await catalog()).sprites).toHaveLength(4);
     await library
@@ -916,17 +905,18 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       await expect(preview).toHaveCount(0);
       await session.detach();
     }
-    await library.getByRole("button", { name: "Clean Backgrounds", exact: true }).click();
+    await library.getByRole("button", { name: "Clean backgrounds", exact: true }).click();
     await expect(library.getByRole("slider", { name: "Cleanup strength", exact: true })).toBeVisible();
     await expect(library.getByRole("button", { name: "Clean 2 sprites", exact: true })).toBeVisible();
     await library
-      .getByRole("region", { name: "Clean Backgrounds" })
+      .getByRole("region", { name: "Clean backgrounds" })
       .getByRole("button", { name: "Cancel", exact: true })
       .click();
     await expect(library.getByRole("button", { name: "Export selected", exact: true })).toHaveCount(0);
     await library.getByRole("button", { name: "Delete selected", exact: true }).click();
     const bulkDelete = page.getByRole("dialog").last();
     await expect(bulkDelete.getByText("Delete 2 selected sprites?", { exact: true })).toBeVisible();
+    await waitForPickerWindow(bulkDelete);
     await bulkDelete.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(library.locator("[data-sprite-card]")).toHaveCount(1);
     expect((await catalog()).sprites).toHaveLength(2);
@@ -937,7 +927,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await expect(library.getByRole("button", { name: "Select", exact: true })).toBeVisible();
 
     // Upload images is a real multi-file picker, with the current type and destination.
-    await section.getByRole("button", { name: "Facial Expressions", exact: true }).click();
+    await section.getByRole("button", { name: "Facial expressions", exact: true }).click();
     await library.getByRole("button", { name: "Export", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Expressions only", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -954,6 +944,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       { name: "smile.png", mimeType: "image/png", buffer: png },
       { name: "sad.png", mimeType: "image/png", buffer: png },
     ]);
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Import images", exact: true }));
     await page
       .getByRole("dialog", { name: "Import images", exact: true })
       .getByRole("button", { name: "Import", exact: true })
@@ -982,8 +973,9 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     for (const id of [alternate, front]) {
       const folder = library.locator('[data-sprite-folder="' + id + '"]');
       await folder.getByRole("button", { name: "Remove folder", exact: true }).click();
+      await waitForPickerWindow(page.getByRole("dialog").last());
       await page.getByRole("dialog").last().getByRole("button", { name: "Remove folder", exact: true }).click();
-      await section.getByRole("button", { name: "Facial Expressions", exact: true }).click();
+      await section.getByRole("button", { name: "Facial expressions", exact: true }).click();
       await expect(expressionSection).toBeVisible();
       await expect(expressionSection.getByRole("button", { name: longName, exact: true })).toHaveAttribute(
         "aria-expanded",
@@ -995,7 +987,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     }
     await expect(library.locator("[data-sprite-folder]")).toHaveCount(0);
     await expect(library.locator("[data-sprite-loose] [data-sprite-card]")).toHaveCount(1);
-    await section.getByRole("button", { name: "Facial Expressions", exact: true }).click();
+    await section.getByRole("button", { name: "Facial expressions", exact: true }).click();
     const importDirectory = info.outputPath("folder-import");
     mkdirSync(importDirectory, { recursive: true });
     writeFileSync(`${importDirectory}/grin.png`, png);

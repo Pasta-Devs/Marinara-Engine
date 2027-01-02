@@ -89,7 +89,7 @@ import { logger } from "../lib/logger.js";
 import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
 import { deriveServerKey } from "../utils/crypto.js";
 import { cookieValue } from "./android-local-auth.js";
-import { getRequestAccess, isForwardedLoopbackRequest } from "./ip-allowlist.js";
+import { getRequestAccess, isForwardedLoopbackRequest, type PeerAddress } from "./ip-allowlist.js";
 import { recordRefusal } from "./refused-devices.js";
 // Same grouping as the multiplayer peer server: an IPv4 address, or an IPv6 /64.
 import { multiplayerPeerSocketKey as clientAddressKey } from "../platform/multiplayer/peer-server.js";
@@ -681,14 +681,14 @@ const FORM_STYLE = `
   .panel .hint.after { margin: 14px 0 0; }
 `;
 
-function renderLockdownPage(clientIp: string, proxied: boolean, error?: string, user = ""): string {
+function renderLockdownPage(clientIp: PeerAddress, proxied: boolean, error?: string, user = ""): string {
   const docker = isDockerRuntime();
   // In Docker the socket address is often the Docker gateway, not this device, so it is not shown.
   const lede = proxied
     ? "This request reached Marinara through a reverse proxy or tunnel on this computer, so it counts as remote. To protect your data, the server refuses it until you set a login."
     : docker
       ? "This device counts as remote. To protect your data, the server refuses remote devices until you set a login."
-      : `You're connecting from <span class="ip-pill">${escapeHtml(clientIp)}</span>, not from the computer that runs Marinara. To protect your data, the server refuses other devices until you set a login.`;
+      : `You're connecting from <span class="ip-pill">${escapeHtml(clientIp ?? "an unknown address")}</span>, not from the computer that runs Marinara. To protect your data, the server refuses other devices until you set a login.`;
   const findCode = docker
     ? `On the computer that runs Docker, show it with <code>docker logs &lt;container&gt; 2&gt;&amp;1 | grep "setup code"</code>.`
     : "Find it in the terminal or log of the computer that runs Marinara.";

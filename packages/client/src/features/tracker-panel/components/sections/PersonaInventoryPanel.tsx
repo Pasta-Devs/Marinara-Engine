@@ -51,6 +51,7 @@ import type { PersonaPortraitSaveSnapshot } from "../../hooks/use-persona-portra
 import type { StatIconLookup } from "../../hooks/use-stat-icons";
 import { PersonaPortraitStage } from "./PersonaPortraitStage";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { usePersonaCardBars } from "../../hooks/use-persona-card-bars";
 import { usePersonaStatsFieldSettings } from "../../hooks/use-persona-stats-field-settings";
 
 const PERSONA_COCKPIT_SHELF_CLASS = cn(
@@ -117,6 +118,7 @@ export function PersonaInventoryPanel({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { fieldsOn } = usePersonaStatsFieldSettings();
+  const cardBars = usePersonaCardBars();
   const { fieldLocks, lockMode, onToggleFieldLock } = useTrackerLockContext();
   const trackerWindow = useTrackerWindow();
   const personaPortraitSaveTimeoutsRef = useRef(new Map<string, number>());
@@ -126,7 +128,7 @@ export function PersonaInventoryPanel({
     y: number;
     zoom: number;
   } | null>(null);
-  const personaName = visibleText(persona?.name, "Persona");
+  const personaName = visibleText(persona?.name, localizeUi("chat.settingsProfile.builder.slot.persona"));
   const personaExpression = spriteExpression?.trim() ?? "";
   const spritePersonaId = personaExpression && persona?.id ? persona.id : null;
   const { data: personaSprites } = useCharacterSprites(spritePersonaId);
@@ -189,6 +191,7 @@ export function PersonaInventoryPanel({
         className="relative z-[1] min-h-5 flex-1 rounded-[2px] px-0.5 py-0 text-[0.6875rem] font-medium leading-[0.875rem] text-[color-mix(in_srgb,var(--tracker-profile-text)_92%,var(--muted-foreground)_8%)] hover:bg-[var(--accent)]/18"
         title={status || localizeUi("ui.trackerPanel.personainventorypanel.status")}
         ariaLabel={personaStatusAccessibleName}
+        expandTitle={localizeUi("ui.trackerPanel.personainventorypanel.status")}
         previewLineCount={3}
         showEditHint={false}
         locked={isTrackerFieldLocked(fieldLocks, personaStatusTrackerLockKey())}
@@ -283,6 +286,7 @@ export function PersonaInventoryPanel({
                       placeholder={localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
                       className="relative z-[1] min-h-5 flex-1 rounded-[2px] px-0.5 py-0 text-[0.6875rem] font-medium leading-[0.875rem] text-[color-mix(in_srgb,var(--tracker-profile-text)_92%,var(--muted-foreground)_8%)] hover:bg-[var(--accent)]/18"
                       title={outfit || localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
+                      expandTitle={localizeUi("ui.trackerPanel.personainventorypanel.outfit")}
                       ariaLabel={localizeUi("ui.trackerPanel.personainventorypanel.value1Outfit", {
                         value1: personaName,
                       })}
@@ -313,6 +317,7 @@ export function PersonaInventoryPanel({
                           }
                           placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
                           ariaLabel={localizeUi("ui.chat.combinedplayerpanel.value1Value", { value1: field.name })}
+                          expandTitle={field.name}
                           className="min-w-0 px-0.5 py-0"
                           scrollOnHover
                           locked={isTrackerFieldLocked(
@@ -358,6 +363,7 @@ export function PersonaInventoryPanel({
                       }
                       onRemapIcons={resolveStatIcon.remapPersonaStatIcons}
                       getLockKey={(index, field, stat) => personaStatTrackerLockKey(stat ?? index, field, index)}
+                      cardBars={cardBars}
                     />
                   )}
                   {showPersonaPools && (

@@ -8,6 +8,7 @@ import {
 } from "../../lib/personal-extension-contributions";
 import { Checkbox } from "../ui/Checkbox";
 import { ColorField } from "../ui/ColorPicker";
+import { Input, Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
 
 type InteractiveElement = Extract<PersonalExtensionUiElement, { id: string }>;
@@ -101,13 +102,12 @@ export function PersonalExtensionPanel() {
             );
           }
           if (element.kind === "input") {
-            const fieldClass =
-              "min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25";
             return (
               <label key={key} className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--foreground)]">
                 {element.label && <span>{element.label}</span>}
                 {element.multiline ? (
-                  <textarea
+                  <Textarea
+                    compact
                     rows={5}
                     maxLength={PERSONAL_EXTENSION_UI_LIMITS.textLength}
                     placeholder={element.placeholder}
@@ -116,10 +116,11 @@ export function PersonalExtensionPanel() {
                     onChange={(event) =>
                       setValues((current) => ({ ...current, [element.id]: event.currentTarget.value }))
                     }
-                    className={fieldClass}
+                    className="w-full"
                   />
                 ) : (
-                  <input
+                  <Input
+                    compact
                     type="text"
                     maxLength={PERSONAL_EXTENSION_UI_LIMITS.textLength}
                     placeholder={element.placeholder}
@@ -128,7 +129,7 @@ export function PersonalExtensionPanel() {
                     onChange={(event) =>
                       setValues((current) => ({ ...current, [element.id]: event.currentTarget.value }))
                     }
-                    className={fieldClass}
+                    className="w-full pointer-coarse:min-h-10"
                   />
                 )}
               </label>
@@ -143,7 +144,7 @@ export function PersonalExtensionPanel() {
                   label={element.label || element.id}
                   value={values[element.id] ?? element.options[0]?.value ?? ""}
                   onChange={(next) => setValues((current) => ({ ...current, [element.id]: next }))}
-                  className="min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25"
+                  className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-10"
                   options={element.options.map((option) => ({ value: option.value, label: option.label }))}
                 />
               </div>

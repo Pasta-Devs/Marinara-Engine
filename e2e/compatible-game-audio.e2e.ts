@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, prepareApp } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
@@ -19,6 +21,7 @@ async function openConnection(page: Page, id: string) {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openConnectionDetail(connectionId);
   }, id);
+  await waitForModelEditor(page);
   const editor = page.locator(".mari-editor-shell");
   await expect(editor).toBeVisible();
   return editor;
@@ -266,7 +269,7 @@ for (const theme of ONE_THEME) {
     const { id } = await created.json();
     const stored = async () => (await request.get(`/api/connections/${id}`)).json();
     const before = await stored();
-    // Since #8456 the editor's model list asks the Engine for the Model's models. A Music & Sound Effects Model
+    // Since #8456 the editor's model list asks the Engine for the Model's models. A Music & sound effects Model
     // gets none from it: an empty list, or a refusal while its account has no key and no address of its own
     // (ElevenLabs here, and the custom server, whose address the account sets). So every choice below is the
     // built-in Eleven Music one or a typed ID.
@@ -292,7 +295,7 @@ for (const theme of ONE_THEME) {
       await expect(currentModel(editor)).toHaveAttribute("data-model-id", "music_v2_5");
       expect(await engineModels()).toEqual(keylessAccount);
       await expect(editor.getByText("Context:", { exact: true })).toHaveCount(0);
-      await expect(editor.getByText("Max Output:", { exact: true })).toHaveCount(0);
+      await expect(editor.getByText("Max output:", { exact: true })).toHaveCount(0);
       await editor.getByRole("button", { name: "Save", exact: true }).click();
       await expect.poll(stored).toMatchObject({
         model: "music_v2_5",
@@ -362,7 +365,7 @@ for (const theme of ONE_THEME) {
         audioGenerationSource: "elevenlabs",
         baseUrl: "https://api.elevenlabs.io",
         model: "music_v2_5",
-        audioSoundEffectsModel: "eleven_text_to_sound_v2",
+        audioSoundEffectsModel: "eleven_text_to_sound_v3",
         apiKeyEncrypted: "",
       };
       await expect.poll(stored).toMatchObject(preset);
@@ -723,16 +726,17 @@ test("Game setup enables only the configured compatible audio capabilities", asy
   });
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   for (const heading of ["World", "Party", "Goals", "Lorebooks", "Features"]) {
     await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(wizard.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
   // The account <select> became a ConnectionSelect and its "Model for Game audio" picker in #8456.
-  const connection = wizard.getByLabel("Music & Sound Effects account", { exact: true });
+  const connection = wizard.getByLabel("Music & sound effects account", { exact: true });
   await connection.click();
   const picker = page.locator(".connection-picker-dialog");
   await expect(picker.getByRole("searchbox")).toBeVisible();
-  // It offers the Music & Sound Effects Models, never a speech-only one or an import awaiting review.
+  // It offers the Music & sound effects Models, never a speech-only one or an import awaiting review.
   for (const offered of ["audio-sfx", "audio-music", "audio-unconfigured", "audio-legacy"]) {
     await expect(picker.locator(`[data-switcher-entry="${offered}"]`).first()).toBeAttached();
   }

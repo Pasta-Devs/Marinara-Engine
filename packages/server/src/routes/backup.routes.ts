@@ -4,6 +4,7 @@ import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { BACKUP_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { startSseKeepalive } from "./generate/sse.js";
 import { safeCompareString } from "../utils/security.js";
+import { getProfileImportJsonLimitSetting } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { getDataDir } from "../utils/data-dir.js";
 import { acquirePackageMigrationLock } from "../platform/package-file-store.js";
@@ -20,21 +21,38 @@ import {
   listBackupFolders,
   openArchiveFile,
   removeBackupFolder,
+  removeLeftoverDownloads,
   removeTemporaryFolder,
-  saveUploadedArchive,
+  removeUnfinishedBackupFolders,
+  writeArchiveStream,
 } from "../platform/backup/backup-route-files.js";
 import {
-  buildCompatibleProfileZip,
-  buildNativeProfileJsonExport,
-  writeProfileZipExport,
+  profileExportDownload,
+  profileJsonExport,
+  type ProfileExportFormat,
 } from "../services/backup/profile-export.js";
-import { readUndoRecord, removeAllPreImportBackups } from "../services/backup/safety-copies.js";
+import {
+  clearStoppedImports,
+  deleteSafetyCopy,
+  isProfileImportRunning,
+  readUndoRecord,
+  startProfileImport,
+} from "../services/backup/safety-copies.js";
 import { listPreImportBackups, preImportBackupSavedAt } from "../platform/backup/safety-copy-files.js";
 import { notFound } from "../utils/not-found.js";
-import { ProfileArchiveTooLargeError } from "../platform/backup/stored-zip.js";
-import { PROFILE_IMPORT_BODY_LIMIT_BYTES, type ProfileImportInput } from "../services/backup/profile-archive-rules.js";
+import {
+  PROFILE_IMPORT_BODY_LIMIT_BYTES,
+  ProfileExportRefusedError,
+  type ProfileImportInput,
+} from "../services/backup/profile-archive-rules.js";
 import { readProfileImportArchive } from "../platform/backup/profile-archive.js";
-import { createBackup, createBackupDownloadJobs, writeBackupDownload } from "../services/backup/backup-downloads.js";
+import {
+  backupDownload,
+  createBackup,
+  createDownloadJobs,
+  writeDownload,
+  type PreparedDownload,
+} from "../services/backup/backup-downloads.js";
 import {
   createProfileImportPreviews,
   importProfile,
@@ -42,24 +60,10 @@ import {
   readUndoImportInput,
   type ProfileImportProgress,
 } from "../services/backup/profile-import.js";
+import { waitForAllPackages } from "../services/capability-packages/capability-package-gates.js";
 
-// Moved to services/backup; kept here for the callers that import them from this file.
-export {
-  quarantineProfileApiConnectionRow,
-  quarantineProfileConnectionAccountRow,
-  sanitizeProfileTableRows,
-} from "../services/backup/profile-rows.js";
-export { buildBackupRestoreNotes } from "../services/backup/profile-archive-rules.js";
-export {
-  collectBackupDirectorySourcesForRegression,
-  inspectStoredBackupArchiveForRegression,
-  isPermittedLargeStoredBackupEntry,
-  readStoredBackupAssetForRegression,
-  readStoredBackupImportForRegression,
-  writeStoredBackupArchiveForRegression,
-} from "../platform/backup/profile-archive.js";
-
-const PROFILE_EXPORT_JSON_TOO_LARGE_CODE = "PROFILE_EXPORT_JSON_TOO_LARGE";
+const PROFILE_IMPORT_RUNNING_CODE = "PROFILE_IMPORT_RUNNING";
+const SAFETY_COPY_CHANGED_CODE = "SAFETY_COPY_CHANGED";
 
 export function buildPreparedBackupDownloadUrl(jobId: string, token: string): string {
   return `/api/backup/download/file/${encodeURIComponent(jobId)}?token=${encodeURIComponent(token)}`;
@@ -69,11 +73,29 @@ export function isPreparedBackupDownloadTokenValid(expected: string, provided: u
   return typeof provided === "string" && provided.length > 0 && safeCompareString(provided, expected);
 }
 
-type ExportFormat = "native" | "compatible" | "zip";
+/** Any other format than these two is the native one, which older callers don't name. */
+function profileExportFormat(format: unknown): ProfileExportFormat {
+  return format === "compatible" || format === "zip" ? format : "native";
+}
 
 function sendProfileImportRequestError(reply: FastifyReply, err: ProfileImportRequestError) {
   const message = err.message || "Profile import file could not be read.";
   return reply.status(400).send({ error: "Invalid profile export", message });
+}
+
+// Undo Last Import and Delete Safety Copy act on what the person confirmed, now or not at all. Both replies carry the
+// sentence in `error` too: a tab from before these codes shows that field for a refused delete.
+function sendProfileImportRunning(reply: FastifyReply) {
+  const message = "An import or undo is still running. Wait until it finishes, then try again.";
+  return reply.status(409).send({ error: message, message, code: PROFILE_IMPORT_RUNNING_CODE });
+}
+
+/** The newest safety copy is not the one the person confirmed or not as they saw it, or an older tab didn't name one. */
+function sendSafetyCopyChanged(reply: FastifyReply, named: boolean) {
+  const message = named
+    ? "The safety copy changed after this page showed it. Check what the page says about it now, then choose again."
+    : "This page is from an older version of Marinara Engine. Reload it, then choose again.";
+  return reply.status(409).send({ error: message, message, code: SAFETY_COPY_CHANGED_CODE });
 }
 
 function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
@@ -82,20 +104,27 @@ function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
     if (cleaned) return;
     cleaned = true;
     void removeTemporaryFolder(dirPath).catch((err) => {
-      logger.warn(err, "[backup] Failed to remove temporary profile ZIP");
+      logger.warn(err, "[backup] Failed to remove the temporary folder of a download");
     });
   };
   reply.raw.once("finish", cleanup);
   reply.raw.once("close", cleanup);
 }
 
-async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyReply) {
-  const { tempDir, archivePath, size } = await writeProfileZipExport(app.db);
+/** Streams a written download and removes its folder afterwards. */
+async function sendDownload(reply: FastifyReply, download: PreparedDownload) {
+  const { content, tempDir, archivePath, size, omittedCount } = download;
+  // The page can leave while its file is written. No event then ends the reply once more to remove the folder.
+  if (reply.raw.destroyed) {
+    await removeTemporaryFolder(tempDir);
+    return reply.hijack();
+  }
   try {
     cleanupTempDirAfterReply(reply, tempDir);
+    if (omittedCount !== undefined) reply.header("X-Marinara-Backup-Omitted-Count", omittedCount.toString());
     return reply
-      .header("Content-Disposition", `attachment; filename="marinara-profile.zip"`)
-      .header("Content-Type", "application/zip")
+      .header("Content-Type", content.contentType)
+      .header("Content-Disposition", `attachment; filename="${content.filename}"`)
       .header("Content-Length", size.toString())
       .send(openArchiveFile(archivePath));
   } catch (err) {
@@ -104,36 +133,9 @@ async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyRe
   }
 }
 
-function sendProfileJsonTooLarge(reply: FastifyReply, estimatedBytes: number, limitBytes: number) {
-  return reply.status(413).send({
-    error: "Profile export is too large for JSON",
-    code: PROFILE_EXPORT_JSON_TOO_LARGE_CODE,
-    message: "This profile is too large for the JSON profile exporter. Export it as a profile ZIP instead.",
-    fallbackFormat: "zip",
-    estimatedBytes,
-    limitBytes,
-  });
-}
-
-async function sendNativeProfileJsonExport(app: FastifyInstance, reply: FastifyReply) {
-  const profileJson = await buildNativeProfileJsonExport(app.db);
-  if ("tooLarge" in profileJson) {
-    return sendProfileJsonTooLarge(reply, profileJson.tooLarge.estimatedBytes, profileJson.tooLarge.limitBytes);
-  }
-  return reply
-    .header("Content-Type", "application/json; charset=utf-8")
-    .header("Content-Disposition", `attachment; filename="marinara-profile.json"`)
-    .header("Content-Length", profileJson.bytes.toString())
-    .send(profileJson.body);
-}
-
 async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImportInput> {
   const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
   if (!contentType.includes("multipart/form-data")) {
-    const contentLength = Number(req.headers["content-length"] ?? 0);
-    if (Number.isFinite(contentLength) && contentLength > PROFILE_IMPORT_BODY_LIMIT_BYTES) {
-      throw new ProfileImportRequestError("Profile import JSON exceeds the upload limit.");
-    }
     const envelope = req.body as ExportEnvelope;
     return { envelope };
   }
@@ -152,7 +154,7 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
       if (receivedFile) throw new ProfileImportRequestError("Only one profile archive is allowed.");
       receivedFile = true;
       const fileStream = part.file as typeof part.file & { truncated?: boolean };
-      await saveUploadedArchive(fileStream, archivePath);
+      await writeArchiveStream(fileStream, archivePath);
       if (fileStream.truncated) throw new ProfileImportRequestError("Profile archive upload was truncated.");
     }
     if (!receivedFile) throw new ProfileImportRequestError("No profile archive uploaded.");
@@ -184,8 +186,12 @@ function sendBackupRouteError(reply: FastifyReply, err: unknown, operation: stri
 
 export async function backupRoutes(app: FastifyInstance) {
   await hardenPrivateBackupTree(getBackupsRoot());
-  const backupDownloads = createBackupDownloadJobs(app.db);
-  app.addHook("onClose", async () => backupDownloads.close());
+  // The routes answer only after this, so no import or backup is running yet.
+  await clearStoppedImports(app.db);
+  await removeUnfinishedBackupFolders();
+  await removeLeftoverDownloads();
+  const downloads = createDownloadJobs();
+  app.addHook("onClose", async () => downloads.close());
 
   const profileImportPreviews = createProfileImportPreviews();
   app.addHook("onClose", async () => profileImportPreviews.close());
@@ -218,10 +224,12 @@ export async function backupRoutes(app: FastifyInstance) {
     });
   });
 
-  automaticBackups.start();
+  // Once the app is ready, so the first check sees the packages that start() marks. Start-up does not wait for it.
+  app.addHook("onReady", async () => automaticBackups.start());
 
+  const backupOptions = { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } };
   // Create a full backup folder
-  app.post("/", async (req, reply) => {
+  app.post("/", backupOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup creation" })) return;
     try {
       const backupName = await createBackup(app.db);
@@ -238,21 +246,11 @@ export async function backupRoutes(app: FastifyInstance) {
   // Download a full backup as a single zip — client-side saves to a
   // user-chosen location via the browser's Save dialog / File System Access
   // API. Preferred on Android where the on-disk data folder isn't reachable.
-  app.post("/download", async (req, reply) => {
+  app.post("/download", backupOptions, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-    let tempDir: string | null = null;
     try {
-      const download = await writeBackupDownload(app.db);
-      tempDir = download.tempDir;
-      cleanupTempDirAfterReply(reply, tempDir);
-      return reply
-        .header("Content-Type", "application/zip")
-        .header("Content-Disposition", `attachment; filename="${download.backupName}.zip"`)
-        .header("Content-Length", download.size.toString())
-        .header("X-Marinara-Backup-Omitted-Count", download.omittedCount.toString())
-        .send(openArchiveFile(download.archivePath));
+      return sendDownload(reply, await writeDownload(backupDownload(app.db)));
     } catch (err) {
-      if (tempDir) await removeTemporaryFolder(tempDir).catch(() => {});
       return sendBackupRouteError(reply, err, "Backup download");
     }
   });
@@ -260,23 +258,48 @@ export async function backupRoutes(app: FastifyInstance) {
   // Safari can terminate a request that receives no response bytes while a
   // large archive is being assembled. Start that work asynchronously and let
   // the client poll short status requests before opening the finished stream.
-  app.post("/download/start", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-    const started = await backupDownloads.start();
-    if (!started) return reply.status(409).send({ error: "A backup download is already being prepared" });
-    return reply.status(202).send(started);
-  });
+  app.post(
+    "/download/start",
+    { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
+      const started = await downloads.start(backupDownload(app.db));
+      if (!started) return reply.status(409).send({ error: "A backup download is already being prepared" });
+      return reply.status(202).send(started);
+    },
+  );
+
+  // The same for Export Profile, whose page reads the status and the file from the two routes below as well.
+  app.post<{ Querystring: { format?: string } }>(
+    "/export-profile/start",
+    { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
+      const started = await downloads.start(profileExportDownload(app.db, profileExportFormat(req.query.format)));
+      if (!started) {
+        return reply.status(409).send({
+          error: "Another profile export is still being prepared. Try again when it is done.",
+        });
+      }
+      return reply.status(202).send(started);
+    },
+  );
 
   app.get<{ Params: { jobId: string } }>(
     "/download/status/:jobId",
     { config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
-      if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-      const job = backupDownloads.get(req.params.jobId);
-      if (!job) return notFound(reply, "Backup download job not found or expired");
+      const job = downloads.get(req.params.jobId);
+      const feature = job?.content.feature ?? "Backup download";
+      if (!requirePrivilegedAccess(req, reply, { feature })) return;
+      if (!job) {
+        const handedOver = downloads.handedOver(req.params.jobId);
+        if (!handedOver) return notFound(reply, "Download not found or expired");
+        return reply.send({ status: "handed-over", filename: handedOver.filename });
+      }
       return reply.send({
         status: job.status,
-        filename: `${job.backupName}.zip`,
+        filename: job.content.filename,
         ...(job.status === "ready"
           ? {
               size: job.size,
@@ -284,7 +307,7 @@ export async function backupRoutes(app: FastifyInstance) {
               downloadUrl: buildPreparedBackupDownloadUrl(req.params.jobId, job.downloadToken),
             }
           : {}),
-        ...(job.status === "failed" ? { error: job.error ?? "Backup download failed" } : {}),
+        ...(job.status === "failed" ? job.failure : {}),
       });
     },
   );
@@ -294,24 +317,24 @@ export async function backupRoutes(app: FastifyInstance) {
     { exposeHeadRoute: false, config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
       const jobId = req.params.jobId;
-      const job = backupDownloads.get(jobId);
+      const job = downloads.get(jobId);
+      // Two pages can wait for one file. The page that opens the link second stays as it is: on a 204 a browser leaves
+      // nowhere, where an error would take the place of the app. A browser names a page load in Sec-Fetch-Mode only over
+      // HTTPS or on this computer, and the iPhone app leaves that header out, but every page load asks for HTML.
+      const pageLoad = req.headers["sec-fetch-mode"] === "navigate" || req.headers.accept?.includes("text/html");
+      if (!job && pageLoad) return reply.status(204).send();
+      const feature = job?.content.feature ?? "Backup download";
       const oneTimeCapabilityAuthorized = job
         ? isPreparedBackupDownloadTokenValid(job.downloadToken, req.query.token)
         : false;
-      if (!requirePrivilegedAccess(req, reply, { feature: "Backup download", oneTimeCapabilityAuthorized })) return;
-      if (!job) return notFound(reply, "Backup download job not found or expired");
-      if (job.status === "failed") return reply.status(500).send({ error: job.error ?? "Backup download failed" });
+      if (!requirePrivilegedAccess(req, reply, { feature, oneTimeCapabilityAuthorized })) return;
+      if (!job) return notFound(reply, "Download not found or expired");
+      if (job.status === "failed") return reply.status(500).send(job.failure);
       if (job.status !== "ready" || job.size === undefined) {
-        return reply.status(409).send({ error: "Backup is still being prepared" });
+        return reply.status(409).send({ error: "This download is still being prepared" });
       }
-      backupDownloads.release(jobId);
-      cleanupTempDirAfterReply(reply, job.tempDir);
-      return reply
-        .header("Content-Type", "application/zip")
-        .header("Content-Disposition", `attachment; filename="${job.backupName}.zip"`)
-        .header("Content-Length", job.size.toString())
-        .header("X-Marinara-Backup-Omitted-Count", String(job.omittedCount ?? 0))
-        .send(openArchiveFile(job.archivePath));
+      downloads.release(jobId);
+      return sendDownload(reply, { ...job, size: job.size });
     },
   );
 
@@ -332,36 +355,29 @@ export async function backupRoutes(app: FastifyInstance) {
   });
 
   // Profile Export
-  // Native keeps the original profile JSON shape; ZIP is offered when JSON gets too large.
-  app.get<{ Querystring: { format?: ExportFormat } }>("/export-profile", async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
+  // Native keeps the original profile JSON shape; ZIP is offered when JSON gets too large. The page asks for a prepared
+  // download instead (/export-profile/start); this one request with the whole file as its answer is for other callers.
+  app.get<{ Querystring: { format?: string } }>(
+    "/export-profile",
+    { preHandler: waitForAllPackages },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
 
-    try {
-      if (req.query.format === "compatible") {
-        const zip = await buildCompatibleProfileZip(app.db);
-        const buffer = zip.toBuffer();
+      try {
+        const format = profileExportFormat(req.query.format);
+        if (format !== "native") return sendDownload(reply, await writeDownload(profileExportDownload(app.db, format)));
+        const { body, bytes } = await profileJsonExport(app.db);
         return reply
-          .header("Content-Type", "application/zip")
-          .header("Content-Disposition", `attachment; filename="marinara-compatible-export.zip"`)
-          .header("Content-Length", buffer.length.toString())
-          .send(buffer);
+          .header("Content-Type", "application/json; charset=utf-8")
+          .header("Content-Disposition", `attachment; filename="marinara-profile.json"`)
+          .header("Content-Length", bytes.toString())
+          .send(body);
+      } catch (err) {
+        if (err instanceof ProfileExportRefusedError) return reply.status(413).send(err.reply);
+        return sendBackupRouteError(reply, err, "Profile export");
       }
-
-      if (req.query.format === "zip") {
-        return await sendNativeProfileZipExport(app, reply);
-      }
-
-      return await sendNativeProfileJsonExport(app, reply);
-    } catch (err) {
-      if (err instanceof ProfileArchiveTooLargeError) {
-        return reply.status(413).send({
-          error: "Profile ZIP export is too large",
-          message: err.message,
-        });
-      }
-      return sendBackupRouteError(reply, err, "Profile export");
-    }
-  });
+    },
+  );
 
   // Profile Import
   // Accepts a profile JSON envelope or profile ZIP archive and creates all entities.
@@ -380,17 +396,21 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: undo ? "Undo profile import" : "Profile import" })) return;
 
     const wantsProgressStream = String(req.headers.accept ?? "").includes("text/event-stream");
-    const query = req.query as { preview?: unknown; keepExisting?: unknown } | undefined;
+    const query = req.query as { preview?: unknown; keepExisting?: unknown; copy?: unknown } | undefined;
     const previewOnly = !undo && query?.preview === "true";
     // "Keep my current versions, only add what's missing": nothing already here is written over.
     const keepExisting = !undo && query?.keepExisting === "true";
     const providedPreviewToken =
       typeof req.headers["x-profile-preview-token"] === "string" ? req.headers["x-profile-preview-token"].trim() : "";
-    // Keep an Undo archive available until its reader has finished. Read uploads outside the lock.
-    let release = undo ? await acquirePackageMigrationLock(getDataDir()) : undefined;
+    // An undo never waits behind an import to undo that one instead.
+    if (undo && isProfileImportRunning()) return sendProfileImportRunning(reply);
+    let endImport = undo ? startProfileImport() : undefined;
+    let release: (() => void) | undefined;
     let importInput: ProfileImportInput | undefined;
     let retainInputForPreview = false;
     try {
+      // Keep an Undo archive available until its reader has finished. Read uploads outside the lock.
+      if (undo) release = await acquirePackageMigrationLock(getDataDir());
       const undoRecord = undo ? await readUndoRecord(app.db) : null;
       if (undo) {
         if (!undoRecord) {
@@ -399,6 +419,7 @@ export async function backupRoutes(app: FastifyInstance) {
             message: "There is no saved copy from before an import to put back.",
           });
         }
+        if (undoRecord.copy !== query?.copy) return sendSafetyCopyChanged(reply, query?.copy !== undefined);
         try {
           importInput = await readUndoImportInput(undoRecord);
         } catch (err) {
@@ -417,6 +438,8 @@ export async function backupRoutes(app: FastifyInstance) {
         }
         importInput = previewInput;
       } else {
+        // Before the upload is written: a phone that is nearly full may not have room for both copies (#11575).
+        if (previewOnly) await profileImportPreviews.discard();
         try {
           importInput = await readProfileImportRequest(req);
         } catch (err) {
@@ -430,7 +453,10 @@ export async function backupRoutes(app: FastifyInstance) {
 
       // Plan against the same completed copies that will be present at publication or rollback.
       // Uploads and previews need no lock. Consuming a preview plans the import again.
-      if (!undo && !previewOnly) release = await acquirePackageMigrationLock(getDataDir());
+      if (!undo && !previewOnly) {
+        endImport = startProfileImport();
+        release = await acquirePackageMigrationLock(getDataDir());
+      }
       const envelope = importInput.envelope;
       if (!envelope || envelope.type !== "marinara_profile" || envelope.version !== 1) {
         return reply.status(400).send({ error: "Invalid profile export" });
@@ -440,7 +466,7 @@ export async function backupRoutes(app: FastifyInstance) {
       const { warnings, totalItems } = plan;
 
       if (plan.preview) {
-        const previewToken = profileImportPreviews.keep(importInput);
+        const previewToken = await profileImportPreviews.keep(importInput);
         retainInputForPreview = true;
         return {
           success: true,
@@ -522,6 +548,7 @@ export async function backupRoutes(app: FastifyInstance) {
       }
     } finally {
       release?.();
+      endImport?.();
       if (!retainInputForPreview) await importInput?.cleanup?.();
     }
   };
@@ -532,11 +559,19 @@ export async function backupRoutes(app: FastifyInstance) {
   ) => {
     const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
     if (contentType.includes("multipart/form-data")) return payload;
-    return limitUploadBody(payload, PROFILE_IMPORT_BODY_LIMIT_BYTES, "Profile import JSON exceeds the upload limit.");
+    const configured = getProfileImportJsonLimitSetting();
+    const limitBytes = Number.isFinite(configured) && configured > 0 ? configured : PROFILE_IMPORT_BODY_LIMIT_BYTES;
+    const message = "Profile import JSON exceeds the upload limit.";
+    // A body whose stated length is above the limit is refused before any of it is read.
+    if (Number(req.headers["content-length"]) > limitBytes) {
+      throw Object.assign(new Error(message), { statusCode: 413 });
+    }
+    return limitUploadBody(payload, limitBytes, message);
   };
   app.post(
     "/import-profile",
     {
+      preHandler: waitForAllPackages,
       bodyLimit: Number.MAX_SAFE_INTEGER,
       config: { rateLimit: BACKUP_RATE_LIMIT },
       preParsing: profileImportJsonBodyLimit,
@@ -544,23 +579,50 @@ export async function backupRoutes(app: FastifyInstance) {
     (req, reply) => handleProfileImport(req, reply, false),
   );
 
-  // The newest safety copy, for the Undo and Delete Safety Copy buttons. A copy without a usable
-  // record (a stop mid-import) can't be undone from, but can still be deleted to free its space.
+  // The newest safety copy, for the Undo and Delete Safety Copy buttons, which send its name back. `unfinished` is a copy
+  // whose import or undo stopped midway. One from an older version's stopped import can't be undone from, but can still
+  // be deleted to free its space.
   app.get("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Undo profile import" })) return;
+    // While something runs, what this says can change without the page doing anything, so the page asks again until
+    // nothing does. Read before the files and again after them, for one that ends or starts in between.
+    let running = isProfileImportRunning();
     const newest = (await listPreImportBackups()).at(-1);
     const savedAt = newest ? await preImportBackupSavedAt(newest) : null;
-    if (!savedAt) return { available: false };
-    return { available: Boolean(await readUndoRecord(app.db)), savedAt: savedAt.toISOString() };
+    const record = savedAt ? await readUndoRecord(app.db) : null;
+    running ||= isProfileImportRunning();
+    if (!savedAt) return { available: false, running };
+    return {
+      available: Boolean(record),
+      savedAt: savedAt.toISOString(),
+      copy: newest,
+      unfinished: record?.unfinished === true && !running,
+      running,
+    };
   });
-  app.post("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, (req, reply) =>
-    handleProfileImport(req, reply, true),
+  app.post(
+    "/import-profile/undo",
+    { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } },
+    (req, reply) => handleProfileImport(req, reply, true),
   );
   // Frees the space the safety copy takes without undoing anything; Android can't reach the folder.
-  app.delete("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Delete profile import safety copy" })) return;
-    // The lock keeps it from removing a copy while an import is still writing it.
-    await withAutomaticBackupLifecycleLock(() => removeAllPreImportBackups(app.db));
-    return { success: true };
-  });
+  app.delete<{ Querystring: { copy?: string; unfinished?: string } }>(
+    "/import-profile/undo",
+    { config: { rateLimit: BACKUP_RATE_LIMIT } },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Delete profile import safety copy" })) return;
+      if (isProfileImportRunning()) return sendProfileImportRunning(reply);
+      const endDelete = startProfileImport();
+      try {
+        // An import that starts now waits for this lock before it writes its own copy.
+        const { copy, unfinished } = req.query;
+        const deleted = await withAutomaticBackupLifecycleLock(() =>
+          deleteSafetyCopy(app.db, { copy, unfinished: unfinished === "true" }),
+        );
+        return deleted ? { success: true } : sendSafetyCopyChanged(reply, copy !== undefined);
+      } finally {
+        endDelete();
+      }
+    },
+  );
 }

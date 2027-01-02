@@ -7,6 +7,7 @@ import {
   discardImportedLorebookImages,
 } from "../lorebook/lorebook-images.js";
 import {
+  encodePersonaCreate,
   parseChatImageGenerationRecord,
   normalizeGalleryDescription,
   type ChatImageGenerationRecord,
@@ -63,7 +64,6 @@ import { openMediaStore } from "../../platform/media-store.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { removeUnattachedAvatarFile } from "../image/avatar-file-lifecycle.js";
-import { encodePersonaCreate } from "../personas/persona-projector.js";
 import { parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
 
 function resolveNativeSelectiveLogic(value: unknown): "and" | "and_all" | "or" | "not" | "not_all" {
@@ -713,7 +713,7 @@ function parseNativePersonaInput(input: Record<string, unknown>) {
   // empty native name receives the import default instead.
   for (const issue of salvaged.error.issues) {
     const field = issueField(issue);
-    if (field === "name") candidate.name = "Imported Persona";
+    if (field === "name") candidate.name = "Imported persona";
     else if (field) delete candidate[field];
   }
   return personaCreateInputSchema.parse(candidate);
@@ -743,10 +743,11 @@ async function importPersona(data: unknown, db: DB) {
   // owns the legacy structured-field inventory and its decoding policy.
   const personaInput: Record<string, unknown> = {
     cardFieldAlternatives: unassignCardFieldAlternatives(d.cardFieldAlternatives),
-    name: typeof d.name === "string" ? d.name : "Imported Persona",
+    name: typeof d.name === "string" ? d.name : "Imported persona",
     ...(d.avatarCrop === undefined ? {} : { avatarCrop: d.avatarCrop }),
     ...(d.trackerCardColors === undefined ? {} : { trackerCardColors: d.trackerCardColors }),
     ...(d.personaStats === undefined ? {} : { personaStats: d.personaStats }),
+    ...(d.trackerCustomFieldDefaults === undefined ? {} : { trackerCustomFieldDefaults: d.trackerCustomFieldDefaults }),
     ...(d.tags === undefined ? {} : { tags: d.tags }),
     ...(d.savedStatusOptions === undefined ? {} : { savedStatusOptions: d.savedStatusOptions }),
     ...(d.nameAliases === undefined ? {} : { nameAliases: d.nameAliases }),
@@ -819,7 +820,7 @@ async function importPersona(data: unknown, db: DB) {
       avatar = await saveAvatarFromDataUrl(d.avatar, "persona", result.id);
       if (avatar) {
         const updated = await storage.updatePersona(result.id, { avatarPath: avatar.avatarPath });
-        if (!updated) throw new Error("Imported Persona disappeared before its avatar could be attached");
+        if (!updated) throw new Error("Imported persona disappeared before its avatar could be attached");
       }
     } catch (err) {
       if (avatar) await removeUnattachedAvatarFile({ filePath: avatar.filePath });
@@ -889,7 +890,7 @@ async function importLorebookPayload(data: unknown, db: DB) {
       savedImages.set(entry, await saveDecodedLorebookImages(decodedImages.get(entry)!));
     newLb = (await storage.create(
       {
-        name: String(lb.name ?? "Imported Lorebook"),
+        name: String(lb.name ?? "Imported lorebook"),
         description: String(lb.description ?? ""),
         category: (lb.category as any) ?? "uncategorized",
         scanDepth: Number(lb.scanDepth ?? 2),
@@ -1031,7 +1032,7 @@ async function importLorebookPayload(data: unknown, db: DB) {
       success: true,
       type: "marinara_lorebook" as const,
       id: newLb?.id as string,
-      name: String(lb.name ?? "Imported Lorebook"),
+      name: String(lb.name ?? "Imported lorebook"),
     };
   } catch (error) {
     if (newLb) await storage.remove(newLb.id as string);
@@ -1055,10 +1056,9 @@ async function importPreset(data: unknown, db: DB) {
   }
   const p = d.preset;
 
-  // Create the base preset
   const newPreset = await storage.create(
     {
-      name: String(p.name ?? "Imported Preset"),
+      name: String(p.name ?? "Imported preset"),
       description: String(p.description ?? ""),
       conversationPrompt: String(p.conversationPrompt ?? p.conversation_prompt ?? ""),
       gamePrompt: String(p.gamePrompt ?? p.game_prompt ?? ""),
@@ -1161,7 +1161,7 @@ async function importPreset(data: unknown, db: DB) {
     success: true,
     type: "marinara_preset" as const,
     id: newPreset.id,
-    name: String(p.name ?? "Imported Preset"),
+    name: String(p.name ?? "Imported preset"),
   };
 }
 

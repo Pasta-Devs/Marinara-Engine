@@ -1,25 +1,31 @@
 // Model discovery: asking a provider for its model list
 // Each provider and media service lists its models its own way; a failure comes back as the status and body
-// `GET /:id/models` answers with. Also the local model server probe for the This device card. Moved from
-// routes/connections.routes.ts (#10605).
+// `GET /:id/models` answers with. Also the local model server probe for the This device card (#10605).
 import {
   APP_VERSION,
   ATLAS_CLOUD_IMAGE_MODELS,
   ATLAS_CLOUD_VIDEO_MODELS,
   CODEX_IMAGE_MODEL,
   FAL_IMAGE_MODELS,
+  KLING_VIDEO_MODELS,
   MODEL_LISTS,
   XAI_SPEECH_MODELS,
   ZAI_IMAGE_MODELS,
+  isEndingOpenAiTtsModel,
+  isMistralBaseUrl,
   isNanoGptBaseUrl,
+  listsVoicesPerModel,
   speaksOpenAIChat,
 } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
+import { getHostCapabilities } from "../../platform/host.js";
+import { errorMessageWithReason, isRefusedHeaderValue } from "../../utils/error-reason.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
-import { fetchNanoGptSpeechModels, NanoGptSpeechListError } from "../audio/tts-provider.js";
+import { fetchSpeechModels, SpeechListError } from "../audio/tts-provider.js";
 import type { DecisionConnectionRow } from "../decision/decision-connection.js";
+import { fetchComfyUi } from "../image/comfyui-routes.js";
 import { buildSpicyApiUrl, normalizeSpicyApiImageModels } from "../image/spicyapi-image.js";
 import { buildHordeUrl, buildStabilityUrl, hordeHeaders, isStabilityV1Base } from "../image/image-generation.js";
 import { buildVeniceApiUrl, normalizeVeniceImageModels } from "../image/venice-image.js";
@@ -33,11 +39,12 @@ import { buildGoogleVertexModelUrl, googleAuthHeadersForVertex } from "../llm/pr
 import { fetchGrokCliModels } from "../llm/providers/grok-subscription.provider.js";
 import { fetchAtlasCloudModels } from "../media/atlas-cloud.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
-import { fetchNanoGptVideoModels } from "../video/video-generation.js";
+import { fetchNanoGptVideoModels, fetchOpenRouterVideoModels } from "../video/video-generation.js";
 import { normalizeModelsResponse } from "./model-catalog.js";
 import {
   DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL,
   DEFAULT_NANOGPT_VIDEO_BASE_URL,
+  DEFAULT_OPENROUTER_VIDEO_BASE_URL,
   buildConnectionTestCatalogUrl,
   createSwarmUiSession,
   localBackendDiscoveryHeaders,
@@ -115,13 +122,15 @@ export async function fetchComfyUiLoaderModelNames(
   policy: ReturnType<typeof localUrlPolicyForProvider>,
   signal?: AbortSignal,
 ): Promise<ComfyUiLoaderModelsResult> {
-  const res = await safeFetch(`${baseUrl.replace(/\/+$/, "")}/object_info/${nodeName}`, {
-    headers: extraHeaders,
-    policy,
-    signal,
-    maxResponseBytes: 5 * 1024 * 1024,
-    decodeCompressedResponse: true,
-  });
+  const res = await fetchComfyUi(baseUrl, `/object_info/${nodeName}`, (url) =>
+    safeFetch(url, {
+      headers: extraHeaders,
+      policy,
+      signal,
+      maxResponseBytes: 5 * 1024 * 1024,
+      decodeCompressedResponse: true,
+    }),
+  );
   if (!res.ok) return { ok: false, status: res.status, names: null };
   let info: unknown;
   try {
@@ -147,8 +156,16 @@ async function listAtlasCloudModels(
   return starterModels.map((model) => ({ id: model.id, name: model.name }));
 }
 
-export function buildGoogleModelsPageUrl(baseUrl: string, modelsEndpoint: string, pageToken = ""): string {
-  return `${baseUrl}${modelsEndpoint}?pageSize=1000` + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "");
+export function buildGoogleModelsPageUrl(
+  baseUrl: string,
+  modelsEndpoint: string,
+  pageToken = "",
+  pageSize = 1000,
+): string {
+  return (
+    `${baseUrl}${modelsEndpoint}?pageSize=${pageSize}` +
+    (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "")
+  );
 }
 
 function knownStabilityImageModels() {
@@ -166,9 +183,9 @@ function knownNovelAiImageModels() {
     .map((model) => ({ id: model.id, name: model.name }));
 }
 
-/** NanoGPT's speech models as catalog entries that only make audio. */
-async function nanoGptSpeechCatalog(baseUrl: string, apiKey: string) {
-  const speech = await fetchNanoGptSpeechModels(baseUrl, apiKey);
+/** The speech models a service lists apart, as catalog entries that only make audio. */
+async function speechCatalog(baseUrl: string, apiKey: string) {
+  const speech = await fetchSpeechModels(baseUrl, apiKey);
   return speech.map(({ id, name }) => ({ id, name, outputModalities: ["audio"] }));
 }
 
@@ -191,8 +208,9 @@ export async function discoverConnectionModels(
     // Claude (Subscription) has no remote /models endpoint. Use the catalog
     // Claude Code caches for the signed-in account; it already leaves out
     // models the account or the Claude Code in use can't run, so the curated
-    // list is only the fallback before a catalog exists. A connection with an
-    // API key bills that key, so the subscription catalog does not apply.
+    // list is only the fallback without a catalog from the last two weeks. A
+    // connection with an API key bills that key, so the subscription catalog
+    // does not apply.
     if (conn.provider === "claude_subscription") {
       const { MODEL_LISTS } = await import("@marinara-engine/shared");
       // Without a known Claude Code version, models can't be checked against it.
@@ -239,6 +257,17 @@ export async function discoverConnectionModels(
         const models = await fetchNanoGptVideoModels(conn.baseUrl || DEFAULT_NANOGPT_VIDEO_BASE_URL, conn.apiKey || "");
         return { models };
       }
+      if (videoSource === "openrouter") {
+        const listed = await fetchOpenRouterVideoModels(
+          conn.baseUrl || DEFAULT_OPENROUTER_VIDEO_BASE_URL,
+          conn.apiKey || "",
+          true,
+        );
+        if (listed?.size) {
+          return { models: [...listed.values()].map(({ id, name, limits }) => ({ id, name, videoLimits: limits })) };
+        }
+      }
+      if (videoSource === "kling") return { models: KLING_VIDEO_MODELS.map((m) => ({ id: m.id, name: m.name })) };
       if (videoSource !== "comfyui" && videoSource !== "swarmui") {
         const models = MODEL_LISTS.video_generation.map((m) => ({ id: m.id, name: m.name }));
         return { models };
@@ -272,7 +301,7 @@ export async function discoverConnectionModels(
       headers[provider.apiKeyHeader] = conn.apiKey;
     }
     if (conn.provider === "google_vertex") {
-      Object.assign(headers, await googleAuthHeadersForVertex(conn.apiKey));
+      Object.assign(headers, await googleAuthHeadersForVertex(conn.apiKey, baseUrl));
     }
 
     // Anthropic requires version header for models endpoint
@@ -617,12 +646,15 @@ export async function discoverConnectionModels(
     // Google's ListModels endpoint is paginated (small default page size),
     // so a single request silently drops most of the catalog. Follow
     // nextPageToken until the list is complete.
-    if (conn.provider === "google") {
+    if (conn.provider === "google" || conn.provider === "google_vertex") {
+      const vertex = conn.provider === "google_vertex";
       const collected: unknown[] = [];
       const signal = AbortSignal.timeout(DISCOVERY_DEADLINE_MS);
       let pageToken = "";
       for (let page = 0; page < 20; page++) {
-        const pageUrl = buildGoogleModelsPageUrl(baseUrl, provider?.modelsEndpoint ?? "/models", pageToken);
+        const pageUrl = vertex
+          ? buildGoogleModelsPageUrl(buildGoogleVertexModelUrl(baseUrl, "", "models"), "", pageToken, 100)
+          : buildGoogleModelsPageUrl(baseUrl, provider?.modelsEndpoint ?? "/models", pageToken);
         const pageRes = await safeFetch(pageUrl, {
           headers,
           policy: {
@@ -637,19 +669,24 @@ export async function discoverConnectionModels(
           decodeCompressedResponse: true,
         });
         if (!pageRes.ok) {
+          // Vertex refuses every API key here, also one that works for replies.
+          if (vertex && pageRes.status === 401 && "x-goog-api-key" in headers) {
+            return { models: MODEL_LISTS.google_vertex.map((m) => ({ id: m.id, name: m.name })), builtIn: true };
+          }
           const body = await pageRes.text();
           return providerFailure(pageRes.status, `Provider returned ${pageRes.status}: ${sanitizeProviderBody(body)}`);
         }
         const pageText = await pageRes.text();
-        let pageJson: { models?: unknown[]; nextPageToken?: string };
+        let pageJson: { models?: unknown[]; publisherModels?: unknown[]; nextPageToken?: string };
         try {
-          pageJson = JSON.parse(pageText) as { models?: unknown[]; nextPageToken?: string };
+          pageJson = JSON.parse(pageText) as typeof pageJson;
         } catch {
           return discoveryFailure(502, {
             error: `Failed to fetch models: ${sanitizeProviderBody(pageText)}`,
           });
         }
-        if (Array.isArray(pageJson.models)) collected.push(...pageJson.models);
+        const listed = vertex ? pageJson.publisherModels : pageJson.models;
+        if (Array.isArray(listed)) collected.push(...listed);
         pageToken = typeof pageJson.nextPageToken === "string" ? pageJson.nextPageToken : "";
         if (!pageToken) break;
       }
@@ -659,28 +696,25 @@ export async function discoverConnectionModels(
           error: "Google returned more model pages than expected; refusing to show a truncated list.",
         });
       }
-      return { models: normalizeModelsResponse("google", { models: collected }) };
+      return { models: normalizeModelsResponse(conn.provider, { [vertex ? "publisherModels" : "models"]: collected }) };
     }
 
-    // A voice Model at NanoGPT picks from its speech models; `/models` lists none of them (#11356).
-    if (conn.provider === "audio" && isNanoGptBaseUrl(baseUrl)) {
+    // A voice Model at NanoGPT or OpenRouter picks from its speech models; `/models` lists none of them (#11356).
+    if (conn.provider === "audio" && listsVoicesPerModel(baseUrl)) {
       try {
-        return { models: await nanoGptSpeechCatalog(baseUrl, conn.apiKey) };
+        return { models: await speechCatalog(baseUrl, conn.apiKey) };
       } catch (error) {
-        if (error instanceof NanoGptSpeechListError) return modelListFailure(error.status, error.message);
+        if (error instanceof SpeechListError) return modelListFailure(error.status, error.message);
         throw error;
       }
     }
 
-    const modelsUrl =
-      conn.provider === "google_vertex"
-        ? buildGoogleVertexModelUrl(baseUrl, conn.model, "models")
-        : buildConnectionTestCatalogUrl(
-            baseUrl,
-            conn.provider,
-            provider?.modelsEndpoint || "/models",
-            conn.audioSource,
-          );
+    const modelsUrl = buildConnectionTestCatalogUrl(
+      baseUrl,
+      conn.provider,
+      provider?.modelsEndpoint || "/models",
+      conn.audioSource,
+    );
 
     const res = await safeFetch(modelsUrl, {
       headers: requestHeadersWithDefaultUserAgent(headers),
@@ -709,13 +743,19 @@ export async function discoverConnectionModels(
       });
     }
 
-    const models = normalizeModelsResponse(conn.provider, json);
-    // NanoGPT lists its speech models apart, so Voice found none in the account's list (#11356).
-    if (conn.provider === "nanogpt" && isNanoGptBaseUrl(baseUrl)) {
+    const mistralVoice = conn.provider === "audio" && isMistralBaseUrl(baseUrl);
+    const models = normalizeModelsResponse(conn.provider, json).filter(
+      (model) =>
+        !isEndingOpenAiTtsModel(baseUrl, model.id) &&
+        // Mistral lists every model together; a voice Model picks from the ones that speak.
+        (!mistralVoice || !!model.outputModalities?.includes("speech")),
+    );
+    // NanoGPT and OpenRouter list their speech models apart, so Voice found none in the account's list (#11356).
+    if (conn.provider === "nanogpt" || conn.provider === "openrouter") {
       try {
-        models.push(...(await nanoGptSpeechCatalog(baseUrl, conn.apiKey)));
+        if (listsVoicesPerModel(baseUrl)) models.push(...(await speechCatalog(baseUrl, conn.apiKey)));
       } catch (error) {
-        logger.warn(error, "[nanogpt] could not read the speech model list");
+        logger.warn(error, "[%s] could not read the speech model list", conn.provider);
       }
     }
     // None of xAI's lists names its speech model, so Voice found nothing in the account's list (#11370).
@@ -729,16 +769,32 @@ export async function discoverConnectionModels(
   } catch (err) {
     if (conn.id) logger.warn(err, "Model discovery failed for connection %s", conn.id);
     else logger.debug(err, "Live check: model discovery failed");
-    // Node's fetch hides socket/DNS failures in Error.cause. Keep the code
-    // visible without exposing provider headers, credentials or response bodies.
+    // The request was never sent, so nothing says that the provider is out of reach.
+    if (isRefusedHeaderValue(err)) {
+      return discoveryFailure(502, { error: `Failed to fetch models: ${errorMessageWithReason(err)}` });
+    }
+    // Node's fetch hides socket/DNS failures in Error.cause. Keep the code (or without one the reason, see
+    // error-reason.ts) visible without exposing provider headers, credentials or response bodies.
     const cause = err instanceof Error ? err.cause : undefined;
-    const code = isRecord(cause) && typeof cause.code === "string" ? cause.code : undefined;
+    const code =
+      isRecord(cause) && typeof cause.code === "string" && /^[A-Z0-9_]+$/.test(cause.code) ? cause.code : undefined;
     const detail = err instanceof Error ? err.message : "Unknown error";
     const blocked = detail.startsWith("Refused to fetch");
     const rawFlagName = blocked && err instanceof Error ? (err as { flagName?: unknown }).flagName : undefined;
     const blockedFlag = typeof rawFlagName === "string" ? rawFlagName : undefined;
+    // Only the phone app cannot start programs: there the Engine runs on the phone, so no server is named. The app's
+    // code is the nearest of Node's and its message says more, such as which permission to allow, so a phone shows both.
+    const onPhone = !getHostCapabilities().childProcesses;
+    const said = onPhone
+      ? errorMessageWithReason(err).replace(/\.$/u, "")
+      : code
+        ? detail
+        : errorMessageWithReason(err);
+    const advice = onPhone
+      ? "The connection is made from this device; check that the provider is reachable from it."
+      : "The connection is made from the Marinara server; check that the provider is reachable there.";
     return discoveryFailure(502, {
-      error: `Failed to fetch models: ${detail}${code && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : ""}. The connection is made from the Marinara server; check that the provider is reachable there.`,
+      error: `Failed to fetch models: ${said}${code ? ` (${code})` : ""}. ${advice}`,
       // Nothing answered: the live check reads this instead of guessing from the text.
       // A policy refusal ("Refused to fetch ...") never left the server, so it is not "no answer".
       ...(blocked ? { blocked: true, ...(blockedFlag ? { blockedFlag } : {}) } : { unreachable: true }),

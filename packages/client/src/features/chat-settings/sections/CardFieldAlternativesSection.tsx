@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   assignCardFieldAlternative,
-  CARD_FIELD_KEYS,
+  CARD_FIELD_ALTERNATIVE_KEYS,
   cardEntityBelongsToChat,
   normalizeCardFieldAlternatives,
   type CardFieldAlternative,
@@ -65,7 +65,9 @@ export function CardFieldAlternativesSection({ chat, characters, personas }: Car
           ]
         : []),
       ...characters.filter((entry) => cardEntityBelongsToChat(chat, "character", entry.id)).map(characterEntity),
-    ].filter((entity) => entity.alternatives.length > 0);
+    ].filter((entity) =>
+      CARD_FIELD_ALTERNATIVE_KEYS.some((field) => entity.alternatives.some((entry) => entry.field === field)),
+    );
   }, [chat, characters, personas, t]);
 
   if (entities.length === 0) return null;
@@ -107,37 +109,35 @@ export function CardFieldAlternativesSection({ chat, characters, personas }: Car
           return (
             <div key={`${entity.kind}:${entity.id}`} className="space-y-1.5">
               <p className="mari-chrome-text-strong truncate text-xs font-semibold">{entity.name}</p>
-              {CARD_FIELD_KEYS.filter((field) => entity.alternatives.some((entry) => entry.field === field)).map(
-                (field) => {
-                  const key = `${entity.kind}:${entity.id}:${field}`;
-                  const options = entity.alternatives.filter((entry) => entry.field === field);
-                  const saved = options.find((entry) => entry.chatIds.includes(chat.id))?.id ?? "";
-                  return (
-                    <div key={field} className="flex items-center gap-2 text-xs">
-                      <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">
-                        {fieldLabels[field]}
-                      </span>
-                      <Select
-                        value={pending[key] ?? saved}
-                        disabled={saving}
-                        options={[
-                          { value: "", label: t("ui.chatSettings.cardFieldAlternatives.original") },
-                          ...options.map((entry) => ({
-                            value: entry.id,
-                            label: cardFieldAlternativeName(t, entity.alternatives, entry, fieldLabels[field]),
-                          })),
-                        ]}
-                        onChange={(value) => void choose(entity, field, value)}
-                        label={t("ui.chatSettings.cardFieldAlternatives.selectLabel", {
-                          field: fieldLabels[field],
-                          name: entity.name,
-                        })}
-                        className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
-                      />
-                    </div>
-                  );
-                },
-              )}
+              {CARD_FIELD_ALTERNATIVE_KEYS.filter((field) =>
+                entity.alternatives.some((entry) => entry.field === field),
+              ).map((field) => {
+                const key = `${entity.kind}:${entity.id}:${field}`;
+                const options = entity.alternatives.filter((entry) => entry.field === field);
+                const saved = options.find((entry) => entry.chatIds.includes(chat.id))?.id ?? "";
+                return (
+                  <div key={field} className="flex items-center gap-2 text-xs">
+                    <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">{fieldLabels[field]}</span>
+                    <Select
+                      value={pending[key] ?? saved}
+                      disabled={saving}
+                      options={[
+                        { value: "", label: t("ui.chatSettings.cardFieldAlternatives.original") },
+                        ...options.map((entry) => ({
+                          value: entry.id,
+                          label: cardFieldAlternativeName(t, entity.alternatives, entry, fieldLabels[field]),
+                        })),
+                      ]}
+                      onChange={(value) => void choose(entity, field, value)}
+                      label={t("ui.chatSettings.cardFieldAlternatives.selectLabel", {
+                        field: fieldLabels[field],
+                        name: entity.name,
+                      })}
+                      className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
+                    />
+                  </div>
+                );
+              })}
             </div>
           );
         })}

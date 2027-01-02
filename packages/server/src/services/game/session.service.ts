@@ -15,10 +15,7 @@ function normalizeRecapBeat(text: string | null | undefined): string {
     .trim();
 }
 
-/**
- * Create a "Previously on..." recap narration prompt for the GM
- * when starting a new session.
- */
+/** Prompt for the "Previously on..." recap the GM narrates when a new session starts. */
 export function buildRecapPrompt(summaries: SessionSummary[], latestEndingBeat?: string | null): string {
   const latest = summaries[summaries.length - 1];
   if (!latest) return "";

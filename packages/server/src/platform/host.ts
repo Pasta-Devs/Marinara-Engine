@@ -1,6 +1,6 @@
 // What this host can do (#10605), so code that depends on it asks one place. The Node server answers from its build
 // flags; a native build supplies the same names with its own answers.
-import { isLiteBuild, isPackagedDesktopApp } from "../config/runtime-config.js";
+import { getEngineSourceRoot, isLiteBuild, isPackagedDesktopApp } from "../config/runtime-config.js";
 
 export interface HostCapabilities {
   /**
@@ -22,15 +22,47 @@ export interface HostCapabilities {
    */
   readonly sourceCheckout: boolean;
   /**
+   * Professor Mari may read and change the Engine's own source here: in a checkout, and in the packaged desktop app
+   * while source mode is on, where the source is the app's own copy (getEngineSourceRoot). That copy is no checkout: it
+   * holds no Git repository, and the updater leaves it alone.
+   */
+  readonly engineSource: boolean;
+  /**
    * A program the server starts may open a sign-in page in the browser of the person at this computer, as Claude
    * Code's sign-in does: the packaged desktop app, whose window and browser are on the server's computer. A checkout
    * or Docker may run where nobody sits, so its people sign in with a command there instead.
    */
   readonly browserSignIn: boolean;
+  /**
+   * The build holds the packages of Professor Mari's Pi runtime. Every computer's does. The phone build leaves them out
+   * (NODE_ONLY_PACKAGES in scripts/web-core-switch.mjs), so she answers on Classic there.
+   */
+  readonly piRuntime: boolean;
+  /**
+   * Professor Mari has a workspace: files her tools may read and write, and a shell. Every computer gives her one; in
+   * the installed app it is the data folder. The phone build has none, so she is offered only the tools that work on
+   * the app's own data there, with the `mari` commands that need no file and no program.
+   */
+  readonly mariWorkspace: boolean;
+  /**
+   * The build holds sharp, which decodes and draws pictures. Every computer's does, though it may fail to load on one
+   * (Termux). The phone build leaves it out (NODE_ONLY_PACKAGES in scripts/web-core-switch.mjs), so what needs it is
+   * not available there rather than broken.
+   */
+  readonly imageProcessing: boolean;
 }
 
 /** Read on every call, as isLiteBuild() is, so a module that reads it at import still does so then. */
 export function getHostCapabilities(): HostCapabilities {
   const packaged = isPackagedDesktopApp();
-  return { childProcesses: true, localModels: !isLiteBuild(), sourceCheckout: !packaged, browserSignIn: packaged };
+  return {
+    childProcesses: true,
+    localModels: !isLiteBuild(),
+    sourceCheckout: !packaged,
+    engineSource: getEngineSourceRoot() !== null,
+    browserSignIn: packaged,
+    piRuntime: true,
+    mariWorkspace: true,
+    imageProcessing: true,
+  };
 }

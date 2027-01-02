@@ -26,6 +26,7 @@ import {
   type ParsedDiceNotation,
   escapeRegExp,
 } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 export interface SlashCommand {
   name: string;
@@ -121,14 +122,14 @@ export interface SlashCommandContext {
   /**
    * Trigger the same image illustration action exposed in the chat Gallery. With a prompt template id, that
    * Illustrator option writes the prompt for this call and the prompt is its scene guidance. With character names,
-   * the writer depicts only those people.
+   * the writer depicts only those people. Resolves false when it made none, with a notice saying why.
    */
   illustrate?: (
     prompt?: string,
     messageRange?: [string, string],
     promptTemplateId?: string,
     characterNames?: string[],
-  ) => void | Promise<void>;
+  ) => void | Promise<boolean | void>;
   /** Open the prompt preview for the chat, as typing `{{prompt}}` does. */
   peekPrompt?: () => void;
   /** Make one in-world HTML artifact on the latest reply. */
@@ -141,8 +142,8 @@ export interface SlashCommandContext {
   persona?: { name: string } | null;
   /** Have a Conversation character send a video message, as the chat Gallery's Video button does. */
   video?: (characterId?: string) => void | Promise<void>;
-  /** Roleplay /video: a clip of the latest reply, or of the description. */
-  roleplayVideo?: (description?: string) => void | Promise<void>;
+  /** Roleplay /video: a clip of the latest reply, or of the description. False as for `illustrate`. */
+  roleplayVideo?: (description?: string) => void | Promise<boolean | void>;
   /** Active downloadable capability packages available to this composer. */
   availableCapabilityIds?: ReadonlySet<string>;
   /** Installed Conversation games that contribute manual slash launchers. */
@@ -219,24 +220,21 @@ function formatAvailableCharacterList(characters: Array<{ name: string }>): stri
   return characters.map((character) => character.name).join(", ");
 }
 
+function usageFeedback(command: string): string {
+  return translate("ui.chat.slash.usageLine", { usage: translate(`ui.chat.slash.usage.${command}`) });
+}
+
 function buildStatusCommandHelp(characters: Array<{ id: string; name: string }>): string {
-  const available = formatAvailableCharacterList(characters);
-  const exampleTarget = characters[0]?.name ?? "Character Name";
-  const exampleArg = quoteCommandArgument(exampleTarget) || '"Character Name"';
-  return [
-    "Usage: /status <online|idle|dnd|offline|clear> [character name]",
-    "Examples:",
-    `/status online ${exampleArg}`,
-    `/status clear ${exampleArg}`,
-    available ? `Available: ${available}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const names = formatAvailableCharacterList(characters);
+  const name = quoteCommandArgument(characters[0]?.name || translate("ui.chat.slash.exampleName"));
+  const help = `${usageFeedback("status")}\n${translate("ui.chat.slash.status.examples", { name })}`;
+  return names ? `${help}\n${translate("ui.chat.slash.available", { names })}` : help;
 }
 
 function formatGuidedTargetHelp(characters: Array<{ name: string }>): string {
-  const available = formatAvailableCharacterList(characters);
-  return `Use /guided respond as <character> <direction>${available ? `\nAvailable: ${available}` : ""}`;
+  const names = formatAvailableCharacterList(characters);
+  const help = usageFeedback("guided");
+  return names ? `${help}\n${translate("ui.chat.slash.available", { names })}` : help;
 }
 
 function trimGuideSeparator(value: string): string {
@@ -297,11 +295,21 @@ export interface SlashCommandResult {
   handled: boolean;
   /** Optional feedback to show (ephemeral, not persisted) */
   feedback?: string;
+  /**
+   * The command did not do what was asked (wrong arguments, an unknown name, already running, a failure), so the
+   * composer gives back what was typed, with its files, to correct and send again. Set it with `refuse`. An answer
+   * (a list that was asked for) and a command that did at least part of its work leave it out: the box stays empty.
+   */
+  restoreDraft?: boolean;
 }
 
-async function translateSlash(key: string, options?: Record<string, unknown>): Promise<string> {
-  const { translate } = await import("../localization/i18n");
-  return translate(key, options);
+/** The result of a command that did not do what was asked: why (unless a toast said it), and the typed text back. */
+function refuse(feedback?: string): SlashCommandResult {
+  return { handled: true, restoreDraft: true, feedback };
+}
+
+function characterNotFound(name: string, characters: Array<{ name: string }>): string {
+  return translate("ui.chat.slash.characterNotFound", { name, names: formatAvailableCharacterList(characters) });
 }
 
 // Dice roller
@@ -366,8 +374,7 @@ function parseReminder(input: string): { ms: number; timeStr: string; message: s
   return { ms, timeStr: parts.join(""), message };
 }
 
-async function buildMacroHelpText(): Promise<string> {
-  const { translate } = await import("../localization/i18n");
+function buildMacroHelpText(): string {
   const sections = new Map<string, string[]>();
 
   for (const macro of SUPPORTED_MACROS) {
@@ -380,16 +387,18 @@ async function buildMacroHelpText(): Promise<string> {
   }
 
   return [
-    "Supported Macros:",
-    "Tip: In group chats, a bracketed block containing character macros like {{char}} and {{description}} repeats once per character.",
-    'Conditional blocks: {{#if character == "Dottore"}}Dottore prompt{{else}}Fallback prompt{{/if}}',
-    "Conditionals support char, character, speaker, group, user, preset variables, comparisons, || (OR), && (AND), parentheses, equality-list shorthand, and straight or typographic quotes.",
+    translate("ui.chat.slash.macros.title"),
+    translate("ui.chat.slash.macros.groupTip", { skipInterpolation: true }),
+    translate("ui.chat.slash.macros.conditionalExample", {
+      example: '{{#if character == "Dottore"}}Dottore prompt{{else}}Fallback prompt{{/if}}',
+    }),
+    translate("ui.chat.slash.macros.conditionalHelp"),
     ...Array.from(sections.entries()).flatMap(([category, lines], index) =>
       index === 0 ? ["", `${category}:`, ...lines] : ["", `${category}:`, ...lines],
     ),
     "",
-    "Input Actions:",
-    "To open the prompt preview for the current chat without sending a message, use /prompt (typing {{prompt}} does the same).",
+    translate("ui.chat.slash.macros.actionsTitle"),
+    translate("ui.chat.slash.macros.promptAction", { skipInterpolation: true }),
   ].join("\n");
 }
 
@@ -452,8 +461,7 @@ export function getSlashCommandDescription(
   });
 }
 
-async function buildSlashHelpText(availability: SlashCommandAvailability): Promise<string> {
-  const { translate } = await import("../localization/i18n");
+function buildSlashHelpText(availability: SlashCommandAvailability): string {
   const availableCommands = getAvailableSlashCommands(availability);
   return [
     translate("ui.chat.slash.help.title"),
@@ -677,21 +685,21 @@ async function listSpriteExpressions(characterId: string): Promise<Array<{ expre
   }
 }
 
+function listSpriteLabels(expressions: Array<{ expression: string; label?: string }>): string {
+  return [...new Set(expressions.map((sprite) => sprite.label ?? sprite.expression))].join(", ");
+}
+
 async function buildEmoteListFeedback(characters: Array<{ id: string; name: string }>): Promise<string> {
   const rows = await Promise.all(
     characters.map(async (character) => {
       const expressions = await listSpriteExpressions(character.id);
-      return `${character.name}: ${expressions.length > 0 ? [...new Set(expressions.map((sprite) => sprite.label ?? sprite.expression))].join(", ") : "no uploaded expression sprites"}`;
+      return `${character.name}: ${expressions.length > 0 ? listSpriteLabels(expressions) : translate("ui.chat.slash.emote.noSprites")}`;
     }),
   );
 
-  return [
-    "Available Emotes:",
-    "",
-    ...rows,
-    "",
-    'Use /emote joy, /emote "Character" joy, or /emote "all" joy to switch expressions.',
-  ].join("\n");
+  return [translate("ui.chat.slash.emote.listTitle"), "", ...rows, "", translate("ui.chat.slash.emote.listHelp")].join(
+    "\n",
+  );
 }
 
 function matchSpriteExpression(
@@ -829,6 +837,53 @@ function readHiddenFromAICharacterIds(extra: unknown): string[] {
   return Array.from(new Set(value.filter((id): id is string => typeof id === "string" && !!id.trim())));
 }
 
+/** What /hide and /unhide answer when their arguments don't name messages, or a character they can find. */
+function targetedHideFeedback(
+  command: "hide" | "unhide",
+  { reason, targetName }: Extract<TargetedHideParseResult, { kind: "error" }>,
+): string {
+  switch (reason) {
+    case "roleplay_only":
+      return translate(`ui.chat.slash.${command}TargetRoleplayOnly`);
+    case "unknown":
+      return translate("ui.chat.slash.hideTargetUnknown", { name: targetName });
+    case "ambiguous":
+      return translate(`ui.chat.slash.${command}TargetAmbiguous`, { name: targetName });
+    case "usage":
+      return translate(`ui.chat.slash.${command}Usage`);
+  }
+}
+
+/** Hides messages from one character, or shows them to that character again. Other characters keep their own hides. */
+async function setHiddenFromCharacter(
+  ctx: SlashCommandContext,
+  messages: Array<{ id: string; extra?: unknown }>,
+  character: { id: string; name: string },
+  hidden: boolean,
+): Promise<void> {
+  // A message hidden from everyone is no one character's to hide or show.
+  const targets = messages.filter(
+    (message) =>
+      !isMessageHidden(message) && readHiddenFromAICharacterIds(message.extra).includes(character.id) !== hidden,
+  );
+  const results = await Promise.all(
+    targets.map((message) => {
+      const others = readHiddenFromAICharacterIds(message.extra).filter((id) => id !== character.id);
+      return api.patch<{ syncedStoryChatId?: string } | null>(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
+        hiddenFromAICharacterIds: hidden ? [...others, character.id] : others,
+      });
+    }),
+  );
+  // A reply's "Text from" card in a Roleplay is rewritten with it.
+  ctx.invalidate(results.flatMap((result) => (result?.syncedStoryChatId ? [result.syncedStoryChatId] : [])));
+  toast.success(
+    translate(hidden ? "ui.chat.slash.hiddenFromCharacter" : "ui.chat.slash.restoredToCharacter", {
+      count: targets.length,
+      name: character.name,
+    }),
+  );
+}
+
 // Command definitions
 
 /** Reminders still waiting, by chat and "set" note: identical reminders in one chat share a note until the last fires. */
@@ -843,7 +898,7 @@ const COMMANDS: SlashCommand[] = [
     async execute(_args, ctx) {
       return {
         handled: true,
-        feedback: await buildSlashHelpText({
+        feedback: buildSlashHelpText({
           mode: ctx.mode,
           availableCapabilityIds: ctx.availableCapabilityIds,
           conversationGames: ctx.conversationGames,
@@ -863,7 +918,7 @@ const COMMANDS: SlashCommand[] = [
       if (!parsed) {
         // Only notation the shared grammar cannot read goes to extensions; an oversized 500d6 stays refused.
         const extensionRoll = parseDicePool(notation) ? null : await rollExtensionDice(notation, ctx);
-        return extensionRoll ?? { handled: true, feedback: `Invalid dice notation: ${notation}` };
+        return extensionRoll ?? refuse(translate("ui.chat.slash.roll.invalid", { notation }));
       }
       const { rolls, total: sum, kept } = rollParsedDice(parsed);
       const modStr = parsed.modifier > 0 ? `+${parsed.modifier}` : parsed.modifier < 0 ? `${parsed.modifier}` : "";
@@ -888,14 +943,11 @@ const COMMANDS: SlashCommand[] = [
     local: true,
     async execute(args, ctx) {
       if (ctx.mode === "roleplay") {
-        return { handled: true, feedback: "Conversation games can only be played in conversation chats." };
+        return refuse(translate("ui.chat.slash.games.conversationOnly"));
       }
 
       if (args.trim()) {
-        return {
-          handled: true,
-          feedback: "Use an installed game's own slash command, or /games to choose one.",
-        };
+        return refuse(translate("ui.chat.slash.games.useOwnCommand"));
       }
 
       useConversationGamesStore.getState().openPicker(ctx.chatId);
@@ -909,7 +961,7 @@ const COMMANDS: SlashCommand[] = [
     usage: "/sys [message]",
     local: true,
     async execute(args, ctx) {
-      if (!args.trim()) return { handled: true, feedback: "Usage: /sys <message text>" };
+      if (!args.trim()) return refuse(usageFeedback("sys"));
       await ctx.createMessage({ role: "system", content: args.trim() });
       return { handled: true };
     },
@@ -922,8 +974,8 @@ const COMMANDS: SlashCommand[] = [
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {
-      const usage = async () => ({ handled: true, feedback: await translateSlash("chat.slash.dm.usage") });
-      if (!ctx.sendPersonaDm) return { handled: true, feedback: await translateSlash("chat.slash.dm.roleplayOnly") };
+      const usage = async () => refuse(translate("chat.slash.dm.usage"));
+      if (!ctx.sendPersonaDm) return refuse(translate("chat.slash.dm.roleplayOnly"));
       let rest = args.trim();
       let isPrivate = false;
       // `group` (what the form writes for everyone) skips the name lookup, so a text that starts with a name stays a text.
@@ -939,11 +991,10 @@ const COMMANDS: SlashCommand[] = [
         try {
           const sent = await ctx.sendPersonaDm!({ ...input, private: isPrivate });
           // Talk in an out-of-character chat leaves no card in the Roleplay, so say where it went (#11192).
-          if (sent?.outOfCharacter)
-            return { handled: true, feedback: await translateSlash("chat.slash.dm.outOfCharacter") };
+          if (sent?.outOfCharacter) return { handled: true, feedback: translate("chat.slash.dm.outOfCharacter") };
         } catch {
           // Thrown, not returned: the composer then gives back what you typed, with the error.
-          throw new Error(await translateSlash("chat.slash.dm.failed"));
+          throw new Error(translate("chat.slash.dm.failed"));
         }
         return { handled: true };
       };
@@ -958,7 +1009,7 @@ const COMMANDS: SlashCommand[] = [
       );
       if (!who?.id) {
         // An unknown name stays an error: a typo must not post to the group.
-        return { handled: true, feedback: await translateSlash("chat.slash.dm.notFound", { name: requestedName }) };
+        return refuse(translate("chat.slash.dm.notFound", { name: requestedName }));
       }
       if (!message.trim()) return usage();
       return send({ characterId: who.id, message: message.trim() });
@@ -972,7 +1023,7 @@ const COMMANDS: SlashCommand[] = [
     async execute(args, ctx) {
       const content = stripSingleWrappingQuotePair(args);
       // Files with no text post on their own, as Post only posts them.
-      if (!content && !ctx.hasComposerAttachments) return { handled: true, feedback: "Usage: /send <message>" };
+      if (!content && !ctx.hasComposerAttachments) return refuse(usageFeedback("send"));
       await ctx.createMessage({ role: "user", content: await ctx.prepareUserMessage(content), characterId: null });
       return { handled: true };
     },
@@ -984,7 +1035,7 @@ const COMMANDS: SlashCommand[] = [
       'Steer the narrative — the AI will narrate events in the direction you describe. Add "respond as" or "reply as" a character name to steer one character.',
     usage: "/guided [direction] | /guided respond as [name] [direction (optional)]",
     async execute(args, ctx) {
-      if (!args.trim()) return { handled: true, feedback: "Usage: /guided <direction to steer the narrative>" };
+      if (!args.trim()) return refuse(usageFeedback("guided"));
       const characters = ctx.characters ?? [];
       const targetedResponse = resolveGuidedCharacterTarget(args, characters);
       if (targetedResponse) {
@@ -1003,7 +1054,7 @@ const COMMANDS: SlashCommand[] = [
       }
 
       if (guidedTargetRemainder(args) !== null || ctx.requiresManualGuideTarget) {
-        return { handled: true, feedback: formatGuidedTargetHelp(characters) };
+        return refuse(formatGuidedTargetHelp(characters));
       }
 
       await ctx.generate({
@@ -1031,7 +1082,7 @@ const COMMANDS: SlashCommand[] = [
         return { handled: true };
       }
       if (!ctx.lastMessageRole) {
-        return { handled: true, feedback: "There is no assistant message to continue." };
+        return refuse(translate("ui.chat.slash.continue.nothing"));
       }
       await ctx.generate({ chatId: ctx.chatId, connectionId: null });
       return { handled: true };
@@ -1051,23 +1102,15 @@ const COMMANDS: SlashCommand[] = [
         }
       }
       const { target, requestedName, message } = resolveAsCommandTarget(args, characters);
-      if (!args.trim()) return { handled: true, feedback: 'Usage: /as <character name> "message"' };
+      if (!args.trim()) return refuse(usageFeedback("as"));
       if (!target) {
-        return {
-          handled: true,
-          feedback: `Character "${requestedName || args.trim()}" not found. Available: ${
-            characters.length > 0 ? formatAvailableCharacterList(characters) : ctx.characterNames.join(", ")
-          }`,
-        };
+        return refuse(characterNotFound(requestedName || args.trim(), characters));
       }
 
       // Files attached in the box go with the character's message; with no text they post on their own, as /send does.
       if (message || ctx.hasComposerAttachments) {
         if (!target.id) {
-          return {
-            handled: true,
-            feedback: `Character metadata for "${target.name}" is still loading. Try again in a moment.`,
-          };
+          return refuse(translate("ui.chat.slash.as.stillLoading", { name: target.name }));
         }
         await ctx.createMessage({ role: "assistant", characterId: target.id, content: message, fromComposer: true });
         return { handled: true };
@@ -1092,10 +1135,7 @@ const COMMANDS: SlashCommand[] = [
     async execute(args, ctx) {
       const sceneCharacters = ctx.characters ?? [];
       if (sceneCharacters.length === 0) {
-        return {
-          handled: true,
-          feedback: "No roleplay characters are available for /emote in this chat.",
-        };
+        return refuse(translate("ui.chat.slash.emote.noCharacters"));
       }
 
       const namedArgs = parseNamedArgs(args);
@@ -1148,10 +1188,7 @@ const COMMANDS: SlashCommand[] = [
           return { handled: true, feedback: await buildEmoteListFeedback(sceneCharacters) };
         }
         if (!ctx.setSpriteExpression) {
-          return {
-            handled: true,
-            feedback: "Sprite switching is only available in roleplay chats with sprites enabled.",
-          };
+          return refuse(translate("ui.chat.slash.emote.unavailable"));
         }
 
         const matches = await Promise.all(
@@ -1165,12 +1202,12 @@ const COMMANDS: SlashCommand[] = [
         );
         const missing = matches.filter((entry) => !entry.expression);
         if (missing.length > 0) {
-          return {
-            handled: true,
-            feedback: `Expression "${requestedExpression}" is not available for all characters. Missing: ${missing
-              .map((entry) => entry.character.name)
-              .join(", ")}.`,
-          };
+          return refuse(
+            translate("ui.chat.slash.emote.missingForSome", {
+              expression: requestedExpression,
+              names: formatAvailableCharacterList(missing.map((entry) => entry.character)),
+            }),
+          );
         }
 
         for (const match of matches) {
@@ -1179,7 +1216,10 @@ const COMMANDS: SlashCommand[] = [
         ctx.invalidate();
         return {
           handled: true,
-          feedback: `Emote updated for ${matches.length} character${matches.length === 1 ? "" : "s"} -> ${requestedExpression}`,
+          feedback: translate("ui.chat.slash.emote.updatedForAll", {
+            count: matches.length,
+            expression: requestedExpression,
+          }),
         };
       }
 
@@ -1189,12 +1229,13 @@ const COMMANDS: SlashCommand[] = [
       }
 
       if (!target) {
-        return {
-          handled: true,
-          feedback: `Character "${requestedName || "(missing)"}" not found. Available: ${sceneCharacters
-            .map((character) => character.name)
-            .join(", ")}`,
-        };
+        return refuse(
+          requestedName
+            ? characterNotFound(requestedName, sceneCharacters)
+            : translate("ui.chat.slash.emote.nameSomeone", {
+                names: formatAvailableCharacterList(sceneCharacters),
+              }),
+        );
       }
 
       const availableExpressions = await listSpriteExpressions(target.id);
@@ -1202,38 +1243,37 @@ const COMMANDS: SlashCommand[] = [
         return {
           handled: true,
           feedback: [
-            `Available Emotes for ${target.name}:`,
+            translate("ui.chat.slash.emote.listTitleFor", { name: target.name }),
             "",
             availableExpressions.length > 0
-              ? [...new Set(availableExpressions.map((sprite) => sprite.label ?? sprite.expression))].join(", ")
-              : "No uploaded expression sprites.",
+              ? listSpriteLabels(availableExpressions)
+              : translate("ui.chat.slash.emote.noneFor", { name: target.name }),
             "",
-            `Use /emote "${target.name}" expression to switch one manually.`,
+            translate("ui.chat.slash.emote.switchHelp", { name: target.name }),
           ].join("\n"),
         };
       }
 
       const expression = matchSpriteExpression(availableExpressions, requestedExpression);
       if (!expression) {
-        return {
-          handled: true,
-          feedback:
-            availableExpressions.length > 0
-              ? `Expression "${requestedExpression}" not found for ${target.name}. Available: ${[...new Set(availableExpressions.map((sprite) => sprite.label ?? sprite.expression))].join(", ")}`
-              : `No uploaded expression sprites found for ${target.name}.`,
-        };
+        return refuse(
+          availableExpressions.length > 0
+            ? translate("ui.chat.slash.emote.notFound", {
+                expression: requestedExpression,
+                name: target.name,
+                available: listSpriteLabels(availableExpressions),
+              })
+            : translate("ui.chat.slash.emote.noneFor", { name: target.name }),
+        );
       }
 
       if (!ctx.setSpriteExpression) {
-        return {
-          handled: true,
-          feedback: "Sprite switching is only available in roleplay chats with sprites enabled.",
-        };
+        return refuse(translate("ui.chat.slash.emote.unavailable"));
       }
 
       await ctx.setSpriteExpression(target.id, expression);
       ctx.invalidate();
-      return { handled: true, feedback: `Emote updated: ${target.name} -> ${expression}` };
+      return { handled: true, feedback: translate("ui.chat.slash.emote.updated", { name: target.name, expression }) };
     },
   },
   {
@@ -1243,12 +1283,12 @@ const COMMANDS: SlashCommand[] = [
     local: true,
     async execute(args, ctx) {
       if (ctx.mode !== "conversation") {
-        return { handled: true, feedback: "/status is only available in conversation mode." };
+        return refuse(translate("ui.chat.slash.status.conversationOnly"));
       }
 
       const characters = ctx.characters ?? [];
       if (characters.length === 0) {
-        return { handled: true, feedback: "No character metadata found for this chat." };
+        return refuse(translate("ui.chat.slash.status.noCharacters"));
       }
 
       const tokens = parseCommandTokens(args);
@@ -1276,12 +1316,9 @@ const COMMANDS: SlashCommand[] = [
       if (action === "clear") {
         const target = resolveTargetCharacter();
         if (!target) {
-          return {
-            handled: true,
-            feedback: requestedName
-              ? `Character "${requestedName}" not found. Available: ${formatAvailableCharacterList(characters)}`
-              : buildStatusCommandHelp(characters),
-          };
+          return refuse(
+            requestedName ? characterNotFound(requestedName, characters) : buildStatusCommandHelp(characters),
+          );
         }
 
         try {
@@ -1292,28 +1329,22 @@ const COMMANDS: SlashCommand[] = [
           });
           ctx.invalidateCharacter?.(target.id);
           ctx.invalidate();
-          return { handled: true, feedback: `Cleared ${target.name}'s status override.` };
+          return { handled: true, feedback: translate("ui.chat.slash.status.cleared", { name: target.name }) };
         } catch (error) {
-          const message = error instanceof Error ? error.message : "Unknown error";
-          return { handled: true, feedback: `Failed to update status: ${message}` };
+          const message = error instanceof Error ? error.message : translate("connections.actions.unknownError");
+          return refuse(translate("ui.chat.slash.status.failed", { reason: message }));
         }
       }
 
       if (!isConversationStatusValue(action)) {
-        return {
-          handled: true,
-          feedback: `Status must be one of: online, idle, dnd, offline, clear.\n\n${buildStatusCommandHelp(characters)}`,
-        };
+        return refuse(`${translate("ui.chat.slash.status.unknown")}\n\n${buildStatusCommandHelp(characters)}`);
       }
 
       const target = resolveTargetCharacter();
       if (!target) {
-        return {
-          handled: true,
-          feedback: requestedName
-            ? `Character "${requestedName}" not found. Available: ${formatAvailableCharacterList(characters)}`
-            : buildStatusCommandHelp(characters),
-        };
+        return refuse(
+          requestedName ? characterNotFound(requestedName, characters) : buildStatusCommandHelp(characters),
+        );
       }
 
       try {
@@ -1332,10 +1363,13 @@ const COMMANDS: SlashCommand[] = [
         });
         ctx.invalidateCharacter?.(target.id);
         ctx.invalidate();
-        return { handled: true, feedback: `Set ${target.name} to ${action}.` };
+        return {
+          handled: true,
+          feedback: translate("ui.chat.slash.status.set", { name: target.name, status: action }),
+        };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { handled: true, feedback: `Failed to update status: ${message}` };
+        const message = error instanceof Error ? error.message : translate("connections.actions.unknownError");
+        return refuse(translate("ui.chat.slash.status.failed", { reason: message }));
       }
     },
   },
@@ -1377,27 +1411,23 @@ const COMMANDS: SlashCommand[] = [
     async execute(args, ctx) {
       const raw = args.trim();
       if (!raw) {
-        return {
-          handled: true,
-          feedback:
-            'Usage: /impersonate_prompt "You will now play as my OC:"\nUse /impersonate_prompt reset to return to the default impersonation prompt.',
-        };
+        return refuse(translate("ui.chat.slash.impersonatePrompt.usageLine"));
       }
 
       if (/^(reset|clear|default)$/i.test(raw)) {
         await api.patch(`/chats/${ctx.chatId}/metadata`, { impersonatePrompt: null });
         ctx.invalidate();
-        return { handled: true, feedback: "Impersonate prompt reset to the default." };
+        return { handled: true, feedback: translate("ui.chat.slash.impersonatePrompt.reset") };
       }
 
       const prompt = parseImpersonatePromptArg(raw);
       if (!prompt) {
-        return { handled: true, feedback: "Please provide a prompt, or use /impersonate_prompt reset." };
+        return refuse(translate("ui.chat.slash.impersonatePrompt.missing"));
       }
 
       await api.patch(`/chats/${ctx.chatId}/metadata`, { impersonatePrompt: prompt });
       ctx.invalidate();
-      return { handled: true, feedback: `Impersonate prompt updated:\n${prompt}` };
+      return { handled: true, feedback: translate("ui.chat.slash.impersonatePrompt.updated", { prompt }) };
     },
   },
   {
@@ -1409,11 +1439,7 @@ const COMMANDS: SlashCommand[] = [
     async execute(args, ctx) {
       const parsed = parseReminder(args.trim());
       if (!parsed) {
-        return {
-          handled: true,
-          feedback:
-            "Usage: /remind <time> <message>\nExamples: /remind 30m hang up laundry, /remind 1h30m check the oven",
-        };
+        return refuse(`${usageFeedback("remind")}\n${translate("ui.chat.slash.remind.examples")}`);
       }
 
       const { ms, timeStr } = parsed;
@@ -1423,7 +1449,7 @@ const COMMANDS: SlashCommand[] = [
       const chatId = ctx.chatId;
       const invalidate = ctx.invalidate;
       const dismissFeedback = ctx.dismissFeedback;
-      const feedback = `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`;
+      const feedback = translate("ui.chat.slash.remind.set", { time: timeStr, message });
       const noteKey = `${chatId}\u0000${feedback}`;
       pendingReminderNotes.set(noteKey, (pendingReminderNotes.get(noteKey) ?? 0) + 1);
 
@@ -1448,7 +1474,7 @@ const COMMANDS: SlashCommand[] = [
         } catch {
           /* chat may have been deleted */
         }
-        toast("⏰ Reminder!", { description: message, duration: 30_000 });
+        toast(`⏰ ${translate("ui.chat.slash.remind.due")}`, { description: message, duration: 30_000 });
       }, ms);
 
       return { handled: true, feedback };
@@ -1482,15 +1508,11 @@ const COMMANDS: SlashCommand[] = [
       if (!prompt) {
         const msgs = await api.get<unknown[]>(`/chats/${ctx.chatId}/messages`);
         if (!msgs || msgs.length === 0) {
-          return {
-            handled: true,
-            feedback:
-              "No conversation history to base a scene on. Provide a description or chat first: /scene <description>",
-          };
+          return refuse(translate("ui.chat.slash.scene.nothingToUse"));
         }
       }
 
-      await startSceneWithPromptPreferences({
+      const scene = await startSceneWithPromptPreferences({
         chatId: ctx.chatId,
         prompt,
         initiatorCharId: null,
@@ -1500,7 +1522,8 @@ const COMMANDS: SlashCommand[] = [
           ctx.invalidate();
         },
       });
-      return { handled: true };
+      // No scene: it was cancelled, or a toast said why it failed.
+      return scene ? { handled: true } : refuse();
     },
   },
   {
@@ -1513,7 +1536,7 @@ const COMMANDS: SlashCommand[] = [
       const raw = args.trim();
       const n = Number.parseInt(raw, 10);
       if (!raw || !Number.isFinite(n) || n < 1 || String(n) !== raw) {
-        return { handled: true, feedback: "Usage: /goto <positive message number> (e.g. /goto 27)" };
+        return refuse(usageFeedback("goto"));
       }
       useChatStore.getState().requestGotoMessage(ctx.chatId, n);
       return { handled: true };
@@ -1522,15 +1545,15 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "html",
     description: "Make one in-world HTML artifact on the latest reply",
-    usage: "/html <what you want, e.g. a spellbook page>",
+    usage: "/html [what you want]",
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {
       const prompt = args.trim();
-      if (!prompt) return { handled: true, feedback: "Usage: /html <what you want, e.g. a spellbook page>" };
-      if (!ctx.html) return { handled: true, feedback: "HTML artifacts are not available in this chat." };
+      if (!prompt) return refuse(usageFeedback("html"));
+      if (!ctx.html) return refuse(translate("ui.chat.slash.html.unavailable"));
       if (useChatStore.getState().abortControllers.has(ctx.chatId)) {
-        return { handled: true, feedback: "Wait for the current generation to finish." };
+        return refuse(translate("ui.chat.slash.html.busy"));
       }
       await ctx.html(prompt);
       return { handled: true };
@@ -1539,7 +1562,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "illustrate",
     aliases: ["ill"],
-    description: "Generate a gallery illustration for the current chat, optionally in another Illustrator Prompt Mode",
+    description: "Generate a gallery illustration for the current chat, optionally in another Illustrator prompt mode",
     usage:
       '/illustrate [range=N|range=N-M (optional)] [characters="Name, Name" (optional)] [template=name (optional)] [prompt (optional)]',
     requiredCapabilityId: "illustrator",
@@ -1547,10 +1570,10 @@ const COMMANDS: SlashCommand[] = [
     local: true,
     async execute(args, ctx) {
       if (!ctx.illustrate) {
-        return { handled: true, feedback: "Illustrate is not available in this chat." };
+        return refuse(translate("ui.chat.slash.illustrate.unavailable"));
       }
       if (useGalleryStore.getState().illustratingChatIds.has(ctx.chatId)) {
-        return { handled: true, feedback: "Illustration generation is already running for this chat." };
+        return refuse(translate("ui.chat.slash.illustrate.alreadyRunning"));
       }
 
       // range=, characters= and template= lead, once each, in any order. The prompt starts at the first other word,
@@ -1577,7 +1600,7 @@ const COMMANDS: SlashCommand[] = [
       // to a card as [illustrate: characters="…"] does, so "Raven" finds "Raven Blackwood".
       const characterNames = parseIllustrateCharacterNames(charactersValue, ctx.persona?.name);
       if (characterNames === null) {
-        return { handled: true, feedback: await translateSlash("chat.slash.illustrate.charactersUsage") };
+        return refuse(translate("chat.slash.illustrate.charactersUsage"));
       }
 
       // "me" is your persona, but a chat character with the same name would be picked too: name them apart.
@@ -1589,10 +1612,7 @@ const COMMANDS: SlashCommand[] = [
           (name) => name.trim().toLocaleLowerCase() === personaName,
         )
       ) {
-        return {
-          handled: true,
-          feedback: await translateSlash("chat.slash.illustrate.meAmbiguous", { name: ctx.persona!.name.trim() }),
-        };
+        return refuse(translate("chat.slash.illustrate.meAmbiguous", { name: ctx.persona!.name.trim() }));
       }
 
       let messageRange: [string, string] | undefined;
@@ -1608,19 +1628,22 @@ const COMMANDS: SlashCommand[] = [
           end < start ||
           end - start >= 200
         ) {
-          return { handled: true, feedback: await translateSlash("chat.slash.illustrate.rangeUsage") };
+          return refuse(translate("chat.slash.illustrate.rangeUsage"));
         }
         const messages = await api.get<Array<{ id: string }>>(`/chats/${ctx.chatId}/messages`);
         if (end > messages.length) {
-          return {
-            handled: true,
-            feedback: await translateSlash("ui.chat.slash.messageOutOfRange", { index: end, total: messages.length }),
-          };
+          return refuse(
+            translate("ui.chat.slash.messageOutOfRange", {
+              count: messages.length,
+              index: end,
+              total: messages.length,
+            }),
+          );
         }
         messageRange = [messages[start - 1]!.id, messages[end - 1]!.id];
       }
 
-      // template= picks one of the options the chat's Prompt Mode picker lists, for this call only.
+      // template= picks one of the options the chat's Prompt mode picker lists, for this call only.
       let promptTemplateId: string | undefined;
       if (templateName !== undefined) {
         const configs = await api.get<Array<{ type: string; settings?: unknown }>>("/agents");
@@ -1644,39 +1667,39 @@ const COMMANDS: SlashCommand[] = [
           ? [exactId]
           : options.filter((option) => templateKey(option.id) === wanted || templateKey(option.name) === wanted);
         if (matches.length === 0) {
-          return {
-            handled: true,
-            feedback: await translateSlash("ui.chat.slash.illustrate.templateNotFound", {
+          return refuse(
+            translate("ui.chat.slash.illustrate.templateNotFound", {
               name: templateName,
               available: formatAvailableCharacterList(options),
             }),
-          };
+          );
         }
         if (matches.length > 1) {
-          return {
-            handled: true,
-            feedback: await translateSlash("ui.chat.slash.illustrate.ambiguousTemplate", {
+          return refuse(
+            translate("ui.chat.slash.illustrate.ambiguousTemplate", {
               name: templateName,
               matches: matches.map((option) => `${option.name} (${option.id})`).join(", "),
             }),
-          };
+          );
         }
         promptTemplateId = matches[0]!.id;
       }
 
       // Another command may have started an illustration while history was loading.
       if (useGalleryStore.getState().illustratingChatIds.has(ctx.chatId)) {
-        return { handled: true, feedback: "Illustration generation is already running for this chat." };
+        return refuse(translate("ui.chat.slash.illustrate.alreadyRunning"));
       }
       useGalleryStore.getState().setChatIllustrating(ctx.chatId, true);
       try {
-        await withSlashCommandTimeout(
+        const made = await withSlashCommandTimeout(
           Promise.resolve(ctx.illustrate(prompt || undefined, messageRange, promptTemplateId, characterNames)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
-          "Illustration generation timed out.",
+          translate("ui.chat.slash.illustrate.timedOut"),
         );
+        if (made === false) return refuse();
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Image generation failed.");
+        toast.error(error instanceof Error ? error.message : translate("ui.chat.chatgallery.imageGenerationFailed"));
+        return refuse();
       } finally {
         useGalleryStore.getState().setChatIllustrating(ctx.chatId, false);
       }
@@ -1693,7 +1716,7 @@ const COMMANDS: SlashCommand[] = [
     keepsAttachments: true,
     async execute(args, ctx) {
       if (!ctx.picture) {
-        return { handled: true, feedback: await translateSlash("ui.chat.slash.photo.unavailable") };
+        return refuse(translate("ui.chat.slash.photo.unavailable"));
       }
       // The form opens with the description; it makes the picture and attaches it, so nothing runs here.
       ctx.picture(args.trim());
@@ -1709,43 +1732,38 @@ const COMMANDS: SlashCommand[] = [
     local: true,
     async execute(args, ctx) {
       if (!ctx.selfie) {
-        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.unavailable") };
+        return refuse(translate("ui.chat.slash.selfie.unavailable"));
       }
       if (useGalleryStore.getState().selfieGeneratingChatIds.has(ctx.chatId)) {
-        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.alreadyRunning") };
+        return refuse(translate("ui.chat.slash.selfie.alreadyRunning"));
       }
 
       // A leading name, or "me", picks who is in it; the rest tells the prompt writer what it shows (#10507).
       const target = parseSelfieCommandArgs(args, ctx.characters ?? [], ctx.persona);
       if (target.kind === "no-persona") {
-        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.noPersona") };
+        return refuse(translate("ui.chat.slash.selfie.noPersona"));
       }
       if (target.kind === "too-many") {
-        return {
-          handled: true,
-          feedback: await translateSlash("ui.chat.slash.selfie.withTooMany", { max: SELFIE_WITH_MAX }),
-        };
+        return refuse(translate("ui.chat.slash.selfie.withTooMany", { count: SELFIE_WITH_MAX, max: SELFIE_WITH_MAX }));
       }
       if (target.kind === "ambiguous") {
-        return {
-          handled: true,
-          feedback: await translateSlash("ui.chat.slash.selfie.ambiguousName", {
+        return refuse(
+          translate("ui.chat.slash.selfie.ambiguousName", {
             name: target.name,
             matches: target.matches.join(", "),
           }),
-        };
+        );
       }
       if (target.kind === "unknown") {
         const available = formatAvailableCharacterList([
           ...(ctx.characters ?? []),
           ...(ctx.persona ? [{ name: "me" }] : []),
         ]);
-        return {
-          handled: true,
-          feedback: available
-            ? await translateSlash("ui.chat.slash.selfie.nameNotFound", { name: target.name, available })
-            : await translateSlash("ui.chat.slash.selfie.noCharacters"),
-        };
+        return refuse(
+          available
+            ? translate("ui.chat.slash.selfie.nameNotFound", { name: target.name, available })
+            : translate("ui.chat.slash.selfie.noCharacters"),
+        );
       }
 
       useGalleryStore.getState().setChatGeneratingSelfie(ctx.chatId, true);
@@ -1753,10 +1771,11 @@ const COMMANDS: SlashCommand[] = [
         await withSlashCommandTimeout(
           Promise.resolve(ctx.selfie(target.request)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
-          await translateSlash("ui.chat.slash.selfie.timedOut"),
+          translate("ui.chat.slash.selfie.timedOut"),
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.selfie.failed"));
+        toast.error(error instanceof Error ? error.message : translate("ui.chat.slash.selfie.failed"));
+        return refuse();
       } finally {
         useGalleryStore.getState().setChatGeneratingSelfie(ctx.chatId, false);
       }
@@ -1773,39 +1792,40 @@ const COMMANDS: SlashCommand[] = [
     async execute(args, ctx) {
       if (ctx.roleplayVideo) {
         if (useGalleryStore.getState().videoGeneratingChatIds.has(ctx.chatId)) {
-          return { handled: true, feedback: await translateSlash("ui.chat.slash.video.alreadyRunning") };
+          return refuse(translate("ui.chat.slash.video.alreadyRunning"));
         }
         useGalleryStore.getState().setChatGeneratingVideo(ctx.chatId, true);
         try {
-          await withSlashCommandTimeout(
+          const made = await withSlashCommandTimeout(
             Promise.resolve(ctx.roleplayVideo(args.trim() || undefined)),
             ILLUSTRATE_SLASH_TIMEOUT_MS,
-            await translateSlash("ui.chat.slash.video.timedOut"),
+            translate("ui.chat.slash.video.timedOut"),
           );
+          if (made === false) return refuse();
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.video.failed"));
+          toast.error(error instanceof Error ? error.message : translate("ui.chat.slash.video.failed"));
+          return refuse();
         } finally {
           useGalleryStore.getState().setChatGeneratingVideo(ctx.chatId, false);
         }
         return { handled: true };
       }
       if (!ctx.video) {
-        return { handled: true, feedback: await translateSlash("ui.chat.slash.video.unavailable") };
+        return refuse(translate("ui.chat.slash.video.unavailable"));
       }
       if (useGalleryStore.getState().videoGeneratingChatIds.has(ctx.chatId)) {
-        return { handled: true, feedback: await translateSlash("ui.chat.slash.video.alreadyRunning") };
+        return refuse(translate("ui.chat.slash.video.alreadyRunning"));
       }
 
       const requestedCharacter = args.trim();
       const target = requestedCharacter ? findSceneCharacter(ctx.characters ?? [], requestedCharacter) : null;
       if (requestedCharacter && !target) {
         const available = formatAvailableCharacterList(ctx.characters ?? []);
-        return {
-          handled: true,
-          feedback: available
-            ? await translateSlash("ui.chat.slash.video.characterNotFound", { name: requestedCharacter, available })
-            : await translateSlash("ui.chat.slash.video.noCharacters"),
-        };
+        return refuse(
+          available
+            ? translate("ui.chat.slash.video.characterNotFound", { name: requestedCharacter, available })
+            : translate("ui.chat.slash.video.noCharacters"),
+        );
       }
       // A name that fits more than one character (an exact name two share, or else a shared partial name) picks
       // no one, so a paid clip never goes to the wrong character.
@@ -1820,13 +1840,12 @@ const COMMANDS: SlashCommand[] = [
             ? exact
             : characters.filter((character) => normalizeLookup(character.name).includes(requestedLookup));
         if (matches.length > 1) {
-          return {
-            handled: true,
-            feedback: await translateSlash("ui.chat.slash.video.ambiguousCharacter", {
+          return refuse(
+            translate("ui.chat.slash.video.ambiguousCharacter", {
               name: requestedCharacter,
               matches: formatAvailableCharacterList(matches),
             }),
-          };
+          );
         }
       }
 
@@ -1835,10 +1854,11 @@ const COMMANDS: SlashCommand[] = [
         await withSlashCommandTimeout(
           Promise.resolve(ctx.video(target?.id)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
-          await translateSlash("ui.chat.slash.video.timedOut"),
+          translate("ui.chat.slash.video.timedOut"),
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.video.failed"));
+        toast.error(error instanceof Error ? error.message : translate("ui.chat.slash.video.failed"));
+        return refuse();
       } finally {
         useGalleryStore.getState().setChatGeneratingVideo(ctx.chatId, false);
       }
@@ -1852,53 +1872,18 @@ const COMMANDS: SlashCommand[] = [
     local: true,
     async execute(args, ctx) {
       const parsed = parseTargetedHideArguments(args, ctx.mode, ctx.characters);
-      if (parsed.kind === "error") {
-        const feedback =
-          parsed.reason === "roleplay_only"
-            ? await translateSlash("ui.chat.slash.hideTargetRoleplayOnly")
-            : parsed.reason === "unknown"
-              ? await translateSlash("ui.chat.slash.hideTargetUnknown", { name: parsed.targetName })
-              : parsed.reason === "ambiguous"
-                ? await translateSlash("ui.chat.slash.hideTargetAmbiguous", { name: parsed.targetName })
-                : await translateSlash("ui.chat.slash.hideUsage");
-        return {
-          handled: true,
-          feedback,
-        };
-      }
+      if (parsed.kind === "error") return refuse(targetedHideFeedback("hide", parsed));
 
       const messages: Array<{ id: string; extra?: unknown }> = await api.get(`/chats/${ctx.chatId}/messages`);
       const total = messages.length;
       const max = parsed.indices[parsed.indices.length - 1]!;
       if (max > total) {
-        return {
-          handled: true,
-          feedback: await translateSlash("ui.chat.slash.messageOutOfRange", { index: max, total }),
-        };
+        return refuse(translate("ui.chat.slash.messageOutOfRange", { count: total, index: max, total }));
       }
 
       if (parsed.kind === "targeted") {
-        const targets = parsed.indices
-          .map((index) => messages[index - 1]!)
-          .filter(
-            (message) =>
-              !isMessageHidden(message) && !readHiddenFromAICharacterIds(message.extra).includes(parsed.character.id),
-          );
-        const results = await Promise.all(
-          targets.map((message) =>
-            api.patch<{ syncedStoryChatId?: string } | null>(`/chats/${ctx.chatId}/messages/${message.id}/extra`, {
-              hiddenFromAICharacterIds: [...readHiddenFromAICharacterIds(message.extra), parsed.character.id],
-            }),
-          ),
-        );
-        // A reply's "Text from" card in a Roleplay is rewritten with it.
-        ctx.invalidate(results.flatMap((result) => (result?.syncedStoryChatId ? [result.syncedStoryChatId] : [])));
-        toast.success(
-          await translateSlash("ui.chat.slash.hiddenFromCharacter", {
-            count: targets.length,
-            name: parsed.character.name,
-          }),
-        );
+        const selected = parsed.indices.map((index) => messages[index - 1]!);
+        await setHiddenFromCharacter(ctx, selected, parsed.character, true);
         return { handled: true };
       }
 
@@ -1915,36 +1900,34 @@ const COMMANDS: SlashCommand[] = [
           : null;
 
       ctx.invalidate(hidden?.syncedStoryChatIds);
-      toast.success(`Hidden ${targetIds.length} message${targetIds.length !== 1 ? "s" : ""} from AI context`);
+      toast.success(translate("ui.chat.slash.hidden", { count: targetIds.length }));
       return { handled: true };
     },
   },
   {
     name: "unhide",
     description: "Restore previously hidden messages back into AI context",
-    usage: "/unhide [range]",
+    usage: "/unhide [range] [name (optional)]",
     local: true,
     async execute(args, ctx) {
-      const indices = parseMessageIndices(args);
-      if (!indices) {
-        return {
-          handled: true,
-          feedback: "Usage: /unhide <indices> — e.g. /unhide 5, /unhide 3-8, /unhide 2-5,9,12",
-        };
-      }
+      const parsed = parseTargetedHideArguments(args, ctx.mode, ctx.characters);
+      if (parsed.kind === "error") return refuse(targetedHideFeedback("unhide", parsed));
 
       const messages: Array<{ id: string; extra?: unknown }> = await api.get(`/chats/${ctx.chatId}/messages`);
       const total = messages.length;
-      const max = indices[indices.length - 1]!;
+      const max = parsed.indices[parsed.indices.length - 1]!;
       if (max > total) {
-        return {
-          handled: true,
-          feedback: `Message ${max} doesn't exist. This chat has ${total} messages.`,
-        };
+        return refuse(translate("ui.chat.slash.messageOutOfRange", { count: total, index: max, total }));
       }
 
-      // Only send IDs for messages that are currently hidden
-      const targetIds = indices
+      if (parsed.kind === "targeted") {
+        const selected = parsed.indices.map((index) => messages[index - 1]!);
+        await setHiddenFromCharacter(ctx, selected, parsed.character, false);
+        return { handled: true };
+      }
+
+      // Without a name, only messages hidden from everyone come back; characters keep their own hides.
+      const targetIds = parsed.indices
         .filter((idx) => isMessageHidden(messages[idx - 1]!))
         .map((idx) => messages[idx - 1]!.id);
 
@@ -1957,7 +1940,7 @@ const COMMANDS: SlashCommand[] = [
           : null;
 
       ctx.invalidate(shown?.syncedStoryChatIds);
-      toast.success(`Restored ${targetIds.length} message${targetIds.length !== 1 ? "s" : ""} to AI context`);
+      toast.success(translate("ui.chat.slash.restored", { count: targetIds.length }));
       return { handled: true };
     },
   },
@@ -1967,7 +1950,7 @@ const COMMANDS: SlashCommand[] = [
     usage: "/prompt",
     local: true,
     async execute(_args, ctx) {
-      if (!ctx.peekPrompt) return { handled: true, feedback: await translateSlash("ui.chat.slash.prompt.unavailable") };
+      if (!ctx.peekPrompt) return refuse(translate("ui.chat.slash.prompt.unavailable"));
       ctx.peekPrompt();
       return { handled: true };
     },
@@ -1979,7 +1962,7 @@ const COMMANDS: SlashCommand[] = [
     usage: "/macros",
     local: true,
     async execute() {
-      return { handled: true, feedback: await buildMacroHelpText() };
+      return { handled: true, feedback: buildMacroHelpText() };
     },
   },
 ];
@@ -2003,13 +1986,13 @@ function buildConversationGameSlashCommands(games: readonly ConversationGameSlas
     commands.push({
       name,
       aliases,
-      description: `Start ${game.packageName}`,
+      description: translate("ui.chat.slash.startGame", { name: game.packageName }),
       usage: game.command,
       requiredCapabilityId: game.packageId,
       modes: ["conversation"],
       local: true,
       async execute(args, ctx) {
-        if (args.trim()) return { handled: true, feedback: `Usage: ${game.command}` };
+        if (args.trim()) return refuse(translate("ui.chat.slash.usageLine", { usage: game.command }));
         useConversationGamesStore.getState().openSetup(game.packageId, ctx.chatId);
         return { handled: true };
       },
@@ -2059,5 +2042,3 @@ export function getSlashCompletions(partial: string, availability: SlashCommandA
     (command) => command.name.startsWith(prefix) || command.aliases?.some((alias) => alias.startsWith(prefix)),
   );
 }
-
-export { COMMANDS as SLASH_COMMANDS };

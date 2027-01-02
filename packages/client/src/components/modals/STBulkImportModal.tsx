@@ -21,12 +21,16 @@ import {
   Regex,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { cn } from "../../lib/utils";
 import { api } from "../../lib/api-client";
+import type { TFunction } from "i18next";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { describeBulkImportReport, type STBulkImportReport, type STNotBroughtOver } from "../../lib/st-import-report";
+import { useCloseIfOpen } from "../../lib/import-notice";
 import { Checkbox } from "../ui/Checkbox";
+import { Input } from "../ui/Input";
 import { uiLocale } from "../../lib/format";
 
 interface Props {
@@ -97,14 +101,34 @@ type SelectionState = Record<CategoryKey, string[]>;
 type TagImportMode = "all" | "none" | "existing";
 
 const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; description: string }> = [
-  { value: "all", label: "All tags", description: "Keep source tags." },
-  { value: "none", label: "No tags", description: "Skip source tags." },
-  { value: "existing", label: "Existing only", description: "Keep tags already in Marinara." },
+  {
+    value: "all",
+    label: "ui.modals.importcharactermodal.tagsAll",
+    description: "ui.modals.importcharactermodal.tagsAllHint",
+  },
+  {
+    value: "none",
+    label: "ui.modals.importcharactermodal.tagsNone",
+    description: "ui.modals.importcharactermodal.tagsNoneHint",
+  },
+  {
+    value: "existing",
+    label: "ui.modals.importcharactermodal.tagsExisting",
+    description: "ui.modals.importcharactermodal.tagsExistingHint",
+  },
 ];
 
 const REGEX_SCOPE_OPTIONS: Array<{ value: "character" | "global"; label: string; description: string }> = [
-  { value: "character", label: "Character only", description: "Scripts apply only to each bot." },
-  { value: "global", label: "Global", description: "Add to Presets → Regexes for every chat." },
+  {
+    value: "character",
+    label: "ui.modals.importcharactermodal.scopeCharacter",
+    description: "ui.modals.stbulkimportmodal.regexScopeCharacterHint",
+  },
+  {
+    value: "global",
+    label: "ui.modals.importcharactermodal.scopeGlobal",
+    description: "ui.modals.importcharactermodal.scopeGlobalHint",
+  },
 ];
 
 type ApiErrorPayload = {
@@ -145,6 +169,36 @@ function buildInitialSelection(scan: ScanResult): SelectionState {
   };
 }
 
+const IMPORTED_COUNT_KEYS = [
+  ["characters", "ui.modals.stbulkimportmodal.importedCharacters"],
+  ["chats", "ui.modals.stbulkimportmodal.importedChats"],
+  ["groupChats", "ui.modals.stbulkimportmodal.importedGroupChats"],
+  ["presets", "ui.modals.stbulkimportmodal.importedPresets"],
+  ["lorebooks", "ui.modals.stbulkimportmodal.importedLorebooks"],
+  ["backgrounds", "ui.modals.stbulkimportmodal.importedBackgrounds"],
+  ["personas", "ui.modals.stbulkimportmodal.importedPersonas"],
+  ["regexScripts", "ui.panels.regexsection.importedCount"],
+] as const;
+
+/**
+ * What came in, or null when something failed, was skipped or needs reading. It reads all that the last step shows,
+ * so a result that step could not show throws here, where finishImport handles it, and not while the sheet renders.
+ */
+function describeWholeImport(result: ImportResult, t: TFunction): string | null {
+  const toRead = [
+    result.errors.length,
+    describeBulkImportReport(result.report, t).length,
+    ...Object.values(result.report?.notBroughtOver ?? {}),
+    ...Object.values(result.skipped ?? {}),
+  ];
+  const counts = IMPORTED_COUNT_KEYS.flatMap(([kind, key]) => {
+    const count = result.imported[kind] ?? 0;
+    return count > 0 ? [t(key, { count })] : [];
+  });
+  if (!result.success || toRead.some((count) => count > 0)) return null;
+  return counts.length > 0 ? counts.join(", ") : null;
+}
+
 function formatModifiedAt(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -162,8 +216,10 @@ export function STBulkImportModal({ open, onClose }: Props) {
     modified ? ` ${localizeUi("ui.modals.stbulkimportmodal.modifiedValue1", { value1: modified })}` : "";
   const [folderPath, setFolderPath] = useState("");
   const [folderToken, setFolderToken] = useState<string | null>(null);
-  const [phase, setPhase] = useState<Phase>("input");
+  const [step, setPhase] = useState<Phase>("input");
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  // A window that only followed an import has no scan to go back to: it starts over, with the error shown there.
+  const phase = step === "preview" && !scanResult ? "input" : step;
   const [selection, setSelection] = useState<SelectionState>({
     characters: [],
     chats: [],
@@ -226,14 +282,18 @@ export function STBulkImportModal({ open, onClose }: Props) {
         setSelection(buildInitialSelection(data));
         setPhase("preview");
       } else {
-        setError(describeResponseError(res, data, raw, "Scan failed"));
+        setError(describeResponseError(res, data, raw, localizeUi("ui.modals.stbulkimportmodal.scanFailed")));
         setPhase("input");
       }
     } catch (err) {
-      setError(err instanceof Error ? `Failed to connect to server: ${err.message}` : "Failed to connect to server");
+      setError(
+        err instanceof Error
+          ? localizeUi("ui.modals.stbulkimportmodal.connectFailedReason", { message: err.message })
+          : localizeUi("ui.modals.stbulkimportmodal.connectFailed"),
+      );
       setPhase("input");
     }
-  }, [folderPath, folderToken]);
+  }, [folderPath, folderToken, localizeUi]);
 
   const [picking, setPicking] = useState(false);
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
@@ -266,7 +326,9 @@ export function STBulkImportModal({ open, onClose }: Props) {
           }
           setBrowserFolders([]);
           setFolderToken(null);
-          setError(describeResponseError(res, data, raw, "Unable to list directories"));
+          setError(
+            describeResponseError(res, data, raw, localizeUi("ui.modals.stbulkimportmodal.unableToListDirectories")),
+          );
           return false;
         }
         setBrowserPath(data.path);
@@ -276,7 +338,9 @@ export function STBulkImportModal({ open, onClose }: Props) {
       } catch (err) {
         setBrowserFolders([]);
         setFolderToken(null);
-        setError(err instanceof Error ? err.message : "Unable to list directories");
+        setError(
+          err instanceof Error ? err.message : localizeUi("ui.modals.stbulkimportmodal.unableToListDirectories"),
+        );
         return false;
       } finally {
         setBrowserLoading(false);
@@ -299,7 +363,9 @@ export function STBulkImportModal({ open, onClose }: Props) {
         error?: string;
       }>(res);
       if (!res.ok) {
-        setError(describeResponseError(res, data, raw, "Unable to open folder picker"));
+        setError(
+          describeResponseError(res, data, raw, localizeUi("ui.modals.stbulkimportmodal.unableToOpenFolderPicker")),
+        );
         setPicking(false);
         return;
       }
@@ -315,7 +381,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
     setPicking(false);
     setShowFolderBrowser(true);
     loadDirectory(folderPath || undefined);
-  }, [folderPath, loadDirectory]);
+  }, [folderPath, loadDirectory, localizeUi]);
 
   const updateCategorySelection = useCallback((category: CategoryKey, nextIds: string[]) => {
     setSelection((prev) => ({ ...prev, [category]: nextIds }));
@@ -330,9 +396,45 @@ export function STBulkImportModal({ open, onClose }: Props) {
     });
   }, []);
 
+  const closeIfOpen = useCloseIfOpen(open, handleClose);
+  const selectedNames = Object.entries(selection).flatMap(([kind, ids]) =>
+    ids.map((id) => scanResult?.[kind as CategoryKey]?.find((item) => item.id === id)?.name),
+  );
+  const onlySelectedName = selectedNames.length === 1 ? selectedNames[0] : undefined;
+  /**
+   * Everything came in and there is nothing to read: say so and close. Otherwise the last step shows it. `onlyName`
+   * is the one item this window asked for; an import it only follows may be another window's.
+   */
+  const finishImport = useCallback(
+    (result: ImportResult, onlyName?: string) => {
+      qc.invalidateQueries();
+      let summary: string | null;
+      try {
+        summary = describeWholeImport(result, localizeUi);
+      } catch (err) {
+        console.error("[SillyTavern import] Unreadable result", err);
+        setError(localizeUi("ui.modals.stbulkimportmodal.unreadableResult"));
+        setPhase("preview");
+        return;
+      }
+      if (summary === null) {
+        setImportResult(result);
+        setPhase("done");
+        return;
+      }
+      closeIfOpen();
+      if (onlyName) {
+        toast.success(localizeUi("ui.modals.importcharactermodal.importedName", { name: onlyName }));
+      } else {
+        toast.success(localizeUi("ui.modals.stbulkimportmodal.importComplete"), { description: summary });
+      }
+    },
+    [closeIfOpen, localizeUi, qc],
+  );
+
   // Picks up an import the server is still running when this window lost its progress stream
-  // (closed, reloaded, connection dropped). The old window said "failed" here, and running it
-  // again imported every chat a second time.
+  // (closed, reloaded, connection dropped). Calling that a failure would have the user run it again
+  // and import every chat a second time.
   const followImport = useCallback(async () => {
     if (followingRef.current) return;
     followingRef.current = true;
@@ -354,9 +456,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
         if (job.progress) setProgress(job.progress);
         if (!job.running) {
           if (job.result) {
-            setImportResult(job.result);
-            setPhase("done");
-            qc.invalidateQueries();
+            finishImport(job.result);
             return;
           }
           break;
@@ -368,7 +468,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
     } finally {
       followingRef.current = false;
     }
-  }, [qc, localizeUi]);
+  }, [finishImport, localizeUi]);
 
   // Opening the window while an import runs shows that import instead of a fresh form.
   useEffect(() => {
@@ -413,13 +513,13 @@ export function STBulkImportModal({ open, onClose }: Props) {
       }
       if (!res.ok) {
         const { data, raw } = await readJsonResponse<ApiErrorPayload>(res);
-        setError(describeResponseError(res, data, raw, "Import failed"));
+        setError(describeResponseError(res, data, raw, localizeUi("ui.modals.importcharactermodal.importFailed")));
         setPhase("preview");
         return;
       }
 
       if (!res.body) {
-        setError("Import failed: server returned no response stream");
+        setError(localizeUi("ui.modals.stbulkimportmodal.importNoResponse"));
         setPhase("preview");
         return;
       }
@@ -446,18 +546,17 @@ export function STBulkImportModal({ open, onClose }: Props) {
             if (line.startsWith("data: ")) dataStr = line.slice(6);
           }
           if (!dataStr) continue;
+          let parsed: unknown;
           try {
-            const parsed = JSON.parse(dataStr);
-            if (eventType === "progress") {
-              setProgress(parsed as ImportProgress);
-            } else if (eventType === "done") {
-              setImportResult(parsed as ImportResult);
-              finished = true;
-              setPhase("done");
-              qc.invalidateQueries();
-            }
+            parsed = JSON.parse(dataStr);
           } catch {
-            // Ignore malformed SSE chunks
+            continue; // Ignore malformed SSE chunks
+          }
+          if (eventType === "progress") {
+            setProgress(parsed as ImportProgress);
+          } else if (eventType === "done") {
+            finished = true;
+            finishImport(parsed as ImportResult, onlySelectedName);
           }
         }
       }
@@ -483,7 +582,11 @@ export function STBulkImportModal({ open, onClose }: Props) {
         void followImport();
         return;
       }
-      setError(err instanceof Error ? `Import failed: ${err.message}` : "Import failed — server error");
+      setError(
+        err instanceof Error
+          ? localizeUi("ui.modals.stbulkimportmodal.importFailedReason", { message: err.message })
+          : localizeUi("ui.modals.stbulkimportmodal.importFailedServer"),
+      );
       setPhase("preview");
     }
   }, [
@@ -491,11 +594,12 @@ export function STBulkImportModal({ open, onClose }: Props) {
     regexScriptScope,
     folderPath,
     folderToken,
-    qc,
+    finishImport,
+    onlySelectedName,
     selection,
-    localizeUi,
     skipAlreadyImported,
     followImport,
+    localizeUi,
   ]);
 
   const hasAnySelected = Object.values(selection).some((ids) => ids.length > 0);
@@ -549,7 +653,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
                 {localizeUi("ui.modals.stbulkimportmodal.sillytavernFolderPath")}
               </label>
               <div className="flex gap-2 max-sm:flex-col">
-                <input
+                <Input
                   type="text"
                   value={folderPath}
                   onChange={(e) => {
@@ -558,7 +662,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
                   }}
                   placeholder={localizeUi("ui.modals.stbulkimportmodal.pathToSillytavern")}
                   disabled={phase === "scanning"}
-                  className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base outline-none ring-1 ring-transparent placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
+                  className="min-w-0 flex-1"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleScan();
                   }}
@@ -740,9 +844,11 @@ export function STBulkImportModal({ open, onClose }: Props) {
                           onChange={() => setCharacterTagImportMode(option.value)}
                           className="sr-only"
                         />
-                        <span className="block text-xs font-medium text-[var(--foreground)]">{option.label}</span>
+                        <span className="block text-xs font-medium text-[var(--foreground)]">
+                          {localizeUi(option.label)}
+                        </span>
                         <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
-                          {option.description}
+                          {localizeUi(option.description)}
                         </span>
                       </label>
                     ))}
@@ -776,9 +882,11 @@ export function STBulkImportModal({ open, onClose }: Props) {
                           onChange={() => setRegexScriptScope(option.value)}
                           className="sr-only"
                         />
-                        <span className="block text-xs font-medium text-[var(--foreground)]">{option.label}</span>
+                        <span className="block text-xs font-medium text-[var(--foreground)]">
+                          {localizeUi(option.label)}
+                        </span>
                         <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
-                          {option.description}
+                          {localizeUi(option.description)}
                         </span>
                       </label>
                     ))}
@@ -943,7 +1051,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
                   const description = item.description?.trim();
                   return (
                     <span>
-                      {description || "No description"}
+                      {description || localizeUi("ui.panels.agentcard.noDescription")}
                       {modifiedDetail(modified)}
                     </span>
                   );
@@ -1069,7 +1177,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
               <span className="font-medium">
                 {importResult.success
                   ? localizeUi("ui.modals.stbulkimportmodal.importComplete")
-                  : (importResult.error ?? "Import failed")}
+                  : (importResult.error ?? localizeUi("ui.modals.importcharactermodal.importFailed"))}
               </span>
             </div>
 
@@ -1077,10 +1185,18 @@ export function STBulkImportModal({ open, onClose }: Props) {
               importResult.skipped &&
               importResult.skipped.characters + importResult.skipped.chats + importResult.skipped.groupChats > 0 && (
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  {localizeUi("ui.modals.stbulkimportmodal.skippedAlreadyImported", {
-                    characters: importResult.skipped.characters,
-                    chats: importResult.skipped.chats + importResult.skipped.groupChats,
-                  })}
+                  {[
+                    importResult.skipped.characters > 0 &&
+                      localizeUi("ui.modals.stbulkimportmodal.skippedCharacters", {
+                        count: importResult.skipped.characters,
+                      }),
+                    importResult.skipped.chats + importResult.skipped.groupChats > 0 &&
+                      localizeUi("ui.modals.stbulkimportmodal.skippedChats", {
+                        count: importResult.skipped.chats + importResult.skipped.groupChats,
+                      }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               )}
             {importResult.success && (

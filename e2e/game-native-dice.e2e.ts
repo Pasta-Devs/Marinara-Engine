@@ -243,7 +243,7 @@ for (const theme of ONE_THEME) {
       await page.reload();
       await expect(narration).toContainText("The gate opens.");
       await page.getByRole("button", { name: "Logs", exact: true }).click();
-      const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+      const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
       for (const roll of returnedRolls) {
         await expect(logs).toContainText(`🎲 ${roll.notation}: ${roll.rolls.join(" + ")}`);
       }
@@ -312,12 +312,12 @@ for (const theme of ONE_THEME) {
         await narration.getByRole("button", { name: "Next", exact: true }).click();
       }
       await expect(narration).toContainText("The gate opens.");
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       const section = page.locator('[data-chat-settings-section="function-calling"]');
       await section.locator('[role="button"][aria-expanded]').click();
       await expect(section).toContainText("Game chats roll real dice without this");
       await expect(section).not.toContainText("If disabled, no functions will be available.");
-      await expect(section.getByLabel("Enable Tool Use", { exact: true })).not.toBeChecked();
+      await expect(section.getByLabel("Enable tool use", { exact: true })).not.toBeChecked();
       await testInfo.attach(`game-tool-hint-${theme}-${testInfo.project.name}.png`, {
         body: await section.screenshot(),
         contentType: "image/png",

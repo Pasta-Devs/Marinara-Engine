@@ -9,17 +9,14 @@
  */
 import assert from "node:assert/strict";
 import {
-  advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetCombatant,
-  rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
   rulesetZonesShown,
-  RULESET_MOVE_OPTION,
   type RulesetCatalogEntry,
   type RulesetCombatCell,
   type RulesetCombatEvent,
@@ -127,8 +124,6 @@ const fight = (
   return state;
 };
 const who = (state: RulesetEncounterState, id: string) => rulesetCombatant(state, id)!;
-const hp = (state: RulesetEncounterState, id: string) =>
-  rulesetCombatHealth(definition, definition.combat!, who(state, id)).value;
 const refused = (step: RulesetCombatStep) => step.events.find((one) => one.type === "refused");
 const cast = (
   state: RulesetEncounterState,
@@ -146,27 +141,9 @@ const cast = (
   assert.equal(refused(step), undefined, JSON.stringify(refused(step)));
   return step;
 };
-const untilTurnOf = (state: RulesetEncounterState, id: string, events: RulesetCombatEvent[] = []) => {
-  let next = state;
-  do {
-    const step = advanceRulesetTurn(definition, next, roll);
-    events.push(...step.events);
-    next = step.state;
-  } while (next.order[next.turn] !== id);
-  return next;
-};
 const zoneEvents = (events: RulesetCombatEvent[], outcome: string) =>
   events.filter((one) => one.type === "zone" && one.outcome === outcome);
 
-const walk = (state: RulesetEncounterState, id: string, to: RulesetCombatCell) => {
-  state.turn = state.order.indexOf(id);
-  return applyRulesetCombatChoice(
-    definition,
-    state,
-    { actorId: id, optionId: RULESET_MOVE_OPTION, targetIds: [], to },
-    roll,
-  );
-};
 const placements = { a: { x: 14, y: 7 }, b: { x: 16, y: 7 } };
 const search = (state: RulesetEncounterState, id: string) => {
   state.turn = state.order.indexOf(id);

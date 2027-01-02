@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { useUIStore } from "../../stores/ui.store";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { translate } from "../../localization/i18n";
 
 const CHIBI_PROFESSOR_MARI_IMAGE = "/sprites/mari/chibi-professor-mari.webp";
@@ -56,7 +57,9 @@ const CHIBI_PROFESSOR_MARI_VARIANTS = [
 
 function pickChibiProfessorMariVariant() {
   let roll = Math.random() * 100;
-  return CHIBI_PROFESSOR_MARI_VARIANTS.find((v) => (roll -= v.weight) < 0) ?? CHIBI_PROFESSOR_MARI_VARIANTS[0];
+  const found = CHIBI_PROFESSOR_MARI_VARIANTS.find((v) => (roll -= v.weight) < 0);
+  // A phone's app comes without Dottore's pictures.
+  return found && !(RUNS_ON_PHONE && found.id === "dottore") ? found : CHIBI_PROFESSOR_MARI_VARIANTS[0];
 }
 const CHIBI_PROFESSOR_MARI_ROLL_COOLDOWN_MS = 3_000;
 const CHIBI_PROFESSOR_MARI_TOAST_DURATION_MS = 18_000;

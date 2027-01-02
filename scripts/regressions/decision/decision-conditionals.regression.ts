@@ -23,6 +23,7 @@ const {
   resolveMacros,
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   DECISION_LOCAL_SLOT_IDS,
+  replaceBuiltInAgentDefinitions,
   characterDataSchema,
 } = await import("../../../packages/shared/dist/index.js");
 const { DECISION_SETTINGS_KEYS } = await import("../../../packages/server/src/services/decision/decision-default.js");
@@ -301,6 +302,7 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
@@ -818,6 +820,105 @@ try {
   assert.ok(retriedPrompts.includes("POST_AGENT_YES"), "the retried post-processing agent keeps its reply's answer");
   assert.equal(decisionBodies.length, beforeRetry.decisions, "a retry of an answered turn asks nothing");
   noul = 0.9;
+
+  // #11937, #11940: the tracking notes on a persona's card are asked with the Persona Stats agent that reads them.
+  replaceBuiltInAgentDefinitions([
+    {
+      id: "persona-stats",
+      name: "Persona Stats",
+      description: "Synthetic tracker",
+      phase: "post_processing",
+      enabledByDefault: false,
+      category: "tracker",
+      defaultTools: [],
+      defaultPromptTemplate: "Return JSON.",
+    },
+  ]);
+  await agents.create({
+    type: "persona-stats",
+    name: "Persona Stats",
+    phase: "post_processing",
+    connectionId: chatConnection.id,
+    promptTemplate: "Return JSON.",
+    settings: {},
+  });
+  const trackedPersona = await createCharactersStorage(db).createPersona({
+    persona: {
+      name: "Ilse",
+      description: "",
+      personaStats: {
+        enabled: true,
+        bars: [
+          {
+            name: "Fatigue",
+            value: 10,
+            max: 100,
+            color: "#22c55e",
+            trackingNote: `{{#if decision:"The latest reply tires {{user}}"}}BAR_NOTE_YES{{else}}BAR_NOTE_NO{{/if}}`,
+          },
+          {
+            name: "Removed",
+            value: 10,
+            max: 100,
+            color: "#22c55e",
+            trackingNote: `{{#if decision:"A bar this chat removed"}}REMOVED_NOTE{{/if}}`,
+          },
+        ],
+      },
+    },
+  });
+  const trackedChat = await chats.create({
+    name: "Decision tracking notes",
+    mode: "roleplay",
+    characterIds: [character.id],
+    personaId: trackedPersona!.id,
+    connectionId: chatConnection.id,
+    promptPresetId: preset.id,
+  });
+  assert(trackedChat);
+  await chats.patchMetadata(trackedChat.id, {
+    enableAgents: true,
+    enableMemoryRecall: false,
+    activeAgentIds: ["persona-stats"],
+  });
+  // The chat keeps only one of the card's two bars.
+  const earlier = await chats.createMessage({ chatId: trackedChat.id, role: "assistant", content: "Earlier story." });
+  const states = createGameStateStorage(db);
+  const stateId = await states.create({
+    chatId: trackedChat.id,
+    messageId: earlier.id,
+    swipeIndex: 0,
+    date: null,
+    time: null,
+    location: null,
+    weather: null,
+    temperature: null,
+    presentCharacters: [],
+    recentEvents: [],
+    playerStats: null,
+    personaStats: [{ name: "Fatigue", value: 40, max: 100, color: "#22c55e" }],
+  } as Parameters<typeof states.create>[0]);
+  await states.commit(stateId, trackedChat.id);
+  for (const [url, payload, questions] of [
+    ["/api/generate/", { userMessage: "We climb all night." }, 1],
+    ["/api/generate/retry-agents", { agentTypes: ["persona-stats"] }, 0],
+  ] as const) {
+    const from = { prompts: prompts.length, decisions: decisionBodies.length };
+    const response = await app.inject({ method: "POST", url, payload: { chatId: trackedChat.id, ...payload } });
+    assert.equal(response.statusCode, 200, response.body);
+    const sent = prompts.slice(from.prompts).join("\n");
+    assert.ok(sent.includes("BAR_NOTE_YES") && !sent.includes("BAR_NOTE_NO"), `${url}: the note has its answer`);
+    assert.equal(
+      asked(from.decisions, "The latest reply tires Ilse").length,
+      questions,
+      `${url}: asked once per reply`,
+    );
+    assert.equal(
+      asked(from.decisions, "A bar this chat removed").length,
+      0,
+      `${url}: a removed bar's note isn't asked`,
+    );
+  }
 
   // Conversation mode: the chat's system prompt replaces the preset sections, so its
   // statements are asked and the preset's are not.

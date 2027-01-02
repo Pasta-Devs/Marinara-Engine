@@ -15,6 +15,7 @@ import {
   readSseData,
 } from "../base-provider.js";
 import {
+  answeringModelId,
   capabilityModelId,
   isGeminiArgonOrCarbonModel,
   isGeminiStrictRequestModel,
@@ -238,6 +239,7 @@ async function fetchServiceAccountAccessToken(serviceAccount: GoogleServiceAccou
       assertion,
     }),
     bufferResponse: true,
+    onlySignsIn: true,
   });
 
   if (!response.ok) {
@@ -259,7 +261,11 @@ async function fetchServiceAccountAccessToken(serviceAccount: GoogleServiceAccou
   return json.access_token;
 }
 
-export async function googleAuthHeadersForVertex(apiKey: string): Promise<Record<string, string>> {
+/**
+ * `listBaseUrl` is for the model list, whose address names no project: a person's access token then has to say which
+ * project the request counts against. A service account brings its own, so it needs no extra permission for this.
+ */
+export async function googleAuthHeadersForVertex(apiKey: string, listBaseUrl = ""): Promise<Record<string, string>> {
   const credential = apiKey.trim();
   if (!credential) return {};
 
@@ -269,7 +275,8 @@ export async function googleAuthHeadersForVertex(apiKey: string): Promise<Record
   }
 
   if (looksLikeBearerToken(credential)) {
-    return { Authorization: `Bearer ${credential}` };
+    const project = /\/projects\/([^/]+)/iu.exec(listBaseUrl)?.[1];
+    return { Authorization: `Bearer ${credential}`, ...(project ? { "x-goog-user-project": project } : {}) };
   }
 
   return { "x-goog-api-key": credential };
@@ -278,7 +285,7 @@ export async function googleAuthHeadersForVertex(apiKey: string): Promise<Record
 export function buildGoogleVertexModelUrl(
   baseUrl: string,
   model: string,
-  endpoint: "generateContent" | "streamGenerateContent" | "embedContent" | "models",
+  endpoint: "generateContent" | "streamGenerateContent" | "embedContent" | "countTokens" | "models",
 ): string {
   const base = baseUrl
     .replace(/\/+$/, "")
@@ -287,7 +294,9 @@ export function buildGoogleVertexModelUrl(
       "",
     );
   if (endpoint === "models") {
-    return `${base}/publishers/google/models`;
+    // Google lists its models only in v1beta1 and outside every project, unlike the addresses that use one.
+    // https://docs.cloud.google.com/vertex-ai/docs/reference/rest/v1beta1/publishers.models/list
+    return `${base.replace(/\/v1(?:beta1)?(?:\/projects\/[^/]+(?:\/locations\/[^/]+)?)?$/i, "/v1beta1")}/publishers/google/models`;
   }
   return `${base}/publishers/google/models/${model}:${endpoint}`;
 }
@@ -437,14 +446,17 @@ function assertGeminiUsableResponse(
   if (!hasOutput) throw new Error("Gemini returned no content.");
 }
 
-function sanitizeGeminiSchema(value: unknown, depth = 0): unknown {
+function sanitizeGeminiSchema(value: unknown, forTool = false, depth = 0): unknown {
   if (depth > 12) return value;
-  if (Array.isArray(value)) return value.map((entry) => sanitizeGeminiSchema(entry, depth + 1));
+  if (Array.isArray(value)) return value.map((entry) => sanitizeGeminiSchema(entry, forTool, depth + 1));
   if (!isRecord(value)) return value;
   const out: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (["$schema", "$id", "additionalProperties", "unevaluatedProperties"].includes(key)) continue;
-    out[key] = sanitizeGeminiSchema(entry, depth + 1);
+    // Gemini takes enum as text only and refuses the whole request over a number. A tool's call is checked again by the
+    // tool executor, so its list can stay out; nothing checks a structured reply, so its schema keeps the list.
+    if (forTool && key === "enum" && Array.isArray(entry) && !entry.every((item) => typeof item === "string")) continue;
+    out[key] = sanitizeGeminiSchema(entry, forTool, depth + 1);
   }
   return out;
 }
@@ -473,7 +485,7 @@ function formatGoogleTools(tools?: LLMToolDefinition[]): Array<Record<string, un
       functionDeclarations: tools.map((tool) => ({
         name: tool.function.name,
         description: tool.function.description,
-        parameters: sanitizeGeminiSchema(tool.function.parameters),
+        parameters: sanitizeGeminiSchema(tool.function.parameters, true),
       })),
     },
   ];
@@ -661,7 +673,11 @@ export class GoogleProvider extends BaseLLMProvider {
 
   // Argon, Carbon and the newer Flash models ignore temperature, top-p and top-k and reject both penalties with HTTP 400.
   protected override shouldSendParameter(options: ChatOptions, key: GenerationParameterSendKey): boolean {
-    if (isGeminiSamplingIgnoredModel(options.model) && GEMINI_STRICT_UNSENT.has(key)) return false;
+    if (
+      isGeminiSamplingIgnoredModel(answeringModelId(this.providerKind, options.model)) &&
+      GEMINI_STRICT_UNSENT.has(key)
+    )
+      return false;
     return super.shouldSendParameter(options, key);
   }
 
@@ -676,10 +692,12 @@ export class GoogleProvider extends BaseLLMProvider {
     const maxTokens = this.applyMaxTokensCap(contextFit.maxTokens ?? configuredMaxTokens);
     const model = options.model || "gemini-2.0-flash";
 
-    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(model);
+    // Google answers some older ids with a newer model, whose thinking settings then apply.
+    const answering = answeringModelId(this.providerKind, model);
+    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(answering);
     const thinkingConfig =
       this.shouldSendParameter(options, "reasoningEffort") && supportsThinking
-        ? resolveGeminiThinkingConfig(model, options, maxTokens ?? 4096)
+        ? resolveGeminiThinkingConfig(answering, options, maxTokens ?? 4096)
         : undefined;
 
     const base =
@@ -759,7 +777,11 @@ export class GoogleProvider extends BaseLLMProvider {
     if (!response.ok) {
       const errorText = await readDecodedText();
       const label = this.providerKind === "google_vertex" ? "Vertex AI Gemini API" : "Gemini API";
-      throw llmHttpErrorFromResponse(`${label} error ${response.status}: ${sanitizeApiError(errorText)}`, response);
+      throw llmHttpErrorFromResponse(
+        `${label} error ${response.status}: ${sanitizeApiError(errorText)}`,
+        response,
+        errorText,
+      );
     }
 
     if (!useStream) {
@@ -851,7 +873,6 @@ export class GoogleProvider extends BaseLLMProvider {
           continue;
         }
 
-        // Capture thought signature from any non-call part
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {
@@ -874,10 +895,9 @@ export class GoogleProvider extends BaseLLMProvider {
       throw new Error("Gemini stream returned no content.");
     }
 
-    // Reconstruct the canonical parts array (thought signatures + summaries + calls) and
-    // return it as providerMetadata so the tool loop can replay this round verbatim through
-    // formatGoogleContents. The tools path never produced these parts before — a pre-existing
-    // replay hole this fix closes rather than creates.
+    // Reconstruct the canonical parts array (thought signatures + summaries + calls) and return it
+    // as providerMetadata so the tool loop can replay this round verbatim through
+    // formatGoogleContents.
     const responseParts: GeminiPart[] = [];
     if (thoughtText) responseParts.push({ text: thoughtText, thought: true });
     // A signature streamed on a part of its own (an empty text part beside the call) belongs to the
@@ -916,11 +936,13 @@ export class GoogleProvider extends BaseLLMProvider {
 
     // Only models that actually support thinking should get thinkingConfig:
     // Gemini 3 and later (thinkingLevel), 2.5-flash/pro and 2.0-flash-thinking (thinkingBudget).
-    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(model);
+    // Google answers some older ids with a newer model, whose thinking settings then apply.
+    const answering = answeringModelId(this.providerKind, model);
+    const supportsThinking = !suppressModelParameters && supportsGeminiThinking(answering);
 
     const thinkingConfig =
       this.shouldSendParameter(options, "reasoningEffort") && supportsThinking
-        ? resolveGeminiThinkingConfig(model, options, maxTokens ?? 4096)
+        ? resolveGeminiThinkingConfig(answering, options, maxTokens ?? 4096)
         : undefined;
 
     // Ensure the base URL includes the /v1beta path segment required by the Gemini API.
@@ -1042,7 +1064,11 @@ export class GoogleProvider extends BaseLLMProvider {
     if (!response.ok) {
       const errorText = await readDecodedText();
       const label = this.providerKind === "google_vertex" ? "Vertex AI Gemini API" : "Gemini API";
-      throw llmHttpErrorFromResponse(`${label} error ${response.status}: ${sanitizeApiError(errorText)}`, response);
+      throw llmHttpErrorFromResponse(
+        `${label} error ${response.status}: ${sanitizeApiError(errorText)}`,
+        response,
+        errorText,
+      );
     }
 
     // Non-streaming path (also used for proxy thinking turns)
@@ -1120,7 +1146,6 @@ export class GoogleProvider extends BaseLLMProvider {
       if (finishError) throw finishError;
 
       for (const part of parts) {
-        // Capture thought signature from any part
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {
@@ -1196,6 +1221,7 @@ export class GoogleProvider extends BaseLLMProvider {
         throw llmHttpErrorFromResponse(
           `${label} batch embedding request failed (${response.status}): ${sanitizeApiError(body)}`,
           response,
+          body,
         );
       }
       return parseGeminiBatchEmbeddingResponse((await response.json()) as GeminiEmbeddingPayload, texts.length);
@@ -1220,6 +1246,7 @@ export class GoogleProvider extends BaseLLMProvider {
         throw llmHttpErrorFromResponse(
           `${label} embedding request failed (${response.status}): ${sanitizeApiError(body)}`,
           response,
+          body,
         );
       }
       embeddings.push(parseGeminiEmbeddingResponse((await response.json()) as GeminiEmbeddingPayload));

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -122,6 +123,7 @@ test("Roleplay speech keeps tap permission through delayed synthesis and later c
     if (testInfo.project.use.hasTouch) await first.getByText('"First line."', { exact: true }).tap();
     else await first.hover();
     await first.getByRole("button", { name: /^Voice controls/ }).click();
+    await waitForPickerWindow(audioMenu);
     if (testInfo.project.use.hasTouch) await speak.tap();
     else await speak.click();
     await expect.poll(() => synthesisRequests).toBe(1);
@@ -139,6 +141,7 @@ test("Roleplay speech keeps tap permission through delayed synthesis and later c
     else await second.hover();
     await second.getByRole("button", { name: /^Voice controls/ }).click();
     const secondSpeak = audioMenu.getByRole("button", { name: "Speak", exact: true });
+    await waitForPickerWindow(audioMenu);
     if (testInfo.project.use.hasTouch) await secondSpeak.tap();
     else await secondSpeak.click();
     await expect(audioMenu.getByRole("button", { name: "Stop speaking", exact: true })).toBeVisible();

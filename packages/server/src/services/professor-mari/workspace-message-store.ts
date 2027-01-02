@@ -98,13 +98,16 @@ export async function saveRunStart(
   if (!saved) throw new Error("The Professor Mari message no longer exists.");
 }
 
-export function createAssistantMessage(chatStorage: ChatStorage, chatId: string, content: string) {
-  return chatStorage.createMessage({
-    chatId,
-    role: "assistant",
-    characterId: PROFESSOR_MARI_ID,
-    content,
-  });
+export function createAssistantMessage(chatStorage: ChatStorage, chatId: string, content: string, createdAt?: string) {
+  return chatStorage.createMessage(
+    {
+      chatId,
+      role: "assistant",
+      characterId: PROFESSOR_MARI_ID,
+      content,
+    },
+    createdAt ? { createdAt } : undefined,
+  );
 }
 
 export type AssistantRunRecord = {
@@ -191,12 +194,12 @@ export function buildAssistantMessageExtra(run: AssistantRunRecord): Record<stri
   extraUpdate.professorMariContext = run.context ?? null;
   const continuity = buildWorkspaceContinuitySnapshot({
     userText: run.promptText,
-    // History keeps only her words, so the card goes here, first because this text is cut to length: she can still
-    // read a typed "the second one".
-    assistantText:
+    // History keeps only her words, so the card goes here: she can still read a typed "the second one".
+    questionText:
       questions.length > 0
-        ? `Asked the user on a question card:\n${questions.map(describeQuestion).join("\n")}\n\n${run.assistantText}`
-        : run.assistantText,
+        ? `Asked the user on a question card:\n${questions.map(describeQuestion).join("\n")}`
+        : undefined,
+    assistantText: run.assistantText,
     commandResults: run.commandResults.slice(run.continuityResultsFrom ?? 0),
   });
   if (continuity) extraUpdate.mariWorkspaceContinuity = continuity;

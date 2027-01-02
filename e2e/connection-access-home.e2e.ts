@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -42,7 +43,7 @@ test("the connection editor protects unsaved changes and tests the connection", 
       useUIStore.getState().openModal("connection-account", { accountId });
     }, account.id);
     const editor = page.getByRole("dialog", { name: "Edit account", exact: true });
-    await expect(editor).toBeVisible();
+    await waitForPickerWindow(editor);
     // Name in the field; the line under it names the service and the model count, and no "Ready" word.
     await expect(editor.getByText("OpenAI-compatible · 1 model", { exact: true })).toBeVisible();
     await expect(editor.getByText("Ready", { exact: true })).toHaveCount(0);
@@ -61,6 +62,7 @@ test("the connection editor protects unsaved changes and tests the connection", 
     const name = editor.locator("[data-account-name]");
     await name.fill("Studio changed");
     await editor.locator(`[data-account-model-id="${connectionId}"]`).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Unsaved account changes", exact: true }));
     await page.getByRole("button", { name: "Keep editing", exact: true }).click();
     await expect(name).toHaveValue("Studio changed");
     await page.route(`**/api/connection-accounts/${account.id}`, (route) =>
@@ -69,6 +71,7 @@ test("the connection editor protects unsaved changes and tests the connection", 
         : route.fallback(),
     );
     await editor.locator(`[data-account-model-id="${connectionId}"]`).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Unsaved account changes", exact: true }));
     await page.getByRole("button", { name: "Save and continue", exact: true }).click();
     // The editor ignores Escape while a save is in flight (Cancel is off then), so let the failed save finish first.
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "deliberate fixture failure" })).toBeVisible();
@@ -86,6 +89,7 @@ test("the connection editor protects unsaved changes and tests the connection", 
     await page.unroute(`**/api/connection-accounts/${account.id}`);
     // X/Escape and navigation use the same dirty boundary.
     await page.keyboard.press("Escape");
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Unsaved account changes", exact: true }));
     await page.getByRole("button", { name: "Keep editing", exact: true }).click();
     await expect(name).toHaveValue("Studio changed");
     await name.fill("Studio proxy");

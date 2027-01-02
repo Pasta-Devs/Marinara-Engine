@@ -10,6 +10,7 @@ import { useFeaturedCharacterCards } from "../hooks/use-featured-character-cards
 import { useStatIcons } from "../hooks/use-stat-icons";
 import { useTrackerMutations } from "../hooks/use-tracker-mutations";
 import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
+import { getCharacterRowKey } from "../lib/character-tracker-data";
 import { getSpriteExpressionForCharacter } from "../lib/sprite-expressions";
 import { FeaturedCharacterTrackerCard } from "./character-card/FeaturedCharacterTrackerCard";
 import { AddRowButton, EmptySection, SectionIconButton } from "./controls/SectionControls";
@@ -48,6 +49,7 @@ export function TrackerWindowCharacters({
     characterSpriteLookup,
     characterTrackerConfig,
     characterTrackerSettings,
+    enabledAgentTypes,
     expressionSpritesEnabled,
     featuredCharacterCardKeys,
     resolveCardCharacterStatus,
@@ -111,13 +113,15 @@ export function TrackerWindowCharacters({
     <div data-component="TrackerWindowCharacters">
       {/* The drawer or detached window already supplies the Present Characters heading. */}
       <div className="flex flex-wrap items-center justify-end gap-1 px-2 py-1">
-        <SectionIconButton
-          onClick={() => onRerunSingleTracker("character-tracker")}
-          disabled={isTrackerRetryBusy}
-          title={t("ui.chat.combinedplayerpanel.reRunCharacterTrackerOnly")}
-        >
-          <RefreshCw size="0.75rem" className={cn(isTrackerRetryBusy && "animate-spin")} />
-        </SectionIconButton>
+        {enabledAgentTypes.has("character-tracker") && (
+          <SectionIconButton
+            onClick={() => onRerunSingleTracker("character-tracker")}
+            disabled={isTrackerRetryBusy}
+            title={t("ui.chat.combinedplayerpanel.reRunCharacterTrackerOnly")}
+          >
+            <RefreshCw size="0.75rem" className={cn(isTrackerRetryBusy && "animate-spin")} />
+          </SectionIconButton>
+        )}
         {characterTrackerConfig && (
           <SectionIconButton
             onClick={toggleAutoGenerateAvatars}
@@ -185,7 +189,7 @@ export function TrackerWindowCharacters({
             const cardLookupStatus = resolveCardCharacterStatus(character).status;
             const cardLookupPending = cardLookupStatus === "pending" || cardLookupStatus === "error";
             return (
-              <div key={`${chatId}-${character.characterId}-${index}`} className="@container min-w-0">
+              <div key={`${chatId}-${getCharacterRowKey(characters, index)}`} className="@container min-w-0">
                 <FeaturedCharacterTrackerCard
                   character={character}
                   spriteCharacterId={spriteCharacterId}

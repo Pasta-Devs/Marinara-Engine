@@ -21,18 +21,11 @@ export type ProfessorMariNavigationTarget =
   | { kind: "settings"; tab: ProfessorMariSettingsTab; controlId?: string; sectionId?: SettingsSectionId }
   | {
       kind: "surface";
-      surface:
-        | "card-downloads"
-        | "lorebook-downloads"
-        | "character-library"
-        | "persona-library"
-        | "lorebook-library"
-        | "agent-catalog"
-        | "game-assets";
+      surface: "card-downloads" | "lorebook-downloads" | "agent-catalog" | "game-assets";
     }
   | {
       kind: "window";
-      window: "discord" | "support" | "documentation" | "faq" | "widgets" | "tutorial" | "credits";
+      window: "discord" | "support" | "documentation" | "faq" | "widgets" | "tutorial" | "introduction" | "credits";
     }
   /** `entryId` opens a lorebook at that entry. */
   | { kind: "resource"; resource: ProfessorMariNavigationResourceKind; id: string; entryId?: string }

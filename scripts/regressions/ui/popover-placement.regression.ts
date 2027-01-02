@@ -1,4 +1,4 @@
-// Where a Popover sits next to its anchor (soup step 7, #9623).
+// Where a Popover sits next to its anchor (#9623).
 //
 // `placePopover` is the maths behind `ui/Popover`. It must:
 //   - flip above the anchor when there is no room below, and sit `gap` from it;

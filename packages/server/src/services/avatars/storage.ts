@@ -1,4 +1,4 @@
-// Avatar agents: per-owner storage (lane: base)
+// Avatar agents: per-owner storage
 // Layout, one folder per character or persona:
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/avatar.json      AvatarConfig v1 (avatarConfigSchema)
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/pngtuber/*.png    PNGTuber layers (imported or generated)
@@ -31,6 +31,7 @@ import {
   type AvatarOwnerSummary,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { temporaryPathFor } from "../../platform/atomic-write.js";
 import { isMissing } from "../../platform/folder-file-store.js";
 import { openMediaStore } from "../../platform/media-store.js";
 
@@ -131,7 +132,7 @@ async function writeFilesAtomic(writes: readonly PendingWrite[]) {
   const staged: { temporary: string; target: string }[] = [];
   try {
     for (const { target, folder, name, bytes } of writes) {
-      const temporary = `${folder}/.${name}.${crypto.randomUUID()}.tmp`;
+      const temporary = temporaryPathFor(`${folder}/${name}`);
       staged.push({ temporary, target });
       await avatarModels.write(temporary, bytes);
     }

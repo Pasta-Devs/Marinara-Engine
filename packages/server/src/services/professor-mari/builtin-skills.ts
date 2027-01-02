@@ -4,11 +4,10 @@
 // with the app: the task procedures Mari reads on demand instead of carrying in
 // her permanent prompt. platform/mari-skill-files.ts lists and reads the files.
 //
-// These are read straight from disk on every list, exactly like the user's
-// skills. That keeps a dev edit visible without restarting the server, and an
-// app update replaces the text because nothing is ever copied into DATA_DIR.
-// (Gunterlie's #7822 example skill is the opposite case: a user-space skill the
-// user owns and may edit, so it must not be shipped this way.)
+// These are read straight from disk on every list, exactly like the user's skills. That keeps a dev
+// edit visible without restarting the server, and an app update replaces the text because nothing
+// is ever copied into DATA_DIR. (A skill the user owns and may edit, like the example in #7822, is
+// a user-space skill and must not be shipped this way.)
 import { logger } from "../../lib/logger.js";
 import {
   builtinSkillFilePath,

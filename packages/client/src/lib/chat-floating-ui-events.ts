@@ -51,7 +51,7 @@ export function requestChatPeekPrompt(chatId: string) {
   window.dispatchEvent(new CustomEvent(CHAT_PEEK_PROMPT_REQUEST_EVENT, { detail: { chatId } }));
 }
 
-/** R2: opens the reply checkup under the chat's newest reply (the omnibar Fix row). */
+/** Opens the reply checkup under the chat's newest reply (the omnibar Fix row). */
 export function requestChatReplyCheckup(chatId: string) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(CHAT_REPLY_CHECKUP_REQUEST_EVENT, { detail: { chatId } }));

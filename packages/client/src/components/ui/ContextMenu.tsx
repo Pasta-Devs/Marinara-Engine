@@ -2,7 +2,7 @@
 //
 // Anchored at a point rather than an element (see `Popover` for that). Rows, keys and dismissal are shared with
 // `Popover`: `MenuItems`, `moveMenuFocus` and `useDismiss`.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils";
 import { useDismiss } from "../../hooks/use-dismiss";
@@ -35,6 +35,13 @@ export interface ContextMenuProps {
   targetDocument?: Document;
   /** Opened on a chat message: takes the chat style too, like the message menu beside it. */
   chatStyle?: boolean;
+  /**
+   * Controls above the rows. The menu is then a dialog with roomier rows. It stays open while the page scrolls, because
+   * a control may resize the page, and on a phone it leaves the page behind it easier to see.
+   */
+  header?: ReactNode;
+  /** Names the menu for screen readers. */
+  label?: string;
 }
 
 // The button under the last left press, so a menu knows which button opened it.
@@ -71,6 +78,8 @@ export function ContextMenu({
   catchOutside = false,
   targetDocument,
   chatStyle = false,
+  header,
+  label,
 }: ContextMenuProps) {
   const doc = targetDocument ?? document;
   const win = doc.defaultView ?? window;
@@ -105,17 +114,20 @@ export function ContextMenu({
     return () => observer.disconnect();
   }, [x, y, align, side, win]);
 
+  const hasHeader = header !== undefined;
+
   // Keyboard users land inside the menu, and return to where they were when it closes.
   useEffect(() => {
     if (!autoFocus) return;
     const previous = doc.activeElement instanceof win.HTMLElement ? doc.activeElement : null;
     const menu = ref.current;
     (
+      (hasHeader ? menu?.querySelector<HTMLInputElement>("input") : null) ??
       menu?.querySelector<HTMLButtonElement>('button[aria-checked="true"]:not(:disabled)') ??
       menu?.querySelector<HTMLButtonElement>("button:not(:disabled)")
     )?.focus({ preventScroll: true });
     return () => previous?.focus({ preventScroll: true });
-  }, [autoFocus, doc, win]);
+  }, [autoFocus, doc, hasHeader, win]);
 
   // Arrow keys reach the menu even while focus is still on the page, except from a text field. A point-anchored
   // menu can't follow the page, so scrolling the page behind it or resizing the window closes it.
@@ -124,10 +136,7 @@ export function ContextMenu({
       const menu = ref.current;
       const active = doc.activeElement;
       if (!menu) return;
-      const typing =
-        active instanceof win.HTMLElement &&
-        !menu.contains(active) &&
-        active.matches("input, textarea, select, [contenteditable]");
+      const typing = active instanceof win.HTMLElement && active.matches("input, textarea, select, [contenteditable]");
       if (!typing) moveMenuFocus(menu, e);
     };
     const onScroll = (e: Event) => {
@@ -135,24 +144,33 @@ export function ContextMenu({
     };
     win.addEventListener("keydown", onKey, true);
     const raf = win.requestAnimationFrame(() => {
-      win.addEventListener("scroll", onScroll, true);
-      win.addEventListener("resize", onClose);
+      win.addEventListener(hasHeader ? "wheel" : "scroll", onScroll, true);
+      // A sheet hangs on no point, and an Android keyboard that closes as it opens resizes the window.
+      if (!sheet) win.addEventListener("resize", onClose);
     });
     return () => {
       win.cancelAnimationFrame(raf);
       win.removeEventListener("keydown", onKey, true);
-      win.removeEventListener("scroll", onScroll, true);
+      win.removeEventListener(hasHeader ? "wheel" : "scroll", onScroll, true);
       win.removeEventListener("resize", onClose);
     };
-  }, [onClose, doc, win]);
+  }, [onClose, doc, hasHeader, sheet, win]);
 
   return createPortal(
     <>
       {/* Catches the outside tap: the outside-press handler closes the menu and the tap lands here, not on the page. */}
-      {sheet && <div aria-hidden="true" data-layer-backdrop className="fixed inset-0 bg-black/55" style={{ zIndex }} />}
+      {sheet && (
+        <div
+          aria-hidden="true"
+          data-layer-backdrop
+          className={cn("fixed inset-0", hasHeader ? "bg-black/25" : "bg-black/55")}
+          style={{ zIndex }}
+        />
+      )}
       <div
         ref={ref}
-        role="menu"
+        role={hasHeader ? "dialog" : "menu"}
+        aria-label={label}
         style={
           sheet
             ? { position: "fixed", left: 0, right: 0, bottom: 0, zIndex }
@@ -166,12 +184,22 @@ export function ContextMenu({
               )
             : cn(
                 "mari-menu mari-context-menu max-h-[calc(var(--mari-visual-viewport-height,100dvh)-0.5rem)] min-w-[12rem] max-w-[min(20rem,calc(100vw-0.5rem))] overflow-y-auto py-1 animate-fade-in-up",
+                hasHeader && "w-[19rem] p-1.5",
                 chatStyle && "mari-chat-style-surface",
               )
         }
         onContextMenu={(e) => e.preventDefault()}
       >
-        <MenuItems items={items} onClose={onClose} sheet={sheet} destructiveTone={destructiveTone} />
+        {header}
+        {hasHeader && <div aria-hidden="true" className="mb-1 border-t border-[var(--border)]/70" />}
+        <MenuItems
+          items={items}
+          onClose={onClose}
+          sheet={sheet}
+          roomy={hasHeader}
+          inMenu={!hasHeader}
+          destructiveTone={destructiveTone}
+        />
       </div>
     </>,
     doc.body,

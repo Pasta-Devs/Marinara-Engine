@@ -1,5 +1,6 @@
 import { logger } from "../../lib/logger.js";
 import { fileInfo } from "../../platform/files.js";
+import { segmentNumber, segmentNumberWidth, type SegmentDigitStyle } from "../../utils/segment-digits.js";
 import { getSharp } from "../../utils/sharp.js";
 import { bytesToBase64 } from "@marinara-engine/shared";
 
@@ -35,63 +36,9 @@ export const EMOJI_SHEET_MAX_ITEMS: Record<EmojiSheetKind, number> = { emoji: 30
 const GRID_LINE = "#4a4a4a";
 const TILE_BACKGROUND = { r: 168, g: 168, b: 168 };
 const STRIP_BACKGROUND = "#ffffff";
-const DIGIT_COLOR = "#111111";
 const TILE_INSET = 4;
 
-/** Seven-segment digits: a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle. */
-const DIGIT_SEGMENTS: Record<string, string> = {
-  "0": "abcdef",
-  "1": "bc",
-  "2": "abged",
-  "3": "abgcd",
-  "4": "fgbc",
-  "5": "afgcd",
-  "6": "afgedc",
-  "7": "abc",
-  "8": "abcdefg",
-  "9": "abcdfg",
-};
-
-const DIGIT_WIDTH = 12;
-const DIGIT_HEIGHT = 20;
-const DIGIT_STROKE = 3;
-const DIGIT_GAP = 4;
-
-function digitRects(digit: string, left: number, y: number): string {
-  const w = DIGIT_WIDTH;
-  // A "1" is only its right-hand segments; centre them so "1" doesn't read as sitting off to one side.
-  const x = digit === "1" ? left - Math.round((w - DIGIT_STROKE) / 2) : left;
-  const h = DIGIT_HEIGHT;
-  const t = DIGIT_STROKE;
-  const half = Math.round(h / 2);
-  const segments: Record<string, [number, number, number, number]> = {
-    a: [x, y, w, t],
-    b: [x + w - t, y, t, half + 1],
-    c: [x + w - t, y + half - 1, t, h - half + 1],
-    d: [x, y + h - t, w, t],
-    e: [x, y + half - 1, t, h - half + 1],
-    f: [x, y, t, half + 1],
-    g: [x, y + half - Math.floor(t / 2), w, t],
-  };
-  return [...(DIGIT_SEGMENTS[digit] ?? "")]
-    .map((segment) => {
-      const [rx, ry, rw, rh] = segments[segment]!;
-      return `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${DIGIT_COLOR}"/>`;
-    })
-    .join("");
-}
-
-function numberRects(value: number, centerX: number, top: number): string {
-  const digits = String(value);
-  const width = digits.length * DIGIT_WIDTH + (digits.length - 1) * DIGIT_GAP;
-  let x = Math.round(centerX - width / 2);
-  let out = "";
-  for (const digit of digits) {
-    out += digitRects(digit, x, top);
-    x += DIGIT_WIDTH + DIGIT_GAP;
-  }
-  return out;
-}
+const DIGITS: SegmentDigitStyle = { width: 12, height: 20, stroke: 3, gap: 4, color: "#111111" };
 
 export function emojiSheetGeometry(kind: EmojiSheetKind, count: number) {
   const { tile, strip, columns } = LAYOUT[kind];
@@ -112,7 +59,8 @@ export function buildEmojiSheetBackgroundSvg(kind: EmojiSheetKind, numbers: numb
     const y = Math.floor(index / g.cols) * g.cellHeight;
     body += `<rect x="${x + 1}" y="${y + 1}" width="${g.cellWidth - 2}" height="${g.tile - 1}" fill="${tileFill}"/>`;
     body += `<rect x="${x + 1}" y="${y + g.tile}" width="${g.cellWidth - 2}" height="${g.strip - 1}" fill="${STRIP_BACKGROUND}"/>`;
-    body += numberRects(value, x + g.cellWidth / 2, y + g.tile + Math.round((g.strip - DIGIT_HEIGHT) / 2));
+    const numberLeft = Math.round(x + (g.cellWidth - segmentNumberWidth(value, DIGITS)) / 2);
+    body += segmentNumber(value, numberLeft, y + g.tile + Math.round((g.strip - DIGITS.height) / 2), DIGITS);
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${g.width}" height="${g.height}"><rect width="100%" height="100%" fill="${GRID_LINE}"/>${body}</svg>`;
 }

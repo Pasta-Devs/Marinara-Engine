@@ -1,6 +1,6 @@
-// One-click generation on the 2D Avatars agent page (lane: generation)
+// One-click generation on the 2D Avatars agent page
 // PNGTuber blink/talk pictures and a mesh avatar from the owner's sprites, through /api/avatar-generation.
-// The base lane's setup mounts this through AVATAR_GENERATION_PANEL for the chosen character or persona.
+// The setup page mounts this through AVATAR_GENERATION_PANEL for the chosen character or persona.
 // Results stay in the browser until the user keeps them, so the owner's avatar does not change before that.
 // Faces without a background come from sprite generation (SpriteGenerationModal, as in the character and
 // persona editors): it draws them from the avatar on a plain colour, removes it and saves them as sprites. A saved
@@ -32,6 +32,7 @@ import {
   type ImagePromptOverride,
   type ImagePromptReviewItem,
 } from "../../../components/ui/ImagePromptReviewModal";
+import { useCharacterSheetReference } from "../../../components/ui/character-sheet-reference";
 import { avatarModelKeys, type AvatarKindSetupPanelProps } from "../contract";
 import { TALKING_HEAD_FACE_LABEL_KEYS, errorMessage } from "../renderers/pngtuber/PngtuberSetupPanel";
 import {
@@ -61,19 +62,20 @@ function cardRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-/** The avatar and look the character and persona editors give the sprite generator (the image appearance
+/** The avatar, look and character sheet the character and persona editors give the sprite generator (the image appearance
  *  when it is on), from the owner's loaded card: the row from `/characters/:id` or the persona. Null until
  *  it has loaded. */
 function spriteGeneratorSeed(
   character: unknown,
   persona: Persona | undefined,
-): { avatarUrl: string | null; appearance: string } | null {
+): { avatarUrl: string | null; appearance: string; sheet: Parameters<typeof useCharacterSheetReference>[2] } | null {
   if (persona) {
     const { imageAppearanceEnabled, imageAppearance } = persona;
     const look = persona.appearance || persona.description;
     return {
       avatarUrl: persona.avatarPath,
       appearance: readImageAppearanceOverride({ imageAppearanceEnabled, imageAppearance }, look) ?? "",
+      sheet: persona,
     };
   }
   if (!character) return null;
@@ -84,6 +86,7 @@ function spriteGeneratorSeed(
   return {
     avatarUrl: typeof row.avatarPath === "string" && row.avatarPath ? row.avatarPath : null,
     appearance: readImageAppearanceOverride(extensions, typeof look === "string" ? look : null) ?? "",
+    sheet: extensions,
   };
 }
 
@@ -121,6 +124,7 @@ export function AvatarGenerationPanel({ owner, config, onChanged }: AvatarKindSe
       })
     : null;
   const seed = useMemo(() => spriteGeneratorSeed(character.data, persona.data), [character.data, persona.data]);
+  const characterSheet = useCharacterSheetReference(owner.ownerType, owner.ownerId, seed?.sheet);
   const imageConnections = useMemo(
     () => ((connectionList ?? []) as ConnectionRow[]).filter((row) => row.provider === "image_generation"),
     [connectionList],
@@ -224,7 +228,6 @@ export function AvatarGenerationPanel({ owner, config, onChanged }: AvatarKindSe
                 kind="image"
                 value={imageConnectionId}
                 onChange={setChosenImageConnectionId}
-                className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
               />
             </label>
           ) : (
@@ -270,6 +273,7 @@ export function AvatarGenerationPanel({ owner, config, onChanged }: AvatarKindSe
             existingExpressionSprites={portraitSprites}
             defaultAppearance={seed.appearance}
             defaultAvatarUrl={seed.avatarUrl}
+            characterSheet={characterSheet}
             // The six main faces, chosen at first, and the 23 extra feelings that fall back to them, each with open
             // eyes and a closed mouth for its blink and talk pictures to change.
             expressionChoices={TALKING_HEAD_FACE_KEYS}

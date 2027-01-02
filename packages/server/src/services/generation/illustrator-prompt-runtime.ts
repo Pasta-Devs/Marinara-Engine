@@ -51,7 +51,7 @@ export type IllustratorPromptRuntime = {
 
 /**
  * Resolve the text-generation runtime that writes Illustrator prompts.
- * A per-chat Prompt Model selection takes precedence over the chat's main
+ * A per-chat Prompt model selection takes precedence over the chat's main
  * connection for every caller, including Conversation selfie generation.
  */
 export async function resolveIllustratorPromptRuntime(args: {
@@ -73,7 +73,7 @@ export async function resolveIllustratorPromptRuntime(args: {
 
   // A local pick must not reach the remote Agents fallback: without a local model it fails here instead.
   if (connectionId === LOCAL_SIDECAR_CONNECTION_ID && localModels.chat.getConfiguredModelRef() === null) {
-    throw new Error("Local Model writes Illustrator prompts, but no local model is set up.");
+    throw new Error("Local model writes Illustrator prompts, but no local model is set up.");
   }
   if (connectionId === UTILITY_SIDECAR_CONNECTION_ID) {
     const entry = await buildUtilitySidecarEntry("illustrator");
@@ -127,19 +127,19 @@ export async function resolveIllustratorPromptRuntime(args: {
   if (!connection) {
     throw new Error(
       overrideConnectionId
-        ? "The selected selfie Prompt Model connection could not be found."
+        ? "The selected selfie prompt model connection could not be found."
         : "The conversation connection could not be found.",
     );
   }
   if (connection.provider === "image_generation" || connection.provider === "video_generation") {
-    throw new Error("The selected selfie Prompt Model must be a text-generation connection.");
+    throw new Error("The selected selfie prompt model must be a text-generation connection.");
   }
 
   const model = connection.model.trim();
   if (!model && !allowsDefaultChatModel(connection))
-    throw new Error("The selected selfie Prompt Model has no model configured.");
+    throw new Error("The selected selfie prompt model has no model configured.");
   const baseUrl = args.resolveBaseUrl(connection);
-  if (!baseUrl) throw new Error("The selected selfie Prompt Model has no usable Base URL.");
+  if (!baseUrl) throw new Error("The selected selfie prompt model has no usable Base URL.");
 
   const modelAccessPolicy = resolveModelAccessPolicy({
     provider: connection.provider,

@@ -3,18 +3,21 @@ import { logger } from "../../lib/logger.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import type { AtlasCloudModelLimits, AtlasCloudModelOptionField } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
-import { bytesToBase64, finiteNumberOrNull } from "@marinara-engine/shared";
+import { bytesToBase64, finiteNumberOrNull, fitResolution } from "@marinara-engine/shared";
 
 /**
  * Atlas Cloud publishes one OpenAPI document per model. Its `Input` schema is the only
  * authoritative list of the fields a model accepts, so video requests are shaped from it
- * instead of assuming every model takes the same body.
+ * instead of assuming every model takes the same body. Picture requests read their shape,
+ * resolution and reference pictures from it too.
  */
 export interface AtlasCloudSchemaProperty {
   type: string | null;
   enum: Array<string | number> | null;
   minimum: number | null;
   maximum: number | null;
+  /** The most entries a list input takes. */
+  maxItems: number | null;
   default: unknown;
   description: string | null;
 }
@@ -89,6 +92,7 @@ export function parseAtlasCloudModelSchema(document: unknown): AtlasCloudModelIn
       enum: rawEnum.length > 0 ? rawEnum : null,
       minimum: finiteNumberOrNull(rawProperty.minimum),
       maximum: finiteNumberOrNull(rawProperty.maximum),
+      maxItems: finiteNumberOrNull(rawProperty.maxItems),
       default: rawProperty.default,
       description:
         typeof rawProperty.description === "string" && rawProperty.description.trim()
@@ -179,22 +183,11 @@ function resolutionHeight(value: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** Picks the model's own spelling of the requested resolution, or its nearest plain `<height>p` tier. */
+/** Picks the model's own spelling of the requested resolution, or the one that stands in for it. */
 function snapResolution(requested: string, property: AtlasCloudSchemaProperty): string | null {
   const allowed = (property.enum ?? []).filter((entry): entry is string => typeof entry === "string");
   if (allowed.length === 0) return requested;
-  const exact = allowed.find((entry) => entry.toLowerCase() === requested.toLowerCase());
-  if (exact) return exact;
-  const requestedHeight = resolutionHeight(requested);
-  if (requestedHeight === null) return null;
-  let best: { value: string; distance: number } | null = null;
-  for (const entry of allowed) {
-    const height = resolutionHeight(entry);
-    if (height === null) continue;
-    const distance = Math.abs(height - requestedHeight);
-    if (!best || distance < best.distance) best = { value: entry, distance };
-  }
-  return best?.value ?? null;
+  return fitResolution(requested, allowed) ?? null;
 }
 
 /** Chooses a `width*height` entry by orientation first, then aspect ratio, then the requested height tier. */

@@ -1,7 +1,8 @@
-// platform/capability-native-dependencies.service.ts for the phone build (#11270). A package's server code runs from a
-// copy on disk linked to the server's node_modules, which a phone does not have, so there is nothing to link. The
-// error class is the computer's own, from a Node-free file, so services/capability-packages/
-// capability-module-runtime.service.ts can still test for it.
+// platform/capability-native-dependencies.service.ts for the phone build (#11270). A computer runs a package's server
+// code from a copy on disk linked to the server's node_modules. The file a phone runs (capability-runtime-snapshots.ts)
+// brings what it imports, and a phone has no node_modules, so there is nothing to link. The error class is the
+// computer's own, from a Node-free file, so services/capability-packages/capability-module-runtime.service.ts can still
+// test for it.
 import type * as Platform from "../platform/capability-native-dependencies.service.js";
 import { refuse } from "./not-available.js";
 import type { WebVersionOf } from "./shape.js";

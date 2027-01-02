@@ -20,7 +20,7 @@ import { ContextBudgetGauge, ContextBudgetIndicator } from "./ContextBudgetIndic
 import { ConnectionSwitcherBody, useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { CharacterPickerList } from "../characters/CharacterPickerList";
 import { chatPlayerCardId } from "@marinara-engine/shared";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 
 export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: ProfessorMariContextBudget | null }) {
   const { t: localizeUi } = useUiTranslation();
@@ -40,7 +40,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const playerCharacter = playerId ? characters.find((character) => character.id === playerId) : undefined;
   // Known: a played character, or a card the loaded character list holds, is a character; one the loaded list lacks is
   // a persona. Unknown while the list loads or is unavailable: the id goes to both lists, which keeps the picker's
-  // loading state and a persona's check, as before #10015.
+  // loading state and a persona's check (#10015).
   const playerLibrary: "character" | "persona" | "unknown" = !playerId
     ? "unknown"
     : chat?.personaCharacterId || playerCharacter
@@ -161,7 +161,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
                   current={chatPick.current}
                   onApply={chatPick.apply}
                   onDone={closeMenu}
-                  showLocalModel={chatMode !== "game" && !IS_LITE_BUILD}
+                  showLocalModel={chatMode !== "game" && HAS_LOCAL_MODELS}
                   shuffle={{ active: isRandom, onToggle: handleToggleRandom }}
                   followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault }}
                 />

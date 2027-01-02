@@ -655,10 +655,10 @@ try {
     });
     assert.deepEqual(worldBattlefieldIssues(map), []);
     assert.deepEqual(worldBattlefieldIssues({ ...map, growth: ["g"] }), [
-      "Its growth rows are not the shape of its tiles",
+      "The growth rows do not match the size of the tile rows",
     ]);
     assert.deepEqual(worldBattlefieldIssues({ ...map, events: [map.events![0]!, map.events![0]!] }), [
-      "Two board events are numbered e1",
+      "Two board events have the id e1",
     ]);
     assert.equal(
       worldBattlefieldMapSchema.safeParse({

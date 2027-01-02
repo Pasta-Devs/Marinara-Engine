@@ -3,9 +3,15 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, RefreshCw, X } from "lucide-react";
 import type { CapabilityLocalizationContext } from "@marinara-engine/shared";
 import { useCapabilityConnectionPicker } from "../../hooks/use-capability-connection-picker";
-import { retryCapabilityClientModule, useCapabilityClientModuleState } from "../../hooks/use-capability-packages";
+import {
+  isInstalledCapabilityStarting,
+  retryCapabilityClientModule,
+  useCapabilityClientModuleState,
+  useInstalledCapabilityPackages,
+} from "../../hooks/use-capability-packages";
 import { cn } from "../../lib/utils";
 import { reloadBrowser } from "../../lib/browser-runtime";
+import { translate } from "../../localization/i18n";
 
 type CapabilityElementNode = HTMLElement & {
   capabilityProps?: Record<string, unknown>;
@@ -58,14 +64,18 @@ function CapabilityLoadingState({
   style,
   name,
   onClose,
+  starting = false,
 }: Pick<CapabilityElementProps, "packageId" | "view" | "className"> & {
   style?: CSSProperties;
   name?: string | null;
   onClose?: () => void;
+  starting?: boolean;
 }) {
   const { t } = useTranslation();
   const displayName = capabilityName(packageId, name);
-  const statusCopy = t("capabilities.loading", { name: displayName });
+  const statusCopy = t(starting ? "capabilities.starting" : "capabilities.loading", { name: displayName });
+  // A start can take a while, so it says so on screen and not only to screen readers.
+  const statusClass = starting ? "block text-sm text-[var(--muted-foreground)]" : "sr-only";
   if (view === "surface") {
     return (
       <span
@@ -86,7 +96,7 @@ function CapabilityLoadingState({
         aria-label={statusCopy}
         className={cn(
           className === "contents" ? undefined : className,
-          "inline-flex h-9 w-9 animate-pulse rounded-lg bg-[var(--muted)]/70",
+          "inline-flex h-9 w-9 animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--muted)]/70",
         )}
         data-capability-client-state="loading"
         data-capability-package-id={packageId}
@@ -98,17 +108,17 @@ function CapabilityLoadingState({
       <div
         className={cn(
           className === "contents" ? undefined : className,
-          "flex min-h-64 items-center justify-center px-5",
+          "flex min-h-64 items-center justify-center px-5 py-4",
         )}
         style={style}
         data-capability-client-state="loading"
         data-capability-package-id={packageId}
       >
         <div className="w-full max-w-sm space-y-3" role="status" aria-live="polite">
-          <span className="sr-only">{statusCopy}</span>
-          <div className="h-4 w-36 animate-pulse rounded bg-[var(--muted)]" />
-          <div className="h-3 w-full animate-pulse rounded bg-[var(--muted)]/70" />
-          <div className="h-3 w-3/4 animate-pulse rounded bg-[var(--muted)]/70" />
+          <span className={statusClass}>{statusCopy}</span>
+          <div className="h-4 w-36 animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]" />
+          <div className="h-3 w-full animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]/70" />
+          <div className="h-3 w-3/4 animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]/70" />
         </div>
       </div>
     );
@@ -122,12 +132,12 @@ function CapabilityLoadingState({
         data-capability-package-id={packageId}
       >
         <div className="w-full max-w-sm space-y-3">
-          <span role="status" aria-live="polite" className="sr-only">
+          <span role="status" aria-live="polite" className={statusClass}>
             {statusCopy}
           </span>
-          <div className="h-4 w-36 animate-pulse rounded bg-[var(--muted)]" />
-          <div className="h-3 w-full animate-pulse rounded bg-[var(--muted)]/70" />
-          <div className="h-3 w-3/4 animate-pulse rounded bg-[var(--muted)]/70" />
+          <div className="h-4 w-36 animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]" />
+          <div className="h-3 w-full animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]/70" />
+          <div className="h-3 w-3/4 animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]/70" />
           {onClose ? (
             <button
               type="button"
@@ -152,11 +162,11 @@ function CapabilityLoadingState({
         data-capability-package-id={packageId}
       >
         <div className="mx-auto w-full max-w-3xl space-y-4" role="status" aria-live="polite">
-          <span className="sr-only">{statusCopy}</span>
-          <div className="h-5 w-48 animate-pulse rounded bg-[var(--muted)]" />
-          <div className="h-3 w-full animate-pulse rounded bg-[var(--muted)]/70" />
-          <div className="h-3 w-2/3 animate-pulse rounded bg-[var(--muted)]/70" />
-          <div className="h-32 animate-pulse rounded-xl bg-[var(--muted)]/45" />
+          <span className={statusClass}>{statusCopy}</span>
+          <div className="h-5 w-48 animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]" />
+          <div className="h-3 w-full animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]/70" />
+          <div className="h-3 w-2/3 animate-pulse motion-reduce:animate-none rounded bg-[var(--muted)]/70" />
+          <div className="h-32 animate-pulse motion-reduce:animate-none rounded-xl bg-[var(--muted)]/45" />
           {onClose ? (
             <button
               type="button"
@@ -170,6 +180,23 @@ function CapabilityLoadingState({
       </div>
     );
   }
+  if (starting) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        style={style}
+        className={cn(
+          className === "contents" ? undefined : className,
+          "flex min-h-14 w-full items-center justify-center rounded-lg bg-[var(--muted)]/55 px-3 text-center",
+        )}
+        data-capability-client-state="starting"
+        data-capability-package-id={packageId}
+      >
+        <span className={statusClass}>{statusCopy}</span>
+      </div>
+    );
+  }
   return (
     <div
       role="status"
@@ -179,7 +206,7 @@ function CapabilityLoadingState({
       className={cn(
         className === "contents" ? undefined : className,
         view === "world-map" ? "min-h-32 h-full" : "h-14",
-        "w-full animate-pulse rounded-lg bg-[var(--muted)]/55",
+        "w-full animate-pulse motion-reduce:animate-none rounded-lg bg-[var(--muted)]/55",
       )}
       data-capability-client-state="loading"
       data-capability-package-id={packageId}
@@ -406,6 +433,8 @@ export function CapabilityElement({
   const { i18n: localization } = useTranslation();
   const ref = useRef<CapabilityElementNode | null>(null);
   const clientModule = useCapabilityClientModuleState(packageId);
+  const installedPackage = useInstalledCapabilityPackages().data?.find((item) => item.id === packageId);
+  const starting = Boolean(installedPackage && isInstalledCapabilityStarting(installedPackage));
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const tag = capabilityTag(packageId);
   const registered = typeof customElements !== "undefined" && Boolean(customElements.get(tag));
@@ -448,14 +477,30 @@ export function CapabilityElement({
     const node = ref.current;
     const onRuntimeError = (event: Event) => {
       const detail = (event as CustomEvent<{ message?: unknown }>).detail;
-      setRuntimeError(typeof detail?.message === "string" ? detail.message : "Capability client runtime failed");
+      setRuntimeError(
+        typeof detail?.message === "string" ? detail.message : translate("capabilities.failure.runtime.error"),
+      );
     };
     node.addEventListener("marinara-capability-runtime-error", onRuntimeError);
     if (node.capabilityRuntimeError) setRuntimeError(node.capabilityRuntimeError);
     node.capabilityProps = localizedCapabilityProps;
     node.dispatchEvent(new CustomEvent("marinara-capability-props"));
     return () => node.removeEventListener("marinara-capability-runtime-error", onRuntimeError);
-  }, [clientModule.attempt, clientModule.status, localizedCapabilityProps, runtimeError, tag]);
+  }, [clientModule.attempt, clientModule.status, localizedCapabilityProps, runtimeError, starting, tag]);
+
+  if (starting) {
+    return (
+      <CapabilityLoadingState
+        starting
+        packageId={packageId}
+        view={view}
+        className={className}
+        style={capabilityStyle(capabilityProps)}
+        name={installedPackage?.manifest.name}
+        onClose={onClose}
+      />
+    );
+  }
 
   if (clientModule.status === "error") {
     return (

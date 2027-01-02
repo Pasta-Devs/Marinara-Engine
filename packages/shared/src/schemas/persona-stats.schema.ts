@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Status bars and RPG stats, checked the same way through the persona route and the card route (#10015 D4d-2a).
+// Status bars and RPG stats, checked the same way through the persona route and the card route (#10015).
 // Their own file, because the persona schema imports the character schema.
 
 const finiteNumberSchema = z.number().finite();

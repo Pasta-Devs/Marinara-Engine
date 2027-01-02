@@ -21,6 +21,7 @@ const PAGE = {
   "core-page.mjs": "core/core-page.mjs",
   "core-worker.mjs": "core/core-worker.mjs",
   "core-hop.mjs": "core/core-hop.mjs",
+  "android-sockets.mjs": "core/android-sockets.mjs",
   "strings.mjs": "core/strings.mjs",
   "relay-protocol.mjs": "core/relay-protocol.mjs",
   "device-files.mjs": "core/device-files.mjs",
@@ -35,4 +36,7 @@ execFileSync(process.execPath, [join(root, "scripts/build-web-core.mjs"), "--out
   stdio: "inherit",
 });
 for (const [name, from] of Object.entries(PAGE)) copyFileSync(join(here, from), join(out, name));
+// The storage format of this core's data, which the app compares with a channel's bundle before it switches
+// (ChannelBundles.java).
+copyFileSync(join(root, "storage-format.json"), join(out, "storage-format.json"));
 console.log(`The core's page and bundle are in ${out}`);

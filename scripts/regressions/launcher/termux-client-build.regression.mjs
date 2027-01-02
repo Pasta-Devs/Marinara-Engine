@@ -170,7 +170,7 @@ try {
       delegateDirectAndroidBuild();
       const fs = require("node:fs");
       const heap = require("node:v8").getHeapStatistics().heap_size_limit;
-      fs.appendFileSync("steps", "vite:" + (process.env.SKIP_PWA ?? "") + ":" + heap + "\\n");
+      fs.appendFileSync("steps", "vite:" + heap + "\\n");
       fs.rmSync("dist", { recursive: true, force: true });
       fs.mkdirSync("dist/.vite", { recursive: true });
       fs.mkdirSync("dist/assets");
@@ -197,7 +197,7 @@ try {
   const serverHeap = "--max-old-space-size=1024";
   const android = `--import=${pathToFileURL(join(fixture, "android.mjs")).href}`;
   const baseEnv = { ...process.env, MARINARA_LOW_MEMORY_BUILD: "0", NODE_OPTIONS: serverHeap };
-  for (const name of ["SKIP_PWA", "MARINARA_EXPLICIT_NODE_HEAP", "MARINARA_CLIENT_BUILD_SCRIPT"]) delete baseEnv[name];
+  for (const name of ["MARINARA_EXPLICIT_NODE_HEAP", "MARINARA_CLIENT_BUILD_SCRIPT"]) delete baseEnv[name];
   const raisedHeap = heapLimitFor(buildHeap(totalmem()));
   const serverHeapLimit = heapLimitFor(1024);
   const build = (label, command, args, env, expectedSteps) => {
@@ -214,7 +214,7 @@ try {
     build_termux_client
   `;
 
-  build("Termux launcher", "bash", ["-c", termuxLauncherScript], {}, `vite:1:${raisedHeap}\nguest\n`);
+  build("Termux launcher", "bash", ["-c", termuxLauncherScript], {}, `vite:${raisedHeap}\nguest\n`);
   assert.doesNotThrow(
     () => checkClientBuild(join(fixture, "dist")),
     "the real Termux helper must produce the complete client, including guest assets",
@@ -224,7 +224,7 @@ try {
     "bash",
     ["-c", termuxLauncherScript],
     { MARINARA_EXPLICIT_NODE_HEAP: "1" },
-    `vite:1:${serverHeapLimit}\nguest\n`,
+    `vite:${serverHeapLimit}\nguest\n`,
   );
 
   // The in-app updater runs `pnpm --filter @marinara-engine/client build` on Android under the
@@ -240,7 +240,7 @@ try {
     process.execPath,
     ["scripts/build.mjs"],
     { NODE_OPTIONS: `${android} ${serverHeap}` },
-    `vite:1:${raisedHeap}\nguest\n`,
+    `vite:${raisedHeap}\nguest\n`,
   );
   assert.doesNotThrow(() => checkClientBuild(join(fixture, "dist")));
 
@@ -255,16 +255,16 @@ try {
     "v2.4.6 Termux launcher after updating",
     process.execPath,
     ["node_modules/vite/bin/vite.js", "build"],
-    { NODE_OPTIONS: `${android} ${serverHeap}`, SKIP_PWA: "1" },
-    `vite:1:${raisedHeap}\nguest\n`,
+    { NODE_OPTIONS: `${android} ${serverHeap}` },
+    `vite:${raisedHeap}\nguest\n`,
   );
   assert.doesNotThrow(
     () => checkClientBuild(join(fixture, "dist")),
     "the old launcher's first build after updating must produce the complete client",
   );
 
-  build("desktop", process.execPath, ["scripts/build.mjs"], {}, `tsc\nvite::${serverHeapLimit}\nguest\n`);
-  assert.doesNotThrow(() => checkClientBuild(join(fixture, "dist")), "desktop retains typechecking and PWA policy");
+  build("desktop", process.execPath, ["scripts/build.mjs"], {}, `tsc\nvite:${serverHeapLimit}\nguest\n`);
+  assert.doesNotThrow(() => checkClientBuild(join(fixture, "dist")), "desktop retains typechecking");
   // A desktop type-check that runs out of a heap the user set says how to fix it.
   write("steps", "");
   const outOfMemory = spawnSync(process.execPath, ["scripts/build.mjs"], {
@@ -280,7 +280,7 @@ try {
     process.execPath,
     ["node_modules/vite/bin/vite.js", "build"],
     {},
-    `vite::${serverHeapLimit}\n`,
+    `vite:${serverHeapLimit}\n`,
   );
   console.info("Termux, in-app update, old launcher and desktop client build regression passed.");
 } finally {
@@ -425,7 +425,7 @@ try {
     const recordFile = join(workspace, `record-${arch}`);
     writeFileSync(recordFile, "");
     const env = { ...process.env, FIXTURE_RECORD: recordFile, NODE_OPTIONS: `--import=${pathToFileURL(preload).href}` };
-    for (const name of ["SKIP_PWA", "MARINARA_EXPLICIT_NODE_HEAP", "MARINARA_CLIENT_BUILD_SCRIPT"]) delete env[name];
+    for (const name of ["MARINARA_EXPLICIT_NODE_HEAP", "MARINARA_CLIENT_BUILD_SCRIPT"]) delete env[name];
     const built = spawnSync(process.execPath, [join(client, "scripts/build.mjs")], {
       cwd: client,
       env,

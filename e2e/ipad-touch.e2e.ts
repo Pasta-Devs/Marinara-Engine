@@ -1,5 +1,6 @@
 import { devices, expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -42,6 +43,7 @@ test("tapping a roleplay in the iPad chat list opens it", async ({ page, request
 
     const chatList = page.locator('[data-component="ChatSidebarPanel"]');
     await expect(chatList).toBeVisible();
+    await waitForSidebar(page);
     await chatList.locator('[data-tour="chat-mode-roleplay"]').tap();
     await chatList.locator(`[data-chat-id="${chat.id}"]`).tap();
 
@@ -183,7 +185,7 @@ test("Support Diagnostics copies while the iPad tap is still being handled", asy
   await page.goto("/");
 
   await page.locator("#settings-topic-support-diagnostics").tap();
-  await page.getByRole("button", { name: "Copy Support Diagnostics", exact: true }).tap();
+  await page.getByRole("button", { name: "Copy support diagnostics", exact: true }).tap();
 
   await expect(page.getByText("Support diagnostics copied.", { exact: true })).toBeVisible();
   await expect

@@ -4,6 +4,7 @@ import {
   characterCustomFieldTrackerLockKey,
   characterStatTrackerLockKey,
   characterTrackerLockPrefix,
+  clamp,
   customTrackerFieldLockPrefix,
   normalizeInventoryTrackerRows,
   normalizeGroupChatMode,
@@ -14,7 +15,9 @@ import {
   renameTrackerFieldLockPrefixes,
   trackerIdentitySlug,
   isTrackerFieldLocked,
+  findPersonaStatBar,
   personaStatComparableName,
+  personaStatMin,
   personaStatTrackerLockKey,
   personaPoolTrackerLockKey,
   personaPoolTrackerLockPrefix,
@@ -38,12 +41,15 @@ import {
   parseTrackerHiddenFields,
   resolveTrackerRowsUpdate,
   roleplayInventoryTrackerRowLockPrefix,
-  resolveChatPersonaCandidate,
   type CharacterStat,
+  type PersonaStatBar,
   type GameState,
   type InventoryTrackerRow,
   type InventoryTrackerGroup,
   type PlayerStats,
+  isNarratorMessage,
+  messageSpeakerId,
+  NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
 import { resolvePersonaStatBars } from "../../services/agents/persona-stat-bars.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
@@ -73,7 +79,6 @@ export {
   resolveRoleplayChatSummaryPromptSource,
 } from "../../services/generation/roleplay-summary-retrieval.js";
 export {
-  appendReadableAttachmentsToContent,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
   parseExtra,
@@ -84,14 +89,12 @@ export {
   normalizeServiceTier,
   parseStoredGenerationParameters,
   resolveProviderTopK,
-  type StoredGenerationParameters,
 } from "../../services/generation/generation-parameters.js";
 export { resolveKnowledgeSourceLorebookIds } from "../../services/generation/knowledge-agent-settings.js";
 export {
   getMessageConversationStartCharacterIds,
   getMessageHiddenFromAICharacterIds,
   isMessageHiddenFromAI,
-  isMessageHiddenFromAIForCharacter,
 } from "../../services/generation/message-history.js";
 export {
   appendGenerationTailMessages,
@@ -100,12 +103,9 @@ export {
   buildGenerationGuideInstruction,
   dedupeLastMessageWrappers,
   endPromptOnAssistantPrefill,
-  findLastIndex,
   findTrackerContextInsertIndex,
   formatConversationInstructionsForWrap,
-  formatSeparateAgentInjection,
   groupSpeakerInstruction,
-  hasProviderMessagePayload,
   injectIntoOutputFormatOrLastUser,
   keepsHistoryCacheBoundary,
   normalizePromptWrapFormat,
@@ -116,11 +116,8 @@ export {
 export {
   capSummarizedHistory,
   chatHistoryDropStep,
-  claimHiddenSummaryMessages,
   claimReclaimedSummaryHiding,
-  computeSummaryHideIds,
   computeSummaryMessageRange,
-  enabledSummaryCoverage,
   isRoleplaySummaryMode,
   planSummaryEntryHiding,
   releaseSummaryHideOwnership,
@@ -129,8 +126,6 @@ export {
   selectAutomaticRoleplaySummary,
   selectRollingSummaryMessages,
   selectSummaryRangeMessages,
-  summaryEntryHideCandidates,
-  summaryHidingChanges,
   summaryHidingPatch,
 } from "../../services/generation/roleplay-summary-messages.js";
 
@@ -138,20 +133,10 @@ export type SpeakerPrefixMessage = SimpleMessage & {
   characterId?: string | null;
   name?: string | null;
   personaSnapshotName?: string | null;
+  /** An Individual reply another speaker wrote, sent to this turn's character with the user role. */
+  scopedToUserRole?: boolean;
   providerMetadata?: Record<string, unknown>;
 };
-
-/**
- * Preserve the route-layer export while sharing the same Persona policy with
- * the client: every mode requires an explicit chat Persona selection.
- */
-export function resolveActivePersonaCandidate<T extends { id: string }>(
-  personas: readonly T[],
-  chatPersonaId: string | null | undefined,
-  chatMode: string | null | undefined,
-): T | null {
-  return resolveChatPersonaCandidate(personas, chatPersonaId, chatMode);
-}
 
 function createEmptyPlayerStats(): PlayerStats {
   return { stats: [], attributes: null, skills: {}, inventory: [], activeQuests: [], status: "" };
@@ -402,7 +387,7 @@ function parseSnapshotPersonaRows(raw: unknown): CharacterStat[] {
 function buildPersonaTotalsUpdate(
   input: unknown,
   saved: unknown,
-  configured: readonly CharacterStat[],
+  configured: readonly PersonaStatBar[],
   enabled: boolean | undefined,
   key: PersonaTrackerKey,
   lockState: GameState | null | undefined,
@@ -426,7 +411,8 @@ function buildPersonaTotalsUpdate(
     const value =
       typeof row.value === "number" || (typeof row.value === "string" && row.value.trim()) ? Number(row.value) : NaN;
     if (Number.isFinite(value)) {
-      changes.push({ name: bar.name, value: Math.max(0, Math.min(value, bar.max)) });
+      const min = personaStatMin(findPersonaStatBar(configured, bar.name), bar.max);
+      changes.push({ name: bar.name, value: clamp(value, min, bar.max) });
     }
   }
   if (!(enabled ?? rows.length > 0) || changes.length === 0) return undefined;
@@ -437,9 +423,9 @@ function buildPersonaTotalsUpdate(
 function buildPersonaCustomFieldsUpdate(
   input: unknown,
   saved: PlayerStats["personaCustomFields"],
-  configuredNames: readonly string[],
+  configured: NonNullable<PlayerStats["personaCustomFields"]>,
 ) {
-  const rows = saved ?? (configuredNames.length > 0 ? configuredNames.map((name) => ({ name, value: "" })) : undefined);
+  const rows = saved ?? (configured.length > 0 ? configured : undefined);
   if (!Array.isArray(rows)) return undefined;
   const updates = new Map<string, string>();
   const seen = new Set<string>();
@@ -485,7 +471,7 @@ export function buildLockedPersonaTrackerPatch({
   lockState,
 }: {
   stats: unknown;
-  configuredBars: readonly CharacterStat[];
+  configuredBars: readonly PersonaStatBar[];
   pools?: unknown;
   configuredPools?: readonly CharacterStat[];
   hasPools?: boolean;
@@ -496,7 +482,7 @@ export function buildLockedPersonaTrackerPatch({
   hasOutfit?: boolean;
   customFields?: unknown;
   hasCustomFields?: boolean;
-  configuredCustomFields?: readonly string[];
+  configuredCustomFields?: NonNullable<PlayerStats["personaCustomFields"]>;
   snapshot: { personaStats?: unknown; personaPools?: unknown; playerStats?: unknown } | null | undefined;
   lockState: GameState | null | undefined;
 }) {
@@ -656,13 +642,27 @@ interface GroupHistorySpeakerOptions {
   recipientScoped?: boolean;
 }
 
+/** The speaker a prompt's history message carries. A Narrator reply is no character's and is named as the Narrator's. */
+export function promptHistorySpeaker(message: { role: string; characterId?: string | null; extra?: unknown }): {
+  characterId: string | null;
+  name?: string;
+  macroCharacterId?: string | null;
+} {
+  return {
+    characterId: messageSpeakerId(message),
+    ...(message.role === "assistant" && isNarratorMessage(message)
+      ? { name: NARRATOR_SPEAKER_NAME, macroCharacterId: message.characterId }
+      : {}),
+  };
+}
+
 export function resolveGroupIndividualHistorySpeaker(
   message: Omit<SpeakerPrefixMessage, "content">,
   options: GroupHistorySpeakerOptions,
 ): string | null {
-  if (options.recipientScoped && message.characterId) {
+  if (options.recipientScoped && (message.characterId || message.scopedToUserRole)) {
     return (
-      options.characterNamesById.get(message.characterId) ??
+      (message.characterId ? options.characterNamesById.get(message.characterId) : undefined) ??
       (typeof message.name === "string" && message.name.trim() ? message.name.trim() : null)
     );
   }
@@ -1349,6 +1349,17 @@ export function applyTrackerCharacterCardIdentity(
   return matchedIds;
 }
 
+/** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
+function isTrackerNpcRow(row: Record<string, unknown>, cardIds: ReadonlySet<string>): boolean {
+  const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
+  return (
+    !cardIds.has(id.toLowerCase()) &&
+    !parseTrackerCastCharacterId(id) &&
+    !isManualTrackerCharacterId(id) &&
+    !isGamePartyNpcId(id)
+  );
+}
+
 /**
  * Give each NPC row the id the server owns, whatever id the model wrote (#9541).
  *
@@ -1361,20 +1372,9 @@ export function applyTrackerCharacterCardIdentity(
  * 3. an id the server gave out in earlier turns, such as the one the history block shows for someone who left, even
  *    when the history has since merged it away; or a drifted id of the one person with that name there (#11188);
  * 4. no id at all: the one stored row with that name, then the one in earlier turns' history;
- * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character, as before.
+ * 5. nothing: a new `npc-…` id. An id unrelated to every stored and earlier row means a new character.
  * Ids already stored are kept as they are, so existing locks need no migration.
  */
-/** A tracked row the server ids as an NPC: not a chat card, a cast member, a hand-made row or a Game party row. */
-function isTrackerNpcRow(row: Record<string, unknown>, cardIds: ReadonlySet<string>): boolean {
-  const id = typeof row.characterId === "string" ? row.characterId.trim() : "";
-  return (
-    !cardIds.has(id.toLowerCase()) &&
-    !parseTrackerCastCharacterId(id) &&
-    !isManualTrackerCharacterId(id) &&
-    !isGamePartyNpcId(id)
-  );
-}
-
 export function assignTrackerCharacterIds(
   characters: Array<Record<string, unknown>>,
   options: {
@@ -1773,8 +1773,8 @@ export function collectLatestTrackerCharacterHistory(
  * A character card that joins the chat later takes over the NPC row the tracker already kept for that person (#9556).
  *
  * Runs on the stored rows before the new result merges onto them, so every later step (incremental updates, card
- * identity, UI fields, locks) sees one row under the card id. Without it a locked NPC row stayed behind next to the
- * card row, and its locks and hidden fields stayed on an id nothing reported any more.
+ * identity, UI fields, locks) sees one row under the card id. Without it a locked NPC row would stay behind next to
+ * the card row, with its locks and hidden fields on an id nothing reports any more.
  *
  * Which NPC row is which card: `npc-X` for a card with id `X` (an NPC promoted to a card keeping its id), else the
  * NPC's name equals the card's name or one of its Other names. Two NPC rows for one card hand over neither.
@@ -2121,7 +2121,7 @@ export function regeneratedSwipeTrackerBase(
   replaced: Record<string, unknown> | null,
   configuredPersonaBars: readonly CharacterStat[] | null = null,
   configuredPersonaPools: readonly CharacterStat[] | null = null,
-  configuredPersonaCustomFields: readonly string[] | null = null,
+  configuredPersonaCustomFields: NonNullable<PlayerStats["personaCustomFields"]> | null = null,
 ): Record<string, unknown> | null {
   if (!replaced) return base;
   const start = parseGameStateRow(base ?? {});
@@ -2137,10 +2137,10 @@ export function regeneratedSwipeTrackerBase(
       Array.isArray(value) ? [[key, []]] : [],
     ),
   );
-  // Persona custom fields the start row lacks begin from the configured names, as a chat does on its first reply,
+  // Persona custom fields the start row lacks begin from the configured ones, as a chat does on its first reply,
   // so the regenerated swipe never stores [] (a chat that removed every field) for a list it never had.
   if (start.playerStats?.personaCustomFields == null && configuredPersonaCustomFields?.length) {
-    emptyLists.personaCustomFields = configuredPersonaCustomFields.map((name) => ({ name, value: "" }));
+    emptyLists.personaCustomFields = configuredPersonaCustomFields;
   }
   const personaStatSources: Array<number | undefined> = [];
   const personaPoolSources: Array<number | undefined> = [];
@@ -2163,12 +2163,20 @@ export function regeneratedSwipeTrackerBase(
     locks,
     {
       wholeState: true,
-      onPersonaStatSource: (sourceIndex, resultIndex) => {
-        personaStatSources[resultIndex] = sourceIndex;
-      },
-      onPersonaPoolSource: (sourceIndex, resultIndex) => {
-        personaPoolSources[resultIndex] = sourceIndex;
-      },
+      // Bars started from the card take its spelling, and finishPersonaTotals moves their lock keys to it. Bars the
+      // start row already has get no callback, so a locked one keeps the name its lock keys hold (#11760).
+      ...(start.personaStats == null &&
+        configuredPersonaBars && {
+          onPersonaStatSource: (sourceIndex: number, resultIndex: number) => {
+            personaStatSources[resultIndex] = sourceIndex;
+          },
+        }),
+      ...(start.personaPools == null &&
+        configuredPersonaPools && {
+          onPersonaPoolSource: (sourceIndex: number, resultIndex: number) => {
+            personaPoolSources[resultIndex] = sourceIndex;
+          },
+        }),
     },
   );
   let fieldLocks = locks;

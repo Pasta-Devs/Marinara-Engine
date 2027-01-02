@@ -39,6 +39,13 @@ try {
   assert.equal(avatarPreviewSrc("data:image/png;base64,AAAA"), "data:image/png;base64,AAAA");
   assert.equal(avatarPreviewSrc("https://example.com/a.png"), "https://example.com/a.png");
   assert.equal(avatarPreviewSrc(null), null);
+  const card = "/api/avatars/file/card.png?v=2";
+  const crop = { srcX: 0.1, srcY: 0.2, srcWidth: 0.75, srcHeight: 0.5 };
+  assert.equal(avatarPreviewSrc(card, crop), card + "&w=320");
+  assert.equal(avatarPreviewSrc(card, { ...crop, srcHeight: 0.12 }), card, "a tight crop needs the original");
+  assert.equal(avatarPreviewSrc(card, { zoom: 2, offsetX: 0, offsetY: 20 }), card, "keep legacy framing");
+  assert.equal(avatarPreviewSrc("/api/avatars/old.png"), "/api/avatars/old.png");
+  assert.equal(avatarPreviewSrc("blob:avatar"), "blob:avatar");
 
   // ── Server ──
   const avatarDir = join(store.dir, "avatars");
@@ -58,7 +65,7 @@ try {
   assert.equal(full.statusCode, 200);
   assert.equal(full.rawPayload.length, original.length, "no width: the original");
 
-  const small = await app.inject({ method: "GET", url: "/api/avatars/file/card.png?w=320" });
+  const small = await app.inject({ method: "GET", url: avatarPreviewSrc(card, crop) });
   assert.equal(small.statusCode, 200);
   assert.ok(small.rawPayload.length < original.length / 10, `small copy: ${small.rawPayload.length} bytes`);
   const meta = await sharp(small.rawPayload).metadata();

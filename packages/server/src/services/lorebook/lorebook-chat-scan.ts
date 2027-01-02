@@ -190,7 +190,6 @@ export async function scanChatLorebooks(db: DB, chatId: string) {
   // CONST entries activate regardless of message content, so the scan
   // must run even when the chat has no messages.
 
-  // Load chat to get characterIds and activeLorebookIds from metadata
   const chat = await chatsStorage.getById(chatId);
   let characterIds: string[] = [];
   let personaId: string | null = null;

@@ -63,3 +63,25 @@ export function uniqueCharacterKeyFor(keys: Iterable<string>, name: string): str
   const plain = without ? normalizeCharacterLookupName(without) : "";
   return plain && plain !== wanted ? uniqueKeyForWords(all, plain) : null;
 }
+
+/** Two normalized names where one holds the other as whole words, three letters or more. */
+export function namesShareWords(left: string, right: string): boolean {
+  const holds = (outer: string, inner: string) => inner.length >= 3 && ` ${outer} `.includes(` ${inner} `);
+  return !!left && !!right && (left === right || holds(left, right) || holds(right, left));
+}
+
+/** The one tracked NPC a name means: exactly, else the only one whose name holds it as whole words ("Bram" is
+ *  "Elder Bram", "Гилберт" is "Старый Гилберт", and "Sam" is never "Samantha"). The server's reputation changes
+ *  and the client's Scene Analyzer dedupe both read names this way. */
+export function findNpcByName<T extends { name?: string | null }>(
+  npcs: Iterable<T>,
+  requested: string,
+): T | "ambiguous" | undefined {
+  const wanted = normalizeCharacterLookupName(requested);
+  if (!wanted) return undefined;
+  const all = [...npcs];
+  const exact = all.find((npc) => normalizeCharacterLookupName(npc.name ?? "") === wanted);
+  if (exact) return exact;
+  const partial = all.filter((npc) => namesShareWords(normalizeCharacterLookupName(npc.name ?? ""), wanted));
+  return partial.length > 1 ? "ambiguous" : partial[0];
+}

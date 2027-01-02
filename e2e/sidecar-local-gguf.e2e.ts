@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { SIDECAR_DEFAULT_CONFIG } from "@marinara-engine/shared";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture";
 import { chooseOption } from "./select-field.js";
 
@@ -51,6 +52,7 @@ test("local GGUF settings show runtime allocations and persist cache choices", a
     useSidecarStore.getState().setShowDownloadModal(true);
   });
   const dialog = page.getByRole("dialog", { name: "Built-in model" });
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: /^Memory/ }).click();
   await expect(dialog.getByText("GPU allocations reported by llama.cpp", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Reported total", { exact: true })).toBeVisible();
@@ -127,6 +129,7 @@ test("a Local AI model screen keeps its back arrow pinned and Back returns to th
   const dialog = page.getByRole("dialog", { name: "Built-in model" });
   const screen = dialog.locator("[data-builtin-model]");
   await expect(screen).toHaveAttribute("data-builtin-model", "ready");
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: /^Memory/ }).click();
   await expect(screen).toHaveAttribute("data-builtin-model", "memory");
 
@@ -158,6 +161,7 @@ test("a Local AI model screen keeps its back arrow pinned and Back returns to th
   await expect(dialog).toBeVisible();
 
   // The window keeps its screen when closed, so reopening lands on it: Back still steps back before it closes.
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: /^Memory/ }).click();
   await expect(screen).toHaveAttribute("data-builtin-model", "memory");
   await page.evaluate(async () => {

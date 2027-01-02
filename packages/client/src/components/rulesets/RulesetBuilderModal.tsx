@@ -36,15 +36,15 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { insertLibraryItems } from "../../lib/library-order";
 import { cn } from "../../lib/utils";
 import { Checkbox } from "../ui/Checkbox";
+import { Input, Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
+import { inputClass as INPUT } from "./RulesetTypedInput";
 
 const PRESETS: RulesetBuilderDicePreset[] = ["d20", "2d6-bands", "pool", "highest", "percentile", "duality", "no-dice"];
 /** A preset's localization key segment: keys take no dashes and start with a letter. */
 const presetKey = (preset: RulesetBuilderDicePreset) =>
   preset === "2d6-bands" ? "bands" : preset === "no-dice" ? "noDice" : preset;
 
-const INPUT =
-  "w-full min-w-0 rounded-md bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-[var(--ring)]";
 const NUMBER = cn(INPUT, "w-16 shrink-0 tabular-nums");
 
 function Group({
@@ -426,16 +426,16 @@ export function RulesetBuilderModal({
         <Group title={localizeUi("rulesetBuilder.about")}>
           <label className="block space-y-1">
             <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{localizeUi("rulesetBuilder.name")}</span>
-            <input value={draft.name} onChange={(event) => set({ name: event.target.value })} className={INPUT} />
+            <Input value={draft.name} onChange={(event) => set({ name: event.target.value })} className="w-full" />
           </label>
           <label className="block space-y-1">
             <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
               {localizeUi("rulesetBuilder.summary")}
             </span>
-            <input
+            <Input
               value={draft.summary ?? ""}
               onChange={(event) => set({ summary: event.target.value })}
-              className={INPUT}
+              className="w-full"
             />
           </label>
         </Group>
@@ -484,7 +484,7 @@ export function RulesetBuilderModal({
                   value={String(draft.dice.sides ?? 10)}
                   label={localizeUi("rulesetBuilder.poolSides")}
                   onChange={(next) => set({ dice: { ...draft.dice, sides: Number(next) } })}
-                  className={NUMBER}
+                  className={cn(INPUT, "w-20 shrink-0")}
                   options={[6, 10].map((sides) => ({
                     value: String(sides),
                     label: localizeUi("ui.dice.diceglyph.dValue1", { value1: sides }),
@@ -970,7 +970,7 @@ export function RulesetBuilderModal({
               <span className="block text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
                 {localizeUi(`rulesetBuilder.prompt.${key}.help`)}
               </span>
-              <textarea
+              <Textarea
                 value={draft[key] ?? ""}
                 rows={rows}
                 maxLength={max}
@@ -982,7 +982,7 @@ export function RulesetBuilderModal({
                       : undefined
                 }
                 onChange={(event) => set({ [key]: event.target.value })}
-                className={cn(INPUT, "resize-y")}
+                className="w-full"
               />
             </label>
           ))}

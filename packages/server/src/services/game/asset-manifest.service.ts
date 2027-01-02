@@ -9,7 +9,14 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { isLinkSync, makeFolderSync, pathExists, renameFileSync } from "../../platform/files.js";
+import {
+  isLinkSync,
+  makeFolderSync,
+  pathExists,
+  renameFileSync,
+  fileInfo,
+  listFolderEntries,
+} from "../../platform/files.js";
 import {
   GAME_ASSETS_DIR,
   listFolder,
@@ -95,7 +102,6 @@ export interface AssetEntry {
   name: string;
   /** Relative path from game-assets root */
   path: string;
-  /** File extension */
   ext: string;
   /** The note kept for this file in meta.json; a generated clip's prompt. */
   description?: string;
@@ -107,7 +113,6 @@ export interface AssetManifest {
   count: number;
   /** All assets indexed by tag */
   assets: Record<string, AssetEntry>;
-  /** Assets grouped by category for quick listing */
   byCategory: Record<string, AssetEntry[]>;
 }
 
@@ -255,6 +260,27 @@ function parsePathParts(rel: string): { category: string; subcategory: string } 
   };
 }
 
+/**
+ * Changes whenever a file or folder is added, removed or renamed in a scanned folder. Asynchronous, so it can
+ * run between two package starts and spare the scan when a package wrote no asset.
+ */
+export async function assetFoldersStamp(): Promise<string> {
+  const stamps: number[] = [];
+  const visit = async (folder: string): Promise<void> => {
+    try {
+      stamps.push((await fileInfo(folder)).mtimeMs);
+      for (const entry of await listFolderEntries(folder)) {
+        if (entry.isDirectory) await visit(join(folder, entry.name));
+      }
+    } catch {
+      stamps.push(0);
+    }
+  };
+  await visit(GAME_ASSETS_DIR);
+  await visit(USER_BACKGROUNDS_DIR);
+  return stamps.join();
+}
+
 /** Scan the entire game-assets tree and build the manifest. */
 export function buildAssetManifest(): AssetManifest {
   ensureAssetDirs();
@@ -298,7 +324,7 @@ export function buildAssetManifest(): AssetManifest {
     // Tag format: "backgrounds:user:<filename>" — path is relative to GAME_ASSETS_DIR
     // but served via /api/backgrounds/<filename> so we store a special marker
     const tag = `backgrounds:user:${file.name}`;
-    if (assets[tag]) continue; // skip if already exists
+    if (assets[tag]) continue;
     const entry: AssetEntry = {
       tag,
       category: "backgrounds",

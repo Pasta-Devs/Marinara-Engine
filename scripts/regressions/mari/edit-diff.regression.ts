@@ -3,6 +3,7 @@
 // exactly (so nothing is dropped or duplicated when highlighting), and field-change extraction must
 // find real edits (recursing into the nested `data` column) while skipping noise/unchanged keys.
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { diffWords, type DiffSegment } from "../../../packages/client/src/lib/word-diff.js";
 import {
   computeFieldChanges,

@@ -12,6 +12,9 @@ interface Props {
   onClose: () => void;
 }
 
+/** Left out on purpose for every preset: these belong to the connection. */
+const CONNECTION_SIZES: STPresetLeftOut[] = ["maxTokens", "maxContext"];
+
 export function ImportPresetModal({ open, onClose }: Props) {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
@@ -47,6 +50,7 @@ export function ImportPresetModal({ open, onClose }: Props) {
     const decisionImports = createDecisionImportTracker();
 
     for (const file of expandedFiles) {
+      const fileTitle = file.name.replace(/\.json$/i, "");
       try {
         const text = await file.text();
         const json = JSON.parse(text);
@@ -63,7 +67,7 @@ export function ImportPresetModal({ open, onClose }: Props) {
 
         if (nativePresetEnvelopes.length > 0) {
           for (const envelope of nativePresetEnvelopes) {
-            const data = await api.post<{ success: boolean; error?: string }>("/import/marinara", {
+            const data = await api.post<{ success: boolean; error?: string; name?: string }>("/import/marinara", {
               ...envelope,
               timestampOverrides: {
                 createdAt: file.lastModified,
@@ -75,7 +79,7 @@ export function ImportPresetModal({ open, onClose }: Props) {
               filename: file.name,
               success: data.success,
               message: data.success
-                ? localizeUi("ui.modals.importpresetmodal.imported")
+                ? localizeUi("ui.modals.importcharactermodal.importedName", { name: data.name || fileTitle })
                 : (data.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
             });
           }
@@ -87,10 +91,12 @@ export function ImportPresetModal({ open, onClose }: Props) {
           error?: string;
           parametersImported?: string[];
           parametersLeftOut?: STPresetLeftOut[];
+          regexImported?: number;
+          regexSkipped?: number;
           worldInfo?: STPresetWorldInfo;
         }>("/import/st-preset", {
           ...json,
-          __filename: file.name.replace(/\.json$/i, ""),
+          __filename: fileTitle,
           timestampOverrides: {
             createdAt: file.lastModified,
             updatedAt: file.lastModified,
@@ -101,9 +107,16 @@ export function ImportPresetModal({ open, onClose }: Props) {
           filename: file.name,
           success: data.success,
           message: data.success
-            ? localizeUi("ui.modals.importpresetmodal.imported")
+            ? localizeUi("ui.modals.importcharactermodal.importedName", {
+                name: (typeof json.name === "string" && json.name.trim()) || fileTitle,
+              })
             : (data.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
           ...(data.success ? { details: describePresetImport(data, localizeUi) } : {}),
+          // A setting with no place here, or World Info that is off or merged, changes how the preset works.
+          partial:
+            (data.parametersLeftOut ?? []).some((setting) => !CONNECTION_SIZES.includes(setting)) ||
+            (data.regexSkipped ?? 0) > 0 ||
+            (data.worldInfo !== undefined && data.worldInfo !== "split"),
         });
       } catch (error) {
         nextResults.push({

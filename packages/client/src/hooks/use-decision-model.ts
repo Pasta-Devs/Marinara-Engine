@@ -7,6 +7,7 @@ import type {
 } from "@marinara-engine/shared";
 import { DEFAULT_DECISION_CALIBRATION } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { connectionKeys } from "./use-connections";
 
 export const decisionKeys = {
@@ -15,6 +16,15 @@ export const decisionKeys = {
   thinkingPreGeneration: () => [...decisionKeys.all, "thinking-pregeneration"] as const,
   smartOrder: () => [...decisionKeys.all, "smart-order"] as const,
   promptQuestionLimit: () => [...decisionKeys.all, "prompt-question-limit"] as const,
+};
+
+const connectionOptionsOnly = (data: DecisionModelOptions): DecisionModelOptions => {
+  const options = data.options.filter((option) => option.group !== "local");
+  // A backup from a computer can still name one of the entries left out here, which counts as None.
+  const chosenIsLocal = data.options.some((option) => option.group === "local" && option.id === data.selected);
+  return chosenIsLocal
+    ? { selected: null, options, calibration: DEFAULT_DECISION_CALIBRATION, reads: ["text"] }
+    : { ...data, options };
 };
 
 /**
@@ -26,6 +36,8 @@ export function useDecisionOptions(enabled = true) {
   return useQuery({
     queryKey: decisionKeys.options(),
     queryFn: () => api.get<DecisionModelOptions>("/decision/options"),
+    // The entries that run on this machine can never serve on a phone (#11270), so they are not listed there.
+    select: RUNS_ON_PHONE ? connectionOptionsOnly : undefined,
     staleTime: 15_000,
     enabled,
   });

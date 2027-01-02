@@ -8,7 +8,7 @@ import {
   RULESET_ASSET_PATH,
   RULESET_LOCALE_MAX_BYTES,
   RULESET_LOCALE_MAX_FILES,
-} from "./ruleset.schema.js";
+} from "./ruleset-storage.js";
 
 /** Caps mirrored by the Marinara-Agents catalog build. Kept here so a hostile or
  *  broken notes document cannot push an unbounded string into a modal. */
@@ -120,6 +120,8 @@ const capabilityPackageManifestBaseSchema = z
     entrypoints: z
       .object({
         server: z.string().optional(),
+        /** The same server built for the phone apps' core, which runs no Node (capability API 1.877). */
+        phoneServer: z.string().optional(),
         client: z.string().optional(),
         agents: z.string().optional(),
         knowledge: z.string().optional(),
@@ -395,7 +397,7 @@ const capabilityPackageManifestBaseSchema = z
              * Capability API 1.390. `"engine"`: the Engine draws the page header (Back, store banner
              * and logo, name, author and version, Active, Manage package). The package's
              * `view="detail"` gets `engineHeader: true` and a `headerSlot` element to portal its own
-             * header buttons into. Leave it out to draw the whole page, header included, as before.
+             * header buttons into. Leave it out to draw the whole page, header included.
              */
             header: z.literal("engine").optional(),
           })
@@ -759,8 +761,8 @@ const capabilityPackageManifestBaseSchema = z
 //        manifest field; an avatar package declares 1.73 so an Engine without these surfaces refuses it.
 // 1.74: a ruleset's `combat.cover` may grade cover (`threeQuarters`), help saves (`saves`) and count
 //        creatures in the way (`creatures`), and a save (an entry's, a creature action's or an item use's)
-//        may ignore cover (`ignoresCover`); cover is read from the attacker's position by corner lines
-//        (combat C6a-2). Not a soft seam, for the same reason as 1.20 through 1.72: an Engine that cannot
+//        may ignore cover (`ignoresCover`); cover is read from the attacker's position by corner lines.
+//        Not a soft seam, for the same reason as 1.20 through 1.72: an Engine that cannot
 //        read these refuses the whole ruleset or catalog file, so a package that ships any of them
 //        declares 1.74. No permission.
 // 1.75: a ruleset's `combat.elevation` says what a board's height does in its fights: how high a level
@@ -1825,7 +1827,33 @@ const capabilityPackageManifestBaseSchema = z
 //        (`onCriticalLoss.raisesDying`); a heal may spare the wounded count (`sparesWounded`, on an entry's
 //        mechanics or an item's use); a sheet may declare up to 320 fields, 240 before. An older Engine refuses
 //        each, so a ruleset that uses one declares 1.876. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 876 } as const);
+// 1.877: `entrypoints.phoneServer` (#11270), a second build of the package's server for the phone apps, whose core runs
+//        in a web view's worker with no Node. It goes beside `entrypoints.server`, and a phone runs it in the server's
+//        place. scripts/build-package-phone-server.mjs makes it from the same source. A computer verifies it like every
+//        other file and never loads it; a phone leaves a server without one off. Not a soft seam: an older Engine
+//        refuses the key, so a package that ships one declares 1.877. No permission.
+// 1.878: `narrated` is a third built-in combat style (#11583): no battle screen, no encounter and no ruleset fight; the
+//        Game Master tells the fight in the story. A ruleset's `combat.styles` may list it as its only built-in style,
+//        an Experience's `setup.defaults.combatStyle` may name it, and the game surface may read it as `combatStyle`:
+//        `combatActive` then stays false, and `requestCombat()` starts the fight with no encounter. An older Engine
+//        refuses that list and those defaults, so a package with either declares 1.878. No permission.
+// 1.879: three keys a 5e ruleset needs for grapples and fight sizing. A contest may need an item slot free
+//        (`combat.contests[].freeSlot`), and is not offered without one; a condition a contest applies may end once its
+//        holder is pushed or walks farther than a distance from the winner (`onWin.applies[].endsAway`); and an
+//        encounter budget may name the share of it a fight should be worth at least (`combat.threat.budget.floor`),
+//        to which invented opponents are raised a tier at a time. An older Engine refuses each, so a ruleset that
+//        uses one declares 1.879. No permission.
+// 1.880: a ruleset's checks move the sheet by themselves: `resolution.marks` (by what came of the roll), `resolution.buys`
+//        (dice, a bonus or a new roll paid from a track or a pool, `buy="id"` on the check), and a plain track's `atMax`
+//        and `atMin`. An older Engine refuses the keys, so a ruleset that has any declares 1.880. No permission.
+// 1.881: `runtime.integrations.videos.describe(connectionId)` says what a saved video connection makes: the shortest and
+//        longest clip, the longest prompt, whether a clip starts from the picture, and the user's video prompting
+//        instructions. Soft seam: an older Engine leaves it out, so a package feature-detects it. Requires `network`.
+// 1.882: a ruleset's own rules for Choose Your Action (`cya`): how it fights without a board, one choice at a time. An older
+//        Engine refuses the key, so a ruleset that has it declares 1.882. No permission.
+// 1.883: `registerTables(tables, { groupRows: true })` keeps a package table's rows in a fixed number of files
+// (#12231). Soft seam: an older Engine ignores the argument and keeps one file per row. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 883 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -2025,6 +2053,13 @@ export const capabilityPackageManifestSchema = z
           message: "Experience setup defaults require capabilityApi 1.372 or newer",
         });
       }
+      if (setup.defaults?.combatStyle === "narrated" && (!api || api.major !== 1 || api.minor < 878)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["contributions", "gameSurface", "setup", "defaults", "combatStyle"],
+          message: "The narrated combat style requires capabilityApi 1.878 or newer",
+        });
+      }
     }
     // `registerTool` only exists on an Engine this new, so the declared API version is what stops a
     // package shipping tools and then failing to activate on an older install. Enforced here rather
@@ -2083,6 +2118,17 @@ export const capabilityPackageManifestSchema = z
         });
       }
     }
+    if (manifest.entrypoints.phoneServer !== undefined) {
+      const api = manifest.schemaVersion === 2 ? manifest.capabilityApi : null;
+      const issue = (message: string) =>
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["entrypoints", "phoneServer"], message });
+      if (!api || api.major < 1 || (api.major === 1 && api.minor < 877)) {
+        issue("entrypoints.phoneServer requires schemaVersion 2 and capabilityApi 1.877 or newer");
+      }
+      if (manifest.entrypoints.server === undefined) {
+        issue("entrypoints.phoneServer is a build of entrypoints.server, which the manifest does not name");
+      }
+    }
     // Same reason as `tools`: `registerSceneOrigin` only exists on an Engine this new.
     if (manifest.permissions.includes("scenes")) {
       const api = manifest.schemaVersion === 2 ? manifest.capabilityApi : null;
@@ -2112,7 +2158,7 @@ export const capabilityPackageManifestSchema = z
       }
     }
     // A data-only Experience (1.373): Game Mode's own view plays it, so it has nothing to run and may hold
-    // nothing that could. Everything else about it is an Experience package's as before.
+    // nothing that could. Everything else about it is an Experience package's.
     if (manifest.kind.includes("experience")) {
       const issue = (path: Array<string | number>, message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
@@ -2215,7 +2261,7 @@ export const capabilityPackageManifestSchema = z
     // Icon paths feed the same serve-path allowlist as general assets, so they
     // must be hash-pinned in files[] whether or not the home-browser-tab slot is
     // declared — an unpinned (or traversal-shaped) icon path would otherwise
-    // reach the resolver unvalidated (review finding on #5091).
+    // reach the resolver unvalidated (#5091).
     for (const [index, iconPath] of (manifest.contributions?.homeBrowserTab?.iconPaths ?? []).entries()) {
       if (!manifest.files.some((file) => file.path === iconPath)) {
         ctx.addIssue({
@@ -2439,7 +2485,7 @@ function bestEffortCatalogEntryId(entry: unknown): string {
 /** Parse a downloaded catalog, tolerating individual entries this Engine is too
  *  old to understand. All-or-nothing parsing would brick the ENTIRE Agents
  *  browser (and every install/update path) the moment the official catalog
- *  publishes one package using a newer manifest field (#5091 review finding). */
+ *  publishes one package using a newer manifest field (#5091). */
 export function parseCapabilityCatalogWithCompat(input: unknown): CapabilityCatalogParseResult {
   const envelope = capabilityCatalogEnvelopeSchema.parse(input);
   const packages: z.infer<typeof capabilityCatalogPackageSchema>[] = [];
@@ -2503,7 +2549,7 @@ export const packagedAgentDefinitionSchema = z
     resultType: agentResultTypeSchema.optional(),
     // Installed packages on disk may still list the retired "visual_novel" mode.
     // Normalize it to "roleplay" (its behavioural successor) rather than failing the
-    // whole manifest parse, which crashed server bootstrap. Dropping it instead would
+    // whole manifest parse, which would crash server bootstrap. Dropping it instead would
     // turn a visual_novel-only allowlist into an empty one, which means "every mode".
     modeAllowlist: z
       .preprocess(
@@ -2597,7 +2643,13 @@ export type StampedCapabilityCatalog = Omit<CapabilityCatalog, "packages"> & {
   /** Starter kits from the published store sidecar; packages not in the catalog are dropped. */
   kits?: CapabilityStoreKit[];
 };
-export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPackageSchema>;
+export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPackageSchema> & {
+  /** Only in the installed list the Engine answers, never stored: an iPhone keeps this package's code off, since it did
+   *  not download it from the official catalog itself (#11634). */
+  notDownloadedHere?: true;
+  /** The running start has not finished with this package yet. Only in the list the server answers, never saved. */
+  starting?: true;
+};
 export type PackagedAgentDefinition = z.infer<typeof packagedAgentDefinitionSchema>;
 
 export interface CapabilityPackageUpdate {

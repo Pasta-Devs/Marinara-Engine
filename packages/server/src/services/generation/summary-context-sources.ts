@@ -1,4 +1,5 @@
 import {
+  escapeXmlAttribute,
   setAgentCardContextMode,
   type AgentContext,
   type ChatSummaryContextSources,
@@ -9,7 +10,6 @@ import type { DB } from "../../db/connection.js";
 import { buildAgentReferenceSections, buildLoreBlock } from "../agents/agent-executor.js";
 import { resolveLorebookScopeExclusions } from "../lorebook/game-lorebook-scope.js";
 import { processLorebooks } from "../lorebook/index.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { isRecord } from "../../utils/large-json.js";
 import { resolveLorebookTokenBudget } from "./lorebook-generation-runtime.js";
 import type { CharacterPromptInfo } from "./character-prompt-context.js";

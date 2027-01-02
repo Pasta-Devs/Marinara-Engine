@@ -6,12 +6,10 @@ import type {
   ChatMode,
   Message,
   MessageReply,
-  ConversationCallSession,
   ConversationPresenceStatus,
   PendingSpatialTransition,
   SpatialDestinationRelation,
 } from "@marinara-engine/shared";
-import type { CharacterMap, PersonaInfo } from "../components/chat/chat-area.types";
 import { api } from "../lib/api-client";
 import {
   readStoredJson,
@@ -80,14 +78,6 @@ export type DelayedCharacterInfo = {
   characterStatuses?: Record<string, DelayedCharacterStatus>;
 };
 
-export type ActiveConversationCallSnapshot = {
-  session: ConversationCallSession;
-  chatName?: string;
-  characterMap: CharacterMap;
-  chatCharIds: string[];
-  personaInfo?: PersonaInfo;
-};
-
 /** Read drafts from localStorage so typed input survives reloads, tab closes, and app restarts. */
 function loadDrafts(): Map<string, string> {
   try {
@@ -136,6 +126,17 @@ function loadPendingSpatialTransitions(): Map<string, PendingSpatialTransitionDr
 function savePendingSpatialTransitions(m: Map<string, PendingSpatialTransitionDraft>) {
   if (m.size === 0) removeStoredValue(SPATIAL_TRANSITIONS_KEY);
   else writeStoredJson(SPATIAL_TRANSITIONS_KEY, [...m]);
+}
+
+/** The model request waits: the provider said it is rate limited, or the connection's own request cap paces it. */
+export type GenerationPause = RatePause | { reason: "packages"; names: string[] };
+export interface RatePause {
+  reason: "rate_limited" | "throttled";
+  /** Which retry comes next, out of `maxAttempts`. */
+  attempt: number;
+  maxAttempts: number;
+  /** When it goes on, by this device's clock. */
+  resumesAt: number;
 }
 
 /** #10955: each generation request's `stopId`, by the controller that stops it in this tab. */
@@ -258,6 +259,8 @@ interface ChatState {
   thinkingBuffers: Map<string, string>;
   /** Per-chat AbortControllers for active generations — keyed by chatId. */
   abortControllers: Map<string, AbortController>;
+  /** Chats whose running generation is answered by a model on this device. Read it with `isOnDeviceModelWriting`. */
+  onDeviceModelChatIds: Set<string>;
   /** Chats whose reply is complete while an Illustrator image finishes on the existing SSE tail. */
   backgroundIllustrationChatIds: Set<string>;
   /**
@@ -281,8 +284,8 @@ interface ChatState {
   responseQueues: Map<string, string[]>;
   /** Character name(s) shown in typing indicator when generation is active. */
   typingCharacterName: string | null;
-  /** Human-readable label for the current server-side generation phase (e.g. "Running agents..."). */
-  generationPhase: string | null;
+  /** Human-readable label for the current server-side generation phase (e.g. "Running agents..."), or its pause. */
+  generationPhase: string | GenerationPause | null;
   /** Character name + status shown during DND/idle delay (before generation starts). */
   delayedCharacterInfo: DelayedCharacterInfo | null;
   /** Per-chat typing state so switching chats restores the correct indicator. */
@@ -316,10 +319,6 @@ interface ChatState {
   dismissedNotifications: Set<string>;
   /** Pending /goto request — ChatArea fulfils by paginating + scrolling to the target message. Token forces re-fire on identical N. */
   gotoRequest: { chatId: string; messageNumber: number; token: number } | null;
-  /** Mounted Conversation call snapshot. Runtime-only so the call can minimize while navigating. */
-  activeConversationCall: ActiveConversationCallSnapshot | null;
-  /** When true, show the active Conversation call as the full call surface instead of the micro panel. */
-  conversationCallExpanded: boolean;
   /** A Mari run failed before the server ever saw it (404/network error), so the server's
    * in-memory workspace status has nothing to show — the top-bar edge needs its own signal. */
   mariClientRunFailed: boolean;
@@ -335,6 +334,8 @@ interface ChatState {
   setMariPhase: (chatId: string, phase: "thinking" | "updating" | "idle") => void;
   setMariDraft: (chatId: string, draft: string | null) => void;
   setAbortController: (chatId: string, controller: AbortController | null, targetMessageId?: string) => void;
+  /** Whether a model on this device answers the chat's running generation; the generation's end forgets it. */
+  setOnDeviceModelWriting: (chatId: string, writing: boolean) => void;
   setBackgroundIllustration: (chatId: string, pending: boolean) => void;
   setNarrationSaved: (chatId: string, saved: boolean) => void;
   stopGeneration: (chatId?: string) => void;
@@ -342,7 +343,6 @@ interface ChatState {
   setStreamBuffer: (text: string, chatId?: string) => void;
   clearStreamBuffer: (chatId?: string) => void;
   appendThinkingBuffer: (text: string, chatId?: string) => void;
-  setThinkingBuffer: (text: string, chatId?: string) => void;
   clearThinkingBuffer: (chatId?: string) => void;
   setRegenerateMessageId: (id: string | null, chatId: string) => void;
   setStreamingCharacterId: (id: string | null) => void;
@@ -351,7 +351,7 @@ interface ChatState {
   completeQueuedResponse: (chatId: string, characterId: string | null | undefined) => void;
   clearResponseQueue: (chatId: string) => void;
   setTypingCharacterName: (name: string | null) => void;
-  setGenerationPhase: (phase: string | null) => void;
+  setGenerationPhase: (phase: string | GenerationPause | null) => void;
   setDelayedCharacterInfo: (info: DelayedCharacterInfo | null) => void;
   setPerChatTyping: (chatId: string, name: string | null) => void;
   setPerChatDelayed: (chatId: string, info: DelayedCharacterInfo | null) => void;
@@ -398,13 +398,23 @@ interface ChatState {
   ) => void;
   autoDismissNotification: (chatId: string) => void;
   dismissNotification: (chatId: string) => void;
-  dismissNotifications: (chatIds: string[]) => void;
   requestGotoMessage: (chatId: string, messageNumber: number) => void;
   clearGotoRequest: () => void;
-  setActiveConversationCall: (snapshot: ActiveConversationCallSnapshot | null) => void;
-  updateActiveConversationCallSession: (session: ConversationCallSession) => void;
-  setConversationCallExpanded: (expanded: boolean) => void;
   reset: () => void;
+}
+
+/**
+ * Whether a model on this device (lib/on-device-model.ts) is writing a reply now, in any chat: from the start of the
+ * generation, the wait for its first word included, to its end. The window then draws less, because the model needs
+ * the same processor and graphics chip. A reply still waiting out its presence delay has not reached the model yet,
+ * and one with only a picture or a clip left is done with it.
+ */
+export function isOnDeviceModelWriting(
+  state: Pick<ChatState, "onDeviceModelChatIds" | "perChatDelayed" | "backgroundIllustrationChatIds">,
+): boolean {
+  return [...state.onDeviceModelChatIds].some(
+    (chatId) => !state.perChatDelayed.has(chatId) && !state.backgroundIllustrationChatIds.has(chatId),
+  );
 }
 
 export const useChatStore = create<ChatState>()(
@@ -432,6 +442,7 @@ export const useChatStore = create<ChatState>()(
     thinkingBuffer: "",
     thinkingBuffers: new Map(),
     abortControllers: new Map(),
+    onDeviceModelChatIds: new Set(),
     backgroundIllustrationChatIds: new Set(),
     narrationSavedChatIds: new Set(),
     regenerateMessageId: null,
@@ -457,8 +468,6 @@ export const useChatStore = create<ChatState>()(
     chatNotifications: new Map(),
     dismissedNotifications: new Set(),
     gotoRequest: null,
-    activeConversationCall: null,
-    conversationCallExpanded: false,
     mariClientRunFailed: false,
 
     setMariClientRunFailed: (failed) => set({ mariClientRunFailed: failed }),
@@ -492,12 +501,10 @@ export const useChatStore = create<ChatState>()(
           return { unreadCounts: m, chatNotifications: n, dismissedNotifications: d };
         });
       }
-      const activeCall = get().activeConversationCall;
       set({
         activeChatId: id,
         ...(id !== prev && { generationPhase: null, hasCurrentInput: false }),
         ...(!id && { activeChat: null }),
-        ...(activeCall ? { conversationCallExpanded: id === activeCall.session.chatId } : {}),
       });
       // Only reset agent + game state when actually switching chats — re-selecting the
       // same chat should not blow away loaded tracker data.
@@ -604,9 +611,12 @@ export const useChatStore = create<ChatState>()(
     setAbortController: (chatId, controller, targetMessageId) =>
       set((state) => {
         const abortControllers = new Map(state.abortControllers);
+        // Whichever generation ends or starts here, the last one's answer to "is it a model on this device?" is over.
+        const onDeviceModelChatIds = new Set(state.onDeviceModelChatIds);
+        onDeviceModelChatIds.delete(chatId);
         if (!controller) {
           abortControllers.delete(chatId);
-          return { abortControllers };
+          return { abortControllers, onDeviceModelChatIds };
         }
 
         if (targetMessageId) generationTargets.set(controller, targetMessageId);
@@ -620,11 +630,20 @@ export const useChatStore = create<ChatState>()(
         regenerateMessageIds.delete(chatId);
         return {
           abortControllers,
+          onDeviceModelChatIds,
           backgroundIllustrationChatIds,
           narrationSavedChatIds,
           regenerateMessageIds,
           ...(state.activeChatId === chatId ? { regenerateMessageId: null } : {}),
         };
+      }),
+    setOnDeviceModelWriting: (chatId, writing) =>
+      set((state) => {
+        if (state.onDeviceModelChatIds.has(chatId) === writing) return state;
+        const next = new Set(state.onDeviceModelChatIds);
+        if (writing) next.add(chatId);
+        else next.delete(chatId);
+        return { onDeviceModelChatIds: next };
       }),
     setBackgroundIllustration: (chatId, pending) =>
       set((state) => {
@@ -703,18 +722,6 @@ export const useChatStore = create<ChatState>()(
         return {
           thinkingBuffers: buffers,
           ...(state.activeChatId === targetChatId ? { thinkingBuffer: nextText } : {}),
-        };
-      }),
-    setThinkingBuffer: (text, chatId) =>
-      set((state) => {
-        const targetChatId = chatId ?? state.streamingChatId ?? state.activeChatId ?? "";
-        if (!targetChatId) return { thinkingBuffer: text };
-        const buffers = new Map(state.thinkingBuffers);
-        if (text) buffers.set(targetChatId, text);
-        else buffers.delete(targetChatId);
-        return {
-          thinkingBuffers: buffers,
-          ...(state.activeChatId === targetChatId ? { thinkingBuffer: text } : {}),
         };
       }),
     clearThinkingBuffer: (chatId) =>
@@ -1086,20 +1093,6 @@ export const useChatStore = create<ChatState>()(
         d.add(chatId);
         return { chatNotifications: m, dismissedNotifications: d };
       }),
-    dismissNotifications: (chatIds) =>
-      set((state) => {
-        if (chatIds.length === 0) return state;
-        const m = new Map(state.chatNotifications);
-        const d = new Set(state.dismissedNotifications);
-        for (const chatId of chatIds) {
-          clearNotificationTimer(chatId);
-          chatNotificationSources.delete(chatId);
-          m.delete(chatId);
-          d.add(chatId);
-        }
-        return { chatNotifications: m, dismissedNotifications: d };
-      }),
-
     requestGotoMessage: (chatId, messageNumber) =>
       set((state) => ({
         gotoRequest: {
@@ -1109,25 +1102,6 @@ export const useChatStore = create<ChatState>()(
         },
       })),
     clearGotoRequest: () => set({ gotoRequest: null }),
-
-    setActiveConversationCall: (snapshot) =>
-      set((state) => {
-        if (!snapshot) return { activeConversationCall: null, conversationCallExpanded: false };
-        const isNewCall = state.activeConversationCall?.session.id !== snapshot.session.id;
-        return {
-          activeConversationCall: snapshot,
-          ...(isNewCall ? { conversationCallExpanded: state.activeChatId === snapshot.session.chatId } : {}),
-        };
-      }),
-
-    updateActiveConversationCallSession: (session) =>
-      set((state) => {
-        if (!state.activeConversationCall || state.activeConversationCall.session.id !== session.id) return state;
-        if (state.activeConversationCall.session === session) return state;
-        return { activeConversationCall: { ...state.activeConversationCall, session } };
-      }),
-
-    setConversationCallExpanded: (expanded) => set({ conversationCallExpanded: expanded }),
 
     reset: () => {
       unreadCountSources.clear();
@@ -1158,6 +1132,7 @@ export const useChatStore = create<ChatState>()(
         thinkingBuffer: "",
         thinkingBuffers: new Map(),
         abortControllers: new Map(),
+        onDeviceModelChatIds: new Set(),
         backgroundIllustrationChatIds: new Set(),
         narrationSavedChatIds: new Set(),
         regenerateMessageId: null,
@@ -1179,8 +1154,6 @@ export const useChatStore = create<ChatState>()(
         chatNotifications: new Map(),
         dismissedNotifications: new Set(),
         gotoRequest: null,
-        activeConversationCall: null,
-        conversationCallExpanded: false,
         mariClientRunFailed: false,
       });
       try {

@@ -9,6 +9,8 @@ import {
   type RegexScriptRow,
 } from "../../hooks/use-regex-scripts";
 import { usePresets } from "../../hooks/use-presets";
+import { regexReplacementSteps, useRegexDrawings } from "../../hooks/use-apply-regex";
+import { RegexTookTooLongLabel } from "./RegexTookTooLongLabel";
 import { AlertCircle, X, Trash2, Info, Regex, Play, Plus, Minus, Users, FileText, Upload } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
@@ -17,14 +19,14 @@ import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   isJsonRecord,
-  applyRegexScriptReplacement,
   type RegexTrimScope,
   formatTextQuotes,
   describeRegexPatternProblem,
-  UNSAFE_REGEX_PATTERN_MESSAGE,
+  isPatternSafe,
   resolveRegexPatternLiteralMacros,
   resolveMacros,
   type MacroContext,
@@ -37,8 +39,8 @@ import { EditorShell } from "../ui/EditorShell";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useEditorSections } from "../../hooks/use-editor-sections";
+import { translate } from "../../localization/i18n";
 
-// Placement metadata
 const PLACEMENT_META: Record<RegexPlacement, { label: string; description: string }> = {
   ai_output: {
     label: "ui.agents.regexscripteditor.placementAiOutput",
@@ -137,7 +139,7 @@ function describeRegexEditorError(error: unknown): string {
     }
   }
   if (error instanceof Error && error.message) return error.message;
-  return "Failed to save regex script";
+  return translate("ui.agents.regexscripteditor.failedToSaveRegexScript");
 }
 
 function ScopeTargetPicker({
@@ -185,7 +187,7 @@ function ScopeTargetPicker({
         placeholder={available.length > 0 ? addLabel : emptyLabel}
         disabled={available.length === 0}
         onChange={onAdd}
-        className="w-full rounded-xl bg-[var(--background)] px-3 py-2 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:opacity-60"
+        className="mari-chrome-field w-full"
         options={available.map((option) => ({ value: option.id, label: option.name }))}
       />
     </div>
@@ -215,7 +217,6 @@ export function RegexScriptEditor() {
 
   const isNew = regexDetailId === "__new__";
 
-  // Find existing DB row
   const dbRow = useMemo(() => {
     if (!regexDetailId || isNew || !regexScripts) return null;
     return (regexScripts as RegexScriptRow[]).find((r) => r.id === regexDetailId) ?? null;
@@ -297,7 +298,7 @@ export function RegexScriptEditor() {
         setLocalMaxDepth(dbRow.maxDepth);
       } else {
         // New script defaults
-        setLocalName("New Regex Script");
+        setLocalName(translate("ui.agents.regexscripteditor.newRegexScript"));
         setLocalEnabled(true);
         setLocalFindRegex("");
         setLocalReplaceString("");
@@ -335,7 +336,6 @@ export function RegexScriptEditor() {
     setTestInput("");
   }, [regexDetailId, dbRow, regexDetailDefaultPresetIds, loadForm]);
 
-  // Regex validity check
   const regexError = useMemo(() => {
     if (!localFindRegex) return null;
     try {
@@ -349,33 +349,44 @@ export function RegexScriptEditor() {
     }
   }, [localFindRegex, localFlags, testInput]);
 
-  const unchangedUnsafePattern =
-    !!dbRow && dbRow.findRegex === localFindRegex && regexError === UNSAFE_REGEX_PATTERN_MESSAGE;
-  const blockingRegexError = unchangedUnsafePattern ? null : regexError;
+  // Macros are resolved per message, so a letter stands in for them.
+  const mayBeSlow = useMemo(
+    () => !!localFindRegex && !regexError && !isPatternSafe(localFindRegex.replace(/\{\{[^}]*\}\}/g, "x")),
+    [localFindRegex, regexError],
+  );
   const depthRangeError =
     localMinDepth != null && localMaxDepth != null && localMinDepth > localMaxDepth
-      ? "Minimum depth cannot be greater than maximum depth."
+      ? localizeUi("ui.agents.regexscripteditor.minimumDepthCannotBeGreaterThanMaximumDepth")
       : null;
 
+  const testDrawing = useRegexDrawings();
   const testResult = useMemo(() => {
     if (!testInput || !localFindRegex || regexError) return testInput;
-    try {
-      const macroContext = createLiveTestMacroContext(testInput);
-      const resolveTestMacros = (value: string) => resolveLiveTestMacros(value, macroContext);
-      const findRegex = resolveRegexPatternLiteralMacros(localFindRegex, resolveTestMacros);
-      if (!findRegex) return testInput;
-      const re = new RegExp(findRegex, localFlags);
-      const result = applyRegexScriptReplacement(testInput, re, localReplaceString, {
-        trimStrings: localTrimStrings,
-        trimScope: localTrimScope,
-        resolve: resolveTestMacros,
-      });
-      return formatTextQuotes(result, quoteFormat);
-    } catch {
-      return testInput;
-    }
+    const script = {
+      name: localName,
+      findRegex: localFindRegex,
+      flags: localFlags,
+      replaceString: localReplaceString,
+      trimStrings: localTrimStrings,
+      trimScope: localTrimScope,
+    };
+    const macroContext = createLiveTestMacroContext(testInput);
+    const drawing = {
+      place: "test",
+      text: testInput,
+      order: -1,
+      trial: true,
+      inputs: Object.values(script),
+      resolveMacros: (value: string) => resolveLiveTestMacros(value, macroContext),
+    };
+    const result = testDrawing.show(drawing, (resolveMacros) =>
+      regexReplacementSteps(testInput, script, resolveMacros),
+    );
+    return formatTextQuotes(result, quoteFormat);
   }, [
+    testDrawing,
     testInput,
+    localName,
     localFindRegex,
     localReplaceString,
     localFlags,
@@ -412,8 +423,8 @@ export function RegexScriptEditor() {
       setSaveError(localizeUi("ui.agents.regexscripteditor.chooseAtLeastOnePromptPreset"));
       return false;
     }
-    if (blockingRegexError) {
-      setSaveError(blockingRegexError);
+    if (regexError) {
+      setSaveError(regexError);
       return false;
     }
     if (depthRangeError) {
@@ -442,9 +453,7 @@ export function RegexScriptEditor() {
     try {
       let savedId = regexDetailId;
       if (dbRow) {
-        const updatePayload = { ...payload };
-        if (dbRow.findRegex === localFindRegex) delete updatePayload.findRegex;
-        await updateScript.mutateAsync({ id: dbRow.id, ...updatePayload });
+        await updateScript.mutateAsync({ id: dbRow.id, ...payload });
         // Preset targets supplied by navigation are a one-shot draft, not a permanent constraint.
         if (useUIStore.getState().regexDetailId === dbRow.id) {
           useUIStore.setState({ regexDetailDefaultPresetIds: null });
@@ -483,7 +492,7 @@ export function RegexScriptEditor() {
     localOrder,
     localMinDepth,
     localMaxDepth,
-    blockingRegexError,
+    regexError,
     depthRangeError,
     dbRow,
     updateScript,
@@ -605,7 +614,6 @@ export function RegexScriptEditor() {
         banner={
           <>
             <EditorSaveFailedBanner state={saveState} message={saveError} />
-            {/* Unsaved warning */}
             {showUnsavedWarning && (
               <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
                 <span>{localizeUi("ui.agents.agenteditor.youHaveUnsavedChanges")}</span>
@@ -653,7 +661,7 @@ export function RegexScriptEditor() {
         actions={
           <>
             <SettingsSwitch
-              ariaLabel={localEnabled ? "Disable regex script" : "Enable regex script"}
+              ariaLabel={localizeUi("ui.agents.regexscripteditor.regexScript")}
               title={
                 localEnabled ? localizeUi("ui.noodle.noodlehome.enabled") : localizeUi("ui.agents.agenteditor.disabled")
               }
@@ -670,9 +678,10 @@ export function RegexScriptEditor() {
               label={localizeUi("ui.noodle.noodlehome.save")}
               ariaLabel={localizeUi("ui.agents.regexscripteditor.saveRegexScript")}
               onClick={() => void saveState.requestSave()}
+              justSaved={saveState.justSaved}
               disabled={
                 !saveState.canSave ||
-                !!blockingRegexError ||
+                !!regexError ||
                 !!characterScopeError ||
                 !!promptPresetScopeError ||
                 !!depthRangeError
@@ -695,47 +704,47 @@ export function RegexScriptEditor() {
       >
         {/* Body */}
         <div data-editor-section="script" className="mx-auto max-w-3xl space-y-6">
-          {/* Find Regex */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.findPatternRegex")}
             icon={<Regex size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
             help={localizeUi("ui.agents.regexscripteditor.theRegularExpressionPatternToSearchForWrittenWithout")}
           >
             <div className="relative">
-              <input
+              <Input
                 value={localFindRegex}
                 onChange={(e) => {
                   setLocalFindRegex(e.target.value);
                   markDirty();
                 }}
-                className={cn(
-                  "w-full rounded-xl bg-[var(--secondary)] px-4 py-2.5 font-mono text-sm ring-1 placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2",
-                  regexError ? "ring-red-500/50 focus:ring-red-500" : "ring-[var(--border)] focus:ring-[var(--ring)]",
-                )}
+                aria-invalid={!!regexError}
+                className="w-full font-mono"
                 placeholder={localizeUi("ui.agents.regexscripteditor.eG")}
               />
               {regexError && <p className="mt-1 text-[0.625rem] text-red-400">{regexError}</p>}
+              {/* A pattern can become slow once its macros are resolved, so the label does not depend on the hint. */}
+              <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)] empty:hidden">
+                {mayBeSlow && <>{localizeUi("ui.regex.slowPatternHint")} </>}
+                <RegexTookTooLongLabel findRegex={localFindRegex} flags={localFlags} />
+              </p>
             </div>
           </FieldGroup>
 
-          {/* Replace String */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.replaceWith")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
             help={localizeUi("ui.agents.regexscripteditor.theReplacementStringSupportsCaptureGroups12Named")}
           >
-            <input
+            <Input
               value={localReplaceString}
               onChange={(e) => {
                 setLocalReplaceString(e.target.value);
                 markDirty();
               }}
-              className="w-full rounded-xl bg-[var(--secondary)] px-4 py-2.5 font-mono text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              className="w-full font-mono"
               placeholder={localizeUi("ui.agents.regexscripteditor.eG1OrLeaveEmptyToRemove")}
             />
           </FieldGroup>
 
-          {/* Flags */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.regexFlags")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -765,7 +774,6 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Placement */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.applyTo")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -796,7 +804,7 @@ export function RegexScriptEditor() {
             <div className="rounded-xl bg-[var(--secondary)]/60 p-3 ring-1 ring-[var(--border)]">
               <div className="flex items-start gap-2.5">
                 <SettingsSwitch
-                  ariaLabel="Toggle character target scope"
+                  ariaLabel={localizeUi("ui.agents.regexscripteditor.toggleCharacterTargets")}
                   checked={localCharacterScopeEnabled}
                   onChange={(checked) => {
                     setLocalCharacterScopeEnabled(checked);
@@ -899,7 +907,6 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Trim Strings */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.trimStrings")}
             icon={<Minus size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -921,14 +928,13 @@ export function RegexScriptEditor() {
                       setLocalTrimScope(next);
                       markDirty();
                     }}
-                    // mari-editor-field keeps the editor border and corners this field had as a native select.
-                    className="mari-editor-field rounded-lg bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field"
                   />
                 </label>
               ) : null}
               {localTrimStrings.map((s, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <input
+                  <Input
                     value={s}
                     onChange={(e) => {
                       const updated = [...localTrimStrings];
@@ -936,7 +942,7 @@ export function RegexScriptEditor() {
                       setLocalTrimStrings(updated);
                       markDirty();
                     }}
-                    className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 font-mono text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="min-w-0 flex-1"
                     placeholder={localizeUi("ui.agents.regexscripteditor.stringToTrim")}
                   />
                   <button
@@ -963,14 +969,12 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Advanced Options */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.advancedOptions")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
             help={localizeUi("ui.agents.regexscripteditor.fineTuneWhenAndHowTheRegexRuns")}
           >
             <div className="space-y-3">
-              {/* Apply mode */}
               <div className="space-y-2">
                 <div className="text-xs font-medium">{localizeUi("ui.agents.regexscripteditor.applyMode")}</div>
                 <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
@@ -1003,7 +1007,6 @@ export function RegexScriptEditor() {
                 </div>
               </div>
 
-              {/* Order */}
               <div className="flex items-center gap-3">
                 <span className="text-xs font-medium w-24">
                   {localizeUi("ui.agents.regexscripteditor.executionOrder")}
@@ -1015,17 +1018,16 @@ export function RegexScriptEditor() {
                     markDirty();
                   }}
                   selectOnFocus
-                  className="w-20 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="mari-chrome-field w-20"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.agents.regexscripteditor.lowerNumbersRunFirst")}
                 </span>
               </div>
 
-              {/* Depth range */}
               <div className="flex items-center gap-3">
                 <span className="text-xs font-medium w-24">{localizeUi("ui.agents.regexscripteditor.depthRange")}</span>
-                <input
+                <Input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -1035,13 +1037,13 @@ export function RegexScriptEditor() {
                     setLocalMinDepth(e.target.value ? parseInt(e.target.value, 10) : null);
                     markDirty();
                   }}
-                  className="w-16 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="w-16"
                   placeholder={localizeUi("ui.agents.regexscripteditor.min")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.noodle.wizardfooter.to")}
                 </span>
-                <input
+                <Input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -1051,7 +1053,7 @@ export function RegexScriptEditor() {
                     setLocalMaxDepth(e.target.value ? parseInt(e.target.value, 10) : null);
                     markDirty();
                   }}
-                  className="w-16 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="w-16"
                   placeholder={localizeUi("ui.agents.regexscripteditor.max")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -1066,18 +1068,17 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* Live Test */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.liveTest")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
             help={localizeUi("ui.agents.regexscripteditor.testYourRegexPatternAgainstSampleTextMacrosUse")}
           >
             <div className="space-y-2">
-              <textarea
+              <Textarea
                 value={testInput}
                 onChange={(e) => setTestInput(e.target.value)}
                 rows={3}
-                className="w-full resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="w-full font-mono"
                 placeholder={localizeUi("ui.agents.regexscripteditor.pasteSampleTextToTest")}
               />
               <p className="text-[0.625rem] text-[var(--muted-foreground)]">

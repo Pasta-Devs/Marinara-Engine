@@ -141,6 +141,7 @@ export function describePresetImport(
   result: {
     parametersImported?: string[];
     parametersLeftOut?: STPresetLeftOut[];
+    regexImported?: number;
     regexSkipped?: number;
     worldInfo?: STPresetWorldInfo;
   },
@@ -148,10 +149,14 @@ export function describePresetImport(
 ): string[] {
   const imported = (result.parametersImported ?? []).map((key) => t(PARAMETER_LABEL_KEYS[key] ?? key));
   return [
+    // First, because the message a clean import closes with shows only the first line.
+    ...((result.regexImported ?? 0) > 0
+      ? [t("ui.import.streport.presetRegexes", { count: result.regexImported })]
+      : []),
     ...(result.worldInfo ? [t(`ui.import.streport.worldInfo.${result.worldInfo}`)] : []),
     ...(imported.length > 0 ? [t("ui.import.streport.settingsImported", { names: imported.join(", ") })] : []),
     ...describeLeftOut(result.parametersLeftOut, t),
-    ...((result.regexSkipped ?? 0) > 0 ? [t("ui.import.streport.regexSkipped", { count: result.regexSkipped })] : []),
+    ...((result.regexSkipped ?? 0) > 0 ? [t("ui.import.streport.regexLeftOut", { count: result.regexSkipped })] : []),
   ];
 }
 
@@ -197,6 +202,6 @@ export function describeBulkImportReport(report: STBulkImportReport | undefined,
       t,
     ),
   );
-  if ((report.regexSkipped ?? 0) > 0) lines.push(t("ui.import.streport.regexSkipped", { count: report.regexSkipped }));
+  if ((report.regexSkipped ?? 0) > 0) lines.push(t("ui.import.streport.regexLeftOut", { count: report.regexSkipped }));
   return lines;
 }

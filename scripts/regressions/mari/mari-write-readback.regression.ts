@@ -370,7 +370,7 @@ const mariDbSource = readSource("packages/server/src/services/mari-db/mari-db.se
 const mariDbFlat = flatten(mariDbSource);
 // Built AFTER applyPlan's flush and after character-book sync - it observes
 // the final persisted state, never the plan.
-const applyIndex = mariDbFlat.indexOf("const journalPath = await this.applyPlan(plan);");
+const applyIndex = mariDbFlat.indexOf("const journalPath = await this.applyPlan(plan, signal);");
 const syncIndex = mariDbFlat.indexOf("const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);");
 const readBackIndex = mariDbFlat.indexOf("const readBack = await this.buildReadBack(plan, syncOutcomes);");
 assert.ok(applyIndex !== -1 && syncIndex !== -1 && readBackIndex !== -1);
@@ -456,7 +456,7 @@ assert.match(workspaceAgent, /does NOT match the intended change \(see readBack\
 {
   const { WORKSPACE_TOOL_DEFINITIONS, workspaceCommandKnowledgePrompt } =
     await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
-  const { MARI_ASSISTANT_PROMPT } = await import("../../../packages/server/src/db/seed-mari.js");
+  const { buildMariAssistantPrompt } = await import("../../../packages/server/src/db/seed-mari.js");
   const appData = WORKSPACE_TOOL_DEFINITIONS.find((tool) => tool.name === "app_data");
   const properties = (appData?.parameters as { properties: Record<string, { description?: string }> }).properties;
   for (const field of ["data", "patch"]) {
@@ -471,7 +471,7 @@ assert.match(workspaceAgent, /does NOT match the intended change \(see readBack\
     /Updates are patches: send only the changed fields.*Read the entity back\. Claim completion only when every requested value matches\./u,
   );
   assert.match(
-    MARI_ASSISTANT_PROMPT,
+    buildMariAssistantPrompt(),
     /Keep card fields distinct: description is a brief identity overview.*\n.*Include only fields the user asked to change\. After updating, fetch the character again and compare each requested field/u,
   );
 }

@@ -30,11 +30,8 @@ export interface QuestEntry {
 }
 
 export interface Journal {
-  /** All chronological entries */
   entries: JournalEntry[];
-  /** Active and completed quests */
   quests: QuestEntry[];
-  /** Locations discovered */
   locations: string[];
   npcLog: Array<{ npcName: string; interactions: string[] }>;
   inventoryLog: Array<{
@@ -140,7 +137,6 @@ export function addCombatEntry(journal: Journal, description: string, outcome: "
   };
 }
 
-/** Add or update a quest in the journal. */
 export function upsertQuest(
   journal: Journal,
   quest: Omit<QuestEntry, "discoveredAt"> & { discoveredAt?: string },
@@ -342,7 +338,6 @@ export function buildStructuredRecap(journal: Journal, sessionNumber: number): s
     sections.push(`\nLocations visited: ${journal.locations.join(", ")}`);
   }
 
-  // Quest progress
   const activeQuests = journal.quests.filter((q) => q.status === "active");
   const completedQuests = journal.quests.filter((q) => q.status === "completed");
   if (completedQuests.length > 0) {
@@ -352,7 +347,6 @@ export function buildStructuredRecap(journal: Journal, sessionNumber: number): s
     sections.push(`\nActive quests: ${activeQuests.map((q) => q.name).join(", ")}`);
   }
 
-  // NPC interactions
   if (journal.npcLog.length > 0) {
     sections.push("\nKey NPC interactions:");
     for (const npc of journal.npcLog) {
@@ -361,7 +355,6 @@ export function buildStructuredRecap(journal: Journal, sessionNumber: number): s
     }
   }
 
-  // Combat events
   const combatEntries = journal.entries.filter((e) => e.type === "combat");
   if (combatEntries.length > 0) {
     sections.push(`\nCombat encounters: ${combatEntries.length}`);
@@ -370,7 +363,6 @@ export function buildStructuredRecap(journal: Journal, sessionNumber: number): s
     }
   }
 
-  // Notable items
   const acquiredItems = journal.inventoryLog.filter((i) => i.action === "acquired");
   if (acquiredItems.length > 0) {
     sections.push(`\nItems acquired: ${acquiredItems.map((i) => `${i.quantity}x ${i.item}`).join(", ")}`);

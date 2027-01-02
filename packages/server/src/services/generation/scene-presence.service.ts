@@ -3,8 +3,8 @@
  * scene, falls back to the Character Tracker's last present list, then applies the pin and
  * narrator rules in `scene-presence-decision.ts`.
  *
- * The route gathers the chat-specific inputs and applies the result; everything that
- * decides lives here, so the regression can drive it without a generation.
+ * The route gathers the chat-specific inputs and applies the result; everything that decides lives
+ * here.
  */
 import type { DecisionBackend } from "../decision/decision-default.js";
 import type { DecisionMessage } from "./agent-activation-questions.js";

@@ -10,6 +10,7 @@ import {
   type StoryboardAgentSettings,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input } from "../ui/Input";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -117,42 +118,44 @@ function TemplateCollectionEditor({
             key={template.id}
             className="min-w-0 max-w-full space-y-2 overflow-hidden rounded-xl bg-[var(--background)]/70 p-3 ring-1 ring-[var(--border)]"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary)] text-[0.6875rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
                 {index + 1}
               </span>
-              <input
+              <Input
                 value={template.name}
                 onChange={(event) => update(template.id, { name: event.target.value })}
-                className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="flex-[1_1_8rem]"
                 placeholder={localizeUi("ui.agents.agenteditor.optionName")}
               />
-              {defaultTemplate ? (
+              <span className="ml-auto flex gap-2">
+                {defaultTemplate ? (
+                  <button
+                    type="button"
+                    disabled={matchesDefault}
+                    onClick={() => update(template.id, { promptTemplate: defaultTemplate.promptTemplate })}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] disabled:opacity-35"
+                    title={localizeUi("ui.agents.agenteditor.restoreDefaultPrompt")}
+                  >
+                    <RotateCcw size="0.75rem" />
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  disabled={matchesDefault}
-                  onClick={() => update(template.id, { promptTemplate: defaultTemplate.promptTemplate })}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] disabled:opacity-35"
-                  title={localizeUi("ui.agents.agenteditor.restoreDefaultPrompt")}
+                  disabled={required && templates.length <= 1}
+                  onClick={() => onChange(templates.filter((entry) => entry.id !== template.id))}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--destructive)] hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-35"
+                  title={localizeUi("ui.agents.agenteditor.removePromptOption")}
                 >
-                  <RotateCcw size="0.75rem" />
+                  <Trash2 size="0.75rem" />
                 </button>
-              ) : null}
-              <button
-                type="button"
-                disabled={required && templates.length <= 1}
-                onClick={() => onChange(templates.filter((entry) => entry.id !== template.id))}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--destructive)] hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-35"
-                title={localizeUi("ui.agents.agenteditor.removePromptOption")}
-              >
-                <Trash2 size="0.75rem" />
-              </button>
+              </span>
             </div>
             {renderTemplateMeta?.(template)}
-            <input
+            <Input
               value={template.description ?? ""}
               onChange={(event) => update(template.id, { description: event.target.value })}
-              className="min-w-0 max-w-full w-full rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              className="w-full"
               placeholder={localizeUi("ui.agents.agenteditor.shortDescriptionShownInChatSettings")}
             />
             <MacroTextarea
@@ -162,7 +165,6 @@ function TemplateCollectionEditor({
               onExpandedClose={() => restoreRequiredPrompt(template)}
               rows={7}
               title={template.name}
-              className="min-w-0 max-w-full w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
               wrapperClassName="min-w-0 max-w-full"
               buttonClassName="flex min-h-11 min-w-11 items-center justify-center"
               controlPaddingClassName="pr-12"
@@ -338,7 +340,7 @@ function SelectedTemplateControl({
         label={label}
         value={selected?.id ?? ""}
         onChange={(next) => onChange(next || null)}
-        className="w-full rounded-xl bg-[var(--background)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+        className="mari-chrome-field w-full"
         options={
           templates.length === 0
             ? [{ value: "", label: localizeUi("ui.agents.storyboard.noPromptOptions") }]
@@ -535,13 +537,12 @@ export function StoryboardAgentSettingsPanel({
             }}
             rows={10}
             title={localizeUi("ui.agents.storyboard.fallbackPlannerPrompt")}
-            className="min-w-0 max-w-full w-full resize-y rounded-lg bg-[var(--background)] px-3 py-2 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
             wrapperClassName="min-w-0 max-w-full"
             placeholder={localizeUi("ui.agents.agenteditor.writeTheSystemPromptForThisAgent")}
           />
         ) : (
-          <pre className="min-w-0 max-w-full w-full max-h-[24rem] overflow-y-auto whitespace-pre-wrap rounded-lg bg-[var(--background)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-            {defaultPlannerPrompt}
+          <pre className="mari-chrome-field max-h-[24rem] overflow-y-auto p-4 [font-family:inherit] whitespace-pre-wrap">
+            <span className="text-[var(--muted-foreground)]">{defaultPlannerPrompt}</span>
           </pre>
         )}
       </div>
@@ -558,7 +559,7 @@ export function StoryboardAgentSettingsPanel({
               label={localizeUi("ui.agents.storyboard.plannerType")}
               value={settings.animationPlannerTemplateIds.includes(template.id) ? "animation" : "illustration"}
               onChange={(next) => setPlannerType(template.id, next === "animation" ? "animation" : "illustration")}
-              className="rounded-lg bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]"
+              className="mari-chrome-field"
               options={[
                 { value: "illustration", label: localizeUi("ui.agents.storyboard.stillImages") },
                 { value: "animation", label: localizeUi("ui.agents.storyboard.animations") },
@@ -711,7 +712,6 @@ export function StoryboardAgentSettingsPanel({
               value={settings.imageConnectionId ?? null}
               onChange={(id) => update({ imageConnectionId: id })}
               defaultLabel={localizeUi("ui.agents.storyboard.useGameImageConnection")}
-              className="rounded-xl px-3 py-2.5 text-sm"
             />
           </label>
           {showAnimationStages ? (
@@ -727,7 +727,6 @@ export function StoryboardAgentSettingsPanel({
                 onChange={(id) => update({ videoConnectionId: id })}
                 defaultLabel={localizeUi("ui.agents.storyboard.useGameVideoConnection")}
                 inherits="main"
-                className="rounded-xl px-3 py-2.5 text-sm"
               />
             </label>
           ) : null}
@@ -740,7 +739,7 @@ export function StoryboardAgentSettingsPanel({
               label={localizeUi("ui.agents.storyboard.autoGenerate")}
               value={settings.autoGenerateMode}
               onChange={(next) => update({ autoGenerateMode: next as StoryboardAgentSettings["autoGenerateMode"] })}
-              className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+              className="mari-chrome-field w-full"
               options={[
                 { value: "manual", label: localizeUi("ui.agents.storyboard.manual") },
                 { value: "illustration", label: localizeUi("ui.agents.storyboard.stillImages") },
@@ -757,7 +756,7 @@ export function StoryboardAgentSettingsPanel({
               allowEmpty
               commitOnValidChange
               onCommit={(next) => update({ keyframeCount: next ?? GAME_STORYBOARD_KEYFRAME_COUNT_MIN })}
-              className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+              className="mari-chrome-field w-full"
             />
           </label>
           {showAnimationStages ? (
@@ -772,7 +771,7 @@ export function StoryboardAgentSettingsPanel({
                 onCommit={(next) =>
                   update({ animationDurationSeconds: next ?? GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN })
                 }
-                className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+                className="mari-chrome-field w-full"
               />
             </label>
           ) : null}
@@ -858,7 +857,7 @@ export function StoryboardAgentSettingsPanel({
                     {localizeUi("ui.agents.storyboard.roleplayRunInterval")}
                   </span>
                   <span className="mt-0.5 block text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                    {localizeUi("ui.agents.storyboard.roleplayRunIntervalDescription")}
+                    {localizeUi("ui.agents.storyboard.roleplayRunIntervalHelp")}
                   </span>
                 </span>
                 <DraftNumberInput
@@ -869,7 +868,7 @@ export function StoryboardAgentSettingsPanel({
                   commitOnValidChange
                   onCommit={(next) => update({ runInterval: next ?? 1 })}
                   ariaLabel={localizeUi("ui.agents.storyboard.roleplayRunInterval")}
-                  className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="mari-chrome-field w-full"
                 />
               </label>
 
@@ -947,7 +946,7 @@ export function StoryboardAgentSettingsPanel({
                   label={localizeUi("ui.agents.storyboard.viewer")}
                   value={settings.viewerDisplayMode}
                   onChange={(next) => update({ viewerDisplayMode: next === "background" ? "background" : "floating" })}
-                  className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+                  className="mari-chrome-field w-full"
                   options={[
                     { value: "floating", label: localizeUi("ui.agents.storyboard.floating") },
                     { value: "background", label: localizeUi("ui.agents.storyboard.background") },

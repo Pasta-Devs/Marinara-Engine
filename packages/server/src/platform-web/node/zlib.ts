@@ -1,25 +1,27 @@
-// node:zlib for the phone build (#11270): raw DEFLATE streams for ZIP entries, the bounded synchronous inflate and
-// crc32 with a running value. The streams run fflate, a small pure-JavaScript zlib that ../zlib.ts already uses, a slice
-// at a time inside a Transform from ./stream.ts, so a slow reader holds them back between slices as Node's zlib holds
-// back between its 16 KiB output chunks. CRC-32 is utils/crc32.ts's table, which a phone uses since it has no native one.
+// node:zlib for the phone build (#11270): raw DEFLATE streams for ZIP entries, the bounded synchronous inflates,
+// deflateSync and inflateSync for package servers (the PNGs of Otome Hearth's references), and crc32 with a running
+// value. The streams run fflate, a small pure-JavaScript zlib that ../zlib.ts already uses, a slice at a time inside a
+// Transform from ./stream.ts, so a slow reader holds them back between slices as Node's zlib holds back between its
+// 16 KiB output chunks. CRC-32 is utils/crc32.ts's table, which a phone uses since it has no native one.
 // What either side deflates, the other inflates; the deflated bytes are not Node's byte for byte. A damaged stream fails
 // with Node's code (Z_DATA_ERROR) and fflate's words for it, one cut short with Z_BUF_ERROR, and bytes after the end of
-// the data are ignored, as Node ignores them. Options and the other formats (gzip, zlib, Brotli) throw by name.
+// the data are ignored, as Node ignores them; inflateSync alone refuses bytes after zlib's checksum (see ../zlib.ts).
+// Options and the other formats (gzip, Brotli, zlib as a stream) throw by name.
 // fflate does not check a stored block's length against its complement, so a stored block whose two lengths disagree
-// inflates by the first where Node fails with Z_DATA_ERROR. The profile archive, the one caller that inflates with this
-// module, checks the size and CRC-32 of what comes out.
+// inflates by the first where Node fails with Z_DATA_ERROR. The profile archive, the one caller in the Engine that
+// inflates with this module, checks the size and CRC-32 of what comes out, and inflateSync checks zlib's checksum.
 // ponytail: fflate inflates a whole slice in one go, so one step of an inflate makes at most 1,032 times
 // INFLATE_SLICE_BYTES (1 MiB) before the stream can stop; Node stops every 16 KiB. Upgrade path: a decoder with an
 // output limit per call. Streamed deflate and inflate of text run at about a third of Node's speed on a Mac (see the
 // pull request that added this); CompressionStream("deflate-raw") is native where a web view has it (Safari 16.4 and
 // later).
 import type * as NodeZlib from "node:zlib";
-import { Deflate, Inflate } from "fflate";
+import { Deflate, Inflate, zlibSync } from "fflate";
 import { finishCrc32, updateCrc32State } from "../../utils/crc32.js";
 import { invalidArgType, outOfRange } from "../out-of-range.js";
 import { inflateEnded } from "../inflate-end.js";
 import type { StandsInFor } from "../shape.js";
-import { inflateRawSync as inflateBounded } from "../zlib.js";
+import { inflateRawSync as inflateRaw, inflateZlibSync as inflateZlib } from "../zlib.js";
 import { Buffer, queueMicrotask as nextTick } from "./globals.js";
 import { Transform } from "./stream.js";
 import type * as Web from "./zlib.js";
@@ -62,28 +64,50 @@ export function crc32(data: string | NodeJS.ArrayBufferView, value = 0): number 
   return finishCrc32(updateCrc32State((value ^ 0xffffffff) >>> 0, bytes));
 }
 
-/** Node's inflateRawSync for the one option the code passes: it throws ERR_BUFFER_TOO_LARGE past maxOutputLength. */
-export function inflateRawSync(
-  buffer: string | NodeJS.ArrayBufferView | ArrayBuffer,
-  options?: { maxOutputLength?: number },
+type SyncInput = string | NodeJS.ArrayBufferView | ArrayBuffer;
+
+/** The bytes a synchronous call takes; a string is read as UTF-8. */
+function inputBytes(buffer: SyncInput): Uint8Array {
+  if (typeof buffer === "string") return Buffer.from(buffer, "utf8");
+  if (ArrayBuffer.isView(buffer)) return bytesOf(buffer);
+  if (buffer instanceof ArrayBuffer) return new Uint8Array(buffer);
+  const expected = "of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer";
+  throw invalidArgType("buffer", expected, buffer);
+}
+
+/** Node's inflate call for the one option the code passes: it throws ERR_BUFFER_TOO_LARGE past maxOutputLength. */
+function inflateSyncWith(
+  name: string,
+  inflate: typeof inflateRaw,
+  buffer: SyncInput,
+  options: { maxOutputLength?: number } | undefined,
 ): Buffer {
-  for (const name of Object.keys(options ?? {})) {
-    if (name !== "maxOutputLength") throw unavailable(`inflateRawSync({ ${name} })`, "it takes maxOutputLength");
+  for (const option of Object.keys(options ?? {})) {
+    if (option !== "maxOutputLength") throw unavailable(`${name}({ ${option} })`, "it takes maxOutputLength");
   }
   // Node checks the option before the data; null is not a limit, as undefined is.
   const limit: unknown = options?.maxOutputLength;
   if (limit !== undefined && typeof limit !== "number") {
     throw invalidArgType("options.maxOutputLength", "of type number", limit);
   }
-  let bytes: Uint8Array;
-  if (typeof buffer === "string") bytes = Buffer.from(buffer, "utf8");
-  else if (ArrayBuffer.isView(buffer)) bytes = bytesOf(buffer);
-  else if (buffer instanceof ArrayBuffer) bytes = new Uint8Array(buffer);
-  else {
-    const expected = "of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer";
-    throw invalidArgType("buffer", expected, buffer);
-  }
-  return inflateBounded(bytes, limit ?? NaN);
+  return inflate(inputBytes(buffer), limit ?? NaN);
+}
+
+/** Raw DEFLATE data, as a ZIP entry holds it. */
+export function inflateRawSync(buffer: SyncInput, options?: { maxOutputLength?: number }): Buffer {
+  return inflateSyncWith("inflateRawSync", inflateRaw, buffer, options);
+}
+
+/** zlib data, DEFLATE in zlib's header and checksum, as a PNG holds it. */
+export function inflateSync(buffer: SyncInput, options?: { maxOutputLength?: number }): Buffer {
+  return inflateSyncWith("inflateSync", inflateZlib, buffer, options);
+}
+
+/** zlib data at Node's default level. */
+export function deflateSync(buffer: SyncInput, options?: NodeZlib.ZlibOptions): Buffer {
+  checkNoOptions("deflateSync", options);
+  const { buffer: bytes, byteOffset, byteLength } = zlibSync(inputBytes(buffer), { level: 6 });
+  return Buffer.from(bytes, byteOffset, byteLength);
 }
 
 /**

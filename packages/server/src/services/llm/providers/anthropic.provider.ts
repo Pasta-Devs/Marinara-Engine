@@ -349,6 +349,7 @@ function splitAnthropicSystemMessages(messages: ChatMessage[], model: string, th
     [
       "claude-opus-4-8",
       "claude-opus-5",
+      "claude-haiku-5-5",
       "claude-fable-5",
       "claude-fable-5-1",
       "claude-mythos-5",
@@ -541,12 +542,11 @@ function applyCacheControlToPayloadMessage(
 }
 
 /**
- * Anthropic rejects a final assistant turn whose content ends in whitespace
- * (HTTP 400: "final assistant content must not end with trailing whitespace"),
- * which surfaces to users as a refusal/block. The prefill-only fix (#2673 /
- * #2674) trims at the prefill helper, so it misses the no-prefill case where
- * the trailing assistant message is a depth-injected `role:assistant` section
- * or — under markdown/none wrap — the last chat-history assistant message.
+ * Anthropic rejects a final assistant turn whose content ends in whitespace (HTTP 400: "final
+ * assistant content must not end with trailing whitespace"), which surfaces to users as a
+ * refusal/block. Trimming at the prefill helper alone (#2673 / #2674) misses the no-prefill case
+ * where the trailing assistant message is a depth-injected `role:assistant` section or — under
+ * markdown/none wrap — the last chat-history assistant message.
  *
  * Trimming the trailing edge of the last assistant message here, at the point
  * of serialization, covers EVERY trailing-assistant surface (prefill,
@@ -974,7 +974,6 @@ export class AnthropicProvider extends BaseLLMProvider {
       model: options.model,
       ...(systemField !== undefined && { system: systemField }),
       messages: mergedMessages.map((m, i) => {
-        // Build content parts (documents + images + text)
         const parts: Array<Record<string, unknown>> = [...fileContentBlocks(m.files), ...imageContentBlocks(m.images)];
         const isCacheBreakpoint = i === cacheControlMessageIndex;
         if (m.content) {
@@ -1118,7 +1117,6 @@ export class AnthropicProvider extends BaseLLMProvider {
         usage?: AnthropicUsage;
       };
       this.reportPromptCache(requestMessages, options, body, startedAt, json.usage);
-      // Extract thinking content if present
       for (const block of json.content) {
         if (block.type === "thinking" && block.thinking && options.onThinking) {
           options.onThinking(block.thinking);
@@ -1177,7 +1175,6 @@ export class AnthropicProvider extends BaseLLMProvider {
         throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
       }
       markAnthropicThinkingEvent(event);
-      // Capture input token count from message_start
       if (event.type === "message_start" && event.message?.usage) {
         inputTokens = event.message.usage.input_tokens ?? 0;
         outputTokens = event.message.usage.output_tokens ?? 0;
@@ -1185,7 +1182,6 @@ export class AnthropicProvider extends BaseLLMProvider {
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
         this.reportPromptCache(requestMessages, options, body, startedAt, event.message.usage);
       }
-      // Capture final output token count from message_delta
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {
         outputTokens = event.usage.output_tokens;
       }
@@ -1193,7 +1189,6 @@ export class AnthropicProvider extends BaseLLMProvider {
         finishReason = normalizeAnthropicFinishReason(event.delta.stop_reason);
         sawStopReason = true;
       }
-      // Track block type (thinking vs text)
       if (event.type === "content_block_start" && event.content_block) {
         currentBlockType = event.content_block.type;
       }

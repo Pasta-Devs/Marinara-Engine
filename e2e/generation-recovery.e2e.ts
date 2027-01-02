@@ -190,6 +190,100 @@ test("orphan recovery yields to a resumed local stream and its typewriter", asyn
   }
 });
 
+test("a reply that failed out of sight gives the server's reason, and only for its own turn", async ({
+  page,
+  request,
+}) => {
+  const { chatId } = await createChat(request, "Failed out of sight");
+  const reason = "Provider error 429: Your quota for today is used up.";
+  let stopId = "";
+  await page.route("**/api/generate", async (route) => {
+    // The page goes to the background and loses its connection, as on a locked phone.
+    await page.evaluate(() => {
+      for (const state of ["hidden", "visible"]) {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }
+    });
+    stopId ||= route.request().postDataJSON().stopId;
+    await route.abort("connectionreset");
+  });
+  // The server keeps answering with the first turn's failure, so the second turn sees an old one.
+  await page.route(`**/api/generate/status/${chatId}`, (route) =>
+    route.fulfill({ json: { active: false, ...(stopId && { failure: { stopId, message: reason } }) } }),
+  );
+  try {
+    await openFreshChat(page, chatId);
+    const input = page.locator("textarea.mari-chat-input-textarea");
+    const send = page.locator("button.mari-chat-send-btn");
+    const toasts = page.locator("[data-sonner-toast]");
+    await input.fill("I knock.");
+    await send.click();
+    await expect(toasts.filter({ hasText: reason })).toBeVisible();
+    await expect(toasts.filter({ hasText: "The generation stopped without a reply." })).toHaveCount(0);
+    await input.fill("I knock again.");
+    await send.click();
+    await expect(toasts.filter({ hasText: "The generation stopped without a reply." })).toBeVisible();
+    await expect(toasts.filter({ hasText: reason })).toHaveCount(1);
+  } finally {
+    await request.delete(`/api/chats/${chatId}`);
+  }
+});
+
+test("a rate-limited reply says when it is tried again, then arrives", async ({ page, request }) => {
+  let calls = 0;
+  const provider = createServer((incoming, response) => {
+    incoming.resume();
+    incoming.on("end", () => {
+      calls += 1;
+      if (calls === 1) {
+        response.writeHead(429, { "content-type": "application/json", "retry-after": "3" });
+        response.end(JSON.stringify({ error: { message: "Slow down." } }));
+        return;
+      }
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.end(
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "The door opens." }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+      );
+    });
+  });
+  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+  const { port } = provider.address() as { port: number };
+  const connection = await request.post("/api/connections", {
+    data: {
+      name: "Rate limit fixture",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${port}/v1`,
+      apiKey: "fixture",
+      model: "fixture",
+      maxContext: 32768,
+    },
+  });
+  expect(connection.ok()).toBeTruthy();
+  const connectionId = (await connection.json()).id;
+  const chat = await createApiChat(request, {
+    name: "Rate limited reply",
+    mode: "roleplay",
+    connectionId,
+    metadata: { enableAgents: false },
+    messages: [{ role: "assistant", content: "A door stands at the end of the hall." }],
+  });
+  try {
+    await openFreshChat(page, chat.id);
+    await page.locator("textarea.mari-chat-input-textarea").fill("I knock.");
+    await page.locator("button.mari-chat-send-btn").click();
+    const pause = page.getByText(/^Rate limited\. Retrying in \d+s \(1\/6\)…$/u);
+    await expect(pause).toBeVisible();
+    await expect(page.getByText("The door opens.").last()).toBeVisible();
+    await expect(pause).toHaveCount(0);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`).catch(() => undefined);
+    await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+    provider.closeAllConnections();
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+  }
+});
+
 for (const stage of ["assistant-ready", "transport-done", "live-provider", "partial-save"] as const) {
   test(`Roleplay Stop releases buffered text and the composer (${stage})`, async ({ page, request }, testInfo) => {
     const replyText = "The lantern lights the quiet path. ".repeat(30).trim();
@@ -422,6 +516,99 @@ for (const stage of ["assistant-ready", "transport-done", "live-provider", "part
       if (chatId) await request.delete(`/api/chats/${chatId}?force=true`).catch(() => undefined);
       if (characterId) await request.delete(`/api/characters/${characterId}`).catch(() => undefined);
       if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+    }
+  });
+}
+
+for (const kind of ["regeneration", "continuation"] as const) {
+  test(`Stop keeps the text of an unfinished ${kind}`, async ({ page, request }) => {
+    const firstReply = "The gate was already open.";
+    const written = "The lantern lights the quiet path. ".repeat(4).trim();
+    const provider = createServer((incoming, response) => {
+      incoming.resume();
+      incoming.on("end", () => {
+        if (incoming.method !== "POST" || incoming.url !== "/v1/chat/completions") {
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ data: [{ id: "fixture" }] }));
+          return;
+        }
+        // Writes a part of the reply and then goes quiet, so only a Stop ends it.
+        response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+        response.write(
+          `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: written }, finish_reason: null }] })}\n\n`,
+        );
+      });
+    });
+    await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+    const created: string[] = [];
+    try {
+      const address = provider.address();
+      if (!address || typeof address === "string") throw new Error("Stop fixture provider did not bind");
+      const create = async (path: string, data: unknown) => {
+        const response = await request.post(path, { data });
+        expect(response.ok(), await response.text()).toBeTruthy();
+        const { id } = (await response.json()) as { id: string };
+        return id;
+      };
+      const connectionId = await create("/api/connections", {
+        name: "Kept swipe fixture",
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        apiKey: "fixture",
+        model: "fixture",
+        maxContext: 32768,
+      });
+      created.unshift(`/api/connections/${connectionId}`);
+      const characterId = await create("/api/characters", { data: { name: "Kept swipe fixture", first_mes: "" } });
+      created.unshift(`/api/characters/${characterId}`);
+      const chatId = await create("/api/chats", {
+        name: `Stopped ${kind}`,
+        mode: "roleplay",
+        characterIds: [characterId],
+        connectionId,
+      });
+      created.unshift(`/api/chats/${chatId}?force=true`);
+      await request.patch(`/api/chats/${chatId}/metadata`, { data: { enableAgents: false } });
+      await create(`/api/chats/${chatId}/messages`, { role: "user", content: "What is behind the gate?" });
+      const messageId = await create(`/api/chats/${chatId}/messages`, {
+        role: "assistant",
+        characterId,
+        content: firstReply,
+      });
+      const readTakes = async () => {
+        const swipes = await request.get(`/api/chats/${chatId}/messages/${messageId}/swipes`);
+        return ((await swipes.json()) as Array<{ content: string }>).map((swipe) => swipe.content);
+      };
+
+      await openFreshChat(page, chatId);
+      await page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.setState({ enableStreaming: true, streamingSpeed: 100, continueAddsNewline: true });
+      });
+      const message = page.locator(`[data-message-id="${messageId}"]`);
+      await expect(message).toContainText(firstReply);
+      const send = page.locator("button.mari-chat-send-btn");
+      if (kind === "regeneration") {
+        await message.hover();
+        await message.getByTitle("Regenerate", { exact: true }).first().click();
+      } else {
+        await page.locator("textarea.mari-chat-input-textarea").fill("/continue");
+        await send.click();
+      }
+      await expect(page.getByText(written)).toBeVisible();
+      await send.click();
+      await expect(send.locator("svg.lucide-circle-stop")).toHaveCount(0);
+
+      const kept = kind === "regeneration" ? [firstReply, written] : [`${firstReply}\n\n${written}`];
+      await expect.poll(readTakes).toEqual(kept);
+      await expect(message).toContainText(written);
+      await page.reload();
+      await expect(message).toContainText(written);
+    } finally {
+      await page.close().catch(() => undefined);
+      provider.closeAllConnections();
+      await new Promise<void>((resolve) => provider.close(() => resolve()));
+      for (const path of created) await request.delete(path).catch(() => undefined);
     }
   });
 }

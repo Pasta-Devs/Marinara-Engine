@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -34,6 +35,7 @@ for (const [model, label] of [
           const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
           useUIStore.getState().openConnectionDetail(id);
         }, id);
+        await waitForModelEditor(page);
         await expect(page.getByPlaceholder("Model name", { exact: true })).toHaveValue(`${label} fixture`);
       };
       try {
@@ -55,7 +57,7 @@ for (const [model, label] of [
         await defaults.scrollIntoViewIfNeeded();
         await defaults.press("Space");
         await expect(defaults).toBeChecked();
-        const reasoning = page.getByText("Reasoning Effort", { exact: true }).locator("../../..");
+        const reasoning = page.getByText("Reasoning effort", { exact: true }).locator("../../..");
         await reasoning.scrollIntoViewIfNeeded();
         await page.screenshot({ path: info.outputPath(`${model}-reasoning-options.png`), animations: "disabled" });
         await expect(page.getByRole("button", { name: "Off", exact: true })).toHaveCount(0);

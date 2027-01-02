@@ -1,7 +1,10 @@
+import { fitResolution } from "@marinara-engine/shared";
 import { publicHttpsFetch } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { isRecord, trimmedStringOrNull as readString } from "../../utils/large-json.js";
 import { requestedImageTier } from "../image/image-sizing.js";
+import { closestShape } from "../image/spicyapi-image.js";
+import type { AtlasCloudModelInputSchema } from "./atlas-cloud-video-schema.js";
 import { readPositiveIntervalEnv } from "../../config/runtime-config.js";
 
 export type AtlasCloudGenerationKind = "image" | "video";
@@ -58,35 +61,64 @@ function closestImageAspectRatio(width: number, height: number): string {
   )[0];
 }
 
-export function buildAtlasCloudImageRequest(input: {
-  model: string;
-  prompt: string;
-  width?: number;
-  height?: number;
-  referenceImageDataUrl?: string;
-}): Record<string, unknown> {
+/** Fields that carry reference pictures, as a list and as one picture. */
+const REFERENCE_LIST_FIELDS = ["reference_images", "images", "image_urls", "reference_image_urls"];
+const REFERENCE_FIELDS = ["image", "image_url"];
+
+/** `schema` is the model's own input list; without it the request follows the names of the models known here. */
+export function buildAtlasCloudImageRequest(
+  input: {
+    model: string;
+    prompt: string;
+    width?: number;
+    height?: number;
+    referenceImages?: string[];
+  },
+  schema?: AtlasCloudModelInputSchema | null,
+): Record<string, unknown> {
   const model = input.model.trim();
   if (!model) throw new Error("Atlas Cloud image generation requires a model");
   const body: Record<string, unknown> = { model, prompt: input.prompt.trim() };
   const width = Number.isFinite(input.width) && Number(input.width) > 0 ? Number(input.width) : 1024;
   const height = Number.isFinite(input.height) && Number(input.height) > 0 ? Number(input.height) : 1024;
-  if (/(?:google\/(?:nano-banana|gemini-[^/]*image).*\/text-to-image|black-forest-labs\/flux-1\.1-pro)/i.test(model)) {
+  if (/^black-forest-labs\/flux-(?:dev|krea|kontext)/i.test(model)) {
+    body.size = `${Math.round(width)}*${Math.round(height)}`;
+  } else if (schema) {
+    // ponytail: a model that takes exact pixel sizes (Seedream, GPT Image, Wan) keeps the service's own default size.
+    // Upgrade: closestShape over its `size` choices.
+    const choices = (name: string) =>
+      (schema.properties[name]?.enum ?? []).filter((choice): choice is string => typeof choice === "string");
+    const aspectRatio = closestShape(choices("aspect_ratio"), width, height);
+    if (aspectRatio) body.aspect_ratio = aspectRatio;
+    const resolution = fitResolution(requestedImageTier(width, height), choices("resolution"));
+    if (resolution) body.resolution = resolution;
+  } else if (
+    /(?:google\/(?:nano-banana|gemini-[^/]*image).*\/text-to-image|black-forest-labs\/flux-1\.1-pro)/i.test(model)
+  ) {
     body.aspect_ratio = closestImageAspectRatio(width, height);
-    if (/^google\/nano-banana-(?:2(?:\.1)?|pro)\/text-to-image(?:-developer)?$/i.test(model)) {
+    if (/^google\/nano-banana-(?:2(?:\.1)?|3|pro)(?:-developer)?\/text-to-image(?:-developer)?$/i.test(model)) {
       body.resolution = requestedImageTier(width, height).toLowerCase();
     }
-  } else if (/^black-forest-labs\/flux-(?:dev|krea|kontext)/i.test(model)) {
-    body.size = `${Math.round(width)}*${Math.round(height)}`;
   }
-  if (input.referenceImageDataUrl && atlasCloudImageModelTakesReference(model)) {
-    body.image = input.referenceImageDataUrl;
+  const references = input.referenceImages ?? [];
+  if (references.length && atlasCloudImageModelTakesReference(model)) {
+    const fields = [...REFERENCE_LIST_FIELDS, ...REFERENCE_FIELDS].filter((name) => schema?.properties[name]);
+    const field =
+      fields.find((name) => schema?.required.includes(name)) ??
+      fields[0] ??
+      (ATLAS_REFERENCE_LIST_MODEL.test(model) ? "reference_images" : "image");
+    body[field] = REFERENCE_LIST_FIELDS.includes(field)
+      ? references.slice(0, schema?.properties[field]?.maxItems ?? references.length)
+      : references[0];
   }
   return body;
 }
 
+const ATLAS_REFERENCE_LIST_MODEL = /\/(?:edit|reference-to-image)(?:-|$)/i;
+
 /** Whether an Atlas Cloud image model is sent the reference picture; the others draw from the prompt alone. */
 export function atlasCloudImageModelTakesReference(model: string): boolean {
-  return /(?:kontext|image-to-image|image-edit|edit-image)/i.test(model);
+  return ATLAS_REFERENCE_LIST_MODEL.test(model) || /(?:kontext|image-to-image|image-edit|edit-image)/i.test(model);
 }
 
 export function buildAtlasCloudVideoRequest(input: {

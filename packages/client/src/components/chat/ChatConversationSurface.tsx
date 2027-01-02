@@ -30,6 +30,7 @@ type ConversationSurfaceProps = {
   isLoading: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   fetchNextPage: () => void;
   pageCount: number;
   totalMessageCount: number;
@@ -106,6 +107,7 @@ export function ChatConversationSurface({
   isLoading,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   fetchNextPage,
   pageCount,
   totalMessageCount,
@@ -204,6 +206,7 @@ export function ChatConversationSurface({
           isLoading={isLoading}
           hasNextPage={hasNextPage}
           isFetchingNextPage={isFetchingNextPage}
+          isFetchNextPageError={isFetchNextPageError}
           fetchNextPage={fetchNextPage}
           pageCount={pageCount}
           totalMessageCount={totalMessageCount}

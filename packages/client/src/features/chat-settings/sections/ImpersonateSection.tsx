@@ -95,7 +95,7 @@ export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
                   ...describedSelectOptions(presets),
                 ]}
                 onChange={(value) => setPresetId(value || null)}
-                className="w-full rounded-lg bg-[var(--secondary)]/70 px-2.5 py-1.5 text-xs outline-none ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--secondary)] focus:ring-2 focus:ring-[var(--ring)]"
+                className="mari-chrome-field mari-chrome-field--compact w-full"
               />
             </div>
 
@@ -111,6 +111,7 @@ export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
                 />
               </div>
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.impersonate")}
                 value={connectionId || null}
                 onChange={setConnectionId}

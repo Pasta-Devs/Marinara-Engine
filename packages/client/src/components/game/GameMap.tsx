@@ -31,6 +31,8 @@ import { useFloatingWindowStore } from "../../stores/floating-window.store";
 import { getMapId } from "../../stores/game-mode.store";
 import { Select } from "../ui/Select";
 import type { WindowBounds, WindowLayout } from "../../lib/floating-window-layout";
+import { normalizeTimePhase, type TimePhase } from "../../lib/world-state-helpers";
+import { translate } from "../../localization/i18n";
 
 export const MOBILE_MAP_WINDOW_ID = "control:map";
 
@@ -39,10 +41,10 @@ function getMobileMapLayout(bounds: WindowBounds): WindowLayout {
 }
 
 const STATE_CONFIG: Record<GameActiveState, { icon: typeof Compass; label: string; color: string }> = {
-  exploration: { icon: Compass, label: "Exploration", color: "text-emerald-300" },
-  dialogue: { icon: MessageCircle, label: "Dialogue", color: "text-sky-300" },
-  combat: { icon: Swords, label: "Combat", color: "text-red-300" },
-  travel_rest: { icon: Moon, label: "Travel & Rest", color: "text-amber-300" },
+  exploration: { icon: Compass, label: "ui.game.gamemappanel.stateExploration", color: "text-emerald-300" },
+  dialogue: { icon: MessageCircle, label: "ui.game.gamemappanel.stateDialogue", color: "text-sky-300" },
+  combat: { icon: Swords, label: "ui.game.gamemappanel.stateCombat", color: "text-red-300" },
+  travel_rest: { icon: Moon, label: "ui.game.gamemappanel.stateTravelRest", color: "text-amber-300" },
 };
 
 const MAP_ZOOM_MIN = 0.75;
@@ -52,8 +54,6 @@ const MAP_ZOOM_STEP = 0.25;
 const GAME_MAP_PANEL_CLASS =
   "mari-chat-style-surface mari-game-narration-surface rounded-lg border border-[var(--border)] bg-[var(--card)]/90 text-[var(--foreground)] shadow-lg backdrop-blur-md dark:border-white/15 dark:bg-black/50";
 const GAME_MAP_DIVIDER_CLASS = "border-[var(--border)]";
-const GAME_MAP_FIELD_CLASS =
-  "rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50";
 const GAME_MAP_ACTION_ITEM_CLASS =
   "text-[var(--primary)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-35";
 
@@ -72,72 +72,26 @@ function syncPackageSpatialTransition(chatId: string, pending: unknown): void {
   }
 }
 
-type EditableTimePhase = "dawn" | "morning" | "afternoon" | "evening" | "night" | "midnight";
-type TimePhase = EditableTimePhase | "noon";
+type EditableTimePhase = Exclude<TimePhase, "noon">;
 
 const EDITABLE_TIME_PHASES: EditableTimePhase[] = ["dawn", "morning", "afternoon", "evening", "night", "midnight"];
-
-function extractHour(timeOfDay: string): number | null {
-  const explicitTime = timeOfDay.match(/\b(\d{1,2})[:.h](\d{2})\b/);
-  if (explicitTime) {
-    let hour = Number.parseInt(explicitTime[1] ?? "", 10);
-    if (timeOfDay.includes("pm") && hour < 12) hour += 12;
-    if (timeOfDay.includes("am") && hour === 12) hour = 0;
-    return hour >= 0 && hour < 24 ? hour : null;
-  }
-
-  const amPmTime = timeOfDay.match(/\b(\d{1,2})\s*(am|pm)\b/);
-  if (amPmTime) {
-    let hour = Number.parseInt(amPmTime[1] ?? "", 10);
-    if (amPmTime[2] === "pm" && hour < 12) hour += 12;
-    if (amPmTime[2] === "am" && hour === 12) hour = 0;
-    return hour >= 0 && hour < 24 ? hour : null;
-  }
-
-  return null;
-}
-
-function normalizeTimePhase(timeOfDay?: string | null): TimePhase | null {
-  if (!timeOfDay) return null;
-  const normalized = timeOfDay.toLowerCase();
-
-  if (normalized.includes("midnight")) return "midnight";
-  if (normalized.includes("dawn") || normalized.includes("sunrise")) return "dawn";
-  if (normalized.includes("morning")) return "morning";
-  if (normalized.includes("noon") || normalized.includes("midday")) return "noon";
-  if (normalized.includes("afternoon")) return "afternoon";
-  if (normalized.includes("evening") || normalized.includes("dusk") || normalized.includes("sunset")) {
-    return "evening";
-  }
-  if (normalized.includes("night")) return "night";
-
-  const hour = extractHour(normalized);
-  if (hour == null) return null;
-  if (hour < 5) return "midnight";
-  if (hour < 7) return "dawn";
-  if (hour < 12) return "morning";
-  if (hour < 15) return "noon";
-  if (hour < 18) return "afternoon";
-  if (hour < 21) return "evening";
-  return "night";
-}
 
 function getTimePhaseLabel(phase: TimePhase): string {
   switch (phase) {
     case "midnight":
-      return "Midnight";
+      return translate("ui.game.gamemappanel.timeMidnight");
     case "night":
-      return "Night";
+      return translate("ui.game.gamemappanel.timeNight");
     case "dawn":
-      return "Dawn";
+      return translate("ui.game.gamemappanel.timeDawn");
     case "morning":
-      return "Morning";
+      return translate("ui.game.gamemappanel.timeMorning");
     case "noon":
-      return "Noon";
+      return translate("ui.game.gamemappanel.timeNoon");
     case "afternoon":
-      return "Afternoon";
+      return translate("ui.game.gamemappanel.timeAfternoon");
     case "evening":
-      return "Evening";
+      return translate("ui.game.gamemappanel.timeEvening");
   }
 }
 
@@ -260,7 +214,9 @@ function normalizeDayInput(value: string): number | null {
 
 function getTimeOfDayStatusLabel(timeOfDay?: string | null): string {
   const phase = normalizeTimePhase(timeOfDay);
-  return phase ? `Time of day: ${getTimePhaseLabel(phase)}` : "Time of day unknown";
+  return phase
+    ? translate("ui.game.gamemappanel.timeOfDay", { phase: getTimePhaseLabel(phase) })
+    : translate("ui.game.timeofdayindicator.timeOfDayUnknown");
 }
 
 function DayTimeIndicator({
@@ -677,7 +633,10 @@ export function GameMapPanel({
     );
   }
 
-  const mapName = effectiveMapView === "world" ? "World map" : map?.name || "Local map";
+  const mapName =
+    effectiveMapView === "world"
+      ? localizeUi("ui.game.mobilemapbutton.worldMap")
+      : map?.name || localizeUi("ui.game.gamemappanel.localMap");
   const shouldMarquee = mapName.length > 18;
   const stateCfg = gameState ? STATE_CONFIG[gameState] : null;
   const StateIcon = stateCfg?.icon ?? null;
@@ -717,7 +676,6 @@ export function GameMapPanel({
       >
         {hasLeadingStatus && (
           <div className="flex shrink-0 items-center gap-1.5">
-            {/* State icon */}
             {StateIcon && (
               <span
                 className={cn("relative shrink-0", stateCfg!.color)}
@@ -727,7 +685,7 @@ export function GameMapPanel({
                 <StateIcon size={13} />
                 {stateHovered && (
                   <span className="absolute -bottom-6 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--marinara-chat-chrome-panel-bg)] px-1.5 py-0.5 text-[0.55rem] text-[var(--marinara-chat-chrome-panel-title)] shadow">
-                    {stateCfg!.label}
+                    {localizeUi(stateCfg!.label)}
                   </span>
                 )}
               </span>
@@ -771,13 +729,13 @@ export function GameMapPanel({
             label={localizeUi("ui.game.gamemappanel.viewMap")}
             value={selectedMapId ?? null}
             onChange={(next) => onViewedMapChange?.(next)}
-            className={cn(GAME_MAP_FIELD_CLASS, "min-w-0 flex-1 px-1.5 py-1 text-[0.625rem]")}
+            className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
             title={localizeUi("ui.game.gamemappanel.viewMap")}
             options={mapOptions.map((option, index) => {
               const id = getMapId(option, index) ?? `map-${index + 1}`;
               return {
                 value: id,
-                label: `${option.name || `Map ${index + 1}`}${id === activeMapId ? localizeUi("ui.game.gamemappanel.current") : ""}`,
+                label: `${option.name || localizeUi("ui.game.gamemappanel.mapNumber", { number: index + 1 })}${id === activeMapId ? localizeUi("ui.game.gamemappanel.current") : ""}`,
               };
             })}
           />
@@ -999,24 +957,27 @@ export function MobileMapButton({
           />
           <div className="min-w-0 flex-1 overflow-hidden">
             <p className="block overflow-hidden whitespace-nowrap text-xs font-bold text-[var(--marinara-chat-chrome-panel-title)]">
-              {(effectiveMapView === "world" ? "World map" : map?.name || "Local map").length > 18 ? (
+              {(effectiveMapView === "world"
+                ? localizeUi("ui.game.mobilemapbutton.worldMap")
+                : map?.name || localizeUi("ui.game.gamemappanel.localMap")
+              ).length > 18 ? (
                 <span className="game-map-marquee-track inline-flex whitespace-nowrap">
                   <span className="pr-8">
                     {effectiveMapView === "world"
                       ? localizeUi("ui.game.mobilemapbutton.worldMap")
-                      : map?.name || "Local map"}
+                      : map?.name || localizeUi("ui.game.gamemappanel.localMap")}
                   </span>
                   <span className="pr-8">
                     {effectiveMapView === "world"
                       ? localizeUi("ui.game.mobilemapbutton.worldMap")
-                      : map?.name || "Local map"}
+                      : map?.name || localizeUi("ui.game.gamemappanel.localMap")}
                   </span>
                 </span>
               ) : (
                 <span className="block truncate">
                   {effectiveMapView === "world"
                     ? localizeUi("ui.game.mobilemapbutton.worldMap")
-                    : map?.name || "Local map"}
+                    : map?.name || localizeUi("ui.game.gamemappanel.localMap")}
                 </span>
               )}
             </p>
@@ -1048,13 +1009,13 @@ export function MobileMapButton({
                   onViewedMapChange?.(next);
                   setSelectedNode(null);
                 }}
-                className={cn(GAME_MAP_FIELD_CLASS, "mt-1 w-full px-1.5 py-1 text-[0.625rem]")}
+                className="mari-chrome-field mari-chrome-field--compact mt-1 w-full"
                 title={localizeUi("ui.game.gamemappanel.viewMap")}
                 options={mapOptions.map((option, index) => {
                   const id = getMapId(option, index) ?? `map-${index + 1}`;
                   return {
                     value: id,
-                    label: `${option.name || `Map ${index + 1}`}${id === activeMapId ? localizeUi("ui.game.gamemappanel.current") : ""}`,
+                    label: `${option.name || localizeUi("ui.game.gamemappanel.mapNumber", { number: index + 1 })}${id === activeMapId ? localizeUi("ui.game.gamemappanel.current") : ""}`,
                   };
                 })}
               />

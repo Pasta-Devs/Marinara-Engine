@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { parseEnv } from "node:util";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const LAUNCHER_ENV_KEYS = [
   "AUTO_UPDATE_ENABLED",
@@ -43,8 +43,19 @@ function main() {
   }
 }
 
-// pathToFileURL handles Windows drive letters; new URL(path, "file:") parses
-// "D:" as a URL scheme and crashes fileURLToPath with ERR_INVALID_URL_SCHEME.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// The same test as in protect-launcher-data.mjs, which says why it resolves folder links (#11741).
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  // pathToFileURL handles Windows drive letters; new URL(path, "file:") parses
+  // "D:" as a URL scheme and crashes fileURLToPath with ERR_INVALID_URL_SCHEME.
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) return true;
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   main();
 }

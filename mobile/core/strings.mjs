@@ -3,8 +3,8 @@
 // core that cannot start answers every request of the interface with its reason, which the interface shows.
 
 /**
- * The oldest web views the on-device core runs on, which the maintainer chose (#11270): "floor" in
- * scripts/web-core-features.json, which a check keeps equal to this.
+ * The oldest web views the on-device core runs on (#11270): "floor" in scripts/web-core-features.json, which a check
+ * keeps equal to this.
  */
 export const FLOOR = { ios: "17.4", webview: "124" };
 
@@ -19,6 +19,9 @@ export const strings = {
   lacks: "It lacks {features}.",
   version: "It is version {version}.",
   loadFailed: "Loading the core failed: {said}",
+  /** The iPhone's keychain, which has the key to the saved API keys (ios-secrets.mjs). */
+  keychainLocked:
+    "This device's keychain does not answer, so saved API keys can be neither read nor saved now. Unlock the device and try again.",
 };
 
 /**

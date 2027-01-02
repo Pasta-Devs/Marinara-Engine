@@ -10,6 +10,9 @@ const MAX_MEMORY_ENTRIES = 150;
 // hundreds of MB of live blobs in the web-content process. The count cap
 // stays; the byte cap is what actually protects Safari.
 const MAX_MEMORY_BYTES = 64 * 1024 * 1024;
+// Keep recent clips ready for replay. Only a confirmed copy in IndexedDB
+// counts toward this smaller limit, so an unavailable or full store is safe.
+const MAX_SAVED_CLIP_MEMORY_BYTES = 4 * 1024 * 1024;
 const MAX_PERSISTENT_ENTRIES = 750;
 const MAX_PERSISTENT_BYTES = 100 * 1024 * 1024;
 const PERSISTENT_PRUNE_THROTTLE_MS = 30_000;
@@ -36,7 +39,8 @@ export type CachedTTSAudioExportEntry = CachedVoiceLineMeta & {
   blob: Blob;
 };
 
-const memoryCache = new Map<string, Blob>();
+type MemoryEntry = { blob: Blob; saved: boolean };
+const memoryCache = new Map<string, MemoryEntry>();
 let memoryCacheBytes = 0;
 const inFlight = new Map<string, Promise<Blob>>();
 // A cleared clip cannot be restored by its in-flight generation. Keep versions
@@ -66,29 +70,48 @@ export function shouldUsePersistentTTSAudioCache(userAgent: string, platform: st
 // aliases would book a 10MB line as 30MB and evict real audio early. The
 // reference scans are bounded by MAX_MEMORY_ENTRIES.
 function blobReferencedByAnotherKey(key: string, blob: Blob): boolean {
-  for (const [otherKey, otherBlob] of memoryCache) {
+  for (const [otherKey, { blob: otherBlob }] of memoryCache) {
     if (otherKey !== key && otherBlob === blob) return true;
   }
   return false;
 }
 
 function dropFromMemory(key: string) {
-  const existing = memoryCache.get(key);
+  const existing = memoryCache.get(key)?.blob;
   memoryCache.delete(key);
   if (existing && !blobReferencedByAnotherKey(key, existing)) memoryCacheBytes -= existing.size;
 }
 
-function rememberInMemory(key: string, blob: Blob) {
+function rememberInMemory(key: string, entry: MemoryEntry) {
+  const { blob, saved } = entry;
+  if (saved && isVoiceClip({ key }) && blob.size > MAX_SAVED_CLIP_MEMORY_BYTES) return;
   dropFromMemory(key);
   // A single blob over the whole-tier budget must never enter the cache -
   // it would evict everything else and still bust the cap.
   if (blob.size > MAX_MEMORY_BYTES) return;
   if (!blobReferencedByAnotherKey(key, blob)) memoryCacheBytes += blob.size;
-  memoryCache.set(key, blob);
+  memoryCache.set(key, entry);
   while (memoryCache.size > MAX_MEMORY_ENTRIES || memoryCacheBytes > MAX_MEMORY_BYTES) {
     const oldest = memoryCache.keys().next().value;
     if (!oldest) break;
     dropFromMemory(oldest);
+  }
+  if (saved) trimSavedClips();
+}
+
+function trimSavedClips() {
+  if (memoryCacheBytes <= MAX_SAVED_CLIP_MEMORY_BYTES) return;
+
+  let remaining = MAX_SAVED_CLIP_MEMORY_BYTES;
+  const kept = new Set<Blob>();
+  for (const [savedKey, { blob: clip, saved }] of [...memoryCache].reverse()) {
+    if (!saved || !isVoiceClip({ key: savedKey }) || kept.has(clip)) continue;
+    if (clip.size > remaining) {
+      dropFromMemory(savedKey);
+      continue;
+    }
+    remaining -= clip.size;
+    kept.add(clip);
   }
 }
 
@@ -96,13 +119,14 @@ function rememberInMemory(key: string, blob: Blob) {
 function readFromMemory(key: string): Blob | null {
   const hit = memoryCache.get(key);
   if (!hit) return null;
-  rememberInMemory(key, hit);
-  return hit;
+  memoryCache.delete(key);
+  memoryCache.set(key, hit);
+  return hit.blob;
 }
 
 /** Test seams for the regression lane; production code never calls these. */
 export function __rememberTTSAudioInMemoryForTests(key: string, blob: Blob) {
-  rememberInMemory(key, blob);
+  rememberInMemory(key, { blob, saved: false });
 }
 export function __readTTSAudioFromMemoryForTests(key: string): Blob | null {
   return readFromMemory(key);
@@ -130,19 +154,25 @@ function transactionDone(tx: IDBTransaction): Promise<void> {
   });
 }
 
-function openDb(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+function openDb(throwOnError = false): Promise<IDBDatabase | null> {
   if (
     typeof navigator !== "undefined" &&
     !shouldUsePersistentTTSAudioCache(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
   ) {
     return Promise.resolve(null);
   }
-  if (dbPromise) return dbPromise;
+  // Private or sandboxed contexts can throw before there is an IDB request.
+  let request: IDBOpenDBRequest;
+  try {
+    if (typeof indexedDB === "undefined") return Promise.resolve(null);
+    if (dbPromise) return dbPromise;
+    request = indexedDB.open(DB_NAME, DB_VERSION);
+  } catch (error) {
+    if (throwOnError) throw error;
+    return Promise.resolve(null);
+  }
 
   dbPromise = new Promise((resolve) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
     request.onupgradeneeded = () => {
       const db = request.result;
       const store = db.objectStoreNames.contains(STORE_NAME)
@@ -256,8 +286,12 @@ async function getPersistentBlob(key: string): Promise<Blob | null> {
   }
 }
 
-async function putPersistentBlob(key: string, blob: Blob, epoch: number, throwOnError = false): Promise<void> {
-  const db = await openDb();
+async function storeBlob(key: string, blob: Blob, epoch: number, throwOnError = false): Promise<void> {
+  // A separate write gets its own entry even when two keys share a Blob. A
+  // failed write must keep its memory fallback if the other write succeeds.
+  const entry = { blob, saved: false };
+  rememberInMemory(key, entry);
+  const db = await openDb(throwOnError);
   if (!db || epoch !== (cachePurgeEpochs.get(key) ?? 0)) return;
 
   try {
@@ -280,6 +314,8 @@ async function putPersistentBlob(key: string, blob: Blob, epoch: number, throwOn
       } satisfies CachedVoiceLineMeta);
     }
     await transactionDone(tx);
+    entry.saved = true;
+    trimSavedClips();
     void prunePersistentCache(db).catch(() => {
       // A save after the 30-second throttle prunes again.
     });
@@ -298,9 +334,7 @@ export async function getCachedTTSAudioBlob(key: string): Promise<Blob | null> {
   const familyEpoch = cachePurgeEpochs.get(family) ?? 0;
   const persisted = await getPersistentBlob(key);
   const current = epoch === (cachePurgeEpochs.get(key) ?? 0) && familyEpoch === (cachePurgeEpochs.get(family) ?? 0);
-  if (persisted && current) {
-    rememberInMemory(key, persisted);
-  }
+  if (persisted && current) rememberInMemory(key, { blob: persisted, saved: true });
   return current ? persisted : null;
 }
 
@@ -314,8 +348,7 @@ export async function setCachedTTSAudioBlob(
   const nextEpoch = (cachePurgeEpochs.get(key) ?? 0) + 1;
   cachePurgeEpochs.set(key, nextEpoch);
   inFlight.delete(key);
-  rememberInMemory(key, blob);
-  await putPersistentBlob(key, blob, nextEpoch, options?.throwOnPersistError === true);
+  await storeBlob(key, blob, nextEpoch, options?.throwOnPersistError === true);
 }
 
 function remapFamilyKey(key: string, fromFamily: string, toFamily: string): string | null {
@@ -341,7 +374,7 @@ export async function moveCachedTTSAudioFamily(fromFamily: string, toFamily: str
   if (!fromFamily || !toFamily || fromFamily === toFamily) return;
 
   const moved = new Map<string, Blob>();
-  for (const [key, blob] of memoryCache.entries()) {
+  for (const [key, { blob }] of memoryCache.entries()) {
     const target = remapFamilyKey(key, fromFamily, toFamily);
     if (target) moved.set(target, blob);
   }
@@ -474,34 +507,30 @@ export async function getOrCreateCachedTTSAudioBlob(
     epochs.get(cacheKey) === (cachePurgeEpochs.get(cacheKey) ?? 0) &&
     families.every((family) => epochs.get(family) === (cachePurgeEpochs.get(family) ?? 0));
 
+  const reuse = (cacheKey: string, blob: Blob) => {
+    if (cacheKey !== key && isCurrent(key)) {
+      // An alias can be read while its write is pending. Share that entry so
+      // both keys follow the outcome. A disk-only hit is already saved.
+      const source = memoryCache.get(cacheKey);
+      rememberInMemory(key, source?.blob === blob ? source : { blob, saved: true });
+    }
+    return blob;
+  };
+
   for (const cacheKey of keys) {
     const cached = await getCachedTTSAudioBlob(cacheKey);
-    if (cached) {
-      if (cacheKey !== key && isCurrent(key)) {
-        rememberInMemory(key, cached);
-      }
-      return cached;
-    }
+    if (cached) return reuse(cacheKey, cached);
   }
 
   for (const cacheKey of keys) {
     const pending = inFlight.get(cacheKey);
-    if (pending) {
-      const blob = await pending;
-      if (isCurrent(key)) rememberInMemory(key, blob);
-      return blob;
-    }
+    if (pending) return reuse(cacheKey, await pending);
   }
 
   const promise = (async () => {
     for (const cacheKey of keys) {
       const secondLook = await getCachedTTSAudioBlob(cacheKey);
-      if (secondLook) {
-        if (cacheKey !== key && isCurrent(key)) {
-          rememberInMemory(key, secondLook);
-        }
-        return secondLook;
-      }
+      if (secondLook) return reuse(cacheKey, secondLook);
     }
 
     const blob = await create();
@@ -509,8 +538,7 @@ export async function getOrCreateCachedTTSAudioBlob(
     // blob now would put the deleted audio straight back into both tiers.
     for (const cacheKey of keys) {
       if (isCurrent(cacheKey)) {
-        rememberInMemory(cacheKey, blob);
-        await putPersistentBlob(cacheKey, blob, epochs.get(cacheKey)!);
+        await storeBlob(cacheKey, blob, epochs.get(cacheKey)!);
       }
     }
     return blob;

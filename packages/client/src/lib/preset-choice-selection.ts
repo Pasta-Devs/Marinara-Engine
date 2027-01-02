@@ -1,4 +1,5 @@
 import type { ChoiceDisplayMode, ChoiceOption, ChoiceOptionSort } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 export type PresetChoiceSelections = Record<string, string | string[]>;
 
@@ -39,7 +40,7 @@ export function parsePresetChoiceBlocks(rawBlocks: unknown): PresetVariableOptio
     return {
       id: String(cb.id ?? ""),
       variableName: String(cb.variableName ?? cb.variable_name ?? "unknown"),
-      question: String(cb.question ?? "Choose an option"),
+      question: String(cb.question ?? translate("ui.presets.sectionstab.chooseAnOption")),
       options: opts,
       multiSelect: cb.multiSelect === "true" || cb.multiSelect === true || cb.multi_select === "true",
       randomPick: cb.randomPick === "true" || cb.randomPick === true || cb.random_pick === "true",

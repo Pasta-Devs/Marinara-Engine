@@ -314,7 +314,6 @@ export async function buildConversationCommandsReminder(args: {
     for (const id of characterIds) memoryTargetCharIds.add(id);
   }
 
-  // Resolve memory target names
   const memoryTargetNames: string[] = [];
   for (const tid of memoryTargetCharIds) {
     const tRow = await args.chars.getById(tid);
@@ -435,7 +434,6 @@ export async function buildConversationCommandsReminder(args: {
     );
   }
 
-  // Scene command: only in conversation mode
   if (sceneCommandEnabled && chatMode === "conversation") {
     addCommandLines(
       `- [scene: scenario="brief description of what happens in this scene", background="place"] - request a mini-roleplay scene branching from this conversation. The user will be asked for POV, tense, and optional prompt wishes before the system plans and creates the scene.`,
@@ -506,9 +504,9 @@ export async function buildConversationCommandsReminder(args: {
     !(await getActiveTurnGame(args.db, args.chatId));
   if (unoAdvertisable && noActiveTurnGame) {
     addCommandLines(
-      `- [uno] - start a game of UNO at the table. Include this ONLY when ${personaName} proposes playing UNO (or cards) and you are willing to play right now. The system deals the cards and runs the game — you do NOT narrate dealing or describe the hands.`,
+      `- [uno] - start a game of Last Card at the table. Include this ONLY when ${personaName} proposes playing Last Card (or cards) and you are willing to play right now. The system deals the cards and runs the game — you do NOT narrate dealing or describe the hands.`,
       `   If you are busy, tired, or simply don't feel like it, just say so in character and do NOT include [uno]. Agreeing to play IS including [uno].`,
-      `   Example: ${personaName} says "anyone up for a round of uno?" and you're in → "Oh, you're SO on. [uno]"`,
+      `   Example: ${personaName} says "anyone up for a round of last card?" and you're in → "Oh, you're SO on. [uno]"`,
     );
   }
   if (chessAdvertisable && noActiveTurnGame) {
@@ -570,7 +568,6 @@ export async function buildConversationCommandsReminder(args: {
   const hapticEnabled = chatMeta.enableHapticFeedback === true;
   if (hapticCommandEnabled && hapticEnabled) {
     const { hapticService } = await import("../haptic/buttplug-service.js");
-    // Auto-connect to Intiface Central if not already connected
     if (!hapticService.connected) {
       try {
         await hapticService.connect(getChatHapticIntifaceUrl(chatMeta));

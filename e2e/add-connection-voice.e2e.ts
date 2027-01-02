@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openJobSettings, openJobsPage } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -64,7 +65,7 @@ test("Add models for an old ElevenLabs row opens the Voice job picker instead of
   }
 });
 
-test("The Voice job turns Text to Speech on with a built-in source", async ({ page, request }, testInfo) => {
+test("The Voice job turns Text to speech on with a built-in source", async ({ page, request }, testInfo) => {
   const response = await request.post("/api/connections", {
     data: {
       name: "ElevenLabs off regression",
@@ -101,6 +102,7 @@ test("The Voice job turns Text to Speech on with a built-in source", async ({ pa
     const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
     // A phone shows the picker one view at a time and opens straight into a list of models; the built-in choices
     // are on the account list, one step up.
+    await waitForPickerWindow(picker);
     if (testInfo.project.name.includes("mobile"))
       await picker.getByRole("button", { name: "All connections", exact: true }).click();
     await picker
@@ -173,6 +175,7 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
     const jobs = await openJobsPage(page);
     await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
     const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+    await waitForPickerWindow(picker);
     if (testInfo.project.name.includes("mobile"))
       await picker.getByRole("button", { name: "All connections", exact: true }).click();
     await picker
@@ -253,6 +256,7 @@ test("Retrying a Voice selection cancels the older failed save refresh", async (
   const chooseBuiltIn = async () => {
     await openJobSettings(page, "voice");
     await page.getByRole("button", { name: "Choose a model", exact: true }).click();
+    await waitForPickerWindow(picker);
     const all = picker.getByRole("button", { name: "All connections", exact: true });
     if (await all.isVisible()) await all.click();
     await picker
@@ -271,6 +275,7 @@ test("Retrying a Voice selection cancels the older failed save refresh", async (
     });
     // The Jobs tile remains actionable while the failed save refresh is outstanding.
     await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
+    await waitForPickerWindow(picker);
     const all = picker.getByRole("button", { name: "All connections", exact: true });
     if (await all.isVisible()) await all.click();
     await picker.getByRole("button", { name: /^Turn voice off/u }).click();
@@ -337,8 +342,9 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     // As the server does: the first voice of the model the row holds now, and none for a model NanoGPT does not list.
     await page.route("**/api/tts/voices*", async (route) => {
       const model = (await voiceRow())?.[0];
-      const voices = model === "typed-voice" ? [] : [`${model} voice`];
-      await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: true, source: "openai" } });
+      const listed = model !== "typed-voice";
+      const voices = listed ? [`${model} voice`] : [];
+      await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: listed, source: "openai" } });
     });
     await page.route("**/api/tts/speak", async (route) => {
       await speech;
@@ -441,6 +447,7 @@ test("A saved NanoGPT voice Model moved to another speech model is saved with a 
       useUIStore.getState().openConnectionDetail(id);
     }, row.id);
     const editor = page.getByRole("dialog", { name: "NanoGPT voice editor" });
+    await waitForPickerWindow(editor);
     await editor.locator('[data-model-id="Kokoro-82m"] [data-model-option]').click();
     const save = editor.getByRole("button", { name: "Save", exact: true });
 

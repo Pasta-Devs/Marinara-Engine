@@ -177,7 +177,7 @@ async function refreshSpotifyToken(args: {
 async function refreshSpotifyCredentialsForAgent(
   storage: AgentsStorage,
   agentId: string,
-  options: { refreshSkewMs?: number; force?: boolean } = {},
+  refreshSkewMs: number,
 ): Promise<SpotifyCredentialsResult | SpotifyCredentialError> {
   return withSpotifyRefreshLock(agentId, async () => {
     const latestAgent = await storage.getById(agentId);
@@ -188,7 +188,6 @@ async function refreshSpotifyCredentialsForAgent(
     const latestSettings = parseSettings(latestAgent.settings);
     const refreshToken = decryptStoredToken(latestSettings.spotifyRefreshToken);
     const clientId = typeof latestSettings.spotifyClientId === "string" ? latestSettings.spotifyClientId : "";
-    const refreshSkewMs = options.refreshSkewMs ?? 60_000;
     let accessToken = decryptStoredToken(latestSettings.spotifyAccessToken);
     let expiresAt = typeof latestSettings.spotifyExpiresAt === "number" ? latestSettings.spotifyExpiresAt : 0;
     let scopes = parseScopes(latestSettings.spotifyScope);
@@ -198,7 +197,7 @@ async function refreshSpotifyCredentialsForAgent(
     }
 
     const stillFresh = accessToken && (!expiresAt || Date.now() <= expiresAt - refreshSkewMs);
-    if (!options.force && stillFresh) {
+    if (stillFresh) {
       return { accessToken, agentId: latestAgent.id, clientId, expiresAt, scopes };
     }
 
@@ -224,13 +223,6 @@ async function refreshSpotifyCredentialsForAgent(
   });
 }
 
-export async function refreshSpotifyCredentials(
-  storage: AgentsStorage,
-  agentId: string,
-): Promise<SpotifyCredentialsResult | SpotifyCredentialError> {
-  return refreshSpotifyCredentialsForAgent(storage, agentId, { force: true });
-}
-
 export async function resolveSpotifyCredentials(
   storage: AgentsStorage,
   options: { agentId?: string | null; refreshSkewMs?: number } = {},
@@ -253,7 +245,7 @@ export async function resolveSpotifyCredentials(
   }
 
   if (!accessToken || (expiresAt > 0 && Date.now() > expiresAt - refreshSkewMs)) {
-    const refreshed = await refreshSpotifyCredentialsForAgent(storage, agent.id, { refreshSkewMs });
+    const refreshed = await refreshSpotifyCredentialsForAgent(storage, agent.id, refreshSkewMs);
     if ("error" in refreshed) return refreshed;
     accessToken = refreshed.accessToken;
     expiresAt = refreshed.expiresAt;

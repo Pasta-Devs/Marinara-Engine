@@ -5,6 +5,7 @@ import {
   hexAlpha,
   hexToHsv,
   hsvToHex,
+  isOpaqueCssPaint,
   normalizeHexColor,
   paintSrgbColor,
   READABLE_TEXT_CONTRAST,
@@ -18,7 +19,6 @@ import {
   normalizeUiStyleOverrides,
   normalizeUiStylePresets,
   resolveUiStyleChain,
-  resolveUiStyleTarget,
   serializeUiStyleOverride,
   UI_STYLE_TARGETS,
   type UiStyleProbe,
@@ -117,10 +117,14 @@ function node(tokens: string[], parent: UiStyleProbe | null): UiStyleProbe {
 const row = node(['[data-message-role="user"]'], node(['[data-component="ChatArea.Roleplay"]'], null));
 const bubble = node([".mari-message-bubble"], row);
 const inner = node([".text"], bubble);
-assert.equal(resolveUiStyleTarget(inner), "user-message");
+assert.equal(resolveUiStyleChain(inner).at(-1), "user-message");
 const lineBody = node([".mari-message-line-body"], node(['[data-message-role="assistant"]'], null));
-assert.equal(resolveUiStyleTarget(node([".text"], lineBody)), "assistant-message", "plain layout messages resolve too");
-assert.equal(resolveUiStyleTarget(node([".x"], null)), null);
+assert.equal(
+  resolveUiStyleChain(node([".text"], lineBody)).at(-1),
+  "assistant-message",
+  "plain layout messages resolve too",
+);
+assert.equal(resolveUiStyleChain(node([".x"], null)).at(-1), undefined);
 
 // Blocks: a pick offers its region, then up to two enclosing `mari-*` blocks, its own block last.
 const shell = node([".mari-editor-shell", ".mari-editor-legacy-bridge"], null);
@@ -128,7 +132,7 @@ const contentInner = node([".mari-editor-content-inner"], shell);
 const panel = node([".mari-editor-panel", ".p-3"], contentInner);
 const field = node([".mari-editor-field", ".w-full"], panel);
 assert.deepEqual(resolveUiStyleChain(field), ["editors", "class:mari-editor-panel", "class:mari-editor-field"]);
-assert.equal(resolveUiStyleTarget(field), "class:mari-editor-field", "a click picks the innermost block");
+assert.equal(resolveUiStyleChain(field).at(-1), "class:mari-editor-field", "a click picks the innermost block");
 assert.deepEqual(resolveUiStyleChain(node([".label"], panel)), [
   "editors",
   "class:mari-editor-content-inner",
@@ -267,6 +271,51 @@ assert.deepEqual(paintSrgbColor([10, 20, 30], "rgb(255, 0, 0)"), [255, 0, 0]);
 assert.deepEqual(paintSrgbColor([10, 20, 30], "rgba(0, 0, 0, 0)"), [10, 20, 30], "transparent paints nothing");
 // A hex color is never a computed value: App.tsx's hidden probe hands it over as color(srgb …).
 for (const unread of ["garbage", "#ff000080", ""]) assert.deepEqual(paintSrgbColor([10, 20, 30], unread), [10, 20, 30]);
+
+// The tracker panel blurs the scene behind it only while its colour lets some of it show (#11698).
+// Node has no CSS object. A browser answers false for these: it drops them, and the panel keeps the colour before.
+const unreadablePaints = ["none", "center", "gren", "rgb()", "rgb(1 2)", "linear-gradient(#000, gren)"];
+const cssBefore = Object.getOwnPropertyDescriptor(globalThis, "CSS");
+Object.defineProperty(globalThis, "CSS", {
+  configurable: true,
+  value: { supports: (_property: string, paint: string) => !unreadablePaints.includes(paint) },
+});
+for (const paint of [
+  "#09090b",
+  "#FFF",
+  "#112233ff",
+  " rgb(10, 20, 30) ",
+  "rgba(10, 20, 30, 1)",
+  "hsl(210 40% 20% / 100%)",
+  "oklch(0.4 0.1 250)",
+  "RebeccaPurple",
+  "linear-gradient(135deg, #1e90ff, #22a6b3 80%)",
+  "conic-gradient(from 45deg at 50% 50%, rgb(1 2 3), white)",
+])
+  assert.equal(isOpaqueCssPaint(paint), true, `${paint} hides what is behind it`);
+for (const paint of [
+  "#09090bf2",
+  "#fff8",
+  "rgba(10, 20, 30, 0.95)",
+  "rgb(10 20 30 / 95%)",
+  "hsla(210, 40%, 20%, .5)",
+  "transparent",
+  "currentColor",
+  "initial",
+  "Unset",
+  "linear-gradient(135deg, #1e90ff, #22a6b380)",
+  "linear-gradient(#000, transparent)",
+  // Made from another colour, which the text does not give: the blur stays.
+  "var(--card)",
+  "color-mix(in srgb, #112233 50%, transparent)",
+  "rgb(from #112233 r g b / 0.4)",
+  "rgb(calc(255 / 2) 0 0 / .5)",
+  "",
+  ...unreadablePaints,
+])
+  assert.equal(isOpaqueCssPaint(paint), false, `${paint || "no colour"} counts as see-through`);
+if (cssBefore) Object.defineProperty(globalThis, "CSS", cssBefore);
+else Reflect.deleteProperty(globalThis, "CSS");
 assert.equal(
   sanitizeAppCss(buildUiStyleOverridesCss({ "top-bar": { background: "#11223380" } })),
   ':root [data-component="TopBar"]{background:#11223380!important}',
@@ -320,7 +369,7 @@ assert.notEqual(serializeUiStyleOverride({ shadow: "soft" }), serializeUiStyleOv
     `:root{--marinara-app-background-paint:${gradient}!important}`,
     "a background alone leaves no empty region rule",
   );
-  assert.equal(resolveUiStyleTarget(node(['[data-component="AppShell"]'], null)), "app");
+  assert.equal(resolveUiStyleChain(node(['[data-component="AppShell"]'], null)).at(-1), "app");
 }
 
 // The retired Background Color folds into the Whole app part (persist migrate and server sync both call this).

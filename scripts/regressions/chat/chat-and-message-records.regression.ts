@@ -23,7 +23,7 @@ import {
   normalizeChatForResponse,
   omitChatListMetadata,
   pageChatList,
-} from "../../../packages/server/src/routes/chats.routes.js";
+} from "../../../packages/server/src/services/chats/chat-records.js";
 import { normalizeHydratedMessage } from "../../../packages/client/src/lib/message-hydration.js";
 
 assert.deepEqual(

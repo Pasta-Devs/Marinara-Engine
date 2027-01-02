@@ -32,7 +32,7 @@ async function prepareClient(page: Page, chatId?: string) {
 async function copyReport(page: Page) {
   await page.getByRole("tab", { name: "Advanced", exact: true }).click();
   await page.locator("#settings-topic-support-diagnostics").click();
-  await page.getByRole("button", { name: "Copy Support Diagnostics", exact: true }).click();
+  await page.getByRole("button", { name: "Copy support diagnostics", exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Client runtime:");
   const report = await page.evaluate(() => navigator.clipboard.readText());
   const line = report.split("\n").find((line) => line.startsWith("Client runtime: "));
@@ -40,7 +40,7 @@ async function copyReport(page: Page) {
   return { report, runtime: JSON.parse(line!.slice("Client runtime: ".length)) as RuntimeReport };
 }
 
-test("support diagnostics persists private-safe client errors and marks the existing Refresh App action", async ({
+test("support diagnostics persists private-safe client errors and marks the existing Refresh app action", async ({
   page,
 }, testInfo) => {
   await prepareClient(page);
@@ -55,7 +55,9 @@ test("support diagnostics persists private-safe client errors and marks the exis
   });
   await page.getByRole("button", { name: "Back to topics", exact: true }).click();
   await page.locator("#settings-topic-updates").click();
-  await page.getByRole("button", { name: "Refresh App", exact: true }).click();
+  // An opened topic scrolls to its top and takes the focus a moment later. A press before that can miss its button.
+  await expect(page.locator("#settings-section-updates")).toBeFocused();
+  await page.getByRole("button", { name: "Refresh app", exact: true }).click();
   await expect(page).toHaveURL(/spa_refresh=/);
   const { report, runtime } = await copyReport(page);
   expect(runtime.persistence).toBe("local");
@@ -142,16 +144,16 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
     await latest.getByRole("button", { name: "Save edit", exact: true }).click();
     await expect(latest.locator("[data-chat-message-editor]")).toHaveCount(0);
     await expect(latest).toContainText("PRIVATE_EDITED_MESSAGE");
-    await transcript.evaluate((element) => {
-      element.scrollTop = 0;
-    });
-    await page.getByRole("button", { name: "Load More", exact: true }).click();
-    await expect(page.locator(`[data-message-id="${ids[20]}"]`)).toBeAttached();
-    await transcript.evaluate((element) => {
-      element.scrollTop = 0;
-    });
-    await page.getByRole("button", { name: "Load More", exact: true }).click();
-    await expect(page.locator(`[data-message-id="${ids[0]}"]`)).toBeAttached();
+    // Reaching the top loads each of the two older pages by itself. It takes a scroll upwards, so start below the top:
+    // the list may still be at the top while the first page settles.
+    for (const oldest of [ids[20], ids[0]]) {
+      await transcript.evaluate(async (element) => {
+        element.scrollTop = 300;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        element.scrollTop = 0;
+      });
+      await expect(page.locator(`[data-message-id="${oldest}"]`)).toBeAttached();
+    }
     await transcript.evaluate((element) => {
       element.scrollTop = 200;
     });

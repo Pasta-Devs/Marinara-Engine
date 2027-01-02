@@ -4,10 +4,12 @@ Use the map panel to see where your party is and to move it. This guide also cov
 
 ## The map panel
 
-Game Mode shows a map panel on the game screen. It lists the current map name, the game day and a sky icon for the time of day.
+Game mode shows a map panel on the game screen. It lists the current map name, the game day and a sky icon for the time of day.
+
+This page covers the regular Game map. For a map of places nested inside each other, such as a coast, a town and an inn, install the World Maps agent. See [World Maps](../agents/hierarchical-maps.md) and [Hierarchical world map versus the regular Game map](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map).
 
 - **On a computer**, the map is an inline panel you can read at a glance. You can drag it and lock it in place. For how draggable panels work, see [Game Mode: HUD Widgets](hud-widgets.md).
-- **On a phone**, tap **Map** to open the panel. Its button starts near the top left and can be dragged around the chat. Use **Lock window** to keep the button in place, and **Close** to return to it. The position is saved with the chat. The phone map uses your chat widget style from **Settings → Appearance → App Style**, and its button stays separate from the three-dot **Chat tools** menu.
+- **On a phone**, tap **Map** to open the panel. Its button starts near the top left and can be dragged around the chat. Use **Lock window** to keep the button in place, and **Close** to return to it. The position is saved with the chat. The phone map uses your chat widget style from **Settings → Appearance → App style**, and its button stays separate from the three-dot **Chat tools** menu.
 
 ### Grid view and node view
 
@@ -33,7 +35,7 @@ If it did not work, check that the square is next to your party and discovered, 
 ### Zoom, switch and generate maps
 
 - **Zoom.** Use **Zoom in** (plus) and **Zoom out** (minus) in the top-right corner. Zoom runs from 75% to 180% in steps of 25%.
-- **Switch maps.** When a game has more than one map or region, a dropdown at the top of the panel lets you view another. The map you are on is marked **(Current)**.
+- **Switch maps.** When a game has more than one map or region, a dropdown at the top of the panel lets you view another. The map you are on is marked **(current)**.
 - **Generate a map.** Click the wand button **Generate another map** in the top-left corner to replace the current map with a new one. A game with no map shows **No map yet** and a **Generate** button that does the same.
 
 ## Set the day and time by hand
@@ -45,34 +47,25 @@ The day and time control sits at the top of the map panel. It shows **Day** and 
 3. Pick a time of day: **Dawn**, **Morning**, **Afternoon**, **Evening**, **Night** or **Midnight**.
 4. Click away or press <kbd>Enter</kbd> to save.
 
-This is a manual override, apart from the automatic clock. The clock may also show **Noon** on its own, but Noon is not a manual choice.
+This is a manual override, separate from the automatic clock. The clock may also show **Noon** on its own, but Noon is not a manual choice.
 
 ## How time passes
 
-The game clock uses fixed math, not the AI. Every new game starts at Day 1, 08:00. Each action moves the clock forward:
+Every new game starts at Day 1, 08:00. After each turn, scene analysis checks the narration and moves the clock when the story reaches another time of day, such as nightfall or the morning after a night's sleep. Talking or exploring alone does not move it. When it moves to an earlier time of day, such as from night to morning, the day number goes up by one.
 
-| Action         | Time added |
-| -------------- | ---------- |
-| Talking        | 15 minutes |
-| Exploring      | 30 minutes |
-| A combat round | 5 minutes  |
-| A short rest   | 1 hour     |
-| A long rest    | 8 hours    |
-| Travel         | 2 hours    |
-
-When the clock passes midnight, the day number goes up by one.
+Scene analysis needs **Enable agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an experience does not need **Enable agents**. Without scene analysis, set the day and time by hand.
 
 ## Weather
 
-The game tracks weather with fixed math, not the AI. Weather depends on the biome (the kind of place the party is in, such as desert, arctic, coastal or mountain) and the season. Examples are clear, cloudy, rain, storm, snow, blizzard, fog and sandstorm. Weather changes most often when you travel or take a long rest, sometimes when you explore, and rarely otherwise. It flavors how the GM describes each scene.
+Marinara rolls the weather with fixed math, not the AI. It depends on the biome (the kind of place the party is in, such as desert, arctic, coastal or mountain). Examples are clear, cloudy, rain, storm, snow, blizzard, fog and sandstorm. Weather changes most often while the party travels or rests, sometimes when you explore, and rarely otherwise. With scene analysis on (see [How time passes](#how-time-passes)), weather the narration describes replaces it. The weather affects how the GM describes each scene.
 
-To see weather on screen, turn on **Dynamic weather effects (rain, snow, fog, etc.)** in the appearance settings. It is on by default. Rain, snow and fog particles then appear over the game and match the weather and time of day. See [Appearance Settings](../appearance/appearance-settings.md).
+To see weather on screen, turn on **Settings → Appearance → Weather effects**. It is on by default. Rain, snow and fog particles then appear over the game and match the weather and time of day. See [Appearance Settings](../appearance/appearance-settings.md).
 
 ## Party morale
 
 The game keeps a hidden party morale score from 0 to 100. It has five levels, lowest to highest: Broken, Low, Steady, High and Inspired.
 
-Morale rises when you win a fight, complete a quest or find treasure. It falls when you lose a fight, fail a quest or lose an ally. Over time it drifts back toward the middle. It is not shown as a number. It colors how the GM describes your party's mood. It does not change your dice rolls.
+It starts at 50, Steady. When you end a session, the AI that writes the summary sets it again from what happened. The number shows in the game data, under **Time, weather & morale** (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)). Morale affects how the GM describes your party's mood. It does not change your dice rolls.
 
 ## Related guides
 

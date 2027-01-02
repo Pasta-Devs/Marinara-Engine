@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { downloadExport } from "./export-save.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -32,6 +34,7 @@ test("Claude subscription cache duration saves and restores without enabling API
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, id);
+    await waitForModelEditor(page);
     await expect(page.getByPlaceholder("Model name", { exact: true })).toHaveValue("Claude cache fixture");
   };
   const toggle = page.getByRole("switch", { name: /^Extended token caching \(1 hour\)/u });
@@ -44,6 +47,7 @@ test("Claude subscription cache duration saves and restores without enabling API
       await toggle.press("Space");
       await expect(toggle).toBeChecked({ checked: enabled });
       await page.getByRole("button", { name: "Export model", exact: true }).click();
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Export provider data", exact: true }));
       const download = await downloadExport(page, () =>
         page.getByRole("dialog").getByRole("button", { name: "Export", exact: true }).click(),
       );

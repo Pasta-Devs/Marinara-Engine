@@ -80,7 +80,7 @@ assert.deepEqual(gmTurnNotices({ playerMessage: "   ", knownItems: known, heldIt
   const base = { hasSceneModel: true } as Parameters<typeof buildGmFormatReminder>[0];
   const notices = ["Nobody in the party carries: Torch."];
   const turn = buildGmFormatReminder({ ...base, part: "turn", turnNotices: notices });
-  assert.match(turn, /\n\nNobody in the party carries: Torch\.\n\nREMINDER: write by the <output_format> rules/);
+  assert.match(turn, /\n\nNobody in the party carries: Torch\.\n\nREMINDER: follow the <output_format> rules/);
   assert.equal(
     buildGmFormatReminder({ ...base, part: "turn", turnNotices: [] }),
     buildGmFormatReminder({ ...base, part: "turn" }),

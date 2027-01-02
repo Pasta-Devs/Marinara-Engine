@@ -139,8 +139,6 @@ export function DirectionEngine({
       const elapsed = Date.now() - eff.startedAt;
       const remaining = Math.max(0, dur - elapsed);
 
-      // Phase 1: mark as expiring (triggers CSS fade-out)
-      // Phase 2 is nested so it survives React effect cleanup
       timers.push(
         setTimeout(() => {
           setActiveEffects((prev) => prev.map((e) => (e.id === eff.id ? { ...e, expiring: true } : e)));
@@ -207,7 +205,6 @@ function EffectOverlay({ effect }: { effect: ActiveEffect }) {
   const intensity = command.intensity ?? 0.5;
   const fadeOutSec = FADE_OUT_MS / 1000;
 
-  // Common transition for smooth fade-out when expiring
   const expiringTransition = `opacity ${fadeOutSec}s ease-out, transform ${fadeOutSec}s ease-out, height ${fadeOutSec}s ease-out`;
 
   switch (command.effect) {
@@ -445,7 +442,6 @@ function buildVisualStyle(effects: ActiveEffect[]): CSSProperties {
 
     if (command.effect === "screen_shake") {
       if (eff.expiring) {
-        // Decaying micro-shake during fade-out
         animations.push(`dirShakeDecay ${fadeOutSec}s ease-out forwards`);
       } else {
         // Full shake with built-in decay over its duration

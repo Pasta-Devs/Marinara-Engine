@@ -103,6 +103,7 @@ function QuotaBar({
   const reading =
     total !== null
       ? localizeUi("ui.connections.connectioneditor.usagePercentAndUsedOfLimit", {
+          count: total,
           percent: roundedPercent,
           used,
           limit: formatTokens(total),
@@ -331,6 +332,7 @@ export function SubscriptionUsageWidget({
     weekly && weeklyPercent !== null
       ? weeklyTotal !== null
         ? localizeUi("ui.connections.connectioneditor.usageUsedOfLimit", {
+            count: weeklyTotal,
             used: formatTokens(weekly.used),
             limit: formatTokens(weeklyTotal),
           })

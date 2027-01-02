@@ -153,7 +153,13 @@ function rejection(body: Record<string, unknown>): Record<string, unknown> | nul
   if (pictures > (params.max_input_images ?? 0)) {
     return { error: `${name} does not support image input.`, code: "INVALID_IMAGE_PARAMETER" };
   }
-  if (body.negative_prompt !== undefined && (body.model === "chroma" || body.model === "qwen-image-3-uncensored")) {
+  if (body.negative_prompt !== undefined && body.model === "chroma") {
+    // NanoGPT's own words, from the report in #12249.
+    const message =
+      "Chroma no longer supports seed, negative prompt, LoRA, scheduler, strength, input images, or resolutions that require upscaling.";
+    return { error: { message, type: "invalid_request_error" } };
+  }
+  if (body.negative_prompt !== undefined && body.model === "qwen-image-3-uncensored") {
     return { error: `${name} does not support negative_prompt.`, code: "INVALID_IMAGE_PARAMETER" };
   }
   return null;

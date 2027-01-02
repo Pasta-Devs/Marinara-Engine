@@ -190,8 +190,36 @@ for (const turnOrder of ["initiative", "side"] as const) {
       }
       await page.screenshot({ path: testInfo.outputPath("tactical-toolbar-clear.png"), animations: "disabled" });
       if (turnOrder === "side") {
-        await expect(battle.getByText("Player Phase")).toBeVisible({ timeout: 40_000 });
+        await expect(battle.getByText("Player phase")).toBeVisible({ timeout: 40_000 });
         await expect(order).toHaveCount(0);
+        // In a window nobody uses the board holds still, and the range and the scout who can act still stand out.
+        const loops = () =>
+          page.evaluate(() => [
+            ...new Set(
+              document
+                .getAnimations()
+                .filter((item): item is CSSAnimation => item instanceof CSSAnimation && item.playState === "running")
+                .map((item) => item.animationName)
+                .filter((name) => name.startsWith("tc-"))
+                .sort(),
+            ),
+          ]);
+        const setFocused = (focused: boolean) =>
+          page.evaluate((hasFocus) => {
+            Object.defineProperty(document, "hasFocus", { configurable: true, value: () => hasFocus });
+            window.dispatchEvent(new Event(hasFocus ? "focus" : "blur"));
+          }, focused);
+        await battle
+          .getByRole("button", { name: /^Turn Guard/ })
+          .first()
+          .click();
+        await expect.poll(loops).toEqual(["tc-move-range", "tc-ready-glow"]);
+        await setFocused(false);
+        await expect.poll(loops).toEqual([]);
+        await expect(battle.locator('[class*="tc-move-range"]').first()).toHaveCSS("opacity", "0.55");
+        await expect(battle.locator('[class*="tc-ready-glow"]').first()).toHaveCSS("box-shadow", /0px 0px 9px 2px/u);
+        await setFocused(true);
+        await expect.poll(loops).toEqual(["tc-move-range", "tc-ready-glow"]);
       } else {
         await expect(order).toBeVisible({ timeout: 40_000 });
         await expect(order.getByRole("listitem")).toHaveText(["Turn Guard", "Turn Scout", "Turn Raider"]);

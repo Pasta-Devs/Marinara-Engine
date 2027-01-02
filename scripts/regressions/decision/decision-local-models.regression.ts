@@ -59,7 +59,7 @@ import {
   getAnswerStyle,
 } from "../../../packages/server/src/services/decision/decision-thinking-cache.js";
 import { hasThinkingSetting } from "../../../packages/server/src/services/decision/decision-slots.js";
-import { decisionConnectionUnavailable } from "../../../packages/server/src/routes/decision.routes.js";
+import { decisionConnectionUnavailable } from "../../../packages/server/src/services/decision/decision-status.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { DECISION_SIDECAR_RATE_LIMIT, rateLimitHook } from "../../../packages/server/src/middleware/rate-limit.js";
 

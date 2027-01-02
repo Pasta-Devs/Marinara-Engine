@@ -67,7 +67,7 @@ export function QuestRow({
   const objectiveGridColumns = deleteMode
     ? "grid-cols-[0.875rem_minmax(0,1fr)_1rem]"
     : "grid-cols-[0.875rem_minmax(0,1fr)]";
-  const questTitle = visibleText(quest.name, "Quest");
+  const questTitle = visibleText(quest.name, localizeUi("ui.trackerPanel.questrow.quest"));
   const questCompletedLockKey = questTrackerLockKey(quest, questIndex, "completed");
   const questNameLockKey = questTrackerLockKey(quest, questIndex, "name");
   const questCompletedLocked = isTrackerFieldLocked(fieldLocks, questCompletedLockKey);
@@ -108,7 +108,13 @@ export function QuestRow({
   };
   const addObjective = () => {
     if (!onUpdate) return;
-    onUpdate({ ...quest, objectives: [...quest.objectives, { text: "New objective", completed: false }] });
+    onUpdate({
+      ...quest,
+      objectives: [
+        ...quest.objectives,
+        { text: localizeUi("ui.chat.roleplayhudpanels.newObjective"), completed: false },
+      ],
+    });
   };
 
   return (
@@ -169,8 +175,9 @@ export function QuestRow({
         {onUpdate ? (
           <InlineEdit
             value={quest.name}
-            onSave={(name) => onUpdate({ ...quest, name: name || "Quest" })}
+            onSave={(name) => onUpdate({ ...quest, name: name || localizeUi("ui.trackerPanel.questrow.quest") })}
             placeholder={localizeUi("ui.trackerPanel.questrow.quest")}
+            expandTitle={localizeUi("ui.trackerPanel.questrow.quest")}
             title={localizeUi("ui.trackerPanel.questrow.questValue1", { value1: questTitle })}
             showEditHint={false}
             fitPreview={!wrapsText}
@@ -203,7 +210,7 @@ export function QuestRow({
             className={QUEST_REMOVE_BUTTON_CLASS}
             title={localizeUi("ui.trackerPanel.questrow.removeQuest")}
             aria-label={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", {
-              value1: visibleText(quest.name, "quest"),
+              value1: visibleText(quest.name, localizeUi("ui.trackerPanel.questrow.questInSentence")),
             })}
           >
             <X size="0.625rem" />
@@ -223,7 +230,7 @@ export function QuestRow({
           <span className={cn(OBJECTIVE_RAIL_CLASS, addMode ? "bottom-4" : "bottom-1")} />
           {quest.objectives.map((objective, index) => (
             <QuestObjectiveRow
-              key={`${objective.text}-${index}`}
+              key={index}
               objective={objective}
               deleteMode={deleteMode}
               objectiveGridColumns={objectiveGridColumns}

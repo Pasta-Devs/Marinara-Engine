@@ -6,7 +6,6 @@ import {
   evaluateRulesetSheetLive,
   gameInventoryNameKey,
   gameMarketDayStart,
-  lastGamePlace,
   readResolvedInventoryTags,
   rulesetMarketStockKey,
   rulesetMarketInspectKey,
@@ -45,6 +44,9 @@ export interface GameRepliesBefore {
   /** All of them: what the world's ledger is read from, since a conversation start
    *  scopes what the model reads, not what the story did to the world. */
   all: string[];
+  /** All of them but the Game Master's answers to a question asked out of the story: what a fight told in it is read
+   *  from. */
+  story: string[];
   /** What earlier sessions carried in, read first in `all` as one reply; null in a first session. */
   carried: WorldLedgerCarry | null;
   /** The player's message the reply answers: the last one before it (a fight's recap). */
@@ -92,6 +94,11 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
   const ids: Array<string | null> = carried?.tags ? [null] : [];
   let scopedFrom = all.length;
   let player: string | null = null;
+  const story: string[] = [...all];
+  // Whether the next reply answers a question to the Game Master, as the turn that asks it is read: by the player's latest
+  // message, and at a shared table by all of a round's moves, a pass being none.
+  let aside = false;
+  let moved = false;
   // A world given to a game made without one starts after the message it was given at: the
   // replies before it are of no place in the world, nor of its ledger.
   const startsAfter = typeof meta.gameWorldStartsAfter === "string" ? meta.gameWorldStartsAfter : null;
@@ -102,14 +109,27 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
       continue;
     }
     if (parseExtra(message.extra).isConversationStart === true) scopedFrom = all.length;
-    if (message.role === "user" && typeof message.content === "string") player = message.content;
+    if (message.role === "user" && typeof message.content === "string") {
+      const said = message.content.trimStart();
+      const shared = !!parseExtra(message.extra).multiplayer;
+      if (!shared || said !== "[Passes this round]") {
+        aside = said.startsWith("[To the GM]") && (!shared || !moved || aside);
+        moved = true;
+      }
+      player = message.content;
+    }
     if (isGameMasterReply(message)) {
       all.push(message.content);
+      if (!aside) story.push(message.content);
       const stamp = parseExtra(message.extra)[GAME_MARKET_PLACE_EXTRA];
       places.push(typeof stamp === "string" ? stamp : null);
       ids.push(message.id);
       // Answered: a later reply answers only what the player writes after it.
-      if (message.content.trim()) player = null;
+      if (message.content.trim()) {
+        player = null;
+        aside = false;
+        moved = false;
+      }
     }
   }
   const own = all.slice(carried?.tags ? 1 : 0);
@@ -117,27 +137,13 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
   return {
     scoped: all.slice(scopedFrom),
     all,
+    story,
     carried,
     player,
     ledger,
     marketPlaces: places.slice(scopedFrom),
     replyIds: ids.slice(scopedFrom),
   };
-}
-
-/**
- * The Game Master's own replies before a reply, as the player sees them (each its active swipe), from
- * the latest conversation start on, as the Game Master's own context is scoped; a regeneration reads
- * only what came before the telling it replaces. A tag a player types is never read.
- */
-async function gameMasterReplies(db: DB, chatId: string, replacing?: string | null): Promise<string[]> {
-  return (await gameRepliesBefore(db, chatId, replacing)).scoped;
-}
-
-/** The place the chat's scene is in before a reply: the last place tag the Engine answered in the Game
- *  Master's replies (`gameMasterReplies`). Null when none was said. */
-export async function gamePlaceBefore(db: DB, chatId: string, replacing?: string | null): Promise<GamePlace | null> {
-  return lastGamePlace(await gameMasterReplies(db, chatId, replacing));
 }
 
 /**
@@ -159,7 +165,7 @@ export function gameMarketWorldPlace(
 
 /**
  * The place a reply happens at and its market day (#6934): from the Game Master's replies before it
- * (`gameMasterReplies`), then the reply's own answered place tags, if given. The day is named by the
+ * (`gameRepliesBefore`), then the reply's own answered place tags, if given. The day is named by the
  * chat, the place tag that began it and that place, so the same day always rolls the same shelf; what
  * it saw are the buys and sales the Engine answered after that tag, before the reply (the reply's own
  * are counted as it is read). A sale's worth is read back off its price in the book's coins.

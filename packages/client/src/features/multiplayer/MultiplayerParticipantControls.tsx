@@ -8,13 +8,15 @@ import {
   type MultiplayerSnapshot,
 } from "@marinara-engine/shared";
 import { CharacterSelect } from "../../components/characters/CharacterSelect";
-import { useCharacters } from "../../hooks/use-characters";
+import { CardDetailsError } from "../../components/characters/CardDetailsError";
+import { useCardDetails } from "../../hooks/use-chat-cards";
 import { useMultiplayerMutation } from "../../hooks/use-multiplayer";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { generateClientId } from "../../lib/utils";
-import { MultiplayerPersonaFields, MULTIPLAYER_BUTTON_CLASS, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
+import { MultiplayerPersonaFields, MULTIPLAYER_BUTTON_CLASS } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { Input, Textarea } from "../../components/ui/Input";
 
 /** Explicit local library selection; never mounted inside the isolated guest frame. */
 export function MultiplayerParticipantControls({
@@ -28,13 +30,19 @@ export function MultiplayerParticipantControls({
   host?: boolean;
 }) {
   const { t } = useTranslation();
-  const { data: rawCharacters = [] } = useCharacters();
-  const characters = rawCharacters.filter(
-    (row): row is { id: string; data: unknown } => typeof row.id === "string" && "data" in row,
-  );
   const [persona, setPersona] = useState<MultiplayerPersona>({ name: "", description: "" });
-  const [character, setCharacter] = useState<MultiplayerPersona>({ name: "", description: "" });
+  const [draft, setDraft] = useState<MultiplayerPersona | null>(null);
   const [characterId, setCharacterId] = useState("");
+  const {
+    data: [selected],
+    failed,
+    retryFailed,
+  } = useCardDetails(characterId ? [characterId] : []);
+  const data = selected && parseCharacterDisplayData(selected);
+  const character = draft ?? {
+    name: data?.name.slice(0, 80) ?? "",
+    description: data?.description?.slice(0, MULTIPLAYER_LIMITS.description) ?? "",
+  };
   const hostAction = useMultiplayerMutation<unknown, MultiplayerHostAction>("/multiplayer/host/actions");
   const [gm, setGm] = useState(false);
   const [pending, setPending] = useState(false);
@@ -81,35 +89,29 @@ export function MultiplayerParticipantControls({
         value={characterId || null}
         onChange={(id) => {
           setCharacterId(id ?? "");
-          const selected = characters.find((item) => item.id === id);
-          if (!selected) return;
-          const data = parseCharacterDisplayData(selected);
-          setCharacter({
-            name: typeof data.name === "string" ? data.name.slice(0, 80) : "",
-            description:
-              typeof data.description === "string" ? data.description.slice(0, MULTIPLAYER_LIMITS.description) : "",
-          });
+          setDraft(null);
         }}
       />
+      {failed.length > 0 && <CardDetailsError onRetry={retryFailed} />}
       <label className="block space-y-1 text-xs">
         <span>{t("multiplayer.persona.name")}</span>
-        <input
+        <Input
           value={character.name}
-          readOnly={host}
+          readOnly={host || (!!characterId && !selected)}
           maxLength={80}
-          className={MULTIPLAYER_INPUT_CLASS}
-          onChange={(event) => setCharacter({ ...character, name: event.target.value })}
+          className="w-full"
+          onChange={(event) => setDraft({ ...character, name: event.target.value })}
         />
       </label>
       <label className="block space-y-1 text-xs">
         <span>{t("multiplayer.persona.description")}</span>
-        <textarea
+        <Textarea
           value={character.description}
-          readOnly={host}
+          readOnly={host || (!!characterId && !selected)}
           maxLength={MULTIPLAYER_LIMITS.description}
           rows={4}
-          className={MULTIPLAYER_INPUT_CLASS}
-          onChange={(event) => setCharacter({ ...character, description: event.target.value })}
+          className="w-full"
+          onChange={(event) => setDraft({ ...character, description: event.target.value })}
         />
       </label>
       <label className="flex items-center gap-2 text-xs">

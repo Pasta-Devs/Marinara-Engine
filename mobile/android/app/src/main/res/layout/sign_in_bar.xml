@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's bar above a sign-in page on another site: the page's host name, and the way out (SignInBar.java). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <!-- The end of a long name says whose site it is, so the start gives way. A name is never read right to left. -->
+    <TextView
+        android:id="@+id/sign_in_bar_host"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:accessibilityLiveRegion="polite"
+        android:ellipsize="start"
+        android:singleLine="true"
+        android:textAlignment="viewStart"
+        android:textDirection="ltr"
+        android:textSize="16sp" />
+
+    <Button
+        android:id="@+id/sign_in_bar_cancel"
+        style="@style/Widget.AppCompat.Button.Borderless"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="64dp"
+        android:minHeight="48dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="@string/sign_in_cancel"
+        android:textAllCaps="false"
+        android:textSize="16sp" />
+</LinearLayout>

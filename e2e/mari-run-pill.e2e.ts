@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
+import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
+import { waitForPickerWindow } from "./character-picker.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
@@ -163,7 +165,11 @@ test("Done stays across a reload until Mari opens that run", async ({ page, requ
 test("Failed stays across a reload until Mari opens that run", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "One pill run on desktop is enough proof.");
   test.setTimeout(120_000);
-  const { provider, url } = await startFixtureProvider([{ delayMs: 3_000, status: 400 }]);
+  // The model fails only once her window is closed: a failure she shows in her window counts as seen.
+  const windowClosed = deferred();
+  const { provider, url } = await startFixtureProvider([
+    { delayMs: 3_000, waitUntil: windowClosed.promise, status: 400 },
+  ]);
   let connectionId = "";
   try {
     ({ connectionId } = await openMari(page, request, url));
@@ -171,6 +177,7 @@ test("Failed stays across a reload until Mari opens that run", async ({ page, re
     await page.locator('[data-component="GlobalOmnibar.Mari"]').locator("textarea:visible").fill("Fail please");
     await page.keyboard.press("Control+Enter");
     await closeMari(page);
+    windowClosed.resolve();
     await expect(pill(page)).toHaveAttribute("data-state", "error", { timeout: 60_000 });
 
     await page.reload();
@@ -183,10 +190,115 @@ test("Failed stays across a reload until Mari opens that run", async ({ page, re
     await page.reload();
     await expect(pill(page)).toHaveCount(0, { timeout: 30_000 });
   } finally {
+    windowClosed.resolve();
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
     provider.close();
   }
 });
+
+for (const settingsFail of [false, true]) {
+  const when = settingsFail ? " when Settings cannot be read" : "";
+  test(`a message sent before her connection has loaded still goes out after her window closes${when}`, async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("desktop"), "One early send on desktop is enough proof.");
+    test.setTimeout(120_000);
+    const answer = "Here is the answer to an early message.";
+    const windowClosed = deferred();
+    const { provider, url } = await startFixtureProvider([
+      { delayMs: 0, action: { say: answer, commands: [], stop: true } },
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      // Only her chat says which Connection she uses here, so her window cannot know it before it closes (#11683).
+      await page.route(
+        (target) => target.pathname === "/api/chats/internal/professor-mari",
+        async (route) => {
+          await windowClosed.promise;
+          await route.continue().catch(() => undefined);
+        },
+      );
+      if (settingsFail) await page.route(featureModelsPath, (route) => route.fulfill({ status: 500, json: {} }));
+      await bootAndOpenMari(page);
+      await mariPane(page).locator("textarea:visible").fill("Say hello early");
+      await page.keyboard.press("Control+Enter");
+      await closeMari(page);
+      windowClosed.resolve();
+      await expect(pill(page)).toHaveAttribute("data-state", "finished", { timeout: 60_000 });
+
+      // The message and its answer are in her thread, and nothing is left in the box to send twice.
+      await pill(page).click();
+      await expect(mariPane(page).getByText(answer)).toBeVisible();
+      await expect(mariPane(page).locator(".mari-user-request")).toHaveCount(1);
+      await expect(mariPane(page).locator("textarea:visible")).toHaveValue("");
+      await closeMari(page);
+      await expect(pill(page)).toHaveCount(0);
+    } finally {
+      windowClosed.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+}
+
+for (const modelDownloaded of [false, true]) {
+  const outcome = modelDownloaded ? "goes to the built-in model" : "asks for a model when the built-in one is missing";
+  test(`a message sent before her connection has loaded ${outcome}`, async ({ page, request }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("desktop"), "One early send on desktop is enough proof.");
+    const sent = deferred();
+    const prompts: unknown[] = [];
+    const { provider, url } = await startFixtureProvider([]);
+    let connectionId = "";
+    let chatId = "";
+    try {
+      ({ connectionId, chatId } = await openMari(page, request, url));
+      await page.route(featureModelsPath, (route) =>
+        route.fulfill({ json: { mariConnectionId: LOCAL_SIDECAR_CONNECTION_ID } }),
+      );
+      // Her window knows neither her chat nor whether the model is on disk when the message is sent.
+      await page.route(
+        (target) => target.pathname === "/api/chats/internal/professor-mari",
+        async (route) => {
+          await sent.promise;
+          await route.continue().catch(() => undefined);
+        },
+      );
+      await page.route("**/api/sidecar/status", async (route) => {
+        await sent.promise;
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), modelDownloaded } }).catch(() => undefined);
+      });
+      // No local model runs here: only which connection the message asks for matters.
+      await page.route("**/api/professor-mari/workspace/prompt", async (route) => {
+        prompts.push(route.request().postDataJSON().connectionId);
+        await route.fulfill({ status: 400, json: { error: "fixture refusal" } });
+      });
+      await bootAndOpenMari(page);
+      const box = mariPane(page).locator("textarea:visible");
+      await box.fill("Say hello locally");
+      await page.keyboard.press("Control+Enter");
+      await expect(box).toHaveValue("");
+      sent.resolve();
+      if (modelDownloaded) {
+        await expect.poll(() => prompts).toEqual([LOCAL_SIDECAR_CONNECTION_ID]);
+      } else {
+        await expect(mariPane(page).getByRole("button", { name: "Select provider", exact: true })).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        );
+        await expect(box).toHaveValue("Say hello locally");
+        expect(prompts).toEqual([]);
+      }
+    } finally {
+      sent.resolve();
+      if (chatId) await request.delete(`/api/chats/internal/professor-mari/chats/${chatId}`).catch(() => undefined);
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+}
 
 test("the live timer resumes from the run's start after a reload", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "One live run on desktop is enough proof.");
@@ -219,6 +331,7 @@ test("the live timer resumes from the run's start after a reload", async ({ page
 
 const mariPane = (page: Page) => page.locator('[data-component="GlobalOmnibar.Mari"]');
 const statusPath = "/api/professor-mari/workspace/status";
+const featureModelsPath = "**/api/app-settings/feature-model-connections";
 
 function deferred() {
   let resolve!: () => void;
@@ -227,6 +340,389 @@ function deferred() {
   });
   return { promise, resolve };
 }
+
+const round = (say: string, command?: string): FixtureRound => ({
+  delayMs: 0,
+  action: { say, commands: command ? [{ name: "bash", arguments: { command } }] : [], stop: !command },
+});
+
+test.describe("a turn that goes wrong late", () => {
+  test.skip(({ isMobile }) => isMobile, "One run on desktop is enough proof.");
+  test.beforeEach(async ({ request }) => {
+    await expect(await request.put("/api/professor-mari/workspace/runtime", { data: { runtime: "classic" } })).toBeOK();
+  });
+  test.afterEach(async ({ request }) => {
+    await request.put("/api/professor-mari/workspace/runtime", { data: { runtime: "pi" } });
+  });
+
+  test("a finished answer with a failed step does not say that the attempt failed", async ({ page, request }) => {
+    const { provider, url } = await startFixtureProvider([
+      round("The first check.", "mari db tables"),
+      round("The second check.", "mari frobnicate everything --now"),
+      round("Here is the whole report."),
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await bootAndOpenMari(page);
+      await mariPane(page).locator("textarea:visible").fill("Run the checks");
+      await page.keyboard.press("Control+Enter");
+      await expect(mariPane(page).getByText("Here is the whole report.")).toBeVisible({ timeout: 30_000 });
+      // The step keeps its warning. Only the line for a turn that failed stays away (#12184).
+      await expect(mariPane(page).locator('.mari-work-timeline[data-active="false"]').last()).toContainText("1 failed");
+      await expect(mariPane(page).getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+      await expect(mariPane(page).getByText("That attempt failed")).toHaveCount(0);
+    } finally {
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  /** breakReply() ends the reply the way a lost connection does, closeReply() without an error. The server goes on. */
+  const loseReplies = (page: Page, beforeItBegins = false) =>
+    page.addInitScript((beforeItBegins) => {
+      const realFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        if (!String(input).includes("/workspace/prompt")) return realFetch(input, init);
+        const lost = new TypeError("network error");
+        if (beforeItBegins) {
+          void realFetch(input, init);
+          return new Promise((_, reject) => Object.assign(window, { breakReply: () => reject(lost) }));
+        }
+        const response = await realFetch(input, init);
+        const reader = response.body!.getReader();
+        let closed = false;
+        const body = new ReadableStream({
+          start: (controller) =>
+            Object.assign(window, {
+              breakReply: () => controller.error(lost),
+              closeReply: () => {
+                closed = true;
+                controller.close();
+              },
+            }),
+          pull: async (controller) => {
+            const { done, value } = await reader.read();
+            if (closed) return;
+            if (done) controller.close();
+            else controller.enqueue(value);
+          },
+        });
+        return new Response(body, { status: response.status, headers: response.headers });
+      };
+    }, beforeItBegins);
+  const breakReply = (page: Page) =>
+    page.evaluate(() => (window as unknown as { breakReply: () => void }).breakReply());
+  const closeReply = (page: Page) =>
+    page.evaluate(() => (window as unknown as { closeReply: () => void }).closeReply());
+
+  for (const when of [
+    "while you look at the page",
+    "without an error",
+    "after the page gave up on her",
+    "before it heard of her",
+  ]) {
+    test(`her answer comes in when the connection broke ${when}`, async ({ page, request }) => {
+      test.setTimeout(150_000);
+      const finish = deferred();
+      const { provider, prompts, url } = await startFixtureProvider([
+        round("The first check.", "mari db tables"),
+        { ...round("Here is the whole report."), waitUntil: finish.promise },
+      ]);
+      let connectionId = "";
+      try {
+        ({ connectionId } = await openMari(page, request, url));
+        await loseReplies(page, when === "before it heard of her");
+        await bootAndOpenMari(page);
+        const pane = mariPane(page);
+        await pane.locator("textarea:visible").fill("Run the checks");
+        await page.keyboard.press("Control+Enter");
+        await expect.poll(() => prompts.length).toBe(2);
+        const retry = pane.getByRole("button", { name: "Retry", exact: true });
+        if (when === "after the page gave up on her") {
+          await page.route(`**${statusPath}*`, (route) => route.abort());
+          await breakReply(page);
+          await expect(retry).toBeVisible({ timeout: 60_000 });
+          // The server is back and says that she is done, but the thread cannot be read yet: the failure stays.
+          const thread = "**/api/chats/*/messages?*";
+          let refused = 0;
+          await page.route(thread, (route) => {
+            refused += 1;
+            return route.abort();
+          });
+          finish.resolve();
+          await page.unroute(`**${statusPath}*`);
+          await expect.poll(() => refused, { timeout: 30_000 }).toBeGreaterThan(0);
+          await page.waitForTimeout(500);
+          await expect(retry).toBeVisible();
+          await page.unroute(thread);
+        } else if (when === "before it heard of her") {
+          // The page knows already that she is done when its own request fails.
+          const heard = page.waitForResponse(
+            async (response) =>
+              response.url().endsWith(statusPath) && (await response.json()).latestRun?.outcome === "finished",
+          );
+          finish.resolve();
+          await heard;
+          await breakReply(page);
+        } else {
+          await (when === "without an error" ? closeReply(page) : breakReply(page));
+          // She still works, so the page waits with her and keeps what she said.
+          await page.waitForTimeout(2_500);
+          await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
+          await expect(pane.getByText("The first check.")).toBeVisible();
+        }
+        finish.resolve();
+        await expect(pane.getByText("Here is the whole report.")).toBeVisible({ timeout: 30_000 });
+        await expect(pane.getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+        await expect(retry).toHaveCount(0);
+        await expect(pane.getByText("That attempt failed")).toHaveCount(0);
+        expect(prompts).toHaveLength(2);
+      } finally {
+        finish.resolve();
+        if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+        provider.close();
+      }
+    });
+  }
+
+  test("the message you queued after the connection broke gets its answer below hers", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const first = deferred();
+    const second = deferred();
+    const { provider, prompts, url } = await startFixtureProvider([
+      round("The first check.", "mari db tables"),
+      { ...round("Here is the whole report."), waitUntil: first.promise },
+      { ...round("And here is the summary."), waitUntil: second.promise },
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await loseReplies(page);
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      const send = async (text: string) => {
+        await pane.locator("textarea:visible").fill(text);
+        await page.keyboard.press("Control+Enter");
+      };
+      await send("Run the checks");
+      await expect.poll(() => prompts.length).toBe(2);
+      await breakReply(page);
+      const queued = page.waitForResponse((response) => response.url().includes("/workspace/pending"));
+      await send("Sum it up");
+      await queued;
+      first.resolve();
+      await expect.poll(() => prompts.length).toBe(3);
+      // Her first answer is on the page while she works on the next message.
+      const report = pane.getByText("Here is the whole report.");
+      const summary = pane.getByText("And here is the summary.");
+      await expect(report).toBeVisible({ timeout: 15_000 });
+      await expect(pane.locator(".mari-user-request")).toHaveCount(2);
+      await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
+      second.resolve();
+      await expect(summary).toBeVisible({ timeout: 30_000 });
+      await expect(report).toHaveCount(1);
+      await expect(pane.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
+      expect(prompts).toHaveLength(3);
+    } finally {
+      first.resolve();
+      second.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  test("the connection breaks while she works on the message you queued", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const first = deferred();
+    const second = deferred();
+    const { provider, prompts, url } = await startFixtureProvider([
+      { ...round("Here is the whole report."), waitUntil: first.promise },
+      round("The second check.", "mari db tables"),
+      { ...round("And here is the summary."), waitUntil: second.promise },
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await loseReplies(page);
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      const send = async (text: string) => {
+        await pane.locator("textarea:visible").fill(text);
+        await page.keyboard.press("Control+Enter");
+      };
+      await send("Run the checks");
+      await expect.poll(() => prompts.length).toBe(1);
+      const queued = page.waitForResponse((response) => response.url().includes("/workspace/pending"));
+      await send("Sum it up");
+      await queued;
+      first.resolve();
+      await expect.poll(() => prompts.length).toBe(3);
+      const step = pane.getByText("The second check.");
+      await expect(step).toBeVisible();
+      await breakReply(page);
+      // Her first answer is over. The one she writes now is not, so the page waits with her.
+      await page.waitForTimeout(2_500);
+      await expect(step).toBeVisible();
+      await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
+      second.resolve();
+      await expect(pane.getByText("And here is the summary.")).toBeVisible({ timeout: 30_000 });
+      await expect(pane.getByText("Here is the whole report.")).toHaveCount(1);
+      await expect(pane.locator(".mari-user-request")).toHaveCount(2);
+      await expect(pane.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
+      expect(prompts).toHaveLength(3);
+    } finally {
+      first.resolve();
+      second.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  test("an answer to another window's message does not hide behind the one before it", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const second = deferred();
+    const { provider, prompts, url } = await startFixtureProvider([
+      round("The first check.", "mari db tables"),
+      round("Here is the whole report."),
+      { ...round("And here is the summary."), waitUntil: second.promise },
+    ]);
+    let connectionId = "";
+    try {
+      const chat = await openMari(page, request, url);
+      connectionId = chat.connectionId;
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      await pane.locator("textarea:visible").fill("Run the checks");
+      await page.keyboard.press("Control+Enter");
+      await expect(pane.getByText("Here is the whole report.")).toBeVisible();
+      const run = request.post("/api/professor-mari/workspace/prompt", { data: { ...chat, message: "Sum it up" } });
+      await expect.poll(() => prompts.length).toBe(3);
+      await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible({ timeout: 15_000 });
+      second.resolve();
+      await run;
+      await expect(pane.getByText("And here is the summary.")).toBeVisible({ timeout: 30_000 });
+      await expect(pane.getByText("Here is the whole report.")).toHaveCount(1);
+    } finally {
+      second.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  test("Search opens the waiting card of another thread, with the keyboard and the mouse", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(150_000);
+    const bookIds: string[] = [];
+    for (const name of ["Card behind Search", "Book of the second thread"])
+      bookIds.push(((await (await request.post("/api/lorebooks", { data: { name } })).json()) as { id: string }).id);
+    const { provider, url } = await startFixtureProvider([
+      round("I clear out the old book.", `mari lorebooks delete ${bookIds[0]} --cascade --apply`),
+      round("Have a look at the card."),
+      round("I describe the other book.", `mari lorebooks update ${bookIds[1]} --description Described --apply`),
+      round("The other book has its text."),
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      const card = pane.locator('[data-needs-you="true"]');
+      const say = async (text: string) => {
+        await pane.locator("textarea:visible").fill(text);
+        await page.keyboard.press("Control+Enter");
+      };
+      await say("Clean up");
+      await expect(card).toBeVisible({ timeout: 30_000 });
+
+      // The second thread has a change of its own. It is saved and only offers Undo, so it does not wait.
+      const restarted = await request.post("/api/chats/internal/professor-mari/restart");
+      const secondId = ((await restarted.json()) as { id: string }).id;
+      await page.reload();
+      await bootAndOpenMari(page);
+      await say("Describe a book");
+      const second = pane.getByText("The other book has its text.");
+      await expect(second).toBeVisible({ timeout: 30_000 });
+      await expect(card).toHaveCount(0);
+      const { pendingApprovals } = (await (await request.get(statusPath)).json()) as { pendingApprovals: unknown[] };
+      expect(pendingApprovals).toHaveLength(2);
+
+      const row = page.locator('[data-component="GlobalOmnibar"] [data-command-center-result-row]').first();
+      const search = async () => {
+        await page.keyboard.press("Control+k");
+        await expect(row).toHaveAttribute("data-result-id", "ask-professor-mari");
+      };
+      const cardHasFocus = async () => {
+        await expect(pane.getByText("Have a look at the card.")).toBeVisible();
+        await expect.poll(() => card.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+      };
+      const pickSecond = async () => {
+        await page.locator('[data-component="GlobalOmnibar"]').getByRole("tab", { name: "Chats", exact: true }).click();
+        await pane.locator(`[data-professor-mari-chat-id="${secondId}"] button`).first().click();
+        await expect(second).toBeVisible();
+      };
+      await search();
+      await page.getByRole("searchbox", { name: "Search Marinara" }).press("Enter");
+      await cardHasFocus();
+
+      // Asked for while its thread is open: that is done at once, so the thread you pick next stays.
+      await search();
+      await row.click();
+      await cardHasFocus();
+      await pickSecond();
+      await page.waitForTimeout(1_500);
+      await expect(second).toBeVisible();
+
+      await search();
+      await row.click();
+      await cardHasFocus();
+    } finally {
+      for (const id of bookIds) await request.delete(`/api/lorebooks/${id}`).catch(() => undefined);
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  test("Needs you opens the thread that holds the card", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const book = (await (
+      await request.post("/api/lorebooks", { data: { name: "Card in another thread" } })
+    ).json()) as {
+      id: string;
+    };
+    const { provider, url } = await startFixtureProvider([
+      round("I clear out the old book.", `mari lorebooks delete ${book.id} --cascade --apply`),
+      round("Have a look at the card."),
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await bootAndOpenMari(page);
+      const card = mariPane(page).locator('[data-needs-you="true"]');
+      await mariPane(page).locator("textarea:visible").fill("Clean up");
+      await page.keyboard.press("Control+Enter");
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      await closeMari(page);
+
+      // Her current thread is a new one now, and the card belongs to the old one.
+      await expect(await request.post("/api/chats/internal/professor-mari/restart")).toBeOK();
+      await page.reload();
+      await expect(pill(page)).toHaveAttribute("data-state", "approval", { timeout: 30_000 });
+      await pill(page).click();
+      await expect(mariPane(page).getByText("Have a look at the card.")).toBeVisible();
+      await mariPane(page).getByRole("button", { name: "Put it back", exact: true }).click();
+      await expect(card).toHaveCount(0);
+      await closeMari(page);
+      await expect(pill(page)).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/lorebooks/${book.id}`).catch(() => undefined);
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+});
 
 async function openMariFromHome(page: Page) {
   await page.goto("/");
@@ -386,6 +882,7 @@ test.describe("mobile Professor Mari", () => {
         { times: 1 },
       );
       await pane.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate response", exact: true }));
       await page.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
       await pane.getByRole("button", { name: "Retry", exact: true }).tap();
       await expect.poll(() => prompts.length).toBe(4);
@@ -408,6 +905,7 @@ test.describe("mobile Professor Mari", () => {
       await edit.tap();
       await row.getByRole("textbox", { name: "Edit message", exact: true }).fill(lost);
       await row.getByRole("button", { name: "Save and send", exact: true }).tap();
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Send the edited message?", exact: true }));
       await page.getByRole("button", { name: "Save and send", exact: true }).last().tap();
       await pane.getByRole("button", { name: "Retry", exact: true }).tap();
       await expect.poll(answers).toEqual(["Recovered the edit."]);

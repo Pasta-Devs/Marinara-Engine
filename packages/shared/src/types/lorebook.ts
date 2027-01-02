@@ -104,20 +104,15 @@ export interface Lorebook {
 }
 
 /**
- * A collapsible container that groups lorebook entries to reduce visual
- * clutter in the editor. Folders nest: `parentFolderId` points at the parent
- * folder, and the server validates the parent exists in the same lorebook and
- * rejects cycles (see lorebook-folder-tree.ts and lorebooks.routes.ts).
+ * A collapsible container that groups lorebook entries in the editor. Folders nest:
+ * `parentFolderId` points at the parent folder, and the server validates that it exists in the same
+ * lorebook and rejects cycles (see lorebook-folder-tree.ts and lorebooks.routes.ts).
  *
- * Folder enable/disable acts as a gate: when `enabled` is false, every entry
- * inside the folder is treated as inactive at activation time, regardless of
- * the entry's own `enabled` flag. The entry's own flag is preserved (the
- * folder toggle does NOT mutate it), so re-enabling the folder restores the
- * entries' previous individual settings.
+ * When `enabled` is false, every entry inside the folder is inactive at activation time. The toggle
+ * does NOT change the entries' own `enabled` flags, so enabling the folder again restores them.
  *
- * Folders sit above root-level entries in the editor display. Folder display
- * order among siblings is controlled by `order`. Entry `order` continues to
- * control prompt-injection priority and per-container display sort.
+ * Folders sit above root-level entries in the editor. `order` sorts a folder among its siblings; an
+ * entry's own `order` still controls prompt-injection priority and its place in its container.
  */
 export interface LorebookFolder {
   id: string;

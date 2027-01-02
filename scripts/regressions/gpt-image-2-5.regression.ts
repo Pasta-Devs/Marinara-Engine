@@ -17,7 +17,7 @@ import {
 import {
   resolveSpriteNativeTransparency,
   resolveSpriteSheetCanvas,
-} from "../../packages/server/src/routes/sprites.routes.js";
+} from "../../packages/server/src/services/sprites/sprite-prompts.js";
 
 const models = ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"];
 for (const model of models) {

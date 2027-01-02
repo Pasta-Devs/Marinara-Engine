@@ -58,6 +58,8 @@ export interface OpenContextMenuState<T> {
   y: number;
   data: T;
   targetDocument: Document;
+  /** Opened by a button, so the right-click settings don't close it. */
+  explicit?: boolean;
 }
 
 export interface UseContextMenuOptions extends ContextMenuGuardOptions {
@@ -91,7 +93,7 @@ export function useContextMenu<T = void>(options?: UseContextMenuOptions) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) setMenu(null);
+    if (!enabled) setMenu((current) => (current?.explicit ? current : null));
   }, [enabled]);
 
   useEffect(() => {
@@ -132,5 +134,15 @@ export function useContextMenu<T = void>(options?: UseContextMenuOptions) {
     [enabled, allowSelection, close],
   );
 
-  return { menu, open, close, enabled };
+  /** Opens the menu from a visible button, where the right-click guards don't apply. */
+  const openAt = useCallback(
+    (x: number, y: number, data: T) => {
+      if (activeMenuCloser && activeMenuCloser !== close) activeMenuCloser();
+      activeMenuCloser = close;
+      setMenu({ x, y, data, targetDocument: document, explicit: true });
+    },
+    [close],
+  );
+
+  return { menu, open, openAt, close, enabled };
 }

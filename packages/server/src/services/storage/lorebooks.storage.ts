@@ -10,6 +10,7 @@ import {
   messages,
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { isPackedVector, vectorNumbers } from "../../utils/packed-vector.js";
 import { defaultNewLorebookExcludeFromVectorization } from "../features/feature-settings.js";
 import {
   DEFAULT_LOREBOOK_WRITER_ORDER,
@@ -44,6 +45,7 @@ import {
 } from "@marinara-engine/shared";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
+import { shortVector } from "../../utils/short-vector.js";
 import { createChatsStorage } from "./chats.storage.js";
 import { createLibraryFoldersStorage, LOREBOOK_ITEM_SCOPES } from "./library-folders.storage.js";
 import {
@@ -260,15 +262,14 @@ function parseEntryRow(row: Record<string, unknown>) {
     activationConditions: JSON.parse((row.activationConditions as string) || "[]"),
     schedule: row.schedule ? JSON.parse(row.schedule as string) : null,
     images: JSON.parse((row.images as string) || "[]"),
-    // Unprojected selects receive the original JSON string; a projected
-    // select would surface the store's packed Float64Array (#5592) — accept
-    // both so no read path depends on which shape it got.
-    embedding:
-      row.embedding instanceof Float64Array
-        ? Array.from(row.embedding)
-        : row.embedding
-          ? JSON.parse(row.embedding as string)
-          : null,
+    // selectEntryRows reads the store's packed vector (#5592); any other
+    // unprojected select, and an Engine that predates typedVectors (a package
+    // bundles this file), gives the original JSON string. Same numbers either way.
+    embedding: isPackedVector(row.embedding)
+      ? vectorNumbers(row.embedding)
+      : row.embedding
+        ? JSON.parse(row.embedding as string)
+        : null,
     embeddingSpaceId: (row.embeddingSpaceId as string | null | undefined) ?? null,
     sourceAgentId: (row.sourceAgentId as string | null | undefined) || null,
     sourceMessageRefs: parseSourceMessageRefs(row.sourceMessageRefs),
@@ -285,6 +286,34 @@ function parseEntryRow(row: Record<string, unknown>) {
   delete (parsed as Record<string, unknown>).previousDescription;
   return parsed;
 }
+
+/**
+ * Whole entry rows for parseEntryRow, with stored vectors as the store holds them. A plain select writes each vector
+ * out as text, which parseEntryRow would read back into the same numbers.
+ */
+function selectEntryRows(db: DB) {
+  return db.select(undefined, { typedVectors: true }).from(lorebookEntries);
+}
+
+/** Every table listActiveEntries reads. */
+const ACTIVE_ENTRY_TABLES = [
+  "lorebooks",
+  "lorebook_character_links",
+  "lorebook_persona_links",
+  "lorebook_folders",
+  "lorebook_entries",
+];
+
+/**
+ * The active entries one request has read. Make an empty one per request and hand it to every listActiveEntries call
+ * of that request: a call with the filters of the last one gets its list again, unless a table the list comes from was
+ * written in between. The entries are then shared, so treat them as read-only.
+ */
+export type ActiveEntriesRead = {
+  key?: string;
+  books?: ReadonlyArray<{ id: string; chatId?: string | null; sourceAgentId?: string | null }>;
+  entries?: Array<ReturnType<typeof parseEntryRow>>;
+};
 
 function parseFolderRow(row: Record<string, unknown>) {
   return {
@@ -857,9 +886,7 @@ export function createLorebooksStorage(db: DB) {
     // Entries
 
     async listEntries(lorebookId: string) {
-      const rows = await db
-        .select()
-        .from(lorebookEntries)
+      const rows = await selectEntryRows(db)
         .where(eq(lorebookEntries.lorebookId, lorebookId))
         .orderBy(lorebookEntries.order);
       return rows.map((r) => parseEntryRow(r as Record<string, unknown>));
@@ -879,9 +906,7 @@ export function createLorebooksStorage(db: DB) {
     /** Get all entries across multiple lorebooks (for prompt injection). */
     async listEntriesByLorebooks(lorebookIds: string[]) {
       if (lorebookIds.length === 0) return [];
-      const rows = await db
-        .select()
-        .from(lorebookEntries)
+      const rows = await selectEntryRows(db)
         .where(inArray(lorebookEntries.lorebookId, lorebookIds))
         .orderBy(lorebookEntries.order);
       return rows.map((r) => parseEntryRow(r as Record<string, unknown>));
@@ -901,10 +926,9 @@ export function createLorebooksStorage(db: DB) {
       const requestedIds = filters?.unlimited ? ids : ids.slice(0, LIMITS.MAX_LOREBOOK_ENTRIES);
       if (requestedIds.length === 0) return [];
 
-      const entryRows = await db
-        .select()
-        .from(lorebookEntries)
-        .where(and(inArray(lorebookEntries.id, requestedIds), eq(lorebookEntries.enabled, "true")));
+      const entryRows = await selectEntryRows(db).where(
+        and(inArray(lorebookEntries.id, requestedIds), eq(lorebookEntries.enabled, "true")),
+      );
       if (entryRows.length === 0) return [];
 
       const candidateBookIds = uniqueStrings(entryRows.map((row) => row.lorebookId));
@@ -978,16 +1002,37 @@ export function createLorebooksStorage(db: DB) {
      * each entry's previous individual setting. Entries with a NULL `folderId`
      * (root-level entries) are unaffected.
      */
-    async listActiveEntries(filters?: {
-      activeLorebookIds?: string[];
-      characterIds?: string[];
-      personaId?: string | null;
-      chatId?: string;
-      excludedLorebookIds?: string[];
-      excludedSourceAgentIds?: string[];
-    }) {
+    async listActiveEntries(
+      filters?: {
+        activeLorebookIds?: string[];
+        characterIds?: string[];
+        personaId?: string | null;
+        chatId?: string;
+        excludedLorebookIds?: string[];
+        excludedSourceAgentIds?: string[];
+      },
+      read?: ActiveEntriesRead,
+    ) {
       const room = currentRoomGeneration();
       if (room && (room.signal?.aborted || filters?.chatId !== room.chatId)) return [];
+      // Taken before the first read, so a write that lands during this one is a different key for the next call.
+      const store = db._fileStore;
+      const key =
+        read && store
+          ? JSON.stringify([
+              filters && {
+                activeLorebookIds: filters.activeLorebookIds,
+                characterIds: filters.characterIds,
+                personaId: filters.personaId,
+                chatId: filters.chatId,
+                excludedLorebookIds: filters.excludedLorebookIds,
+                excludedSourceAgentIds: filters.excludedSourceAgentIds,
+              },
+              room && [room.chatId, room.lorebookIds],
+              ACTIVE_ENTRY_TABLES.map((table) => store.getTableWriteGeneration(table)),
+            ])
+          : undefined;
+      if (key !== undefined && read?.key === key && read.entries) return read.entries;
       const enabledBookRows = await db.select().from(lorebooks).where(eq(lorebooks.enabled, "true"));
       const enabledBooks = (await hydrateLorebookRows(db, enabledBookRows)) as unknown as Array<{
         id: string;
@@ -1025,7 +1070,10 @@ export function createLorebooksStorage(db: DB) {
       }
 
       const bookIds = relevantBooks.map((b) => b.id);
-      if (bookIds.length === 0) return [];
+      if (bookIds.length === 0) {
+        if (read) Object.assign(read, { key, books: [], entries: [] });
+        return [];
+      }
       const excludedVectorBookIds = new Set(
         relevantBooks.filter((book) => book.excludeFromVectorization).map((book) => book.id),
       );
@@ -1046,9 +1094,7 @@ export function createLorebooksStorage(db: DB) {
         folderRows.map((r) => ({ id: r.id, parentFolderId: r.parentFolderId, enabled: r.enabled === "true" })),
       );
 
-      const rows = await db
-        .select()
-        .from(lorebookEntries)
+      const rows = await selectEntryRows(db)
         .where(and(inArray(lorebookEntries.lorebookId, bookIds), eq(lorebookEntries.enabled, "true")))
         .orderBy(lorebookEntries.order);
       const parsed = rows.map((r) => {
@@ -1056,12 +1102,16 @@ export function createLorebooksStorage(db: DB) {
         const lorebookId = String((entry as Record<string, unknown>).lorebookId ?? "");
         return excludedVectorBookIds.has(lorebookId) ? { ...entry, excludeFromVectorization: true } : entry;
       });
-      if (disabledFolderIds.size === 0) return parsed;
-      return parsed.filter((e) => !e.folderId || !disabledFolderIds.has(e.folderId as string));
+      const entries =
+        disabledFolderIds.size === 0
+          ? parsed
+          : parsed.filter((e) => !e.folderId || !disabledFolderIds.has(e.folderId as string));
+      if (read) Object.assign(read, { key, books: relevantBooks, entries });
+      return entries;
     },
 
     async getEntry(id: string) {
-      const rows = await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, id));
+      const rows = await selectEntryRows(db).where(eq(lorebookEntries.id, id));
       const row = rows[0];
       return row ? parseEntryRow(row as Record<string, unknown>) : null;
     },
@@ -1211,8 +1261,8 @@ export function createLorebooksStorage(db: DB) {
     ) {
       const updates: Record<string, unknown> = { updatedAt: now() };
       // Must cover EXACTLY the fields buildLorebookEntryEmbeddingText embeds
-      // (name, description, keys, secondary keys, content) — description was
-      // omitted, so editing only the description left a stale embedding.
+      // (name, description, keys, secondary keys, content): a field left out
+      // here keeps a stale embedding after an edit.
       const shouldClearEmbedding =
         input.name !== undefined ||
         input.description !== undefined ||
@@ -1313,7 +1363,7 @@ export function createLorebooksStorage(db: DB) {
         // Agent write: snapshot the immediate pre-write state (depth-1 undo,
         // mirroring addSwipe's outgoing-swipe backfill) and take the new refs.
         // #9999: a write from the refs the entry already has is the same turn's, whichever agent makes it, so the
-        // turn's first write keeps the undo; taking the turn's own lore as the undo lost the version before it.
+        // turn's first write keeps the undo; taking the turn's own lore as the undo would lose the version before it.
         if (input.content !== undefined) {
           const current = (await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, id)))[0];
           if (
@@ -1518,7 +1568,7 @@ export function createLorebooksStorage(db: DB) {
       await db
         .update(lorebookEntries)
         .set({
-          embedding: embedding ? JSON.stringify(embedding) : null,
+          embedding: embedding ? JSON.stringify(shortVector(embedding)) : null,
           embeddingSpaceId: embedding ? embeddingSpaceId : null,
           updatedAt: now(),
         })
@@ -1758,7 +1808,7 @@ export function createLorebooksStorage(db: DB) {
      * Deep-clone a folder into the same lorebook: the folder itself, its entries,
      * and its entire subtree of sub-folders (with their entries). The clone is
      * created as a sibling of the original (same parent); only the root copy is
-     * renamed "<name> (Copy)" — sub-folders keep their names. Folder and entry
+     * renamed "<name> (copy)" — sub-folders keep their names. Folder and entry
      * order is preserved within each group. Returns the new root folder.
      *
      * Folders are created top-down so each parent exists before its children, and
@@ -1808,7 +1858,7 @@ export function createLorebooksStorage(db: DB) {
         const isRoot = folder.id === root.id;
         const newParentId = isRoot ? root.parentFolderId : (idMap.get(folder.parentFolderId as string) ?? null);
         const created = (await this.createFolder(lorebookId, {
-          name: isRoot ? `${folder.name} (Copy)` : folder.name,
+          name: isRoot ? `${folder.name} (copy)` : folder.name,
           enabled: folder.enabled,
           parentFolderId: newParentId,
         })) as { id: string } | null;

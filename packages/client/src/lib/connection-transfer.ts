@@ -130,6 +130,7 @@ export type ConnectionTransferRow = {
   service?: unknown;
   imageEndpointId?: unknown;
   imagePromptInstructions?: unknown;
+  imageReferenceConnectionId?: unknown;
   imageGenerationQuality?: unknown;
   imageTransparency?: unknown;
   comfyuiWorkflow?: unknown;
@@ -189,6 +190,7 @@ export type SafeConnectionExport = {
   audioGenerationFormat: "binary" | "chat_completions";
   imageEndpointId: string | null;
   imagePromptInstructions: string | null;
+  imageReferenceConnectionId: string | null;
   imageGenerationQuality: ImageGenerationQuality;
   imageTransparency: "supported" | "unsupported" | null;
   comfyuiWorkflow: string | null;
@@ -206,8 +208,6 @@ export type ConnectionImportPayload = {
   features: FeatureKey[];
 };
 
-export const CONNECTION_EXPORT_WARNING =
-  "This will export your connection data, WITHOUT your provided API Key. Remember to never share those with others!";
 const MAX_PARALLEL_JOBS = 16;
 
 /** Version 2 adds `accounts` (Connections with their Models); Models without a Connection stay in `connections`. */
@@ -346,6 +346,7 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       imageService,
       imageEndpointId: asNullableString(value.imageEndpointId),
       imagePromptInstructions: normalizeImagePromptInstructions(value.imagePromptInstructions),
+      imageReferenceConnectionId: null,
       imageGenerationQuality: resolveOpenAIImageQuality(value.imageGenerationQuality, stringOrEmpty(value.model)),
       imageTransparency: asImageTransparency(value.imageTransparency),
       videoGenerationSource: provider === "video_generation" ? asNullableString(value.videoGenerationSource) : null,
@@ -406,7 +407,7 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
   const isAudioProvider = provider === "audio";
   const isGenerativeAudioProvider = provider === "audio_generation";
   return {
-    name: stringOrEmpty(connection.name) || "Unnamed Connection",
+    name: stringOrEmpty(connection.name) || "Unnamed connection",
     provider,
     baseUrl: stringOrEmpty(connection.baseUrl),
     model: stringOrEmpty(connection.model),
@@ -470,6 +471,7 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
         : "binary",
     imageEndpointId: asNullableString(connection.imageEndpointId),
     imagePromptInstructions: normalizeImagePromptInstructions(connection.imagePromptInstructions),
+    imageReferenceConnectionId: asNullableString(connection.imageReferenceConnectionId),
     imageGenerationQuality: resolveOpenAIImageQuality(
       connection.imageGenerationQuality,
       stringOrEmpty(connection.model),

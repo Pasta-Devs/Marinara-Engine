@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture";
 
 // #7260: when the sandbox stops a client extension's worker, the host must
@@ -161,10 +162,11 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   const personalTopic = panel.locator("#settings-topic-personal-extensions");
   const topics = page.getByRole("button", { name: "Back to topics", exact: true });
   const historyTopic = panel.locator("#settings-topic-extension-history");
+  await waitForSidebar(page);
   await personalTopic.click();
   const row = panel.getByRole("button", { name: /Step Back Fixture/ }).first();
   await row.click();
-  const back = panel.getByRole("button", { name: "Personal Extensions", exact: true });
+  const back = panel.getByRole("button", { name: "Personal extensions", exact: true });
   await expect(back).toBeVisible();
   // Scroll inside the editor while its lower controls are still below the viewport.
   const scrolled = await back.evaluate((element) => {
@@ -222,7 +224,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   await page.goBack();
   await expect(back).toHaveCount(0);
   await expect(description).toHaveValue("Unsaved external extension description");
-  await externalEditor.getByRole("button", { name: "External Extensions", exact: true }).click();
+  await externalEditor.getByRole("button", { name: "External extensions", exact: true }).click();
 
   if (info.project.name.startsWith("mobile-")) {
     // The phone's overlay panel is the next layer: one more Back closes it.

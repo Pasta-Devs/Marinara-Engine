@@ -87,7 +87,7 @@ const detailsLength = (option: ChoiceFieldOption) =>
 
 /**
  * Short options sit side by side when their card has room (Woman · Man · Non-binary); options with longer help text
- * take a wider tile, so a narrow card keeps one per row. A phone's card has room for one, as before.
+ * take a wider tile, so a narrow card keeps one per row. A phone's card has room for one.
  */
 function optionGridClass(options: readonly ChoiceFieldOption[]) {
   return cn(
@@ -124,8 +124,8 @@ export function ChoiceOptionsField({
   const presentedOptions = getPresentedOptions(variable);
   const listboxMode = shouldUseListbox(variable);
   const selectedKeys = Array.isArray(selection) ? selection : [];
-  // A multi-pick value follows the list it was picked from, not the order of clicks (the native select it replaced
-  // did too), drops keys no option carries any more, and holds each key once even when an imported list repeats one.
+  // A multi-pick value follows the list it was picked from, not the order of clicks, drops keys no option carries
+  // any more, and holds each key once even when an imported list repeats one.
   const inOptionOrder = (keys: readonly string[]) =>
     [...new Set(presentedOptions.map(optionKey))].filter((key) => keys.includes(key));
   const toggle = (key: string) =>
@@ -154,7 +154,7 @@ export function ChoiceOptionsField({
           triggerIcon={
             <ListChecks size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
           }
-          triggerClassName="mari-preset-native-select w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          triggerClassName="mari-chrome-field w-full"
           removeLabel={(name) => t("chat.settingsProfile.builder.remove", { name })}
           searchLabel={t("ui.select.search")}
           emptyLabel={t("ui.select.empty")}
@@ -166,7 +166,7 @@ export function ChoiceOptionsField({
           label={ariaLabel ?? ""}
           value={typeof selection === "string" ? selection : null}
           onChange={onChange}
-          className="mari-preset-native-select w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          className="mari-chrome-field w-full"
           options={presentedOptions.map((opt) => ({ value: optionKey(opt), label: String(opt.label ?? "") }))}
         />
       ) : variable.multiSelect ? (

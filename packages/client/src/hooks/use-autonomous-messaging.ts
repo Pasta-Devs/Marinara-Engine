@@ -57,7 +57,6 @@ export function useAutonomousMessaging(
   const afterUserTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startAfterUserTurnRef = useRef<((lastSpeakerCharId: string) => void) | null>(null);
 
-  // Record that the user sent a message
   const recordUserActivity = useCallback(async () => {
     if (!chatId) return;
     userTurnRef.current += 1;
@@ -70,7 +69,6 @@ export function useAutonomousMessaging(
     });
   }, [chatId]);
 
-  // Record that an assistant message was received
   const recordAssistantActivity = useCallback(
     async (characterId?: string) => {
       if (!chatId) return;
@@ -149,15 +147,11 @@ export function useAutonomousMessaging(
           return;
         }
 
-        // No per-tick character-list invalidation here (#4704): it refetched
-        // the full character list every 30s but never served its stated
-        // purpose — the sidebar status dots read ["characters","summaries"],
-        // which this key doesn't match. Dot freshness actually comes from
-        // chat-metadata status snapshots/overrides plus the summaries query's
-        // staleTime and focus refetches (ConversationPresenceCard's signature
-        // invalidation targets the same mismatched list() key, so it doesn't
-        // refresh the dots either); generation completions invalidate the
-        // character list independently.
+        // No per-tick character-list invalidation here (#4704): the sidebar status dots read
+        // ["characters","summaries"], which the list() key doesn't match, so it would refetch the
+        // full list every 30s for nothing. Dot freshness comes from chat-metadata status
+        // snapshots/overrides plus the summaries query's staleTime and focus refetches, and
+        // generation completions invalidate the character list on their own.
 
         if (result.shouldTrigger && result.characterIds.length > 0) {
           const characterId = result.characterIds[0]!;

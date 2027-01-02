@@ -32,8 +32,8 @@ assert.deepEqual(cleanTrackerCardColorConfig("{bad"), { mode: "chat" });
 // Part 2 PATCH/storage boundary serialized. These source-level assertions fail
 // fast if the stale serialized-row read adapter is reintroduced or the write
 // boundary stops serializing JSON-backed values.
-// The editor's form projection lives beside it in persona-card-view.ts (#10015 D4d-2a) and its version snapshot in
-// persona-editor-helpers.ts and its handlers in use-persona-card-actions.tsx (D4d-2b); read them all.
+// The editor's form projection lives beside it in persona-card-view.ts (#10015) and its version snapshot in
+// persona-editor-helpers.ts and its handlers in use-persona-card-actions.tsx; read them all.
 const personaEditorSource = [
   "../../../packages/client/src/components/cards/CardEditorScreen.tsx",
   "../../../packages/client/src/components/personas/use-persona-card-actions.tsx",

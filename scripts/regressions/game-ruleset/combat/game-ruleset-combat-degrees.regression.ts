@@ -953,10 +953,10 @@ assert.doesNotMatch(gate(854, doc(borrowedValues)) ?? "", /1\.855/, "a borrowed 
       outcome: "hit",
       band: "Success",
     } as unknown as Extract<RulesetCombatEvent, { type: "recheck" }>;
-    assert.match(rulesetCombatEventLine(recheck, names, t), /now reads Success\.$/);
+    assert.match(rulesetCombatEventLine(recheck, names, t), /is now Success\.$/);
     assert.match(
       rulesetCombatEventLine({ ...recheck, outcome: "miss", band: "Failure" }, names, t),
-      /now reads Failure: a miss\.$/,
+      /is now Failure: a miss\.$/,
     );
     const { band: _recheckBand, ...unbanded } = recheck;
     assert.match(rulesetCombatEventLine(unbanded, names, t), /still hits/);

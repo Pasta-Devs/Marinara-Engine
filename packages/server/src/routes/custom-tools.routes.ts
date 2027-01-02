@@ -10,11 +10,13 @@ import {
 import { createCustomToolsStorage } from "../services/storage/custom-tools.storage.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { CUSTOM_TOOL_BULK_TOGGLE_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { isCustomToolScriptEnabled } from "../config/runtime-config.js";
+import { customToolScriptsOffMessage, isCustomToolScriptEnabled } from "../config/runtime-config.js";
+import { clearCustomToolStats, listCustomToolStats } from "../services/tools/custom-tool-stats.js";
 import { notFound } from "../utils/not-found.js";
 
-const SCRIPT_TOOL_DISABLED_MESSAGE =
-  "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true in your .env and restart Marinara only for trusted isolated script tools.";
+const SCRIPT_TOOL_DISABLED_MESSAGE = customToolScriptsOffMessage(
+  "Script custom tools are disabled. Set CUSTOM_TOOL_SCRIPT_ENABLED=true in your .env only for trusted isolated script tools. No restart is needed.",
+);
 
 function isReservedBuiltInToolName(name: string): boolean {
   return BUILT_IN_TOOLS.some((tool) => tool.name === name);
@@ -38,6 +40,9 @@ export async function customToolsRoutes(app: FastifyInstance) {
   app.get("/capabilities", async () => {
     return { scriptExecutionEnabled: isCustomToolScriptEnabled() };
   });
+
+  /** Every called tool's statistics; empty while the "usageAndActivationStats" switch is off. */
+  app.get("/stats", async () => listCustomToolStats(app.db));
 
   app.put("/reorder", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom tool reorder" })) return;
@@ -69,7 +74,6 @@ export async function customToolsRoutes(app: FastifyInstance) {
     if (isReservedBuiltInToolName(input.name)) {
       return reply.status(409).send({ error: `"${input.name}" is a reserved built-in tool name.` });
     }
-    // Check name uniqueness
     const existing = await storage.getByName(input.name);
     if (existing) {
       return reply.status(409).send({ error: `A tool named "${input.name}" already exists.` });
@@ -109,6 +113,12 @@ export async function customToolsRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom tool deletion" })) return;
     await storage.remove(req.params.id);
+    return reply.status(204).send();
+  });
+
+  app.delete<{ Params: { id: string } }>("/:id/stats", async (req, reply) => {
+    if (!requirePrivilegedAccess(req, reply, { feature: "Custom tool statistics reset" })) return;
+    await clearCustomToolStats(app.db, req.params.id);
     return reply.status(204).send();
   });
 }

@@ -48,9 +48,9 @@ try {
   }
   const onboarding = shipped.skills.find((skill) => skill.id === "builtin-onboarding");
   assert.ok(onboarding, "the onboarding skill ships with the app");
-  assert.equal(onboarding!.name, "Player Setup (interactive onboarding)");
+  assert.equal(onboarding!.name, "Player setup (interactive onboarding)");
   assert.match(onboarding!.description, /onboarding/i, "the description tells her when to read it");
-  assert.ok(onboarding!.content.startsWith("# Player Setup"), "the body is frontmatter-free");
+  assert.ok(onboarding!.content.startsWith("# Player setup"), "the body is frontmatter-free");
   assert.ok(onboarding!.filePath.replaceAll("\\", "/").includes("/assets/mari-skills/onboarding.md"));
   const lorebook = shipped.skills.find((skill) => skill.id === "builtin-lorebook");
   assert.ok(lorebook, "the lorebook handbook ships with the app");
@@ -352,6 +352,16 @@ try {
   assert.ok(snapshot.includes("call skill.get again"), "the next turn is told to read the handbook again");
   assert.ok(snapshot.includes('"builtin-lorebook"'), "the next turn knows which handbook was read");
   assert.ok(snapshot.includes(card), "the record read after the handbook is kept whole");
+  // Only this record carries her question card, so a long one stays whole for a typed "the last one".
+  const questionText = `Asked the user on a question card:\n${"Which tone? Options: Dark; Light\n".repeat(80)}Or none of them?`;
+  assert.ok(
+    buildWorkspaceContinuitySnapshot({
+      userText: "",
+      questionText,
+      assistantText: "Pick one.",
+      commandResults: [],
+    })!.includes(`${questionText}\n\nPick one.`),
+  );
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;

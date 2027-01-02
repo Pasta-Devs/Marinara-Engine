@@ -147,25 +147,25 @@ export async function resolveGmVerbTable(chatMeta: Record<string, unknown>): Pro
 }
 
 /** One COMMANDS line per verb, in the shape the conversation-command registry already renders
- *  (`capability-command-registry.service.ts:74`), so the GM sees one consistent grammar rather than
+ *  (`capability-command-registry.service.ts`), so the GM sees one consistent grammar rather than
  *  two: a schematic payload, the description, then a copyable example.
  *
  *  The two payload slots do different jobs and both are load-bearing. The SCHEMATIC teaches the
  *  vocabulary — every argument, which ones are optional, and for an enum argument the whole closed
- *  set — while the EXAMPLE is one concrete, parseable instance. Collapsing them, as this renderer
- *  first did, leaves the enum untaught: the example can only show one member, so a GM told to set
- *  the weather reaches for "sunny" or "clear", the validator refuses a word that was never shown to
- *  it, and the failure is silent — the tag is stripped on the name match, so the narration reads
- *  clean and the world simply never changed.
+ *  set — while the EXAMPLE is one concrete, parseable instance. Collapsing them leaves the enum
+ *  untaught: the example can only show one member, so a GM told to set the weather reaches for
+ *  "sunny" or "clear", the validator refuses a word that was never shown to it, and the failure is
+ *  silent — the tag is stripped on the name match, so the narration reads clean and the world
+ *  simply never changed.
  *
  *  Deriving the vocabulary here rather than asking a package to spell it in its description is what
  *  keeps the two from drifting: the prompt and the validator now read the same parsed table, so an
  *  enum that changes changes both, and a description cannot promise a value the validator refuses.
  *
- *  One line per verb, never wrapped — the convention every built-in in the block already follows
- *  (`gm-prompts.ts:768` runs past 700 characters on one line). The render needs no length budget of
- *  its own: every enum member it prints is a verbatim substring of the table file, which is refused
- *  above 64 KB on its declared bytes before it is ever read. */
+ *  One line per verb, never wrapped — the convention every built-in in the block already follows.
+ *  The render needs no length budget of its own: every enum member it prints is a verbatim
+ *  substring of the table file, which is refused above 64 KB on its declared bytes before it is
+ *  ever read. */
 export function renderGmVerbInstructions(table: ResolvedGmVerbTable): string[] {
   return table.verbs.map(
     (verb) =>

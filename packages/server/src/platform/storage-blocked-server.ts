@@ -1,19 +1,18 @@
 // Storage blocked: explain instead of exiting
 //
-// When this build cannot open the data directory (newer storage format, or no
-// room to migrate), the server used to log one line and exit. The browser then
-// showed nothing, the Android app kept spinning, and a container restarted in a
-// loop. Instead the server answers every request with the reason, on the port
-// the user already opens, and never touches storage.
+// When this build cannot open the data directory (newer storage format, or no room to migrate),
+// exiting would leave the browser empty and the Android app spinning, and restart a container in a
+// loop. Instead the server answers every request with the reason, on the port the user already
+// opens, and never touches storage.
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { getHost, getPort } from "../config/runtime-config.js";
+import { getFileStorageDir, getHost, getPort } from "../config/runtime-config.js";
 import { StorageFormatTooNewError } from "../db/file-backed-store.js";
 import { logger } from "../lib/logger.js";
 import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
 import { StorageMigrationSpaceError } from "../db/migration-free-space.js";
 import { StorageMigrationCollisionError } from "../db/persona-library-migration.js";
-import { onStopMessage } from "./shutdown-signals.js";
+import { onStopMessage, openedFolders } from "./shutdown-signals.js";
 
 /** On Termux, how long the blocked server waits without a request before it exits. */
 const STORAGE_BLOCKED_TERMUX_IDLE_MS = 15 * 60 * 1000;
@@ -84,7 +83,7 @@ const TITLES: Record<StorageBlockedReason["error"], string> = {
 
 const NEXT_STEPS: Record<StorageBlockedReason["error"], string[]> = {
   "storage-format-too-new": [
-    "Update Marinara Engine to the newest version. On Android, install the newest APK.",
+    "Update Marinara Engine to the newest version. On Android with Termux, install the newest APK, marinara-engine-android.apk.",
     "Or restore the backup you made before updating, if you meant to go back to this version.",
     "Then stop this server (close its window, or Ctrl+C in its terminal; on Android, exit the Marinara session in Termux) and start Marinara Engine again.",
     "Your data was not changed.",
@@ -210,9 +209,11 @@ export async function serveStorageBlocked(
     server.on("request", armIdleExit);
     armIdleExit();
   }
-  // The launcher opens its browser on ready; here that shows the explanation.
+  // The launcher opens its browser on ready; here that shows the explanation. The desktop app reads `blocked` after it
+  // moved the data folder, to go back to the old one. Nothing has reloaded the .env, so this is the store that did not open.
   if (process.connected) {
-    process.send?.({ type: "marinara:ready" }, (error: Error | null) => {
+    const ready = { type: "marinara:ready", blocked: true, ...openedFolders(getFileStorageDir()) };
+    process.send?.(ready, (error: Error | null) => {
       if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
     });
   }

@@ -15,7 +15,6 @@ import {
   containsDecisionStatements,
   dropUnreadableOnboarding,
   isJsonRecord,
-  isPatternSafe,
   ONBOARDING_MAX_QUESTIONS,
   splitCharacterDescription,
   withoutScheduleRunState,
@@ -46,10 +45,13 @@ const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 export const IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
 const IMPORT_METADATA_KEY = "importMetadata";
 
-/** Remove Marinara sprite binaries from card metadata before the normalized card is stored. */
+/**
+ * Remove what Marinara keeps outside the card (sprite binaries, the Title / comment) from card metadata before the
+ * normalized card is stored.
+ */
 export function takeEmbeddedMarinaraSprites(
   raw: Record<string, unknown>,
-  key: "sprites" | "spriteCatalog" = "sprites",
+  key: "sprites" | "spriteCatalog" | "comment" = "sprites",
 ): unknown {
   const cardData = raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw;
   if (!cardData.extensions || typeof cardData.extensions !== "object") return undefined;
@@ -147,7 +149,7 @@ export interface STCharacterImportPreview {
   version?: string;
   hasEmbeddedLorebook: boolean;
   embeddedLorebookEntries: number;
-  /** The name the embedded lorebook will get (its own, else "<character>'s Lorebook"). */
+  /** The name the embedded lorebook will get (its own, else "<character>'s lorebook"). */
   embeddedLorebookName?: string;
   error?: string;
 }
@@ -246,8 +248,8 @@ function convertStPlacements(placement: unknown): RegexPlacement[] | null {
 
 /**
  * How many SillyTavern regex scripts the importers leave out and report: ones that run only on slash commands (3),
- * World Info (5) or reasoning (6), which regex scripts here don't cover, and ones whose pattern is empty, unsafe
- * or won't compile.
+ * World Info (5) or reasoning (6), which regex scripts here don't cover, and ones whose pattern is empty or won't
+ * compile.
  */
 export function countStRegexScriptsLeftOut(stScripts: unknown): number {
   if (!Array.isArray(stScripts)) return 0;
@@ -273,8 +275,9 @@ function convertStRegexApplyMode(s: Record<string, unknown>): "prompt" | "displa
 /**
  * Convert a SillyTavern card's embedded `regex_scripts` into CreateRegexScriptInput
  * rows scoped to the imported character. ST stores the pattern as `/source/flags`
- * (or a bare source) and placements as numbers; scripts with an empty or
- * ReDoS-prone source, or one that won't compile, are skipped.
+ * (or a bare source) and placements as numbers; scripts with an empty source,
+ * or one that won't compile, are skipped. A pattern the safety check refuses is
+ * kept: whatever runs it decides how.
  */
 export function convertStRegexScripts(
   stScripts: unknown,
@@ -291,10 +294,11 @@ export function convertStRegexScripts(
     // ST patterns are usually `/source/flags`; fall back to treating the whole string as the source.
     const delimited = /^\/(.*)\/([a-z]*)$/is.exec(rawFind);
     const source = delimited ? delimited[1]! : rawFind;
-    if (!source || !isPatternSafe(source)) continue;
+    if (!source) continue;
     const flags = Array.from(new Set((delimited?.[2] ?? "").replace(/[^gimsuy]/g, ""))).join("");
     try {
-      new RegExp(source, flags);
+      // Macros are filled in before a script runs; with the u flag their braces alone would not compile.
+      new RegExp(source.replace(/\{\{[^{}]*\}\}/g, "x"), flags);
     } catch {
       continue;
     }
@@ -357,6 +361,10 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
     }
   };
   const data = await beforeCardWrite(() => normalizeCharacterData(raw));
+  // A Compatible export's Title / comment (#11584), taken from the normalized card so that no format leaves a copy in
+  // its extensions. The file is not ours: only text counts. No schema limits its length, so like the card's other text
+  // it is kept whole. An update leaves the character's own title alone.
+  const cardComment = takeEmbeddedMarinaraSprites(data as unknown as Record<string, unknown>, "comment");
   data.extensions.cardFieldAlternatives = await beforeCardWrite(() =>
     unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives),
   );
@@ -470,7 +478,13 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
         data.extensions.conversationSchedule,
       ) as typeof data.extensions.conversationSchedule;
     }
-    character = await storage.create(data, avatarPath, normalizedTimestamps, null, options?.library);
+    character = await storage.create(
+      data,
+      avatarPath,
+      normalizedTimestamps,
+      typeof cardComment === "string" ? cardComment : null,
+      options?.library,
+    );
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);
@@ -586,7 +600,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
 function embeddedBookAsWorldInfo(characterName: string, rawEmbeddedLorebook: unknown): Record<string, unknown> {
   const bookRaw = rawEmbeddedLorebook as Record<string, unknown>;
   return {
-    name: `${characterName}'s Lorebook`,
+    name: `${characterName}'s lorebook`,
     entries: bookRaw.entries ?? {},
     description: bookRaw.description,
     scan_depth: bookRaw.scan_depth,
@@ -1117,7 +1131,6 @@ export function inspectSTCharacter(raw: Record<string, unknown>): STCharacterImp
 export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImportOptions) {
   const zip = openZipArchive(buf);
 
-  // Extract card.json from root of the zip
   const cardJson = readCharXCardJson(zip);
   if (!cardJson) return { success: false, error: "Invalid .charx file: missing card.json at root." };
 
@@ -1197,7 +1210,6 @@ function readCharXCardJson(zip: ZipArchive): Record<string, unknown> | null {
 }
 
 function normalizeCharacterData(raw: Record<string, unknown>): CharacterData {
-  // Detect format
   if ((raw.spec === "chara_card_v2" || raw.spec === "chara_card_v3") && raw.data) {
     // V2 / V3 format — extract from data wrapper
     return normalizeV2(raw.data as Record<string, unknown>);

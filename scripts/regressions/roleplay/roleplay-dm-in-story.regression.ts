@@ -164,6 +164,32 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
   assert.equal(dmRow.chatId, "private");
   assert.equal(outsider.activity()[1]!.dm?.chatId, "private");
   assert.equal(outsider.activity()[1]!.dm?.private, true);
+
+  // A long text and the player's long line before it are saved whole in the new chat.
+  const wordy = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["raven", "jubilee"] });
+  const longText = `${"Look up at the lights. ".repeat(300)}TEXT-END`;
+  const longLine = `${"I wave at Raven again. ".repeat(300)}LINE-END`;
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: longText,
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven", "jubilee"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: longLine }],
+    chats: wordy.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.deepEqual(
+    [longLine, longText].map((text) => wordy.rows.some((row) => String(row.content).includes(text))),
+    [true, true],
+  );
   const group = store([whisperRecord, dmRecord()], { linkedCast: ["raven", "jubilee"] });
   await send(group.chats);
   assert.equal(group.activity()[1]!.dm?.groupName, "Texts");

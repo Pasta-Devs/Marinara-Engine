@@ -3,7 +3,8 @@
 // answerAtOnce. It refuses what the contract refuses with the code the Android app's storage answers, which
 // web-core-device-files-contract.regression.ts checks with the contract's cases (mobile/scripts/device-files-cases.mjs).
 // The backend records what it was asked and how many calls ran at once, and can refuse writes, part writes and copies
-// as a full quota does (a part write after writing half its part) or any call as failing storage does. fromFolder and
+// as a full quota does (a part write after writing half its part) or any call as failing storage does, before it does
+// anything or, as when only the last sync of a folder fails, after it made its change. fromFolder and
 // toFolder move a data folder between a computer's disk and the backend, so each build can open what the other wrote.
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,6 +33,8 @@ export class MemoryBackend implements DeviceFileBackend {
   refuseWrite: ((path: string) => boolean) | null = null;
   /** Set to refuse a call, named as in `calls`, as storage that fails an operation does. */
   refuse: ((call: string) => boolean) | null = null;
+  /** Set to refuse a call, named as in `calls`, after it made its change, as a folder's failed sync does. */
+  refuseAfter: ((call: string) => boolean) | null = null;
   /** Set to answer each call without waiting for a later task, as storage that answers at once does. */
   answerAtOnce = false;
   running = 0;
@@ -44,7 +47,9 @@ export class MemoryBackend implements DeviceFileBackend {
     try {
       if (!this.answerAtOnce) await later();
       if (this.refuse?.(what)) throw named("NoModificationAllowedError", `${what} was refused`);
-      return run();
+      const answer = run();
+      if (this.refuseAfter?.(what)) throw failure("EIO", `the sync after ${what} failed`);
+      return answer;
     } finally {
       this.running -= 1;
     }

@@ -1,7 +1,6 @@
 import { getFolderImportEntries, isJsonRecord, type RegexApplyMode } from "@marinara-engine/shared";
 import type { RegexScriptRow } from "../hooks/use-regex-scripts";
 import { translate } from "../localization/i18n";
-import { ApiError } from "./api-client";
 import { parseBooleanValue } from "./custom-tool-transfer";
 
 export function parseStringArray(value: unknown): string[] {
@@ -98,22 +97,14 @@ export function getRegexImportEntries(parsed: unknown): unknown[] {
   return getFolderImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
 }
 
-export function describeImportError(error: unknown): string {
-  if (error instanceof ApiError && isJsonRecord(error.payload)) {
-    const details = error.payload.details ?? error.payload.issues;
-    if (Array.isArray(details)) {
-      const messages = details
-        .map((issue) => {
-          if (!isJsonRecord(issue) || typeof issue.message !== "string") return null;
-          const path = Array.isArray(issue.path) ? issue.path.join(".") : "";
-          return path ? `${path}: ${issue.message}` : issue.message;
-        })
-        .filter((message): message is string => !!message);
-      if (messages.length > 0) return messages[0]!;
-    }
-  }
-  if (error instanceof Error && error.message) return error.message;
-  return "Failed to import";
+/** What the server answers for one script: its new ID, or what is wrong with it. */
+export type RegexImportResult = { id: string } | { details: unknown };
+
+/** What is wrong with a script the server didn't import, from its result. */
+export function describeImportProblem(result: { details: unknown }): string {
+  const [issue] = Array.isArray(result.details) ? result.details : [];
+  if (!isJsonRecord(issue) || typeof issue.message !== "string") return translate("ui.regex.failedToImport");
+  return issue.path ? `${issue.path}: ${issue.message}` : issue.message;
 }
 
 export function getNextRegexOrderBase(regexScripts: RegexScriptRow[] | undefined) {
@@ -185,4 +176,48 @@ export function normalizeRegexImportEntry(entry: unknown, fallbackOrder: number)
     minDepth: parseNullableNumber(entry.minDepth),
     maxDepth: parseNullableNumber(entry.maxDepth),
   };
+}
+
+/**
+ * What came of an imported file. `scripts` holds what each entry was made into, null for one that was not sent.
+ * `results` holds the server's answers for the others, in order.
+ */
+export function summarizeRegexImport(
+  entries: readonly unknown[],
+  scripts: readonly ({ name: string } | null | undefined)[],
+  results: readonly RegexImportResult[],
+) {
+  let imported = 0;
+  let answered = 0;
+  const failed: string[] = [];
+  const warnings: string[] = [];
+  for (const [index, entry] of entries.entries()) {
+    const number = index + 1;
+    const script = scripts[index];
+    if (!script) {
+      const reason = regexImportSkipReason(entry) ?? translate("ui.regex.importEntryMissingFields");
+      failed.push(translate("ui.regex.importEntryRejected", { number, reason }));
+      continue;
+    }
+    const result = results[answered++]!;
+    if ("details" in result) {
+      const reason = describeImportProblem(result);
+      failed.push(
+        translate("ui.characters.characterregexsection.importEntryFailed", { number, name: script.name, reason }),
+      );
+      continue;
+    }
+    imported++;
+    const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
+    if (unsupportedPlacements.length > 0) {
+      warnings.push(
+        translate("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+          count: unsupportedPlacements.length,
+          value1: number,
+          value2: unsupportedPlacements.join(", "),
+        }),
+      );
+    }
+  }
+  return { imported, failed, warnings };
 }

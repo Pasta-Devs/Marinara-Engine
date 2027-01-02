@@ -23,12 +23,13 @@ import type {
 } from "@marinara-engine/shared";
 import { LOCAL_SIDECAR_CONNECTION_ID, matchOmnibarCapabilityAgentPackageIds } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { MARI_QUICK_CONNECTION, marisConnectionFor } from "../../lib/omnibar-aside-text";
 import { ChevronLeft, PanelBottom, PanelLeft, PictureInPicture2, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { checkReply } from "../../lib/reply-checkup";
-import { countBlockingReviews } from "../../lib/professor-mari-presentation";
+import { mariReviewToOpen } from "../../lib/professor-mari-presentation";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { chatKeys, useChats, useProfessorMariChats, useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
@@ -37,7 +38,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useFeatureModels, useSetFeatureModels } from "../../hooks/use-connection-accounts";
 import { useStartNewChatMode } from "../../hooks/use-start-new-chat-mode";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
-import { HOME_FAQ_ITEMS, getFaqSearchText } from "../chat/HomeFaq";
+import { readHomeFaq } from "../../lib/home-faq";
 import { useDocsCommandSearchProvider } from "../../hooks/use-docs-command-search";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useQueryClient } from "@tanstack/react-query";
@@ -126,10 +127,15 @@ import { confirmEditorLeave } from "../../lib/editor-leave";
 import { captureMariFieldDraft, openEditorAtField } from "../../hooks/use-mari-editor-fields";
 import { isMariEditorKind } from "../../lib/mari-editor-fields";
 import { cn } from "../../lib/utils";
-import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { selectFloatInFront, selectSettingsInView, useUIStore } from "../../stores/ui.store";
+import {
+  isEditorFloating,
+  isMobileShellViewport,
+  selectFloatInFront,
+  selectSettingsInView,
+  useUIStore,
+} from "../../stores/ui.store";
 import { InlineGhostText } from "../ui/InlineGhostText";
 import {
   getCommandCenterCategoryVisual,
@@ -174,7 +180,7 @@ import { useOmnibarLocalResults } from "./omnibar/use-omnibar-local-results";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { COARSE_POINTER_QUERY, SM_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 // Each pane only renders once the user opens it, so they stay out of the
 // initial AppShell chunk.
 const OmnibarDetailPane = lazy(() =>
@@ -187,7 +193,7 @@ const OmnibarAside = lazy(() => import("./omnibar/OmnibarAside").then((m) => ({ 
 const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 
 /**
- * K5's last flip, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
+ * The last settings change, kept past the dialog's unmount so Mari's arrival in Settings can offer the same Undo
  * as the toast. ponytail: one slot, cleared by either Undo; a flip made in the Settings panel itself
  * is not tracked here.
  */
@@ -196,7 +202,6 @@ let lastSettingFlip: { label: string; undo: () => void } | null = null;
 export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const appearance = useMariAppearancePack();
   const { t } = useTranslation();
-  const localize = useLocalizedUiText();
   const ui = useUIStore.getState;
   const inputRef = useRef<HTMLInputElement>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
@@ -279,7 +284,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // Which review the last request targeted, or null for "any" (the generic continue
   // row and the completion action's "Review changes" button, which have no one review in mind).
   const [mariPendingReviewId, setMariPendingReviewId] = useState<string | null>(null);
-  // Every arrival-door open (⌘J, the pull, the drag, Home's "Ask Professor Mari") bumps this,
+  // Every arrival-door open (⌘J, the drag, her head in the header, Home's "Ask Professor Mari") bumps this,
   // so the chat can show the arrival at the bottom of her existing transcript when she already has
   // history — the door's whole promise ("ask Mari about this") otherwise goes unmet on return visits.
   const [mariArrivalAppendRequest, setMariArrivalAppendRequest] = useState(0);
@@ -450,6 +455,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const mariHasModel = !connections.data || languageConnections.length > 0 || localModelDownloaded;
   const directHitCount =
     messageResults.length + globalMessageResults.length + lorebookEntryResults.length + docs.results.length;
+  const faqItems = useMemo(() => readHomeFaq(t), [t]);
   const searchResults = useMemo<OmnibarResult[]>(
     () =>
       buildOmnibarSearchResults({
@@ -460,10 +466,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         deferredQuery,
         directHitCount,
         docsResults: docs.results,
-        faqItems: HOME_FAQ_ITEMS,
+        faqItems,
         frecencyEntries,
-        getFaqSearchText,
-        localize,
         mariHasModel,
         omnibarContext,
         t,
@@ -476,8 +480,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       deferredQuery,
       directHitCount,
       docs.results,
+      faqItems,
       frecencyEntries,
-      localize,
       mariHasModel,
       omnibarContext,
       t,
@@ -513,7 +517,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     [activeChatId, deferredQuery, omnibarContext.surface, slashAvailability],
   );
   const queryClient = useQueryClient();
-  // R2: the checkup of the open chat's newest message when it is a reply, from the cached page only.
+  // The checkup of the open chat's newest message when it is a reply, from the cached page only.
   const lastReplyFindings = useMemo(() => {
     if (!activeChat || activeChat.id !== activeChatId) return [];
     const newest = queryClient.getQueryData<{ pages: Message[][] }>(chatKeys.messages(activeChat.id))?.pages[0]?.at(-1);
@@ -774,7 +778,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               ...globalMessageResults,
               ...lorebookEntryResults,
               ...mariChatResults,
-              // The Chat Settings rows for Max output tokens and Memory Recall, when the typed text names them.
+              // The Chat settings rows for Max output tokens and Memory recall, when the typed text names them.
               ...contextResults.filter(
                 (result) =>
                   result.action?.kind === "open-chat-tool" &&
@@ -978,7 +982,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       : omnibarContext.surface === "chat" && activeChat?.id === activeChatId
         ? activeChat.name
         : agentCatalogOpen
-          ? t("omnibar.aside.downloadAgents", "Agent Organizer")
+          ? t("omnibar.aside.downloadAgents", "Agent organizer")
           : null;
   const asideState = useOmnibarAside({
     connectionId: asideAnswerConnectionId,
@@ -1316,9 +1320,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // screen's context, exactly like ⌘K's own Ask Mari with an empty query. A left-over query is not sent along.
     // The top-bar pill resumes her current thread like the omnibar's continue row: no routing, reviews in view.
     if (request.resume) {
-      openProfessorMari(null, {
-        reviewPending: countBlockingReviews(mariWorkspaceStatus.data?.pendingApprovals ?? []) > 0,
-      });
+      resumeProfessorMari();
       return;
     }
     if (!request.context && !request.draft) {
@@ -1355,6 +1357,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // The chat sidebar applies the same rule.
   const leavePrompt = () => t("commandCenter.dirtyEditor", "You have unsaved changes. Leave this editor?");
   const confirmLeaveEditor = () => confirmEditorLeave(ui(), leavePrompt());
+  /** For a row that shows something in the chat: closes a full-page editor over it, as the chat list does. */
+  const uncoverChat = async () => {
+    if (!ui().hasAnyDetailOpen()) return true;
+    if (!isEditorFloating(ui(), isMobileShellViewport())) return requestCloseAllSurfaces();
+    ui().revealChat();
+    return true;
+  };
   const navigate = async (target: ProfessorMariNavigationTarget) => {
     // A setting that lives in this omnibar opens its settings view here, so the omnibar stays
     // open and nothing is left behind (no editor-leave prompt, no close).
@@ -1362,7 +1371,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       openSettings(target.controlId ?? null);
       return false;
     }
-    if (!(await confirmLeaveEditor())) return false;
+    if (!(await (target.kind === "chat" ? uncoverChat() : confirmLeaveEditor()))) return false;
     executeStateNavigation(target);
     return true;
   };
@@ -1434,15 +1443,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (result.id === "ask-professor-mari") {
       if (result.group === "continue") {
         // The continue row resumes existing work, so there is nothing to submit.
-        openProfessorMari(null, {
-          reviewPending: countBlockingReviews(mariWorkspaceStatus.data?.pendingApprovals ?? []) > 0,
-        });
+        resumeProfessorMari();
       } else if (asideSettled) {
         // The answer grew inside this row, so continuing carries it along. A streaming answer is not carried.
         escalateAside();
       } else {
-        // The row reads "Ask Mari: <your query>", so it sends. Enter always did;
-        // click used to open with the text unsent, which no title promised.
+        // The row reads "Ask Mari: <your query>", so a click sends, as Enter does.
         openProfessorMari(null, { submitDraft: true });
       }
       return;
@@ -1721,8 +1727,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   };
   const openProfessorMari = (
     selectedResult: OmnibarAskFocus = null,
-    // `reviewPending: true` opens on any pending review (the generic continue row, the
-    // completion action); a string targets that one review specifically (the per-approval row).
+    // `reviewPending: true` goes to the newest review that waits in her thread; a string to that one review.
     options: { reviewPending?: boolean | string; submitDraft?: boolean; arrival?: boolean } = {},
   ) => {
     // A scope prefix like "faq:" is omnibar search syntax, not part of the
@@ -1750,6 +1755,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     }
     // A Fix pick that sends nothing is a door too, so it lands in this screen's thread like ⌘J.
     if (options.arrival || (fix && !options.submitDraft)) setMariArrivalAppendRequest((current) => current + 1);
+  };
+  /** Back to her current thread, or to the thread whose review waits on you: its card shows only there. */
+  const resumeProfessorMari = () => {
+    const review = mariReviewToOpen(mariWorkspaceStatus.data?.pendingApprovals ?? []);
+    if (review) setMariOpenChatId(review.chatId);
+    // Named together with its thread, or her window looks for a card of the thread it leaves.
+    openProfessorMari(null, { reviewPending: review?.chatId ? review.id : Boolean(review) });
   };
   /**
    * One rule for every "take this to Mari" door: typed text that asks for something is sent.
@@ -1795,9 +1807,9 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     enterMariPane(
       buildAskContext(draft, focusResult, {
         // The aside escalation is never the deliberate Fix-row pick, so `fix` stays unset below.
-        // Match the server's zod limits so an over-length aside can't 400 the whole send.
+        // Match the server's zod limit so an over-length question can't 400 the whole send.
         query: asideState.query.slice(0, 500),
-        answer: asideState.answer.slice(0, 4_000),
+        answer: asideState.answer,
         tier: asideState.tier,
         sources: asideState.sources?.length ? [...asideState.sources] : undefined,
       }),
@@ -1980,6 +1992,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       setActiveResultId,
       setMariOpenChatId,
       confirmLeaveEditor,
+      uncoverChat,
       navigate,
       recordUse,
       openProfessorMari,
@@ -2067,7 +2080,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
 
   const setCompanionDocked = useUIStore((state) => state.setMariCompanionDocked);
   // #10240: closed by hand (her X, Escape from inside her window, a click beside her), Prof. Mari goes back into the
-  // top bar the way the pull brought her out. Search closes as before.
+  // top bar the way the pull brought her out. Search just closes.
   const closeByHand = () => {
     const dialog = dialogRef.current;
     if (mariSurface && dialog) zapMariHome(dialog, onClose);
@@ -2223,13 +2236,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
                 onClick={leaveDetail}
                 aria-label={
                   mariSurface
-                    ? t("commandCenter.backToFind", "Back to search")
+                    ? t("commandCenter.backToFind", "Back to Search")
                     : t("commandCenter.backToResults", "Back to results")
                 }
                 // ⌘J goes back to the search from Mari, so the button says so.
                 title={
                   mariSurface
-                    ? t("commandCenter.keyboard.backToSearch", "Back to search ({{mod}}+J)", {
+                    ? t("commandCenter.keyboard.backToSearch", "Back to Search ({{mod}}+J)", {
                         mod: formatShortcutKey("Mod"),
                       })
                     : undefined
@@ -2340,7 +2353,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
             ) : null}
             {!mariSurface ? (
               <OmnibarMariDoor
-                onClick={() => askMariAbout(null)}
+                // With nothing typed she arrives like ⌘J. On a phone this is the way to her after a pull.
+                onClick={() => (query.trim() ? askMariAbout(null) : openProfessorMari(null, { arrival: true }))}
                 working={mariWorkingInBackground}
                 portrait={appearance.portraits.idle}
                 hover={appearance.portraits.hover}
@@ -2506,12 +2520,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               setRanking((current) => ({ ...current, recent: [] }));
             }}
             onSetUpLocalModel={
-              IS_LITE_BUILD
-                ? undefined
-                : () => {
+              HAS_LOCAL_MODELS
+                ? () => {
                     onClose();
                     useSidecarStore.getState().setShowDownloadModal(true);
                   }
+                : undefined
             }
           />
         ) : null}

@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { noteMadeInIntroduction } from "../../lib/ai-introduction";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
+import { importedEverything, notifyImported, useCloseIfOpen, type ImportedRow } from "../../lib/import-notice";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, RefreshCw } from "lucide-react";
@@ -42,10 +45,8 @@ interface Props {
   library?: "character" | "persona";
 }
 
-type ImportResultRow = {
+type ImportResultRow = ImportedRow & {
   filename: string;
-  success: boolean;
-  message: string;
   characterId?: string;
   name?: string;
   descriptionSplit?: DescriptionSplitResult;
@@ -141,6 +142,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportResultRow[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const inFlightRef = useRef(false);
+  const closeIfOpen = useCloseIfOpen(open, onClose);
   const [pendingLorebookChoice, setPendingLorebookChoice] = useState<{
     files: File[];
     previews: EmbeddedLorebookImportPreview[];
@@ -180,7 +183,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
     updatePlan?: CardUpdatePlan,
     knownInspections?: CharacterFileInspection[],
   ) => {
-    if (files.length === 0) return;
+    if (inFlightRef.current || files.length === 0) return;
+    inFlightRef.current = true;
     setStatus("loading");
     setResults([]);
     setPendingLorebookChoice(null);
@@ -336,6 +340,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         ...skippedFiles.map((file) => ({
           filename: file.name,
           success: true,
+          partial: true,
           message: localizeUi("ui.cardUpdate.skipped"),
         })),
       ];
@@ -410,6 +415,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
                 characterId: result.characterId,
                 name: result.name,
                 descriptionSplit: result.success ? result.descriptionSplit : undefined,
+                // A lorebook that failed, or a split description to look over.
+                partial: Boolean(result.lorebookError || result.descriptionSplit),
               });
             }
           } catch (error) {
@@ -430,6 +437,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         try {
           const result = await api.post<{
             success: boolean;
+            type?: string;
+            id?: string;
             name?: string;
             error?: string;
           }>("/import/marinara", {
@@ -446,6 +455,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             message: result.success
               ? localizeUi("ui.modals.importcharactermodal.importedName", { name: result.name ?? item.file.name })
               : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+            characterId: result.type === "marinara_character" ? result.id : undefined,
           });
         } catch (error) {
           nextResults.push({
@@ -466,6 +476,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           );
           const result = await api.upload<{
             success: boolean;
+            type?: string;
+            id?: string;
             name?: string;
             error?: string;
             usesDecisions?: boolean;
@@ -477,6 +489,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             message: result.success
               ? localizeUi("ui.modals.importcharactermodal.importedName", { name: result.name ?? file.name })
               : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+            characterId: result.type === "marinara_character" ? result.id : undefined,
           });
         } catch (error) {
           nextResults.push({
@@ -536,9 +549,19 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         }
       }
 
-      setResults(nextResults);
+      // On a phone, a card file is the introduction's way to a character somebody else made.
+      if (RUNS_ON_PHONE && !isPersona) {
+        noteMadeInIntroduction("character", nextResults.find((row) => row.success && row.characterId)?.characterId);
+      }
       decisionImports.notify(nextResults, localizeUi);
-      setStatus("done");
+      if (importedEverything(nextResults)) {
+        reset();
+        closeIfOpen();
+        notifyImported(nextResults, localizeUi);
+      } else {
+        setResults(nextResults);
+        setStatus("done");
+      }
       // A single split card gets the same summary dialog as the editor's split button; a batch keeps
       // the per-row summary buttons instead of a queue of dialogs.
       const splitRows = nextResults.filter((result) => result.descriptionSplit);
@@ -566,6 +589,8 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         },
       ]);
       setStatus("done");
+    } finally {
+      inFlightRef.current = false;
     }
   };
 
@@ -616,25 +641,23 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
     setSplitDescription(false);
   };
 
+  const handleClose = () => {
+    if (inFlightRef.current) return;
+    reset();
+    onClose();
+  };
+
   return (
     <Modal
       closeButtonClassName="max-sm:hidden"
       open={open}
-      onClose={() => {
-        reset();
-        onClose();
-      }}
+      onClose={handleClose}
+      closeDisabled={status === "loading"}
       title={localizeUi(
         isPersona ? "ui.modals.importpersonamodal.importPersona" : "ui.modals.importcharactermodal.importCharacter",
       )}
       footer={
-        <button
-          onClick={() => {
-            reset();
-            onClose();
-          }}
-          className={SHEET_BUTTON_SECONDARY}
-        >
+        <button onClick={handleClose} disabled={status === "loading"} className={SHEET_BUTTON_SECONDARY}>
           {localizeUi("capabilities.actions.close")}
         </button>
       }
@@ -644,6 +667,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           <div
             className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
             data-import-card-update
+            data-tour={isPersona ? undefined : "import-question"}
           >
             <div className="flex items-start gap-3">
               <RefreshCw className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
@@ -694,7 +718,10 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           </div>
         )}
         {pendingLorebookChoice && (
-          <div className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4">
+          <div
+            className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
+            data-tour={isPersona ? undefined : "import-question"}
+          >
             <div className="flex items-start gap-3">
               <BookOpen className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
               <div className="min-w-0 flex-1">
@@ -712,10 +739,9 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
                     >
                       <span className="min-w-0 truncate font-medium">{preview.name ?? preview.filename}</span>
                       <span className="shrink-0 text-[var(--muted-foreground)]">
-                        {preview.embeddedLorebookEntries}{" "}
-                        {preview.embeddedLorebookEntries === 1
-                          ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-                          : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d")}
+                        {localizeUi("chat.settings.inlineLorebook.entryCount", {
+                          count: preview.embeddedLorebookEntries,
+                        })}
                       </span>
                     </div>
                   ))}
@@ -858,6 +884,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           tabIndex={0}
           onClick={openFilePicker}
           onKeyDown={(event) => activateRowFromKey(event, openFilePicker)}
+          data-tour={isPersona ? undefined : "character-files"}
           className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
             dragOver
               ? "border-[var(--primary)] bg-[var(--primary)]/10"
@@ -895,7 +922,6 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           </div>
         </div>
 
-        {/* Status */}
         {status === "loading" && (
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] p-3 text-xs">
             <Spinner size="sm" className="text-[var(--primary)]" />
@@ -912,9 +938,13 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
               }`}
             >
               {results.some((result) => result.success) ? <CheckCircle size="0.875rem" /> : <XCircle size="0.875rem" />}
-              {results.filter((result) => result.success).length}{" "}
-              {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
-              {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}
+              {localizeUi("ui.modals.importcharactermodal.succeededCount", {
+                count: results.filter((result) => result.success).length,
+              })}
+              {", "}
+              {localizeUi("ui.modals.importcharactermodal.failedCount", {
+                count: results.filter((result) => !result.success).length,
+              })}
               {results.some((result) => result.descriptionSplit) && (
                 <span className="text-[var(--muted-foreground)]">
                   ·{" "}

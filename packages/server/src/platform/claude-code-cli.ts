@@ -7,6 +7,7 @@ import { access } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { claudeCodeEnv } from "../services/llm/providers/claude-subscription/process-env.js";
 import { getDataDir } from "../utils/data-dir.js";
 import { dataPath } from "./data-layout.js";
 
@@ -21,13 +22,14 @@ export function readAgentSdkPackageFile(file: "manifest.json" | "package.json"):
   return JSON.parse(readFileSync(join(dirname(req.resolve(SDK)), file), "utf8"));
 }
 
-/** What `<path> --version` prints. Throws when the program is missing, fails or takes over 5 seconds. */
+/** What a Claude Code's `--version` prints. Throws when the program is missing, fails or takes over 5 seconds. */
 export async function readCommandVersionOutput(path: string): Promise<string> {
   await access(path);
   const { stdout } = await promisify(execFile)(path, ["--version"], {
     timeout: 5_000,
     killSignal: "SIGKILL",
     maxBuffer: 64 * 1024,
+    env: claudeCodeEnv("other"),
   });
   return stdout;
 }
@@ -71,7 +73,11 @@ export function runClaudeCodeCommand(
       for (const child of running) child.kill();
     });
   }
-  const child = spawn(program, args, { stdio: ["ignore", readStdout ? "pipe" : "ignore", "pipe"], windowsHide: true });
+  const child = spawn(program, args, {
+    stdio: ["ignore", readStdout ? "pipe" : "ignore", "pipe"],
+    windowsHide: true,
+    env: claudeCodeEnv("other"),
+  });
   running.add(child);
   let stdout = "";
   let stderr = "";

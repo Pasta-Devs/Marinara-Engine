@@ -1,8 +1,8 @@
 # Optional multiplayer
 
-Track the original room work in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) and party play in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984).
+The original room work is in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) and party play in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984).
 This document records the implementation boundary and proof requirements. It is
-not a claim that multiplayer is available or that a platform has passed testing.
+not a claim that a platform has passed testing.
 
 ## Smallest architecture
 
@@ -14,7 +14,7 @@ The selected transport is a dedicated HTTPS listener with small JSON actions and
 bounded long polling. Fastify, Node HTTPS and Zod are already installed. WebRTC
 would add signaling, ICE/TURN configuration and mobile host-tab lifetime concerns;
 WebSocket would require another server dependency and streaming parser. Private
-shared chats reuse HTTPS without either addition. This is the single room transport.
+shared chats use HTTPS, so neither addition is needed. This is the only room transport.
 The listener registers room operations only, never the normal Engine API.
 The connection is direct guest-to-host with no central relay. An invitation does
 not grant either peer access to the other's files, libraries, settings, credentials
@@ -25,7 +25,7 @@ The guest's own trusted Engine connects to the host. TLS must pass certificate
 chain and hostname validation; the invitation additionally pins the host's
 certificate fingerprint. Verify that binding before sending a password or persona.
 Do not follow redirects, fall back to HTTP, disable certificate validation, or
-automatically configure router forwarding. The host can set `MULTIPLAYER_SSL_CERT` and `MULTIPLAYER_SSL_KEY` for the room. When both are empty, the listener uses the existing `SSL_CERT` and `SSL_KEY` pair. A partial override blocks hosting. See [HTTPS setup](../CONFIGURATION.md#prepare-the-hosts-https-address).
+automatically configure router forwarding. The host can set `MULTIPLAYER_SSL_CERT` and `MULTIPLAYER_SSL_KEY` for the room. When both are empty, the listener uses the existing `SSL_CERT` and `SSL_KEY` pair. A partial override blocks hosting. See [HTTPS setup](../settings/multiplayer.md#prepare-the-hosts-https-address).
 
 The guest view is trusted bundled code in an opaque-origin sandbox, with no
 network, downloads, navigation, storage, native bridge or administrative hooks.
@@ -69,7 +69,7 @@ the activation flags, and the client caches one availability read; explicit
 Settings actions can refresh it. Direct disabled API requests still fail closed.
 Saved-session cleanup is deferred until activation, without resuming networking.
 
-## Proof before enabling the feature
+## Proof requirements
 
 - Prove malicious peer text cannot execute, fetch assets, navigate, download,
   reach local APIs or invoke a native bridge in the supported guest context.
@@ -81,9 +81,6 @@ Saved-session cleanup is deferred until activation, without resuming networking.
   pass; retries, disconnects, cancellation and restart cannot double-apply state.
 - Exercise the existing setup, drawer, sidebar and composer on desktop and mobile,
   including clear Leave/Stop and recovery controls. Record physical-device gaps.
-
-Incomplete increments remain disabled. All three modes and their security
-boundaries are required before calling #6790 complete.
 
 ## Command and feature compatibility
 
@@ -100,7 +97,7 @@ command is explained in the composer; it is never executed by the guest.
 | Group responses | Host-selected approved AI roster and existing sequential/smart/manual generation behavior. | AI identity stays distinct from human persona snapshots. `{{user}}` uses the reviewed host persona, never the last guest to speak. |
 | Conversation schedules and autonomy | Existing server scheduler, candidate/intent logic, cooldown and busy delays; dispatch through the same room claim. | No guest scheduler. Stop/paused rooms and Game cannot generate from timers. With no human view or admitted peer seen for 45 seconds, room autonomy pauses. |
 | Conversation `schedule_update`, `memory`, `react` | Existing Engine handlers under the room policy. | Schedule/memory changes remain room-local; reactions must target this chat and carry no custom image asset. No global character-memory or presence updates. |
-| Roleplay notes, reminders, rolls and whispers | Existing command parsing and host handler; approved participant IDs resolve recipients. | Private notes stay private. A whisper appears only in the recipient's filtered snapshot; the host still owns the stored data. Room agents never read whispers, since every participant sees their output. |
+| Roleplay notes, reminders, rolls, whispers and masks | Existing command parsing and host handler; approved participant IDs resolve recipients. | Private notes stay private. A whisper appears only in the recipient's filtered snapshot; the host still owns the stored data. A mask's truth never leaves the host: guest snapshots hold only its phrase. Room agents never read whispers or a mask's truth, since every participant sees their output. |
 | Cross-chat scenes and browser reminders | Restricted because their ordinary flow creates/navigates linked private chats or uses a browser-local timer. | Describe a scene in the shared transcript; use host-coordinated Conversation schedules for autonomous messages. No received command creates a private chat or local reminder. |
 | Lorebooks and memories | Host-reviewed attached/room-owned books and room-local conversation memories. | Prompt context only, not library exports. Implicit global books, linked private chats and global card memories are excluded. |
 | Engine trackers, dice, state, summaries and variables | Explicit allowlists at the real tool/agent executor, not only in model prompts. | Safe public fields may be projected; raw agent output, hidden reasoning, debug prompts and private GM fields are withheld. Game effects stay behind the round claim. |
@@ -112,7 +109,7 @@ command is explained in the composer; it is never executed by the guest.
 | Suggested replies and dice | In Conversation and Roleplay, a guest can select a suggested reply. The dice picker works in all three modes. | Both controls prepare text for the player to review before sending. |
 | Party map and timed prompts | Only discovered places and prompts visible to that player go to their screen. | Selecting a destination prepares a draft. Timed prompts and party minigames send player-reported results only when the player chooses to submit. |
 | Scene previews | The host can share a preview and decide whether guests can replace it. The sender or host can clear it. | The host keeps one preview in memory. A preview contains one 224 × 126 image, nine 72 × 40 frames or 80,000 mono audio samples. The receiving Engine never opens a peer file. |
-| Custom tools, Game Experiences and device integrations | The host resolves installed rulesets and exposes supported choices. | A guest cannot run peer code, access native commands, install packages through an invitation or play another person’s private seat in a Conversation game. |
+| Custom tools, Game experiences and device integrations | The host resolves installed rulesets and exposes supported choices. | A guest cannot run peer code, access native commands, install packages through an invitation or play another person’s private seat in a Conversation game. |
 
 Player names travel with their messages in model history. The host binds player sheets to participant IDs during setup. If setup produces two unassigned sheets with the same player name, a retry rebuilds the ambiguous entries and keeps assigned sheets. The host applies inventory, party and tracker changes during the claimed turn even when the Game screen is closed.
 
@@ -127,7 +124,7 @@ never change when a player later changes persona. Human and AI persona names mus
 be unambiguous for targeted whispers/checks.
 
 Display and persona names are public, so they never prove who owns a seat. A
-player who leaves or goes quiet gets their old seat back only when their Engine
+player who leaves or goes idle gets their old seat back only when their Engine
 presents that seat's private rejoin key: the session token from the admission that
 first seated them, sent again as the bearer of the new join request. Without it,
 a request using the same names gets a name conflict and the seat's sessions stay
@@ -189,5 +186,3 @@ otherwise require relaxing CORS. Production and development startup build the
 fixed local guest assets; after editing guest source in an already running dev
 server, run `node packages/client/scripts/build-multiplayer-guest.mjs` and reload
 the guest view. The launcher completeness check includes both isolated assets.
-
-Translated documentation follow-up: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

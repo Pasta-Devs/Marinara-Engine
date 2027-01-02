@@ -17,7 +17,6 @@ import { Modal } from "../ui/Modal";
 import { SETTINGS_HINT_CLASS } from "../panels/settings/SettingControls";
 
 const LABEL = "text-xs font-medium text-[var(--muted-foreground)]";
-const FIELD = "mari-chrome-field w-full px-3 text-xs";
 
 function ResetButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -67,7 +66,7 @@ function PromptField({
         }}
         rows={rows}
         spellCheck={false}
-        className={`${FIELD} resize-y py-2 leading-relaxed`}
+        className="w-full"
       />
       <p className={SETTINGS_HINT_CLASS}>{hint}</p>
     </div>
@@ -115,7 +114,7 @@ export function ImageReadingSettings() {
             placeholder={String(DEFAULT_IMAGE_CAPTIONING_MAX_TOKENS)}
             onCommit={(maxTokens) => set({ maxTokens })}
             selectOnFocus
-            className={`${FIELD} h-11 md:h-9`}
+            className="mari-chrome-field w-full pointer-coarse:min-h-11"
           />
         </label>
         <label className="block space-y-1.5">
@@ -130,7 +129,7 @@ export function ImageReadingSettings() {
             placeholder={String(DEFAULT_IMAGE_CAPTIONING_TEMPERATURE)}
             onCommit={(temperature) => set({ temperature })}
             selectOnFocus
-            className={`${FIELD} h-11 md:h-9`}
+            className="mari-chrome-field w-full pointer-coarse:min-h-11"
           />
         </label>
       </div>

@@ -29,6 +29,7 @@ import { isDiceRollResult } from "../../lib/dice-roll-result";
 import type { CharacterMap } from "./chat-area.types";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { uiLocale } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 const EMPTY_INLINE_EMOJI_MAP = new Map<string, string>();
 
@@ -87,6 +88,13 @@ export function diceRollReplacesMessageContent(role: string, diceRollResult: unk
   return isDiceRollResult(diceRollResult) && role !== "assistant";
 }
 
+/** A piece of a reply that Classic Conversation reveals on its own. */
+export interface ConversationMessagePart {
+  text: string;
+  continuesParagraph?: boolean;
+  blankLinesBefore?: number;
+}
+
 /** Everything the layout sub-components (Bubble, Line, Grouped) need, pre-resolved by the shell. */
 export interface MessageRenderContext {
   // raw
@@ -114,7 +122,7 @@ export interface MessageRenderContext {
   // content
   quoteFormat: QuoteFormat;
   renderedContent: string;
-  renderedContentParts: string[] | null;
+  renderedContentParts: ConversationMessagePart[] | null;
   emojiMap: Map<string, string>;
   stickerMap: Map<string, string>;
   groupedSegments: GroupedSegment[] | null;
@@ -209,10 +217,12 @@ export function formatTimestamp(dateStr: string): string {
     const diffMs = now.getTime() - date.getTime();
     const diffDays = Math.floor(diffMs / 86_400_000);
     const time = date.toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
-    if (diffDays === 0 && date.getDate() === now.getDate()) return `Today at ${time}`;
+    if (diffDays === 0 && date.getDate() === now.getDate())
+      return translate("ui.chat.conversationmessageshared.todayAt", { time });
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
-    if (diffDays <= 1 && date.getDate() === yesterday.getDate()) return `Yesterday at ${time}`;
+    if (diffDays <= 1 && date.getDate() === yesterday.getDate())
+      return translate("ui.chat.conversationmessageshared.yesterdayAt", { time });
     return `${date.toLocaleDateString(uiLocale())} ${time}`;
   } catch {
     return "";
@@ -423,6 +433,7 @@ export function MessageContent({
           title={localizeUi("ui.noodle.noodlepostcard.openImage")}
         >
           <img
+            data-chat-picture
             src={url}
             alt={localizeUi("ui.chat.messagecontent.gif")}
             className="max-h-48 max-w-full sm:max-w-xs rounded-lg"
@@ -432,19 +443,16 @@ export function MessageContent({
       </RemoteImageGate>
     );
   }
-  const compacted = resolved.replace(/\n{3,}/g, "\n\n");
   const baseInline = mentionNames?.length
     ? (text: string, kp: string) => highlightMentions(applyInlineMarkdown(text, kp), mentionNames, kp)
     : applyInlineMarkdown;
   const renderInline = (text: string, kp: string) =>
     renderInlineWithCustomEmojis(text, kp, emojiMap ?? EMPTY_INLINE_EMOJI_MAP, baseInline);
   const renderTextBlock = (text: string, kp: string) => (
-    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline)}</Fragment>
+    <Fragment key={kp}>{renderMarkdownBlocks(text, renderInline, kp, "compact")}</Fragment>
   );
   return (
-    <>
-      {stickerMap ? renderWithStickerBlocks(compacted, stickerMap, renderTextBlock) : renderTextBlock(compacted, "sc")}
-    </>
+    <>{stickerMap ? renderWithStickerBlocks(resolved, stickerMap, renderTextBlock) : renderTextBlock(resolved, "sc")}</>
   );
 }
 
@@ -480,7 +488,6 @@ export function MsgAction({
   );
 }
 
-/** Edit textarea + save/cancel controls. */
 export function ConversationMessageEditForm({
   editRef,
   editValue,
@@ -535,7 +542,7 @@ export function ConversationMessageEditForm({
   );
 }
 
-/** Attachment grid with remove button. */
+/** Attachment grid. Pictures are removed from their menu (ChatPictureMenu), the rest with a button. */
 export function ConversationMessageAttachments({
   attachments,
   renderedContent,
@@ -582,22 +589,13 @@ export function ConversationMessageAttachments({
               title={localizeUi("ui.noodle.noodlepostcard.openImage")}
             >
               <ChatImagePreview
+                data-chat-picture
+                data-attachment-index={i}
                 src={att.url || att.data}
-                alt={att.filename || att.name || "image"}
+                alt={att.filename || att.name || localizeUi("ui.ui.spritegenerationmodal.image")}
                 className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                 loading="lazy"
               />
-            </button>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRemove(i);
-              }}
-              title={localizeUi("ui.chat.chatmessage.removeFromMessage")}
-              className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white/80 transition-opacity hover:bg-black/80 hover:text-white sm:opacity-0 sm:group-hover/att:opacity-100"
-            >
-              <X size="0.875rem" />
             </button>
           </div>
         ) : (

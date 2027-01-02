@@ -13,6 +13,7 @@ import {
 } from "../characters/SpriteLibrary";
 import { useState, useEffect, useRef, useCallback, useId, useMemo } from "react";
 import { toast } from "sonner";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { toastError } from "../../lib/error-text";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -31,6 +32,7 @@ import {
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
+import type { CharacterSheetReference } from "../ui/character-sheet-reference";
 import { Trash2, X, Image, Upload, Plus, Crop, ImageDown, Eraser, Wand2, RotateCcw, Pencil } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { downloadSpriteFile } from "../../lib/sprite-download";
@@ -96,6 +98,7 @@ export function CardSpritesTab({
   cardName,
   defaultAppearance,
   defaultAvatarUrl,
+  characterSheet,
   wardrobe,
 }: {
   library: CardLibrary;
@@ -103,6 +106,7 @@ export function CardSpritesTab({
   cardName?: string;
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
+  characterSheet?: CharacterSheetReference | null;
   /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
   wardrobe?: SpriteLibraryWardrobe;
 }) {
@@ -409,18 +413,13 @@ export function CardSpritesTab({
         if (saveStatus === "saved")
           toast.success(
             modeLabel === "all"
-              ? localizeUi("ui.characters.spritestab.exportedValue1SpriteValue2AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                })
-              : localizeUi("ui.characters.spritestab.exportedValue1Value2SpriteValue3AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2:
-                    category === "full-body"
-                      ? localizeUi("ui.characters.spritestab.fullBody_0fbbc4a")
-                      : localizeUi("ui.characters.spritestab.expression"),
-                  value3: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+              ? localizeUi("ui.characters.spritestab.exportedSpritesAsFolder", { count: spritesToExport.length })
+              : localizeUi(
+                  category === "full-body"
+                    ? "ui.characters.spritestab.exportedFullBodySpritesAsFolder"
+                    : "ui.characters.spritestab.exportedExpressionSpritesAsFolder",
+                  { count: spritesToExport.length },
+                ),
           );
       } catch (error) {
         toastError(error, localizeUi("ui.characters.spritestab.noSpritesWereExportedPleaseTryAgain"));
@@ -611,18 +610,20 @@ export function CardSpritesTab({
         }
         selectionActions={
           <>
-            <button
-              type="button"
-              className={spriteActionClass}
-              disabled={spriteBusy || backgroundCleanupUnavailable || selectedSprites.length === 0}
-              title={backgroundCleanupUnavailable ? backgroundCleanupReason : undefined}
-              aria-expanded={cleanupOpen}
-              aria-controls={cleanupPanelId}
-              onClick={() => setCleanupOpen(!cleanupOpen)}
-            >
-              <Eraser size={14} />
-              {localizeUi("ui.characters.spritestab.cleanBackgrounds")}
-            </button>
+            {!RUNS_ON_PHONE && (
+              <button
+                type="button"
+                className={spriteActionClass}
+                disabled={spriteBusy || backgroundCleanupUnavailable || selectedSprites.length === 0}
+                title={backgroundCleanupUnavailable ? backgroundCleanupReason : undefined}
+                aria-expanded={cleanupOpen}
+                aria-controls={cleanupPanelId}
+                onClick={() => setCleanupOpen(!cleanupOpen)}
+              >
+                <Eraser size={14} />
+                {localizeUi("ui.characters.spritestab.cleanBackgrounds")}
+              </button>
+            )}
             <button
               type="button"
               className={cn(spriteActionClass, "mari-editor-action--danger")}
@@ -673,18 +674,20 @@ export function CardSpritesTab({
                 pending={!!folderProgress || uploading}
                 onImport={handleImageFiles}
               />
-              <button
-                type="button"
-                className={cn(spriteActionClass, "col-span-2")}
-                disabled={spriteGenerationUnavailable || spriteBusy}
-                title={spriteGenerationUnavailable ? spriteGenerationReason : undefined}
-                onClick={() => setSpriteGenOpen(true)}
-              >
-                <Wand2 size={14} />
-                {localizeUi("ui.characters.spritestab.generateSprite")}
-              </button>
+              {!RUNS_ON_PHONE && (
+                <button
+                  type="button"
+                  className={cn(spriteActionClass, "col-span-2")}
+                  disabled={spriteGenerationUnavailable || spriteBusy}
+                  title={spriteGenerationUnavailable ? spriteGenerationReason : undefined}
+                  onClick={() => setSpriteGenOpen(true)}
+                >
+                  <Wand2 size={14} />
+                  {localizeUi("ui.characters.spritestab.generateSprite")}
+                </button>
+              )}
             </div>
-            {spriteGenerationUnavailable && (
+            {!RUNS_ON_PHONE && spriteGenerationUnavailable && (
               <p className="text-xs text-[var(--muted-foreground)]">{spriteGenerationReason}</p>
             )}
             {category === "expressions" && suggestedExpressions.length > 0 && (
@@ -848,7 +851,13 @@ export function CardSpritesTab({
                 {localizeUi(library.search ? "sprites.library.noMatches" : "sprites.library.emptyType")}
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-                {localizeUi(library.search ? "sprites.library.tryAnotherSearch" : "sprites.library.emptyHint")}
+                {localizeUi(
+                  library.search
+                    ? "sprites.library.tryAnotherSearch"
+                    : RUNS_ON_PHONE
+                      ? "sprites.library.phoneEmptyHint"
+                      : "sprites.library.emptyHint",
+                )}
               </p>
             </div>
           </div>
@@ -1025,7 +1034,6 @@ export function CardSpritesTab({
           </Modal>
         )}
 
-        {/* Sprite Generation Modal */}
         <SpriteGenerationModal
           open={spriteGenOpen}
           onClose={() => setSpriteGenOpen(false)}
@@ -1034,6 +1042,7 @@ export function CardSpritesTab({
           existingExpressionSprites={portraitExpressionSprites}
           defaultAppearance={defaultAppearance}
           defaultAvatarUrl={defaultAvatarUrl}
+          characterSheet={characterSheet}
           onSpritesGenerated={() => {
             queryClient.invalidateQueries({ queryKey: spriteKeys.list(cardId) });
           }}

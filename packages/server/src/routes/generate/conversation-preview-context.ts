@@ -53,6 +53,8 @@ export async function resolveConversationPreviewContext(args: {
   agentsStore: ReturnType<typeof createAgentsStorage>;
   impersonate?: boolean;
   wrapFormat: WrapFormat;
+  /** Tokens for the linked chat's messages, as the reply gives them. */
+  messageBudget?: number;
 }): Promise<{ connectedChatBlock: string | null; storyCommands: string | null; contextBlock: string }> {
   const { chat, chatMeta, chats, chars, personaName, wrapFormat } = args;
   const inRoom = hostsLiveRoom(chatMeta);
@@ -83,6 +85,7 @@ export async function resolveConversationPreviewContext(args: {
       agentsStore: args.agentsStore,
       impersonate: args.impersonate,
       wrapFormat,
+      messageBudget: args.messageBudget,
     });
 
   const nowInstant = new Date();

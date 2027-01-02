@@ -6,21 +6,31 @@
 // - through the client: a connection to the fake provider, a character, a chat and a message, whose reply streams in
 //   piece by piece and is there when the chat is opened again;
 // - Stop during a streamed reply reaches the core, and the provider sees its request end;
-// - a character's avatar goes up, and comes back or fails for the reason KNOWN names;
+// - a character's avatar goes up, and comes back unchanged;
 // - the core's page reloaded on the same files finds the chat, and the interface carries on without a reload;
+// - a request time limit changed in Settings is saved, and is there once the core's page and the interface load again;
 // - hiding the core's page writes what was pending into the files at once;
 // - a long streamed reply arrives whole; while the interface reads one slowly, the page holds no more than a piece and
 //   one read of it; and a 20 MiB upload and download arrive whole;
+// - a 200 MiB archive goes up as a profile import sends it, with a few MiB of it at most in the core's page;
 // - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
 // - a reply paced at 100 ms reaches the relay piece by piece, each as it comes;
+// - Professor Mari answers a question on a phone where nobody chose her runtime;
+// - she saves a persona, which is on her Changes page, outlasts a restart of the core and is undone there; in Manual
+//   mode a change waits for Apply or Don't apply; a step that a phone lacks is not offered again;
+// - her `mari` commands run there: she deletes a character, a persona and a lorebook once Delete is chosen, and Put it
+//   back restores each; she reads a wiki page; she makes a picture and gives it to a character, and cannot look at one;
+//   a command mixed with other shell text is refused and changes nothing;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
-import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { Readable } from "node:stream";
+import { expect, test, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import {
   CLIENT_DIST,
   CORE_BUNDLE,
@@ -30,8 +40,12 @@ import {
   PACED,
   PACED_PAUSE_MS,
   PACED_PIECES,
+  PAINTED,
   PIECE_PAUSE_MS,
   REPLY_PIECES,
+  WIKI,
+  WIKI_TEXT,
+  now,
   startBed,
   type Bed,
 } from "./bed.ts";
@@ -45,25 +59,8 @@ test.describe.configure({ mode: "serial" });
 const KNOWN = {
   answers: [
     {
-      // WebKit reports the service worker's script among the page's answers; Chromium does not.
-      match: /^404 GET \/sw\.js$/u,
-      why: "The relay leaves the client's service worker out (bed.ts), so its script is not there.",
-    },
-    {
-      match: /^404 GET \/api\/sidecar\/status$/u,
-      why: "Local models are off on a phone, so the core registers no sidecar routes; the client asks for their status anyway.",
-    },
-    {
       match: /^503 GET \/api\/capability-packages\/catalog$/u,
       why: "The phone cannot reach raw.githubusercontent.com when the test simulates a DNS failure.",
-    },
-    {
-      match: /^500 GET \/api\/(?:avatars|backgrounds)\/file\//u,
-      why: "folder-file-store.ts serves a file with FileHandle.createReadStream(), which the phone's fs stand-in lacks, so no picture comes back from the data folder.",
-    },
-    {
-      match: /^500 GET \/api\/characters\/[^/]+\/gallery$/u,
-      why: "A character's gallery is read through platform/card-media-files.ts, which the phone build leaves out.",
     },
   ],
   interfaceConsole: [
@@ -73,21 +70,12 @@ const KNOWN = {
       why: "The client's viewport asks Android Chrome to resize for the keyboard; WebKitGTK does not know the key.",
     },
     {
-      match: /^A bad HTTP response code \(404\) was received when fetching the script\.$/u,
-      why: "The relay leaves the client's service worker out (bed.ts), so its registration fails.",
-    },
-    {
       // The browser's own line for each answer above, which the answer list judges.
-      match: /^Failed to load resource: the server responded with a status of (404|500|503)/u,
+      match: /^Failed to load resource: the server responded with a status of 503/u,
       why: "The browser's line for an answer already judged above.",
     },
   ],
   coreConsole: [
-    { match: /createReadStream is not a function/u, why: "The picture answers above." },
-    {
-      match: /from packages\/server\/src\/platform\/card-media-files\.ts is not in the phone build yet/u,
-      why: "The gallery answers above.",
-    },
     {
       // WebKit only, in the policy and floor checks, which inspect the page's workers and open a page of their own.
       match: /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither/u,
@@ -96,8 +84,6 @@ const KNOWN = {
   ],
 };
 
-/** The picture the avatar check uploads: the client's own favicon. */
-const PICTURE = readFileSync(join(CLIENT_DIST, "favicon.png"));
 const MiB = 1024 * 1024;
 
 type Seen = { step: string; page: "core" | "interface"; kind: string; text: string };
@@ -161,13 +147,50 @@ function unknownProblems(steps: string[]) {
     .filter((entry) => {
       if (entry.kind === "pageerror") return true;
       // Reloading the core's page closes its links on purpose.
-      if (entry.kind === "socket") return entry.step !== "reload";
+      if (entry.kind === "socket") return !["reload", "limits restart", "mari restart"].includes(entry.step);
       if (entry.page === "interface" && entry.kind === "answer") return !known(KNOWN.answers, entry.text);
       if (entry.page === "interface" && entry.kind === "console error")
         return !known(KNOWN.interfaceConsole, entry.text);
       if (entry.page === "core" && entry.kind === "console error") return !known(KNOWN.coreConsole, entry.text);
       return false;
     });
+}
+
+/**
+ * What the interface asks by itself with a POST and the server only reads for: the route takes a list of ids in its body
+ * and answers their rows (characters.routes.ts, listSummariesByIds). The interface sends other POSTs by itself too
+ * (achievements/track, chats/:id/touch, connections/refresh-local-context, capability-packages/rulesets/language); each of
+ * those can save something, so none of them belongs here. Read a route's code before you add it.
+ */
+const POSTS_THAT_ONLY_READ = new Set(["/api/characters/summaries"]);
+
+/**
+ * The same for one step in which the core's page went away after `since` (bed.ts's now()). The interface polls the
+ * core every 30 s and reads again after each of Professor Mari's turns. The relay answers 502 to a request the page had
+ * not answered by then, and breaks off an answer that had begun (pageGone in relay.ts). Each read cut off accounts for
+ * its own 502 and the browser's line for it, or for the browser's line for its own broken answer; a write cut off, or any
+ * other 502 or error, on the same path too, is a problem.
+ */
+function problemsButReadsCutOff(name: string, since: number) {
+  const noAnswer = "Failed to load resource: the server responded with a status of 502 (Bad Gateway)";
+  const accounted = bed.relay.traced
+    .filter((trace) => trace.ended === "gone" && trace.endedAt! >= since)
+    .filter(({ method, path }) => method === "GET" || (method === "POST" && POSTS_THAT_ONLY_READ.has(path)))
+    .flatMap(({ method, path, headAt }) => {
+      const read = `${method} ${path} `;
+      if (headAt === null) return [`502 ${method} ${path}`, noAnswer];
+      // Each engine has its own words for a broken answer: the ones it gave for this very request.
+      const broken = seen.find(
+        (entry) =>
+          entry.step === name && entry.page === "interface" && entry.kind === "failed" && entry.text.startsWith(read),
+      );
+      return broken ? [`Failed to load resource: ${broken.text.slice(read.length)}`] : [];
+    });
+  return unknownProblems([name]).filter((entry) => {
+    const at = accounted.indexOf(entry.text);
+    if (at >= 0) accounted.splice(at, 1);
+    return at < 0;
+  });
 }
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
@@ -177,20 +200,20 @@ const summary = (values: number[]) => ({
   calls: values.length,
 });
 
-/** Closes the first-run notices that stand over the screen: the tutorial, What's New, the chat window's welcome. */
+/**
+ * Closes the first-run notices that stand over the screen: What's new and the
+ * chat window's welcome.
+ */
 async function dismissNotices(page: Page) {
   for (let round = 0; round < 3; round += 1) {
-    let closed = false;
-    for (const name of ["Skip Tutorial", "Got it"]) {
-      const button = page.getByRole("button", { name, exact: true }).first();
-      // A notice may still be moving in, or leave on its own while it is clicked.
-      if (await button.isVisible().catch(() => false)) {
-        closed = await button.click({ timeout: 5_000 }).then(
-          () => true,
-          () => false,
-        );
-      }
-    }
+    const button = page.getByRole("button", { name: "Got it", exact: true }).first();
+    // A notice may still be moving in, or leave on its own while it is clicked.
+    const closed =
+      (await button.isVisible()) &&
+      (await button.click({ timeout: 5_000 }).then(
+        () => true,
+        () => false,
+      ));
     if (!closed) await page.waitForTimeout(400);
   }
 }
@@ -220,6 +243,15 @@ async function openCharacters(page: Page) {
       .click();
   }
   await create.waitFor();
+}
+
+/**
+ * The chat's card under Recent chats on Home. It is looked for there alone: the closed Chats sidebar keeps a hidden row
+ * with the same name in the page. Until Home's list is drawn that row is the first match on the page, and a click that
+ * begins then waits for the hidden row until its time runs out, with the card on screen.
+ */
+function recentChatCard(page: Page) {
+  return page.locator('[data-component="RecentChats"]').getByText("Ada - Roleplay", { exact: true });
 }
 
 /** Sends a message in the open chat through its message box. */
@@ -258,6 +290,18 @@ function getFromRelay(path: string) {
   });
 }
 
+/**
+ * Loads the core's page again on the same files, and says how long it took to be ready. The apps end the answer to a
+ * change only once it is on disk. The bed's relay does not, so what is still to be written is written first.
+ */
+async function reloadCore() {
+  await bed.relay.flush();
+  const opened = Date.now();
+  await core.reload();
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  return Date.now() - opened;
+}
+
 function attach(testInfo: TestInfo) {
   return Promise.all([
     testInfo.attach("numbers", { body: JSON.stringify(numbers, null, 2), contentType: "application/json" }),
@@ -265,12 +309,25 @@ function attach(testInfo: TestInfo) {
   ]);
 }
 
-test.beforeAll(async ({ browser }) => {
+/** Whether the config records no trace of its own here (WebKit), so the bed traces the interface's page. */
+const tracesInterface = (testInfo: TestInfo) => testInfo.project.use.trace === "off";
+
+test.beforeAll(async ({ browser }, testInfo) => {
   bed = await startBed();
   coreContext = await browser.newContext();
   uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // Snapshots of the page around each action, and no pictures, which made a failed test's trace 26 MB instead of 4.
+  if (tracesInterface(testInfo)) await uiContext.tracing.start({ snapshots: true });
   core = await coreContext.newPage();
   ui = await uiContext.newPage();
+  // A random Mini Mari visit can cover "Put them back" and stay open under the pointer (#11839).
+  await ui.addInitScript(() => {
+    if (window === window.top) sessionStorage.setItem("marinara:chibi-professor-mari-toast-seen", "true");
+  });
+  // On a holiday, the seasonal greeting opens over Home a moment after the other notices.
+  await ui.addLocatorHandler(ui.locator("[data-seasonal-greeting]"), () =>
+    ui.getByRole("button", { name: "Keep it", exact: true }).click(),
+  );
   watch(core, "core", () => bed.coreUrl);
   watch(ui, "interface", () => bed.interfaceUrl);
   const bundle = readFileSync(CORE_BUNDLE);
@@ -291,8 +348,17 @@ test.afterAll(async ({}, testInfo) => {
   await bed?.close();
 });
 
+test.beforeEach(async ({}, testInfo) => {
+  if (tracesInterface(testInfo)) await uiContext.tracing.startChunk({ title: testInfo.title });
+});
+
 test.afterEach(async ({}, testInfo) => {
   await attach(testInfo);
+  // Only a failed test's trace is kept, as retain-on-failure keeps it in Chromium.
+  if (tracesInterface(testInfo)) {
+    const failed = testInfo.status !== testInfo.expectedStatus;
+    await uiContext.tracing.stopChunk(failed ? { path: testInfo.outputPath("interface-trace.zip") } : {});
+  }
 });
 
 test("the core starts on empty files, and the interface draws Home with nothing on either page but what is known", async () => {
@@ -314,6 +380,11 @@ test("the core starts on empty files, and the interface draws Home with nothing 
   );
   const started = Date.now();
   await ui.goto(bed.interfaceUrl);
+  // A phone without data asks for the language first.
+  await ui
+    .getByRole("dialog", { name: "Choose your language" })
+    .getByRole("button", { name: "Continue", exact: true })
+    .click();
   await expect(ui.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
   numbers.homeDrawnMs = Date.now() - started;
   // What Home asks for once it is drawn and settles.
@@ -327,6 +398,11 @@ test("the core starts on empty files, and the interface draws Home with nothing 
     api: requests.filter((url) => new URL(url).pathname.startsWith("/api/")).length,
   };
   numbers.coreHeapAtHome = (await bed.measureDirect(1, "/api/health")).usedJSHeapSize;
+  await ui.getByRole("button", { name: "Skip tutorial", exact: true }).click();
+  await ui
+    .getByRole("dialog", { name: "Are you new to roleplaying with AI?" })
+    .getByRole("button", { name: "No", exact: true })
+    .click();
   await dismissNotices(ui);
   expect(unknownProblems(["start", "home"])).toEqual([]);
 });
@@ -398,7 +474,7 @@ test("through the interface: a connection, a character, a chat and a message who
     .getByRole("dialog", { name: "Choose a chat mode" })
     .getByRole("button", { name: /^Roleplay/u })
     .click();
-  await ui.getByText("Name & Connection", { exact: true }).waitFor();
+  await ui.getByText("Name & connection", { exact: true }).waitFor();
   await ui.getByRole("button", { name: "Skip", exact: true }).click();
   await dismissNotices(ui);
   await closeChatHelp(ui, 6_000);
@@ -424,8 +500,7 @@ test("through the interface: a connection, a character, a chat and a message who
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
   await expect(ui.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
-  // The chat's card under Recent chats.
-  await ui.getByText("Ada - Roleplay", { exact: true }).first().click();
+  await recentChatCard(ui).click();
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toBeVisible();
   await expect(ui.locator(".mari-message-content").filter({ hasText: "Hi Ada" })).toBeVisible();
   expect(unknownProblems(["chat"])).toEqual([]);
@@ -448,8 +523,10 @@ test("Stop during a streamed reply reaches the core: the provider sees its reque
   expect(unknownProblems(["stop"])).toEqual([]);
 });
 
-test("a character's avatar goes up, and comes back or fails for the reason named here", async ({}, testInfo) => {
+test("a character's avatar goes up, and comes back unchanged", async () => {
   step = "avatar";
+  // The client's own favicon.
+  const picture = readFileSync(join(CLIENT_DIST, "favicon.png"));
   await closeChatHelp(ui);
   await openCharacters(ui);
   await ui.locator('[data-drag-kind="character"]').filter({ hasText: "Ada" }).click();
@@ -461,42 +538,64 @@ test("a character's avatar goes up, and comes back or fails for the reason named
   );
   const served = ui.waitForResponse((response) => /^\/api\/avatars\/file\//u.test(new URL(response.url()).pathname));
   await upload.click();
-  await (await chooser).setFiles({ name: "ada.png", mimeType: "image/png", buffer: PICTURE });
+  await (await chooser).setFiles({ name: "ada.png", mimeType: "image/png", buffer: picture });
   const up = await stored;
   expect(up.ok(), `${up.status()} ${await up.text()}`).toBe(true);
   const back = await served;
-  if (back.ok()) {
-    expect(Buffer.from(await back.body()).equals(PICTURE)).toBe(true);
-    numbers.avatar = "comes back unchanged";
-  } else {
-    // ponytail: folder-file-store.ts serves files with FileHandle.createReadStream(), which the phone's fs stand-in does
-    // not have yet, so every picture the core serves from the data folder answers 500. When it comes back, this branch
-    // goes and the check asks for the bytes.
-    expect(back.status()).toBe(500);
-    expect(seen.some((entry) => /createReadStream is not a function/u.test(entry.text))).toBe(true);
-    numbers.avatar = "stored, then 500: the phone's file handle has no createReadStream()";
-    testInfo.annotations.push({ type: "known gap", description: String(numbers.avatar) });
-  }
+  expect(back.status()).toBe(200);
+  expect(Buffer.from(await back.body()).equals(picture)).toBe(true);
   expect(unknownProblems(["avatar"])).toEqual([]);
 });
 
 test("the core's page reloaded on the same files finds the chat, and the interface carries on without a reload", async () => {
   step = "reload";
   await ui.evaluate(() => Object.assign(window, { __bedStillHere: true }));
-  const opened = Date.now();
-  await core.reload();
-  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
-  numbers.coreReloadReadyMs = Date.now() - opened;
+  const left = now();
+  numbers.coreReloadReadyMs = await reloadCore();
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
-  // The chat's card under Recent chats.
-  await ui.getByText("Ada - Roleplay", { exact: true }).first().click();
+  await recentChatCard(ui).click();
   const whole = REPLY_PIECES.join("");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole }).first()).toBeVisible();
   await send(ui, "Still there?");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
-  expect(unknownProblems(["reload"])).toEqual([]);
+  expect(problemsButReadsCutOff("reload", left)).toEqual([]);
+});
+
+test("a request time limit changed in Settings is saved, and is there after the core starts again", async () => {
+  step = "limits";
+  // The button opens Settings and closes it again.
+  const settings = ui.getByRole("button", { name: /^Settings/u }).first();
+  const search = ui.getByRole("searchbox", { name: "Search all settings", exact: true });
+  const limit = ui.getByRole("textbox", { name: "Text generation", exact: true });
+  const openLimits = async () => {
+    await settings.click();
+    await search.fill("request timeouts");
+    await ui.getByRole("button", { name: /Advanced › Request timeouts/u }).click();
+  };
+  const closeSettings = async () => {
+    await settings.click();
+    await expect(limit).toBeHidden();
+  };
+  await openLimits();
+  await expect(limit).toHaveValue("300");
+  await limit.fill("1234");
+  await limit.blur();
+  await ui.getByRole("button", { name: "Save timeouts", exact: true }).click();
+  await expect(ui.getByText(/^Timeouts saved\. Close the app and open it again/u)).toBeVisible();
+  await closeSettings();
+  expect(unknownProblems(["limits"])).toEqual([]);
+
+  step = "limits restart";
+  const left = now();
+  await reloadCore();
+  // Loaded again, so that the limit comes from the core and not from what the page remembers.
+  await ui.reload();
+  await openLimits();
+  await expect(limit).toHaveValue("1234");
+  await closeSettings();
+  expect(problemsButReadsCutOff("limits restart", left)).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
@@ -602,6 +701,71 @@ test("a 20 MiB upload and download pass through whole", async () => {
   numbers.download20MiB = { ms: Math.round(moved.downloadMs), mibPerSecond: rate(moved.bytes, moved.downloadMs) };
   numbers.deleteChatStatus = moved.removed;
   expect(unknownProblems(["bytes"])).toEqual([]);
+});
+
+test("a 200 MiB archive goes up with a few MiB of it at most in the core's page", async () => {
+  step = "archive";
+  // The profile import writes its upload to the app's storage, then answers 400, since these bytes are no archive. What
+  // the relay sent and the storage has not been given yet is in the page.
+  const PATH = "/api/backup/import-profile?preview=true";
+  const MOST_HELD = 8 * MiB;
+  const block = Buffer.alloc(MiB, "An archive of a phone's whole library. ");
+  const SIZE = 200 * MiB;
+  const boundary = "----bed-archive";
+  const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="profile.zip"\r\n\r\n`;
+  const tail = `\r\n--${boundary}--\r\n`;
+  const [sentHash, writtenHash] = [createHash("sha256"), createHash("sha256")];
+  const { files } = bed;
+  const writePart = files.writePart;
+  let written = 0;
+  let held = 0;
+  files.writePart = (path, position, bytes) => {
+    if (path.endsWith("/profile.zip")) {
+      held = Math.max(held, bed.relay.traced.findLast((exchange) => exchange.path === PATH)!.sent - written);
+      written += bytes.byteLength;
+      writtenHash.update(bytes);
+    }
+    return writePart.call(files, path, position, bytes);
+  };
+  try {
+    const started = performance.now();
+    const answer = await new Promise<{ status: number; text: string }>((done, fail) => {
+      const upload = httpRequest(
+        new URL(PATH, bed.interfaceUrl),
+        {
+          method: "POST",
+          headers: {
+            "content-type": `multipart/form-data; boundary=${boundary}`,
+            "content-length": head.length + SIZE + tail.length,
+          },
+        },
+        async (response) => {
+          let text = "";
+          for await (const chunk of response) text += chunk;
+          done({ status: response.statusCode!, text });
+        },
+      );
+      upload.on("error", fail);
+      const parts = function* () {
+        yield head;
+        for (let at = 0; at < SIZE; at += MiB) {
+          sentHash.update(block);
+          yield block;
+        }
+        yield tail;
+      };
+      Readable.from(parts()).pipe(upload);
+    });
+    const ms = Math.round(performance.now() - started);
+    expect(answer).toMatchObject({ status: 400, text: expect.stringContaining("Invalid profile export") });
+    expect(written).toBe(SIZE);
+    expect(writtenHash.digest("hex")).toBe(sentHash.digest("hex"));
+    numbers.upload200MiBArchive = { ms, heldInPage: held };
+    expect(held).toBeLessThan(MOST_HELD);
+  } finally {
+    files.writePart = writePart;
+  }
+  expect(unknownProblems(["archive"])).toEqual([]);
 });
 
 test("file calls through the worker cost little more than on the page, and their bytes are transferred", async () => {
@@ -791,6 +955,314 @@ test("a reply paced at 100 ms reaches the relay piece by piece, each as the prov
   expect(unknownProblems(["paced"])).toEqual([]);
 });
 
+test("Professor Mari answers a question with no runtime chosen, on Classic, and the stored choice stays", async () => {
+  step = "mari";
+  const api = (path: string) => new URL(`/api/${path}`, bed.interfaceUrl);
+  const [connection] = (await (await fetch(api("connections"))).json()) as Array<{ id: string }>;
+  // She asks for a connection of her own first, on a computer as here.
+  const chosen = await fetch(api("app-settings/feature-model-connections"), {
+    method: "PUT",
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify({ mariConnectionId: connection!.id }),
+  });
+  expect(chosen.status).toBe(200);
+  await ui.goto(bed.interfaceUrl);
+  const mari = await askMari("What is a lorebook?");
+  await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true })).toBeVisible({ timeout: 30_000 });
+  const status = await fetch(api(`professor-mari/workspace/status?connectionId=${connection!.id}`));
+  // The first start stores Pi, which this build does not have, and a computer that gets the data still finds it.
+  expect(await status.json()).toMatchObject({
+    runtimeSelected: "pi",
+    runtimeActive: "classic",
+    piConsecutiveFailures: 0,
+    error: null,
+  });
+  expect(unknownProblems(["mari"])).toEqual([]);
+});
+
+/** An answer of the core through the relay, for what the interface does not show. */
+async function answerOf(path: string, method = "GET", body?: unknown) {
+  const response = await fetch(new URL(`/api/${path}`, bed.interfaceUrl), {
+    method,
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  expect(response.ok, `${method} ${path}: ${response.status}`).toBe(true);
+  return (await response.json()) as unknown;
+}
+const personas = async () =>
+  ((await answerOf("characters/personas/list")) as Array<{ name: string }>).map(({ name }) => name).sort();
+/** What Professor Mari does when she is asked for `name`: she reads the handbook on personas and saves one. */
+const makesPersona = (name: string) => [
+  { name: "app_data", arguments: { action: "skill.get", id: "builtin-characters" } },
+  {
+    name: "app_data",
+    arguments: { action: "persona.create", data: { name, description: "Repairs clocks." }, reason: name, apply: true },
+  },
+];
+/**
+ * Asks her in the interface and gives her pane. Asks once her last turn is over, as a person who read her answer does: in a
+ * failed run in WebKit the question was typed while a turn ended, and the field was empty when the keys that send it came.
+ * Her window also moves the focus while it opens, and text typed in that moment is lost, so it is typed until it stays.
+ */
+async function askMari(question: string) {
+  const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
+  if (!(await mari.isVisible())) {
+    await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+    await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
+  }
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  // Stop stands where Send does for as long as she works.
+  await expect(mari.getByRole("button", { name: "Stop Professor Mari", exact: true })).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  await expect(async () => {
+    await composer.fill(question);
+    await expect(composer).toHaveValue(question, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await composer.press("Control+Enter");
+  return mari;
+}
+
+/**
+ * Waits until her window has saved that her newest run was seen, so that a restart of the core cuts no such save off. The
+ * window saves the run's id once it reads that the run is over, which can be a second after her answer is whole. The save
+ * for the run before can still go out after the next question is asked, so the saved id has to be the newest run's.
+ */
+async function newestRunMarkedSeen() {
+  const mark = async () => {
+    const { latestRun } = (await answerOf("professor-mari/workspace/status")) as {
+      latestRun: { id: string; chatId: string } | null;
+    };
+    if (!latestRun) return "she has run nothing since the core started";
+    const path = `app-settings/professor-mari-seen-run:${latestRun.chatId}`;
+    const { value } = (await answerOf(path)) as { value: string | null };
+    if (value !== latestRun.id) return "the saved id is not her newest run's";
+    const saving = bed.relay.traced.some(
+      (trace) => trace.method === "PUT" && trace.path === `/api/${path}` && trace.ended === null,
+    );
+    return saving ? "a save is still open" : "saved";
+  };
+  await expect.poll(mark, { timeout: 30_000 }).toBe("saved");
+}
+
+/**
+ * Types into her field from before `card` arrives until a third of a second after it, as a person who writes the next
+ * question while she works, and checks that the field kept every letter and the focus (#11482).
+ */
+async function typeWhileItArrives(mari: Locator, card: Locator) {
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill("");
+  let typed = "";
+  let shown = 0;
+  const until = Date.now() + 30_000;
+  while (shown < 10 && Date.now() < until) {
+    const letter = String.fromCharCode(97 + (typed.length % 26));
+    typed += letter;
+    await ui.keyboard.type(letter, { delay: 30 });
+    if (shown > 0 || (await card.isVisible())) shown += 1;
+  }
+  await expect(card).toBeVisible();
+  await expect(composer).toHaveValue(typed);
+  await expect(composer).toBeFocused();
+}
+
+test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
+  step = "mari saves";
+  expect(await personas()).toEqual([]);
+  bed.provider.mariCommands.set("Make me a persona who repairs clocks.", makesPersona("Iris"));
+  const mari = await askMari("Make me a persona who repairs clocks.");
+  await expect.poll(personas, { timeout: 30_000 }).toEqual(["Iris"]);
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  await ui.getByRole("tab", { name: /^Changes/u }).click();
+  const undo = mari.getByRole("button", { name: "Undo the change to Iris" });
+  await expect(undo).toBeVisible();
+  await newestRunMarkedSeen();
+
+  step = "mari restart";
+  const left = now();
+  const history = async () =>
+    ((await answerOf("professor-mari/workspace/history")) as Array<{ reason: string }>).map(({ reason }) => reason);
+  expect(await history()).toEqual(["Iris"]);
+  await reloadCore();
+  expect(await history()).toEqual(["Iris"]);
+  expect(await personas()).toEqual(["Iris"]);
+  await undo.click();
+  await expect.poll(personas).toEqual([]);
+  await expect(undo).toHaveCount(0);
+  expect(unknownProblems(["mari saves"])).toEqual([]);
+  expect(problemsButReadsCutOff("mari restart", left)).toEqual([]);
+});
+
+test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply drops it", async () => {
+  step = "mari manual";
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "manual" });
+  bed.provider.mariCommands.set("Make me a persona who sails.", makesPersona("Mona"));
+  bed.provider.mariCommands.set("Make me a persona who bakes.", makesPersona("Otto"));
+  // The handbook she reads beside the change comes first, and she is told to send the change again (#11470).
+  const sendsAgain = (name: string) =>
+    bed.provider.mariCommands.set("The change beside them is not held", makesPersona(name).slice(1));
+  sendsAgain("Mona");
+  const mari = await askMari("Make me a persona who sails.");
+  const apply = mari.getByRole("button", { name: "Apply", exact: true });
+  await expect(apply).toBeVisible({ timeout: 30_000 });
+  expect(await personas()).toEqual([]);
+  await apply.click();
+  await expect.poll(personas, { timeout: 30_000 }).toEqual(["Mona"]);
+  await expect(apply).toHaveCount(0);
+  await expect(mari.getByText("Done. I applied the change you accepted.", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  sendsAgain("Otto");
+  await askMari("Make me a persona who bakes.");
+  await expect(apply).toBeVisible({ timeout: 30_000 });
+  await mari.getByRole("button", { name: "Don't apply", exact: true }).click();
+  await expect(apply).toHaveCount(0);
+  await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true }).last()).toBeVisible({ timeout: 30_000 });
+  expect(await personas()).toEqual(["Mona"]);
+  expect(unknownProblems(["mari manual"])).toEqual([]);
+});
+
+/** One of Professor Mari's `mari` commands, as she sends it. */
+const mariCommand = (command: string) => [{ name: "bash", arguments: { command } }];
+
+/** What her last step read back, as the provider got it with her next request. */
+const readBack = () => bed.provider.calls.at(-1)?.prompt ?? "";
+
+test("a step of Professor Mari's that a phone lacks says so, with no offer to try again", async () => {
+  step = "mari lacks";
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "auto" });
+  const write = { name: "write", arguments: { path: "fonts/clock.css", content: "body {}" } };
+  bed.provider.mariCommands.set("Add a stylesheet file.", [write]);
+  const mari = await askMari("Add a stylesheet file.");
+  const lacking = mari.getByText("That isn't available on this device.");
+  await expect(lacking).toBeVisible({ timeout: 30_000 });
+  // A `mari` command that reads a file is refused the same way; the value goes in the command itself instead.
+  const fromFile = mariCommand("mari themes create --name Clock --css-file fonts/clock.css --apply");
+  bed.provider.mariCommands.set("Make a theme from that file.", fromFile);
+  await askMari("Make a theme from that file.");
+  await expect.poll(readBack, { timeout: 30_000 }).toContain("give JSON or CSS in the command itself (--json, --css)");
+  // The line is under her last answer alone.
+  await expect(lacking).toBeVisible({ timeout: 30_000 });
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(unknownProblems(["mari lacks"])).toEqual([]);
+});
+
+test("Professor Mari deletes a character, a persona and a lorebook with a mari command, each only once Delete is chosen", async () => {
+  step = "mari deletes";
+  const make = async (path: string, body: object) => ((await answerOf(path, "POST", body)) as { id: string }).id;
+  const character = await make("characters", { data: { name: "Corin" } });
+  const persona = await make("characters/personas", { name: "Petra" });
+  const lorebook = await make("lorebooks", { name: "Tower lore" });
+  await make(`lorebooks/${lorebook}/entries`, { name: "Bell", content: "It rings.", keys: ["bell"] });
+  const there = async (path: string) => (await fetch(new URL(`/api/${path}`, bed.interfaceUrl))).status === 200;
+  const deletions = [
+    ["Corin", `characters/${character}`, `mari characters delete ${character} --apply`],
+    ["Petra", `characters/personas/${persona}`, `mari personas delete ${persona} --apply`],
+    ["Tower lore", `lorebooks/${lorebook}`, `mari lorebooks delete ${lorebook} --cascade --apply`],
+  ] as const;
+  for (const [name, path, command] of deletions) {
+    bed.provider.mariCommands.set(`Delete ${name}.`, mariCommand(command));
+    // A delete hides the record and waits in the chat, as on a computer: Put it back restores it.
+    const mari = await askMari(`Delete ${name}.`);
+    const putBack = mari.getByRole("button", { name: /^Put (?:it|them) back$/u });
+    await expect(putBack).toBeVisible({ timeout: 30_000 });
+    expect(await there(path), `${name} is hidden`).toBe(false);
+    await putBack.click();
+    await expect.poll(() => there(path), { timeout: 30_000 }).toBe(true);
+    await expect(putBack).toHaveCount(0);
+  }
+  const entries = (await answerOf(`lorebooks/${lorebook}/entries`)) as Array<{ content: string }>;
+  expect(entries.map(({ content }) => content)).toEqual(["It rings."]);
+
+  // In Manual mode the command itself waits first: nothing is touched before Apply.
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "manual" });
+  for (const [name, path] of deletions) {
+    const mari = await askMari(`Delete ${name}.`);
+    const apply = mari.getByRole("button", { name: "Apply", exact: true });
+    await expect(apply).toBeVisible({ timeout: 30_000 });
+    expect(await there(path), `${name} before Apply`).toBe(true);
+    await apply.click();
+    // Each message has a Delete too, an icon with no text.
+    const remove = mari.getByRole("button", { name: "Delete", exact: true }).filter({ hasText: "Delete" });
+    await typeWhileItArrives(mari, remove);
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+    expect(await there(path), `${name} is deleted`).toBe(false);
+  }
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "auto" });
+  expect(unknownProblems(["mari deletes"])).toEqual([]);
+});
+
+test("Professor Mari reads a wiki page on a phone, over the app's HTTP", async () => {
+  step = "mari wiki";
+  const question = "What does the wiki say about the clock tower?";
+  bed.provider.mariCommands.set(question, mariCommand(`mari wiki get-page --page-url ${WIKI}/wiki/Clock_Tower`));
+  const mari = await askMari(question);
+  await expect.poll(readBack, { timeout: 30_000 }).toContain(WIKI_TEXT);
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(unknownProblems(["mari wiki"])).toEqual([]);
+});
+
+test("Professor Mari makes a picture on a phone and gives it to a character, and says plainly that she cannot look at one", async () => {
+  step = "mari pictures";
+  await answerOf("connections", "POST", {
+    name: "Painter",
+    provider: "image_generation",
+    imageGenerationSource: "openai",
+    baseUrl: `${bed.provider.origin}/v1`,
+    apiKey: "bed-key",
+    model: "bed-painter",
+  });
+  const { id: character } = (await answerOf("characters", "POST", { data: { name: "Sitter" } })) as { id: string };
+  bed.provider.mariCommands.set(
+    "Paint the sitter.",
+    mariCommand("mari images generate --prompt 'A clock' --connection Painter"),
+  );
+  const mari = await askMari("Paint the sitter.");
+  type Asset = { id: string; url: string };
+  const assets = async () =>
+    (
+      (await answerOf("professor-mari/workspace/db/command", "POST", { argv: ["images", "list", "assets"] })) as {
+        output: Asset[];
+      }
+    ).output;
+  await expect.poll(async () => (await assets()).length, { timeout: 30_000 }).toBe(1);
+  const [asset] = await assets();
+
+  const target = `--target character-avatar --character ${character} --apply`;
+  bed.provider.mariCommands.set("Use the picture.", mariCommand(`mari images assign --asset ${asset!.id} ${target}`));
+  await askMari("Use the picture.");
+  const avatar = async () => ((await answerOf(`characters/${character}`)) as { avatarPath: string | null }).avatarPath;
+  await expect.poll(avatar, { timeout: 30_000 }).not.toBeNull();
+  const shown = await fetch(new URL((await avatar())!, bed.interfaceUrl));
+  expect(Buffer.from(await shown.arrayBuffer()).toString("base64")).toBe(PAINTED);
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+
+  bed.provider.mariCommands.set("Look at the picture.", mariCommand(`mari images look ${asset!.id}`));
+  await askMari("Look at the picture.");
+  await expect.poll(readBack, { timeout: 30_000 }).toContain("Looking at images is not available on this device.");
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(unknownProblems(["mari pictures"])).toEqual([]);
+});
+
+test("a mari command mixed with other shell text is refused on a phone, and changes nothing", async () => {
+  step = "mari mixed";
+  const { id } = (await answerOf("characters", "POST", { data: { name: "Bystander" } })) as { id: string };
+  const command = `mari characters delete ${id} --apply && mari characters list`;
+  bed.provider.mariCommands.set("Delete the bystander and list the rest.", mariCommand(command));
+  const mari = await askMari("Delete the bystander and list the rest.");
+  await expect.poll(readBack, { timeout: 30_000 }).toContain("or a mari command sent alone instead.");
+  // Her answer is whole, so the step says that it failed and no line offers another try.
+  await expect(mari.locator('.mari-work-timeline[data-active="false"]').last()).toContainText("1 failed", {
+    timeout: 30_000,
+  });
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(await answerOf(`characters/${id}`)).toMatchObject({ id });
+  expect(unknownProblems(["mari mixed"])).toEqual([]);
+});
+
 test("numbers: a request through the relay against a direct call of the core", async () => {
   step = "numbers";
   const direct = await bed.measureDirect(200, "/api/health");
@@ -818,7 +1290,10 @@ test("a web view below the floor is refused plainly, and the relay's requests ge
   browser,
 }, testInfo) => {
   step = "floor";
+  // Closing the core's page cuts off what her window still saves after her last answer, as a restart does.
+  await newestRunMarkedSeen();
   // The core's page of a web view without AbortSignal.any, as Android System WebView before 116 and iOS before 17.4.
+  const left = now();
   await core.close();
   const oldContext = await browser.newContext();
   await oldContext.addInitScript(() => {
@@ -849,7 +1324,7 @@ test("a web view below the floor is refused plainly, and the relay's requests ge
     // The interface's own lines for that 503, and any of its requests made while the page was away.
     const expected = (entry: { kind: string; text: string }) =>
       /^503 /u.test(entry.text) || /status of 503/u.test(entry.text);
-    expect(unknownProblems(["floor"]).filter((entry) => !expected(entry))).toEqual([]);
+    expect(problemsButReadsCutOff("floor", left).filter((entry) => !expected(entry))).toEqual([]);
   } finally {
     await oldContext.close();
   }

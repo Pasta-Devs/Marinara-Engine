@@ -286,6 +286,8 @@ export interface MenuItem {
   icon?: ReactNode;
   onSelect: () => void;
   disabled?: boolean;
+  /** Not possible here: looks and is announced as disabled, but pressing it still runs `onSelect`, which says why. */
+  unavailable?: boolean;
   destructive?: boolean;
   /** Muted second line, such as the Connection a Model belongs to. */
   hint?: string;
@@ -361,11 +363,17 @@ export function MenuItems({
   items,
   onClose,
   sheet = false,
+  roomy = false,
+  inMenu = true,
   destructiveTone = "destructive",
 }: {
   items: MenuItem[];
   onClose: () => void;
   sheet?: boolean;
+  /** Larger rows on a desktop, for a menu with controls above them. */
+  roomy?: boolean;
+  /** Off where the rows sit in a dialog: they are then plain buttons. */
+  inMenu?: boolean;
   destructiveTone?: "destructive" | "accent";
 }) {
   return (
@@ -380,14 +388,24 @@ export function MenuItems({
           )}
           <button
             type="button"
-            role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
+            role={
+              !inMenu
+                ? undefined
+                : item.toggle
+                  ? "menuitemcheckbox"
+                  : item.checked === undefined
+                    ? "menuitem"
+                    : "menuitemradio"
+            }
             aria-checked={item.checked}
             aria-haspopup={item.opensSubmenu ? "menu" : item.opensDialog ? "dialog" : undefined}
             // The parent row is gone while its submenu shows, so a row you can press is always closed.
             aria-expanded={item.opensSubmenu ? false : undefined}
             data-menu-item-id={item.id}
+            data-menu-destructive={item.destructive ? "" : undefined}
             data-menu-submenu={item.opensSubmenu ? "" : undefined}
             disabled={item.disabled}
+            aria-disabled={item.unavailable || undefined}
             onClick={() => {
               if (item.disabled) return;
               item.onSelect();
@@ -395,8 +413,12 @@ export function MenuItems({
             }}
             className={cn(
               "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
-              sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
-              item.disabled
+              sheet
+                ? "min-h-13 rounded-lg px-3 text-sm"
+                : roomy
+                  ? "min-h-10 rounded-lg px-2.5 text-sm"
+                  : "px-3 py-1.5 text-xs",
+              item.disabled || item.unavailable
                 ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
                 : item.destructive
                   ? destructiveTone === "accent"

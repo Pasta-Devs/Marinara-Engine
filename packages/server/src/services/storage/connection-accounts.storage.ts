@@ -10,18 +10,19 @@
 // the usage flags, the local-endpoint flag and the review flag. `baseUrl` is mirrored ONLY to rows whose
 // `provider` equals the account's `provider`: an image/video/audio row keeps its own endpoint, because its
 // path and meaning differ from the chat endpoint (e.g. NanoGPT chat `/api/v1` vs video `/api`).
-import { createHash } from "node:crypto";
 import { eq, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
+import { cleanApiKey, decryptConnectionKey, encryptApiKey, isLostApiKey, withCleanKeys } from "../../utils/crypto.js";
 import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   DECISION_SOURCE_BASE_URLS,
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
   PROVIDERS,
+  GENERATIVE_AUDIO_DEFAULTS,
+  TTS_SOURCE_DEFAULTS,
   VIDEO_GENERATION_SOURCES,
   connectionBalanceSource,
   connectionBilling,
@@ -37,10 +38,14 @@ import {
   withKeyTail,
   type ConnectionAccountListItem,
   type CreateConnectionAccountInput,
+  type GenerativeAudioSource,
+  type TTSSource,
   type UpdateConnectionAccountInput,
 } from "@marinara-engine/shared";
 import { setConnectionBudgetScope, setAccountRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { setAccountParallelLimit } from "../llm/account-budget.js";
+import { normalizeCohereOpenAIBaseUrl } from "../llm/cohere-base-url.js";
+import { maySendTo, mayUseConnectionAt } from "../connections/provider-permission.js";
 import { logger } from "../../lib/logger.js";
 // A cycle with connections.storage, safe: the functions are only called at request time.
 import {
@@ -172,6 +177,39 @@ export function credentialEndpoint(row: IdentityRow): string {
   }
 }
 
+type RequestRow = IdentityRow & Partial<Pick<ConnectionRow, "audioGenerationSource">>;
+
+/** Where the row's requests go, for the permission a phone asks: the endpoint above, but what the service makes of it. */
+export function requestEndpoint(row: RequestRow): string {
+  const own = trimUrl(row.baseUrl);
+  switch (row.provider) {
+    case "cohere":
+      return normalizeCohereOpenAIBaseUrl(credentialEndpoint(row));
+    case "audio":
+      return own || TTS_SOURCE_DEFAULTS[(row.audioSource || "elevenlabs") as TTSSource]?.baseUrl || "";
+    case "audio_generation":
+      return (
+        own ||
+        GENERATIVE_AUDIO_DEFAULTS[(row.audioGenerationSource || "elevenlabs") as GenerativeAudioSource]?.baseUrl ||
+        ""
+      );
+    case "image_generation":
+      // Pollinations draws at its own address, whatever the row names.
+      return credentialEndpoint(
+        imageSourceOf(row) === "pollinations" ? { ...row, baseUrl: "", imageGenerationSource: "pollinations" } : row,
+      );
+    case "video_generation":
+      // Gemini, Veo, xAI and OpenRouter videos go to the service's own address when the saved one is no URL.
+      return (
+        credentialEndpoint(
+          URL.canParse(own) ? row : { ...row, baseUrl: "", videoGenerationSource: videoSourceOf(row) },
+        ) || PROVIDERS.video_generation.defaultBaseUrl
+      );
+    default:
+      return credentialEndpoint(row);
+  }
+}
+
 function originOfUrl(url: string): string {
   if (!url) return "";
   try {
@@ -200,22 +238,19 @@ function hostOf(url: string): string {
   }
 }
 
-function keyDigest(key: string): string {
-  return key ? createHash("sha256").update(key).digest("hex") : "";
-}
-
 type GroupableRow = IdentityRow & { apiKeyEncrypted: string; profileImportReviewRequired: string };
 
 /**
  * Rows with the same vendor, origin and key share an account, across chat and media rows. Rows without a
  * key (local servers, ComfyUI) group by their full endpoint instead, so two local servers stay apart.
- * A row under import review never joins a trusted account.
+ * A row under import review never joins a trusted account. The result holds the key: it is only for comparing in
+ * memory, never for a log or the store.
  */
 function groupKeyOf(row: GroupableRow, plainKey: string, importedAccountId = ""): string {
   return [
     credentialVendor(row),
     credentialOrigin(row),
-    keyDigest(plainKey),
+    plainKey,
     plainKey ? "" : credentialEndpoint(row).toLowerCase(),
     // Imported keys are blanked, so two keys on one endpoint look the same: their exported account keeps
     // them apart.
@@ -272,7 +307,7 @@ function providerRequiresApiKey(provider: string): boolean {
  */
 export function accountNeedsKey(account: GateAccount): boolean {
   if (!providerRequiresApiKey(account.provider) || account.treatAsLocalEndpoint === "true") return false;
-  if (decryptApiKey(account.apiKeyEncrypted)) return false;
+  if (decryptConnectionKey(account.apiKeyEncrypted)) return false;
   const vendorDefault = PROVIDERS[account.provider as keyof typeof PROVIDERS]?.defaultBaseUrl ?? "";
   return !account.baseUrl.trim() || originOfUrl(trimUrl(account.baseUrl)) === originOfUrl(trimUrl(vendorDefault));
 }
@@ -295,8 +330,16 @@ export async function isBlockedByAccount(db: DB, row: { accountId?: string | nul
   return accountBlocksRows(await getConnectionAccount(db, row.accountId));
 }
 
-/** Drop the rows whose account blocks them. One read of the account table for the whole list. */
-export async function withoutBlockedRows<T extends { accountId?: string | null }>(db: DB, rows: T[]): Promise<T[]> {
+/** Drop the rows whose account blocks them, or whose provider waits for the person's permission on a phone. */
+export async function withoutBlockedRows<
+  T extends RequestRow & Pick<ConnectionRow, "isDefault" | "defaultForAgents"> & { accountId?: string | null },
+>(db: DB, all: T[]): Promise<T[]> {
+  // Only a default was somebody's choice: a fallback that is left out is no reason for a failure.
+  const rows = all.filter((row) =>
+    row.isDefault === "true" || row.defaultForAgents === "true"
+      ? mayUseConnectionAt(requestEndpoint(row))
+      : maySendTo(requestEndpoint(row)),
+  );
   if (!rows.some((row) => row.accountId)) return rows;
   const blocked = new Set(
     (await db.select().from(connectionAccounts)).filter(accountBlocksRows).map((account) => account.id),
@@ -319,17 +362,21 @@ export function accountParallelLimit(
   return selfHosted ? LOCAL_SERVER_DEFAULT_PARALLEL : null;
 }
 
-/** Keep the outbound budget registry in sync with the row's account, right before the row is used. */
-export async function syncAccountBudget(db: DB, row: { id: string; accountId?: string | null }): Promise<void> {
+/** Keep the outbound budget registry in sync with the row's account, right before the row is used. Returns the account. */
+export async function syncAccountBudget(
+  db: DB,
+  row: { id: string; accountId?: string | null },
+): Promise<ConnectionAccountRow | null> {
   const account = row.accountId ? await getConnectionAccount(db, row.accountId) : null;
   if (!account) {
     setConnectionBudgetScope(row.id, null);
-    return;
+    return null;
   }
   const parallel = accountParallelLimit(account);
   setAccountRateLimit(account.id, account.maxRequestsPerMinute);
   setAccountParallelLimit(account.id, parallel);
   setConnectionBudgetScope(row.id, account.maxRequestsPerMinute || parallel ? account.id : null);
+  return account;
 }
 
 /** Copy a value onto the other rows of the same account and provider (pins, saved model list). */
@@ -397,7 +444,8 @@ export function accountAllowsLoadedModel(
 }
 
 export function toAccountListItem(account: ConnectionAccountRow, modelCount: number): ConnectionAccountListItem {
-  const key = decryptApiKey(account.apiKeyEncrypted);
+  const key = decryptConnectionKey(account.apiKeyEncrypted);
+  const keyLost = isLostApiKey(account.apiKeyEncrypted, key);
   const review = account.profileImportReviewRequired === "true";
   const enabled = account.enabled !== "false";
   return {
@@ -406,9 +454,10 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     provider: account.provider,
     baseUrl: account.baseUrl,
     hasApiKey: !!key,
+    ...(keyLost ? { keyLost: true as const } : {}),
     // Short keys would be mostly revealed by their last characters.
     apiKeyLast4: key.length >= 8 ? key.slice(-4) : "",
-    hasManagementToken: !!decryptApiKey(account.managementTokenEncrypted),
+    hasManagementToken: !!decryptConnectionKey(account.managementTokenEncrypted),
     balanceUserId: account.balanceUserId ?? "",
     showUsageWidget: account.showUsageWidget === "true",
     showUsageFiveHour: account.showUsageFiveHour !== "false",
@@ -432,7 +481,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     ),
     profileImportReviewRequired: review,
     modelCount,
-    state: !enabled ? "off" : review || accountNeedsKey(account) ? "needs_key" : "ok",
+    state: !enabled ? "off" : review || keyLost || accountNeedsKey(account) ? "needs_key" : "ok",
     createdAt: account.createdAt,
     updatedAt: account.updatedAt,
   };
@@ -518,7 +567,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
     const accounts = await tx.select().from(connectionAccounts);
     const rows = (await tx.select().from(apiConnections)).map((row: ConnectionRow) => ({ ...row }));
     const accountById = new Map(accounts.map((account: ConnectionAccountRow) => [account.id, account]));
-    const keys = new Map(rows.map((row: ConnectionRow) => [row.id, decryptApiKey(row.apiKeyEncrypted)]));
+    const keys = new Map(rows.map((row: ConnectionRow) => [row.id, decryptConnectionKey(row.apiKeyEncrypted)]));
     let created = 0;
     let linked = 0;
     let detached = 0;
@@ -532,7 +581,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
       const consistent =
         !!account &&
         !row.credentialsFromConnectionId &&
-        keys.get(row.id) === decryptApiKey(account.apiKeyEncrypted) &&
+        keys.get(row.id) === decryptConnectionKey(account.apiKeyEncrypted) &&
         credentialOrigin(row) === credentialOrigin(account);
       if (consistent) continue;
       if (row.profileImportReviewRequired === "true") importedAccount.set(row.id, row.accountId);
@@ -556,7 +605,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
     )) {
       // An account without rows can only be matched by its own provider (chat accounts).
       if (rows.some((row) => row.accountId === account.id) || !isChatProvider(account.provider)) continue;
-      const key = groupKeyOf(account, decryptApiKey(account.apiKeyEncrypted), account.id);
+      const key = groupKeyOf(account, decryptConnectionKey(account.apiKeyEncrypted), account.id);
       if (!accountForGroup.has(key)) accountForGroup.set(key, account.id);
     }
 
@@ -575,7 +624,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
     const groupSiblingKey = (members: ConnectionRow[]) =>
       accountSiblingKey(anchorOf(members), !keys.get(members[0]!.id));
     for (const account of accounts as ConnectionAccountRow[]) {
-      count(accountSiblingKey(account, !decryptApiKey(account.apiKeyEncrypted)));
+      count(accountSiblingKey(account, !decryptConnectionKey(account.apiKeyEncrypted)));
     }
     for (const [groupKey, members] of groups) if (!accountForGroup.has(groupKey)) count(groupSiblingKey(members));
 
@@ -658,6 +707,7 @@ export function createConnectionAccountsStorage(db: DB) {
 
     /** Insert an account only. The first Model is created through the connections storage. */
     async create(input: CreateConnectionAccountInput): Promise<ConnectionAccountRow> {
+      input = withCleanKeys(input);
       const timestamp = now();
       const values = {
         id: newId(),
@@ -690,11 +740,12 @@ export function createConnectionAccountsStorage(db: DB) {
 
     /** Update the account and write the safe fields through to every linked row, in one transaction. */
     async update(id: string, input: UpdateConnectionAccountInput): Promise<ConnectionAccountRow | null> {
+      input = withCleanKeys(input);
       return db.transaction(async (tx) => {
         const [account] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, id));
         if (!account) return null;
 
-        const plainOldKey = decryptApiKey(account.apiKeyEncrypted);
+        const plainOldKey = decryptConnectionKey(account.apiKeyEncrypted);
         const credentialsTouched = input.apiKey !== undefined || input.baseUrl !== undefined;
         const set: Partial<ConnectionAccountRow> = { updatedAt: now() };
         if (input.name !== undefined) set.name = input.name;
@@ -832,7 +883,7 @@ export function createConnectionAccountsStorage(db: DB) {
         if (!value) delete keys[upstream];
         else
           keys[upstream] =
-            "key" in value ? { tokenEncrypted: encryptApiKey(value.key) } : { accountId: value.accountId };
+            "key" in value ? { tokenEncrypted: encryptApiKey(cleanApiKey(value.key)) } : { accountId: value.accountId };
         const set = { usageKeys: Object.keys(keys).length ? JSON.stringify(keys) : null, updatedAt: now() };
         await tx.update(connectionAccounts).set(set).where(eq(connectionAccounts.id, id));
         return { ...account, ...set };

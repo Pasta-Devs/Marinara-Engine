@@ -4,7 +4,7 @@
 import type { ChoiceDisplayMode, ChoiceOptionSort } from "@marinara-engine/shared";
 import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Modal } from "../ui/Modal";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
@@ -315,18 +315,22 @@ export function PresetVariablesEditor({
       </div>
 
       <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-        {isOnboarding
-          ? onboardingCopy("ui.characters.onboarding.questionsIntro", "ui.characters.onboarding.cardQuestionsIntro")
-          : localizeUi("ui.presets.presetvariableseditor.defineVariablesThatUsersSelectWhenAssigningThisPreset")}{" "}
-        <code className="mari-editor-chip mari-editor-chip--accent rounded px-1 text-[0.625rem]">
-          {"{{variable_name}}"}
-        </code>{" "}
-        {isOnboarding
-          ? onboardingCopy(
-              "ui.characters.onboarding.inThePersonaFieldsToInsertTheAnswer",
-              "ui.characters.onboarding.inTheCardFieldsToInsertTheAnswer",
-            )
-          : localizeUi("ui.presets.presetvariableseditor.inAnySectionToInsertTheSelectedValue")}
+        <Trans
+          i18nKey={
+            isCardOnboarding
+              ? "ui.characters.onboarding.cardQuestionsUsage"
+              : isOnboarding
+                ? "ui.characters.onboarding.questionsHelp"
+                : "ui.presets.presetvariableseditor.presetVariablesHelp"
+          }
+          components={{
+            variable: (
+              <code className="mari-editor-chip mari-editor-chip--accent rounded px-1 text-[0.625rem]">
+                {"{{variable_name}}"}
+              </code>
+            ),
+          }}
+        />
       </p>
       {atLimit && (
         <p role="status" className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -378,6 +382,7 @@ export function PresetVariablesEditor({
                   className={cn(draggingIdx === idx && "opacity-40")}
                 >
                   <VariableCard
+                    compact={compact}
                     variable={variable}
                     variant={variant}
                     issue={issues?.[variable.id]}
@@ -419,6 +424,7 @@ export function PresetVariablesEditor({
 // Single Variable Card
 
 function VariableCard({
+  compact,
   variable,
   variant,
   issue,
@@ -436,6 +442,7 @@ function VariableCard({
   canMoveDown,
   isReordering,
 }: {
+  compact: boolean;
   variable: any;
   variant: VariablesEditorVariant;
   issue?: string;
@@ -454,7 +461,6 @@ function VariableCard({
   isReordering: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  // Parse options
   const opts = useMemo<VariableOptionDraft[]>(() => {
     try {
       return typeof variable.options === "string" ? JSON.parse(variable.options) : (variable.options ?? []);
@@ -646,13 +652,9 @@ function VariableCard({
           </AlertTriangle>
         )}
         <span className="mari-editor-chip mari-editor-chip--accent shrink-0 px-1.5 py-0.5 text-[0.5625rem]">
-          {isOnboarding && opts.length === 0 ? (
-            localizeUi("ui.characters.onboarding.freeText")
-          ) : (
-            <>
-              {opts.length} {localizeUi("ui.presets.variablecard.options")}
-            </>
-          )}
+          {isOnboarding && opts.length === 0
+            ? localizeUi("ui.characters.onboarding.freeText")
+            : localizeUi("ui.presets.variablecard.optionCount", { count: opts.length })}
         </span>
         {isBooleanToggle && (
           <span className="mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium">
@@ -688,12 +690,11 @@ function VariableCard({
       {/* Expanded content */}
       {isExpanded && (
         <div className="space-y-3 border-t border-[var(--marinara-editor-divider)] px-3 py-3">
-          {/* Variable Name */}
           <div className="space-y-1">
             <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.presets.variablecard.variableName")}
             </label>
-            <VariableNameInput value={varName} onCommit={(v) => update({ variableName: v })} />
+            <VariableNameInput compact={compact} value={varName} onCommit={(v) => update({ variableName: v })} />
             {issue && (
               <p role="status" className="flex items-center gap-1 text-[0.5625rem] text-[var(--foreground)]">
                 <AlertTriangle
@@ -705,24 +706,26 @@ function VariableCard({
               </p>
             )}
             <p className="text-[0.5625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.presets.variablecard.use")}{" "}
-              <code className="mari-chrome-accent-text mari-accent-animated">{`{{${varName}}}`}</code>{" "}
-              {isOnboarding
-                ? localizeUi(
-                    isCardOnboarding
-                      ? "ui.characters.onboarding.inTheCardFieldsToInsertTheAnswer"
-                      : "ui.characters.onboarding.inThePersonaFieldsToInsertTheAnswer",
-                  )
-                : localizeUi("ui.presets.variablecard.inAnyPromptSectionToInsertTheSelectedValue")}
+              <Trans
+                i18nKey={
+                  isCardOnboarding
+                    ? "ui.characters.onboarding.useInCardFields"
+                    : isOnboarding
+                      ? "ui.characters.onboarding.useInPersonaFields"
+                      : "ui.presets.variablecard.useInPromptSections"
+                }
+                components={{
+                  variable: <code className="mari-chrome-accent-text mari-accent-animated">{`{{${varName}}}`}</code>,
+                }}
+              />
             </p>
           </div>
 
-          {/* Question */}
           <div className="space-y-1">
             <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.presets.variablecard.questionShownToUser")}
             </label>
-            <VariableQuestionInput value={question} onCommit={(v) => update({ question: v })} />
+            <VariableQuestionInput compact={compact} value={question} onCommit={(v) => update({ question: v })} />
           </div>
 
           {/* Multi-Select & Random Pick (not shown for single-option/boolean variables) */}
@@ -832,7 +835,8 @@ function VariableCard({
                     <OptionFieldInput
                       value={separatorValue}
                       onCommit={(value) => update({ separator: value })}
-                      className="mari-editor-field w-20 px-1.5 py-0.5 text-center font-mono text-xs"
+                      compact={compact}
+                      className="w-20 text-center"
                       placeholder=", "
                     />
                     <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
@@ -844,7 +848,6 @@ function VariableCard({
             </div>
           )}
 
-          {/* Presentation */}
           <div className={cn("mari-editor-panel mari-editor-panel--soft space-y-2 p-2.5", isFreeText && "hidden")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
@@ -853,12 +856,22 @@ function VariableCard({
                   {localizeUi("ui.presets.variablecard.presentation")}
                 </span>
               </div>
-              <div className="mari-editor-field flex p-0.5">
+              <div className="mari-editor-field flex min-h-0 p-0.5">
                 {(
                   [
-                    ["auto", "Auto"],
-                    ["buttons", isMultiSelect ? "Checkboxes" : "Radios"],
-                    ["listbox", isMultiSelect ? "Listbox" : "Dropdown"],
+                    ["auto", localizeUi("ui.presets.variablecard.auto")],
+                    [
+                      "buttons",
+                      isMultiSelect
+                        ? localizeUi("ui.presets.variablecard.checkboxes")
+                        : localizeUi("ui.presets.variablecard.radios"),
+                    ],
+                    [
+                      "listbox",
+                      isMultiSelect
+                        ? localizeUi("ui.presets.variablecard.listbox")
+                        : localizeUi("ui.presets.variablecard.dropdown"),
+                    ],
                   ] as const
                 ).map(([mode, label]) => (
                   <button
@@ -899,7 +912,6 @@ function VariableCard({
             </div>
           </div>
 
-          {/* Options */}
           <div className="space-y-1.5" data-preset-variable-option-root={variable.id}>
             <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.presets.variablecard.options_6bf5da9")}
@@ -1004,13 +1016,15 @@ function VariableCard({
                     <OptionFieldInput
                       value={opt.label}
                       onCommit={(v) => updateOptionField(opt.id, "label", v)}
-                      className="mari-editor-field min-w-[7rem] flex-[1_1_7rem] px-1.5 py-0.5 text-xs sm:min-w-0 sm:flex-1"
+                      compact={compact}
+                      className="min-w-[7rem] flex-[1_1_7rem] sm:min-w-0 sm:flex-1"
                       placeholder={localizeUi("ui.presets.variablecard.label")}
                     />
                     <OptionFieldInput
                       value={opt.value}
                       onCommit={(v) => updateOptionField(opt.id, "value", v)}
-                      className="mari-editor-field min-w-[7rem] flex-[1_1_7rem] rounded px-1.5 py-0.5 mari-prompt-font text-xs focus:outline-none focus:ring-1 sm:min-w-0 sm:flex-1"
+                      compact={compact}
+                      className="min-w-[7rem] flex-[1_1_7rem] sm:min-w-0 sm:flex-1"
                       placeholder={
                         isOnboarding && opt.label.trim() ? opt.label : localizeUi("ui.presets.variablecard.value")
                       }
@@ -1039,7 +1053,8 @@ function VariableCard({
                     <OptionFieldInput
                       value={opt.description ?? ""}
                       onCommit={(v) => updateOptionField(opt.id, "description", v)}
-                      className="mari-editor-field mt-1 ml-6 w-[calc(100%-1.5rem)] px-1.5 py-0.5 text-xs"
+                      compact={compact}
+                      className="mt-1 ml-6 w-[calc(100%-1.5rem)]"
                       placeholder={localizeUi("ui.characters.onboarding.optionHelpText")}
                     />
                   )}
@@ -1058,7 +1073,9 @@ function VariableCard({
               onClick={() => {
                 const newOpt = {
                   id: `opt_${generateClientId()}`,
-                  label: `Option ${String.fromCharCode(65 + currentOpts().length)}`,
+                  label: localizeUi("ui.presets.sectionstab.optionLetter", {
+                    letter: String.fromCharCode(65 + currentOpts().length),
+                  }),
                   value: "",
                 };
                 updateOpts([...currentOpts(), newOpt]);
@@ -1087,7 +1104,15 @@ function VariableCard({
 }
 
 // Variable Name Input (local state, commits on blur/Enter)
-function VariableNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+function VariableNameInput({
+  value,
+  compact,
+  onCommit,
+}: {
+  value: string;
+  compact: boolean;
+  onCommit: (v: string) => void;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -1121,7 +1146,7 @@ function VariableNameInput({ value, onCommit }: { value: string; onCommit: (v: s
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className="mari-editor-field w-full px-2 py-1 font-mono text-xs"
+      className={cn("mari-editor-field w-full", compact && "mari-chrome-field--compact")}
       placeholder={localizeUi("ui.presets.variablenameinput.variableName")}
     />
   );
@@ -1131,11 +1156,13 @@ function VariableNameInput({ value, onCommit }: { value: string; onCommit: (v: s
 function OptionFieldInput({
   value,
   onCommit,
+  compact,
   className,
   placeholder,
 }: {
   value: string;
   onCommit: (v: string) => void;
+  compact: boolean;
   className?: string;
   placeholder?: string;
 }) {
@@ -1188,14 +1215,22 @@ function OptionFieldInput({
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className={className}
+      className={cn("mari-editor-field", compact && "mari-chrome-field--compact", className)}
       placeholder={placeholder}
     />
   );
 }
 
 // Variable Question Input (local state, commits on blur/Enter)
-function VariableQuestionInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+function VariableQuestionInput({
+  value,
+  compact,
+  onCommit,
+}: {
+  value: string;
+  compact: boolean;
+  onCommit: (v: string) => void;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -1230,7 +1265,7 @@ function VariableQuestionInput({ value, onCommit }: { value: string; onCommit: (
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className="mari-editor-field w-full px-2 py-1 text-xs"
+      className={cn("mari-editor-field w-full", compact && "mari-chrome-field--compact")}
       placeholder={localizeUi("ui.presets.variablequestioninput.whatShouldTheUserChoose")}
     />
   );
@@ -1261,7 +1296,6 @@ function ExpandedEditorModal({
     setLocal(value);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Cleanup timer on unmount
   useEffect(
     () => () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -1328,7 +1362,7 @@ function ExpandedEditorModal({
           if (local !== value) onChange(local);
         }}
         onKeyDown={handleTextareaTab}
-        className="mari-editor-field mari-prompt-font h-full w-full resize-none p-4 text-sm"
+        className="mari-editor-field h-full w-full resize-none"
         placeholder={localizeUi("ui.presets.expandededitormodal.promptContentSupportsMacrosLikeUserCharEtc")}
       />
     </Modal>

@@ -498,7 +498,6 @@ export function createScheduleGeneration(db: DB) {
 
     for (const charId of orderScheduleGeneration(characterIds, linkCards)) {
       if (signal.aborted) return;
-      // Load character data
       const charRow = await chars.getById(charId, chatId);
       if (!charRow) {
         results[charId] = { status: "not_found" };

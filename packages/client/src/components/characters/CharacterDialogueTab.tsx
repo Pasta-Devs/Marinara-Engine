@@ -1,9 +1,6 @@
 // A character's Dialogue section inside Personality & story: greetings, alternates and example dialogue.
 import { CardProseTextarea as TextareaTab } from "../cards/CardProse";
 import { VariableChip } from "../cards/VariableChip";
-// Character Editor — Full-page detail view
-// Replaces the chat area when editing a character.
-// Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
 import { useState, useRef, useMemo, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useBakeCharacterGalleryImages } from "../../hooks/use-characters";
@@ -29,7 +26,7 @@ import {
 } from "@marinara-engine/shared";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { MacroTextarea } from "../ui/MacroTextarea";
-import { characterOnboardingSchema, type CardFieldDraft, type CharacterData } from "@marinara-engine/shared";
+import { characterOnboardingSchema, type CardFieldGenerationDraft, type CharacterData } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
@@ -75,7 +72,7 @@ export function DialogueTab({
   exampleFooter,
 }: {
   formData: CharacterData;
-  card: CardFieldDraft;
+  card: CardFieldGenerationDraft;
   exampleActions?: ReactNode;
   exampleFooter?: ReactNode;
   updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
@@ -329,7 +326,6 @@ export function DialogueTab({
             value={formData.mes_example}
             onChange={(value) => updateField("mes_example", value)}
             rows={10}
-            textareaClassName="mari-prompt-font text-xs"
             placeholder={
               localizeUi("ui.characters.dialoguetab.startUserHelloCharWavesExcitedlyHeyThere") +
               " " +
@@ -419,6 +415,10 @@ export function DialogueTab({
                       entityId={selfCharacterId}
                       card={card}
                       value={g}
+                      otherGreetings={[
+                        formData.first_mes,
+                        ...formData.alternate_greetings.filter((_, index) => index !== i),
+                      ]}
                       onApply={(text) => updateGreeting(i, text)}
                       label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
                     />
@@ -497,7 +497,6 @@ export function DialogueTab({
                   title={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
                   showMarkdownPreview
                   selfCharacterId={selfCharacterId}
-                  className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
                   placeholder={
                     localizeUi("ui.characters.dialoguetab.greetingValue1", { value1: i + 2 }) +
                     " " +

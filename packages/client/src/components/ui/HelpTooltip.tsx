@@ -68,7 +68,13 @@ export function HelpTooltip({
     };
   }
   const closeSelf = closeSelfRef.current;
+  // Escape can close the tip while a question on its way out still covers the button. When the question is gone, the
+  // browser reports that the mouse entered the button, although it never moved. A real enter always brings a mousemove
+  // and this one does not, so after Escape the tip waits for an enter and then a mousemove. A leave does not end the
+  // wait: WebKit can report the one from the question covering the button as late as after the Escape.
+  const mouseWaitRef = useRef<"enter" | "move" | null>(null);
   const openSelf = () => {
+    mouseWaitRef.current = null;
     if (activeTooltipClose && activeTooltipClose !== closeSelf) activeTooltipClose();
     activeTooltipClose = closeSelf;
     setShow(true);
@@ -124,7 +130,6 @@ export function HelpTooltip({
       left = rect.right + 6;
     }
 
-    // Clamp to viewport
     left = Math.max(pad, Math.min(left, window.innerWidth - pad - tip.width));
     top = Math.max(pad, Math.min(top, window.innerHeight - pad - tip.height));
 
@@ -142,18 +147,28 @@ export function HelpTooltip({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeSelf();
+      if (event.key !== "Escape") return;
+      // Focus can leave the button while its tip is pinned (a Settings topic takes it two frames after it opens), so
+      // the pinned tip takes the key on its way down, before the panel or dialog around it. A menu above the tip
+      // (`useDismiss`) listens on `window`, so it still goes first. A key pressed in another dialog, such as a question
+      // opened over the tip, is that dialog's alone.
+      const dialog = event.target instanceof Element ? event.target.closest('[role="dialog"]') : null;
+      if (pinned && dialog && !dialog.contains(wrapRef.current)) return;
+      if (pinned && !event.isComposing) {
+        event.preventDefault();
+        event.stopPropagation();
       }
+      closeSelf();
+      mouseWaitRef.current = "enter";
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, pinned);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, pinned);
     };
-  }, [show, closeSelf]);
+  }, [show, pinned, closeSelf]);
 
   return (
     <span
@@ -179,7 +194,13 @@ export function HelpTooltip({
           "mari-chrome-accent-text-muted mari-accent-animated inline-flex cursor-help items-center gap-1 rounded-full opacity-70 transition-opacity hover:text-[var(--marinara-chat-chrome-button-text-hover)] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
           buttonClassName,
         )}
-        onMouseEnter={openSelf}
+        onMouseEnter={() => {
+          if (mouseWaitRef.current) mouseWaitRef.current = "move";
+          else openSelf();
+        }}
+        onMouseMove={() => {
+          if (mouseWaitRef.current === "move") openSelf();
+        }}
         onFocus={openSelf}
         onBlur={() => {
           if (!pinned) closeSelf();
@@ -192,6 +213,7 @@ export function HelpTooltip({
           if (event.key !== "Escape" || !show) return;
           event.preventDefault();
           closeSelf();
+          mouseWaitRef.current = "enter";
         }}
         onClick={(event) => {
           event.preventDefault();

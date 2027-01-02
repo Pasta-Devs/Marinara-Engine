@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
@@ -8,6 +12,7 @@ import {
   agentConfigs,
   apiConnections,
   appSettings,
+  characters,
   chatPresets,
   chats,
   connectionAccounts,
@@ -21,6 +26,7 @@ import {
   spawnWorkspaceSandboxedProcess,
 } from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
 import { ENCRYPTED_WEBHOOK_PREFIX } from "../../../packages/server/src/utils/custom-tool-webhook.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 const rows = [
   { id: "one", score: 1, enabled: true, data: { name: "Alpha", tags: ["first", "warm"] } },
@@ -88,6 +94,11 @@ assert.doesNotMatch(dbSource, /new Function/u, "mari db filtering must never eva
 assert.doesNotMatch(dbSource, /pathToFileURL/u, "the host DB service must never import transform modules");
 assert.match(dbSource, /runMariTransformSandbox/u, "transform planning is routed through the sandbox runner");
 assert.match(transformSource, /--permission/u, "the transform process cannot spawn unsandboxed child processes");
+assert.match(
+  transformSource,
+  /electron-node-lockdown/u,
+  "the transform shares the Electron lockdown source rather than inlining its own copy",
+);
 {
   const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform");
   Object.defineProperty(process, "platform", { value: "win32", configurable: true });
@@ -903,6 +914,58 @@ if (!status.available) {
     );
     assert.equal(existsSync(outsideMarker), false, "transform code cannot write elsewhere on the host");
 
+    // Each thing a script may not do, tried by a script. The desktop app runs transforms on Electron's Node, which has
+    // bindings of its own that open addresses and programs, so run this file on Electron's program too
+    // (ELECTRON_RUN_AS_NODE=1) when this sandbox changes.
+    let requests = 0;
+    const host = createServer((_request, response) => {
+      requests += 1;
+      response.end();
+    }).listen(0, "127.0.0.1");
+    try {
+      await once(host, "listening");
+      const address = `http://127.0.0.1:${(host.address() as AddressInfo).port}/`;
+      const attemptsScript = join(workspace, "attempts.mjs");
+      writeFileSync(
+        attemptsScript,
+        `import { spawnSync } from "node:child_process";
+        import { writeFileSync } from "node:fs";
+        import { join } from "node:path";
+        import { Worker } from "node:worker_threads";
+        const attempt = (run) => { try { return run()?.error?.code ?? "done"; } catch (error) { return error.code ?? "refused"; } };
+        export default async () => ({
+          update: {
+            process: attempt(() => spawnSync(process.execPath, ["--version"])),
+            worker: attempt(() => new Worker("", { eval: true })),
+            addon: attempt(() => process.dlopen({ exports: {} }, "addon.node")),
+            write: attempt(() => writeFileSync(join(process.env.TMPDIR, "written"), "x")),
+            electron: attempt(() => process._linkedBinding("electron_common_shell")) === "done",
+            network: await fetch(${JSON.stringify(address)}).then(() => "done", () => "refused"),
+          },
+        });\n`,
+        "utf8",
+      );
+      const [attempted] = await runMariTransformSandbox({
+        workspaceRoot: workspace,
+        scriptPath: attemptsScript,
+        timestamp: "2026-08-13T00:00:00.000Z",
+        tables: [{ name: "items", jsonColumns: [], rows: [{ id: "one" }] }],
+      });
+      assert.deepEqual((attempted?.results[0]?.value as { update: unknown }).update, {
+        process: "ERR_ACCESS_DENIED",
+        worker: "ERR_ACCESS_DENIED",
+        addon: "ERR_DLOPEN_DISABLED",
+        write: "ERR_ACCESS_DENIED",
+        electron: false,
+        network: "refused",
+      });
+      assert.equal(requests, 0, "no request of the script's arrived");
+      assert.equal((await fetch(address)).status, 200, "a request from outside the sandbox does");
+    } finally {
+      host.close();
+      host.closeAllConnections();
+    }
+
     writeFileSync(join(workspace, ".env"), "MARI_DB_SECRET=must-not-leak\n", "utf8");
     const secretReadScript = join(workspace, "secret-read.mjs");
     writeFileSync(
@@ -938,5 +1001,168 @@ if (!status.available) {
   } finally {
     rmSync(workspace, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
+  }
+}
+
+// #11456: Stop ends a transform's process, and nothing its script made is saved. Stop ends a sandboxed process and an
+// opted-in one the same way, so a Linux runner without bubblewrap proves it too. Windows has no `ps` to look with.
+if (process.platform !== "win32") {
+  const workspace = mkdtempSync(join(tmpdir(), "marinara-mari-transform-stop-"));
+  const priorEnv = {
+    FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR,
+    MARI_DB_ALLOW_UNSAFE_TRANSFORMS: process.env.MARI_DB_ALLOW_UNSAFE_TRANSFORMS,
+  };
+  process.env.FILE_STORAGE_DIR = join(workspace, "storage");
+  if (!status.available) process.env.MARI_DB_ALLOW_UNSAFE_TRANSFORMS = "true";
+  const db = await createFileNativeDB();
+  try {
+    const mari = new MariDbService(db);
+    await mari.executeAction({
+      action: "character.create",
+      characterId: "stopped-transform-character",
+      data: { name: "Before" },
+      apply: true,
+    });
+    const rename = (name: string) => `({ update: { data: { ...row.data, name: ${JSON.stringify(name)} } } })`;
+    const quickScript = join(workspace, "quick.mjs");
+    writeFileSync(quickScript, `export default (row) => ${rename("Renamed")};\n`, "utf8");
+    // Without Stop it returns after 10 s, so a Stop that does not reach it fails here instead of holding the file.
+    const slowScript = join(workspace, "slow.mjs");
+    writeFileSync(
+      slowScript,
+      `export default async (row) => {
+        await new Promise((resolve) => setTimeout(resolve, 10_000));
+        return ${rename("Renamed after Stop")};
+      };\n`,
+      "utf8",
+    );
+    const transform = (script: string, signal: AbortSignal) =>
+      mari.executeCli({ argv: ["db", "transform", "characters", script, "--apply"], cwd: workspace, signal });
+    // This file's own transform processes: the runner's flags are on the command line of each.
+    const transformProcesses = () =>
+      execFileSync("ps", ["-A", "-ww", "-o", "ppid=,command="], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+        .split("\n")
+        .filter((line) => Number.parseInt(line, 10) === process.pid && line.includes("--disable-proto=throw")).length;
+    const allCharacters = () => db.select().from(characters);
+    const journalFiles = () => readdirSync(join(workspace, "storage", "journal"), { recursive: true }).sort();
+    const before = {
+      journal: journalFiles(),
+      rows: await allCharacters(),
+      reviews: await mari.getPendingApprovals(),
+      history: await mari.getHistory(),
+    };
+    const assertStopped = async (stop: AbortController, result: Awaited<ReturnType<typeof transform>>) => {
+      assert.equal(stop.signal.aborted, true);
+      assert.deepEqual(await allCharacters(), before.rows, "every row is as it was");
+      assert.deepEqual(await mari.getPendingApprovals(), before.reviews, "there is no change to review");
+      assert.deepEqual(await mari.getHistory(), before.history, "and no failed change in her history");
+      assert.deepEqual(journalFiles(), before.journal, "nor a file of it in the journal");
+      assert.equal(transformProcesses(), 0, "no transform process is left");
+      assert.equal(result.ok, false);
+      assert.equal(result.error, "This operation was aborted", "the step reads as cancelled");
+    };
+    await runNamedCases([
+      {
+        name: "Stop while a transform's script runs ends its process and changes nothing",
+        run: async () => {
+          const stop = new AbortController();
+          const running = transform(slowScript, stop.signal);
+          while (transformProcesses() === 0) await new Promise((resolve) => setTimeout(resolve, 20));
+          const stoppedAt = performance.now();
+          stop.abort();
+          const result = await running;
+          const took = Math.round(performance.now() - stoppedAt);
+          await assertStopped(stop, result);
+          assert.ok(took < 5_000, `the transform ends soon after Stop, not after ${took} ms`);
+        },
+      },
+      {
+        name: "Stop before a transform starts rejects with the signal's reason and starts no process",
+        run: async () => {
+          const reason = new Error("stopped before the start");
+          await assert.rejects(
+            runMariTransformSandbox({
+              workspaceRoot: workspace,
+              scriptPath: quickScript,
+              timestamp: "2026-08-13T00:00:00.000Z",
+              tables: [{ name: "items", jsonColumns: [], rows: [{ id: "one" }] }],
+              signal: AbortSignal.abort(reason),
+            }),
+            (error) => error === reason,
+          );
+          assert.equal(transformProcesses(), 0);
+        },
+      },
+      {
+        name: "Stop that arrives with the transform's result: the result is not saved",
+        run: async () => {
+          // The run stops listening for Stop once it has the script's result. That is the moment this presses it.
+          const stop = new AbortController();
+          const stopListening = stop.signal.removeEventListener.bind(stop.signal);
+          stop.signal.removeEventListener = (...args: Parameters<typeof stopListening>) => {
+            stopListening(...args);
+            stop.abort();
+          };
+          await assertStopped(stop, await transform(quickScript, stop.signal));
+        },
+      },
+      {
+        name: "Stop while the transform's plan is checked, up to the save: the plan is not saved",
+        run: async () => {
+          type Step = (...args: unknown[]) => Promise<unknown>;
+          const service = mari as unknown as Record<string, Step | undefined>;
+          const save = db.transaction;
+          for (const name of ["validateTouchedRows", "captureDeletedLorebookEmbeddings", "writeJournal"]) {
+            const stop = new AbortController();
+            const step = service[name]!;
+            service[name] = (...args) => {
+              stop.abort();
+              return step.apply(mari, args);
+            };
+            // Storage that is closing refuses a save. A stopped one never asks, so it is no failed change.
+            db.transaction = () => Promise.reject(new Error("storage is closing"));
+            try {
+              await assertStopped(stop, await transform(quickScript, stop.signal));
+            } finally {
+              delete service[name];
+              db.transaction = save;
+            }
+          }
+          // A save waits its turn while another one is open. Stop can arrive during that wait too.
+          const stop = new AbortController();
+          let endOtherSave = () => {};
+          const otherSave = save(() => new Promise<void>((resolve) => (endOtherSave = resolve)));
+          db.transaction = (rowsToSave) => {
+            const waiting = save(rowsToSave);
+            stop.abort();
+            endOtherSave();
+            return waiting;
+          };
+          try {
+            await assertStopped(stop, await transform(quickScript, stop.signal));
+          } finally {
+            db.transaction = save;
+            endOtherSave();
+            await otherSave;
+          }
+        },
+      },
+      {
+        name: "a transform that is not stopped still saves its rows",
+        run: async () => {
+          const result = await transform(quickScript, new AbortController().signal);
+          assert.equal(result.ok, true, JSON.stringify(result));
+          const row = (await allCharacters()).find((entry) => entry.id === "stopped-transform-character");
+          assert.equal(JSON.parse(row!.data).name, "Renamed");
+        },
+      },
+    ]);
+  } finally {
+    await db._fileStore.close();
+    for (const [key, value] of Object.entries(priorEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(workspace, { recursive: true, force: true });
   }
 }

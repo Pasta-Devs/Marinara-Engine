@@ -1,11 +1,16 @@
 // @ts-check
 // The Engine page's half of the app's one channel to it; EngineChannel.java is the other half. The web view runs this
 // at document start in pages of the saved Engine origin only, the only pages that also get the channel's object. It
-// takes that object away from the page's own scripts, does nothing in frames, and tells the app two things: which file
-// a download that this page started holds, and whether the page is light or dark (for the system bar icons). It cannot
-// start a save: the app asks only after the web view reports a download.
+// takes that object away from the page's own scripts, does nothing in frames, and tells the app five things: which file
+// a download that this page started holds, whether the page is light or dark (for the system bar icons), that the person
+// tapped the page's link for another Engine (Settings > Advanced), that the client has a reply to notify them of, and
+// which icon they chose for the app (Settings > Appearance). It
+// cannot start a save: the app asks only after the web view reports a download. And it keeps from the page's scripts that
+// the app counts the page as in sight now and then while the person is away.
 (() => {
   const CHANNEL = "marinaraAppChannel";
+  /** The address of the client's link that shows the connect screen (APP_CHANGE_ENGINE_URL in lib/phone-app.ts). */
+  const CHANGE = "marinara-engine-app:change";
   /** Bytes per message. A backup can be hundreds of megabytes, and a message is a string. */
   const PIECE = 1 << 20;
   /** How long a download this page started waits for the app's question, and how long a revoked blob stays. */
@@ -18,9 +23,79 @@
   // Scripts of the page run after this one, so they never see the object and cannot post to the app.
   delete page[CHANNEL];
   if (!channel || window !== window.top) return;
+  // A newer web view (145 has it, 124 does not) offers pages a save dialog, and the Engine's client uses it for exports.
+  // In an app the dialog comes up without the file's name. Without it the client starts a download, which goes to Downloads.
+  delete page.showSaveFilePicker;
 
+  // While the app finishes a reply with the person away, it tells the web view for a moment every 45 seconds that this
+  // page is in sight, or the engine would stop it (BackgroundWork.java). Nobody is there, so until the app says that the
+  // person is back, the page's scripts find the page hidden and hear no event of the engine's. The app's word may come
+  // before the engine's own event about the same leaving or return, or after it. The scripts hear one event for each.
+  let away = false;
+  for (const [name, hidden] of Object.entries({ hidden: true, visibilityState: "hidden" })) {
+    Object.defineProperty(document, name, {
+      configurable: true,
+      get: () => (away ? hidden : Reflect.get(Document.prototype, name, document)),
+    });
+  }
+  // On the window and before any listener of the page's, so it hears the engine's event first.
+  addEventListener(
+    "visibilitychange",
+    (event) => {
+      if (away && event.isTrusted) event.stopImmediatePropagation();
+    },
+    true,
+  );
+  /** @param {boolean} now */
+  const setAway = (now) => {
+    const before = document.visibilityState;
+    away = now;
+    if (document.visibilityState !== before) document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  };
+
+  // Before any script of the page's, and with nothing that such a script can add to every object (toJSON): the page would
+  // write the app's messages by itself otherwise.
+  const { stringify } = JSON;
   /** @param {Record<string, unknown>} message */
-  const tell = (message) => channel.postMessage(JSON.stringify(message));
+  const tell = (message) => channel.postMessage(stringify({ __proto__: null, ...message }));
+
+  // The notification that a reply is ready. The client of every Engine since the old Android app (android/) knows that
+  // app's object, asks it for the permission as the person turns a switch on, and hears the answer by these two events
+  // (packages/client/src/lib/local-notifications.ts). This one has the notification functions alone: the client looks for
+  // each function it uses, so the old app's other settings stay off. The client reads the permission at once, so this
+  // keeps what the app said last. The app writes the line under the title itself (ReplyNotifications.java), so what the
+  // page has for it stays here.
+  let permission = "default";
+  page.MarinaraAndroid = {
+    /** The app opens no Engine before an adult has accepted these terms of use, so the client asks neither again. */
+    termsVersion: 1,
+    getNotificationPermission: () => permission,
+    requestNotificationPermission: () => tell({ type: "ask" }),
+    /** @param {unknown} title @param {unknown} _line @param {unknown} tag */
+    showNotification: (title, _line, tag) => tell({ type: "notify", title: String(title), tag: String(tag) }),
+  };
+  /** The app's word on the permission; `asked` when it answers the client's question. @param {string} now @param {boolean} asked */
+  const setPermission = (now, asked) => {
+    permission = now;
+    dispatchEvent(new Event("marinara:android-bridge-ready"));
+    if (asked) dispatchEvent(new CustomEvent("marinara:native-notification-permission", { detail: now }));
+  };
+
+  // The app's icon (packages/client/src/lib/app-icon.ts). The app says which ones it has and which is the person's, and
+  // checks the name (AppIcon.java). A page may name one only right after a tap: the engine's own word on that, as it is
+  // before any script of the page's could put another in its place.
+  /** @type {{ icons: string[], current: string }} */
+  let icon = { icons: [], current: "" };
+  const activation = page.UserActivation && Object.getOwnPropertyDescriptor(page.UserActivation.prototype, "isActive");
+  const tapped = activation?.get?.bind(navigator.userActivation);
+  page.marinaraAppIcon = tapped && {
+    icons: () => icon.icons,
+    current: () => icon.current,
+    /** @param {unknown} name */
+    choose: (name) => {
+      if (tapped()) tell({ type: "icon", icon: String(name) });
+    },
+  };
 
   // Blobs this page made, by their blob: address. A download of one is read from here: the Engine's
   // Content-Security-Policy refuses fetch() of blob: and data: addresses.
@@ -60,7 +135,13 @@
     "click",
     (event) => {
       const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.href !== "");
-      if (link instanceof HTMLAnchorElement) remember(link.href, link.getAttribute("download"));
+      if (!(link instanceof HTMLAnchorElement)) return;
+      remember(link.href, link.getAttribute("download"));
+      if (link.href !== CHANGE) return;
+      // The web view opens no such link (HostPlugin.java), but would first ask about unsaved edits, as the app does.
+      event.preventDefault();
+      // A click that a script made is not trusted.
+      if (event.isTrusted) tell({ type: "change" });
     },
     true,
   );
@@ -74,7 +155,12 @@
   channel.onmessage = (event) => {
     const message = JSON.parse(event.data);
     if (message.type === "save") void answer(message.id, message.url);
-    else waiting.get(message.id)?.(message.type === "next");
+    else if (message.type === "away" || message.type === "back") setAway(message.type === "away");
+    else if (message.type === "notifications") setPermission(message.permission, message.asked);
+    else if (message.type === "icon") {
+      icon = message;
+      dispatchEvent(new Event("marinara:app-icon"));
+    } else waiting.get(message.id)?.(message.type === "next");
   };
 
   /**

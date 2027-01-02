@@ -1,4 +1,4 @@
-// A creature's art in a fight (design-game-creature-art.md): which of a creature pack's creatures a
+// A creature's art in a fight: which of a creature pack's creatures a
 // fighter is (its bestiary entry first, then its name), which of its looks it wears (the same one every
 // time), which way it faces, and how big it is drawn. Never read by a fight's rules.
 import type { CreatureFacing, CreaturePack, CreaturePackCreature } from "../world/creature-pack.js";

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { mock } from "node:test";
+import { startDecorativeInterval } from "../../../packages/client/src/hooks/use-scene-pause.js";
 import {
+  describeRenderError,
   getClientRuntimeDiagnostics,
   recordClientError,
   recordClientReload,
@@ -8,6 +11,7 @@ import {
 } from "../../../packages/client/src/lib/client-runtime-diagnostics.js";
 import {
   forceRefreshSpa,
+  getMissingScriptRecovery,
   registerPreloadErrorRecovery,
   reloadBrowser,
 } from "../../../packages/client/src/lib/browser-runtime.js";
@@ -33,9 +37,12 @@ const storage = {
 };
 const documentStub = Object.assign(new EventTarget(), {
   visibilityState: "visible",
+  documentElement: { dataset: {} as DOMStringMap },
   getElementById: () => ({ getBoundingClientRect: () => ({ height: 800, top: 0 }) }),
 });
 const navigations: string[] = [];
+const asked: string[] = [];
+let askServer: (signal: AbortSignal) => Promise<Response> = async () => new Response();
 const windowStub = Object.assign(new EventTarget(), {
   innerHeight: 800,
   visualViewport: { height: 500, offsetTop: 12 },
@@ -61,6 +68,10 @@ const stubs = {
     setItem: (name: string, value: string) => data.set(name, value),
   },
   navigator: { standalone: true },
+  fetch: (url: string, init: RequestInit) => {
+    asked.push(url);
+    return askServer(init.signal!);
+  },
   performance: { getEntriesByType: () => [{ type: "reload" }] },
 };
 const previous = Object.fromEntries(
@@ -122,6 +133,50 @@ try {
     },
   });
   assert.doesNotThrow(() => recordClientError("render-error", hostileError));
+
+  // #11902: Firefox throws exceptions that are no Error and whose JSON is {}. The window and the report still name them
+  // and the component, and the report leaves out what a card's author or the user may have written.
+  const thrownBy = (thrown: object) => Object.setPrototypeOf({}, thrown) as object;
+  const firefoxStack =
+    "\nCreatorNotesHtml@https://private-host.test/assets/CreatorNotesHtml-abc123.js:1:77\ndiv@unknown:0:0\n";
+  const chromeStack = "\n    at xe (https://private-host.test/assets/BotBrowserView-abc123.js:2:9)\n    at div";
+  for (const { thrown, stack, shown, recorded } of [
+    {
+      thrown: thrownBy({ name: "NS_ERROR_NOT_AVAILABLE", message: "", result: 0x80040111 }),
+      stack: firefoxStack,
+      shown: "NS_ERROR_NOT_AVAILABLE\nat CreatorNotesHtml (CreatorNotesHtml-abc123.js:1:77)",
+      recorded: {
+        error: "NS_ERROR_NOT_AVAILABLE",
+        component: "CreatorNotesHtml",
+        asset: "CreatorNotesHtml-abc123.js:1:77",
+      },
+    },
+    {
+      thrown: new DOMException(privateText, "NotFoundError"),
+      stack: chromeStack,
+      shown: `${privateText} (8)\nat xe (BotBrowserView-abc123.js:2:9)`,
+      recorded: { error: "NotFoundError", code: 8, component: "xe", asset: "BotBrowserView-abc123.js:2:9" },
+    },
+    {
+      thrown: { name: privateText, code: privateText },
+      stack: null,
+      shown: `${privateText} (${privateText})`,
+      recorded: { error: "Object" },
+    },
+    {
+      thrown: Promise.resolve(),
+      stack: "\n    at Lazy",
+      shown: "Promise\nat Lazy",
+      recorded: { error: "Promise", component: "Lazy" },
+    },
+    { thrown: undefined, stack: undefined, shown: "Undefined", recorded: { error: "Undefined" } },
+    { thrown: privateText, stack: null, shown: privateText, recorded: { error: "String" } },
+  ]) {
+    assert.equal(describeRenderError(thrown, stack), shown);
+    recordClientError("render-error", thrown, stack);
+    const { at: _at, page: _page, build: _build, view: _view, ...event } = getClientRuntimeDiagnostics().events.at(-1)!;
+    assert.deepEqual(event, { kind: "render-error", ...recorded });
+  }
   recordClientRuntimeEvent("message-edited");
   recordClientRuntimeEvent("image-arrived");
   documentStub.visibilityState = "hidden";
@@ -145,18 +200,133 @@ try {
   assert.equal(navigations.at(-1), "https://example.test/?v=new");
   assert.equal(getClientRuntimeDiagnostics().events.at(-1)?.reason, "version-update");
 
+  // A script that fails to load: the page reloads only once the server answers.
+  mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   registerPreloadErrorRecovery();
-  const preload = Object.assign(new Event("vite:preloadError", { cancelable: true }), { payload: error });
-  windowStub.dispatchEvent(preload);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(preload.defaultPrevented, true);
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const failScript = () => {
+    const event = Object.assign(new Event("vite:preloadError", { cancelable: true }), { payload: error });
+    windowStub.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false, "the import keeps failing with its own error");
+    assert.equal(getMissingScriptRecovery(error), "asking", "no error text shows while the server is asked");
+    assert.equal(getMissingScriptRecovery(new Error("another crash")), null, "another crash shows its own error");
+  };
+  const lastReloadKey = "mari-preload-recovery-at";
+  const unreachable = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  let reloads = navigations.length;
+
+  // Any answer means a newer build replaced the script, and the cooldown keeps a broken build from looping.
+  askServer = async () => new Response(null, { status: 503 });
+  failScript();
+  await settle();
+  assert.deepEqual(asked, ["/api/health"]);
+  assert.equal(navigations.length, ++reloads);
+  assert.match(navigations.at(-1)!, /chunk_reload=/);
   assert.equal(getClientRuntimeDiagnostics().events.at(-1)?.reason, "chunk-recovery");
-  const recovered = navigations.length;
-  const repeated = new Event("vite:preloadError", { cancelable: true });
-  windowStub.dispatchEvent(repeated);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(repeated.defaultPrevented, false, "the existing preload cooldown still exposes repeated failures");
-  assert.equal(navigations.length, recovered);
+  let questions = asked.length;
+  failScript();
+  assert.equal(asked.length, questions, "a script cut off by the reload starts nothing new");
+  // The person kept the page (a browser asks before it drops unsaved edits), so the error shows with its Reload button.
+  mock.timers.tick(10_000);
+  await settle();
+  assert.equal(getMissingScriptRecovery(error), null);
+  failScript();
+  await settle();
+  assert.equal(asked.length, ++questions);
+  assert.equal(navigations.length, reloads, "a script still missing after the reload does not reload again");
+  assert.equal(getMissingScriptRecovery(error), null, "and its error shows");
+
+  // No answer: no reload, and the server is asked again until it answers.
+  data.delete(lastReloadKey);
+  askServer = unreachable;
+  failScript();
+  await settle();
+  assert.equal(getMissingScriptRecovery(error), "unreachable");
+  questions = asked.length;
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(asked.length, ++questions, "the server is asked again every few seconds");
+  documentStub.visibilityState = "hidden";
+  documentStub.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(asked.length, questions);
+  documentStub.visibilityState = "visible";
+  documentStub.dispatchEvent(new Event("visibilitychange"));
+  windowStub.dispatchEvent(new Event("online"));
+  await settle();
+  assert.equal(asked.length, (questions += 2), "and at once when the tab shows or is back online");
+  assert.equal(navigations.length, reloads, "the page never reloads while the server is silent");
+  askServer = async () => new Response();
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(navigations.length, ++reloads);
+  questions = asked.length;
+  mock.timers.tick(10_000);
+  windowStub.dispatchEvent(new Event("online"));
+  await settle();
+  assert.equal(asked.length, questions, "no question follows the reload");
+
+  // A server that takes the question and never answers counts as silent, and one that comes and goes cannot make the
+  // page reload in a loop.
+  askServer = (signal) =>
+    new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+  failScript();
+  mock.timers.tick(5_000);
+  await settle();
+  assert.equal(getMissingScriptRecovery(error), "unreachable");
+  askServer = async () => new Response();
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(navigations.length, reloads, "a second reload waits for the cooldown");
+  data.set(lastReloadKey, String(Date.now() - 20_000));
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(navigations.length, ++reloads);
+  mock.timers.reset();
+
+  // The party icon, tracker and flying sprites advance only while somebody uses the window.
+  mock.timers.enable({ apis: ["setInterval"] });
+  const visibility = (value: DocumentVisibilityState) => {
+    documentStub.visibilityState = value;
+    documentStub.dispatchEvent(new Event("visibilitychange"));
+  };
+  visibility("hidden");
+  let ticks = 0;
+  const stopCycling = startDecorativeInterval(() => ticks++, 180);
+  mock.timers.tick(360);
+  assert.equal(ticks, 0, "a hidden chat starts still");
+  visibility("visible");
+  windowStub.dispatchEvent(new Event("marinara:effects-paused"));
+  mock.timers.tick(180);
+  assert.equal(ticks, 1, "one clock runs in a visible window, however often it hears that nothing is paused");
+  visibility("hidden");
+  mock.timers.tick(360);
+  assert.equal(ticks, 1);
+  visibility("visible");
+  mock.timers.tick(180);
+  assert.equal(ticks, 2, "resume without catching up on hidden frames");
+  // App.tsx's two flags, each with the event it sends: the window lost the focus, and 30 seconds without input.
+  for (const [flag, event] of [
+    ["marinaraEffectsPaused", "marinara:effects-paused"],
+    ["marinaraIdleRest", "marinara:idle-rest"],
+  ] as const) {
+    const before: number = ticks;
+    documentStub.documentElement.dataset[flag] = "true";
+    windowStub.dispatchEvent(new Event(event));
+    mock.timers.tick(360);
+    assert.equal(ticks, before, `${flag} holds the frame`);
+    delete documentStub.documentElement.dataset[flag];
+    windowStub.dispatchEvent(new Event(event));
+    mock.timers.tick(180);
+    assert.equal(ticks, before + 1, `${flag} is over, so the loop goes on`);
+  }
+  stopCycling();
+  const last = ticks;
+  windowStub.dispatchEvent(new Event("marinara:idle-rest"));
+  mock.timers.tick(180);
+  assert.equal(ticks, last, "a closed chat stays stopped");
+  mock.timers.reset();
 
   // Bounded history, malformed/oversized storage, and no inferred crash cause.
   for (let index = 0; index < 30; index++) recordClientRuntimeEvent("message-edited");

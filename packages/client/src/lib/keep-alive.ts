@@ -1,13 +1,8 @@
-// Keep-Alive: Prevent Chrome/Edge tab sleeping
-// Chrome and Edge aggressively throttle/freeze background tabs
-// ("Sleeping Tabs" / Tab Discarding). This kills timers, stales
-// React Query data, and makes the app feel laggy when returning.
+// Keep-Alive: keep Chrome and Edge from sleeping or discarding the tab, which kills timers and stales data.
 //
 // Mechanisms:
-// 1. Web Locks API — holding a lock signals the browser that the
-//    tab has important work; Chrome won't discard it.
-// 2. Periodic BroadcastChannel ping — lightweight activity that
-//    prevents the "idle" heuristic from triggering.
+// 1. Web Locks API — while a lock is held, Chrome won't discard the tab.
+// 2. Periodic BroadcastChannel ping — keeps the "idle" heuristic from triggering.
 // 3. On Android localhost only, a visible-page health request keeps the
 //    Termux-hosted server responsive on devices that freeze an otherwise idle
 //    background host. Hidden pages and remote clients remain quiet.

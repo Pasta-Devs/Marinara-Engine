@@ -346,6 +346,18 @@ assert.equal(
   '<blockquote class="mari-md-blockquote"></blockquote><hr class="mari-md-rule"><blockquote class="mari-md-blockquote"></blockquote>',
   "empty quotes remain distinct from adjacent horizontal rules and work at the end of input",
 );
+assert.equal(
+  applyInlineMarkdownHTML(
+    '<i id="__a__" class="card__title card__body" title="\\* `x` ==y==" hidden="">*b*</i> `<b class="_c_">`',
+  ),
+  '<i id="__a__" class="card__title card__body" title="\\* `x` ==y==" hidden=""><em>b</em></i> <code class="mari-md-inline-code"><b class="_c_"></code>',
+  "Markdown leaves the names and values in a tag alone",
+);
+assert.equal(
+  applyInlineMarkdownHTML(`<i class="__a__">\u00010\u0001 *b*${"\u0001".repeat(40_000)}</i>`),
+  '<i class="__a__">0 <em>b</em></i>',
+  "the character that holds the place of attributes does no harm in a text",
+);
 
 const markdownSource = readFileSync(join(repositoryRoot, "packages/client/src/lib/markdown.tsx"), "utf8");
 assert.match(
@@ -401,7 +413,7 @@ assert.match(
   "feature-only installed Agents remain visible in the management pane",
 );
 
-// The character's handlers moved into its card actions hook (#10015 D4d-2b).
+// The character's handlers moved into its card actions hook (#10015).
 const characterEditorSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/characters/use-character-card-actions.tsx"),
   "utf8",
@@ -499,7 +511,7 @@ assert.doesNotMatch(
   "unsupported SillyTavern placements must not discard the entire preset regex entry",
 );
 const regexBeforeSuccessfulImport =
-  /const unsupportedPlacements = getUnsupportedStRegexPlacements\(entry\);[\s\S]*?await importRegexScript\.mutateAsync\(normalized\);/u.exec(
+  /const unsupportedPlacements = getUnsupportedStRegexPlacements\(entry\);[\s\S]*?imported\+\+;/u.exec(
     presetsPanelSource,
   )?.[0];
 assert.ok(regexBeforeSuccessfulImport, "the preset regex pre-import path remains discoverable");
@@ -509,66 +521,17 @@ assert.doesNotMatch(
   "unsupported placement warnings must not be emitted before the regex imports successfully",
 );
 const successfulRegexImportWarning =
-  /await importRegexScript\.mutateAsync\(normalized\);[\s\S]*?warnings\.push\([\s\S]*?ignoredUnsupportedRegexPlacements"/u.exec(
-    presetsPanelSource,
-  )?.[0];
+  /imported\+\+;[\s\S]*?warnings\.push\([\s\S]*?ignoredUnsupportedRegexPlacements"/u.exec(presetsPanelSource)?.[0];
 assert.ok(successfulRegexImportWarning, "the successful preset regex import warning remains discoverable");
 assert.match(
   successfulRegexImportWarning,
-  /await importRegexScript\.mutateAsync\(normalized\);[\s\S]*?warnings\.push/u,
+  /imported\+\+;[\s\S]*?warnings\.push/u,
   "ignored SillyTavern placements produce a warning only after the regex imports successfully",
 );
 assert.match(
   successfulRegexImportWarning,
   /localizeUi\("ui\.panels\.presetspanel\.ignoredUnsupportedRegexPlacements"/u,
   "unsupported placement warnings must use the localized message",
-);
-
-const characterRegexSectionSource = readFileSync(
-  join(repositoryRoot, "packages/client/src/components/characters/CharacterRegexSection.tsx"),
-  "utf8",
-);
-const scopedUnsupportedRegexPlacementGate =
-  /const unsupportedPlacements = getUnsupportedStRegexPlacements\(entry\);[\s\S]*?const normalized =/u.exec(
-    characterRegexSectionSource,
-  )?.[0];
-assert.ok(scopedUnsupportedRegexPlacementGate, "the character-scoped regex placement branch remains discoverable");
-assert.doesNotMatch(
-  scopedUnsupportedRegexPlacementGate,
-  /continue;/u,
-  "unsupported SillyTavern placements must not discard an entire character-scoped regex entry",
-);
-const scopedRegexBeforeSuccessfulImport =
-  /const unsupportedPlacements = getUnsupportedStRegexPlacements\(entry\);[\s\S]*?await importRegex\.mutateAsync\(\{ \.\.\.normalized, targetCharacterIds: \[characterId\] \}\);/u.exec(
-    characterRegexSectionSource,
-  )?.[0];
-assert.ok(scopedRegexBeforeSuccessfulImport, "the character-scoped regex pre-import path remains discoverable");
-assert.doesNotMatch(
-  scopedRegexBeforeSuccessfulImport,
-  /warnings\.push/u,
-  "character-scoped placement warnings must not be emitted before the regex imports successfully",
-);
-const scopedSupportedImportPath = scopedRegexBeforeSuccessfulImport.replace(
-  /if \(!normalized\) \{[\s\S]*?continue;\s*\}/u,
-  "",
-);
-assert.doesNotMatch(
-  scopedSupportedImportPath,
-  /continue;/u,
-  "supported character-scoped regex entries must reach the import even when some placements are unsupported",
-);
-const successfulScopedRegexImportWarning =
-  /await importRegex\.mutateAsync\(\{ \.\.\.normalized, targetCharacterIds: \[characterId\] \}\);[\s\S]*?warnings\.push\([\s\S]*?ignoredUnsupportedRegexPlacements"/u.exec(
-    characterRegexSectionSource,
-  )?.[0];
-assert.ok(
-  successfulScopedRegexImportWarning,
-  "the successful character-scoped regex import warning remains discoverable",
-);
-assert.match(
-  successfulScopedRegexImportWarning,
-  /localizeUi\("ui\.panels\.presetspanel\.ignoredUnsupportedRegexPlacements"/u,
-  "character-scoped imports use the localized unsupported-placement warning",
 );
 
 const gameSetupWizardSource = readFileSync(

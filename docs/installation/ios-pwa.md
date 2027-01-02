@@ -1,47 +1,32 @@
 # iOS / iPadOS PWA Guide
 
-Use Marinara Engine on an iPhone or iPad. Apple does not let the Marinara server run on these devices, so you open a server that runs on another device in Safari. Then you can save it to your Home Screen as a PWA. A PWA (Progressive Web App) is a website that opens in its own window, like an app.
+Use Marinara Engine on an iPhone or iPad without the app. You open a Marinara that runs on another device in Safari. Then you can save it to your Home Screen as a PWA. A PWA (Progressive Web App) is a website that opens in its own window, like an app.
 
-## Quick path
-
-1. Install and start Marinara on a computer, home server or Android phone (see the list below). Keep it running.
-2. Set a login on that computer. See [Remote Access](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. Find the computer's IP address (see below).
-4. On your iPhone or iPad, open **Safari** and go to `http://` followed by that IP address and `:7860`.
-
-Do not use `127.0.0.1` on your iPhone or iPad. That address means the iPhone itself.
+To run Marinara on the iPhone or iPad itself, see the [iPhone and iPad app](iphone-app.md). The app is in testing and will come to the App Store once Apple has approved it.
 
 ## Where the server runs
 
-The server can run on:
+Run Marinara on one of these and keep it running:
 
-- A Windows PC: [Windows Installation Guide](windows.md).
-- A Mac or Linux computer: [macOS / Linux Installation Guide](macos-linux.md).
-- An Android phone with Termux: [Android (Termux) Installation Guide](android-termux.md).
-- A Docker or Podman container: [Run via Container](containers.md).
+- A Windows, macOS or Linux computer with the [desktop app](desktop-app.md). Then follow [Let other devices connect](desktop-app.md#let-other-devices-connect).
+- A home server or computer with [Docker or Podman](containers.md).
+- An earlier install: [Windows](windows.md), [macOS or Linux](macos-linux.md) or [Termux on Android](android-termux.md).
 
-## Connect from Safari
+The [Android app](android-app.md) and the [iPhone and iPad app](iphone-app.md) cannot serve other devices.
 
-Before you start: the server must be running and allow your device in, usually with a login. See [Remote Access](../REMOTE_ACCESS.md).
+<a id="quick-path"></a>
+<a id="connect-from-safari"></a>
+<a id="find-the-address-yourself"></a>
 
-1. Put the server device and your iPhone or iPad on the same network, such as your home Wi-Fi. To connect from elsewhere, use Tailscale, a free tool that links your devices in a private network over the internet.
-2. Find the server device's IP address. On the server computer, run one command in a terminal (a window where you type commands) and read the address, which looks like `192.168.1.42`.
+## Open Marinara in Safari
 
-   - Windows (Command Prompt): `ipconfig`. Read the **IPv4 Address**.
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
+1. Follow [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet) on the server device: set a login and find the address under **Settings → Advanced → Access**. If it shows no address, see [Find the address yourself](../REMOTE_ACCESS.md#find-the-address-yourself).
+2. On your iPhone or iPad, scan the QR code with the camera, or open **Safari** and go to the address, for example `http://192.168.1.42:7860`.
+3. Sign in with the server's username and password. If you see a setup page instead, type the one-time setup code from the server's log and choose a username and password.
 
-3. Open **Safari** and go to this address. Replace `<host-ip>` with that IP address. The default port is `7860`.
+The Marinara home screen loads. Do not use `127.0.0.1` on your iPhone or iPad. That address means the iPhone itself. To connect from another network, use [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
-```text
-http://<host-ip>:7860
-```
-
-4. The Marinara home screen loads.
-
-If you see a sign-in page, sign in with the server's username and password. If you see a setup page, type the one-time setup code from the server's log and choose a username and password. See [Remote Access](../REMOTE_ACCESS.md).
-
-If it did not work: check that the server is still running and that both devices are on the same network or Tailscale. Check the IP address and port. See [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+If it did not work: check that the server is still running and that both devices are on the same network or Tailscale. Check the IP address and port. See [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md#app-not-loading-on-mobile--another-device).
 
 ## Add to Home Screen
 
@@ -81,20 +66,21 @@ Safari sometimes keeps an older version of the app, or the saved app gets stuck.
 - If no login exists, type the one-time setup code from the server log on the setup page.
 - If the server prints no code, set the login on the server device under **Settings → Advanced → Access**.
 - A **403** can mean your iPhone is not in `IP_ALLOWLIST`. The server owner changes that list.
-- The PWA cannot reset the server login. The server owner runs `node scripts/reset-login.mjs` in the Marinara folder on the server (in Docker: `docker exec <container> node scripts/reset-login.mjs`), or changes a login set in `.env`.
+- The PWA cannot reset the server login. The server owner can reset it: see [Option 1: Login](../REMOTE_ACCESS.md#option-1-login-recommended).
 
 See [Locked out after updating](../REMOTE_ACCESS.md#locked-out-after-updating).
 
 **Safari keeps showing an old build.** Reload the page. If it still looks old, reinstall the PWA with the steps above.
 
-**The Home Screen app closes or turns blank during generation.** Reopen it and return to the chat. A healthy server keeps working: chat replies and Illustrator image requests keep running on the server, and the reopened chat refreshes when they finish. **Stop** still cancels the generation in the selected chat. If the blank screen keeps coming back, report it with your Support Diagnostics.
+**The Home Screen app closes or turns blank during generation.** Reopen it and return to the chat. A healthy server keeps working: chat replies and Illustrator image requests keep running on the server, and the reopened chat refreshes when they finish. **Stop** still cancels the generation in the selected chat. If the blank screen keeps coming back, report it with your support diagnostics.
 
 **A red banner says saves will silently fail.** This is a network trust warning from the server, not a problem with your iPhone or iPad. The server owner needs to trust your address. See [Remote Access](../REMOTE_ACCESS.md#why-is-my-save-blocked-csrf).
 
-**Privileged actions are blocked.** Some maintenance actions need the admin secret (a second password) from the server owner. Save it on your iPhone or iPad in **Settings → Advanced → Server & Updates → Admin Access**. See [Remote Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+**Privileged actions are blocked.** Some maintenance actions need the admin secret (a second password) from the server owner. Save it on your iPhone or iPad in **Settings → Advanced → Server & updates → Admin access**. See [Remote Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 
 ## Related guides
 
+- [iPhone and iPad App Installation Guide](iphone-app.md)
 - [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md)
 - [Frequently Asked Questions](../FAQ.md)
 - [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md)

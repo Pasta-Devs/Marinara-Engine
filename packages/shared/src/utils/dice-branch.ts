@@ -9,34 +9,23 @@
 //   [on failure] A boot scuffs stone. He turns, and his hand is already moving.
 //   [/branch]
 //
-// The check tag is the sparse shape `serializeSparseSkillCheckTag` already produces,
-// plus a `branch=` label. `branch=` is an unknown attribute to every existing reader —
-// `parseSkillCheckTagBody` builds an attribute map and reads only the keys it knows —
-// so an older client reading a newer transcript ignores it, which is the same
-// compatibility property `threshold=` relies on today.
+// The check tag is the sparse shape `serializeSparseSkillCheckTag` produces, plus a `branch=`
+// label. An older client ignores that attribute, as it does `threshold=`.
 //
-// Three things in here are load-bearing.
+// 1. NO REMOVABLE-TAG SET REACHES `[on success]`, `[on failure]` OR `[/branch]`: the server's
+//    tag-head reader wants `:` or `]` right after the name. Only the literal patterns below do,
+//    so they are exported rather than spelled again in each stripper.
 //
-// 1. NONE OF THE FOUR DELIMITERS IS REACHABLE BY A REMOVABLE-TAG SET. The server's
-//    tag-head reader requires the character after the name to be `:` or `]`, so
-//    `[on success]` (a space before the `]`) reads as null and every removable-tag set
-//    is skipped before it is ever consulted; `[/branch]` is not a `[name:` or `[name]`
-//    head at all. Only the literal patterns below reach either, which is why they are
-//    exported rather than re-spelled in each stripper.
+// 2. THE SCAN IS AN OPENER WALK, NOT A BOUNDED REGEX: a bounded pattern cannot match the
+//    malformed blocks, and a block that is never matched cannot be replaced. Every `[branch:`
+//    opener produces a bounded block, and every block is either resolved or dropped.
 //
-// 2. THE SCAN IS AN OPENER WALK, NOT A BOUNDED REGEX, for the same reason the
-//    placeholder scan is: the malformed blocks the failure contract promises to handle
-//    are exactly the ones a bounded pattern cannot match, and a block that is never
-//    matched cannot be replaced. Every `[branch:` opener therefore produces a bounded
-//    block, and every bounded block is either resolved or dropped.
+// 3. A DROPPED BLOCK KEEPS THE ASK. A block the engine refuses to read loses both halves of its
+//    prose (keeping one without a roll is inventing an outcome), but any `[skill_check:]` tag
+//    inside it is emitted again.
 //
-// 3. A DROPPED BLOCK KEEPS THE ASK. A block the engine refuses to read loses both
-//    halves of its prose — keeping one half without a roll is inventing an outcome —
-//    but any `[skill_check:]` tag that sat inside it is re-emitted, because losing the
-//    ask is the one thing a refusal may not do.
-//
-// Nothing here rolls anything, reads a sheet or decides an outcome. The roll belongs to
-// the engine's check resolver, which is where every other check in the turn is rolled.
+// Nothing here rolls anything, reads a sheet or decides an outcome: the roll belongs to the
+// engine's check resolver.
 
 import { createSkillCheckTagRegex, readGmTagAttributes } from "./skill-check-tag.js";
 
@@ -73,7 +62,7 @@ export function createBranchOpenerPattern(): RegExp {
  * only thing that strips it.
  */
 export function createBranchHalfPattern(): RegExp {
-  return /\[on\s+(?:success|failure)\]/gi;
+  return /\[on\s+(?:success|failure|critical)\]/gi;
 }
 
 /** `[/branch]`. Not a tag head at all; a dangling-closer sweep does not reach it either. */
@@ -82,7 +71,7 @@ export function createBranchCloserPattern(): RegExp {
 }
 
 /** Which half of a block a line of prose belongs to. */
-export type GameBranchOutcome = "success" | "failure";
+export type GameBranchOutcome = "success" | "failure" | "critical";
 
 /** Why the engine would not read a branch block. Every one of these drops the block. */
 export type GameBranchRefusal =
@@ -127,7 +116,7 @@ export interface GameBranchBlock {
   lead: string;
   /** Every `[skill_check:]` tag that sat inside the block, verbatim and in order. */
   innerCheckTags: string[];
-  /** Set when the block cannot be read. A readable block has exactly two usable halves. */
+  /** Set when the block cannot be read. A readable block has a success and a failure half, and may have a critical one. */
   refusal: GameBranchRefusal | null;
 }
 
@@ -176,17 +165,13 @@ export function scanSkillCheckTagSpans(content: string): SkillCheckTagSpan[] {
  * Bound one block, starting just past its opener.
  *
  *   1. The first `[/branch]` after the opener closes it.
- *   2. With no closer, the block runs from its opener to the end of the paragraph that holds
- *      its second half marker (its first, when it wrote only one), and never past the next
- *      `[branch:` opener — but ONLY when at least one half marker follows the opener. That
- *      condition is the whole guard: a stray `[branch:` written into the middle of ordinary
- *      prose would otherwise take prose with it. With no half marker the block is the opener
- *      tag alone, removed as a stray delimiter with no prose lost.
+ *   2. With no closer, the block runs from its opener to the end of the paragraph that holds its
+ *      second half marker (its first, when it wrote only one), and never past the next `[branch:`
+ *      opener. This needs at least one half marker after the opener: a stray `[branch:` in ordinary
+ *      prose would otherwise take prose with it. With none, the block is the opener tag alone.
  *
- * Rule 2 used to run an unclosed block to the end of the content, which dropped every scene
- * the model wrote after a block it forgot to close. A half is one
- * paragraph, so the prose after the blank line that ends the last half is the scene going on,
- * and it stays. The raw block is still logged verbatim, and neither half is kept: keeping an
+ * A half is one paragraph, so prose after the blank line that ends the last half is the scene going
+ * on, and it stays. The raw block is still logged verbatim, and neither half is kept: keeping an
  * unrolled outcome is asserting something no die decided.
  */
 /**
@@ -200,8 +185,9 @@ export function scanSkillCheckTagSpans(content: string): SkillCheckTagSpan[] {
 interface BranchScanMemory {
   closer: [number, number] | null;
   half: [number, number] | null;
-  /** The half marker after the first one, and the next opener: the same memory, for rule 2. */
+  /** The half markers after the first one, and the next opener: the same memory, for rule 2. */
   secondHalf: [number, number] | null;
+  thirdHalf: [number, number] | null;
   opener: [number, number] | null;
 }
 
@@ -236,8 +222,15 @@ function boundBranchBlock(
   // A half marker past the next opener belongs to that block, and so does one past the limit.
   if (memory.half[0] >= limit) return { end: bodyStart, closed: false };
   memory.secondHalf = nextMatch(content, memory.half[1], memory.secondHalf, createBranchHalfPattern);
-  const lastHalfEnd =
-    memory.secondHalf[0] !== -1 && memory.secondHalf[1] <= limit ? memory.secondHalf[1] : memory.half[1];
+  const second = memory.secondHalf[0] !== -1 && memory.secondHalf[1] <= limit;
+  let lastHalfEnd = second ? memory.secondHalf[1] : memory.half[1];
+  if (second) {
+    memory.thirdHalf = nextMatch(content, memory.secondHalf[1], memory.thirdHalf, createBranchHalfPattern);
+    // Only a block with a critical passage has a third.
+    const [third, thirdEnd] = memory.thirdHalf;
+    const critical = third !== -1 && thirdEnd <= limit && /critical/iu.test(content.slice(memory.half[0], thirdEnd));
+    if (critical) lastHalfEnd = thirdEnd;
+  }
   return { end: endOfParagraph(content, lastHalfEnd, limit), closed: false };
 }
 
@@ -257,7 +250,7 @@ function readBranchHalves(interior: string): { halves: GameBranchHalf[]; refusal
   const markers: Array<{ outcome: GameBranchOutcome; start: number; end: number }> = [];
   for (let match = pattern.exec(interior); match; match = pattern.exec(interior)) {
     markers.push({
-      outcome: match[0].toLowerCase().includes("success") ? "success" : "failure",
+      outcome: /(success|failure|critical)/u.exec(match[0].toLowerCase())![1] as GameBranchOutcome,
       start: match.index,
       end: match.index + match[0].length,
     });
@@ -270,8 +263,9 @@ function readBranchHalves(interior: string): { halves: GameBranchHalf[]; refusal
   }
 
   if (halves.length < 2) return { halves, refusal: "missing-half" };
-  if (halves.length > 2) return { halves, refusal: "duplicate-half" };
-  if (halves[0]!.outcome === halves[1]!.outcome) return { halves, refusal: "duplicate-half" };
+  if (new Set(halves.map((half) => half.outcome)).size < halves.length) return { halves, refusal: "duplicate-half" };
+  if (!halves.some((half) => half.outcome === "success") || !halves.some((half) => half.outcome === "failure"))
+    return { halves, refusal: "missing-half" };
   if (halves.some((half) => half.text.length === 0)) return { halves, refusal: "missing-half" };
   return { halves, refusal: null };
 }
@@ -284,7 +278,7 @@ function readBranchHalves(interior: string): { halves: GameBranchHalf[]; refusal
 export function scanGameBranchBlocks(content: string): GameBranchBlock[] {
   const opener = createBranchOpenerPattern();
   const blocks: GameBranchBlock[] = [];
-  const memory: BranchScanMemory = { closer: null, half: null, secondHalf: null, opener: null };
+  const memory: BranchScanMemory = { closer: null, half: null, secondHalf: null, thirdHalf: null, opener: null };
   for (let match = opener.exec(content); match; match = opener.exec(content)) {
     const start = match.index;
     const bodyStart = start + match[0].length;
@@ -326,9 +320,15 @@ export function scanGameBranchBlocks(content: string): GameBranchBlock[] {
   return blocks;
 }
 
-/** The half a real roll selects. A critical folds into its half by the `success` boolean. */
-export function selectGameBranchHalf(block: GameBranchBlock, success: boolean): GameBranchHalf | null {
+/** The half a real roll selects. A critical success takes the passage written for it, and the success half without one. */
+export function selectGameBranchHalf(
+  block: GameBranchBlock,
+  success: boolean,
+  critical = false,
+): GameBranchHalf | null {
   if (block.refusal) return null;
+  const own = success && critical ? block.halves.find((half) => half.outcome === "critical") : undefined;
+  if (own) return own;
   return block.halves.find((half) => half.outcome === (success ? "success" : "failure")) ?? null;
 }
 
@@ -345,6 +345,7 @@ export function stripGameBranchDelimiters(content: string): string {
   return content
     .replace(createBranchOpenerPattern(), "")
     .replace(createBranchHalfPattern(), "")
+    .replace(/\[\/\s*on\s+(?:success|failure|critical)\s*\]/giu, "")
     .replace(createBranchCloserPattern(), "");
 }
 

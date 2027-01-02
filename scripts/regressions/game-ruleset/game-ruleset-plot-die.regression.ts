@@ -276,7 +276,7 @@ try {
       playerName: "Wren",
       ruleset: cosmere,
     });
-    assert.match(reminder, /Add plot="true" to throw the Plot die with the check/);
+    assert.match(reminder, /Add plot="true" to roll the Plot die with the check/);
 
     const manifest = (minor: number) => ({
       schemaVersion: 2,

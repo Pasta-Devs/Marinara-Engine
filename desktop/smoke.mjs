@@ -1,34 +1,26 @@
 // @ts-check
-// The desktop app's smoke test. It starts the shell with a hidden window, a temporary data folder and a free port,
-// waits for the client to render, checks /api/health, that a server-side Personal Extension runs in its OS sandbox on
-// the app's Node and answers (macOS and Linux; Windows has no sandbox for them), that other sites open in the system
-// browser, that a second copy hands over to the first and exits, and that the window follows an in-app restart onto a
-// new PORT from .env. The first start finds a malformed settings file and must use the defaults. Then the tray, through
-// the menu main.mjs exports: with Keep running on, closing the window leaves the server answering and no page process,
-// and says once where the app went; a second copy, and the tray's Open after an in-app restart onto another PORT, bring
-// the window back on the server's address; Open in browser asks the system browser for it; Quit with the window closed
-// keeps a save made just before. Then it proves that quitting keeps pending writes: with Keep running off, it creates a
-// chat and closes the window at once, while the store still holds the save in its debounce, starts the app again and
-// reads the chat back. The same holds when the app's main process is killed outright: its server stops by itself within
-// Quit's bound. Turning hardware acceleration off asks to restart, restarts through the same graceful stop, and
-// the next start runs without it (on Windows, a session that ends with the window closed keeps a save first). Last, a
-// restart onto an unusable PORT must quit the app with its error. Exits non-zero on any failure.
+// The desktop app's smoke test. It starts the shell with a hidden window, a temporary data folder and a free port, and
+// goes through the first start on a malformed settings file, the server's sandboxes and pictures, links to other sites,
+// a second copy, restarts onto another PORT, the tray and Keep running, hardware acceleration, and an unusable PORT. A
+// chat made just before the app quits, is killed or (on Windows) its session ends must be there at the next start.
+// README, "Smoke test and checks", says what each step must show. Exits non-zero on any failure.
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
-// app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
-// modules and local model runtimes load (native-modules.mjs), that the server offers to download Claude Code, which
-// the app does not carry, and starts no download by itself, that on Windows and Linux the spell-checker keeps the
-// system's language (on Linux the app runs in Italian, which has no Chromium language file in the app), that its
-// data, .env and log are in that user-data folder, that the app starts
-// while its log file cannot be opened, that a full log keeps taking lines until it can rotate, that the update check
-// reports an install that is not a git checkout, that TLS files named by relative paths in its .env are read from the
-// .env's folder by the server and by the window (when openssl can make a certificate), and that nothing inside the
-// app's folder was created or changed. Put the packaged folder outside the repository, so a path into the checkout
-// fails. The executable can be an AppImage: the app then starts through its launcher, and the files are read from a
-// mount of it. Every start must keep Chromium's sandbox, which a launcher could turn off with --no-sandbox.
+// app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks what only that app
+// has: its native modules (native-modules.mjs), the Claude Code download, the window's secret, the log file, the
+// spell-checker, TLS files named by relative paths, and that nothing inside the app's folder was created or changed.
+// Put the packaged folder outside the repository, so a path into the checkout fails. The executable can be an AppImage:
+// the app then starts through its launcher, and the files are read from a mount of it. Every start must keep Chromium's
+// sandbox, which a launcher could turn off with --no-sandbox.
+//
+// Every start of a packaged app keeps Chromium's own log of its network use (--log-net-log), and the test fails when
+// one names an address outside this computer. That log also has what Chromium asks for by itself, such as a dictionary
+// for the spell-checker, which session.webRequest does not show. The server is a Node process, so its requests are not
+// in there. The app also starts with an empty profile (firstStartIn).
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
+import { createServer } from "node:http";
 import {
   appendFileSync,
   existsSync,
@@ -41,13 +33,16 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import { _electron as electron } from "playwright-core";
+import { clickPastFirstStart } from "../scripts/first-start-terms.mjs";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
+import { clickPastLanguageScreen, freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 import { photo } from "./test-pictures.mjs";
+import { makeWindowSecret, WINDOW_SECRET_HEADER } from "./window-secret.mjs";
 
 const desktop = import.meta.dirname;
 const packagedAt = process.argv.indexOf("--packaged");
@@ -82,17 +77,6 @@ for (const file of ["packages/server/dist/index.js", "packages/client/dist/index
   }
 }
 
-/** @returns {Promise<number>} */
-const freePort = () =>
-  new Promise((done, fail) => {
-    const probe = createServer();
-    probe.once("error", fail);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      probe.close(() => done(typeof address === "object" && address ? address.port : 0));
-    });
-  });
-
 const scratch = mkdtempSync(join(tmpdir(), "marinara-desktop-smoke-"));
 const profile = join(scratch, "profile");
 let origin = `http://127.0.0.1:${await freePort()}`;
@@ -105,6 +89,7 @@ const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
 // PORT comes from the .env file, not the environment: the in-app restart below changes it.
 mkdirSync(dataDir, { recursive: true });
 writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
+const own = ownFolders(scratch);
 // TLS comes from the .env file only: the packaged run turns it on there.
 const {
   PORT: _port,
@@ -116,6 +101,7 @@ const {
 } = process.env;
 const env = {
   ...inherited,
+  ...own.env,
   // A packaged app carries no Claude Code: the computer's own one stays out of the test, so it shows what the app
   // does on a computer without one. On Linux it runs in Italian, a language it carries no Chromium language file for.
   ...(packaged
@@ -132,6 +118,7 @@ const env = {
   // A notices lookup still waiting on DNS holds the server's exit (#8947).
   MARINARA_NOTICES_ENABLED: "false",
   UPDATES_APPLY_DISABLED: "true",
+  ...NO_UPDATES,
 };
 
 const appArgs = [...(packaged ? [] : [desktop]), "--hidden", `--user-data-dir=${profile}`];
@@ -159,6 +146,73 @@ function snapshot(folder, entries = new Map()) {
   return entries;
 }
 const appFolderBefore = appFolder ? snapshot(appFolder) : null;
+
+/** @type {{ start: string, file: string }[]} Chromium's network log of each start of the packaged app. */
+const netLogs = [];
+
+/** The switch that gives a start a network log of its own. @param {string} start What the start is called. */
+function keepNetLog(start) {
+  const file = join(scratch, `net-log-${netLogs.length + 1}.json`);
+  netLogs.push({ start, file });
+  return `--log-net-log=${file}`;
+}
+
+/**
+ * The addresses in a network log, one JSON event to a line. The first two lines hold what its numbers mean, and the last
+ * one of an app that was killed can be half a line. An event names an address as a URL (what was asked for) or as a host
+ * (what was looked up). Left out is the socket Chromium opens towards a public address to learn whether the computer has
+ * IPv6 (UDP_CONNECT): nothing is sent through it.
+ * @param {string} file
+ */
+function addressesIn(file) {
+  /** @type {Set<string>} */
+  const addresses = new Set();
+  for (const line of readFileSync(file, "utf8").split("\n").slice(2)) {
+    if (!line.startsWith("{")) continue;
+    let params;
+    try {
+      ({ params } = JSON.parse(line.replace(/,$/u, "")));
+    } catch {
+      continue;
+    }
+    if (params?.url) addresses.add(params.url);
+    if (params?.host) addresses.add(params.host.includes("://") ? params.host : `//${params.host}`);
+  }
+  return [...addresses];
+}
+
+/**
+ * Windows lets programs look for a proxy ("Automatically detect settings", which is on by default), and Chromium then
+ * looks for a computer named wpad in the local network, whatever the app does.
+ */
+const expectedHosts = process.platform === "win32" ? ["wpad"] : [];
+
+/** Whether an address is outside this computer and not an expected one. @param {string} address */
+function outside(address) {
+  const { hostname } = new URL(address, "http://127.0.0.1");
+  return !["", "127.0.0.1", "localhost", "[::1]", ...expectedHosts].includes(hostname);
+}
+
+/** No start may have asked for anything outside this computer. Prints every host that one did. */
+function asksNobodyOutside() {
+  /** @type {string[]} */
+  const unexpected = [];
+  for (const { start, file } of netLogs) {
+    const addresses = addressesIn(file);
+    assert.ok(
+      addresses.some((address) => address.startsWith("http://127.0.0.1:")),
+      `the network log of ${start} has the page's requests to the server`,
+    );
+    const asked = addresses.filter(outside);
+    console.log(
+      `[smoke] Network log of ${start}: ${addresses.length} addresses, ` +
+        `${asked.length === 0 ? "none" : asked.length} outside this computer.${asked.map((address) => `\n    ${address}`).join("")}`,
+    );
+    unexpected.push(...asked.map((address) => `${start}: ${address}`));
+  }
+  assert.deepEqual(unexpected, [], "Chromium asked for nothing outside this computer");
+}
+
 /** @type {import("playwright-core").ElectronApplication | undefined} */
 let app;
 /** The app's output (its server's log too), shown when a step fails. */
@@ -173,7 +227,7 @@ async function launch() {
   output = "";
   app = await electron.launch({
     executablePath: electronPath,
-    args: appArgs,
+    args: packaged ? [...appArgs, keepNetLog(`start ${netLogs.length + 1}`)] : appArgs,
     cwd: appCwd,
     env,
     // Without it Playwright adds --no-sandbox on Linux; the app runs with Chromium's sandbox, as it does normally.
@@ -265,6 +319,151 @@ async function catchNotices() {
 }
 const shown = async () => /** @type {string[]} */ (await app?.evaluate(() => /** @type {any} */ (globalThis).shown));
 
+/** What the row of Reduce motion and effects says after the app turned the setting on. */
+const TURNED_ON_BY_APP = "Turned on because Hardware acceleration is off.";
+
+/**
+ * Reduce motion and effects as Settings shows it once the page has the server's settings: whether it is on and what its
+ * row says below its name. The page's calm look must agree with it, and it must be told whether the app runs with
+ * hardware acceleration by a value it cannot change. With press, the switch is pressed first. The server must keep the
+ * setting as the page shows it, and who set it.
+ * @param {import("playwright-core").Page} page
+ * @param {{ accelerated: boolean, press?: boolean }} options
+ */
+async function reducedEffects(page, { accelerated, press = false }) {
+  const row = await page.evaluate(async (pressIt) => {
+    /** @type {<T>(look: () => T, what: string, timeout?: number) => Promise<NonNullable<T>>} */
+    const until = async (look, what, timeout = 30_000) => {
+      for (const end = Date.now() + timeout; Date.now() < end;) {
+        const found = look();
+        if (found) return found;
+        await new Promise((done) => setTimeout(done, 50));
+      }
+      throw new Error(what);
+    };
+    // Settings keeps a tab it does not show in the page, hidden and out of date.
+    const visible = (/** @type {string} */ selector) => {
+      const found = /** @type {HTMLElement | null} */ (document.querySelector(selector));
+      return found?.checkVisibility() ? found : null;
+    };
+    const element = (/** @type {string} */ selector, timeout = 30_000) =>
+      until(() => visible(selector), `${selector} is not there`, timeout);
+    // The page asked for its settings as it rendered, before this request, and changes the setting once it has them.
+    await (await fetch("/api/app-settings/ui")).text();
+    await new Promise((done) => setTimeout(done, 1_000));
+    const selector = "#settings-control-reduce-ambient-effects";
+    if (!visible(selector)) {
+      // A page that opened with Settings open shows it a moment later.
+      const tab = await element("#settings-tab-appearance", 3_000).catch(async () => {
+        (await element('[data-tour="panel-settings"]')).click();
+        return element("#settings-tab-appearance");
+      });
+      tab.click();
+      (await element("#settings-topic-app-style")).click();
+    }
+    const [setting, control] = [await element(selector), await element(`${selector} [role="switch"]`)];
+    const isOn = () => control.getAttribute("aria-checked") === "true";
+    if (pressIt) {
+      const before = isOn();
+      control.click();
+      await until(() => isOn() !== before, "the switch did not change");
+    }
+    const system = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = () => document.documentElement.dataset.marinaraReducedEffects === "true";
+    await until(() => calm() === (isOn() || system), "the page's look does not follow the setting");
+    const { value, writable, configurable } =
+      Object.getOwnPropertyDescriptor(window, "marinaraHardwareAcceleration") ?? {};
+    const note = [...setting.querySelectorAll("label")].slice(1).map((label) => label.textContent);
+    return { told: { value, writable, configurable }, on: isOn(), note: note.join("\n") };
+  }, press);
+  assert.deepEqual(row.told, { value: accelerated, writable: false, configurable: false }, "what the page is told");
+  const expected = { on: row.on, setBy: accelerated ? null : row.note ? "app" : "person" };
+  // The client saves a change after a second.
+  let saved;
+  for (let waited = 0; !isDeepStrictEqual(saved, expected) && waited < 10_000; waited += 250) {
+    await sleep(250);
+    const { value } = await api("/app-settings/ui");
+    const settings = value ? JSON.parse(value) : {};
+    saved = { on: settings.reduceAmbientEffects, setBy: settings.reduceAmbientEffectsSetBy };
+  }
+  assert.deepEqual(saved, expected, "the server keeps the setting as the page shows it, and who set it");
+  return { on: row.on, note: row.note };
+}
+
+/**
+ * App icon in Settings, in the section that reducedEffects leaves open. A page may name an icon only after a click, and the
+ * app takes none that it does not have; one that it has shows at once and at the next start, and the first one comes back.
+ * @param {import("playwright-core").Page} page
+ * @returns {Promise<import("playwright-core").Page>} The window after that new start.
+ */
+async function appIcon(page) {
+  /** The icon that the app says it has, and the one in its settings file. @param {import("playwright-core").Page} of */
+  const icon = async (of) => [
+    await of.evaluate(() => /** @type {any} */ (globalThis).marinaraAppIcon.current()),
+    readSettings().icon,
+  ];
+  /** Playwright's evaluate counts as a click. @param {import("playwright-core").Page} on @param {string} name */
+  const ask = async (on, name, wait = 0) => {
+    await on.evaluate(
+      ([wanted, ms]) => {
+        const choose = () => /** @type {any} */ (globalThis).marinaraAppIcon.choose(wanted);
+        if (ms) setTimeout(choose, Number(ms));
+        else choose();
+      },
+      [name, wait],
+    );
+    await sleep(wait + 1_000);
+  };
+  assert.deepEqual(await icon(page), ["Default", undefined]);
+  const icons = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("#settings-control-app-icon input"), (radio) => radio.getAttribute("value")),
+  );
+  assert.equal(icons.length, 7, `Settings shows the default icon and six others: ${icons}`);
+  // Chromium lets a click count for five seconds.
+  await ask(page, "MariPesto", 6_000);
+  assert.deepEqual(await icon(page), ["Default", undefined], "a page cannot choose without a click");
+  await ask(page, "../icon");
+  assert.deepEqual(await icon(page), ["Default", undefined], "the app takes no icon that it does not have");
+
+  // What the system hears: the Dock a file, or null for the app's own icon, and the window and the tray a picture.
+  await app?.evaluate(({ app: shell, BrowserWindow, Tray }) => {
+    /** @type {unknown[]} */
+    const heard = [];
+    /** @type {any} */ (globalThis).heard = heard;
+    if (shell.dock) shell.dock.setIcon = (file) => void heard.push(file);
+    /** @param {string | import("electron").NativeImage} picture */
+    BrowserWindow.prototype.setIcon = (picture) => void heard.push(typeof picture === "string" || picture.getSize());
+    Tray.prototype.setImage = () => void heard.push("tray");
+  });
+  await page.evaluate(() => {
+    const pesto = document.querySelector('#settings-control-app-icon input[value="MariPesto"]');
+    /** @type {HTMLInputElement} */ (pesto).click();
+  });
+  await sleep(1_000);
+  assert.deepEqual(await icon(page), ["MariPesto", "MariPesto"], "the icon chosen in Settings is saved");
+  assert.equal(
+    await page.evaluate(() =>
+      document.querySelector("#settings-control-app-icon input:checked")?.getAttribute("value"),
+    ),
+    "MariPesto",
+    "Settings marks the icon that the app has",
+  );
+  const heard = await app?.evaluate(() => /** @type {any} */ (globalThis).heard);
+  if (process.platform === "darwin") assert.match(String(heard), /choices-mac\/MariPesto\.png$/u);
+  else assert.deepEqual(heard, [{ width: 256, height: 256 }, "tray"], "the window and the tray show it at once");
+
+  await closeWindow();
+  const again = await launch();
+  await again.waitForFunction(() => /** @type {any} */ (globalThis).marinaraAppIcon.current(), null, { polling: 250 });
+  assert.deepEqual(await icon(again), ["MariPesto", "MariPesto"], "the next start has it");
+  await ask(again, "Default");
+  assert.deepEqual(await icon(again), ["Default", undefined], "the default icon is back");
+  console.log(
+    "[smoke] An icon chosen in Settings showed at once and after a new start, and the default one came back.",
+  );
+  return again;
+}
+
 /** Closes the window the way a person does while Keep running is on, and waits until it is gone. */
 async function closeWindowToTray() {
   await app?.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
@@ -276,7 +475,6 @@ async function closeWindowToTray() {
   assert.equal(left, 0, "the window is gone");
 }
 
-/** Waits until the server answers /api/health on the current origin. */
 async function serverAnswers() {
   let status = 0;
   for (let waited = 0; status !== 200 && waited < 60_000; waited += 250) {
@@ -318,20 +516,61 @@ function running(/** @type {number} */ pid) {
   }
 }
 
+/** The server's process id, from the lease it holds on its store (packages/server/src/platform/writer-lease.ts). */
+const serverProcess = () =>
+  /** @type {number} */ (JSON.parse(readFileSync(join(dataDir, "storage", ".writer-lease", "owner.json"), "utf8")).pid);
+
+/** Quits the app, and kills it when it is still running 20 seconds later. */
+async function endApp() {
+  if (!app) return;
+  const child = app.process();
+  const closing = app.close().catch(() => undefined);
+  if ((await Promise.race([closing, sleep(20_000, "still running")])) !== "still running") return;
+  // On Windows the process Playwright started is the shell around the app. Killing that one alone leaves the app, its
+  // helpers and its server running, and keeps Playwright from ending them at its exit.
+  if (process.platform === "win32")
+    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "inherit" });
+  else child.kill("SIGKILL");
+}
+
+/**
+ * Windows only. An app whose main process hangs can only be killed (endApp). Playwright starts the app through a shell
+ * there, and the shell, the app, its helpers and its server must all be gone after that: with the app only hung, its
+ * server has no reason to stop by itself.
+ */
+async function killHungApp() {
+  origin = `http://127.0.0.1:${await freePort()}`;
+  writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
+  await launch();
+  const hung = /** @type {import("playwright-core").ElectronApplication} */ (app);
+  const helpers = await hung.evaluate(({ app: shell }) => shell.getAppMetrics().map(({ pid }) => pid));
+  const tree = [/** @type {number} */ (hung.process().pid), ...helpers, serverProcess()];
+  hung
+    .evaluate(() => {
+      for (;;);
+    })
+    .catch(() => undefined);
+  await endApp();
+  for (let waited = 0; tree.some(running) && waited < 5_000; waited += 100) await sleep(100);
+  const left = tree.filter(running);
+  if (left.length > 0) spawnSync("taskkill", ["/F", ...left.flatMap((pid) => ["/PID", String(pid)])]);
+  assert.deepEqual(left, [], `none of the hung app's processes (${tree}) outlives the kill`);
+  app = undefined;
+  console.log(`[smoke] An app that hung was killed with everything it had started (${tree.length} processes).`);
+}
+
 /**
  * Kills the app's main process outright, as a crash, a force quit or the task manager does, right after a chat is made
  * while its save is still pending. Only that process ends: on Windows too, process.kill() ends the process and not its
  * tree. Its process id comes from the app itself: on Windows Playwright starts the app through a shell, so
  * app.process() is that shell there, and an AppImage's is its launcher. The server must notice that its app is gone and
- * stop the way Quit stops it, within Quit's bound: its process gone, its writer lease released and the port free. Its
- * process id comes from that lease, which the server holds on the data folder
- * (packages/server/src/platform/writer-lease.ts).
+ * stop the way Quit stops it, within Quit's bound: its process gone, its writer lease released and the port free.
  * @param {string} name
  * @returns {Promise<string>} the chat's id
  */
 async function killApp(name) {
   const lease = join(dataDir, "storage", ".writer-lease");
-  const serverPid = /** @type {number} */ (JSON.parse(readFileSync(join(lease, "owner.json"), "utf8")).pid);
+  const serverPid = serverProcess();
   const mainPid = await /** @type {import("playwright-core").ElectronApplication} */ (app).evaluate(() => process.pid);
   const chat = await createChat(name);
   const killedAt = Date.now();
@@ -388,9 +627,97 @@ async function api(path, method = "GET", body = undefined) {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(60_000),
   });
   assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${await response.clone().text()}`);
   return response.json();
+}
+
+/**
+ * Signing in to Claude belongs to the app's own window. The packaged app adds its secret to the window's requests to
+ * its server, over HTTP and as a WebSocket, and to none that go to another address, and the server offers the sign-in
+ * to those alone: the same requests from this test, another program on the computer, are refused without the secret
+ * and with another one (`wrong`). The checkout's build adds nothing and offers no sign-in. Nothing here starts a
+ * sign-in, which would open a browser. Returns the secret.
+ * @param {import("playwright-core").Page} page
+ * @param {string} [wrong]
+ */
+async function onlyTheWindowSignsIn(page, wrong = makeWindowSecret()) {
+  /** @type {import("node:http").IncomingHttpHeaders[]} */
+  const elsewhereGot = [];
+  const elsewhere = createServer((request, response) => {
+    elsewhereGot.push(request.headers);
+    response.end();
+  });
+  elsewhere.listen(0, "127.0.0.1");
+  await once(elsewhere, "listening");
+  const { port } = /** @type {import("node:net").AddressInfo} */ (elsewhere.address());
+  // What leaves the window, as Chromium sends it.
+  await app?.evaluate(({ session }) => {
+    /** @type {{ url: string, headers: Record<string, string> }[]} */
+    const sent = [];
+    /** @type {any} */ (globalThis).sentByWindow = sent;
+    session.defaultSession.webRequest.onSendHeaders(({ url, requestHeaders }) => {
+      sent.push({ url, headers: requestHeaders });
+    });
+  });
+  const socket = `${origin.replace(/^http/u, "ws")}/smoke-socket`;
+  const window = await page.evaluate(
+    async ([requestHeaders, socketUrl, otherUrl]) => {
+      const status = await (await fetch("/api/connections/claude-code")).json();
+      const cancel = await fetch("/api/connections/claude-code/sign-in/cancel", {
+        method: "POST",
+        headers: requestHeaders,
+        body: "{}",
+      });
+      await new Promise((done) => {
+        const opened = new WebSocket(socketUrl);
+        opened.onclose = opened.onopen = done;
+      });
+      await fetch(otherUrl, { mode: "no-cors" });
+      return { signIn: "signIn" in status, cancel: cancel.status };
+    },
+    /** @type {[Record<string, string>, string, string]} */ ([headers, socket, `http://127.0.0.1:${port}/`]),
+  );
+  elsewhere.close();
+  const sent = /** @type {{ url: string, headers: Record<string, string> }[]} */ (
+    await app?.evaluate(({ session }) => {
+      session.defaultSession.webRequest.onSendHeaders(null);
+      return /** @type {any} */ (globalThis).sentByWindow;
+    })
+  );
+  const secretTo = (/** @type {string} */ url) => {
+    const request = sent.find((one) => one.url === url);
+    assert.ok(request, `the window asked for ${url}: ${sent.map((one) => one.url)}`);
+    return request.headers[WINDOW_SECRET_HEADER];
+  };
+  const status = "/connections/claude-code";
+  const secret = secretTo(`${origin}/api${status}`);
+  assert.equal(elsewhereGot.length, 1, "the window's request to another address arrived");
+  assert.ok(!(WINDOW_SECRET_HEADER in (elsewhereGot[0] ?? {})), "another address gets no secret");
+  assert.equal(secretTo(socket), secret, "a WebSocket to the server carries what other requests to it do");
+  if (packaged) {
+    assert.match(secret ?? "", /^[\w-]{43}$/u, "the window sends the server a secret of 32 bytes");
+    assert.deepEqual(window, { signIn: true, cancel: 200 }, "the window may start and cancel a sign-in");
+  } else {
+    assert.equal(secret, undefined, "the checkout's build sends no secret");
+    assert.deepEqual(window, { signIn: false, cancel: 403 }, "the checkout's build offers no sign-in");
+  }
+  /** @type {Record<string, string>[]} */
+  const fromOutside = [headers, { ...headers, [WINDOW_SECRET_HEADER]: wrong }];
+  for (const asked of fromOutside) {
+    const answer = await (await fetch(`${origin}/api${status}`, { headers: asked })).json();
+    assert.ok(!("signIn" in answer), "another program is offered no sign-in");
+    for (const path of ["/sign-in", "/sign-in/cancel"]) {
+      const refused = await fetch(`${origin}/api${status}${path}`, { method: "POST", headers: asked, body: "{}" });
+      assert.equal(refused.status, 403, `another program's POST ${path} is refused`);
+    }
+  }
+  console.log(
+    `[smoke] ${packaged ? "The window's requests to its server carry its secret and may sign in to Claude" : "The checkout's window sends no secret and is offered no Claude sign-in"}; ` +
+      "another program's are refused.",
+  );
+  return secret;
 }
 
 const EXTENSION_NAME = "Desktop smoke extension";
@@ -409,7 +736,7 @@ const EXTENSION_SOURCE = `
 `;
 
 /**
- * Adds and approves a server-side Personal Extension, the way a person does after turning on External Extensions,
+ * Adds and approves a server-side Personal Extension, the way a person does after turning on External extensions,
  * and waits for its answer in the server console (Settings → Advanced). It must run on the app's own Node in its OS
  * sandbox: Electron's Node, Node's permission model on, and the .env out of reach. Windows has no sandbox for them.
  */
@@ -444,6 +771,122 @@ async function runServerExtension() {
     "the extension ran on Electron's Node in its sandbox and answered",
   );
   console.log("[smoke] A server-side Personal Extension ran in its sandbox on the app's Node and answered.");
+}
+
+// What a script tries in one of Professor Mari's sandboxes, and which Node it runs on. Electron's own bindings
+// (_linkedBinding), which open addresses and programs, are not covered by Node's permission flags.
+const SANDBOX_ATTEMPTS = `
+  const attempt = async (run) => {
+    try { return (await run())?.error?.code ?? "done"; } catch (error) {
+      return error.cause?.code ?? error.code ?? "refused";
+    }
+  };
+  const host = (name) => process.getBuiltinModule(name);
+  const tried = {
+    electron: process.versions.electron,
+    process: await attempt(() => host("node:child_process").spawnSync(process.execPath, ["--version"])),
+    addon: await attempt(() => process.dlopen({ exports: {} }, "addon.node")),
+    bindings: await attempt(() => process._linkedBinding("electron_common_shell")),
+    write: await attempt(() => host("node:fs").writeFileSync(process.env.TMPDIR + "/written", "x")),
+    env: await attempt(() => host("node:fs").readFileSync(${JSON.stringify(envFile)})),
+    network: await attempt(() => fetch("http://127.0.0.1:${new URL(origin).port}/api/health")),
+  };
+`;
+
+/**
+ * Professor Mari's two sandboxes, which are on in a checkout and off in the installed app. A `mari db transform` must
+ * run its script on the app's own Node, with Node's permission flags on. Her shell must have a `node` on a computer
+ * without one: the command keeps only the last folder of her PATH, which is the app's. Her shell runs what a model
+ * answers, so a stand-in for a model sends the command. Windows has no sandbox for either.
+ */
+async function runMariSandboxes() {
+  if (process.platform === "win32") {
+    console.log("[smoke] Skipped Professor Mari's sandboxes: Windows has none.");
+    return;
+  }
+  const electronVersion = await app?.evaluate(() => process.versions.electron);
+  // Both are there outside the sandbox. Seatbelt refuses them; under Bubblewrap the file is not mounted and the network
+  // is an empty one.
+  readFileSync(envFile);
+  await api("/health");
+  const closed =
+    process.platform === "darwin" ? { env: "EPERM", network: "EPERM" } : { env: "ENOENT", network: "ECONNREFUSED" };
+  const { id } = await api("/characters", "POST", { data: { name: "Desktop smoke character" } });
+  const folder = join(scratch, "mari");
+  mkdirSync(folder);
+  const answer = `row.id === ${JSON.stringify(id)} ? { update: { comment: JSON.stringify(tried) } } : undefined`;
+  writeFileSync(join(folder, "transform.mjs"), `${SANDBOX_ATTEMPTS}\nexport default (row) => (${answer});\n`);
+  const transform = await api("/professor-mari/workspace/db/command", "POST", {
+    argv: ["db", "transform", "characters", "transform.mjs"],
+    cwd: folder,
+  });
+  assert.equal(transform.ok, true, `the transform ran: ${transform.error}`);
+  assert.deepEqual(
+    JSON.parse(transform.summary.preview[0].after.comment),
+    {
+      electron: electronVersion,
+      process: "ERR_ACCESS_DENIED",
+      addon: "ERR_DLOPEN_DISABLED",
+      bindings: "refused",
+      write: "ERR_ACCESS_DENIED",
+      ...closed,
+    },
+    "the transform ran on Electron's Node and could do nothing but answer",
+  );
+
+  const script = `${SANDBOX_ATTEMPTS}\nconsole.log("TRIED " + JSON.stringify(tried));`;
+  const quoted = `'${script.replaceAll("'", "'\\''")}'`;
+  const command = `PATH="\${PATH##*:}"; node --input-type=module --eval ${quoted}`;
+  let asked = 0;
+  const model = createServer((request, response) => {
+    request.resume().on("end", () => {
+      const turn =
+        asked++ === 0
+          ? { say: "", commands: [{ name: "bash", arguments: { command, timeout: 30 } }], stop: false }
+          : { say: "Done.", commands: [], stop: true };
+      const chunk = { choices: [{ index: 0, delta: { content: JSON.stringify(turn) }, finish_reason: "stop" }] };
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.end(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`);
+    });
+  });
+  model.listen(0, "127.0.0.1");
+  await once(model, "listening");
+  const { port } = /** @type {import("node:net").AddressInfo} */ (model.address());
+  try {
+    await api("/professor-mari/workspace/runtime", "PUT", { runtime: "classic" });
+    const connection = await api("/connections", "POST", {
+      name: "Desktop smoke model",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${port}/v1`,
+      apiKey: "none",
+      model: "stand-in",
+      maxContext: 65536,
+    });
+    const chat = await api(`/chats/internal/professor-mari?connectionId=${connection.id}`);
+    const run = await fetch(`${origin}/api/professor-mari/workspace/prompt`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ chatId: chat.id, connectionId: connection.id, message: "Which Node do you have?" }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const events = await run.text();
+    const ended = events
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => JSON.parse(line.slice(6)))
+      .find(({ type }) => type === "tool_end");
+    const tried = /^TRIED (.*)$/mu.exec(ended?.data.output ?? "")?.[1];
+    assert.ok(tried, `her shell ran the command: ${ended?.data.output ?? events}`);
+    const { electron: shellElectron, env, network } = JSON.parse(tried);
+    assert.deepEqual(
+      { shellElectron, env, network },
+      { shellElectron: electronVersion, ...closed },
+      "node in her shell is the app's own, without the .env or the network",
+    );
+  } finally {
+    model.close();
+  }
+  console.log("[smoke] Professor Mari's data transform and the node in her shell ran on the app's Node, sandboxed.");
 }
 
 /**
@@ -577,8 +1020,8 @@ async function useTlsFromRelativePaths(page) {
     polling: 250,
     timeout: 60_000,
   });
-  const health = await page.evaluate(async () => (await fetch("/api/health")).status);
-  assert.equal(health, 200, "the server answers on TLS");
+  const claudeCode = await page.evaluate(async () => (await fetch("/api/connections/claude-code")).json());
+  assert.ok(claudeCode.signIn, "the server answers on TLS and knows the app's own window there");
   console.log(
     "[smoke] TLS files named relative to the .env's folder: the server serves them and the window trusts them.",
   );
@@ -626,6 +1069,253 @@ async function endSessionWithWindowClosed() {
   return chat;
 }
 
+/**
+ * The packaged app's first start with an empty profile on a system in another language. Returns the words that Electron
+ * then reports as misspelled in a text field of the window's page, and when there are none, what it reports in English.
+ * Linux takes the language from the environment. Windows has none for one program, so there a stub tells the app that the
+ * system is in it. macOS's own spell-checker finds a word's language by itself.
+ * @param {string} language
+ * @param {string[]} words
+ * @param {{ useMenu?: boolean }} [options] useMenu: also uses the right-click menu on the last of the words.
+ */
+async function firstStartIn(language, words, { useMenu = false } = {}) {
+  const folder = join(scratch, language);
+  const data = join(folder, "profile", "data");
+  mkdirSync(data, { recursive: true });
+  const port = await freePort();
+  writeFileSync(join(data, ".env"), `PORT=${port}\n`);
+  const stub = join(folder, "stub.cjs");
+  writeFileSync(
+    stub,
+    `const { app, Menu } = require("electron");
+    // The menu of the last right-click, kept instead of shown.
+    Menu.prototype.popup = function () { globalThis.menu = this; };
+    globalThis.dictionaries = [];
+    app.on("session-created", (session) => {
+      for (const step of ["initialized", "download-begin", "download-success", "download-failure"]) {
+        session.on("spellcheck-dictionary-" + step, (_event, language) => dictionaries.push(language + " " + step));
+      }
+    });
+    if (process.platform === "win32") app.getPreferredSystemLanguages = () => [process.env.SMOKE_LANGUAGE];`,
+  );
+  const system =
+    process.platform === "win32"
+      ? { SMOKE_LANGUAGE: language }
+      : { LANGUAGE: language.split("-")[0], LANG: `${language.replace("-", "_")}.UTF-8` };
+  const run = await launchApp(
+    electronPath,
+    ["--hidden", `--user-data-dir=${dirname(data)}`, keepNetLog(`a first start in ${language}`)],
+    { stub, cwd: appCwd, env: { ...env, ...system } },
+  );
+  /** Types the words again until one is reported: the dictionary may still be loading. @param {string[]} typed */
+  const misspelledOf = async (typed) => {
+    /** @type {string[]} */
+    const misspelled = [];
+    for (const end = Date.now() + 15_000; misspelled.length === 0 && Date.now() < end;) {
+      for (const word of typed)
+        if (await run.evaluate(`(${reportedMisspelling})(${JSON.stringify(word)})`, true)) misspelled.push(word);
+    }
+    return misspelled;
+  };
+  try {
+    const rendered =
+      "require('electron').BrowserWindow.getAllWindows()[0]?.webContents.executeJavaScript(" +
+      "\"document.getElementById('root')?.childElementCount > 0\")";
+    let shown = false;
+    for (let waited = 0; !shown && waited < 120_000; waited += 250) {
+      await sleep(250);
+      shown = await run.evaluate(rendered, true).catch(() => false);
+    }
+    assert.ok(shown, `the window rendered the client in ${language}`);
+    const languages = await run.evaluate("require('electron').session.defaultSession.getSpellCheckerLanguages()");
+    if (process.platform !== "darwin")
+      assert.equal(languages[0]?.split("-")[0], language.split("-")[0], `the spell-checker checks ${languages}`);
+    // A run that was cut short can have left it there.
+    if (useMenu) await forgetWord(run, words.at(-1) ?? "");
+    const misspelled = await misspelledOf(words);
+    // When it reports nothing, the same field is tried in English: a test that sees nothing there either proves nothing.
+    /** @type {string[] | null} */
+    let english = null;
+    if (misspelled.length === 0) {
+      await run.evaluate("require('electron').session.defaultSession.setSpellCheckerLanguages(['en-US'])");
+      english = await misspelledOf(["spelling", "speling"]);
+    }
+    const files = join(dirname(data), "Dictionaries");
+    console.log(
+      `[smoke] A first start in ${language}: the spell-checker checks ${languages}, and of ${words.join(", ")} it ` +
+        `reports ${misspelled.join(", ") || "none"} as misspelled${english ? `, and in English ${english.join(", ") || "none"}` : ""}. ` +
+        `Dictionaries in the profile: ${(existsSync(files) && readdirSync(files).join(", ")) || "none"}. ` +
+        `What Electron says of them: ${(await run.evaluate("dictionaries.join(', ')")) || "nothing"}.`,
+    );
+    if (useMenu) await useRightClickMenu(run, words.at(-1) ?? "", () => misspelledOf(words.slice(-1)));
+    return { misspelled, english };
+  } catch (error) {
+    console.error(`[smoke] The app's output in ${language}:\n${run.output()}`);
+    throw error;
+  } finally {
+    await quitApp(run);
+  }
+}
+
+/**
+ * Runs in the app's own process. Types a word into a text field over the window's page and clicks it with the right
+ * button. Returns what Electron's "context-menu" event says is misspelled there.
+ * @param {string} word
+ */
+async function reportedMisspelling(word) {
+  const { webContents } = require("electron").BrowserWindow.getAllWindows()[0];
+  // Chromium can hold back a page that nobody sees, its spell-check included.
+  webContents.setBackgroundThrottling(false);
+  const click = (/** @type {"left" | "right"} */ button) => {
+    for (const type of /** @type {const} */ (["mouseDown", "mouseUp"])) {
+      webContents.sendInputEvent({ type, button, x: 40, y: 25, clickCount: 1 });
+    }
+  };
+  await webContents.executeJavaScript(`{
+    document.getElementById("smoke-words")?.remove();
+    const field = document.createElement("textarea");
+    field.id = "smoke-words";
+    field.style = "position: fixed; inset: 0; z-index: 2147483647; font: 40px monospace; padding: 0;";
+    document.body.append(field);
+    field.focus();
+  }`);
+  // Chromium checks only what is typed soon after a person's click or key.
+  click("left");
+  await new Promise((done) => setTimeout(done, 250));
+  await webContents.insertText(`${word} `);
+  await new Promise((done) => setTimeout(done, 1_000));
+  const menu = new Promise((done, fail) => {
+    webContents.once("context-menu", (_event, { misspelledWord }) => done(misspelledWord));
+    setTimeout(() => fail(new Error(`a right-click on ${word} asked for no menu`)), 10_000);
+  });
+  click("right");
+  return menu;
+}
+
+/**
+ * Runs in the app's own process. Clicks with the right button where reportedMisspelling does. Returns the word reported
+ * there and the items of the menu that the app made for the click, with "(off)" after one that is greyed out.
+ */
+async function rightClickAgain() {
+  const { webContents } = require("electron").BrowserWindow.getAllWindows()[0];
+  const kept = /** @type {any} */ (globalThis);
+  kept.menu = null;
+  /** @type {string} */
+  const word = await new Promise((done, fail) => {
+    webContents.once("context-menu", (_event, { misspelledWord }) => done(misspelledWord));
+    setTimeout(() => fail(new Error("a right-click was not reported")), 10_000);
+    for (const type of /** @type {const} */ (["mouseDown", "mouseUp"])) {
+      webContents.sendInputEvent({ type, button: "right", x: 40, y: 25, clickCount: 1 });
+    }
+  });
+  const items = /** @type {Electron.MenuItem[]} */ (kept.menu?.items ?? []).map(({ type, label, enabled }) =>
+    type === "separator" ? "---" : enabled ? label : `${label} (off)`,
+  );
+  return { word, items };
+}
+
+/**
+ * Takes a word out of the app's dictionary. On Windows and macOS Electron takes it out of the dictionary of the account
+ * that runs the test too, where it also adds one.
+ * @param {Awaited<ReturnType<typeof launchApp>>} run
+ * @param {string} word
+ */
+const forgetWord = (run, word) =>
+  run.evaluate(
+    `require('electron').session.defaultSession.removeWordFromSpellCheckerDictionary(${JSON.stringify(word)})`,
+  );
+
+/**
+ * Uses the right-click menu on a misspelled word in the field that reportedMisspelling made: the first suggestion takes
+ * the word's place, and after Add to dictionary the word is no longer reported. Then clicks where the menu is another
+ * one, or none. Copy and Paste go through the computer's clipboard, so only a CI run uses them. On macOS they are the
+ * system's own commands, which reach no hidden window.
+ * @param {Awaited<ReturnType<typeof launchApp>>} run
+ * @param {string} word The word in the field, just reported.
+ * @param {() => Promise<string[]>} typeAgain Types it again and returns it once it is reported.
+ */
+async function useRightClickMenu(run, word, typeAgain) {
+  /** @type {() => ReturnType<typeof rightClickAgain>} */
+  const rightClick = () => run.evaluate(`(${rightClickAgain})()`, true);
+  const contents = "require('electron').BrowserWindow.getAllWindows()[0].webContents";
+  /** @type {(code: string) => Promise<any>} */
+  const inPage = (code) => run.evaluate(`${contents}.executeJavaScript(${JSON.stringify(code)})`, true);
+  const text = () => inPage(`document.getElementById("smoke-words").value`);
+  const choose = (/** @type {string} */ id) =>
+    run.evaluate(`void menu.getMenuItemById("${id}").click(null, null, ${contents})`);
+  const until = async (/** @type {() => Promise<boolean>} */ look, /** @type {string} */ what) => {
+    for (const end = Date.now() + 10_000; Date.now() < end; await sleep(100)) if (await look()) return;
+    assert.fail(what);
+  };
+  const names = (/** @type {string[]} */ items) => items.map((item) => item.replace(" (off)", ""));
+  try {
+    const misspelled = await rightClick();
+    assert.equal(misspelled.word, word);
+    const suggestions = misspelled.items.slice(0, misspelled.items.indexOf("Add to dictionary"));
+    assert.ok(suggestions.length > 0 && !suggestions[0].endsWith("(off)"), `suggestions: ${misspelled.items}`);
+    assert.deepEqual(names(misspelled.items.slice(suggestions.length)), [
+      "Add to dictionary",
+      "---",
+      "Cut",
+      "Copy",
+      "Paste",
+    ]);
+    await run.evaluate("menu.items[0].click()");
+    await until(async () => (await text()) === `${suggestions[0]} `, "the first suggestion takes the word's place");
+
+    assert.deepEqual(await typeAgain(), [word], "the word is reported before it is added");
+    await choose("add-to-dictionary");
+    await until(async () => (await rightClick()).word === "", "a word in the dictionary is not reported");
+    assert.equal(await text(), `${word} `);
+    assert.deepEqual(names((await rightClick()).items), ["Cut", "Copy", "Paste"]);
+
+    const copies = Boolean(process.env.CI) && process.platform !== "darwin";
+    if (copies) {
+      await inPage(`document.getElementById("smoke-words").select()`);
+      assert.deepEqual((await rightClick()).items.slice(0, 2), ["Cut", "Copy"]);
+      // Another program can hold the clipboard for a moment, so Copy is chosen until the text is there.
+      await until(async () => {
+        await choose("copy");
+        await sleep(100);
+        return (await run.evaluate("require('electron').clipboard.readText()", true)) === `${word} `;
+      }, "Copy puts the field's text on the clipboard");
+      await inPage(`document.getElementById("smoke-words").value = ""`);
+      assert.deepEqual((await rightClick()).items, ["Cut (off)", "Copy (off)", "Paste"]);
+      await choose("paste");
+      await until(async () => (await text()) === `${word} `, "Paste puts it back");
+    }
+
+    const style = "position: fixed; inset: 0; z-index: 2147483647; font: 40px monospace; padding: 0;";
+    /** @type {Record<string, string[]>} */
+    const others = {};
+    for (const [place, html, select] of [
+      ["a password", `<input id="smoke-words" type="password" value="secret" style="${style}">`, "field.select()"],
+      ["selected text", `<p id="smoke-words" style="${style}">words</p>`, "getSelection().selectAllChildren(field)"],
+      ["nothing", `<p id="smoke-words" style="${style}"></p>`, "getSelection().removeAllRanges()"],
+    ]) {
+      await inPage(`{
+        document.getElementById("smoke-words").outerHTML = ${JSON.stringify(html)};
+        const field = document.getElementById("smoke-words");
+        ${select};
+      }`);
+      others[place] = (await rightClick()).items;
+    }
+    assert.deepEqual(others["a password"].slice(0, 2), ["Cut (off)", "Copy (off)"], "a password is not copied");
+    assert.deepEqual(names(others["a password"]), ["Cut", "Copy", "Paste"]);
+    assert.deepEqual(others["selected text"], ["Copy"]);
+    assert.deepEqual(others.nothing, [], "a click on nothing opens no menu");
+    console.log(
+      `[smoke] The right-click menu on ${word}: ${misspelled.items.join(", ")}. The first suggestion took its place, and ` +
+        `once added to the dictionary it was not reported. ${copies ? "Copy and Paste brought the text back. " : ""}` +
+        `On ${Object.entries(others)
+          .map(([place, items]) => `${place}: ${items.join(", ") || "no menu"}`)
+          .join("; ")}.`,
+    );
+  } finally {
+    await forgetWord(run, word).catch(() => undefined);
+  }
+}
+
 try {
   if (packaged) {
     const check = spawnSync(packaged, [join(desktop, "native-modules.mjs"), root], {
@@ -637,6 +1327,14 @@ try {
     process.stdout.write(check.stdout ?? "");
     assert.equal(check.status, 0, `native modules failed to load:\n${check.stderr}${check.error ?? ""}`);
     console.log("[smoke] The server's native modules load on the packaged app's Node.");
+    const dictionaries = join(root, "dictionaries");
+    const carried = existsSync(dictionaries) ? readdirSync(dictionaries).filter((name) => name.endsWith(".bdic")) : [];
+    assert.equal(
+      carried.length > 0,
+      process.platform !== "darwin",
+      "only Windows and Linux carry spelling dictionaries",
+    );
+    console.log(`[smoke] Spelling dictionaries in the app: ${carried.join(", ") || "none"}.`);
   }
 
   // A log file that cannot be opened (a folder in its place) must not keep the packaged app from starting.
@@ -645,6 +1343,8 @@ try {
   mkdirSync(profile, { recursive: true });
   writeFileSync(settingsFile, '{ "keepRunning": ');
   const page = await launch();
+  await page.waitForFunction(clickPastFirstStart, null, { polling: 250, timeout: 120_000 });
+  await page.waitForFunction(clickPastLanguageScreen, null, { polling: 250, timeout: 120_000 });
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
   assert.equal(/** @type {{ status?: string }} */ (await health.json()).status, "ok");
@@ -662,7 +1362,9 @@ try {
     `[smoke] A malformed settings file gave the defaults (hardware acceleration enabled: ${acceleratedByDefault}).`,
   );
   await runServerExtension();
+  if (!packaged) await runMariSandboxes();
 
+  const windowSecret = await onlyTheWindowSignsIn(page);
   if (packaged) {
     // The server offers to download Claude Code, with its size and checked against the hash its build wrote, and
     // starts no download by itself: only a person's test or message does (checked again at the end).
@@ -696,14 +1398,34 @@ try {
   if (packaged) {
     // From here the app's lines reach the log file again (checked at the end).
     rmSync(logFile, { recursive: true, maxRetries: 10 });
-    // A failed GitHub lookup answers 502 with the same install fields.
+    // The server names the installed app. It asks GitHub nothing, because the shell looks for updates itself.
     const updates = /** @type {{ installType?: string, applyUnavailableReason?: string }} */ (
       await (await fetch(`${origin}/api/updates/check`)).json()
     );
-    assert.equal(updates.installType, "standalone", "the packaged app is not a git install");
+    assert.equal(updates.installType, "desktop-app", "the packaged app is not a git install");
     assert.equal(updates.applyUnavailableReason, "unsupported-install", "it cannot update itself yet");
     console.log("[smoke] The update check reports an install that is not a git checkout.");
   }
+
+  // The window has no service workers, so the client shows its message notifications itself, and a click on one brings
+  // the window forward (preload.cjs). Playwright's evaluate counts as a click.
+  await app?.evaluate(({ BrowserWindow }) => {
+    const asked = new Promise((done) =>
+      BrowserWindow.getAllWindows()[0]?.webContents.ipc.once("bring-forward", () => done(true)),
+    );
+    /** @type {any} */ (globalThis).broughtForward = asked;
+  });
+  const notifies = await page.evaluate(() => {
+    window.focus();
+    return { workers: "serviceWorker" in navigator, permission: Notification.permission };
+  });
+  assert.deepEqual(notifies, { workers: false, permission: "granted" });
+  const broughtForward = await Promise.race([
+    app?.evaluate(() => /** @type {any} */ (globalThis).broughtForward),
+    sleep(10_000, "no word"),
+  ]);
+  assert.equal(broughtForward, true, "the shell heard the page ask for the focus");
+  console.log("[smoke] The window has no service worker, and a page asking for the focus brings the window forward.");
 
   // The listener is in place before the second copy starts.
   await app?.evaluate(({ app: shell }) => {
@@ -724,27 +1446,41 @@ try {
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the first copy's server still answers");
   console.log("[smoke] A second copy handed over to the open one and exited.");
 
-  // A new window and a link to another site go to the system browser (recorded here, not opened); the window stays.
+  // A new window and a link to another site go to the system browser, and an email address to the mail app (recorded
+  // here, not opened); the window stays. An address of any other kind goes nowhere.
   await app?.evaluate(({ shell }) => {
     /** @type {string[]} */
     const opened = [];
     /** @type {any} */ (globalThis).openedOutside = opened;
     shell.openExternal = async (url) => void opened.push(url);
   });
-  await page.evaluate(() => {
-    window.open("https://example.org/new-window");
-    location.href = "https://example.com/elsewhere";
-  });
   /** @type {string[]} */
   let opened = [];
-  for (let waited = 0; opened.length < 2 && waited < 10_000; waited += 100) {
-    await sleep(100);
-    opened = (await app?.evaluate(() => /** @type {any} */ (globalThis).openedOutside)) ?? [];
-  }
-  assert.deepEqual(opened.sort(), ["https://example.com/elsewhere", "https://example.org/new-window"]);
+  /** @type {(count: number) => Promise<void>} */
+  const openedReach = async (count) => {
+    for (let waited = 0; opened.length < count && waited < 10_000; waited += 100) {
+      await sleep(100);
+      opened = (await app?.evaluate(() => /** @type {any} */ (globalThis).openedOutside)) ?? [];
+    }
+  };
+  await page.evaluate(() => {
+    window.open("other-app:open");
+    window.open("https://example.org/new-window");
+    location.href = "mailto:someone@example.com";
+  });
+  await openedReach(2);
+  await page.evaluate(() => {
+    location.href = "https://example.com/elsewhere";
+  });
+  await openedReach(3);
+  assert.deepEqual(opened.sort(), [
+    "https://example.com/elsewhere",
+    "https://example.org/new-window",
+    "mailto:someone@example.com",
+  ]);
   assert.equal(new URL(page.url()).origin, origin, "the window stays on the server's address");
   assert.equal(app?.windows().length, 1, "no second window opened");
-  console.log("[smoke] Another site and a new window went to the system browser; the window stayed on the app.");
+  console.log("[smoke] Another site, a new window and an email address left the app; the window stayed on it.");
 
   // PORT changes in .env, then an in-app restart: the server comes back on the new port and the window follows it.
   const before = origin;
@@ -757,6 +1493,12 @@ try {
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the restarted server answers on the new port");
   await assert.rejects(fetch(`${before}/api/health`), "nothing is left on the old port");
   console.log("[smoke] After PORT changed and an in-app restart, the window followed the server to the new port.");
+  // The first server's secret is the wrong one now.
+  const secrets = [windowSecret, await onlyTheWindowSignsIn(page, windowSecret)].filter(
+    (secret) => secret !== undefined,
+  );
+  assert.equal(new Set(secrets).size, packaged ? 2 : 0, "each start of the server gets a secret of its own");
+  assert.ok(!secrets.some((secret) => output.includes(secret)), "neither the app nor its server prints a secret");
 
   // Keep running on: closing the window frees it (no page process) while the server keeps answering, and the app says
   // once where it went.
@@ -770,8 +1512,7 @@ try {
   );
   await closeWindowToTray();
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the server still answers with the window closed");
-  // The window's page process exits with it. A service worker keeps a process of its own until Chromium stops it
-  // after 30 idle seconds, which it never does while DevTools (Playwright here) is attached to the worker.
+  // The window's page process exits with it, and no service worker keeps another.
   /** @type {{ renderers: number[], pages: number, workers: number } | undefined} */
   let left;
   for (let waited = 0; waited < 15_000; waited += 250) {
@@ -784,14 +1525,10 @@ try {
       pages: webContents.getAllWebContents().length,
       workers: Object.keys(session.defaultSession.serviceWorkers.getAllRunning()).length,
     }));
-    if (!left?.renderers.includes(/** @type {number} */ (pageProcess))) break;
+    if (!left?.renderers.length) break;
   }
-  assert.ok(pageProcess && !left?.renderers.includes(pageProcess), "the window's page process exited");
-  assert.equal(left?.pages, 0, "no page is left");
-  assert.ok(
-    (left?.renderers.length ?? 0) <= (left?.workers ?? 0),
-    `no renderer is left but the service workers': ${JSON.stringify(left)}`,
-  );
+  assert.ok(pageProcess, "the window had a page process");
+  assert.deepEqual(left, { renderers: [], pages: 0, workers: 0 }, "no page, renderer or service worker is left");
   assert.deepEqual(await shown(), ["Marinara Engine is still running"], "the app said once that it is still running");
   assert.equal(readSettings().noticeShown, true, "the notice is recorded as shown");
   console.log("[smoke] With Keep running on, closing the window left the server answering and no page process.");
@@ -863,18 +1600,30 @@ try {
 
   // The app's main process killed outright: its server stops by itself and keeps a save made just before.
   const killedChat = await killApp("Desktop smoke killed app chat");
-  await launch();
+  const accelerated = await launch();
   await chatIsThere(killedChat, "Desktop smoke killed app chat");
   console.log(
     "[smoke] The app's main process was killed; its server stopped by itself and kept a save made just before.",
   );
+
+  const untouched = { on: false, note: "" };
+  assert.deepEqual(await reducedEffects(accelerated, { accelerated: true }), untouched, "the full look by default");
 
   // Hardware acceleration off: the switch is saved and asks to restart. Later keeps the app running; turned back on
   // to what this run started with, there is nothing to ask; Restart now goes through Quit's graceful stop and asks
   // Electron to start the app again (recorded here, so the test starts the next copy itself).
   await catchNotices();
   await app?.evaluate(({ app: shell }) => {
-    shell.relaunch = (options) => void process.stdout.write(`[smoke] relaunch requested ${JSON.stringify(options)}\n`);
+    const recorded = (/** @type {unknown[]} */ ...args) => {
+      process.stdout.write(`[smoke] relaunch requested ${JSON.stringify(args)}\n`);
+    };
+    shell.relaunch = recorded;
+    // An AppImage starts its next copy through a shell.
+    const childProcess = process.getBuiltinModule("node:child_process");
+    childProcess.spawn = /** @type {any} */ (
+      (/** @type {unknown[]} */ ...args) => (recorded(...args), { on() {}, unref() {} })
+    );
+    process.getBuiltinModule("node:module").syncBuiltinESMExports();
   });
   // A switch that cannot be saved (a folder in the way of the new file) is set back and says so, with no restart.
   mkdirSync(`${settingsFile}.tmp`);
@@ -908,7 +1657,7 @@ try {
 
   const sessionChat = process.platform === "win32" ? await endSessionWithWindowClosed() : null;
 
-  const reopened = await launch();
+  let reopened = await launch();
   await chatIsThere(restartChat, "Desktop smoke restart chat");
   if (sessionChat) await chatIsThere(sessionChat, "Desktop smoke session chat");
   assert.equal(await trayItem("hardware-acceleration", { click: false }), false);
@@ -923,6 +1672,39 @@ try {
       (acceleratedByDefault ? "." : " (this machine draws in software either way)."),
   );
 
+  // Without it the client has turned Reduce motion and effects on, and its row says why. From then on the setting is the
+  // person's: off by hand, it is off at the next start too, and on by hand, it is on after acceleration came back.
+  assert.deepEqual(
+    await reducedEffects(reopened, { accelerated: false }),
+    { on: true, note: TURNED_ON_BY_APP },
+    "without hardware acceleration the app turned Reduce motion and effects on",
+  );
+  assert.deepEqual(await reducedEffects(reopened, { accelerated: false, press: true }), { on: false, note: "" });
+  // Ending the session on Windows left Keep running on, and closing the window would not end the app.
+  if (await trayItem("keep-running", { click: false })) assert.equal(await trayItem("keep-running"), false);
+  await closeWindow();
+  reopened = await launch();
+  assert.deepEqual(
+    await reducedEffects(reopened, { accelerated: false }),
+    { on: false, note: "" },
+    "turned off by hand, it stays off at the next start",
+  );
+  assert.deepEqual(await reducedEffects(reopened, { accelerated: false, press: true }), { on: true, note: "" });
+  await catchNotices();
+  assert.equal(await trayItem("hardware-acceleration"), true);
+  await closeWindow();
+  reopened = await launch();
+  assert.deepEqual(
+    await reducedEffects(reopened, { accelerated: true }),
+    { on: true, note: "" },
+    "with acceleration on, a person's own choice stays",
+  );
+  console.log(
+    "[smoke] Without hardware acceleration the app turned Reduce motion and effects on and said why; off by hand it " +
+      "stayed off after a new start, and on by hand it stayed on with acceleration back on.",
+  );
+
+  reopened = await appIcon(reopened);
   if (packaged) await useTlsFromRelativePaths(reopened);
 
   // A restart onto a PORT that cannot be used: the app says so and quits instead of staying open without a server.
@@ -935,6 +1717,7 @@ try {
   console.log("[smoke] A restart onto an unusable PORT was reported and the app quit.");
 
   if (appFolder && appFolderBefore) {
+    own.used();
     const storage = join(dataDir, "storage");
     assert.ok(existsSync(storage) && readdirSync(storage).length > 0, `the data is in ${dataDir}`);
     assert.ok(existsSync(envFile), `the .env is in ${dataDir}`);
@@ -950,6 +1733,7 @@ try {
     }
     const log = logFiles.map((file) => readFileSync(file, "utf8")).join("");
     assert.match(log, /"bootId"/u, "the server's own lines reach the log file");
+    assert.ok(!secrets.some((secret) => log.includes(secret)), "the window's secrets are not in the log");
     assert.match(log, /PORT 65536 do not make a valid address/u, "the app's own messages reach the log file");
     const after = snapshot(appFolder);
     const changed = [...new Set([...appFolderBefore.keys(), ...after.keys()])].filter(
@@ -958,17 +1742,37 @@ try {
     assert.deepEqual(changed, [], "nothing inside the app's folder was created, changed or removed");
     console.log(`[smoke] The data, .env and log are in ${profile}, and the app's folder is unchanged.`);
   }
+  const spelling =
+    packaged && process.platform !== "darwin"
+      ? {
+          polish: await firstStartIn("pl-PL", ["książka", "ksiąszka"], { useMenu: true }),
+          italian: await firstStartIn("it-IT", ["parola", "parrola"]),
+        }
+      : null;
+  if (packaged && process.platform === "darwin") {
+    const { misspelled } = await firstStartIn("en-US", ["receive", "recieve"], { useMenu: true });
+    assert.deepEqual(misspelled, ["recieve"], "macOS checks the spelling");
+  }
+  if (process.platform === "win32") await killHungApp();
+  if (packaged) asksNobodyOutside();
+  if (spelling) {
+    assert.deepEqual(spelling.polish.misspelled, ["ksiąszka"], "Polish is checked with the app's own dictionary");
+    // The app carries no Italian dictionary, so Linux checks nothing. Windows may have a spell-checker for Italian.
+    if (process.platform === "linux") {
+      assert.deepEqual(
+        spelling.italian,
+        { misspelled: [], english: ["speling"] },
+        "Italian is not checked, English is",
+      );
+    }
+  }
   console.log("[smoke] Desktop smoke passed.");
 } catch (error) {
   process.exitCode = 1;
   console.error(error);
   console.error(`[smoke] The app's output:\n${output}`);
 } finally {
-  if (app) {
-    const closing = app.close().catch(() => undefined);
-    if ((await Promise.race([closing, sleep(20_000, "still running")])) === "still running")
-      app.process().kill("SIGKILL");
-  }
+  await endApp();
   // SIGTERM first, which the server handles as it handles Quit, so its own children (the extension sandbox) stop too.
   if (leftoverServer && running(leftoverServer)) {
     process.kill(leftoverServer, "SIGTERM");

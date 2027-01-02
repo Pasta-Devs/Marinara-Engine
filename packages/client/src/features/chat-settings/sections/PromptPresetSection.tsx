@@ -8,9 +8,6 @@ import { PresetPickerField, type LibraryPreset } from "../../../components/ui/Li
 
 type PromptPresetOption = LibraryPreset;
 
-// The native select's look (mari-preset-native-select gives the chrome field colours), on the picker's trigger.
-const PROMPT_PRESET_TRIGGER_CLASS =
-  "mari-preset-native-select w-full min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-shadow focus-visible:ring-[var(--primary)]/40";
 const QUICK_PRESET_EDITOR_SECTION_ID = "prompt-preset-editor";
 
 interface PromptPresetSectionProps {
@@ -53,7 +50,7 @@ export function PromptPresetSection({
             value={promptPresetId ?? ""}
             presets={presets}
             ariaLabel={localizeUi("ui.chatSettings.conversationpromptsection.promptPreset")}
-            triggerClassName={PROMPT_PRESET_TRIGGER_CLASS}
+            triggerClassName="mari-chrome-field mari-chrome-field--compact w-full min-w-0"
             onChange={(value) => onPromptPresetChange(value || null)}
           />
         </div>

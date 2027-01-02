@@ -150,7 +150,7 @@ test("A tactical fight at a place with a hand-made battlefield is fought on it a
   });
   try {
     await mountBattle(page, testInfo, chatId);
-    await expect(page.getByRole("button", { name: "End Turn", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "End turn", exact: true })).toBeVisible({ timeout: 20_000 });
     // Named in the battlefield line (shown on wide screens, read out on every one).
     await expect(page.locator('[aria-label^="Battlefield:"]')).toHaveAttribute(
       "aria-label",
@@ -171,7 +171,7 @@ test("A tactical fight at a place with a hand-made battlefield is fought on it a
     await page.getByRole("button", { name: "Restart", exact: true }).last().click();
     await expect.poll(() => starts.length).toBe(2);
     expect(starts[1]?.battlefield).toBeUndefined();
-    await expect(page.getByRole("button", { name: "End Turn", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "End turn", exact: true })).toBeVisible();
     // Named in the battlefield line (shown on wide screens, read out on every one).
     await expect(page.locator('[aria-label^="Battlefield:"]')).toHaveAttribute(
       "aria-label",

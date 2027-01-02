@@ -1,3 +1,5 @@
+import { translate } from "../localization/i18n";
+
 export function isHostDeviceBrowser(): boolean {
   if (typeof window === "undefined") return true;
   if (window.location.protocol === "file:") return true;
@@ -14,12 +16,21 @@ export function isHostDeviceBrowser(): boolean {
   );
 }
 
-export const HOST_DEVICE_FILE_MANAGER_MESSAGE =
-  "System folders can only be opened from the device hosting Marinara Engine.";
+/**
+ * Whether nobody between this page and its Engine can read what it sends: HTTPS, an Engine on this device, or the
+ * iPhone app's own address (marinara-ui://app), which reaches no network. The browser's secure context is all three.
+ */
+export function isPrivateConnection(): boolean {
+  return window.isSecureContext;
+}
+
+export function hostDeviceFileManagerMessage(): string {
+  return translate("files.openFolderOnHostOnly");
+}
 
 export class HostDeviceFileManagerError extends Error {
   constructor() {
-    super(HOST_DEVICE_FILE_MANAGER_MESSAGE);
+    super(hostDeviceFileManagerMessage());
     this.name = "HostDeviceFileManagerError";
   }
 }

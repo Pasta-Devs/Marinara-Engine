@@ -3,7 +3,7 @@
 // opens into the details the fight sent for that combatant.
 //
 // Every number is the view's. The rows only print it; the Player/AI choice is sent to the server,
-// which owns who controls whom, exactly as the old "Party control" strip did.
+// which owns who controls whom.
 import { useRulesetText } from "../../lib/ruleset-text";
 import { Fragment } from "react";
 import {
@@ -140,7 +140,7 @@ export function RulesetTurnOrder({
   });
   const unitById = new Map(units.map((unit) => [unit.id, unit]));
   // The leader is the character the player plays as their own, as the fight says; else whoever of the
-  // party is still standing first, as the old controls said. Theirs is shown and locked.
+  // party is still standing first. Theirs is shown and locked.
   const leader = view.lead ?? units.find((unit) => unit.side === "player" && unit.hp > 0)?.id;
   // In a shared room only the viewer's own are theirs to command; the rest say who plays them.
   const yours = (id: string) => !view.yours || view.yours.includes(id);
@@ -175,7 +175,7 @@ export function RulesetTurnOrder({
             placeholder={t("game.combat.ai.allCompanionsMixed")}
             disabled={locked}
             onChange={(next) => onControlCompanions(next as CombatController)}
-            className="h-6 min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1 text-[0.7rem] text-[var(--foreground)] disabled:opacity-60"
+            className="mari-chrome-field mari-chrome-field--compact h-6 min-h-0 min-w-0 px-1 py-0"
             options={[
               { value: "ai", label: t("game.combat.ai.allCompanionsAi") },
               { value: "manual", label: t("game.combat.ai.allCompanionsManual") },
@@ -228,6 +228,7 @@ export function RulesetTurnOrder({
             // only on the classic status list).
             combatant.legendary
               ? t("game.combat.ruleset.status.legendary", {
+                  count: combatant.legendary.max,
                   points: combatant.legendary.points,
                   max: combatant.legendary.max,
                 })
@@ -328,7 +329,7 @@ export function RulesetTurnOrder({
                     value={unit?.controller ?? "ai"}
                     disabled={locked || combatant.down || combatant.defeated}
                     onChange={(next) => onControl(combatant.id, next as CombatController)}
-                    className="h-6 min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1 text-[0.7rem] text-[var(--foreground)] disabled:opacity-60"
+                    className="mari-chrome-field mari-chrome-field--compact h-6 min-h-0 min-w-0 px-1 py-0"
                     options={[
                       { value: "manual", label: t("game.combat.ai.manual") },
                       { value: "ai", label: t("game.combat.ai.automatic") },

@@ -1,0 +1,235 @@
+[
+  {
+    "name": "AI Horde",
+    "about": "Its logo, on the connections that use it.",
+    "source": "https://github.com/Haidra-Org/AI-Horde",
+    "licence": "AGPL-3.0",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/client/src/assets/provider-icons/horde.png"]
+  },
+  {
+    "name": "Babel helpers (@oxc-project/runtime)",
+    "about": "Helper functions Vite's compiler adds to the interface.",
+    "source": "https://github.com/oxc-project/oxc",
+    "licence": "MIT",
+    "copyright": ["Copyright (c) 2014-present Sebastian McKenzie and other contributors"],
+    "covers": ["@oxc-project+runtime@*"]
+  },
+  {
+    "name": "Beholder-ME",
+    "source": "https://github.com/GetBeholder/Beholder-ME",
+    "licence": "AGPL-3.0-only",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/server/src/services/agents/beholder-normalizer.ts"]
+  },
+  {
+    "name": "Chromium",
+    "about": "Capacitor's reader for the app's own files comes from it.",
+    "source": "https://chromium.googlesource.com/chromium/src",
+    "licence": "BSD-3-Clause",
+    "notice": [
+      "Copyright 2012 The Chromium Authors. All rights reserved.",
+      "",
+      "// Copyright 2015 The Chromium Authors",
+      "//",
+      "// Redistribution and use in source and binary forms, with or without",
+      "// modification, are permitted provided that the following conditions are",
+      "// met:",
+      "//",
+      "//    * Redistributions of source code must retain the above copyright",
+      "// notice, this list of conditions and the following disclaimer.",
+      "//    * Redistributions in binary form must reproduce the above",
+      "// copyright notice, this list of conditions and the following disclaimer",
+      "// in the documentation and/or other materials provided with the",
+      "// distribution.",
+      "//    * Neither the name of Google LLC nor the names of its",
+      "// contributors may be used to endorse or promote products derived from",
+      "// this software without specific prior written permission.",
+      "//",
+      "// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS",
+      "// \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT",
+      "// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR",
+      "// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT",
+      "// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,",
+      "// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT",
+      "// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,",
+      "// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY",
+      "// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT",
+      "// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE",
+      "// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
+    ],
+    "covers": ["@capacitor/android"]
+  },
+  {
+    "package": "esbuild",
+    "from": ".",
+    "about": "Helper functions esbuild adds to the bundle.",
+    "covers": ["<runtime>"]
+  },
+  {
+    "package": "fastify",
+    "from": "packages/server",
+    "about": "The Engine's own router for phones is partly ported from Fastify.",
+    "covers": [
+      "packages/server/src/host-router/errors.ts",
+      "packages/server/src/host-router/hooks.ts",
+      "packages/server/src/host-router/reply.ts"
+    ]
+  },
+  {
+    "name": "Font Awesome Free",
+    "version": "5.15.4",
+    "about": "The path of the d20 icon (dice-d20), written for React, its geometry unchanged.",
+    "source": "https://github.com/FortAwesome/Font-Awesome/blob/5.15.4/svgs/solid/dice-d20.svg",
+    "licence": "CC-BY-4.0",
+    "notice": [
+      "Font Awesome Free 5.15.4 by @fontawesome - https://fontawesome.com",
+      "License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)",
+      "",
+      "Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/"
+    ],
+    "covers": ["packages/client/src/components/ui/TrackerPanelIcon.tsx"]
+  },
+  {
+    "name": "KoboldCpp",
+    "about": "Its logo, on the connections that use it.",
+    "source": "https://github.com/LostRuins/koboldcpp",
+    "licence": "AGPL-3.0",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/client/src/assets/provider-icons/koboldcpp.png"]
+  },
+  {
+    "name": "llama.cpp",
+    "about": "Its logo, on the llama.cpp connection.",
+    "source": "https://github.com/ggml-org/llama.cpp",
+    "licence": "MIT",
+    "copyright": ["Copyright (c) 2023-2026 The ggml authors"],
+    "covers": ["packages/client/src/assets/provider-icons/llamacpp.svg"]
+  },
+  {
+    "name": "Lobe Icons",
+    "about": "Icons of model providers.",
+    "source": "https://github.com/lobehub/lobe-icons",
+    "licence": "MIT",
+    "licenceFile": "packages/client/src/assets/provider-icons/LICENSE",
+    "covers": ["packages/client/src/assets/provider-icons/*"]
+  },
+  {
+    "name": "lower-cost-marinara-media-toapis",
+    "about": "The client for ToAPIs pictures and videos.",
+    "source": "https://github.com/ToAPIs-2025/lower-cost-marinara-media-toapis",
+    "licence": "AGPL-3.0",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/server/src/services/media/toapis-media.ts"]
+  },
+  {
+    "name": "mesh-avatar-studio",
+    "source": "https://github.com/shinshin86/mesh-avatar-studio",
+    "licence": "MIT",
+    "copyright": ["Copyright (c) 2026 Yuki Shindo"],
+    "covers": ["packages/server/src/services/avatars/generation/mesh-layer-builder.ts"]
+  },
+  {
+    "name": "Node.js",
+    "version": "24",
+    "source": "https://github.com/nodejs/node",
+    "licence": "MIT",
+    "licenceFile": "packages/server/src/platform-web/node/LICENSE",
+    "covers": [
+      "packages/server/src/platform-web/host-machine.ts",
+      "packages/server/src/platform-web/node/path.ts",
+      "packages/server/src/platform-web/node/stream.ts",
+      "packages/server/src/platform-web/node/string_decoder.ts",
+      "packages/server/src/platform-web/out-of-range.ts"
+    ]
+  },
+  {
+    "package": "pdfjs-dist",
+    "from": "packages/server/node_modules/pdf-parse",
+    "about": "PDF.js, which pdf-parse holds inside its own file.",
+    "copyright": ["Copyright 2024 Mozilla Foundation"],
+    "covers": ["pdf-parse"]
+  },
+  {
+    "name": "Public Suffix List",
+    "about": "The list of domain endings that OkHttp carries.",
+    "source": "https://publicsuffix.org/list/public_suffix_list.dat",
+    "licence": "MPL-2.0",
+    "notice": [
+      "Note that public_suffix_list.dat is compiled from The Public Suffix List:",
+      "https://publicsuffix.org/list/public_suffix_list.dat",
+      "",
+      "It is subject to the terms of the Mozilla Public License, v. 2.0:",
+      "https://mozilla.org/MPL/2.0/"
+    ],
+    "covers": ["com.squareup.okhttp3:okhttp-android"]
+  },
+  {
+    "package": "rolldown",
+    "from": "packages/client/node_modules/vite",
+    "about": "Helper functions Rolldown adds to the interface.",
+    "covers": ["rolldown/*"]
+  },
+  {
+    "name": "SillyTavern",
+    "about": "The list of known models.",
+    "source": "https://github.com/SillyTavern/SillyTavern",
+    "licence": "AGPL-3.0",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/shared/src/constants/model-lists.ts"]
+  },
+  {
+    "name": "SwarmUI",
+    "about": "Its logo, on the connections that use it.",
+    "source": "https://github.com/mcmonkeyprojects/SwarmUI",
+    "licence": "MIT",
+    "copyright": ["Copyright (c) 2024-2025 Alex \"mcmonkey\" Goodwin"],
+    "covers": ["packages/client/src/assets/provider-icons/swarmui.png"]
+  },
+  {
+    "name": "ThreeTen backport",
+    "about": "Kotlin's standard library derives its date and time code from it.",
+    "source": "https://github.com/ThreeTen/threetenbp",
+    "licence": "BSD-3-Clause",
+    "notice": [
+      "Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos.",
+      "",
+      "All rights reserved.",
+      "",
+      "Redistribution and use in source and binary forms, with or without",
+      "modification, are permitted provided that the following conditions are met:",
+      "",
+      "* Redistributions of source code must retain the above copyright notice,",
+      "  this list of conditions and the following disclaimer.",
+      "",
+      "* Redistributions in binary form must reproduce the above copyright notice,",
+      "  this list of conditions and the following disclaimer in the documentation",
+      "  and/or other materials provided with the distribution.",
+      "",
+      "* Neither the name of JSR-310 nor the names of its contributors",
+      "  may be used to endorse or promote products derived from this software",
+      "  without specific prior written permission.",
+      "",
+      "THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS",
+      "\"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT",
+      "LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR",
+      "A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR",
+      "CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,",
+      "EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,",
+      "PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR",
+      "PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF",
+      "LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING",
+      "NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS",
+      "SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
+    ],
+    "covers": ["org.jetbrains.kotlin:kotlin-stdlib"]
+  },
+  {
+    "name": "Vite",
+    "about": "Helper functions Vite adds to the interface.",
+    "source": "https://github.com/vitejs/vite",
+    "licence": "MIT",
+    "copyright": ["Copyright (c) 2019-present, VoidZero Inc. and Vite contributors"],
+    "covers": ["vite/*"]
+  }
+]

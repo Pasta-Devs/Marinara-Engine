@@ -1,7 +1,7 @@
 // The phone app's connect screen (mobile/connect/): the address a user types becomes the origin the app checks,
 // saves and keeps its web view on.
 import assert from "node:assert/strict";
-import { normalizeAddress } from "../../../mobile/connect/address.mjs";
+import { normalizeAddress, scannedAddress } from "../../../mobile/connect/address.mjs";
 
 const accepted = [
   // No scheme: http, since an Engine on a home network has no certificate.
@@ -43,4 +43,23 @@ const refused = [
 ];
 for (const [input, reason] of refused) {
   assert.deepEqual(normalizeAddress(input), { ok: false, reason }, `"${input}" should be refused as ${reason}`);
+}
+
+// The connect box's scanner: a code holds an address only with its scheme, and by the rules above.
+const codes = [
+  ["http://192.168.1.50:7860", "http://192.168.1.50:7860"],
+  ["HTTPS://Marinara.Example.com/chat/abc?x=1#top", "https://marinara.example.com"],
+  [" http://192.168.1.50:7860\n", "http://192.168.1.50:7860"],
+  ["", ""],
+  ["192.168.1.50:7860", ""],
+  ["marinara", ""],
+  ["WIFI:T:WPA;S:Kitchen;P:secret;;", ""],
+  ["javascript:alert(1)//http://192.168.1.50:7860", ""],
+  ["intent://192.168.1.50:7860/#Intent;scheme=http;end", ""],
+  ["http://alice:secret@192.168.1.50:7860", ""],
+  ["http://192.168.1.50:99999", ""],
+  ["Open http://192.168.1.50:7860", ""],
+];
+for (const [text, address] of codes) {
+  assert.equal(scannedAddress(text), address, `a code with "${text}" should give "${address}"`);
 }

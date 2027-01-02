@@ -44,6 +44,9 @@ const selectorPrompts: string[] = [];
 let decisionAnswers: Record<string, number> = {};
 let selectorAnswer: string[] = [];
 let outputs: string[] = [];
+let agentNote = "Agent note.";
+const noRewrite = JSON.stringify({ editNeeded: false, editedText: "", changes: [] });
+let rewriteOutput = noRewrite;
 const provider = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw);
   if (request.url?.endsWith("/systemone")) {
@@ -75,9 +78,9 @@ const provider = await startFakeProvider((request, response, raw) => {
     sentinel === "ROOM_TRACKER_FIXTURE"
       ? "{}"
       : sentinel === "REWRITE_AGENT_FIXTURE"
-        ? JSON.stringify({ editNeeded: false, editedText: "", changes: [] })
+        ? rewriteOutput
         : sentinel
-          ? "Agent note."
+          ? agentNote
           : outputs.shift();
   assert.notEqual(content, undefined, "unexpected provider request");
   if (body.stream) {
@@ -101,7 +104,7 @@ const inOrder = (text: string, ...parts: string[]) =>
 const count = (text: string, part: string) => text.split(part).length - 1;
 /** The reply an agent was given to process. */
 const responseOf = (prompt: string) =>
-  /<assistant_response>\n([\s\S]*?)\n<\/assistant_response>/u.exec(
+  /<assistant_response\b[^>]*>\n([\s\S]*?)\n<\/assistant_response>/u.exec(
     (JSON.parse(prompt) as Array<{ content: string }>).map((message) => message.content).join("\n"),
   )?.[1] ?? "";
 
@@ -247,6 +250,74 @@ try {
   assert(bobView.includes("USER_SECRET") && bobView.includes("REPLY_SECRET"), "the recipient keeps its whispers");
   assert(!bobView.includes("PERSONA_SECRET") && !bobView.includes("[Private whisper to Bob:"));
 
+  // Masks (#11970): agents read the phrase and its truth in place, hear once how to use them, and what they return
+  // holds only the phrase. Without a mask in what they read, their request says nothing about it.
+  assert(!/\[mask/u.test(latest("POST_AGENT_FIXTURE")), "no mask, no line about it");
+  await chats.patchMetadata(chat.id, { roleplayCommandToggles: { whisper: true, mask: true } });
+  await generate(
+    'A [mask: show="tall guest" truth="KING_OREN"] nods. [whisper: character="Bob" text="MASK_WHISPER"]',
+    alice.id,
+  );
+  const maskSeen = '[mask: show=\\"tall guest\\" truth=\\"KING_OREN\\"]';
+  assert(
+    inOrder(latest("POST_AGENT_FIXTURE"), `A ${maskSeen} nods.`, "[Private whisper to Bob: MASK_WHISPER]"),
+    latest("POST_AGENT_FIXTURE"),
+  );
+  agentNote = 'Watch [mask: show="tall guest" truth="KING_OREN"].';
+  const rewrite = await agents.create({
+    type: "custom-whisper-rewrite",
+    name: "Whisper rewrite",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate: "REWRITE_AGENT_FIXTURE Polish the reply.",
+    settings: { resultType: "text_rewrite", contextSize: 10 },
+  });
+  assert(rewrite);
+  await chats.patchMetadata(chat.id, { activeAgentIds: [pre.type, post.type, rewrite.type] });
+  // A model may also write the command escaped inside JSON.
+  rewriteOutput = JSON.stringify({
+    editNeeded: true,
+    editedText: 'Bob waits by [mask: show="the tall guest" truth="KING_OREN"].',
+    changes: [],
+  }).replace("[mask", "\\u005bmask");
+  const maskedTurn = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: chat.id, forCharacterId: ((outputs = ["Bob waits."]), bob.id) },
+  });
+  agentNote = "Agent note.";
+  rewriteOutput = noRewrite;
+  await chats.patchMetadata(chat.id, { activeAgentIds: [pre.type, post.type] });
+  assert.equal((await chats.listMessages(chat.id)).at(-1)!.content, "Bob waits by the tall guest.");
+  assert.equal(maskedTurn.statusCode, 200, maskedTurn.body);
+  const maskEcho = latest("PRE_AGENT_FIXTURE");
+  assert(maskEcho.includes(maskSeen), maskEcho);
+  assert.equal(count(maskEcho, "use show in anything the user sees"), 1);
+  assert(maskedTurn.body.includes("Watch tall guest."), "the agent's note reaches the user with the phrase");
+  assert(!maskedTurn.body.includes("KING_OREN"), "and never with the truth");
+  assert(!mainPrompts.at(-1)!.includes("KING_OREN"), "nor does it tell Bob");
+  const maskedPackageView = await createCapabilityPersistenceHost(db).listMessages(chat.id);
+  assert(
+    maskedPackageView.some(
+      ({ content, agentContent }) =>
+        content.includes("A tall guest nods.") && agentContent?.includes('truth="KING_OREN"'),
+    ),
+  );
+  const oneMask = {
+    role: "assistant",
+    content: "Here waits a tall guest.",
+    extra: {
+      roleplayCommandActivity: [
+        { command: { type: "mask", show: "tall guest", truth: "KING" }, raw: "", contentOffset: 13 },
+      ],
+    },
+  };
+  assert.equal(
+    roleplayAgentText(oneMask.content, oneMask, new Map()),
+    'Here waits a [mask: show="tall guest" truth="KING"].',
+  );
+  assert.equal(roleplayAgentText(oneMask.content, oneMask, null), oneMask.content);
+
   // Deleted and failed whispers are not live, so no agent reads them.
   const whisper = (text: string, extra: Record<string, unknown>) => ({
     command: { type: "whisper", character: "Bob", text },
@@ -287,15 +358,15 @@ try {
   );
   assert.equal(roleplayAgentText("", onlyWhisper, bobNames), "[Private whisper to Bob: ONLY]");
   assert.equal(roleplayAgentText("[Private whisper]", onlyWhisper, null), "[Private whisper]");
-  // A limit cuts the text and each whisper on their own; whispers whose places are cut off follow it, in order.
+  // Whispers without a place of their own follow the text, in order.
   const lateWhispers = {
     role: "assistant",
     content: "Plain.",
     extra: { roleplayCommandActivity: [whisper("FIRST", {}), whisper("SECOND", {})] },
   };
   assert.equal(
-    roleplayAgentText("Plain.", lateWhispers, bobNames, false, 3),
-    "Pla [Private whisper to Bob: FIR] [Private whisper to Bob: SEC]",
+    roleplayAgentText("Plain.", lateWhispers, bobNames),
+    "Plain. [Private whisper to Bob: FIRST] [Private whisper to Bob: SECOND]",
   );
   // A continue that added only a whisper reads as that whisper, without the message's earlier ones.
   const continuedOnlyWhisper = {
@@ -306,15 +377,6 @@ try {
   assert.equal(roleplayAgentContinuation("", continuedOnlyWhisper, 1, bobNames), "[Private whisper to Bob: ADDED]");
 
   // A retried agent reads the retried reply with its whispers; a rewrite agent edits only its public text.
-  const rewrite = await agents.create({
-    type: "custom-whisper-rewrite",
-    name: "Whisper rewrite",
-    phase: "post_processing",
-    connectionId: connection.id,
-    promptTemplate: "REWRITE_AGENT_FIXTURE Polish the reply.",
-    settings: { resultType: "text_rewrite", contextSize: 10 },
-  });
-  assert(rewrite);
   await chats.patchMetadata(chat.id, { activeAgentIds: [pre.type, post.type, rewrite.type] });
   const firstReply = (await chats.listMessages(chat.id)).find((message) => message.content.startsWith("Before."))!;
   const retryReply = await app.inject({
@@ -577,15 +639,13 @@ try {
   }
   assert(!mainPrompts.at(-1)!.includes("SMART_USER_SECRET"), "Alice, not a recipient, misses the user's whisper");
   assert(mainPrompts.at(-1)!.includes("SMART_REPLY_SECRET"), "Alice keeps the whisper she sent");
-  // The chat-model selector gives a turn's text and each whisper 900 characters apiece, so a long whisper, such as
-  // a vision, does not crowd the question asked aloud out of the line.
+  // The chat-model selector reads a long whisper, such as a vision, and the question asked aloud after it whole.
   const vision = `LONG_VISION${"x".repeat(1_050)}`;
   await generate("Alice answers.", undefined, {
     userMessage: `[whisper: character="Bob" text="${vision}"] Alice, what do you think?`,
   });
   const longTurn = selectorPrompts.at(-1)!;
-  assert(longTurn.includes(`[Private whisper to Bob: ${vision.slice(0, 900)}] Alice, what do you think?`), longTurn);
-  assert(!longTurn.includes(vision.slice(0, 901)), "the whisper is cut to its own 900 characters");
+  assert(longTurn.includes(`[Private whisper to Bob: ${vision}] Alice, what do you think?`), longTurn);
   await chats.patchMetadata(chat.id, { groupResponseOrder: "manual" });
 
   // A hosted room shows agent output to every participant, so its agents get no whispers.
@@ -638,7 +698,7 @@ try {
     enableTools: false,
     enableMemoryRecall: false,
     roleplayCommandsEnabled: true,
-    roleplayCommandToggles: { whisper: true },
+    roleplayCommandToggles: { whisper: true, mask: true },
     groupChatMode: "individual",
     groupResponseOrder: "manual",
   });
@@ -646,6 +706,11 @@ try {
     chatId: roomChat.id,
     role: "user",
     content: 'The door creaks. [whisper: character="Alice" text="ROOM_SECRET"]',
+  });
+  await chats.createMessage({
+    chatId: roomChat.id,
+    role: "user",
+    content: '[mask: show="A stranger" truth="ROOM_TRUTH"] steps in.',
   });
   await chats.patchMetadata(roomChat.id, { multiplayer: room });
   const runRoom = async (output: string, forCharacterId?: string) => {
@@ -672,6 +737,7 @@ try {
   const roomTracker = latest("ROOM_TRACKER_FIXTURE");
   assert(roomTracker.includes("The door creaks."), "the room's tracker ran on the room's history");
   assert(!roomTracker.includes("ROOM_SECRET"), "a room's agents never read a whisper");
+  assert(roomTracker.includes("A stranger steps in.") && !/ROOM_TRUTH|\[mask/u.test(roomTracker), "nor a truth");
   // Nor does the room's Smart speaker selection.
   await chats.patchMetadata(roomChat.id, { groupResponseOrder: "smart" });
   selectorAnswer = [bob.id];
@@ -699,6 +765,7 @@ try {
   });
   assert.equal(ended.statusCode, 200, ended.body);
   assert(latest("ROOM_TRACKER_FIXTURE").includes("[Private whisper to Alice: ROOM_SECRET]"));
+  assert(latest("ROOM_TRACKER_FIXTURE").includes('[mask: show=\\"A stranger\\" truth=\\"ROOM_TRUTH\\"] steps in.'));
   const endedView = await persistence.listMessages(roomChat.id);
   assert(
     endedView.some((message) => message.agentContent === "The door creaks. [Private whisper to Alice: ROOM_SECRET]"),

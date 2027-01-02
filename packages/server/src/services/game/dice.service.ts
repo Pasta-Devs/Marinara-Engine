@@ -39,8 +39,6 @@ import { SKILL_CHECK_MAX_DC, SKILL_CHECK_MIN_DC } from "./skill-check-resolution
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 import type { DB } from "../../db/connection.js";
 
-export { isDiceNotation } from "@marinara-engine/shared";
-
 /**
  * Whether `rollDice` takes this notation: any NdM or pool, except a pool past the dice ceilings.
  * A pool is refused there rather than trimmed, since trimming the dice would change which of them
@@ -51,10 +49,7 @@ export function isRollableDiceNotation(notation: string): boolean {
   return !!parsed && (!parsed.keep || isWithinDiceLimits(parsed));
 }
 
-/**
- * Parse and roll dice using NdM notation (e.g. "2d6+3", "d20", "4d8-1").
- * Returns individual rolls, modifier, and total.
- */
+/** Parse and roll dice in NdM notation ("2d6+3", "d20", "4d8-1"). */
 export function rollDice(notation: string): DiceRollResult {
   const parsed = parseDicePool(notation);
   if (!parsed) {
@@ -167,8 +162,7 @@ export function createGameRollTagRegex(): RegExp {
  * Read a `[dice:]` body the pool prompt produced: a leading NdM notation, whatever record
  * the model wrote after it, and a `pool=` slot name.
  *
- * A body with no `pool=` is not a pool tag and is left to the paths that already handle
- * it, which is what keeps a historical record reading exactly as it always did.
+ * A body with no `pool=` is not a pool tag and is left to the paths that already handle it.
  */
 export function readPoolDiceBody(
   body: string,
@@ -200,11 +194,9 @@ function serializeDiceRecord(result: DiceRollResult, pool?: string): string {
 /**
  * Resolve fresh model requests; historical messages are never passed through this roller.
  *
- * `pool` is supplied by exactly one caller — generation post-processing, for the newly
- * generated segment only — and is what tells a record the model just wrote apart from one
- * read back out of a saved message. The two are the same bytes, so the distinction cannot
- * live in the text; carrying it out of band is what keeps every other reader, and every
- * already-saved transcript, behaving byte for byte as it does today.
+ * `pool` is supplied only by generation post-processing, for the newly generated segment. A record
+ * the model just wrote and one read back from a saved message are the same bytes, so the
+ * distinction is carried out of band and saved transcripts keep reading the same.
  */
 export function resolveGameDiceRequests(
   content: string,
@@ -251,7 +243,7 @@ export function resolveGameDiceRequests(
           // claim rather than saved as written; the head is kept as the bare ask it may
           // have been. Only reachable with a live pool, so a re-read is untouched.
           const head = body.trim().split(/[\s=]/, 1)[0] ?? "";
-          reportUnresolved(body, "A pool record needs a readable NdM notation; its numbers were dropped.");
+          reportUnresolved(body, "A pool record needs a readable NdM notation; its numbers were removed.");
           return `[dice: ${head}]`;
         }
         // Widened for the pool's slot name only. Widening it is necessary and not
@@ -312,9 +304,8 @@ export function resolveGameDiceRequests(
     const declaredRolls = attributes.get("rolls")?.split(/[|,]/).map(Number);
 
     // The sighted pool, for a declared non-d20 check
-    // The engine COMPUTES this record rather than checking it: it spends the next
-    // unconsumed values of the declared size in reading order, bounds the DC — which this
-    // path has never bounded for a written tag — and re-serializes. What the model wrote
+    // The engine COMPUTES this record rather than checking it: it spends the next unconsumed values
+    // of the declared size in reading order, bounds the DC and re-serializes. What the model wrote
     // in pool= and rolls= is compared and never obeyed.
     let poolResult: DiceRollResult | null = null;
     let poolName: string | undefined;
@@ -329,7 +320,7 @@ export function resolveGameDiceRequests(
       // The per-die threshold rides along: without it a success pool has no counting rule,
       // and every later reader would refuse the ask instead of rolling it.
       if (!spent)
-        return sparse("The pool held no value for this check; no outcome has been determined.", {
+        return sparse("The dice pool had no value left for this check, so there is no result yet.", {
           threshold: tag.threshold,
         });
       pool.audit(spent.spent, {
@@ -392,11 +383,8 @@ export function resolveGameDiceRequests(
 /**
  * Spend the pool for one NdM notation, or refuse the whole tag.
  *
- * Refuse, never partially spend: a tag that narrated three of the four dice it declared
- * would be the engine inventing the shape of a roll, and the queue's own accounting would
- * disagree with what the turn reported. An unpooled size is the same refusal — the
- * grammar allows a hundred dice of a thousand sides and pre-loading that space is not
- * possible, so `7d13` is an overflow rather than a pool miss.
+ * Never a partial spend: a tag that narrated three of the four dice it declared would disagree with
+ * the queue's own accounting. An unpooled size (`7d13`) is refused the same way, as an overflow.
  */
 function spendPoolForNotation(
   pool: GameDicePoolSession,
@@ -434,10 +422,8 @@ function spendPoolForNotation(
  * The pool's `[dice:]` arm: spend the declared dice, write the engine's own record with
  * the slot named on it, and report an overflow as the bare request it started as.
  *
- * On overflow nothing is rolled and nothing is written. No value exists, the engine
- * cannot invent one, and by the one-request guarantee it must not send a second request
- * to obtain one — so the tag goes back to the bare ask and the number is owed to the
- * next turn.
+ * On overflow nothing is rolled or written, and by the one-request guarantee no second request is
+ * sent: the tag goes back to the bare ask and the number is owed to the next turn.
  */
 function resolvePoolDiceTag(
   pool: GameDicePoolSession,

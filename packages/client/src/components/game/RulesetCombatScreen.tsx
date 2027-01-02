@@ -146,7 +146,7 @@ export function RulesetCombatScreen({
   // Before the first turn the player sets their own down, and nobody acts until they begin.
   const deploy = !ended && onDeploy ? view.deploy : undefined;
   const [deployPick, setDeployPick] = useState<string | null>(null);
-  // A tap that sets nobody down says why (a bad tap did nothing at all).
+  // A tap that sets nobody down says why.
   const [deployNote, setDeployNote] = useState(false);
   const placingId = deploy ? (deploy.ids.find((id) => id === deployPick) ?? deploy.ids[0]) : undefined;
   const placing = useMemo(
@@ -174,11 +174,10 @@ export function RulesetCombatScreen({
     if (optionsBox.current) optionsBox.current.scrollTop = 0;
   }, [view.actorId, view.round, window?.id]);
 
-  // A phone
-  // The board, the pane, the turn order and the log are four tabs. A step finished on the board takes the phone to the board,
-  // and it stays there once the step is sent or dropped so the player sees what it did. A new turn
-  // or a new question chooses again: a question and the player's own turn go to the options,
-  // somebody else's turn goes to the board. Nothing switches while a step is open.
+  // On a phone the board, the pane, the turn order and the log are four tabs. A step finished on the board
+  // takes the phone to the board, and it stays there once the step is sent or dropped so the player sees what
+  // it did. A new turn or a new question chooses again: a question and the player's own turn go to the
+  // options, somebody else's turn goes to the board. Nothing switches while a step is open.
   const narrow = useMatchMedia(PHONE_LAYOUT_QUERY);
   const boardColumnRef = useRef<HTMLDivElement>(null);
   const floatClear = useTopFloatClearance(boardColumnRef, !narrow);
@@ -404,7 +403,7 @@ export function RulesetCombatScreen({
         role="region"
         aria-label={t("game.combat.director.title")}
         data-game-section="combat-director"
-        className="flex h-full min-h-0 flex-col bg-[var(--background)] text-[var(--foreground)]"
+        className="flex h-full min-h-0 flex-col bg-[var(--background)] pb-(--mari-bottom-clearance) text-[var(--foreground)]"
       >
         {/* The header bar pads a wrapper: the tab cells must touch the track's edge (ui/Tabs). */}
         <div className="shrink-0 border-b border-[var(--border)] bg-[var(--card)] p-1">
@@ -415,7 +414,10 @@ export function RulesetCombatScreen({
               disabled: boardStep && tab !== "board",
               badge:
                 tab === "pane" && asked && phoneTab !== "pane" ? (
-                  <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-[#f5c97a]" />
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 animate-pulse rounded-full bg-[#f5c97a] at-rest:animate-none"
+                  />
                 ) : undefined,
             }))}
             value={phoneTab}
@@ -887,7 +889,7 @@ export function RulesetFightEnd({
         </h3>
         <p className="text-xs text-[var(--muted-foreground)]">
           {t("game.combat.ruleset.screen.endRounds", { count: view.round })}
-          {total > 0 && <> · {t("game.combat.ruleset.screen.endFoes", { beaten, total })}</>}
+          {total > 0 && <> · {t("game.combat.ruleset.screen.endFoes", { count: total, beaten, total })}</>}
         </p>
       </div>
       {fates.length > 0 && (

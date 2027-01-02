@@ -5,7 +5,8 @@
 // What differs from the computer, by design:
 // - agentOptions' headersTimeout and bodyTimeout become the app's two time limits (host-http.ts), with undici's five
 //   minutes when they are not set. undici's other options (connections, TLS, pipelining) have no equivalent and are
-//   ignored, as is keepAliveInitialDelayMs: the phone's HTTP stack keeps its own connections alive;
+//   ignored, as is keepAliveInitialDelayMs: neither phone's app sends TCP keepalive probes, so a server that goes
+//   away without closing the connection is noticed only when one of those two time limits passes;
 // - there is no env proxy, so a remote hop's redirect to a name that does not resolve here is always refused;
 // - `localhost` connects to 127.0.0.1 only, where llama.cpp and KoboldCPP listen by default (#7513). A computer also
 //   tries ::1 when 127.0.0.1 refuses, so a server that listens on ::1 alone answers there and not here;
@@ -16,9 +17,10 @@
 //   phone app has no process exit to hold, and the app's resolver runs off the web view's thread;
 // - a compressed body is decoded here for gzip only.
 // ponytail: Brotli and Zstandard bodies stay as they came, as on a computer when decoding fails. A web view's
-// DecompressionStream reads "brotli" on Safari and iOS 18.4 and later and "zstd" nowhere, per MDN's compatibility data
-// read on 2026-12-22, and it answers later where these callers need the bytes at once. The core asks for identity
-// encoding when it decodes, and the app decodes what it asks for itself, so only a server that ignores both is left.
+// DecompressionStream reads "brotli" on Safari and iOS 18.4 and later and "zstd" nowhere, per MDN's
+// compatibility data, and it answers later where these callers need the bytes at once. The core asks for
+// identity encoding when it decodes, and the app decodes what it asks for itself, so only a
+// server that ignores both is left.
 // Upgrade path: a decoder package, or an async decode where DecompressionStream has the format.
 import type * as Platform from "../platform/http-client.js";
 import { crc32Buffer } from "../utils/crc32.js";

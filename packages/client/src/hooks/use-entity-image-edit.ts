@@ -6,6 +6,7 @@ import type { ImagePromptDraft } from "./use-regenerate-chat-image";
 import type { ChatImage, RegenerateChatImageInput } from "./use-gallery";
 import { characterKeys } from "./use-characters";
 import { api } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 
 export type EntityImageOwner = { kind: "character" | "persona"; id: string };
 export type EntityEditableImage = Omit<ChatImage, "chatId">;
@@ -51,6 +52,13 @@ export function useEntityImageRegenerator(owner: EntityImageOwner, avatarPreview
     [regenerate, revise, t, avatarPreview],
   );
 }
+
+/**
+ * Whether the avatar can be opened for an edit. The server measures one that did not come from the card's gallery,
+ * which a phone's own core cannot do; one from the gallery carries the picture's id in its file name.
+ */
+export const canEditAvatar = (avatar: string | null | undefined) =>
+  !!avatar && (!RUNS_ON_PHONE || /\.gallery(?:64)?\./.test(avatar));
 
 export function usePrepareAvatarEdit(owner: EntityImageOwner) {
   const qc = useQueryClient();

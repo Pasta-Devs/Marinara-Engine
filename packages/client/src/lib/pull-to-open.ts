@@ -1,6 +1,5 @@
-// Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression
-// script can drive them with plain numbers. The look and feel is ported from the
-// approved prototype, which is not kept in the repository.
+// Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression script can drive
+// them with plain numbers.
 import { clamp } from "@marinara-engine/shared";
 
 /** Movement before the gesture decides whether it is a pull at all. */
@@ -105,6 +104,8 @@ export const PULL_TAG_HEIGHT = 32;
 export const PULL_TAG_GAP = 8;
 /** The small bar's bottom edge sits this far above the touch point; the thumb comes from below. */
 export const PULL_FINGER_GAP = 32;
+/** The sheet starts this many px above the bar's lower edge, so that no seam shows between the two. */
+export const PULL_SHEET_OVERLAP = 3;
 /** Half-width of the sheet on the bar at the threshold, as a share of the bar's width. */
 const PULL_BASE_SHARE = 0.42;
 /** How far below the circle's equator (rad) the sheet's sides flow into it. */
@@ -250,7 +251,7 @@ export function pullSheetPath(sheet: PullSheet, origin: Point = [0, 0]) {
   }
   const { cx, base, rx, ry } = sheet;
   const d =
-    `M${P([cx - base, -3])}L${P([cx + base, -3])}L${P(right[0])}` +
+    `M${P([cx - base, -PULL_SHEET_OVERLAP])}L${P([cx + base, -PULL_SHEET_OVERLAP])}L${P(right[0])}` +
     `C${P(r[0])} ${P(r[1])} ${P(r[2])}C${P(r[3])} ${P(r[4])} ${P(right[3])}` +
     `A${px(rx)} ${px(ry)} 0 0 1 ${P(left[3])}` +
     `C${P(l[4])} ${P(l[3])} ${P(l[2])}C${P(l[1])} ${P(l[0])} ${P(left[0])}Z`;
@@ -282,7 +283,7 @@ export function pullRemnantPath(x: number, halfWidth: number, depth: number, ori
   const d = Math.max(0, depth);
   const w = halfWidth;
   return (
-    `M${P([x - w, -3])}L${P([x + w, -3])}L${P([x + w, 0])}C${P([x + w * 0.45, 0])} ${P([x + w * 0.3, d])} ${P([x, d])}` +
+    `M${P([x - w, -PULL_SHEET_OVERLAP])}L${P([x + w, -PULL_SHEET_OVERLAP])}L${P([x + w, 0])}C${P([x + w * 0.45, 0])} ${P([x + w * 0.3, d])} ${P([x, d])}` +
     `C${P([x - w * 0.3, d])} ${P([x - w * 0.45, 0])} ${P([x - w, 0])}Z`
   );
 }
@@ -359,6 +360,36 @@ export function takePullHandoff() {
   const reveal = pullHandoff;
   pullHandoff = null;
   return reveal;
+}
+
+// The held pull (the tutorial's search card)
+// Search hangs part of the way out of the top bar, so that people see that the bar can be pulled down. The pull hook
+// in the top bar draws it as it draws a pull, and a real pull takes over from it.
+
+/** The share of a pull it stops at: the circle and its label are there, and it is well short of arming. */
+export const PULL_HELD_SHARE = 0.65;
+/** The room it takes under the bar, its label included, and the width of its circle and label. */
+export const PULL_HELD_HEIGHT = 120;
+export const PULL_HELD_WIDTH = 108;
+/** Half-width of its sheet on the bar at most, so that no curtain hangs across a wide screen. */
+export const PULL_HELD_BASE_MAX = 150;
+
+let pullHold: ((x: number | null) => void) | null = null;
+
+/** The pull hook offers its held pull here; the returned function withdraws it again. */
+export function setPullHold(hold: (x: number | null) => void) {
+  pullHold = hold;
+  return () => {
+    if (pullHold === hold) pullHold = null;
+  };
+}
+
+/**
+ * Lets search hang at `x` (viewport pixels, on the left half of the bar, where a pull means search), or takes it back
+ * into the bar (null). Whoever holds it takes it back while the omnibar is open.
+ */
+export function holdPull(x: number | null) {
+  pullHold?.(x);
 }
 
 // The close in reverse (zap home, #10240)

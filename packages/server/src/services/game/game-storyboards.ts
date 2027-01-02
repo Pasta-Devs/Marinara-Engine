@@ -11,6 +11,7 @@ import { compactStoryboardAnimationPrompt } from "../video/storyboard-animation-
 import { loadGameVideoPrompt } from "../video/game-video-prompt.js";
 import { createGameStoryboardsStorage } from "../storage/game-storyboards.storage.js";
 import {
+  escapeXmlAttribute,
   type SceneIllustrationCharacterPrompt,
   type GameSceneVideoAspectRatio,
   type GameStoryboardStatus,
@@ -30,7 +31,6 @@ import {
   type GeneratedSceneVideo,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { formatStoryboardFallbackSectionText, compactStoryboardFallbackBeat } from "./storyboard-planner-fallback.js";
 import { normalizeAvatarLookupName, nameLookupWithoutLeadingPrefix, findCharAvatarFuzzy } from "./npc-avatar-utils.js";
 import {
@@ -55,6 +55,7 @@ import {
 import { GAME_SCENE_VIDEO_GENERATION_TIMEOUT_MS } from "./game-generation-runtime.js";
 import { parseStoredJson } from "./jsonish.js";
 import { addGameIllustratorAppearanceGrounding } from "./game-illustration-assets.js";
+import { systemMessageWithTexts, userMessageWithTexts } from "../generation/prompt-texts.js";
 
 type StoryboardGalleryAnimatePrompt = {
   prompt: string;
@@ -225,12 +226,10 @@ function storyboardStaleRenderCutoff(): string {
 }
 
 /**
- * Process-start timestamp: any storyboard still "in progress" from BEFORE
- * this moment belongs to a previous (crashed) process and is dead no matter
- * how recently it was updated. Folding it into the per-request sweep replaces
- * the old startup-wide sweep, which the lazy store (#5592) can no
- * longer run without loading every chat's storyboards — each chat is now
- * recovered on its first storyboard read instead, before anything is listed.
+ * Process-start timestamp: any storyboard still "in progress" from BEFORE this moment belongs to a
+ * previous (crashed) process, no matter how recently it was updated. Each chat is recovered on its
+ * first storyboard read, before anything is listed: a startup-wide sweep would make the lazy store
+ * (#5592) load every chat's storyboards.
  */
 const storyboardBootRecoveryCutoff = new Date().toISOString();
 
@@ -288,7 +287,8 @@ export function normalizeStoryboardKeyframeCount(
     : fallback;
 }
 
-export function compactStoryboardText(value: unknown, max: number): string {
+/** One line of text; `max` is for what a planner writes and labels, never for what a model reads. */
+export function compactStoryboardText(value: unknown, max = Infinity): string {
   const text = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
   return text.length > max ? `${text.slice(0, max - 1).trim()}...` : text;
 }
@@ -320,12 +320,12 @@ export function normalizeStoryboardSections(rawSections: unknown, sourceNarratio
           if (!Number.isFinite(parsedIndex)) return null;
           const index = Math.trunc(parsedIndex);
           if (index < 0 || index > 1000) return null;
-          const content = compactStoryboardText(section.content, 2000);
+          const content = compactStoryboardText(section.content);
           if (!content) return null;
           return {
             index,
             kind: normalizeStoryboardSourceSectionKind(section.kind),
-            speaker: compactStoryboardText(section.speaker, 200) || null,
+            speaker: compactStoryboardText(section.speaker) || null,
             content,
           };
         })
@@ -340,9 +340,9 @@ export function normalizeStoryboardSections(rawSections: unknown, sourceNarratio
 
   const paragraphs = sourceNarration
     .split(/\n{2,}/)
-    .map((part) => compactStoryboardText(part, 2000))
+    .map((part) => compactStoryboardText(part))
     .filter(Boolean);
-  const fallbackSections = (paragraphs.length > 0 ? paragraphs : [compactStoryboardText(sourceNarration, 2000)])
+  const fallbackSections = (paragraphs.length > 0 ? paragraphs : [compactStoryboardText(sourceNarration)])
     .filter(Boolean)
     .map((content, index) => ({
       index,
@@ -873,16 +873,16 @@ function buildStoryboardGameContextBlock(args: {
     trimmedStringOrNull(args.setupConfig?.genre) ? `Genre: ${trimmedStringOrNull(args.setupConfig?.genre)}` : "",
     trimmedStringOrNull(args.setupConfig?.setting) ? `Setting: ${trimmedStringOrNull(args.setupConfig?.setting)}` : "",
     trimmedStringOrNull(args.meta.gameWorldOverview)
-      ? `World: ${compactStoryboardText(args.meta.gameWorldOverview, 1200)}`
+      ? `World: ${compactStoryboardText(args.meta.gameWorldOverview)}`
       : "",
     resolveGameSetupArtStylePrompt(args.setupConfig)
-      ? `Art style: ${compactStoryboardText(resolveGameSetupArtStylePrompt(args.setupConfig), 1000)}`
+      ? `Art style: ${compactStoryboardText(resolveGameSetupArtStylePrompt(args.setupConfig))}`
       : "",
     trimmedStringOrNull(args.meta.gameImagePromptInstructions)
-      ? `User image instructions: ${compactStoryboardText(args.meta.gameImagePromptInstructions, 1200)}`
+      ? `User image instructions: ${compactStoryboardText(args.meta.gameImagePromptInstructions)}`
       : "",
     args.allowedCharacterNames?.length
-      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "), 1200)}`
+      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "))}`
       : "",
   ].filter(Boolean);
   return `<game_context>\n${lines.join("\n")}\n</game_context>`;
@@ -897,12 +897,12 @@ export function buildStoryboardRoleplayContextBlock(args: {
   const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(latest.presentCharacters) ?? [];
   const lines = [
     "Mode: Roleplay",
-    args.spatialBreadcrumb ? `Location: ${compactStoryboardText(args.spatialBreadcrumb, 800)}` : "",
+    args.spatialBreadcrumb ? `Location: ${compactStoryboardText(args.spatialBreadcrumb)}` : "",
     args.allowedCharacterNames?.length
-      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "), 1200)}`
+      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "))}`
       : "",
     presentCharacters.length
-      ? `Current Character Tracker state: ${compactStoryboardText(JSON.stringify(presentCharacters.slice(0, 20)), 3000)}`
+      ? `Current Character Tracker state: ${compactStoryboardText(JSON.stringify(presentCharacters.slice(0, 20)))}`
       : "",
   ].filter(Boolean);
   return `<roleplay_context>\n${lines.map(escapeXmlAttribute).join("\n")}\n</roleplay_context>`;
@@ -933,8 +933,8 @@ async function loadStoryboardIllustratorSystemPrompt(args: {
   if (!selectedTemplate?.promptTemplate.trim()) {
     throw new Error(
       args.generateVideos
-        ? "The Storyboard Agent has no animation planner prompt configured."
-        : "The Storyboard Agent has no illustration planner prompt configured.",
+        ? "The Storyboard agent has no animation planner prompt configured."
+        : "The Storyboard agent has no illustration planner prompt configured.",
     );
   }
   return renderTemplate(selectedTemplate.promptTemplate, args.ctx, [...GAME_STORYBOARD_PROMPT_TEMPLATE_VARIABLES]);
@@ -1004,13 +1004,19 @@ export async function buildStoryboardIllustratorMessages(args: {
   const promptTask = args.generateVideos
     ? "Create the animation-ready storyboard JSON now."
     : "Create the illustration storyboard JSON now.";
+  // A planner template can hold the turn as well, and the appearance lines stand in the system prompt.
+  const texts = [
+    ...args.sections.map((section) => escapeXmlAttribute(section.content)),
+    args.sourceNarration,
+    compactStoryboardText(args.meta.gameWorldOverview),
+    ...appearanceContextBlock.split("\n"),
+  ];
   return {
     systemPrompt,
     messages: [
-      { role: "system", content: systemPrompt },
-      {
-        role: "user",
-        content: [
+      systemMessageWithTexts(systemPrompt, texts),
+      userMessageWithTexts(
+        [
           gameContextBlock,
           sourceSectionsBlock,
           sourceNarrationBlock,
@@ -1030,7 +1036,8 @@ export async function buildStoryboardIllustratorMessages(args: {
               : "",
           ].join("\n"),
         ].join("\n\n"),
-      },
+        texts,
+      ),
     ],
   };
 }

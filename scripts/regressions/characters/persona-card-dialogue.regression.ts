@@ -6,7 +6,7 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { resolveChatUserIdentity } = await import("../../../packages/server/src/services/chat-user-identity.js");
 const { personaWriteFromEncoded } =
   await import("../../../packages/server/src/services/personas/persona-card-storage.js");
-const { encodePersonaCreate } = await import("../../../packages/server/src/services/personas/persona-projector.js");
+const { encodePersonaCreate } = await import("../../../packages/shared/src/utils/persona-flat-view.js");
 const { expandMarker } = await import("../../../packages/server/src/services/prompt/marker-expander.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");

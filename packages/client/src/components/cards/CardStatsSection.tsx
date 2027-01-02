@@ -2,13 +2,19 @@ import { useState } from "react";
 import { Braces, Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
+  TRACKING_NOTE_MAX,
   defaultPersonaBars,
+  isJsonRecord,
+  normalizePersonaStatBarParts,
   normalizeRpgStatPools,
   personaFromCard,
+  PERSONA_STAT_RANGE_LABEL_MAX,
+  PERSONA_STAT_RANGES_MAX,
   type CardLibrary,
   type CharacterData,
   type CharacterTrackerCustomFieldDefault,
   type PersonaStatBar,
+  type PersonaStatBarPart,
   type PersonaStatsConfig,
   type RPGStatsConfig,
   type TrackerCardColorConfig,
@@ -28,25 +34,126 @@ import { parsePersonaBarsJson } from "../personas/persona-card-view";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { ColorField } from "../ui/ColorPicker";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { StateEditModeSwitch, type StateEditMode } from "../ui/state-editor/StateEditModeSwitch";
 import { StateJsonError, StateJsonField } from "../ui/state-editor/StateJsonField";
 import { StatIconPicker } from "../ui/StatIconPicker";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "./CardRpgFields";
+import { lowestPersonaBarMax, PersonaBarOptions } from "./PersonaBarOptions";
 import { trackerWithStatIcons } from "./card-editor-fields";
 import { extensionsOf } from "./card-editor-fields";
 
-const PERSONA_STATS_HELP =
-  "Status bars represent your persona's physical and mental state, such as hunger, energy, or mood. The Persona Stats agent adjusts values realistically based on what happens in the narrative. Bars are displayed in the HUD widget during chat with color-coded gradients. Values set here serve as the initial defaults for new conversations.";
+const PERSONA_STATS_HELP = "ui.cards.cardstatssection.personaStatsHelp";
 
-const PERSONA_RPG_ATTRIBUTES_HELP =
-  "HP is injected into the prompt so the AI knows your persona's current health. Attributes are custom stats, like STR or DEX, that define your persona's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
+const PERSONA_RPG_ATTRIBUTES_HELP = "ui.cards.cardstatssection.personaAttributesHelp";
 
 // The tab's view of a persona without stats (the RPG stats show their own defaults, unsaved).
 const DEFAULT_PERSONA_STATS: PersonaStatsConfig = {
   enabled: false,
   bars: defaultPersonaBars(),
 };
+
+/** Why the Status Bars JSON can't use an optional part of a bar. */
+const PERSONA_BAR_PART_ERRORS: Record<PersonaStatBarPart, string> = {
+  min: "ui.personas.personastatstab.barsJsonBadMin",
+  direction: "ui.personas.personastatstab.barsJsonBadDirection",
+  trackingNote: "ui.personas.personastatstab.barsJsonBadTrackingNote",
+  ranges: "ui.personas.personastatstab.barsJsonBadRanges",
+};
+
+/** The tracker fields a card starts with, in either library. Only Persona Stats reads tracking notes (#11940). */
+function TrackerCustomFieldsCard({
+  value,
+  onChange,
+  description,
+  emptyText,
+  withTrackingNotes = false,
+}: {
+  value: unknown;
+  onChange: (fields: CharacterTrackerCustomFieldDefault[]) => void;
+  description: string;
+  emptyText: string;
+  withTrackingNotes?: boolean;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  // An imported card can carry rows that are not fields at all.
+  const fields = Array.isArray(value)
+    ? (value.filter(isJsonRecord) as Partial<CharacterTrackerCustomFieldDefault>[])
+    : [];
+  const save = (next: typeof fields) => onChange(next as CharacterTrackerCustomFieldDefault[]);
+  const update = (index: number, patch: Partial<CharacterTrackerCustomFieldDefault>) =>
+    save(fields.map((field, fieldIndex) => (fieldIndex === index ? { ...field, ...patch } : field)));
+
+  return (
+    <div className="mari-editor-card">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="mari-editor-card-title">{localizeUi("ui.characters.statstab.trackerCustomFields")}</h3>
+          <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">{description}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => save([...fields, { name: "", value: "" }])}
+          className="mari-chrome-accent-surface mari-accent-animated flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
+        >
+          <Plus size="0.75rem" />
+          {localizeUi("ui.characters.metadatatab.add")}
+        </button>
+      </div>
+
+      {fields.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">
+          {emptyText}
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {fields.map((field, index) => (
+            <div
+              key={index}
+              className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
+            >
+              <Input
+                value={field.name ?? ""}
+                onChange={(event) => update(index, { name: event.target.value })}
+                className="min-w-0"
+                placeholder={localizeUi("ui.characters.statstab.trackerFieldName")}
+                aria-label={localizeUi("ui.characters.statstab.trackerFieldName")}
+              />
+              <Input
+                value={field.value ?? ""}
+                onChange={(event) => update(index, { value: event.target.value })}
+                className="min-w-0"
+                placeholder={localizeUi("ui.characters.statstab.initialValue")}
+                aria-label={localizeUi("ui.characters.statstab.initialValue")}
+              />
+              {withTrackingNotes && (
+                <Textarea
+                  value={field.trackingNote ?? ""}
+                  onChange={(event) => update(index, { trackingNote: event.target.value || undefined })}
+                  rows={2}
+                  maxLength={TRACKING_NOTE_MAX}
+                  className="min-w-0 sm:col-span-full sm:row-start-2"
+                  placeholder={localizeUi("ui.personas.personastatstab.trackingNotePlaceholder")}
+                  aria-label={localizeUi("ui.personas.personastatstab.trackingNote")}
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => save(fields.filter((_, fieldIndex) => fieldIndex !== index))}
+                className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                title={localizeUi("ui.characters.statstab.removeTrackerField")}
+                aria-label={localizeUi("ui.characters.statstab.removeTrackerField")}
+              >
+                <X size="0.75rem" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Characters: RPG stats and the tracker's custom-field defaults. */
 function CharacterStats({
@@ -67,9 +174,6 @@ function CharacterStats({
   const { t: localizeUi } = useUiTranslation();
   const stats: RPGStatsConfig = (data.extensions.rpgStats as RPGStatsConfig) ?? DEFAULT_RPG_STATS;
   const pools = normalizeRpgStatPools(stats);
-  const trackerCustomFieldDefaults = Array.isArray(data.extensions.trackerCustomFieldDefaults)
-    ? (data.extensions.trackerCustomFieldDefaults as CharacterTrackerCustomFieldDefault[])
-    : [];
   const trackerCardAppearance = parseTrackerCardColorConfig(data.extensions.trackerCardColors);
 
   const updateStatIcons = (statIcons: NonNullable<typeof trackerCardAppearance.statIcons>) => {
@@ -79,13 +183,6 @@ function CharacterStats({
 
   const update = (patch: Partial<RPGStatsConfig>) => {
     updateExtension("rpgStats", { ...stats, ...patch });
-  };
-
-  const updateTrackerCustomFieldDefault = (index: number, patch: Partial<CharacterTrackerCustomFieldDefault>) => {
-    updateExtension(
-      "trackerCustomFieldDefaults",
-      trackerCustomFieldDefaults.map((field, fieldIndex) => (fieldIndex === index ? { ...field, ...patch } : field)),
-    );
   };
 
   return (
@@ -171,73 +268,12 @@ function CharacterStats({
           />
         </div>
         <div className="mari-editor-stack">
-          <div className="mari-editor-card">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="mari-editor-card-title">{localizeUi("ui.characters.statstab.trackerCustomFields")}</h3>
-                <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                  {localizeUi("ui.characters.statstab.trackerCustomFieldsDescription")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  updateExtension("trackerCustomFieldDefaults", [
-                    ...trackerCustomFieldDefaults,
-                    { name: "", value: "" },
-                  ])
-                }
-                className="mari-chrome-accent-surface mari-accent-animated flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
-              >
-                <Plus size="0.75rem" />
-                {localizeUi("ui.characters.metadatatab.add")}
-              </button>
-            </div>
-
-            {trackerCustomFieldDefaults.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">
-                {localizeUi("ui.characters.statstab.noTrackerCustomFields")}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {trackerCustomFieldDefaults.map((field, index) => (
-                  <div
-                    key={index}
-                    className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
-                  >
-                    <input
-                      value={field.name}
-                      onChange={(event) => updateTrackerCustomFieldDefault(index, { name: event.target.value })}
-                      className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
-                      placeholder={localizeUi("ui.characters.statstab.trackerFieldName")}
-                      aria-label={localizeUi("ui.characters.statstab.trackerFieldName")}
-                    />
-                    <input
-                      value={field.value}
-                      onChange={(event) => updateTrackerCustomFieldDefault(index, { value: event.target.value })}
-                      className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs"
-                      placeholder={localizeUi("ui.characters.statstab.initialValue")}
-                      aria-label={localizeUi("ui.characters.statstab.initialValue")}
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateExtension(
-                          "trackerCustomFieldDefaults",
-                          trackerCustomFieldDefaults.filter((_, fieldIndex) => fieldIndex !== index),
-                        )
-                      }
-                      className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                      title={localizeUi("ui.characters.statstab.removeTrackerField")}
-                      aria-label={localizeUi("ui.characters.statstab.removeTrackerField")}
-                    >
-                      <X size="0.75rem" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <TrackerCustomFieldsCard
+            value={data.extensions.trackerCustomFieldDefaults}
+            onChange={(fields) => updateExtension("trackerCustomFieldDefaults", fields)}
+            description={localizeUi("ui.characters.statstab.trackerCustomFieldsDescription")}
+            emptyText={localizeUi("ui.characters.statstab.noTrackerCustomFields")}
+          />
 
           <RulesetSheetsSection
             sheets={data.extensions.rulesetSheets as Record<string, unknown> | undefined}
@@ -263,6 +299,8 @@ function PersonaStats({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [barsMode, setBarsMode] = useState<StateEditMode>("fields");
+  /** The bars whose options are open, by position. */
+  const [openBars, setOpenBars] = useState<number[]>([]);
   const [barsJson, setBarsJson] = useState<{ personaId: string | null; bars: unknown; text: string } | null>(null);
   // The persona's stats as the card projects them; the persona setter writes back only the parts that changed.
   const persona = personaFromCard({ ...data, extensions: extensionsOf(data) } as CharacterData);
@@ -277,10 +315,11 @@ function PersonaStats({
     updateExtension("trackerCardColors", { ...trackerCardColors, statIcons });
   };
 
-  const updateBar = <K extends keyof PersonaStatBar>(index: number, field: K, value: PersonaStatBar[K]) => {
+  const updateBar = (index: number, patch: Partial<PersonaStatBar>) => {
     const next = [...parsed.bars];
-    next[index] = { ...next[index], [field]: value };
-    if (field === "name" && value !== parsed.bars[index]?.name) {
+    const bar = normalizePersonaStatBarParts({ ...next[index]!, ...patch });
+    next[index] = bar;
+    if (bar.name !== parsed.bars[index]?.name) {
       updateStatIcons(
         remapStatIconAssignments(trackerCardColors.statIcons ?? [], parsed.bars, next, (nextIndex) => nextIndex),
       );
@@ -291,12 +330,16 @@ function PersonaStats({
   const addBar = () => {
     save({
       ...parsed,
-      bars: [...parsed.bars, { name: "New Stat", value: 100, max: 100, color: "#38bdf8" }],
+      bars: [
+        ...parsed.bars,
+        { name: localizeUi("ui.cards.cardstatssection.newStat"), value: 100, max: 100, color: "#38bdf8" },
+      ],
     });
   };
 
   const removeBar = (index: number) => {
     const nextBars = parsed.bars.filter((_, i) => i !== index);
+    setOpenBars(openBars.filter((open) => open !== index).map((open) => (open > index ? open - 1 : open)));
     updateStatIcons(
       remapStatIconAssignments(trackerCardColors.statIcons ?? [], parsed.bars, nextBars, (nextIndex) =>
         nextIndex < index ? nextIndex : nextIndex + 1,
@@ -344,7 +387,7 @@ function PersonaStats({
       <SectionHeader
         title={localizeUi("ui.personas.personastatstab.personaStatusBars")}
         subtitle={localizeUi("ui.personas.personastatstab.trackYourPersonaSPhysicalAndMentalNeedsThese")}
-        helpText={PERSONA_STATS_HELP}
+        helpText={localizeUi(PERSONA_STATS_HELP)}
       />
 
       <SettingsSwitch
@@ -359,7 +402,6 @@ function PersonaStats({
 
       {parsed.enabled && (
         <>
-          {/* Stat bars */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">{localizeUi("ui.personas.personastatstab.statusBars")}</h3>
@@ -385,7 +427,14 @@ function PersonaStats({
                     ? localizeUi("ui.stateEditor.editor.invalidJson")
                     : barsError.error === "notList"
                       ? localizeUi("ui.personas.personastatstab.barsJsonNotList")
-                      : localizeUi("ui.personas.personastatstab.barsJsonBadBar", { row: barsError.row })
+                      : barsError.error === "bar"
+                        ? localizeUi("ui.personas.personastatstab.barsJsonBadBar", { row: barsError.row })
+                        : localizeUi(PERSONA_BAR_PART_ERRORS[barsError.part], {
+                            row: barsError.row,
+                            max: TRACKING_NOTE_MAX,
+                            ranges: PERSONA_STAT_RANGES_MAX,
+                            label: PERSONA_STAT_RANGE_LABEL_MAX,
+                          })
                 }
                 detail={barsError.error === "json" ? barsError.detail : undefined}
               />
@@ -414,12 +463,8 @@ function PersonaStats({
               <div className="space-y-2">
                 {parsed.bars.map((bar, i) => (
                   <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <ColorField
-                        value={bar.color}
-                        onChange={(color) => updateBar(i, "color", color)}
-                        label={bar.name}
-                      />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ColorField value={bar.color} onChange={(color) => updateBar(i, { color })} label={bar.name} />
                       <StatIconPicker
                         value={resolveStatIconAssignment(
                           trackerCardColors.statIcons ?? [],
@@ -438,34 +483,44 @@ function PersonaStats({
                           )
                         }
                       />
-                      <input
+                      <Input
                         value={bar.name}
-                        onChange={(e) => updateBar(i, "name", e.target.value)}
-                        className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                        onChange={(e) => updateBar(i, { name: e.target.value })}
+                        className="min-w-32 flex-1"
                         placeholder={localizeUi("ui.personas.personastatstab.statName")}
                       />
-                      <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                        {localizeUi("ui.personas.personastatstab.max")}
-                      </span>
-                      <DraftNumberInput
-                        value={bar.max}
-                        min={1}
-                        allowEmpty
-                        commitOnValidChange
-                        onCommit={(next) => updateBar(i, "max", next ?? 1)}
-                        className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
-                      />
-                      <button
-                        type="button"
-                        aria-label={localizeUi("ui.personas.personastatstab.removeValue1", {
-                          value1: bar.name || localizeUi("ui.personas.personastatstab.barFallback"),
-                        })}
-                        onClick={() => removeBar(i)}
-                        className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                      >
-                        <X size="0.75rem" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                          {localizeUi("ui.personas.personastatstab.max")}
+                        </span>
+                        <DraftNumberInput
+                          value={bar.max}
+                          min={lowestPersonaBarMax(bar)}
+                          allowEmpty
+                          commitOnValidChange
+                          onCommit={(next) => updateBar(i, { max: next ?? lowestPersonaBarMax(bar) })}
+                          className="mari-chrome-field w-20 text-center"
+                        />
+                        <button
+                          type="button"
+                          aria-label={localizeUi("ui.personas.personastatstab.removeValue1", {
+                            value1: bar.name || localizeUi("ui.personas.personastatstab.barFallback"),
+                          })}
+                          onClick={() => removeBar(i)}
+                          className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                        >
+                          <X size="0.75rem" />
+                        </button>
+                      </div>
                     </div>
+                    <PersonaBarOptions
+                      bar={bar}
+                      open={openBars.includes(i)}
+                      onToggle={() =>
+                        setOpenBars(openBars.includes(i) ? openBars.filter((open) => open !== i) : [...openBars, i])
+                      }
+                      onChange={(patch) => updateBar(i, patch)}
+                    />
                   </div>
                 ))}
               </div>
@@ -474,12 +529,19 @@ function PersonaStats({
         </>
       )}
 
-      {/* RPG Attributes */}
+      <TrackerCustomFieldsCard
+        value={data.extensions?.trackerCustomFieldDefaults}
+        onChange={(fields) => updateExtension("trackerCustomFieldDefaults", fields)}
+        description={localizeUi("ui.personas.personastatstab.trackerCustomFieldsDescription")}
+        emptyText={localizeUi("ui.personas.personastatstab.noTrackerCustomFields")}
+        withTrackingNotes
+      />
+
       <div className="border-t border-[var(--border)] pt-6">
         <SectionHeader
           title={localizeUi("ui.personas.personastatstab.rpgAttributes")}
           subtitle={localizeUi("ui.personas.personastatstab.defineYourPersonaSRpgStatsStrDexEtc")}
-          helpText={PERSONA_RPG_ATTRIBUTES_HELP}
+          helpText={localizeUi(PERSONA_RPG_ATTRIBUTES_HELP)}
         />
 
         <SettingsSwitch

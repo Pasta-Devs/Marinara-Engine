@@ -14,6 +14,7 @@ import {
   type MemoryDraftState,
 } from "./MariPanelControls";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 
 // #4851: the Memories management panel, next to Skills. Mirrors ProfessorMariSkillsMenu;
 // adds a Persistent toggle (with a "keep it small" tooltip) and drops file diagnostics
@@ -215,30 +216,33 @@ export function ProfessorMariMemoriesMenu({
                       )}
                       <label className="block text-[0.6875rem] font-semibold text-[var(--muted-foreground)]">
                         {localizeUi("ui.characters.metadatatab.name")}
-                        <input
+                        <Input
+                          compact
                           value={draft.name}
                           onChange={(event) => onDraftChange({ ...draft, name: event.target.value })}
                           disabled={saving}
-                          className="mt-1 h-8 w-full rounded-md border border-[var(--border)] bg-[var(--card)] px-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/55 disabled:cursor-not-allowed disabled:opacity-70"
+                          className="mt-1 w-full"
                         />
                       </label>
                       <label className="block text-[0.6875rem] font-semibold text-[var(--muted-foreground)]">
                         {localizeUi("chat.settings.inlineEditor.fields.description")}
-                        <input
+                        <Input
+                          compact
                           value={draft.description}
                           onChange={(event) => onDraftChange({ ...draft, description: event.target.value })}
                           disabled={saving}
-                          className="mt-1 h-8 w-full rounded-md border border-[var(--border)] bg-[var(--card)] px-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/55 disabled:cursor-not-allowed disabled:opacity-70"
+                          className="mt-1 w-full"
                         />
                       </label>
                       <label className="block text-[0.6875rem] font-semibold text-[var(--muted-foreground)]">
                         {localizeUi("ui.chat.professormarimemoriesmenu.memory")}
-                        <textarea
+                        <Textarea
+                          compact
                           value={draft.content}
                           onChange={(event) => onDraftChange({ ...draft, content: event.target.value })}
                           disabled={saving}
                           rows={9}
-                          className="mt-1 min-h-40 w-full resize-y rounded-md border border-[var(--border)] bg-[var(--card)] px-2 py-2 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/55 disabled:cursor-not-allowed disabled:opacity-70"
+                          className="mt-1 min-h-40 w-full resize-y"
                         />
                       </label>
                       <div

@@ -1,6 +1,7 @@
 import { isJsonRecord, partialInput } from "@marinara-engine/shared";
 import { filterAudioGenerationConnections, matchesAudioGenerationConnectionId } from "./connection-filters";
 import {
+  BUILT_IN_GAME_COMBAT_STYLES,
   worldGeneratorReads,
   gameWorldSchema,
   gameRouteSetupConfigSchema,
@@ -160,17 +161,65 @@ const importedGenerationParametersSchema = partialInput(generationParametersSche
 function parseGenerationParameters(value: unknown): Partial<GenerationParameters> | undefined {
   if (value === undefined) return undefined;
   const parsed = importedGenerationParametersSchema.safeParse(value);
-  if (!parsed.success) throw new Error("This file has invalid generation parameters.");
+  if (!parsed.success) throw new Error(translate("ui.game.gamesetupshare.invalidGeneration"));
   return parsed.data;
+}
+
+/** What the setup screens call the fields of a setup file. A field no screen shows keeps its name in the file. */
+const SETUP_FIELD_LABEL_KEYS: Record<string, string> = {
+  genre: "ui.game.gamesetupsummary.genre",
+  setting: "ui.game.gamesetupwizard.setting",
+  tone: "ui.game.gamesetupsummary.tone",
+  difficulty: "ui.game.gamesetupwizard.difficulty",
+  gameExperienceId: "game.experienceSetup.summary",
+  gmCharacterId: "ui.game.gamesetupwizard.gmCharacter",
+  personaId: "ui.game.gamesetupwizard.playerSPersona",
+  sceneConnectionId: "ui.game.gamesetupwizard.sceneEffectsConnection",
+  imageConnectionId: "ui.agents.agenteditor.imageGenerationConnection",
+  videoConnectionId: "ui.game.gamesetupwizard.videoGenerationConnection",
+  audioConnectionId: "connections.audioGeneration.connection",
+  gameGmPromptTemplateId: "settings.sections.gamePresentation.title",
+  gameStoryboardAnimationPromptTemplateId: "ui.game.gamesetupsummary.storyboardDirector",
+  gameStoryboardImagePromptTemplateId: "ui.chat.chatsettingsdrawer.storyboardIllustrationPrompt",
+  gameStoryboardVideoPromptTemplateId: "ui.game.gamesetupsummary.storyboardVideoPrompt",
+  spatialMapInstructions: "ui.game.gamesetupsummary.worldMapCreationPrompt",
+  artStylePrompt: "ui.game.gamesetupsummary.artStylePrompt",
+  imageStyleProfileId: "ui.game.gamesetupsummary.imageStyleProfile",
+  spotifyPlaylistId: "ui.game.gamesetupwizard.playlist",
+  spotifyPlaylistName: "ui.game.gamesetupwizard.playlist",
+  spotifyArtist: "ui.game.gamesetupwizard.artist",
+  language: "settings.application.language.label",
+  promptPresetId: "ui.game.gamesetupwizard.basePromptPreset",
+  gameSystemPrompt: "ui.game.gamesetupwizard.gmPrompt",
+  gameSpecialInstructions: "ui.game.gamesetupwizard.extraInstructions",
+  enableAgents: "ui.chat.chatsettingsdrawer.enableAgents",
+  enableQuickTimeEvents: "ui.game.gamesetupwizard.quickTimeEvents",
+  enableSpriteGeneration: "ui.game.gamesetupwizard.illustrator",
+  gameImageDynamicPromptEnabled: "ui.chat.chatsettingsdrawer.dynamicLlmPromptGenerationForGmModeAssets",
+  gameStoryboardAutoIllustrationsEnabled: "ui.game.gamesetupsummary.automaticStoryboardIllustrations",
+  gameStoryboardAutoGenerationEnabled: "ui.game.gamesetupsummary.automaticStoryboardAnimations",
+  useCampaignArtStyle: "ui.chat.chatsettingsdrawer.useCampaignArtStyle",
+  enableCustomWidgets: "ui.game.gamesetupwizard.customHudWidgets",
+  enableSpotifyDj: "ui.game.gamesetupwizard.musicDj",
+  enableLorebookKeeper: "ui.game.gamesetupwizard.lorebookKeeper",
+  enableGameSoundEffects: "ui.game.gamesetupwizard.soundEffects",
+  enableGameMusic: "game.toolbar.volume.music",
+  spatialMapDraftSize: "ui.game.gamesetupwizard.mapSize",
+  spatialMapTargetLocationCount: "ui.game.gamesetupwizard.customPlaceTarget",
+  spatialMapGroundingMode: "ui.game.gamesetupwizard.buildFrom",
+};
+
+function setupFieldLabel(field: string): string {
+  return Object.hasOwn(SETUP_FIELD_LABEL_KEYS, field) ? translate(SETUP_FIELD_LABEL_KEYS[field]!) : field;
 }
 
 function requireString(record: Record<string, unknown>, key: string, label: string, maxLength = 50_000): string {
   const value = record[key];
   if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`This file is missing a valid ${label}.`);
+    throw new Error(translate("ui.game.gamesetupshare.missing", { field: label }));
   }
   if (value.length > maxLength) {
-    throw new Error(`This file's ${label} is too long.`);
+    throw new Error(translate("ui.game.gamesetupshare.tooLong", { field: label }));
   }
   return value;
 }
@@ -219,21 +268,21 @@ function parseShareConnections(value: unknown): GameInitialSetupSnapshot["connec
 }
 
 function parseShareConfig(value: unknown): GameSetupConfig {
-  if (!isJsonRecord(value)) throw new Error("This file does not contain Game Mode setup settings.");
+  if (!isJsonRecord(value)) throw new Error(translate("ui.game.gamesetupshare.noSettings"));
 
   const gmMode = value.gmMode;
   if (gmMode !== "standalone" && gmMode !== "character") {
-    throw new Error("This file has an invalid Game Master mode.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidGmMode"));
   }
   const rating = value.rating;
   if (rating !== "sfw" && rating !== "nsfw") {
-    throw new Error("This file has an invalid content rating.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidRating"));
   }
   if (!Array.isArray(value.partyCharacterIds) || value.partyCharacterIds.some((id) => typeof id !== "string")) {
-    throw new Error("This file has an invalid starting party.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidParty"));
   }
   if (typeof value.playerGoals !== "string" || value.playerGoals.length > 2_000) {
-    throw new Error("This file has invalid player goals.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidGoals"));
   }
 
   const optionalStrings: Record<string, number> = {
@@ -263,7 +312,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   for (const [key, maxLength] of Object.entries(optionalStrings)) {
     const entry = value[key];
     if (entry != null && (typeof entry !== "string" || entry.length > maxLength)) {
-      throw new Error(`This file has an invalid ${titleCaseToken(key)} value.`);
+      throw new Error(translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel(key) }));
     }
   }
 
@@ -284,12 +333,15 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   ];
   for (const key of optionalBooleans) {
     if (value[key] !== undefined && typeof value[key] !== "boolean") {
-      throw new Error(`This file has an invalid ${titleCaseToken(key)} value.`);
+      throw new Error(translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel(key) }));
     }
   }
 
-  if (value.combatStyle !== undefined && value.combatStyle !== "classic" && value.combatStyle !== "tactical") {
-    throw new Error("This file has an invalid combat style.");
+  if (
+    value.combatStyle !== undefined &&
+    !(BUILT_IN_GAME_COMBAT_STYLES as readonly unknown[]).includes(value.combatStyle)
+  ) {
+    throw new Error(translate("ui.game.gamesetupshare.invalidCombatStyle"));
   }
   if (value.tacticalBattlefield !== undefined) {
     if (!isJsonRecord(value.tacticalBattlefield)) {
@@ -324,7 +376,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     value.gameWorldMapMode !== "standard" &&
     value.gameWorldMapMode !== "hierarchical"
   ) {
-    throw new Error("This file has an invalid world map mode.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidMapMode"));
   }
   if (
     value.spatialMapDraftSize !== undefined &&
@@ -332,7 +384,9 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     value.spatialMapDraftSize !== "medium" &&
     value.spatialMapDraftSize !== "large"
   ) {
-    throw new Error("This file has an invalid Spatial Map Draft Size value.");
+    throw new Error(
+      translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel("spatialMapDraftSize") }),
+    );
   }
   if (
     value.spatialMapTargetLocationCount !== undefined &&
@@ -341,7 +395,9 @@ function parseShareConfig(value: unknown): GameSetupConfig {
       value.spatialMapTargetLocationCount < 1 ||
       value.spatialMapTargetLocationCount > 40)
   ) {
-    throw new Error("This file has an invalid Spatial Map Target Location Count value.");
+    throw new Error(
+      translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel("spatialMapTargetLocationCount") }),
+    );
   }
   if (
     value.spatialMapGroundingMode !== undefined &&
@@ -349,7 +405,9 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     value.spatialMapGroundingMode !== "lore_strict" &&
     value.spatialMapGroundingMode !== "lore_expand"
   ) {
-    throw new Error("This file has an invalid Spatial Map Grounding Mode value.");
+    throw new Error(
+      translate("ui.game.gamesetupshare.invalidField", { field: setupFieldLabel("spatialMapGroundingMode") }),
+    );
   }
   if (value.gameStyle !== undefined && value.gameStyle !== "classic" && value.gameStyle !== "overworld") {
     throw new Error(translate("ui.game.gamesetupshare.invalidGameStyle"));
@@ -361,19 +419,19 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     value.spotifySourceType !== "artist" &&
     value.spotifySourceType !== "any"
   ) {
-    throw new Error("This file has an invalid Spotify source type.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidSpotifySource"));
   }
   if (
     value.gameStoryboardKeyframeCount !== undefined &&
     (typeof value.gameStoryboardKeyframeCount !== "number" || !Number.isFinite(value.gameStoryboardKeyframeCount))
   ) {
-    throw new Error("This file has an invalid storyboard keyframe count.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidKeyframes"));
   }
   if (
     value.activeLorebookIds !== undefined &&
     (!Array.isArray(value.activeLorebookIds) || value.activeLorebookIds.some((id) => typeof id !== "string"))
   ) {
-    throw new Error("This file has invalid active lorebooks.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidLorebooks"));
   }
   if (
     value.activeLorebookEntryIds !== undefined &&
@@ -384,7 +442,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     throw new Error(translate("game.setupLore.invalidImport"));
   }
   if (value.customHudWidgets !== undefined && !Array.isArray(value.customHudWidgets)) {
-    throw new Error("This file has invalid HUD widgets.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidWidgets"));
   }
   // A shared file is untrusted, so the pin is read through the same schema the server uses.
   const ruleset = value.ruleset == null ? undefined : rulesetRefSchema.safeParse(value.ruleset);
@@ -420,10 +478,10 @@ function parseShareConfig(value: unknown): GameSetupConfig {
 
   return {
     ...(value as unknown as GameSetupConfig),
-    genre: requireString(value, "genre", "genre", 200),
-    setting: requireString(value, "setting", "setting"),
-    tone: requireString(value, "tone", "tone", 200),
-    difficulty: requireString(value, "difficulty", "difficulty", 100),
+    genre: requireString(value, "genre", setupFieldLabel("genre"), 200),
+    setting: requireString(value, "setting", setupFieldLabel("setting")),
+    tone: requireString(value, "tone", setupFieldLabel("tone"), 200),
+    difficulty: requireString(value, "difficulty", setupFieldLabel("difficulty"), 100),
     playerGoals: value.playerGoals,
     gmMode,
     rating,
@@ -521,22 +579,24 @@ export function parseGameSetupShareFileJson(text: string): GameSetupShareFile {
   try {
     value = JSON.parse(text);
   } catch {
-    throw new Error("Choose a reusable Game Mode setup JSON file, not the readable text summary.");
+    throw new Error(translate("ui.game.gamesetupshare.chooseJson"));
   }
   if (!isJsonRecord(value) || value.format !== GAME_SETUP_SHARE_FORMAT) {
-    throw new Error("This is not a Marinara Game Mode setup file.");
+    throw new Error(translate("ui.game.gamesetupshare.notSetupFile"));
   }
   if (value.version !== GAME_SETUP_SHARE_VERSION) {
-    throw new Error(`This Game Mode setup file uses unsupported version ${String(value.version ?? "unknown")}.`);
+    throw new Error(
+      translate("ui.game.gamesetupshare.unsupportedVersion", { version: String(value.version ?? "unknown") }),
+    );
   }
-  if (!isJsonRecord(value.setup)) throw new Error("This file does not contain a saved setup snapshot.");
+  if (!isJsonRecord(value.setup)) throw new Error(translate("ui.game.gamesetupshare.noSnapshot"));
 
   const setup = value.setup;
   if (setup.preferences != null && typeof setup.preferences !== "string") {
-    throw new Error("This file has invalid additional preferences.");
+    throw new Error(translate("ui.game.gamesetupshare.invalidPreferences"));
   }
   if (typeof setup.preferences === "string" && setup.preferences.length > 5_000) {
-    throw new Error("This file's additional preferences are too long.");
+    throw new Error(translate("ui.game.gamesetupshare.preferencesTooLong"));
   }
   const effectiveGenerationParameters =
     setup.effectiveGenerationParameters == null
@@ -547,7 +607,7 @@ export function parseGameSetupShareFileJson(text: string): GameSetupShareFile {
     format: GAME_SETUP_SHARE_FORMAT,
     version: GAME_SETUP_SHARE_VERSION,
     exportedAt: typeof value.exportedAt === "string" ? value.exportedAt : new Date(0).toISOString(),
-    gameName: requireString(value, "gameName", "game name", 200),
+    gameName: requireString(value, "gameName", translate("ui.game.gamesetupshare.gameNameField"), 200),
     gmConnectionId: typeof value.gmConnectionId === "string" ? value.gmConnectionId : null,
     setup: {
       config: parseShareConfig(setup.config),
@@ -684,7 +744,9 @@ export function resolveGameSetupImport(
   let gmMode = sourceConfig.gmMode;
   if (gmMode === "character" && !gmCharacterId) {
     warnings.push(
-      `${describeSavedResource(gmCharacterName, "The saved GM character")} is unavailable; using a standalone narrator.`,
+      translate("ui.game.gamesetupshare.gmUnavailable", {
+        name: describeSavedResource(gmCharacterName, translate("ui.game.gamesetupshare.savedGm")),
+      }),
     );
     gmMode = "standalone";
   }
@@ -693,25 +755,37 @@ export function resolveGameSetupImport(
     const sourceName = labels?.characterNames?.[sourceId];
     const resolvedId = resolveNamedResourceId(sourceId, sourceName, context.characters);
     if (resolvedId) return [resolvedId];
-    warnings.push(`${describeSavedResource(sourceName, "A saved party member")} is unavailable and was skipped.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.skipped", {
+        name: describeSavedResource(sourceName, translate("ui.game.gamesetupshare.savedPartyMember")),
+      }),
+    );
     return [];
   });
 
   const personaId = resolveNamedResourceId(sourceConfig.personaId, labels?.personaName, context.personas);
   if (sourceConfig.personaId && !personaId) {
-    warnings.push(`${describeSavedResource(labels?.personaName, "The saved player persona")} is unavailable.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.unavailable", {
+        name: describeSavedResource(labels?.personaName, translate("ui.game.gamesetupshare.savedPersona")),
+      }),
+    );
   }
 
   const activeLorebookIds = (sourceConfig.activeLorebookIds ?? []).flatMap((sourceId) => {
     const sourceName = labels?.lorebookNames?.[sourceId];
     const resolvedId = resolveNamedResourceId(sourceId, sourceName, context.lorebooks);
     if (resolvedId) return [resolvedId];
-    warnings.push(`${describeSavedResource(sourceName, "A saved lorebook")} is unavailable and was skipped.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.skipped", {
+        name: describeSavedResource(sourceName, translate("ui.game.gamesetupshare.savedLorebook")),
+      }),
+    );
     return [];
   });
   let spatialMapGroundingMode = sourceConfig.spatialMapGroundingMode;
   if (spatialMapGroundingMode && spatialMapGroundingMode !== "setup" && activeLorebookIds.length === 0) {
-    warnings.push("The World map build-from lorebooks are unavailable; using Game setup instead.");
+    warnings.push(translate("ui.game.gamesetupshare.groundingUnavailable"));
     spatialMapGroundingMode = "setup";
   }
 
@@ -720,13 +794,19 @@ export function resolveGameSetupImport(
     : null;
   const promptPresetId = resolveNamedResourceId(sourceConfig.promptPresetId, promptPresetName, context.promptPresets);
   if (sourceConfig.promptPresetId && !promptPresetId) {
-    warnings.push(`${describeSavedResource(promptPresetName, "The saved prompt preset")} is unavailable.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.unavailable", {
+        name: describeSavedResource(promptPresetName, translate("ui.game.gamesetupshare.savedPreset")),
+      }),
+    );
   }
 
   const gmConnectionId = resolveConnectionId(file.gmConnectionId, snapshots?.gm, context.connections);
   if ((file.gmConnectionId || snapshots?.gm) && !gmConnectionId) {
     warnings.push(
-      `${describeSavedResource(snapshots?.gm?.name, "The saved GM connection")} is unavailable; select one before starting.`,
+      translate("ui.game.gamesetupshare.connectionUnavailable", {
+        name: describeSavedResource(snapshots?.gm?.name, translate("ui.game.gamesetupshare.savedGmConnection")),
+      }),
     );
   }
   const sceneConnectionId = resolveConnectionId(sourceConfig.sceneConnectionId, snapshots?.scene, context.connections);
@@ -738,16 +818,32 @@ export function resolveGameSetupImport(
       matchesAudioGenerationConnectionId(connection, sourceConfig.audioConnectionId),
     )?.id ?? resolveConnectionId(sourceConfig.audioConnectionId, snapshots?.audio, audioConnections);
   if ((sourceConfig.sceneConnectionId || snapshots?.scene) && !sceneConnectionId) {
-    warnings.push(`${describeSavedResource(snapshots?.scene?.name, "The saved scene connection")} is unavailable.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.unavailable", {
+        name: describeSavedResource(snapshots?.scene?.name, translate("ui.game.gamesetupshare.savedSceneConnection")),
+      }),
+    );
   }
   if ((sourceConfig.imageConnectionId || snapshots?.image) && !imageConnectionId) {
-    warnings.push(`${describeSavedResource(snapshots?.image?.name, "The saved image connection")} is unavailable.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.unavailable", {
+        name: describeSavedResource(snapshots?.image?.name, translate("ui.game.gamesetupshare.savedImageConnection")),
+      }),
+    );
   }
   if ((sourceConfig.videoConnectionId || snapshots?.video) && !videoConnectionId) {
-    warnings.push(`${describeSavedResource(snapshots?.video?.name, "The saved video connection")} is unavailable.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.unavailable", {
+        name: describeSavedResource(snapshots?.video?.name, translate("ui.game.gamesetupshare.savedVideoConnection")),
+      }),
+    );
   }
   if ((sourceConfig.audioConnectionId || snapshots?.audio) && !audioConnectionId) {
-    warnings.push(`${describeSavedResource(snapshots?.audio?.name, "The saved audio connection")} is unavailable.`);
+    warnings.push(
+      translate("ui.game.gamesetupshare.unavailable", {
+        name: describeSavedResource(snapshots?.audio?.name, translate("ui.game.gamesetupshare.savedAudioConnection")),
+      }),
+    );
   }
 
   return {
@@ -793,11 +889,13 @@ function titleCaseToken(value: string): string {
 }
 
 function formatValue(value: unknown): string {
-  if (value == null) return "None";
-  if (typeof value === "boolean") return value ? "On" : "Off";
-  if (typeof value === "string") return value.trim() || "None";
-  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "None";
-  if (Array.isArray(value)) return value.map(formatValue).join(", ") || "None";
+  if (value == null) return translate("ui.game.gamesetupsummary.none");
+  if (typeof value === "boolean")
+    return value ? translate("ui.game.gameinput.on") : translate("chat.presence.schedule.offBadge");
+  if (typeof value === "string") return value.trim() || translate("ui.game.gamesetupsummary.none");
+  if (typeof value === "number")
+    return Number.isFinite(value) ? String(value) : translate("ui.game.gamesetupsummary.none");
+  if (Array.isArray(value)) return value.map(formatValue).join(", ") || translate("ui.game.gamesetupsummary.none");
   try {
     return JSON.stringify(value, null, 2);
   } catch {
@@ -811,7 +909,7 @@ function formatNamedSelection(
   fallback: string,
 ): string {
   if (!id) return fallback;
-  return labels?.[id]?.trim() || "Selected locally (name unavailable)";
+  return labels?.[id]?.trim() || translate("ui.game.gamesetupsummary.selectedLocallyNameUnavailable");
 }
 
 function formatConnectionSnapshot(snapshot: GameInitialSetupConnectionSnapshot | null | undefined): string | null {
@@ -833,13 +931,14 @@ function formatConnection(
 }
 
 function formatMusicSource(config: GameSetupConfig): string {
-  if (!config.enableSpotifyDj) return "Off";
+  if (!config.enableSpotifyDj) return translate("chat.presence.schedule.offBadge");
   if (config.spotifySourceType === "playlist") {
-    return config.spotifyPlaylistName?.trim() || "Selected Spotify playlist";
+    return config.spotifyPlaylistName?.trim() || translate("ui.game.gamesetupsummary.selectedSpotifyPlaylist");
   }
-  if (config.spotifySourceType === "artist") return config.spotifyArtist?.trim() || "Selected Spotify artist";
-  if (config.spotifySourceType === "any") return "Any Spotify music";
-  return "Liked Spotify songs";
+  if (config.spotifySourceType === "artist")
+    return config.spotifyArtist?.trim() || translate("ui.game.gamesetupsummary.selectedSpotifyArtist");
+  if (config.spotifySourceType === "any") return translate("ui.game.gamesetupsummary.anySpotifyMusic");
+  return translate("ui.game.gamesetupsummary.likedSpotifySongs");
 }
 
 function formatWidgets(config: GameSetupConfig): string {
@@ -859,7 +958,9 @@ function formatWidgets(config: GameSetupConfig): string {
       )
       .join("\n\n");
   }
-  return config.enableCustomWidgets === false ? "Off" : "Designed automatically during setup";
+  return config.enableCustomWidgets === false
+    ? translate("chat.presence.schedule.offBadge")
+    : translate("ui.game.gamesetupsummary.designedAutomaticallyDuringSetup");
 }
 
 function formatPresentation(config: GameSetupConfig): string {
@@ -869,7 +970,7 @@ function formatPresentation(config: GameSetupConfig): string {
     config.gameStoryboardImagePromptTemplateId,
     config.gameStoryboardVideoPromptTemplateId,
   ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
-  if (selectedIds.length === 0) return "Standard";
+  if (selectedIds.length === 0) return translate("ui.game.gamesetupwizard.standard");
   if (
     config.gameGmPromptTemplateId === ANIME_GAME_PROMPT_TEMPLATE_ID &&
     config.gameStoryboardAnimationPromptTemplateId === GAME_STORYBOARD_COMIC_ANIMATION_PROMPT_TEMPLATE_ID &&
@@ -877,9 +978,9 @@ function formatPresentation(config: GameSetupConfig): string {
       config.gameStoryboardImagePromptTemplateId === STORYBOARD_OPTIMIZED_IMAGE_PROMPT_TEMPLATE_ID) &&
     config.gameStoryboardVideoPromptTemplateId === COMIC_PAGE_GAME_VIDEO_PROMPT_TEMPLATE_ID
   ) {
-    return "Storyboard Optimized";
+    return translate("ui.game.gamesetupwizard.storyboardOptimized");
   }
-  return `Custom (${selectedIds.map(titleCaseToken).join(" + ")})`;
+  return translate("ui.game.gamesetupsummary.customPrompts", { names: selectedIds.map(titleCaseToken).join(" + ") });
 }
 
 function tacticalBattlefieldRows(config: GameSetupConfig): GameSetupSummaryRow[] {
@@ -903,7 +1004,13 @@ function tacticalBattlefieldRows(config: GameSetupConfig): GameSetupSummaryRow[]
 
 function generationParameterRows(parameters: Partial<GenerationParameters> | null | undefined): GameSetupSummaryRow[] {
   const entries = Object.entries(parameters ?? {}).filter(([, value]) => value !== undefined);
-  if (entries.length === 0) return [{ label: "Generation parameters", value: "Connection defaults (not captured)" }];
+  if (entries.length === 0)
+    return [
+      {
+        label: translate("ui.game.gamesetupsummary.generationParameters"),
+        value: translate("ui.game.gamesetupsummary.connectionDefaultsNotCaptured"),
+      },
+    ];
   return entries.map(([key, value]) => ({
     label: titleCaseToken(key),
     value:
@@ -918,37 +1025,41 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
   const config = normalizeShareConfig(source.config);
   const spatialMapGroundingLabel =
     config.spatialMapGroundingMode === "lore_strict"
-      ? "Strict lore"
+      ? translate("ui.game.gamesetupsummary.strictLore")
       : config.spatialMapGroundingMode === "lore_expand"
-        ? "Lore + AI"
-        : "Game setup";
+        ? translate("ui.game.gamesetupwizard.buildFromLoreExpand")
+        : translate("ui.lorebooks.contextfilters.triggerGameSetup");
   const party = config.partyCharacterIds.length
     ? config.partyCharacterIds
         .map((id) => labels?.characterNames?.[id]?.trim())
         .filter((name): name is string => !!name)
-        .join(", ") || `${config.partyCharacterIds.length} locally selected characters`
-    : "No starting party members";
+        .join(", ") || translate("ui.game.gamesetupsummary.localCharacters", { count: config.partyCharacterIds.length })
+    : translate("ui.game.gamesetupsummary.noStartingPartyMembers");
   const gmCharacter =
     config.gmMode === "character"
-      ? formatNamedSelection(config.gmCharacterId, labels?.characterNames, "Selected character")
-      : "Standalone narrator";
+      ? formatNamedSelection(
+          config.gmCharacterId,
+          labels?.characterNames,
+          translate("ui.game.gamesetupsummary.selectedCharacter"),
+        )
+      : translate("ui.game.gamesetupsummary.standaloneNarrator");
   const lorebooks = config.activeLorebookIds?.length
     ? config.activeLorebookIds
         .map((id) => labels?.lorebookNames?.[id]?.trim())
         .filter((name): name is string => !!name)
-        .join(", ") || `${config.activeLorebookIds.length} locally selected lorebooks`
-    : "None";
+        .join(", ") || translate("ui.game.gamesetupsummary.localLorebooks", { count: config.activeLorebookIds.length })
+    : translate("ui.game.gamesetupsummary.none");
 
   const chosenSetting = chosenGameSetting(config);
 
   return [
     {
-      title: "Adventure",
+      title: translate("ui.game.gamesetupsummary.adventure"),
       rows: [
         ...(config.gameExperienceId
           ? [
               {
-                label: "Experience",
+                label: translate("game.experienceSetup.summary"),
                 value: [
                   labels?.experienceName || config.gameExperienceId,
                   labels?.experienceSeedKey && typeof config.experienceConfig?.[labels.experienceSeedKey] === "number"
@@ -960,124 +1071,202 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
               },
             ]
           : []),
-        { label: "Genre", value: config.genre },
+        { label: translate("ui.game.gamesetupsummary.genre"), value: config.genre },
         // The empty Setting box's stand-in ("A fantasy world") is not the player's setting.
-        ...(chosenSetting ? [{ label: "Setting", value: chosenSetting }] : []),
-        { label: "Tone", value: config.tone },
+        ...(chosenSetting ? [{ label: translate("ui.game.gamesetupwizard.setting"), value: chosenSetting }] : []),
+        { label: translate("ui.game.gamesetupsummary.tone"), value: config.tone },
         ...(config.worldKit ? [{ label: translate("game.worldKit.setup.label"), value: config.worldKit.label }] : []),
         ...(config.world
           ? [{ label: translate("game.world.setup.summaryRow"), value: String(config.world.seed) }]
           : []),
-        { label: "Difficulty", value: titleCaseToken(config.difficulty) },
-        { label: "Combat style", value: titleCaseToken(config.combatStyle ?? "classic") },
-        ...tacticalBattlefieldRows(config),
-        { label: "Quick Time Events", value: config.enableQuickTimeEvents === false ? "Off" : "On" },
-        { label: "Content rating", value: config.rating.toUpperCase() },
-        { label: "Language", value: config.language?.trim() || "Default" },
-        { label: "Player goals", value: config.playerGoals.trim() || "None" },
-        { label: "Additional preferences", value: preferences?.trim() || "None" },
-      ],
-    },
-    {
-      title: "Cast",
-      rows: [
-        { label: "Game master", value: gmCharacter },
-        { label: "Player persona", value: labels?.personaName?.trim() || "None" },
-        { label: "Starting party", value: party },
-      ],
-    },
-    {
-      title: "Models and prompts",
-      rows: [
+        { label: translate("ui.game.gamesetupwizard.difficulty"), value: titleCaseToken(config.difficulty) },
         {
-          label: "GM / party connection",
-          value: formatConnection(connections?.gm, source.fallbackGmConnectionId, labels?.connectionNames, "Default"),
+          label: translate("ui.game.gamesetupsummary.combatStyle"),
+          value: titleCaseToken(config.combatStyle ?? "classic"),
+        },
+        ...tacticalBattlefieldRows(config),
+        {
+          label: translate("ui.game.gamesetupwizard.quickTimeEvents"),
+          value:
+            config.enableQuickTimeEvents === false
+              ? translate("chat.presence.schedule.offBadge")
+              : translate("ui.game.gameinput.on"),
+        },
+        { label: translate("ui.game.gamesetupsummary.contentRating"), value: config.rating.toUpperCase() },
+        {
+          label: translate("settings.application.language.label"),
+          value: config.language?.trim() || translate("commandCenter.values.default"),
         },
         {
-          label: "Scene effects connection",
+          label: translate("ui.game.gamesetupsummary.playerGoals"),
+          value: config.playerGoals.trim() || translate("ui.game.gamesetupsummary.none"),
+        },
+        {
+          label: translate("ui.game.gamesetupsummary.additionalPreferences"),
+          value: preferences?.trim() || translate("ui.game.gamesetupsummary.none"),
+        },
+      ],
+    },
+    {
+      title: translate("ui.game.gamesetupsummary.cast"),
+      rows: [
+        { label: translate("connections.picker.job.gameMaster"), value: gmCharacter },
+        {
+          label: translate("ui.game.gamesetupsummary.playerPersona"),
+          value: labels?.personaName?.trim() || translate("ui.game.gamesetupsummary.none"),
+        },
+        { label: translate("ui.game.gamesetupsummary.startingParty"), value: party },
+      ],
+    },
+    {
+      title: translate("ui.game.gamesetupsummary.modelsAndPrompts"),
+      rows: [
+        {
+          label: translate("ui.game.gamesetupsummary.gmPartyConnection"),
+          value: formatConnection(
+            connections?.gm,
+            source.fallbackGmConnectionId,
+            labels?.connectionNames,
+            translate("commandCenter.values.default"),
+          ),
+        },
+        {
+          label: translate("ui.game.gamesetupsummary.sceneEffectsConnection"),
           value: formatConnection(
             connections?.scene,
             config.sceneConnectionId,
             labels?.connectionNames,
-            "Skip / local fallback",
+            translate("ui.game.gamesetupsummary.skipLocalFallback"),
           ),
         },
         {
-          label: "Prompt preset",
-          value: formatNamedSelection(config.promptPresetId, labels?.promptPresetNames, "Default"),
+          label: translate("chat.settingsProfile.builder.slot.preset"),
+          value: formatNamedSelection(
+            config.promptPresetId,
+            labels?.promptPresetNames,
+            translate("commandCenter.values.default"),
+          ),
         },
-        { label: "Presentation", value: formatPresentation(config) },
-        { label: "Custom GM prompt", value: config.gameSystemPrompt?.trim() || "Built-in default" },
-        { label: "Special instructions", value: config.gameSpecialInstructions?.trim() || "None" },
+        { label: translate("ui.presets.variablecard.presentation"), value: formatPresentation(config) },
+        {
+          label: translate("ui.game.gamesetupsummary.customGmPrompt"),
+          value: config.gameSystemPrompt?.trim() || translate("ui.chat.summarypopover.builtInDefault"),
+        },
+        {
+          label: translate("ui.game.gamesetupsummary.specialInstructions"),
+          value: config.gameSpecialInstructions?.trim() || translate("ui.game.gamesetupsummary.none"),
+        },
       ],
     },
     {
-      title: "Generation parameters",
+      title: translate("ui.game.gamesetupsummary.generationParameters"),
       rows: generationParameterRows(source.effectiveGenerationParameters ?? config.generationParameters),
     },
     {
-      title: "Visuals and storyboards",
+      title: translate("ui.game.gamesetupsummary.visualsAndStoryboards"),
       rows: [
-        { label: "Visual generation", value: config.enableSpriteGeneration ? "On" : "Off" },
-        { label: "Storyboards", value: config.gameStoryboardsEnabled === false ? "Off" : "On" },
         {
-          label: "Image connection",
-          value: formatConnection(connections?.image, config.imageConnectionId, labels?.connectionNames, "None"),
+          label: translate("ui.game.gamesetupsummary.visualGeneration"),
+          value: config.enableSpriteGeneration
+            ? translate("ui.game.gameinput.on")
+            : translate("chat.presence.schedule.offBadge"),
         },
         {
-          label: "Image style profile",
-          value: config.imageStyleProfileId ? "Selected locally (name unavailable)" : "Default",
-        },
-        { label: "Art style prompt", value: config.artStylePrompt?.trim() || "Generated during setup" },
-        {
-          label: "Automatic storyboard illustrations",
-          value: config.gameStoryboardAutoIllustrationsEnabled ? "On" : "Off",
-        },
-        { label: "Automatic storyboard animations", value: config.gameStoryboardAutoGenerationEnabled ? "On" : "Off" },
-        { label: "Keyframes per turn", value: formatValue(config.gameStoryboardKeyframeCount ?? 3) },
-        {
-          label: "Video connection",
-          value: formatConnection(connections?.video, config.videoConnectionId, labels?.connectionNames, "None"),
+          label: translate("ui.game.gamesetupsummary.imageConnection"),
+          value: formatConnection(
+            connections?.image,
+            config.imageConnectionId,
+            labels?.connectionNames,
+            translate("ui.game.gamesetupsummary.none"),
+          ),
         },
         {
-          label: "Audio connection",
-          value: formatConnection(connections?.audio, config.audioConnectionId, labels?.connectionNames, "Default"),
+          label: translate("ui.game.gamesetupsummary.imageStyleProfile"),
+          value: config.imageStyleProfileId
+            ? translate("ui.game.gamesetupsummary.selectedLocallyNameUnavailable")
+            : translate("commandCenter.values.default"),
         },
         {
-          label: "Storyboard director",
+          label: translate("ui.game.gamesetupsummary.artStylePrompt"),
+          value: config.artStylePrompt?.trim() || translate("ui.game.gamesetupsummary.generatedDuringSetup"),
+        },
+        {
+          label: translate("ui.game.gamesetupsummary.automaticStoryboardIllustrations"),
+          value: config.gameStoryboardAutoIllustrationsEnabled
+            ? translate("ui.game.gameinput.on")
+            : translate("chat.presence.schedule.offBadge"),
+        },
+        {
+          label: translate("ui.game.gamesetupsummary.automaticStoryboardAnimations"),
+          value: config.gameStoryboardAutoGenerationEnabled
+            ? translate("ui.game.gameinput.on")
+            : translate("chat.presence.schedule.offBadge"),
+        },
+        {
+          label: translate("ui.agents.storyboard.keyframes"),
+          value: formatValue(config.gameStoryboardKeyframeCount ?? 3),
+        },
+        {
+          label: translate("ui.agents.storyboard.videoConnection"),
+          value: formatConnection(
+            connections?.video,
+            config.videoConnectionId,
+            labels?.connectionNames,
+            translate("commandCenter.values.default"),
+          ),
+        },
+        {
+          label: translate("ui.game.gamesetupsummary.audioConnection"),
+          value: formatConnection(
+            connections?.audio,
+            config.audioConnectionId,
+            labels?.connectionNames,
+            translate("commandCenter.values.default"),
+          ),
+        },
+        {
+          label: translate("ui.game.gamesetupsummary.storyboardDirector"),
           value: config.gameStoryboardAnimationPromptTemplateId
             ? titleCaseToken(config.gameStoryboardAnimationPromptTemplateId)
-            : "Built-in default",
+            : translate("ui.chat.summarypopover.builtInDefault"),
         },
         {
-          label: "Storyboard video prompt",
+          label: translate("ui.game.gamesetupsummary.storyboardVideoPrompt"),
           value: config.gameStoryboardVideoPromptTemplateId
             ? titleCaseToken(config.gameStoryboardVideoPromptTemplateId)
-            : "Built-in default",
+            : translate("ui.chat.summarypopover.builtInDefault"),
         },
       ],
     },
     {
-      title: "World tools",
+      title: translate("ui.game.gamesetupsummary.worldTools"),
       rows: [
-        { label: "Active lorebooks", value: lorebooks },
-        { label: "World map creation prompt", value: config.spatialMapInstructions?.trim() || "None" },
+        { label: translate("ui.game.gamesetupsummary.activeLorebooks"), value: lorebooks },
+        {
+          label: translate("ui.game.gamesetupsummary.worldMapCreationPrompt"),
+          value: config.spatialMapInstructions?.trim() || translate("ui.game.gamesetupsummary.none"),
+        },
         ...(config.gameWorldMapMode === "hierarchical"
           ? [
               {
-                label: "World map size",
+                label: translate("ui.game.gamesetupsummary.worldMapSize"),
                 value: titleCaseToken(config.spatialMapDraftSize ?? "medium"),
               },
               {
-                label: "World map place target",
+                label: translate("ui.game.gamesetupsummary.worldMapPlaceTarget"),
                 value: String(config.spatialMapTargetLocationCount ?? 16),
               },
-              { label: "World map build from", value: spatialMapGroundingLabel },
+              { label: translate("ui.game.gamesetupsummary.worldMapSource"), value: spatialMapGroundingLabel },
             ]
           : []),
-        { label: "HUD widgets", value: formatWidgets(config) },
-        { label: "Music DJ", value: formatMusicSource(config) },
-        { label: "Lorebook Keeper", value: config.enableLorebookKeeper ? "On" : "Off" },
+        { label: translate("ui.game.gamesetupsummary.hudWidgets"), value: formatWidgets(config) },
+        { label: translate("ui.game.gamesetupwizard.musicDj"), value: formatMusicSource(config) },
+        {
+          label: translate("ui.game.gamesetupwizard.lorebookKeeper"),
+          value: config.enableLorebookKeeper
+            ? translate("ui.game.gameinput.on")
+            : translate("chat.presence.schedule.offBadge"),
+        },
       ],
     },
   ];
@@ -1086,8 +1275,8 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
 export function formatGameSetupShareText(source: GameSetupShareSource): string {
   const sections = buildGameSetupSummarySections(source);
   return [
-    `${source.gameName} - Marinara Game Mode Setup`,
-    "Recreate this from Game > New Game. Local characters, personas, lorebooks, and connections are named but not included.",
+    translate("ui.game.gamesetupsummary.fileTitle", { name: source.gameName }),
+    translate("ui.game.gamesetupsummary.recreateThisFromGameNewGameLocalCharacters"),
     "",
     ...sections.flatMap((section) => [section.title, ...section.rows.map((row) => `${row.label}: ${row.value}`), ""]),
   ]

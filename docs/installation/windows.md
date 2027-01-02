@@ -1,6 +1,8 @@
 # Windows Installation Guide
 
-Install Marinara Engine on a Windows PC with the installer (the fewest steps) or from source. Marinara then runs on your own PC.
+> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. A later release removes the Windows installer and `start.bat`; see [Move an existing install into an app](../UPGRADING.md#move-an-existing-install-into-an-app). Running Marinara headless (without a window), for example on a server, stays supported with [Docker or Podman](containers.md). The [manual setup](#manual-setup-without-the-launcher) stays.
+
+Install Marinara Engine on a Windows PC with the Windows installer or from source. Marinara then runs on your own PC.
 
 ## Before you start
 
@@ -85,10 +87,10 @@ If it did not work: `[ERROR] Node.js 24 LTS or newer is required` means your Nod
 
 This path needs the `pnpm` command. Run these from inside the `Marinara-Engine` folder.
 
-1. Install pnpm once.
+1. Install pnpm once. Marinara uses pnpm 12.15.0.
 
    ```bat
-   npm install -g pnpm
+   npm install -g pnpm@12.15.0
    ```
 
 2. Install the dependencies (the parts the app needs), build the app and start the server.
@@ -109,11 +111,11 @@ HOST=0.0.0.0
 
 ## Open Marinara from another device
 
-The installer, its shortcut and `start.bat` let other devices on your network reach Marinara, but it blocks them until you set a login. For the steps, see [Remote Access](../REMOTE_ACCESS.md) and the [FAQ](../FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device).
+The installer, its shortcut and `start.bat` let other devices on your network reach Marinara, but it blocks them until you set a login. For the steps, see [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 
 ## Update Marinara
 
-Each time you start Marinara from the shortcut or `start.bat`, the launcher checks for updates, installs them, rebuilds and starts. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. For the in-app **Apply Update** button, skipping an update and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#windows).
+Each time you start Marinara from the shortcut or `start.bat`, the launcher checks for updates, installs them, rebuilds and starts. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. For the in-app **Apply update** button, skipping an update and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#windows).
 
 ## Find your data or uninstall
 
@@ -145,6 +147,7 @@ Check that Node.js is version 24, 25 or 26 and that Git is installed. For more f
 ## Related guides
 
 - [Marinara Engine Installation](../INSTALLATION.md)
+- [Desktop App Installation Guide](desktop-app.md)
 - [Upgrading Marinara Engine](../UPGRADING.md)
 - [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md)
 - [Frequently Asked Questions](../FAQ.md)

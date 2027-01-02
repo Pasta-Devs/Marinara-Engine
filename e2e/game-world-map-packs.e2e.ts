@@ -1,3 +1,4 @@
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -153,6 +154,7 @@ async function mountWizard(page: Page, testInfo: TestInfo): Promise<Locator> {
   });
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   return wizard;
 }
 
@@ -177,7 +179,7 @@ test("an Experience's map pack sets the kit and offers only its maps, and lets g
   await expect(wizard.getByText("Riverlands kit", { exact: true })).toBeVisible();
   await expect(wizard.getByText("River Experience sets this setting kit with its map pack.")).toBeVisible();
   await expect(wizard.getByRole("button", { name: "Import a world file", exact: true })).toHaveCount(0);
-  await expect(wizard.getByRole("checkbox", { name: /Make a world/ })).toHaveCount(0);
+  await expect(wizard.getByRole("checkbox", { name: /Generate a world/ })).toHaveCount(0);
   await expect(wizard.getByRole("radio", { name: "Upriver", exact: true })).toBeChecked();
   await wizard.getByRole("radio", { name: "Downriver", exact: true }).check();
   await wizard.getByText("Riverlands kit", { exact: true }).scrollIntoViewIfNeeded();
@@ -244,7 +246,7 @@ test("an Experience whose map pack Marinara cannot read cannot start a game, and
   for (let step = 0; step < 6 && !(await start.isVisible()); step++) await next();
   await expect(start).toBeDisabled();
   await expect(
-    wizard.getByText("Marinara could not read this Experience's map pack, so the Experience cannot start a game."),
+    wizard.getByText("Marinara could not read this experience's map pack, so the experience cannot start a game."),
   ).toBeVisible();
 });
 

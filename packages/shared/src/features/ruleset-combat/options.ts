@@ -785,8 +785,7 @@ function actionOf(actor: RulesetCombatant, optionId: string): RulesetCombatActio
   const own = actor.actions.find((entry) => entry.id === id);
   if (own) return own;
   // A spell a legendary cast offers (1.284) is aimed as the spell itself: without this its sight,
-  // area and target rules went unread (a Hold Person bought with points
-  // picked an invisible halfling four times and was refused each time).
+  // area and target rules would go unread.
   const cut = id.indexOf(">");
   if (cut < 0 || !actor.actions.find((entry) => entry.id === id.slice(0, cut))?.casting) return undefined;
   return actor.actions.find((entry) => entry.id === id.slice(cut + 1));
@@ -860,8 +859,8 @@ export function rulesetOptionReach(
 }
 
 /** Why this combatant cannot be pointed at from where the actor stands, or null when they can.
- *  Anything more than one cell away needs an unbroken line: this slice has no shooting round
- *  corners and no reaching over a wall. */
+ *  Anything more than one cell away needs an unbroken line: there is no shooting round corners and
+ *  no reaching over a wall. */
 export function rulesetTargetRefusal(
   state: RulesetEncounterState,
   actorId: string,
@@ -1452,11 +1451,11 @@ export function rulesetAroundTargets(
 }
 
 /**
- * What cover adds for this combatant against something coming from `from` (combat C6a-2): half
- * cover's bonus, or three-quarters' when the ruleset has one, graded by corner lines from `from`.
- * Against an attack, ground worth something as cover under the target is at least half, as it was
- * before cover had degrees; a save is helped only by what lies between it and the effect, since cover
- * counts against an effect from its other side. Nothing without a board, a position or a cover rule.
+ * What cover adds for this combatant against something coming from `from`: half cover's bonus, or
+ * three-quarters' when the ruleset has one, graded by corner lines from `from`. Against an attack,
+ * ground worth something as cover under the target is at least half; a save is helped only by what
+ * lies between it and the effect, since cover counts against an effect from its other side. Nothing
+ * without a board, a position or a cover rule.
  */
 export function rulesetCoverBonus(
   combat: RulesetCombat,
@@ -3024,8 +3023,8 @@ export interface RulesetTargetBeyond {
 }
 
 /**
- * Whom an option would be pointed at on a board but cannot be now, and why (Hold Person read "Nobody in reach" at 61 feet with a range of 60, and a foe out of
- * sight simply dropped off the list). Nobody off a board, and nobody for an area.
+ * Whom an option would be pointed at on a board but cannot be now, and why (out of range, out of sight). Nobody off a
+ * board, and nobody for an area.
  */
 export function rulesetTargetsBeyond(
   definition: RulesetDefinition,
@@ -4937,7 +4936,7 @@ export function rulesetAlterOffers(
     if (!alter || !rulesetAlterFits(alter, action) || !rulesetActionAvailable(actor, one, state, definition)) return [];
     if (!rulesetAlterLevelFits(alter, level)) return [];
     // One that moves it to another budget only while that budget is left to spend and may pay for
-    // it (Quickened asked about on every spell, the bonus action gone).
+    // it.
     if (alter.budget && !budgetLeftFor(definition, state, actor, rulesetAlteredAction(action, [one]), alter.budget.to))
       return [];
     const planned = planRulesetAlterCost(definition, actor, one, action);
@@ -5269,11 +5268,10 @@ function resistsSave(target: RulesetCombatant): boolean {
   return (target.block?.legendaryResistance ?? 0) > (target.legendaryResisted ?? 0);
 }
 
-/** A save option's chance each target fails its save, for a player picking one (playtest): the save
- *  as it will be thrown, its own modifier and what its conditions add against the difficulty, rolled
- *  twice where they say so. Nought for one that saves outright or has a Legendary Resistance left,
- *  one for one that fails without rolling. Empty for anything rolled to hit first, with no save, or
- *  in a fight of dice pools, whose saves count successes. */
+/** Show players each target's chance of failing the save, including modifiers, conditions
+ *  and double rolls. An automatic success or a remaining Legendary Resistance means zero chance
+ *  of failure. An automatic failure means certainty. Skip actions without saves, attacks that
+ *  must hit first and dice pools, which count successes. */
 export function rulesetSaveFailChances(
   definition: RulesetDefinition,
   state: RulesetEncounterState,
@@ -5380,7 +5378,7 @@ export function rulesetAttackMode(
   /** Where the two of them stand, which is what the distance rules read. Left out by a fight with
    *  no board, and then none of them says anything. */
   where?: { state: RulesetEncounterState; optionId: string; action?: RulesetCombatAction; opportunity?: true },
-  /** Filled with what pushed the roll each way (playtest): the labels of the conditions that did,
+  /** Filled with what pushed the roll each way: the labels of the conditions that did,
    *  and `@`-names for the rest (`@helped`, `@dodging`, `@longRange`, `@unseen`...), for a log to say. */
   why?: RulesetAttackModeWhy,
 ): RulesetCombatRollMode {
@@ -5929,6 +5927,19 @@ export function rulesetWithoutBoughtReach<T>(work: () => T): T {
   }
 }
 
+/** What everybody may do in a moment of a fight that nothing changes any more. */
+const keptMenus = new WeakMap<
+  RulesetEncounterState,
+  { definition: RulesetDefinition; menus: Map<string, RulesetCombatOption[]> }
+>();
+
+/** Marks a moment of a fight as one that is only read from here on, so that trying many choices from it works its menus
+ *  out once: every choice asks for the menu again to see that it is on it. */
+export function rulesetKeptMoment(definition: RulesetDefinition, state: RulesetEncounterState): RulesetEncounterState {
+  if (!keptMenus.has(state)) keptMenus.set(state, { definition, menus: new Map() });
+  return state;
+}
+
 /**
  * Everything the actor whose turn it is may legally do. An actor who is down, held by a condition
  * or simply not the one on turn is offered nothing but the end of their turn, and an ability whose
@@ -5941,7 +5952,23 @@ export function rulesetCombatOptions(
 ): RulesetCombatOption[] {
   // One planning pass: nothing changes while a menu is worked out, and every sheet on the board is
   // read for every option and target, which worked each one out afresh thousands of times a menu.
-  return withRulesetPlanMemo(() => combatOptions(definition, state, actorId));
+  const work = () => withRulesetPlanMemo(() => combatOptions(definition, state, actorId));
+  const kept = keptMenus.get(state);
+  if (
+    !kept ||
+    kept.definition !== definition ||
+    reachUnbought ||
+    placeless ||
+    placedFrom ||
+    lairLent ||
+    freeUse ||
+    rulesetDefiance()
+  )
+    return work();
+  let menu = kept.menus.get(actorId);
+  if (!menu) kept.menus.set(actorId, (menu = work()));
+  else rulesetNoteFight(state);
+  return [...menu];
 }
 
 function combatOptions(
@@ -6459,7 +6486,7 @@ export function rulesetUncompelledOptions(
         options.push({
           id: `shake:${condition}@${holder.id}`,
           kind: "standard",
-          label: `Tear free of ${label}`,
+          label: `Break free of ${label}`,
           budget: shake.budget,
           targets: { side: "self", count: 0 },
           shakeOff: { holderId: holder.id, condition, name: holder.name, label },
@@ -6564,15 +6591,17 @@ export function rulesetUncompelledOptions(
     );
   }
   options.push(...grantedStandardOptions(definition, combat, actor, state));
-  // Hiding where every opponent sees them clearly is no hiding at all (playtest): still allowed by
-  // the rules, but marked, so neither a player's menu nor the AI spends an action on a roll that
-  // cannot work.
+  // The rules allow hiding in plain sight. Flag it so the menu and AI can avoid wasting an action.
   if (hidingHopeless(definition, actor, state)) {
     for (const option of options)
       if (option.kind === "standard" && rulesetStandardName(option.id) === "hide") option.futile = true;
   }
   options.push(endTurn);
-  return options;
+  // No hand free for it (1.879): not offered, so neither a player nor the AI can take it.
+  return options.filter((option) => {
+    const needs = actor.actions.find((one) => one.id === (option.ready?.optionId ?? option.id))?.contest?.freeSlot;
+    return !needs || rulesetSlotFree(definition, actor, needs.slot);
+  });
 }
 
 /** Whether no opponent on the board could lose sight of this combatant whatever it rolled: each
@@ -7242,8 +7271,8 @@ function windowOptions(
   const source = "sourceId" in window.trigger ? window.trigger.sourceId : "";
   const trigger = window.trigger;
   const cause = rulesetWindowCause(state, trigger);
-  // A hit an answer before theirs turned into a miss leaves its maker nothing to add to it (Open Hand Technique knocked a captain prone on a hit his Parry had just
-  // turned into a miss). The maker is asked last (1.241), so the hit is read as it now stands.
+  // A hit an answer before theirs turned into a miss leaves its maker nothing to add to it. The maker is asked last
+  // (1.241), so the hit is read as it now stands.
   if (trigger.kind === "hit" && actorId === source && rulesetHeldHitNowMisses(definition, state)) return [];
   // A hit's maker answers it once with each thing they hold (1.241).
   const taken = trigger.kind === "hit" && actorId === source ? (window.taken ?? []) : [];
@@ -7684,9 +7713,8 @@ export function rulesetReactionsAt(
     )
       return false;
     if (optionFrom(definition, combat, state, actor, action, true) === null) {
-      // Not said for one its holder does not have ready ("held Counterspell, but
-      // could not pay for it", again and again, for one who had not prepared it).
-      // One whose budget is spent this round says that, not that it could not pay.
+      // Not said for one its holder does not have ready. One whose budget is spent this round says
+      // that, not that it could not pay.
       if (missed && rulesetActionAvailable(actor, action, state, definition))
         missed(action, rulesetCanPay(actor, action.budget, rulesetActionPrice(action)) ? "cost" : "used");
       return false;

@@ -565,10 +565,11 @@ try {
         (wrapper) => ["", "-v1", "-v1:0"].map((version) => `${wrapper}${id}${version}`),
       );
 
-    // These six take a system message inside the history. Fable 5.1 and the Mythos models refuse a forced tool choice.
+    // These models take a system message inside the history. Fable 5.1 and the Mythos models refuse a forced tool choice.
     for (const [id, toolChoice] of [
       ["claude-opus-4-8", "any"],
       ["claude-opus-5", "any"],
+      ["claude-haiku-5-5", "any"],
       ["claude-fable-5", "any"],
       ["claude-fable-5-1", "auto"],
       ["claude-mythos-5", "auto"],
@@ -591,6 +592,7 @@ try {
       "global.anthropic.claude-fable-5-3-v1:0",
       "us.anthropic.claude-opus-4-80",
       "us.anthropic.claude-opus-5-7",
+      "us.anthropic.claude-haiku-5-50",
       "us.notanthropic.claude-fable-5-1",
       "us.anthropic.xclaude-fable-5-1",
       "us.amazon.claude-fable-5-1-v1:0",

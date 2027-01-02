@@ -36,7 +36,7 @@ try {
   assert.equal(widgetPreview.ok, true);
   assert.equal(widgetPreview.mode, "dry-run", "Professor Mari must preview a custom widget before confirmation");
   assert.deepEqual((await mariDb.executeAction({ action: "home_widget.list" })).output, []);
-  const approvalsBeforeWidgetCreate = new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
+  const approvalsBeforeWidgetCreate = new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
   const widgetCreate = await mariDb.executeAction({
     action: "home_widget.create",
     data: {
@@ -68,7 +68,9 @@ try {
       rejectedCatalogWrite.reason instanceof HomeWidgetCatalogConflictError,
     true,
   );
-  const widgetApproval = mariDb.getPendingApprovals().find((approval) => !approvalsBeforeWidgetCreate.has(approval.id));
+  const widgetApproval = (await mariDb.getPendingApprovals()).find(
+    (approval) => !approvalsBeforeWidgetCreate.has(approval.id),
+  );
   assert.ok(widgetApproval, "Applying a Home widget change must create a review approval");
   await assert.rejects(
     mariDb.restoreAppliedReview(widgetApproval.id),
@@ -76,7 +78,7 @@ try {
     "A conflicting Home widget restore must fail safely",
   );
   assert.equal(
-    mariDb.getPendingApprovals().some((approval) => approval.id === widgetApproval.id),
+    (await mariDb.getPendingApprovals()).some((approval) => approval.id === widgetApproval.id),
     true,
     "A failed Home widget restore must remain available to retry or keep",
   );

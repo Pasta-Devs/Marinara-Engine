@@ -61,21 +61,6 @@ const luck = {
     rescue: { roll: "attacks", by: "success" },
   },
 };
-const checkLuck = {
-  id: "check-luck",
-  label: "Lucky Grip",
-  rows: [
-    { list: "features", values: { name: "Lucky Grip" } },
-    { list: "counters", values: { name: "Grip", max: 1, recharge: "short" } },
-  ],
-  mechanics: {
-    kind: "utility",
-    targets: "self",
-    free: true,
-    usesOf: "Grip",
-    rescue: { roll: "checks", by: "success" },
-  },
-};
 const twenty = {
   id: "luck-twenty",
   label: "Stroke of Luck",
@@ -250,10 +235,6 @@ const take = (state: RulesetEncounterState, label: string, actorId: string, targ
   const step = applyRulesetCombatChoice(definition, state, { actorId, optionId: option.id, targetIds }, roll);
   assert.equal(of(step.events, "refused").length, 0, JSON.stringify(of(step.events, "refused")));
   return step;
-};
-const swing = (state: RulesetEncounterState, ...rolls: number[]) => {
-  d20s = rolls;
-  return take(state, "Greataxe", "hero", ["foe"]);
 };
 const glared = (state: RulesetEncounterState, ...rolls: number[]) => {
   state.turn = 2;

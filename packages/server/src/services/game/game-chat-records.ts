@@ -5,7 +5,12 @@ import { readChatMetadataSecret } from "../../utils/stored-secrets.js";
 import { postToDiscordWebhook } from "../discord-webhook.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
-import { applyTrackerFieldLocksToGameStatePatch } from "@marinara-engine/shared";
+import {
+  applyTrackerFieldLocksToGameStatePatch,
+  hasGameDmTag,
+  readGameDmTurn,
+  splitGameDmAsides,
+} from "@marinara-engine/shared";
 import { parseGameStateRow } from "../../routes/generate/generate-route-utils.js";
 import { parseGameJsonish } from "./jsonish.js";
 import { applyAllSegmentEdits } from "./segment-edits.js";
@@ -95,6 +100,23 @@ export function isSessionConclusionMessage(content: string): boolean {
   return trimmed.startsWith("**Session ") && trimmed.includes(" Concluded**");
 }
 
-export function formatGameTranscript(messages: Array<{ role: string; content: string }>): string {
-  return messages.map((message) => `[${message.role}] ${message.content}`).join("\n\n");
+export function formatGameTranscript(
+  messages: Array<{ role: string; content: string }>,
+  options: { dmNotes?: "keep" | "drop" } = {},
+): string {
+  return messages
+    .flatMap((message) => {
+      // A human DM's directions are their secret notes to the Game Master, not events: a reader that writes what
+      // happened (progression, lorebook entries, portraits) never sees them, only the action and the DM's scene.
+      if (options.dmNotes !== "drop" || message.role !== "user" || !hasGameDmTag(message.content))
+        return [`[${message.role}] ${message.content}`];
+      const { action, narration } = readGameDmTurn(message.content);
+      // A ((note)) left inside them (an edited message) is the DM's too.
+      const told = [action, narration]
+        .map((part) => (part ? splitGameDmAsides(part).text : ""))
+        .filter(Boolean)
+        .join("\n\n");
+      return told ? [`[${message.role}] ${told}`] : [];
+    })
+    .join("\n\n");
 }

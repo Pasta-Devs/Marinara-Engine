@@ -6,14 +6,15 @@
 //
 // A small set of variables are bound at boot and CANNOT take effect from a
 // reload — we still propagate them to process.env, but log a warning so the
-// operator knows a restart is required for them.
+// operator knows a restart is required for them. The folders (DATA_DIR,
+// FILE_STORAGE_DIR) are not even propagated: platform/env.ts keeps the ones the
+// server started with, and logs the warning for them itself.
 //
 // The file watching (#4707) lives in platform/env-file-watcher.ts.
 
 import { logger } from "../lib/logger.js";
 import { getLogLevel, reloadRuntimeEnv, type EnvReloadResult } from "./runtime-config.js";
 import { personalServerExtensionRuntime } from "../services/extensions/personal-server-extension-runtime.js";
-import { notifyFeatureSettingsChange } from "../services/features/feature-settings.js";
 
 // Keys whose values are bound at process / app startup and won't take effect
 // without a full restart, even though we propagate them to process.env.
@@ -29,8 +30,6 @@ const RESTART_REQUIRED_KEYS = new Set<string>([
   "HOST",
   "SSL_CERT",
   "SSL_KEY",
-  "DATA_DIR",
-  "FILE_STORAGE_DIR",
   // Read once at module load to build the lazy-table tier (#5592).
   "MARINARA_EAGER_STORAGE",
   "MARINARA_ENV_FILE",
@@ -49,6 +48,7 @@ const RESTART_REQUIRED_KEYS = new Set<string>([
   "XAI_VIDEO_POLL_INTERVAL_MS",
   "OPENROUTER_VIDEO_POLL_INTERVAL_MS",
   "SEEDANCE_VIDEO_POLL_INTERVAL_MS",
+  "KLING_VIDEO_POLL_INTERVAL_MS",
   "COMFYUI_GEN_TIMEOUT",
   // Fastify reads the LogController configuration once at boot (app.ts), so
   // toggling this after startup has no effect until a restart.
@@ -71,7 +71,7 @@ const SENSITIVE_KEYS = new Set<string>(["BASIC_AUTH_PASS", "ADMIN_SECRET", "ENCR
 /** Debounce window for fs.watch events — editors fire several per save. */
 export const ENV_WATCH_DEBOUNCE_MS = 250;
 
-/** Stat-poll interval when fs.watch is unavailable (was 2s — see #4707). */
+/** Stat-poll interval when fs.watch is unavailable (#4707). */
 export const ENV_WATCH_FALLBACK_POLL_MS = 30_000;
 
 /** `MARINARA_ENV_WATCH=0` (or false/off/no) disables the watcher; anything else keeps it on. */
@@ -161,8 +161,6 @@ export function runEnvReload(): EnvReloadResult | null {
     logDiff(diff);
     applyLogLevel(diff);
     applyExternalExtensionsGate(diff);
-    // Env-pinned feature switches (LOREBOOK_STABLE_GROUP_WINNERS and friends) may have flipped.
-    if (diff.updated.length > 0 || diff.added.length > 0 || diff.removed.length > 0) notifyFeatureSettingsChange();
     return diff;
   } catch (err) {
     logger.error(err, "[env-watcher] Failed to reload .env");

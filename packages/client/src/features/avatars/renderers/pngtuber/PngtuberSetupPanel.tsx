@@ -1,4 +1,4 @@
-// PNGTuber setup on the 2D Avatars agent page (lane: 2D): reuse the owner's sprites, pick a face for each
+// PNGTuber setup on the 2D Avatars agent page: reuse the owner's sprites, pick a face for each
 // feeling (the six, and under "More feelings" the 23 extra ones), tune the hop and blink, and import a
 // PNGTuber Plus `.save`.
 import { useMemo, useState } from "react";
@@ -49,8 +49,7 @@ const SOURCE_KEYS: Readonly<Record<PngtuberAvatarData["source"], string>> = {
   generated: "avatars.pngtuber.sourceGenerated",
 };
 
-export const AVATAR_SETUP_SELECT_CLASS =
-  "w-full rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
+export const AVATAR_SETUP_SELECT_CLASS = "mari-chrome-field mari-chrome-field--compact w-full";
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : String(error);

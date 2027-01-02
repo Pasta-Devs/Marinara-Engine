@@ -1,4 +1,6 @@
 import {
+  chatIdForMariSession,
+  messageSpeakerId,
   partialInput,
   type PackageDocumentationRead,
   type StampedCapabilityCatalogPackage,
@@ -18,11 +20,19 @@ import {
 } from "../generation/connection-resolution.js";
 import { createAsyncContext } from "../../platform/async-context.js";
 import {
+  mariCodeCwd,
+  mariCommandCwd,
+  readMariCommandFile,
+  readPackageVersion,
+  resolveMariCommandPath,
+  runGit,
+  runProcess,
+  type ProcessRunResult,
+} from "../../platform/mari-db-files.js";
+import {
   appendMariDbHistory,
   clearMariDbHistory,
   listPendingSidecarFiles,
-  mariCodeCwd,
-  mariCommandCwd,
   mariDbHistoryExists,
   mariDbJournalDir,
   mariDbStorageFolderName,
@@ -30,19 +40,15 @@ import {
   pendingSidecarFilePath,
   pendingSidecarPath,
   reactivatePendingSidecarFile,
-  readMariCommandFile,
   readMariDbHistory,
-  readPackageVersion,
   readPendingSidecarFile,
-  resolveMariCommandPath,
   retirePendingSidecar,
-  runGit,
-  runProcess,
   safeRm,
   writeMariDbJournal,
   writePendingSidecarFile,
-  type ProcessRunResult,
-} from "../../platform/mari-db-files.js";
+} from "../../platform/mari-journal-files.js";
+import { hasDesktopShell } from "../../platform/desktop-shell.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { sha256Hex } from "../../utils/sha256.js";
 import { eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -73,10 +79,13 @@ import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../d
 import { mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { getFileTableConfig, isFileTable, type AnyFileColumn, type AnyFileTable } from "../../db/file-schema.js";
 import * as schema from "../../db/schema/index.js";
-import { getFileStorageDir, isCustomToolScriptEnabled } from "../../config/runtime-config.js";
+import {
+  customToolScriptsOffMessage,
+  getFileStorageDir,
+  isCustomToolScriptEnabled,
+} from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
-import { chatIdForMariSession } from "../professor-mari/mari-session.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage, withChatSwipeSelectionQueue } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
@@ -115,7 +124,10 @@ import {
 } from "./card-field-alternative-ops.js";
 import { applyRulesetSheetPatch, describeRulesetSheet, withRulesetSheet } from "./ruleset-sheets.js";
 import { readRulesetRegistry } from "../game/ruleset-registry.service.js";
+import { isMariFlagWord } from "../professor-mari/mari-argv.js";
 import { executeWikiCli } from "../professor-mari/fandom-mediawiki/wiki-cli.js";
+import { isSourceMode, SOURCE_MODE_ELSEWHERE } from "../professor-mari/source-mode-cli.js";
+import { SOURCE_MODE_CHECK_REFUSAL, SOURCE_MODE_NO_GIT } from "../professor-mari/workspace-change-policy.js";
 import {
   LIMITS,
   customAgentActivationSettingsSchema,
@@ -314,6 +326,9 @@ type MariCliEnvelope = {
   sessionId?: string;
   // Set by Professor Mari's direct runtime (never by the HTTP route): checks a file path before mari images reads it.
   resolveReadPath?: (path: string) => string;
+  // Set by the same runtime: her run's Stop. mari images generate and edit (#11446), mari db transform and the wiki
+  // reads (#11456) watch it.
+  signal?: AbortSignal;
 };
 
 type MariAppDataActionEnvelope = Row & {
@@ -388,28 +403,29 @@ const LOREBOOK_TEST_SCAN_FIXES: Record<LorebookTestBlockReason, string> = {
   recursion_only: "`delayUntilRecursion` is on and nothing recursive matched.",
   folder_disabled: "Its folder is turned off.",
   budget:
-    "It matched, but the last reply's token budget left it out: raise the lorebook's Token Budget or move the entry earlier in `order`.",
+    "It matched, but the last reply's token budget left it out: raise the lorebook's Token budget or move the entry earlier in `order`.",
 };
 
 /** `chat.diagnose`: the one fix Mari offers for a finding, so her every-round prompt need not map them. */
 const REPLY_CHECKUP_FIXES: Partial<Record<ReplyCheckupCode, string>> = {
-  cut_off: "Offer to raise Max Output Tokens: a reviewed `preset.update` of `parameters.maxTokens`.",
+  cut_off:
+    "Point to Max output tokens in Chat settings -> Advanced parameters. A lower Max output tokens override on the connection still caps it.",
   card_large: "Offer to shorten the card: a reviewed `character.update`.",
   lore_budget_skipped: "Offer to move the entry earlier: a reviewed `lorebook.updateEntry` of its `order`.",
 };
-const DEFAULT_CHECKUP_FIX = "Point to Chat Settings -> Advanced Parameters.";
+const DEFAULT_CHECKUP_FIX = "Point to Chat settings -> Advanced parameters.";
 /**
  * `chat.diagnose`: each sampler's on-screen label (GenerationParametersEditor), so Mari names the setting the
  * user sees; she repeated raw keys such as `maxTokens` when the result carried them.
  */
 const GENERATION_PARAMETER_LABELS: Record<(typeof GENERATION_PARAMETER_SEND_KEYS)[number], string> = {
   temperature: "Temperature",
-  maxTokens: "Max Output Tokens",
+  maxTokens: "Max output tokens",
   topP: "Top P",
   topK: "Top K",
   frequencyPenalty: "Frequency",
   presencePenalty: "Presence",
-  reasoningEffort: "Reasoning Effort",
+  reasoningEffort: "Reasoning effort",
   verbosity: "Verbosity",
 };
 
@@ -485,6 +501,7 @@ const JSON_COLUMNS: Record<string, readonly string[]> = {
   agent_runs: ["resultData"],
   agent_memory: ["value"],
   custom_tools: ["parametersSchema"],
+  custom_tool_stats: ["recentFailures"],
   installed_extensions: ["capabilities", "revisions"],
   game_state_snapshots: [
     "presentCharacters",
@@ -610,6 +627,7 @@ const PERSONA_VIEW_JSON_COLUMNS = [
   "avatarCrop",
   "trackerCardColors",
   "personaStats",
+  "trackerCustomFieldDefaults",
   "tags",
   "savedStatusOptions",
   "nameAliases",
@@ -1005,11 +1023,6 @@ function validationFromIssues(issues: MariDbValidationIssue[]): MariDbValidation
 }
 
 /**
- * A persona preview shows the flat persona view, like every other persona surface, so the change
- * receipt and in-field review name persona fields (`backstory`, `creatorNotes`), not card keys
- * (`extensions`, `creator_notes`). Restore works from `beforeRaw` / `afterRaw`, not from this.
- */
-/**
  * A change to a persona card. Personas are `characters` rows with `library: "persona"` since storage
  * format 12 (#10015); reviews and previews still call them personas, so the persona editor opens.
  */
@@ -1017,6 +1030,11 @@ function isPersonaCardChange(table: string, beforeRaw: Row | null | undefined, a
   return table === "characters" && (afterRaw ?? beforeRaw)?.library === "persona";
 }
 
+/**
+ * A persona preview shows the flat persona view, like every other persona surface, so the change
+ * receipt and in-field review name persona fields (`backstory`, `creatorNotes`), not card keys
+ * (`extensions`, `creator_notes`). Restore works from `beforeRaw` / `afterRaw`, not from this.
+ */
 function personaPreviewRow(raw: Row | null | undefined, parsed: Row | null | undefined): Row | null {
   const source = raw ?? parsed;
   if (!source) return null;
@@ -1072,7 +1090,7 @@ function parseArgs(args: string[], knownValueFlags?: ReadonlySet<string>, boolea
       break;
     }
     const name = arg.slice(2).split("=", 1)[0]!;
-    if (!arg.startsWith("--") || (knownValueFlags && !knownValueFlags.has(name) && !booleanFlags.has(name))) {
+    if (!isMariFlagWord(arg) || (knownValueFlags && !knownValueFlags.has(name) && !booleanFlags.has(name))) {
       positionals.push(arg);
       continue;
     }
@@ -1082,7 +1100,7 @@ function parseArgs(args: string[], knownValueFlags?: ReadonlySet<string>, boolea
       continue;
     }
     const next = args[i + 1];
-    if (next !== undefined && !next.startsWith("--") && !booleanFlags.has(name)) {
+    if (next !== undefined && !isMariFlagWord(next) && !booleanFlags.has(name)) {
       flags.set(name, next);
       i += 1;
     } else {
@@ -1929,6 +1947,7 @@ const CARD_EXTENSION_KEYS = new Set([
   "boxColor",
   "nameAliases",
   "personaStats",
+  "trackerCustomFieldDefaults",
 ]);
 
 /**
@@ -2838,15 +2857,13 @@ function truncateStr(value: string, max: number): string {
 }
 
 // Field-aware bounding for full-object reads (#4767)
-// A `.get` returns the whole parsed row, which for a heavy card (many long
-// alternate greetings, a big lorebook body) used to overflow the workspace
-// output cap and get sliced mid-field — silently, and sometimes dropping
-// name/description entirely. Instead we elide whole oversized fields (strings
-// and arrays, as a unit) largest-first, keeping the object structurally valid
-// and reporting exactly what was cut so the model can re-read any elided field
-// with `app_data { field, offset }`. A hard cap guarantees the serialized
-// overview stays under the char command cap even for pathological rows, so the
-// downstream compactOutput never has to re-slice it mid-JSON.
+// A `.get` returns the whole parsed row, which for a heavy card (many long alternate greetings, a
+// big lorebook body) would overflow the workspace output cap and get sliced mid-field. Instead we
+// elide whole oversized fields (strings and arrays, as a unit) largest-first, keeping the object
+// structurally valid and reporting exactly what was cut so the model can re-read any elided field
+// with `app_data { field, offset }`. A hard cap guarantees the serialized overview stays under the
+// char command cap even for pathological rows, so the downstream compactOutput never has to
+// re-slice it mid-JSON.
 const MARI_READ_OUTPUT_BUDGET = 24_000; // structured-elision target (pretty chars)
 const MARI_READ_HARD_CAP = 28_000; // absolute pretty-char ceiling, guaranteed
 const MARI_READ_FIELD_ELIDE_MIN = 200; // don't bother eliding values smaller than this
@@ -3790,9 +3807,17 @@ function buildMinimalCharacterData(
   return data;
 }
 
+/** The server process, as `mari code status` and `mari code health` show it. */
+const codeRuntime = () => ({
+  pid: process.pid,
+  node: process.version,
+  platform: process.platform,
+  uptimeSeconds: Math.round(process.uptime()),
+});
+
 export class MariDbService {
   private pending = new Map<string, PendingRecord>();
-  private pendingHydrated = false;
+  private pendingHydration: Promise<void> | null = null;
   private history: MariDbHistoryEntry[] = [];
   private writeQueue: Promise<unknown> = Promise.resolve();
   private characterFolderMutationQueue: Promise<void> = Promise.resolve();
@@ -3836,10 +3861,13 @@ export class MariDbService {
           sessionId,
           cwd: envelope.cwd,
           resolveReadPath: envelope.resolveReadPath,
+          signal: envelope.signal,
         });
       }
+      // Her own run answers it before this (workspace-commands.ts): a client or a terminal may not open the app's question.
+      if (group === "source") return { ok: false, mode: "read", command, error: SOURCE_MODE_ELSEWHERE };
       if (group === "wiki" || group === "fandom") {
-        return await executeWikiCli(argv.slice(1), { command });
+        return await executeWikiCli(argv.slice(1), { command, signal: envelope.signal });
       }
       if (group === "character" || group === "characters") {
         return await this.executeCharactersCommand(argv.slice(1), { command, sessionId, cwd: envelope.cwd });
@@ -3868,7 +3896,12 @@ export class MariDbService {
         }
         return { ok: false, mode: "read", command, error: this.topLevelHelpText() };
       }
-      return await this.executeDbCommand(argv.slice(1), { command, sessionId, cwd: envelope.cwd });
+      return await this.executeDbCommand(argv.slice(1), {
+        command,
+        sessionId,
+        cwd: envelope.cwd,
+        signal: envelope.signal,
+      });
     } catch (err) {
       // A command that is off on this device (#11270) is no failure: its caller answers with the refusal.
       if (err instanceof NotAvailableOnDeviceError) throw err;
@@ -3887,8 +3920,8 @@ export class MariDbService {
         );
       }
       command = formatAppDataActionCommand(action, envelope);
-      // #7999: a value the action cannot read is refused, never replaced. An unreadable
-      // "apply" (0, "dry-run") used to write on every create and preview on every update.
+      // #7999: a value the action cannot read is refused, never replaced. An unreadable "apply" (0,
+      // "dry-run") would otherwise write on a create and preview on an update.
       const sent = envelope as Row;
       if (sent.apply != null && firstBoolean(sent, ["apply"]) === undefined) {
         throw new Error(
@@ -6137,8 +6170,13 @@ export class MariDbService {
     const refuseFullPageAccess = (capabilities: readonly string[]) => {
       if (capabilities.includes(PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY))
         throw new Error(
-          `Personal Extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only External Extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
+          `Personal extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only external extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
         );
+    };
+    // A phone's own Engine starts no program, so a Server Extension saved there could never be approved or run.
+    const refuseServerRuntime = (runtime: "client" | "server") => {
+      if (runtime === "server" && !getHostCapabilities().childProcesses)
+        throw new NotAvailableOnDeviceError("Running an extension's server code");
     };
 
     switch (sub) {
@@ -6150,12 +6188,12 @@ export class MariDbService {
         return { ok: true, mode: "read", command: context.command, output: rows.slice(0, limit).map(summarize) };
       }
       case "get": {
-        const id = requiredString(args, ["id", "extensionId"], "Personal Extension id");
+        const id = requiredString(args, ["id", "extensionId"], "Personal extension id");
         const row = await this.getRawById(getMeta(table), id);
         return { ok: Boolean(row), mode: "read", command: context.command, output: row ? parseRow(table, row) : null };
       }
       case "search": {
-        const query = requiredString(args, ["query", "search"], "Personal Extension search query").toLowerCase();
+        const query = requiredString(args, ["query", "search"], "Personal extension search query").toLowerCase();
         const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
         const rows = (await this.rawRows(table))
           .filter((row) => matchesSearchQuery(row, query))
@@ -6171,6 +6209,7 @@ export class MariDbService {
         );
         const parsed = createPersonalExtensionSchema.parse(data);
         const runtime = parsed.runtime === "server" ? "server" : "client";
+        refuseServerRuntime(runtime);
         const executable = {
           runtime,
           capabilities: runtime === "client" ? normalizePersonalExtensionCapabilities(parsed.capabilities) : [],
@@ -6206,7 +6245,7 @@ export class MariDbService {
             apply: appDataCreateApply(args),
             personalExtensionDraftMutation: true,
             cascade: false,
-            reason: firstString(args, ["reason"]) ?? "Professor Mari created a Personal Extension draft",
+            reason: firstString(args, ["reason"]) ?? "Professor Mari created a personal extension draft",
             cwd: context.cwd,
           },
           context.command,
@@ -6214,7 +6253,7 @@ export class MariDbService {
         );
       }
       case "update": {
-        const id = requiredString(args, ["id", "extensionId"], "Personal Extension id");
+        const id = requiredString(args, ["id", "extensionId"], "Personal extension id");
         const existingRaw = await this.getRawById(getMeta(table), id);
         if (!existingRaw)
           throw missingRecord("personal extension", id, "personal_extension.list (or personal_extension.search)");
@@ -6223,7 +6262,7 @@ export class MariDbService {
         // would move it past the External gates while it keeps running.
         if (existing.source !== "professor_mari")
           throw new Error(
-            `personal_extension.update edits only extensions Professor Mari drafted; "${id}" is an External Extension. Nothing was changed. Point the user to Settings → Addons → External Extensions to change it there.`,
+            `personal_extension.update edits only extensions Professor Mari drafted; "${id}" is an external extension. Nothing was changed. Point the user to Settings → Addons → External extensions to change it there.`,
           );
         const data = actionDataWithTopLevel(
           args,
@@ -6238,6 +6277,7 @@ export class MariDbService {
           data.runtime === "server" || (data.runtime === undefined && existing.runtime === "server")
             ? "server"
             : "client";
+        refuseServerRuntime(runtime);
         const textOrFallback = (key: string, fallback: unknown) =>
           data[key] === null ? null : typeof data[key] === "string" ? data[key] : fallback;
         const parsed = createPersonalExtensionSchema.parse({
@@ -6308,7 +6348,7 @@ export class MariDbService {
             apply: firstBoolean(args, ["apply"]) === true,
             personalExtensionDraftMutation: true,
             cascade: false,
-            reason: firstString(args, ["reason"]) ?? "Professor Mari updated a Personal Extension draft",
+            reason: firstString(args, ["reason"]) ?? "Professor Mari updated a personal extension draft",
             cwd: context.cwd,
           },
           context.command,
@@ -7183,8 +7223,8 @@ export class MariDbService {
     }
   }
 
-  getPendingApprovals(): MariDbPendingApproval[] {
-    this.ensurePendingHydrated();
+  async getPendingApprovals(): Promise<MariDbPendingApproval[]> {
+    await this.ensurePendingHydrated();
     return Array.from(this.pending.values()).map((record) => redactStoredSecretsDeep(this.pendingView(record)));
   }
 
@@ -7192,17 +7232,17 @@ export class MariDbService {
   // diffPreview only carries the parsed before/after; the render needs the raw rows (JSON columns as
   // strings) to feed the assembler. The client validates its diffPreview index against the tuple, so
   // this maps 1:1 to plan.changes[index] for the first PREVIEW_LIMIT changes.
-  getPendingChangeRaw(
+  async getPendingChangeRaw(
     id: string,
     index: number,
-  ): {
+  ): Promise<{
     table: string;
     id: string;
     action: MariDbRowChange["action"];
     beforeRaw: Row | null;
     afterRaw: Row | null;
-  } | null {
-    this.ensurePendingHydrated();
+  } | null> {
+    await this.ensurePendingHydrated();
     if (!Number.isInteger(index) || index < 0 || index >= PREVIEW_LIMIT) return null;
     const change = this.pending.get(id)?.plan.changes[index];
     if (!change) return null;
@@ -7243,7 +7283,7 @@ export class MariDbService {
     id: string,
     opts?: { enable?: boolean },
   ): Promise<{ approval: MariDbPendingApproval; history: MariDbHistoryEntry | null; completed: boolean } | null> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const record = this.pending.get(id);
     if (!record) return null;
     const approval = this.pendingView(record);
@@ -7252,7 +7292,7 @@ export class MariDbService {
   }
 
   async keepAppliedReview(id: string, opts?: { enable?: boolean }): Promise<MariDbHistoryEntry | null> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.keepAppliedReviewLocked(id, opts));
   }
 
@@ -7299,7 +7339,7 @@ export class MariDbService {
    * stays pending, as Keep always leaves it.
    */
   async keepReviewsForChat(chatId: string): Promise<number> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const owned = Array.from(this.pending.values()).filter(
       (record) => chatIdForMariSession(record.sessionId) === chatId,
     );
@@ -7321,7 +7361,7 @@ export class MariDbService {
     | { approval: MariDbPendingApproval; outcome: "state_changed"; error: string }
     | null
   > {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.restoreAppliedReviewLocked(id));
   }
 
@@ -7335,7 +7375,7 @@ export class MariDbService {
     const record = this.pending.get(id);
     if (!record) return null;
     const approval = this.pendingView(record);
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restorePlan(record.plan);
     } catch (err) {
@@ -7401,7 +7441,7 @@ export class MariDbService {
     | { outcome: "invalid_selection"; error: string }
     | null
   > {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.rejectRowsLocked(id, selections));
   }
 
@@ -7499,7 +7539,7 @@ export class MariDbService {
       summary: summaryForChanges(rejectedChanges),
     };
 
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restoreChanges(rejectedChanges);
     } catch (err) {
@@ -7823,7 +7863,9 @@ export class MariDbService {
         level: "error",
         table: "custom_tools",
         id,
-        message: "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+        message: customToolScriptsOffMessage(
+          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true in the server's .env, which needs no restart",
+        ),
       });
     }
     if (typeof row.enabled !== "string" || !BOOLEAN_TEXT_VALUES.has(row.enabled)) {
@@ -7929,6 +7971,21 @@ export class MariDbService {
 
   private async executeCodeStatus(context: CodeCommandContext): Promise<MariDbCommandResult> {
     const cwd = this.codeCwd(context.cwd);
+    if (isSourceMode()) {
+      return {
+        ok: true,
+        mode: "read",
+        command: context.command,
+        output: {
+          workspace: cwd,
+          dataDir: getFileStorageDir(),
+          packageVersion: await readPackageVersion(cwd),
+          runtime: codeRuntime(),
+          git: null,
+          note: SOURCE_MODE_NO_GIT,
+        },
+      };
+    }
     const [repoRoot, branch, status, stat, version] = await Promise.all([
       runGit(["rev-parse", "--show-toplevel"], cwd),
       runGit(["branch", "--show-current"], cwd),
@@ -7946,12 +8003,7 @@ export class MariDbService {
         repoRoot: repoRoot.ok ? repoRoot.stdout.trim() : null,
         dataDir: getFileStorageDir(),
         packageVersion: version,
-        runtime: {
-          pid: process.pid,
-          node: process.version,
-          platform: process.platform,
-          uptimeSeconds: Math.round(process.uptime()),
-        },
+        runtime: codeRuntime(),
         git: {
           branch: branch.stdout.trim() || null,
           clean: status.ok && !statusText.split(/\r?\n/).some((line) => line && !line.startsWith("##")),
@@ -7970,6 +8022,7 @@ export class MariDbService {
     context: CodeCommandContext,
     flags: Map<string, string | boolean>,
   ): Promise<MariDbCommandResult> {
+    if (isSourceMode()) return { ok: false, mode: "read", command: context.command, error: SOURCE_MODE_NO_GIT };
     const cwd = this.codeCwd(context.cwd);
     const cached = hasFlag(flags, "cached") || hasFlag(flags, "staged");
     const includePatch = hasFlag(flags, "patch") || hasFlag(flags, "full");
@@ -8011,6 +8064,7 @@ export class MariDbService {
     context: CodeCommandContext,
     flags: Map<string, string | boolean>,
   ): Promise<MariDbCommandResult> {
+    if (isSourceMode()) return { ok: false, mode: "read", command: context.command, error: SOURCE_MODE_CHECK_REFUSAL };
     const cwd = this.codeCwd(context.cwd);
     const changedOnly = hasFlag(flags, "changed");
     const result = await runProcess("pnpm", ["check"], { cwd, timeoutMs: CODE_CHECK_TIMEOUT_MS });
@@ -8030,7 +8084,7 @@ export class MariDbService {
   private async executeCodeHealth(context: CodeCommandContext): Promise<MariDbCommandResult> {
     const cwd = this.codeCwd(context.cwd);
     const [gitStatus, validation] = await Promise.all([
-      runGit(["status", "--short"], cwd),
+      isSourceMode() ? null : runGit(["status", "--short"], cwd),
       this.validate().catch((err) => ({
         status: "blocked" as const,
         errors: [{ level: "error" as const, message: err instanceof Error ? err.message : String(err) }],
@@ -8046,13 +8100,8 @@ export class MariDbService {
         status: validation.status === "passed" ? "ok" : "attention_required",
         workspace: cwd,
         dataDir: getFileStorageDir(),
-        server: {
-          pid: process.pid,
-          node: process.version,
-          platform: process.platform,
-          uptimeSeconds: Math.round(process.uptime()),
-        },
-        git: {
+        server: codeRuntime(),
+        git: gitStatus && {
           clean: gitStatus.ok && gitStatus.stdout.trim().length === 0,
           statusShort: gitStatus.stdout.trim(),
         },
@@ -9112,7 +9161,7 @@ export class MariDbService {
           postNumber,
           id: message.id,
           role: message.role,
-          characterId: message.characterId ?? null,
+          characterId: messageSpeakerId(message),
           content: typeof message.content === "string" ? message.content : "",
           createdAt: message.createdAt,
         }));
@@ -9412,9 +9461,10 @@ export class MariDbService {
         parameters && typeof parameters === "object" && !Array.isArray(parameters)
           ? ((parameters as Row).enabledParameters as Record<string, boolean> | undefined)
           : undefined;
-      const sends = GENERATION_PARAMETER_SEND_KEYS.filter((key) => enabledParameters?.[key] !== false).map(
-        (key) => GENERATION_PARAMETER_LABELS[key],
-      );
+      // A preset's token limit is never sent, see withoutPresetTokenLimits.
+      const sends = GENERATION_PARAMETER_SEND_KEYS.filter(
+        (key) => key !== "maxTokens" && enabledParameters?.[key] !== false,
+      ).map((key) => GENERATION_PARAMETER_LABELS[key]);
       preset = { name: found.preset.name, sends };
     }
 
@@ -9669,7 +9719,7 @@ export class MariDbService {
 
   private async executeDbCommand(
     args: string[],
-    context: { command: string; sessionId: string; cwd?: string },
+    context: { command: string; sessionId: string; cwd?: string; signal?: AbortSignal },
   ): Promise<MariDbCommandResult> {
     const sub = args[0];
     const rest = args.slice(1);
@@ -9745,7 +9795,7 @@ export class MariDbService {
       case "delete":
       case "transform": {
         const request = await this.parseMutation(sub, parsed.positionals, parsed.flags, context.cwd);
-        return this.executeMutation(request, context.command, context.sessionId);
+        return this.executeMutation(request, context.command, context.sessionId, context.signal);
       }
       default:
         return { ok: false, mode: "read", command: context.command, error: this.helpText() };
@@ -9924,10 +9974,12 @@ export class MariDbService {
     request: ParsedMutationRequest,
     command: string,
     sessionId: string,
+    signal?: AbortSignal,
   ): Promise<MariDbCommandResult> {
     const planTimestamp = now();
     const storedCommand = commandForStorage(request, command);
-    const plan = await this.planMutation(request, storedCommand, planTimestamp);
+    const plan = await this.planMutation(request, storedCommand, planTimestamp, signal);
+    signal?.throwIfAborted();
     if (plan.validation.status === "blocked") {
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "blocked", journalPath: null });
       return {
@@ -9969,7 +10021,7 @@ export class MariDbService {
     try {
       await guardMariDecisionWrites(plan.changes);
       await this.captureDeletedLorebookEmbeddings(plan.changes);
-      const journalPath = await this.applyPlan(plan);
+      const journalPath = await this.applyPlan(plan, signal);
       const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);
       const readBack = await this.buildReadBack(plan, syncOutcomes);
       const history = await this.recordHistory({
@@ -9991,8 +10043,8 @@ export class MariDbService {
         journalPath,
       };
     } catch (err) {
-      // A device that keeps no change journal (a phone, #11270) refuses every apply before it writes anything.
-      if (err instanceof NotAvailableOnDeviceError) throw err;
+      // Stopped before anything was saved, which is no failed apply.
+      if (signal?.aborted && err === signal.reason) throw err;
       logger.error(err, "[mari-db] apply failed");
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "failed", journalPath: null });
       return {
@@ -10011,6 +10063,7 @@ export class MariDbService {
     request: ParsedMutationRequest,
     command: string,
     timestamp: string = now(),
+    signal?: AbortSignal,
   ): Promise<Plan> {
     const issues: MariDbValidationIssue[] = [];
     const allocateId = createRequestIdAllocator(request);
@@ -10025,7 +10078,7 @@ export class MariDbService {
     else if (request.kind === "character-move-folder") changes = await this.planCharacterMoveFolder(request, timestamp);
     else if (request.kind === "preset-section-delete") changes = await this.planPresetSectionDelete(request, timestamp);
     else if (request.kind === "preset-group-delete") changes = await this.planPresetGroupDelete(request, timestamp);
-    else changes = await this.planTransform(request, timestamp, allocateId);
+    else changes = await this.planTransform(request, timestamp, allocateId, signal);
 
     // systemKey identifies Engine-owned presets. Apply this after every planner so raw writes and
     // transforms cannot bypass the structured preset-action boundary.
@@ -10065,7 +10118,7 @@ export class MariDbService {
           level: "error",
           table: "agent_configs",
           id: change.id,
-          message: "Professor Mari cannot change agent Home widgets. Edit them in Agent Editor.",
+          message: "Professor Mari cannot change agent Home widgets. Edit them in the Agent editor.",
         });
       }
     }
@@ -10082,7 +10135,7 @@ export class MariDbService {
         level: "error",
         table: "app_settings",
         id: MARI_PERMISSIONS_MODE_SETTINGS_KEY,
-        message: "The Permissions Mode can only be changed by the user, from the Mari panel or Settings.",
+        message: "The permissions mode can only be changed by the user, from the Mari panel or Settings.",
       });
     }
     // Same floor for the runtime she runs on: only the user's validated PUT route writes it.
@@ -10146,7 +10199,7 @@ export class MariDbService {
           table: "chats",
           id: change.id,
           message:
-            "The chat's Permissions Mode override can only be changed by the user, from the Mari panel or Settings.",
+            "The chat's permissions mode override can only be changed by the user, from the Mari panel or Settings.",
         });
       }
     }
@@ -10157,7 +10210,7 @@ export class MariDbService {
         level: "error",
         table: "installed_extensions",
         message:
-          "Professor Mari cannot mutate Personal Extensions through raw DB actions. Use personal_extension.create or personal_extension.update; only the user can approve execution in Settings > Addons.",
+          "Professor Mari cannot mutate personal extensions through raw DB actions. Use personal_extension.create or personal_extension.update; only the user can approve execution in Settings > Addons.",
       });
     }
     if (request.personalExtensionDraftMutation) {
@@ -10172,7 +10225,7 @@ export class MariDbService {
             level: "error",
             table: "installed_extensions",
             id: change.id,
-            message: "Professor Mari can save Personal Extension drafts but cannot approve or enable them.",
+            message: "Professor Mari can save personal extension drafts but cannot approve or enable them.",
           });
         }
       }
@@ -10341,7 +10394,7 @@ export class MariDbService {
           table: change.table,
           id: change.id,
           message:
-            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat Settings.",
+            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat settings.",
         });
       }
     }
@@ -10767,6 +10820,7 @@ export class MariDbService {
     request: ParsedMutationRequest,
     timestamp: string,
     allocateId: () => string,
+    signal?: AbortSignal,
   ): Promise<PlanChange[]> {
     const cwd = mariCommandCwd(request.cwd);
     const scriptPath = resolveMariCommandPath(cwd, String(request.scriptPath));
@@ -10791,6 +10845,7 @@ export class MariDbService {
         rows: allRaw.get(table) ?? [],
         jsonColumns: [...(JSON_COLUMNS[table] ?? [])],
       })),
+      signal,
     });
     const resultsByTable = new Map(sandboxResults.map((result) => [result.table, result.results]));
     const changes: PlanChange[] = [];
@@ -11182,40 +11237,50 @@ export class MariDbService {
     return validationFromIssues(issues);
   }
 
-  private async applyPlan(plan: Plan): Promise<string> {
+  private async applyPlan(plan: Plan, signal?: AbortSignal): Promise<string> {
     const operationId = newId();
     const journalPath = await this.writeJournal(operationId, plan);
+    const endIfStopped = () => {
+      if (!signal?.aborted) return;
+      safeRm(journalPath);
+      throw signal.reason;
+    };
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
-    if (homeWidgetChange) {
-      const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
-      const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
-      await replaceHomeWidgetCatalog(this.db, before.revision, after.widgets);
-    } else {
-      await this.db.transaction(async (tx) => {
-        const characterStorage = createCharactersStorage(tx as unknown as DB);
-        for (const change of plan.changes) {
-          if (!change.apply) continue;
-          const meta = getMeta(change.table);
-          const pk = getPrimary(meta);
-          if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
-            await characterStorage.createVersionSnapshot(change.id, {
-              source: "professor-mari-workspace",
-              reason: plan.reason ?? "Professor Mari database change",
-            });
-          }
-          if (change.action === "insert") {
-            await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
-          } else if (change.action === "update" || change.action === "replace") {
-            await tx
-              .update(meta.table as any)
-              .set(knownColumnPatch(meta, change.afterRaw ?? {}))
-              .where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          } else if (change.action === "delete") {
-            await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          }
+    // Before the save is asked for, since storage that is closing refuses it, which would read as a failed change.
+    endIfStopped();
+    await this.db.transaction(async (tx) => {
+      // The last moment for Stop. A save first waits for one that is open and for a write to disk; this one has its turn
+      // now, and from here on the plan's rows are saved together (#11456).
+      endIfStopped();
+      if (homeWidgetChange) {
+        const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
+        const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
+        await replaceHomeWidgetCatalog(tx as unknown as DB, before.revision, after.widgets);
+        return;
+      }
+      const characterStorage = createCharactersStorage(tx as unknown as DB);
+      for (const change of plan.changes) {
+        if (!change.apply) continue;
+        const meta = getMeta(change.table);
+        const pk = getPrimary(meta);
+        if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
+          await characterStorage.createVersionSnapshot(change.id, {
+            source: "professor-mari-workspace",
+            reason: plan.reason ?? "Professor Mari database change",
+          });
         }
-      });
-    }
+        if (change.action === "insert") {
+          await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
+        } else if (change.action === "update" || change.action === "replace") {
+          await tx
+            .update(meta.table as any)
+            .set(knownColumnPatch(meta, change.afterRaw ?? {}))
+            .where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        } else if (change.action === "delete") {
+          await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        }
+      }
+    });
     const validation = await this.validateStoredRows(
       [...new Set(plan.changes.map((change) => change.table))],
       plan.changes,
@@ -11388,11 +11453,11 @@ export class MariDbService {
     journalPath: string | null,
     historyId: string | null,
   ): Promise<MariDbPendingApproval> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const id = newId();
     const requestedAt = now();
-    // #4813: the undo card is persisted (writePendingSidecar) and no longer self-evicts on a
-    // timer, so it survives a restart. expiresAt is the retention deadline used when pruning.
+    // #4813: the undo card is persisted (writePendingSidecar), so it survives a restart. expiresAt
+    // is the retention deadline used when pruning.
     const expiresAt = new Date(Date.now() + PENDING_REVIEW_RETENTION_MS).toISOString();
     const record: PendingRecord = {
       kind: "applied_review",
@@ -11444,7 +11509,7 @@ export class MariDbService {
   private async reactivatePendingSidecar(record: PendingRecord, retiredPath: string | null): Promise<void> {
     if (!retiredPath) return;
     try {
-      reactivatePendingSidecarFile(retiredPath, record.id);
+      await reactivatePendingSidecarFile(retiredPath, record.id);
     } catch (renameErr) {
       logger.warn(renameErr, "[mari-db] failed to reactivate pending review %s by rename", record.id);
       try {
@@ -11463,17 +11528,20 @@ export class MariDbService {
   }
 
   private async deletePendingSidecar(id: string): Promise<void> {
-    const retiredPath = retirePendingSidecar(id);
+    const retiredPath = await retirePendingSidecar(id);
     this.discardRetiredPendingSidecar(retiredPath);
   }
 
   // Load persisted pending reviews on first access so a Keep/Restore card survives a restart.
   // Prune anything past its retention deadline and keep only the newest PENDING_REVIEW_LIMIT.
-  // This runs synchronously on the getPendingApprovals hot path, so it must NEVER throw: one
-  // unreadable or undeletable file must not 500 the approvals endpoint or wipe the loaded set.
-  private ensurePendingHydrated(): void {
-    if (this.pendingHydrated) return;
-    this.pendingHydrated = true;
+  // Every caller waits for the one load, so no review is made or resolved while the files are read (asynchronously:
+  // a phone has no file's bytes at hand, #11270). It runs on the getPendingApprovals hot path, so it must NEVER
+  // reject: one unreadable or undeletable file must not 500 the approvals endpoint or wipe the loaded set.
+  private ensurePendingHydrated(): Promise<void> {
+    return (this.pendingHydration ??= this.hydratePending());
+  }
+
+  private async hydratePending(): Promise<void> {
     try {
       const entries = listPendingSidecarFiles();
       if (!entries) return;
@@ -11488,8 +11556,16 @@ export class MariDbService {
       for (const file of entries) {
         if (!file.endsWith(".json")) continue;
         const path = pendingSidecarFilePath(file);
+        let text: string;
         try {
-          const record = JSON.parse(readPendingSidecarFile(path)) as PendingRecord;
+          text = await readPendingSidecarFile(path);
+        } catch (err) {
+          // Storage that did not give the file says nothing about the undo in it: the next start tries again.
+          logger.warn(err, "[mari-db] could not read pending review %s; keeping its file", file);
+          continue;
+        }
+        try {
+          const record = JSON.parse(text) as PendingRecord;
           const expiresMs = Date.parse(record?.expiresAt ?? "");
           const requestedMs = Date.parse(record?.requestedAt ?? "");
           // Reject anything that isn't a well-formed, filename-bound, unexpired review with a usable
@@ -11519,14 +11595,14 @@ export class MariDbService {
       loaded.sort((a, b) => Date.parse(a.requestedAt) - Date.parse(b.requestedAt));
       loaded.forEach((record) => this.pending.set(record.id, record));
       for (const path of stale) safeRm(path);
-      // #6842: a review that only edited Professor Mari's own built-in card can never be
-      // restored, because startup rewrites that card, and she can no longer make one. Ones
-      // saved before that fix named no chat, so they followed the user into every chat.
+      // #6842: a review that only edited Professor Mari's own built-in card can never be restored,
+      // because startup rewrites that card, and she can no longer make one. Old ones name no chat,
+      // so they would follow the user into every chat.
       let retiredBuiltIn = 0;
       for (const record of loaded) {
         if (!onlyEditsBuiltInMariCard(record)) continue;
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           retiredBuiltIn += 1;
@@ -11542,7 +11618,7 @@ export class MariDbService {
       let dropped = 0;
       for (const record of remaining.slice(0, dropCount)) {
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           dropped += 1;
@@ -11624,9 +11700,7 @@ export class MariDbService {
         await appendMariDbHistory(JSON.stringify(entry) + "\n");
       });
     await this.writeQueue.catch((err) => {
-      // A device that keeps no history (a phone, #11270) refuses the write: the entry goes, as it never was saved.
-      if (err instanceof NotAvailableOnDeviceError) this.history = this.history.filter((kept) => kept !== entry);
-      else logger.warn(err, "[mari-db] failed to write history");
+      logger.warn(err, "[mari-db] failed to write history");
     });
     return entry;
   }
@@ -11951,6 +12025,7 @@ export class MariDbService {
       "Creative data:       mari presets list|get|sections <preset-id>|get-section <id>|groups|get-group|choice-blocks|get-choice-block|add-section|update-section|delete-section|add-group|update-group|delete-group|add-choice-block|update-choice-block|delete-choice-block|create|update",
       "Chats (read-only):   mari chats list|get|messages|search",
       "Fandom/Wikipedia:    mari wiki find-wikis|search-all|search|get-page|sections|category|site-info",
+      ...(hasDesktopShell() ? ['Source mode:         mari source request --reason "<text>"|rebuild|status'] : []),
       "Discovery:           mari <group> --help or mari <group> <command> --help",
       "Writes dry-run by default where supported; --apply saves reversible changes and shows a Keep/Restore review card.",
     ].join("\n");
@@ -12063,18 +12138,8 @@ export class MariDbService {
       "Use -- before positional arguments that match option names, with options first: mari db get --parsed -- characters --apply",
       "Transform scripts use an OS sandbox where supported; on other systems, reviewed local scripts remain available only with MARI_DB_ALLOW_UNSAFE_TRANSFORMS=true.",
       `Known tables: ${FILE_BACKED_TABLES.slice(0, 8).join(", ")} ... (${FILE_BACKED_TABLES.length})`,
-      ...this.journalHelpLine(),
+      `Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`,
     ].join("\n");
-  }
-
-  /** None on a device that keeps no change journal (a phone, #11270): help names only what is there. */
-  private journalHelpLine(): string[] {
-    try {
-      return [`Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`];
-    } catch (err) {
-      if (err instanceof NotAvailableOnDeviceError) return [];
-      throw err;
-    }
   }
 }
 

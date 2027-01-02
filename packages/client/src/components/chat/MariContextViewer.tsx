@@ -51,8 +51,9 @@ export function MariContextViewer({ open, onClose, workspaceChatId }: Props) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm text-[var(--foreground)]">{item.label}</p>
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryTokenEstimate", {
+                  {localizeUi("ui.tokens.estimate", {
                     count: item.tokenEstimate,
+                    tokens: item.tokenEstimate,
                   })}
                 </p>
               </div>

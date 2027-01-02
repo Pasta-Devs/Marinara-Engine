@@ -52,6 +52,9 @@ assert.equal(isChannelCheckoutBranch(""), true, "empty branch output reads as de
 for (const branch of ["fix/5641-guarded-cache-writers", "feat/thing", "staging-experiment"]) {
   assert.equal(isChannelCheckoutBranch(branch), false, `${branch} is a development checkout`);
 }
+// A branch that release-channels.json lists is a channel branch too; the others stay development checkouts.
+assert.equal(isChannelCheckoutBranch("ui/kolacheee", ["main", "staging", "ui/kolacheee"]), true);
+assert.equal(isChannelCheckoutBranch("feat/thing", ["main", "staging", "ui/kolacheee"]), false);
 
 // ── #5645: the manual command is a complete recipe that starts with cd ──
 const stagingChannel = {
@@ -163,7 +166,7 @@ const updatesRoutesSource = [
   .replace(/\r\n/gu, "\n");
 assert.match(
   updatesRoutesSource,
-  /const applyHardDisabled = isUpdatesApplyHardDisabled\(\);\s*const devBranchCheckout = !isChannelCheckoutBranch\(currentBranch\);\s*if \(applyHardDisabled \|\| devBranchCheckout\) \{/u,
+  /const applyHardDisabled = isUpdatesApplyHardDisabled\(\);\s*const devBranchCheckout =\s*!channelDelisted && !isChannelCheckoutBranch\(currentBranch, listedChannelBranches\(\)\);\s*if \(applyHardDisabled \|\| devBranchCheckout\) \{/u,
   "the apply route must hard-refuse BEFORE the ordinary gate so no bypass can reach a dev checkout",
 );
 assert.match(
@@ -188,7 +191,7 @@ assert.match(
 );
 assert.match(
   updatesRoutesSource,
-  /if \(hardDisabled \|\| !isChannelCheckoutBranch\(currentBranch\)\)/u,
+  /if \(hardDisabled \|\| \(!delisted && !isChannelCheckoutBranch\(currentBranch, listedChannelBranches\(\)\)\)\)/u,
   "the preview must use the apply route's refusal precedence (hard-disabled first)",
 );
 const settingsPanelSource = readFileSync(
@@ -218,6 +221,12 @@ assert.deepEqual(resolveDockerChannelImageTags("ghcr.io/pasta-devs/marinara-engi
 assert.deepEqual(resolveDockerChannelImageTags("ghcr.io/pasta-devs/marinara-engine", "2.4.3", "staging"), {
   dockerImage: "ghcr.io/pasta-devs/marinara-engine",
   dockerImageTag: "ghcr.io/pasta-devs/marinara-engine:staging",
+  dockerLiteImageTag: null,
+});
+// No image follows a channel other than the built-in two.
+assert.deepEqual(resolveDockerChannelImageTags("ghcr.io/pasta-devs/marinara-engine", "2.4.3", "overhaul"), {
+  dockerImage: "ghcr.io/pasta-devs/marinara-engine",
+  dockerImageTag: null,
   dockerLiteImageTag: null,
 });
 assert.equal(isGitUpdateApplyAllowed({ updatesApplyEnabled: false, localChannelSwitchRequested: false }), false);

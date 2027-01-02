@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -28,11 +29,13 @@ test("RunPod exposes and saves the shared ComfyUI controls", async ({ page, requ
     });
     await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
     await page.goto("/");
-    const open = () =>
-      page.evaluate(async (id) => {
+    const open = async () => {
+      await page.evaluate(async (id) => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openConnectionDetail(id);
       }, connection.id);
+      await waitForModelEditor(page);
+    };
     await open();
     const editor = page.locator(".mari-editor-shell");
     await editor.getByRole("button", { name: /ComfyUI generation setup/ }).click();

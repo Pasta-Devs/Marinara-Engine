@@ -34,7 +34,7 @@ export function AgentPromptTemplateSelect({
           value={activeOption?.id ?? DEFAULT_AGENT_PROMPT_TEMPLATE_ID}
           options={describedSelectOptions(options)}
           onChange={onChange}
-          className="w-full rounded-md bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          className="mari-chrome-field mari-chrome-field--compact w-full"
         />
       </div>
       {activeOption?.description ? (

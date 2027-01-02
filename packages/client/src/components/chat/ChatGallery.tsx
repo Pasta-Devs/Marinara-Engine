@@ -44,6 +44,7 @@ import { ContextMenu } from "../ui/ContextMenu";
 import {
   groupChatImageVariants,
   BACKGROUND_THUMBNAIL_WIDTH,
+  CHAT_IMAGE_PREVIEW_WIDTH,
   chatAssetKindLabel,
   chatGalleryImageId,
   type ChatAssetBrowserItem,
@@ -60,6 +61,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, copyToClipboard } from "../../lib/utils";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import { downloadUrlToDevice, shouldUseIosImageShare } from "../../lib/file-download";
+import { videoPreview } from "../../lib/video-preview";
 import {
   ChatImageLightbox,
   ChatVideoLightbox,
@@ -76,7 +78,7 @@ interface ChatGalleryProps {
   chatId: string;
   mode?: string;
   /** Manually trigger the Illustrator agent */
-  onIllustrate?: () => void | Promise<void>;
+  onIllustrate?: () => void | Promise<boolean | void>;
   illustrateAgents?: Array<{ id: string; name: string }>;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
   /** Generate an on-demand Conversation selfie. */
@@ -599,7 +601,7 @@ export function ChatGallery({
         options={selfieCharacters.map((character) => ({ value: character.id, label: character.name }))}
         onChange={setSelectedSelfieCharacterId}
         disabled={isGeneratingSelfie || isGeneratingVideo}
-        className="min-w-0 rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus-visible:ring-[var(--primary)]/40 disabled:cursor-wait disabled:opacity-70"
+        className="mari-chrome-field mari-chrome-field--compact min-w-0"
         label={localizeUi("ui.chat.chatgallery.messageCharacter")}
       />
     ) : null;
@@ -766,7 +768,7 @@ export function ChatGallery({
 
         <div className="flex flex-col gap-2 @md:flex-row @md:items-center">
           <SearchInput
-            className="min-w-0 flex-1"
+            className="mari-chrome-field--compact min-w-0 flex-1"
             value={assetSearch}
             onChange={setAssetSearch}
             label={localizeUi("ui.chat.chatgallery.searchGalleryImages")}
@@ -955,6 +957,7 @@ export function ChatGallery({
                       <ChatImagePreview
                         src={asset.url}
                         mobileWidth={BACKGROUND_THUMBNAIL_WIDTH}
+                        desktopWidth={CHAT_IMAGE_PREVIEW_WIDTH}
                         alt={asset.prompt || asset.name}
                         loading="lazy"
                         decoding="async"
@@ -1007,13 +1010,12 @@ export function ChatGallery({
             <ImageUploadDropzone
               label={localizeUi("ui.chat.chatgallery.uploadImages")}
               pending={upload.isPending}
-              pendingLabel="Uploading…"
-              dragLabel="Drop images to upload"
+              pendingLabel={localizeUi("ui.chat.chatgallery.uploading")}
+              dragLabel={localizeUi("ui.chat.chatgallery.dropImagesToUpload")}
               onFilesSelected={handleUpload}
               icon={<ImagePlus size="1rem" />}
             />
 
-            {/* Loading state */}
             {isLoading && (
               <p className="text-center text-xs text-[var(--muted-foreground)]">
                 {localizeUi("ui.chat.chatgallery.loadingGallery")}
@@ -1096,7 +1098,8 @@ export function ChatGallery({
                         <ChatImagePreview
                           src={img.url}
                           mobileWidth={BACKGROUND_THUMBNAIL_WIDTH}
-                          alt={img.prompt || "Gallery image"}
+                          desktopWidth={CHAT_IMAGE_PREVIEW_WIDTH}
+                          alt={img.prompt || localizeUi("ui.chat.chatgallery.galleryImage")}
                           loading="lazy"
                           decoding="async"
                           className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
@@ -1252,7 +1255,7 @@ export function ChatGallery({
                         aria-label={localizeUi("ui.chat.chatgallery.openSceneVideo")}
                       >
                         <video
-                          src={video.url}
+                          {...videoPreview(video.url)}
                           muted
                           playsInline
                           preload="metadata"
@@ -1343,7 +1346,6 @@ export function ChatGallery({
         />
       )}
 
-      {/* Delete confirmation */}
       {deleteImage && deleteStack && (
         <ChatImageDeleteDialog
           image={deleteImage}
@@ -1357,7 +1359,6 @@ export function ChatGallery({
         />
       )}
 
-      {/* Lightbox */}
       {lightbox && (
         <ChatImageLightbox
           image={lightbox}

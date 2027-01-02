@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { mockUILanguagePacks } from "./ui-language-fixtures.js";
@@ -69,6 +70,10 @@ test("soup/language picker searches native names and picks with the search and t
   await search.fill("japanese");
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("日本語");
+  // The first Escape clears the search and keeps the picker open, the next one closes it (#12194).
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(rows).toHaveCount(12);
   await page.keyboard.press("Escape");
   await expect(popup).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -79,6 +84,7 @@ test("soup/language picker searches native names and picks with the search and t
   await expect(trigger).toBeFocused();
 
   await trigger.click();
+  await waitForPickerWindow(popup);
   await search.fill("polski");
   await expect(rows).toHaveCount(1);
   await rows.click();
@@ -115,14 +121,14 @@ test("soup/documentation picker stages a language without switching or downloadi
   await page.locator("#settings-topic-application").click();
   const trigger = page.locator("#settings-docs-language-select");
   await trigger.click();
-  const popup = page.getByRole("dialog", { name: "Documentation Language", exact: true });
+  const popup = page.getByRole("dialog", { name: "Documentation language", exact: true });
   await popup.getByRole("searchbox", { name: "Search…", exact: true }).fill("deutsch");
   await popup.locator("[data-pick-row]").filter({ hasText: "Deutsch" }).click();
   await expect(trigger).toContainText("Deutsch");
   await expect(
     page.locator("#settings-control-docs-language").getByText("Missing translations use English.", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Download & Replace", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download & replace", exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });
 
@@ -139,7 +145,7 @@ test("soup/onboarding language picker closes on Escape without ending the tutori
   }
   await expect(trigger).toBeVisible();
   await trigger.click();
-  const popup = page.getByRole("dialog", { name: "Documentation Language", exact: true });
+  const popup = page.getByRole("dialog", { name: "Documentation language", exact: true });
   await expect(popup).toBeVisible();
   await expect(popup.locator('[data-pick-row][title="English"]')).toBeVisible();
   // The picker takes focus a frame after it opens. An Escape before that lands on the trigger in the tour card,

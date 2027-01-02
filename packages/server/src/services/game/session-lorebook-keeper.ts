@@ -181,7 +181,7 @@ function formatGameLorebookKeeperTranscript(messages: GameTranscriptMessage[], m
   const promptMessages = applyGameSegmentEditsForPrompt(messages, meta)
     .filter((message) => message.role !== "system")
     .filter((message) => !isSessionConclusionMessage(message.content));
-  return formatGameTranscript(promptMessages);
+  return formatGameTranscript(promptMessages, { dmNotes: "drop" });
 }
 
 function formatGameLorebookKeeperError(error: unknown): string {

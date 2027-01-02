@@ -227,11 +227,11 @@ test("UX-18: result rows are list items with buttons, not listbox options, so ne
   await omnibar.screenshot({ path: shotPath("UX-18", width) });
 });
 
-test("UX-13: Max output tokens and Memory Recall are found in search and open Chat Settings there", async ({
+test("UX-13: Max output tokens and Memory recall are found in search and open Chat settings there", async ({
   page,
   request,
 }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "Chat Settings opens from the desktop search, like Summary.");
+  test.skip(!testInfo.project.name.includes("desktop"), "Chat settings opens from the desktop search, like Summary.");
   test.setTimeout(150_000);
   const width = 1440;
   const name = `UX13 chat ${Date.now().toString(36)}`;
@@ -257,7 +257,7 @@ test("UX-13: Max output tokens and Memory Recall are found in search and open Ch
     await expect(memoryRow).toBeAttached();
     await memoryRow.locator("button").first().click();
     await expect(omnibar).toHaveCount(0);
-    await expect(page.getByText("Enable Memory Recall").first()).toBeVisible();
+    await expect(page.getByText("Enable memory recall").first()).toBeVisible();
     await page.screenshot({ path: shotPath("UX-13-memory", width) });
 
     await page.keyboard.press("Escape");

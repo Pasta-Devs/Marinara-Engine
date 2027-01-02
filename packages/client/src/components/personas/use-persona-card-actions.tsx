@@ -70,10 +70,11 @@ import { dataImageUrlToFile } from "../../lib/data-image-file";
 import type { ContextMenuItem } from "../ui/ContextMenu";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
-import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
+import { canEditAvatar, usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
 import { useCharacterSprites } from "../../hooks/use-characters";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
+import { useCharacterSheetReference } from "../ui/character-sheet-reference";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import { EditorSection } from "../ui/EditorShell";
@@ -155,11 +156,10 @@ export const PERSONA_TABS = TABS;
 export type PersonaTabId = (typeof TABS)[number]["id"];
 type TabId = PersonaTabId;
 
-const PERSONA_LOREBOOK_HELP =
-  "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
+const PERSONA_LOREBOOK_HELP = "ui.personas.personaeditor.lorebookHelp";
 
 /**
- * The persona's part of the card editor screen (#10015 D4d-2b): its save, avatar, delete and menu handlers, its
+ * The persona's part of the card editor screen (#10015): its save, avatar, delete and menu handlers, its
  * modals and its sections. The screen owns the session, lock, dirty state and Prof. Mari's review, and passes them in.
  * Idle (`id` null) while a character is open.
  */
@@ -234,6 +234,7 @@ export function usePersonaCardActions({
   const [characterSheetGeneratorOpen, setCharacterSheetGeneratorOpen] = useState(false);
   const [galleryCreateOpen, setGalleryCreateOpen] = useState(false);
   const tagGalleryCreation = useTagPersonaGalleryImage(personaId ?? "");
+  const characterSheet = useCharacterSheetReference("persona", personaId, personaForm);
   const { data: characterSheetSprites } = useCharacterSprites(
     characterSheetGeneratorOpen || galleryCreateOpen ? personaId : null,
   );
@@ -693,16 +694,19 @@ export function usePersonaCardActions({
     }
   };
 
-  const getAvatarDataUrl = useCallback(async (src: string) => {
-    if (src.startsWith("data:")) return src;
+  const getAvatarDataUrl = useCallback(
+    async (src: string) => {
+      if (src.startsWith("data:")) return src;
 
-    const response = await fetch(src);
-    if (!response.ok) {
-      throw new Error("Failed to read persona avatar");
-    }
+      const response = await fetch(src);
+      if (!response.ok) {
+        throw new Error(localizeUi("ui.personas.personaeditor.avatarReadFailed"));
+      }
 
-    return await readBlobAsDataUrl(await response.blob());
-  }, []);
+      return await readBlobAsDataUrl(await response.blob());
+    },
+    [localizeUi],
+  );
 
   const handleAddAsCharacter = useCallback(async () => {
     if (!personaForm) return;
@@ -721,7 +725,7 @@ export function usePersonaCardActions({
 
       const characterId = created?.id;
       if (!characterId) {
-        throw new Error("Character was created without an id");
+        throw new Error(localizeUi("ui.personas.personaeditor.characterNotCreated"));
       }
 
       if (avatarPreview) {
@@ -769,9 +773,9 @@ export function usePersonaCardActions({
 
   const sectionHelp: Partial<Record<TabId, string>> = {
     metadata: localizeUi("ui.cardFields.personaBasicsHelp"),
-    card: localizeUi("ui.cardFields.personaCardHelp"),
+    card: localizeUi("ui.cardFields.personaStoryHelp"),
     images: localizeUi("ui.cards.imagesTab.subtitlePersona"),
-    lorebook: PERSONA_LOREBOOK_HELP,
+    lorebook: localizeUi(PERSONA_LOREBOOK_HELP),
   };
   const getSectionHead = (id: TabId) => ({
     help: sectionHelp[id],
@@ -884,6 +888,7 @@ export function usePersonaCardActions({
             )}
             negativeTags={personaForm.imageAppearanceEnabled ? personaForm.imageNegativeTags.trim() : ""}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             onClose={() => setAvatarGeneratorOpen(false)}
             onUseAvatar={handleGeneratedAvatar}
           />
@@ -919,6 +924,7 @@ export function usePersonaCardActions({
               onSave: handleGalleryCreation,
             }}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             neutralFullBodyReferenceUrl={
               characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
             }
@@ -973,7 +979,7 @@ export function usePersonaCardActions({
                   if (!writeLock.busy) openAvatarPicker();
                 },
                 onRemove: () => void handleAvatarRemove(),
-                onEdit: avatarPreview ? () => void openAvatarEditor() : undefined,
+                onEdit: canEditAvatar(avatarPreview) ? () => void openAvatarEditor() : undefined,
                 editing: prepareAvatarEdit.isPending,
                 onOpenGallery: () => scrollToSection("gallery"),
                 onGenerate: () => {
@@ -1027,6 +1033,7 @@ export function usePersonaCardActions({
                       cardName={personaForm.name}
                       defaultAppearance={personaForm.appearance || personaForm.description}
                       defaultAvatarUrl={avatarPreview}
+                      characterSheet={characterSheet}
                       wardrobe={wardrobeJumps.sprites(personaForm.wardrobe.items)}
                     />
                   }

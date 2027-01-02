@@ -1,8 +1,123 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { createChat, openChat } from "./chat-fixture.js";
+import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const paragraphText = "**First line.**\n**Second line.**\n\n**New paragraph.**\n\n\n**Extra paragraph.**";
+
+/** How far below the line before it each bold line of `paragraphText` starts. */
+function lineSteps(paragraphs: Locator) {
+  return paragraphs.locator("strong").evaluateAll((elements) => {
+    const tops = elements.map((element) => element.getBoundingClientRect().top);
+    return tops.slice(1).map((top, index) => top - tops[index]!);
+  });
+}
+
+for (const view of ["Roleplay", "Classic", "Bubbles", "Classic group reply"] as const) {
+  test(`${view} shows paragraphs, line breaks and blank lines`, async ({ page, request }) => {
+    const roleplay = view === "Roleplay";
+    const group = view === "Classic group reply";
+    const character = group
+      ? await (await request.post("/api/characters", { data: { data: { name: "Blank line speaker" } } })).json()
+      : null;
+    const content = `${paragraphText}\n\n\`\`\`\nfirst\n \nsecond\n\`\`\``;
+    const chat = await createChat(request, {
+      name: "Paragraph breaks",
+      mode: roleplay ? "roleplay" : "conversation",
+      characterIds: character ? [character.id] : [],
+      metadata: roleplay ? {} : { conversationSetupComplete: true },
+      messages: [
+        {
+          role: "assistant",
+          content: group ? `<speaker="Blank line speaker">${content}</speaker>` : content,
+        },
+      ],
+    });
+    // The built-in Collapse Excess Newlines script leaves one blank line of any run, so the text shows without it first.
+    await page.route("**/api/regex-scripts", (route) => route.fulfill({ json: [] }));
+    try {
+      await openChat(page, chat.id, { conversationMessageStyle: view === "Bubbles" ? "bubble" : "classic" });
+      const message = page.locator("[data-message-id]");
+      const paragraphs = message.locator("p.mari-md-paragraph");
+      await expect(paragraphs).toHaveText(["First line. Second line.", "New paragraph.", "Extra paragraph."], {
+        useInnerText: true,
+      });
+      await expect(message.locator("pre")).toContainText(/first\s+second/);
+      const [line, paragraph, extra] = (await lineSteps(paragraphs)) as [number, number, number];
+      expect(line).toBeGreaterThan(0);
+      if (roleplay) {
+        expect(paragraph).toBeCloseTo(line * 2, 0);
+      } else {
+        expect(paragraph).toBeGreaterThan(line);
+        expect(paragraph).toBeLessThan(line * 1.5);
+      }
+      expect(extra).toBeCloseTo(paragraph + line, 0);
+
+      if (roleplay) {
+        const edited = `**Before.**${"\n".repeat(11)}**After.**`;
+        await showMessageActions(message);
+        await message.getByRole("button", { name: "Edit", exact: true }).click();
+        await message.locator("[data-chat-message-editor]").fill(edited);
+        await message.getByRole("button", { name: "Save edit", exact: true }).click();
+        await expect(paragraphs).toHaveText(["Before.", "After."]);
+        expect((await lineSteps(paragraphs))[0]).toBeCloseTo(line * 11, 0);
+        const saved = await (await request.get(`/api/chats/${chat.id}/messages`)).json();
+        expect(saved.map((entry: { content: string }) => entry.content)).toEqual([edited]);
+        return;
+      }
+      await page.unroute("**/api/regex-scripts");
+      await page.reload();
+      await expect(paragraphs).toHaveCount(3);
+      await expect.poll(async () => (await lineSteps(paragraphs))[2]).toBeCloseTo(paragraph, 0);
+      if (view !== "Classic") return;
+      // Classic cannot show text that a script writes between two parts, but it keeps the blank lines there.
+      await page.route("**/api/regex-scripts", async (route) => {
+        const response = await route.fetch();
+        const scripts = (await response.json()) as { name: string }[];
+        const replaceString = "* * *";
+        await route.fulfill({
+          response,
+          json: scripts.map((script) =>
+            script.name === "Collapse Excess Newlines" ? { ...script, replaceString } : script,
+          ),
+        });
+      });
+      await page.reload();
+      await expect(paragraphs).toHaveCount(3);
+      await expect.poll(async () => (await lineSteps(paragraphs))[2]).toBeCloseTo(paragraph + line, 0);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}`);
+      if (character) await request.delete(`/api/characters/${character.id}`);
+    }
+  });
+}
+
+test("text selected in a Roleplay message has its blank lines as written", async ({ page, request }) => {
+  const content = "One.\nTwo.\n\nThree.\n\n\nFour.\n\n\n\nFive.";
+  const chat = await createChat(request, {
+    name: "Copied blank lines",
+    mode: "roleplay",
+    messages: [{ role: "assistant", content }],
+  });
+  // Without the built-in Collapse Excess Newlines script, which leaves one blank line of any run.
+  await page.route("**/api/regex-scripts", (route) => route.fulfill({ json: [] }));
+  try {
+    await openChat(page, chat.id);
+    const text = page.locator("[data-message-id] .mari-message-content");
+    await expect(text).toContainText("Five.");
+    // The clipboard gets the same text.
+    const selected = await text.evaluate((element) => {
+      const selection = window.getSelection()!;
+      selection.selectAllChildren(element);
+      return selection.toString();
+    });
+    expect(selected.trim()).toBe(content);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
 
 for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
   test(`Roleplay Markdown blocks follow Chroma and balance paragraph spacing (${rendering})`, async ({
@@ -33,7 +148,7 @@ for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
         ...blocks.map(
           ({ name, syntax, separator }) => `**Before ${name}.**${separator}${syntax}${separator}**After ${name}.**`,
         ),
-        "**First line.**\n**Second line.**\n\n**New paragraph.**\n\n\n**Extra paragraph.**",
+        paragraphText,
         "`---` and `> literal quote` remain inline code.",
       ].join("\n\n");
       const content =
@@ -164,6 +279,7 @@ for (const rendering of ["plain Markdown", "mixed HTML"] as const) {
             .toBeLessThanOrEqual(1);
         }
         if (rendering === "plain Markdown") {
+          expect.soft(geometry.lineStep).toBeGreaterThan(0);
           expect.soft(geometry.paragraphStep).toBeCloseTo(geometry.lineStep * 2, 0);
           expect.soft(geometry.extraStep).toBeCloseTo(geometry.lineStep * 3, 0);
         }

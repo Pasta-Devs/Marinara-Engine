@@ -7,6 +7,8 @@
 // already taken. The browser's frame (the site's address, its close button) is browser chrome: no
 // page can style or hide it. The opener's stylesheets and <html> attributes (theme) are mirrored live.
 import { useEffect, useLayoutEffect } from "react";
+import { isMarinaraAndroidShell } from "../../lib/android-bridge";
+import { isInPhoneApp } from "../../lib/phone-app";
 
 const DETACHED_STYLE_ATTRIBUTE = "data-mari-detached-style";
 
@@ -120,6 +122,14 @@ function prepareDetachedWindow(popup: Window & typeof globalThis, title: string)
 }
 
 /**
+ * This page can open a second window. The iPhone and Android apps and the Termux APK show Marinara in one web view and
+ * open no other, so a control that leads to `openDetachedWindow` is left out there.
+ */
+export function canOpenDetachedWindow(): boolean {
+  return !isInPhoneApp() && !isMarinaraAndroidShell();
+}
+
+/**
  * Opens the second window. Call it straight from a click: Picture-in-Picture needs the click's user
  * activation. Null when the browser blocked the popup.
  */
@@ -189,6 +199,9 @@ export function DetachedWindow({
 
     const syncDocumentPresentation = () => {
       copyAttributes(document.documentElement, popupDocument.documentElement);
+      // App.tsx sees only the main window's input and focus, and this window can be the one in use.
+      popupDocument.documentElement.removeAttribute("data-marinara-idle-rest");
+      if (popupDocument.hasFocus()) popupDocument.documentElement.removeAttribute("data-marinara-effects-paused");
       popupDocument.title = document.title ? `${document.title} · ${target.title}` : target.title;
     };
     const syncStyles = () => mirrorStyles(document, popupDocument, mirroredStyles);
@@ -211,12 +224,16 @@ export function DetachedWindow({
       subtree: true,
     });
 
+    popup.addEventListener("focus", syncDocumentPresentation);
+    popup.addEventListener("blur", syncDocumentPresentation);
     popup.addEventListener("pagehide", handlePopupClose);
     popup.focus();
 
     return () => {
       presentationObserver.disconnect();
       styleObserver.disconnect();
+      popup.removeEventListener("focus", syncDocumentPresentation);
+      popup.removeEventListener("blur", syncDocumentPresentation);
       popup.removeEventListener("pagehide", handlePopupClose);
     };
   }, [onClosed, target]);

@@ -146,7 +146,7 @@ export function GameReadableDisplay({ type, content, onClose }: GameReadableDisp
 
   return (
     <div
-      className="fixed inset-y-0 z-[90] flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-md sm:p-4"
+      className="fixed inset-y-0 z-[90] flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-bottom-clearance),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-md sm:p-4"
       style={{
         left: "var(--mari-chat-ui-inset-left, 0px)",
         right: "var(--mari-chat-ui-inset-right, 0px)",
@@ -159,7 +159,6 @@ export function GameReadableDisplay({ type, content, onClose }: GameReadableDisp
           style.border,
         )}
       >
-        {/* Close button */}
         <button
           onClick={onClose}
           className={cn("absolute right-3 top-3 z-10 rounded-lg p-1.5 transition-colors", style.closeBtn)}
@@ -174,7 +173,6 @@ export function GameReadableDisplay({ type, content, onClose }: GameReadableDisp
           </span>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto px-6 py-4 [overflow-wrap:anywhere]">
           <div
             className={cn("whitespace-pre-wrap", style.inner)}

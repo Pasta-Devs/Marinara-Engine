@@ -26,9 +26,6 @@ import {
   professorMariPromptSchema,
 } from "@marinara-engine/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-
-// The documentation regression imports this from here.
-export { professorMariPromptSchema };
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { isSseReplyWritable, sendSseEvent, startSseKeepalive, startSseReply } from "./generate/sse.js";
 import {
@@ -421,8 +418,10 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
         message: Pick<MariPendingMessage, "text" | "attachments" | "references" | "context" | "mariPresetId">,
         existingUserMessageId?: string,
         onUserMessageSaved?: (id: string) => void,
+        requestId?: string,
       ) =>
         service.prompt({
+          requestId,
           chatId: body.chatId,
           text: message.text,
           connectionId: body.connectionId ?? null,
@@ -432,6 +431,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
           existingUserMessageId,
           replacement: existingUserMessageId ? body.replacement : undefined,
           retrySavedMessage: body.retrySavedMessage,
+          acceptedMessageId: body.acceptedMessageId,
           context: message.context,
           mariPresetId: message.mariPresetId ?? body.mariPresetId ?? body.seasonalPackId,
           onUserMessageSaved,
@@ -445,10 +445,12 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
           if (advancing) send({ type: "queue_next", data: { id: message.id, text: message.text, userMessageId } });
         };
         try {
-          return await runPrompt(message, undefined, (id) => {
+          const onSaved = (id: string) => {
             saved = true;
             announce(id);
-          });
+          };
+          // The page named its own message. A queued one that follows it on this reply goes by the id in `queue_next`.
+          return await runPrompt(message, undefined, onSaved, advancing ? message.id : body.requestId);
         } catch (err) {
           if (!saved) {
             announce();
@@ -474,6 +476,8 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
         outcome = await runPrompt(
           { text: body.message, attachments: body.attachments, references: body.references, context: body.context },
           body.existingUserMessageId,
+          undefined,
+          body.requestId,
         );
       }
       // The queue runs on this same reply, so the client's stream spans the whole drain and "done" waits for it.
@@ -506,7 +510,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
   app.get("/approvals", async (req, reply) => {
     if (!privileged(req, reply)) return;
     return [
-      ...getMariDbService(app.db).getPendingApprovals(),
+      ...(await getMariDbService(app.db).getPendingApprovals()),
       ...getProfessorMariWorkspaceService(app).getSecurityReviews(),
     ];
   });
@@ -578,7 +582,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/approvals/:id/render-prompt", async (req, reply) => {
     if (!privileged(req, reply)) return;
     const body = mariWorkspaceRenderPromptSchema.parse(req.body ?? {});
-    const change = getMariDbService(app.db).getPendingChangeRaw(req.params.id, body.index);
+    const change = await getMariDbService(app.db).getPendingChangeRaw(req.params.id, body.index);
     if (!change) return notFound(reply, "Applied change review not found");
     if (change.table !== body.table || change.id !== body.id || change.action !== body.action) {
       return reply.status(409).send({ error: "This review changed since it was shown. Reopen it and try again." });

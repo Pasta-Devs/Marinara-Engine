@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
+import { holdRecordingAudioSession } from "../../lib/audio-session";
 import { cn } from "../../lib/utils";
 import {
   getBrowserSpeechRecognitionCtor,
@@ -59,6 +60,7 @@ export function SpeechToTextButton({ disabled, onTranscript, className, iconSize
 
     const recognition = new Recognition();
     let finalTranscript = "";
+    let endRecordingSession = () => {};
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.lang = navigator.language || "en-US";
@@ -79,6 +81,7 @@ export function SpeechToTextButton({ disabled, onTranscript, className, iconSize
       }
     };
     recognition.onend = () => {
+      endRecordingSession();
       recognitionRef.current = null;
       setListening(false);
       if (!disabledRef.current && finalTranscript.trim()) {
@@ -88,9 +91,11 @@ export function SpeechToTextButton({ disabled, onTranscript, className, iconSize
 
     recognitionRef.current = recognition;
     setListening(true);
+    endRecordingSession = holdRecordingAudioSession();
     try {
       recognition.start();
     } catch {
+      endRecordingSession();
       recognitionRef.current = null;
       setListening(false);
       toast.error(localizeUi("ui.ui.speechtotextbutton.couldNotStartSpeechRecognition"));

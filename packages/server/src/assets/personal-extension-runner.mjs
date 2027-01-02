@@ -1,4 +1,5 @@
 import vm from "node:vm";
+import { writeSync } from "node:fs";
 import { appendFile, open, writeFile } from "node:fs/promises";
 
 const MAX_MESSAGE_BYTES = 2 * 1024 * 1024;
@@ -14,6 +15,9 @@ const HOT_POLL_MS = 25;
 const IDLE_POLL_MS = 250;
 const HOT_WINDOW_MS = 3_000;
 const HEARTBEAT_INTERVAL_MS = 5_000;
+const EXIT_CANNOT_WRITE = 74; // EX_IOERR in sysexits.h
+// Extension code can reach this process's own `process` object and change it, so the way out is taken before any runs.
+const exitNow = process.reallyExit.bind(process);
 const [inputPath, outputPath, heartbeatPath] = process.argv.slice(2);
 if (!inputPath || !outputPath || !heartbeatPath) process.exit(64);
 const callbacks = new Set();
@@ -30,10 +34,30 @@ let lastActivityAt = Date.now();
 let inputTimer = null;
 let inputChainStopped = false;
 
+/** The text of anything an extension can throw; some values refuse to become one. */
+function describe(error) {
+  try {
+    return String(error instanceof Error ? error.message : error);
+  } catch {
+    return "Unknown error";
+  }
+}
+
+// A protocol file that cannot be written (its folder was removed, the disk is full) leaves the runner no way to report
+// or to be told anything, so it ends here. It must not call send(), which would fail the same way without end (#11478).
+function endUnwritable(error) {
+  try {
+    writeSync(2, `The extension runner could not write to its sandbox folder: ${describe(error)}\n`);
+  } catch {
+    // The error log can be on the same full disk.
+  }
+  exitNow(EXIT_CANNOT_WRITE);
+}
+
 function send(message) {
   const serialized = JSON.stringify(message);
   if (Buffer.byteLength(serialized, "utf8") > MAX_MESSAGE_BYTES) return;
-  writeQueue = writeQueue.then(() => appendFile(outputPath, `${serialized}\n`, "utf8"));
+  writeQueue = writeQueue.then(() => appendFile(outputPath, `${serialized}\n`, "utf8")).catch(endUnwritable);
   // Runner->host traffic predicts a reply (storage-result) on the input file;
   // flip the adaptive input poll back to the hot cadence (#4706).
   lastActivityAt = Date.now();
@@ -66,7 +90,7 @@ function managedTimeout(fn, ms) {
     try {
       fn();
     } catch (error) {
-      send({ type: "runtime-error", message: error instanceof Error ? error.message : String(error) });
+      send({ type: "runtime-error", message: describe(error) });
     }
   }, Math.max(0, Math.min(2 ** 31 - 1, Number(ms) || 0)));
   callbacks.add(timer);
@@ -78,7 +102,7 @@ function managedInterval(fn, ms) {
     try {
       fn();
     } catch (error) {
-      send({ type: "runtime-error", message: error instanceof Error ? error.message : String(error) });
+      send({ type: "runtime-error", message: describe(error) });
     }
   }, Math.max(1, Math.min(2 ** 31 - 1, Number(ms) || 1)));
   callbacks.add(timer);
@@ -94,26 +118,37 @@ function clearManagedTimer(timer) {
 async function stop() {
   if (stopping) return;
   stopping = true;
-  if (heartbeat) clearInterval(heartbeat);
-  for (const callback of callbacks) clearManagedTimer(callback);
-  callbacks.clear();
-  const cleanupFns = extension?.cleanupFns ?? [];
-  for (const cleanup of [...cleanupFns].reverse()) {
-    try {
-      await Promise.race([
-        Promise.resolve(cleanup()),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Cleanup timed out")), CLEANUP_TIMEOUT_MS)),
-      ]);
-    } catch (error) {
-      send({ type: "log", level: "warn", args: [`Cleanup failed: ${error instanceof Error ? error.message : String(error)}`] });
+  let exitCode = 1;
+  try {
+    if (heartbeat) clearInterval(heartbeat);
+    for (const callback of callbacks) clearManagedTimer(callback);
+    callbacks.clear();
+    const cleanupFns = extension?.cleanupFns ?? [];
+    for (const cleanup of [...cleanupFns].reverse()) {
+      try {
+        await Promise.race([
+          Promise.resolve(cleanup()),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("Cleanup timed out")), CLEANUP_TIMEOUT_MS)),
+        ]);
+      } catch (error) {
+        send({ type: "log", level: "warn", args: [`Cleanup failed: ${describe(error)}`] });
+      }
     }
+    inputChainStopped = true;
+    if (inputTimer) clearTimeout(inputTimer);
+    await send({ type: "stopped" });
+    await writeQueue;
+    await inputHandle.close();
+    exitCode = 0;
+  } finally {
+    exitNow(exitCode);
   }
-  inputChainStopped = true;
-  if (inputTimer) clearTimeout(inputTimer);
-  await send({ type: "stopped" });
-  await writeQueue;
-  await inputHandle.close();
-  process.exit(0);
+}
+
+/** Reports what went wrong and stops. Neither step can throw or reject, so the process-wide handlers may call it. */
+function fail(error) {
+  send({ type: "fatal", message: describe(error) });
+  void stop();
 }
 
 async function start(message) {
@@ -203,10 +238,7 @@ const handleMessage = (line) => {
     return;
   }
   if (message.type === "start") {
-    void start(message).catch((error) => {
-      send({ type: "fatal", message: error instanceof Error ? error.message : String(error) });
-      void stop();
-    });
+    void start(message).catch(fail);
     return;
   }
   if (message.type === "storage-result") {
@@ -253,8 +285,7 @@ const pollInput = async () => {
       return;
     }
   } catch (error) {
-    send({ type: "fatal", message: error instanceof Error ? error.message : String(error) });
-    void stop();
+    fail(error);
   } finally {
     readingInput = false;
   }
@@ -273,16 +304,10 @@ function scheduleInputPoll(delayMs) {
 }
 void pollInput().finally(() => scheduleInputPoll());
 heartbeat = setInterval(() => {
-  void writeFile(heartbeatPath, String(Date.now()), "utf8");
+  writeFile(heartbeatPath, String(Date.now()), "utf8").catch(endUnwritable);
 }, HEARTBEAT_INTERVAL_MS);
 
 process.on("SIGTERM", () => void stop());
 process.on("SIGINT", () => void stop());
-process.on("uncaughtException", (error) => {
-  send({ type: "fatal", message: error.message });
-  void stop();
-});
-process.on("unhandledRejection", (error) => {
-  send({ type: "fatal", message: error instanceof Error ? error.message : String(error) });
-  void stop();
-});
+process.on("uncaughtException", fail);
+process.on("unhandledRejection", fail);

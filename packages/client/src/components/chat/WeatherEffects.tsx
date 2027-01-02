@@ -2,8 +2,16 @@
 // that change based on roleplay weather + time of day
 import { useEffect, useRef, useMemo, useState, type CSSProperties } from "react";
 import type { SceneShelter } from "@marinara-engine/shared";
-import { advanceWeatherFrameClock } from "../../lib/weather-frame-clock";
+import {
+  advanceWeatherFrameClock,
+  WEATHER_SLOW_FRAME_MS,
+  WEATHER_TARGET_FRAME_MS,
+  weatherFrameSteps,
+} from "../../lib/weather-frame-clock";
+import { usePageActivity } from "../../hooks/use-page-activity";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
+import { useChatCovered, useWindowInUse } from "../../hooks/use-scene-pause";
+import { isOnDeviceModelWriting, useChatStore } from "../../stores/chat.store";
 import {
   createWeatherParticle,
   drawWeatherMoon,
@@ -16,20 +24,23 @@ import {
   stillPaintedSky,
   weatherCelestialX,
   weatherCelestialY,
+  weatherPictureMoves,
   type WeatherParticle,
+  type WeatherRenderConfig,
 } from "../../lib/weather-renderer";
 
 const MAX_CANVAS_DPR = 1;
 const MAX_CANVAS_PIXELS = 1920 * 1080;
-const BASE_FRAME_MS = 1000 / 60;
 const FIREFLY_COUNT = 10;
 const STAR_COUNT = 18;
+/** Until new weather shows: the worker starts, and then its particles fade in for a second. */
+const FADE_IN_MS = 2_000;
 
 interface WeatherEffectsProps {
   weather?: string | null;
   timeOfDay?: string | null;
   showCelestial?: boolean;
-  /** Freeze ambient rendering while local text generation needs the GPU. */
+  /** Stands still for a reason of the chat's own, such as a Game's generation or typing on a phone. */
   paused?: boolean;
   /** "indoors": the weather stays outside (only its colour and lightning light come in). */
   shelter?: SceneShelter;
@@ -74,7 +85,7 @@ export function WeatherEffects({
   weather,
   timeOfDay,
   showCelestial = true,
-  paused = false,
+  paused: pausedByChat = false,
   shelter = "",
   paintedWeather = false,
   paintedTime = false,
@@ -90,15 +101,8 @@ export function WeatherEffects({
   const particlesRef = useRef<WeatherParticle[]>([]);
   const frameRef = useRef<number>(0);
   const workerRef = useRef<Worker | null>(null);
-  const pausedRef = useRef(paused);
   const resumeFallbackRef = useRef<(() => void) | null>(null);
   const [workerFailed, setWorkerFailed] = useState(false);
-  pausedRef.current = paused;
-
-  useEffect(() => {
-    workerRef.current?.postMessage({ type: "visibility", hidden: document.hidden || paused });
-    resumeFallbackRef.current?.();
-  }, [paused]);
 
   const config = useMemo(() => {
     const resolved = resolveWeatherRenderConfig(weather, timeOfDay);
@@ -128,6 +132,35 @@ export function WeatherEffects({
       config.sunsetGlow ||
       // Indoors nothing falls, but the weather's colour and lightning still reach the room.
       (indoors && (!!config.overlay || !!config.tint || config.lightning)));
+
+  // In a window that is not in use, and in a chat under a panel or an editor, the weather stands still and its last
+  // frame stays. New weather fades in first, or it would stand there with nothing to see.
+  const windowInUse = useWindowInUse();
+  const covered = useChatCovered(canvasRef, shouldRender);
+  const pageVisible = usePageActivity();
+  const [fadedInConfig, setFadedInConfig] = useState<WeatherRenderConfig | null>(null);
+  useEffect(() => {
+    if (!pageVisible) return;
+    const timer = window.setTimeout(() => setFadedInConfig(config), FADE_IN_MS);
+    return () => window.clearTimeout(timer);
+  }, [config, pageVisible]);
+  const paused = pausedByChat || (fadedInConfig === config && (covered || !windowInUse));
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+
+  useEffect(() => {
+    workerRef.current?.postMessage({ type: "visibility", hidden: document.hidden || paused });
+    resumeFallbackRef.current?.();
+  }, [paused]);
+
+  // A model on this device needs the same processor and graphics chip: half the drawings while it writes.
+  const frameMs = useChatStore(isOnDeviceModelWriting) ? WEATHER_SLOW_FRAME_MS : WEATHER_TARGET_FRAME_MS;
+  const frameMsRef = useRef(frameMs);
+  frameMsRef.current = frameMs;
+
+  useEffect(() => {
+    workerRef.current?.postMessage({ type: "rate", frameMs });
+  }, [frameMs]);
 
   useEffect(() => {
     if (!shouldRender) return;
@@ -199,6 +232,7 @@ export function WeatherEffects({
             worker?.postMessage({ type: "visibility", hidden: document.hidden || pausedRef.current });
           document.addEventListener("visibilitychange", visibilityHandler);
           visibilityHandler();
+          worker?.postMessage({ type: "rate", frameMs: frameMsRef.current });
         };
         readinessTimer = window.setTimeout(failWorker, 3_000);
       }, 0);
@@ -225,6 +259,8 @@ export function WeatherEffects({
 
     let canvasScale = 1;
     let resizePending = false;
+    // A resize clears the bitmap: the next callback draws, whatever the clock says, so the page never shows it empty.
+    let repaint = true;
     const resize = () => {
       // Resizing clears the bitmap, but a paused animation cannot repaint it.
       // Keep its frozen frame until rendering resumes (community fix #5814).
@@ -239,10 +275,17 @@ export function WeatherEffects({
       canvasScale = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR, pixelBudgetScale);
       canvas.width = Math.max(1, Math.round(rect.width * canvasScale));
       canvas.height = Math.max(1, Math.round(rect.height * canvasScale));
+      repaint = true;
       ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
     };
     resize();
-    window.addEventListener("resize", resize);
+    const onResize = () => {
+      resize();
+      ensureFallbackRunning();
+    };
+    window.addEventListener("resize", onResize);
+    // A restart of the browser's graphics process empties the canvas too.
+    canvas.oncontextrestored = onResize;
 
     // Initialize particles — use CSS pixel dimensions (not canvas resolution)
     particlesRef.current = [];
@@ -265,7 +308,11 @@ export function WeatherEffects({
 
     const tick = (timestamp: number) => {
       if (!running) return;
-      if (document.hidden || pausedRef.current) {
+      if (lightningAlpha > 0 && (document.hidden || pausedRef.current)) {
+        // The last drawing stays on screen, and it must not be the white of a flash: draw once more without it.
+        lightningAlpha = 0;
+        repaint = true;
+      } else if (document.hidden || pausedRef.current) {
         previousFrameTime = timestamp;
         accumulatedFrameTime = 0;
         frameRef.current = 0;
@@ -275,17 +322,18 @@ export function WeatherEffects({
       if (previousFrameTime === 0) previousFrameTime = timestamp;
       const elapsed = Math.min(100, timestamp - previousFrameTime);
       previousFrameTime = timestamp;
-      const frameStep = advanceWeatherFrameClock(accumulatedFrameTime, elapsed);
+      const targetMs = frameMsRef.current;
+      const frameStep = advanceWeatherFrameClock(accumulatedFrameTime, elapsed, targetMs);
       accumulatedFrameTime = frameStep.accumulatedMs;
-      if (!frameStep.shouldDraw) {
+      if (!frameStep.shouldDraw && !repaint) {
         frameRef.current = requestAnimationFrame(tick);
         return;
       }
-      const frameScale = Math.min(3, Math.max(0.5, frameStep.frameElapsedMs / BASE_FRAME_MS));
+      repaint = false;
+      const frameScale = frameStep.shouldDraw ? weatherFrameSteps(frameStep.frameElapsedMs, targetMs) : 0;
 
       ctx.clearRect(0, 0, canvas.width / canvasScale, canvas.height / canvasScale);
 
-      // Draw ambient overlay tint
       if (config.tint) {
         ctx.fillStyle = config.tint;
         ctx.fillRect(0, 0, canvas.width / canvasScale, canvas.height / canvasScale);
@@ -336,7 +384,6 @@ export function WeatherEffects({
         const p = particles[i];
         p.life += frameScale;
 
-        // Update position
         p.x += p.vx * frameScale;
         p.y += p.vy * frameScale;
 
@@ -357,14 +404,14 @@ export function WeatherEffects({
 
         drawWeatherParticle(ctx, p);
 
-        // Respawn if off-screen or expired
         const offScreen = p.y > ch + 20 || p.y < -20 || p.x > cw + 20 || p.x < -20;
         if (offScreen || p.life > p.maxLife) {
           particles[i] = createWeatherParticle(p.type, cw, ch, true);
         }
       }
 
-      frameRef.current = requestAnimationFrame(tick);
+      // A picture that does not move is not drawn again until it is resized or comes back from a pause.
+      frameRef.current = weatherPictureMoves(config, showCelestial) ? requestAnimationFrame(tick) : 0;
     };
 
     const ensureFallbackRunning = () => {
@@ -388,7 +435,7 @@ export function WeatherEffects({
       if (frameRef.current !== 0) cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
       if (resumeFallbackRef.current === ensureFallbackRunning) resumeFallbackRef.current = null;
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [config, shouldDrawCelestial, shouldRender, showCelestial, workerFailed]);

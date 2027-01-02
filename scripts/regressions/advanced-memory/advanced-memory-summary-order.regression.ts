@@ -158,7 +158,7 @@ try {
     };
     await assert.rejects(
       memory.initialize(race.chat.id),
-      /(?:Chat Summaries|Memory sources or summary corrections) changed.*retry/u,
+      /(?:Chat summaries|Memory sources or summary corrections) changed.*retry/u,
       `${change} input must reject the stale helper result`,
     );
     assert.equal(beforeSummaryResponse, undefined, "the concurrent change happened during the helper request");
@@ -166,7 +166,7 @@ try {
     const stopped = (await memory.status(race.chat.id)).job;
     assert.equal(stopped.status, "error", "a real edit is reported instead of leaving a running work unit");
     assert.equal(stopped.stage, "compacting", "Resume retries the rejected compaction without a reset");
-    assert.match(stopped.error ?? "", /(?:Chat Summaries|Memory sources or summary corrections) changed/u);
+    assert.match(stopped.error ?? "", /(?:Chat summaries|Memory sources or summary corrections) changed/u);
     await memory.initialize(race.chat.id);
     await assertCompacted(
       race.chat.id,

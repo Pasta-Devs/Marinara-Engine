@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
-import {
-  buildSwarmUiGenerationBody,
-  parseSwarmUiImageReference,
-} from "../../../packages/server/src/services/image/image-generation.js";
+import { buildSwarmUiGenerationBody } from "../../../packages/server/src/services/image/image-generation.js";
 import {
   normalizeImageGenerationProfile,
   DEFAULT_COMFYUI_DEFAULTS,
@@ -90,7 +87,5 @@ assert.deepEqual(JSON.parse(String(swarmUiBody.comfyworkflowraw)), {
     inputs: { text: "a blue fox", seed: 42, model: "sdxl/model.safetensors" },
   },
 });
-assert.equal(parseSwarmUiImageReference({ images: ["View/local/raw/output.png"] }), "View/local/raw/output.png");
-assert.throws(() => parseSwarmUiImageReference({ error: "queue unavailable" }), /queue unavailable/u);
 
 console.info("SwarmUI native parameters preserve defaults, selected weights, references and custom workflows.");

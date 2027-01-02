@@ -3,8 +3,8 @@
 // every job's Model picker. Now strip and search on top, then two panes:
 // Starred and each account on the left, the selected one's models on the
 // right. A narrow host shows one pane at a time. A pick applies to the host
-// only; the star saves a model, and removing it can remove the saved Model
-// (decision 30). Starred also lists this device's recent picks; an account's
+// only; the star saves a model, and removing it can remove the saved Model.
+// Starred also lists this device's recent picks; an account's
 // long list folds behind Browse and narrows by model family.
 import {
   Fragment,
@@ -12,6 +12,7 @@ import {
   useDeferredValue,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -106,6 +107,7 @@ import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ModelRow, ModelTile } from "./ModelRow";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { openAddConnection } from "../../lib/add-connection";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { ModelFamilyChips } from "./ModelFamilyChips";
@@ -149,7 +151,7 @@ type SwitcherRow = {
 type SwitcherGroup = { key: string; account: ConnectionAccountListItem | null; name: string; rows: SwitcherRow[] };
 
 /**
- * A pickable line: a saved Model, or a catalog model run on one of the Connection's Models (decision 26).
+ * A pickable line: a saved Model, or a catalog model run on one of the Connection's Models.
  * `group` and `model` give the line its maker icon, star and state; `row` (a saved Model) its role badges.
  */
 type Entry = {
@@ -259,7 +261,7 @@ const sharePercent = (weight: number, total: number) => {
  * box; the global coarse-pointer input rule already gives it 16px text, so iOS Safari does not zoom in.
  */
 const SHUFFLE_WEIGHT_BOX_CLASS =
-  "absolute right-9 top-1/2 h-6 w-12 -translate-y-1/2 rounded border border-foreground/20 bg-transparent px-1.5 text-right text-xs tabular-nums outline-none focus-visible:border-foreground/40 focus-visible:ring-1 focus-visible:ring-foreground/25 [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-14";
+  "mari-chrome-field mari-chrome-field--compact absolute right-9 top-1/2 h-6 min-h-0 w-12 -translate-y-1/2 px-1.5 py-0 text-right tabular-nums [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto pointer-coarse:h-8 pointer-coarse:w-14";
 
 export const ROW_CLASS =
   "relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait max-md:min-h-11 [@media(pointer:coarse)]:min-h-11";
@@ -280,7 +282,7 @@ const ACCENT_BAR =
   "before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--marinara-chat-chrome-accent)] before:content-['']";
 
 /**
- * The chat hosts' pick (decision 26): a saved Model or a catalog model for this chat only. The pick never edits a
+ * The chat hosts' pick: a saved Model or a catalog model for this chat only. The pick never edits a
  * saved Model; the toast offers Undo and "Make it my Main model", which saves a catalog pick to the library first.
  */
 export function useChatModelPick(chatId: string | null) {
@@ -359,7 +361,7 @@ export function useChatModelPick(chatId: string | null) {
     },
     [chatId, current, pickModel, qc, setChatModel, t, updateConnection],
   );
-  // "Use default" (decision 27): the chat drops its own pick and follows the Main model again.
+  // "Use default": the chat drops its own pick and follows the Main model again.
   const followsMain = !!chat && !chat.connectionId;
   const useDefault = useCallback(async () => {
     if (!chatId) return;
@@ -558,6 +560,8 @@ export function ConnectionSwitcherBody({
     /** Line 2: where the value lives, such as the account of a saved Model (#9317). */
     subtitle?: string;
     icon?: ReactNode;
+    /** Why it can't be picked here; the row says it and does nothing. */
+    unavailable?: string;
     active: boolean;
     onSelect: () => Promise<void>;
   }>;
@@ -666,6 +670,13 @@ export function ConnectionSwitcherBody({
   const setStarredOrder = useUIStore((state) => state.setStarredModelOrder);
   const searchRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // With one pane, going to the other one hides the control that was pressed. Focus stays in the picker, so Escape
+  // still steps back instead of closing the window around it.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && rootRef.current?.contains(focused) && !focused.offsetParent)
+      rootRef.current.focus({ preventScroll: true });
+  }, [drilled]);
 
   const rows = useMemo(() => {
     if (!listsReady) return [];
@@ -829,7 +840,11 @@ export function ConnectionSwitcherBody({
           ...(!entry.choice.model && entry.choice.connectionId ? { rowId: entry.choice.connectionId } : {}),
         });
       }
-      if (entry.choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID && !useSidecarStore.getState().modelDownloaded) {
+      if (
+        !RUNS_ON_PHONE &&
+        entry.choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID &&
+        !useSidecarStore.getState().modelDownloaded
+      ) {
         openAddConnection({ category: "device", item: "local-model" });
       }
       onDone();
@@ -870,7 +885,7 @@ export function ConnectionSwitcherBody({
     </Button>
   );
 
-  // The star (decision 30): starring saves the model when it is not saved yet (and points the chat at the saved
+  // The star: starring saves the model when it is not saved yet (and points the chat at the saved
   // Model when it was the chat's catalog pick). Unstarring removes the saved Model unless something keeps it.
   const toggleStar = async (group: SwitcherGroup, model: string, starred: boolean, name?: string) => {
     if (busy || !group.account) return;
@@ -899,7 +914,7 @@ export function ConnectionSwitcherBody({
   };
   const starsOf = (group: SwitcherGroup) => starsOfRows(group.rows);
   // Edit order (#10468): one order across accounts, kept in the synced UI settings. `pinnedModels` only say which
-  // models are starred. (A move used to rewrite pinnedModels on the chat's current Model, which Starred never reads.)
+  // models are starred.
   const [editOrder, setEditOrder] = useState(false);
   const orderKeyOf = (entry: Entry) =>
     entry.group?.account && entry.model ? starOrderKey(entry.group.account.id, entry.model) : entry.key;
@@ -1019,7 +1034,12 @@ export function ConnectionSwitcherBody({
   const localEntry: Entry = {
     key: LOCAL_SIDECAR_CONNECTION_ID,
     title: t("connections.switcher.localModel"),
-    subtitle: localModelHint ?? (builtInReady ? undefined : t("connections.builtin.notDownloadedSetUp")),
+    subtitle:
+      localModelHint ??
+      (builtInReady
+        ? undefined
+        : // A chat or a job from a computer's backup can still name it on a phone, where there is nothing to set up.
+          t(RUNS_ON_PHONE ? "connections.defaults.notDownloadedShort" : "connections.builtin.notDownloadedSetUp")),
     choice: { connectionId: LOCAL_SIDECAR_CONNECTION_ID },
   };
   // An empty field that follows the Local Model (the agents' or Schedules default) shows it as Now.
@@ -1178,7 +1198,7 @@ export function ConnectionSwitcherBody({
     };
   };
 
-  // Search (decision 27): saved Models first (starred, then the rest), then catalog models not saved yet, each
+  // Search: saved Models first (starred, then the rest), then catalog models not saved yet, each
   // with prefix matches before the rest, then the typed text as a model id. A Connection's name or a maker
   // ("glm" → Z.ai) also finds saved Models.
   const catalog = useCatalogSearch(catalogBrowse ? deferredQuery : "");
@@ -1569,8 +1589,11 @@ export function ConnectionSwitcherBody({
       type="button"
       data-switcher-extra={extra.value}
       aria-current={extra.active ? "true" : undefined}
+      // Not `disabled`: the row keeps its place in the arrow keys' order, so its reason can be reached and read out.
+      aria-disabled={extra.unavailable ? true : undefined}
       disabled={busy}
       onClick={() => {
+        if (extra.unavailable) return;
         if (extra.active) return onDone();
         setBusy(true);
         void extra
@@ -1579,10 +1602,19 @@ export function ConnectionSwitcherBody({
           .catch((error) => toast.error(t("connections.switcher.pickFailed", { error: errorMessage(error) })))
           .finally(() => setBusy(false));
       }}
-      className={cn(ROW_CLASS, extra.active && "bg-foreground/[0.07] font-semibold")}
+      className={cn(
+        ROW_CLASS,
+        extra.active && "bg-foreground/[0.07] font-semibold",
+        extra.unavailable && "cursor-not-allowed",
+      )}
     >
       {extra.icon}
-      {extra.subtitle ? (
+      {extra.unavailable ? (
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[var(--muted-foreground)]">{extra.label}</span>
+          <span className="block text-[0.6875rem] font-normal leading-4">{extra.unavailable}</span>
+        </span>
+      ) : extra.subtitle ? (
         <span className="min-w-0 flex-1">
           <span className="block truncate">{extra.label}</span>
           <span className="block truncate text-[0.6875rem] font-normal leading-4 text-[var(--muted-foreground)]">
@@ -1632,7 +1664,7 @@ export function ConnectionSwitcherBody({
       .finally(() => setBusy(false));
   };
 
-  // Shuffle on: the list becomes the pool, as before. With Weighted Shuffle on, each model in the pool also gets
+  // Shuffle on: the list becomes the pool. With Weighted Shuffle on, each model in the pool also gets
   // a weight box between its name and its checkbox, and its share of the pool. The server skips a pool model that
   // waits for review or whose account is off, under review or without a key (listRandomPool), so only the models
   // it can pick count toward the shares; the others say why they are skipped.
@@ -1733,7 +1765,7 @@ export function ConnectionSwitcherBody({
 
   const searchBox = (
     <SearchInput
-      className="mx-2 my-2 shrink-0"
+      className="mari-chrome-field--compact mx-2 my-2 shrink-0"
       inputRef={searchRef}
       data-switcher-search
       value={query}
@@ -1749,7 +1781,7 @@ export function ConnectionSwitcherBody({
         } else if (event.key === "Enter") {
           event.preventDefault();
           const entry = searchEntries[highlight];
-          // A typed id is used on Enter only when nothing else matches, as in the old catalog picker.
+          // A typed id is used on Enter only when nothing else matches.
           if (entry && (!entry.key.startsWith("use:") || highlightMoved.current || searchEntries.length === 1))
             void apply(entry);
         }
@@ -1893,7 +1925,7 @@ export function ConnectionSwitcherBody({
       if (foldedFolders.includes(`folder:${at}`)) return false;
     return true;
   };
-  // A filtered job (embeddings) skips accounts with nothing it can use, as the old list did.
+  // A filtered job (embeddings) skips accounts with nothing it can use.
   const accountGroups = groups.filter((group) => {
     const account = group.account;
     if (!account) return false;
@@ -2506,6 +2538,8 @@ export function ConnectionSwitcherBody({
   return (
     <div
       ref={rootRef}
+      // Safari gives a pressed button no focus; it goes to the nearest element that takes it.
+      tabIndex={-1}
       data-connection-switcher
       onKeyDown={(event) => {
         // On a narrow host Escape steps back from a drilled pane first; with two panes it closes the host.
@@ -2516,7 +2550,10 @@ export function ConnectionSwitcherBody({
         event.stopPropagation();
         back.click();
       }}
-      className={cn("mari-connection-scope @container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden", className)}
+      className={cn(
+        "mari-connection-scope @container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden outline-none",
+        className,
+      )}
     >
       {nowStrip}
       {listsReady && !shuffle?.active && !nothing && searchBox}

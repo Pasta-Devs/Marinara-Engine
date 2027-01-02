@@ -275,7 +275,7 @@ const tracked = (state: RulesetEncounterState, id: string, condition: string) =>
   const view = { combatants: state.combatants.map((one) => ({ id: one.id, name: one.name })) } as never;
   assert.equal(
     rulesetCombatEventLine(blocked, rulesetCombatNames(definition, view, t), t),
-    "Friend regains nothing: something keeps them from healing.",
+    "Friend regains nothing because something is preventing healing.",
   );
 }
 

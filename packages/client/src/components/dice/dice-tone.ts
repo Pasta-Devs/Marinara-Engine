@@ -18,7 +18,6 @@ export function parseDiceSides(notation: string): number {
   return match ? Number.parseInt(match[1]!, 10) : 0;
 }
 
-/** The tone of a skill check card. */
 export function skillCheckTone(
   result: Pick<SkillCheckResult, "symbols" | "success" | "criticalSuccess" | "criticalFailure">,
 ): Tone {

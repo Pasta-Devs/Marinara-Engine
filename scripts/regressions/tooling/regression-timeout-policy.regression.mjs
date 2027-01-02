@@ -14,10 +14,10 @@ import {
 } from "../../run-regressions.mjs";
 import { medianSeconds, timesFromLog } from "../../update-regression-timings.mjs";
 
-assert.equal(regressionTimeoutMs("scripts/regressions/server/server-signal-shutdown.regression.ts"), 270_000);
+assert.equal(regressionTimeoutMs("scripts/regressions/server/server-signal-shutdown.regression.ts"), 480_000);
 assert.equal(regressionTimeoutMs("scripts/regressions/launcher/restart-supervisor.regression.ts"), 90_000);
 assert.equal(regressionTimeoutMs("scripts/regressions/game-ruleset/ruleset-combat-director.regression.ts"), 300_000);
-assert.equal(regressionTimeoutMs("scripts/regressions/native-export-memory.regression.ts"), 90_000);
+assert.equal(regressionTimeoutMs("scripts/regressions/native-export-memory.regression.ts"), 180_000);
 assert.equal(regressionTimeoutMs("scripts/regressions/prompt/assembly.regression.ts"), 30_000);
 
 // A moved or renamed file would silently lose its longer limit and time out under CI load.

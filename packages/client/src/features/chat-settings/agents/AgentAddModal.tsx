@@ -8,8 +8,10 @@ import { NeedsModelChip, agentModelNeed } from "../../../components/connections/
 import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Modal } from "../../../components/ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../../components/ui/neutral-surface-styles";
+import { Input } from "../../../components/ui/Input";
 import { useLorebooks } from "../../../hooks/use-lorebooks";
 import { getCadenceInputValue, parseCadenceInputValue, stepCadenceValue } from "../../../lib/agent-cadence";
+import { AGENT_CATEGORY_LABEL_KEYS } from "../../../lib/agent-settings-order";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { type ChatAgents } from "./use-chat-agents";
 import { normalizeAgentMaxTokens } from "./agent-add-preview";
@@ -80,13 +82,15 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold text-[var(--foreground)]">{agentAddPreview.agent.name}</p>
                   <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[0.5625rem] max-sm:text-[13px] uppercase tracking-wide text-[var(--muted-foreground)]">
-                    {agentAddPreview.agent.builtIn
-                      ? agentAddPreview.agent.category
-                      : localizeUi("ui.agents.toolcard.custom")}
+                    {localizeUi(
+                      agentAddPreview.agent.builtIn
+                        ? (AGENT_CATEGORY_LABEL_KEYS[agentAddPreview.agent.category] ?? agentAddPreview.agent.category)
+                        : "ui.agents.toolcard.custom",
+                    )}
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-xs max-sm:text-[13px] leading-5 text-[var(--muted-foreground)]">
-                  {agentAddPreview.agent.description || "No description available."}
+                  {agentAddPreview.agent.description || localizeUi("ui.chat.chatsetupwizard.noDescriptionAvailable")}
                 </p>
                 {(() => {
                   const need = agentModelNeed(agentAddPreview.agent.id, agentAddPreview.config?.settings);
@@ -126,10 +130,10 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                           current ? { ...current, contextSize: next ?? DEFAULT_AGENT_CONTEXT_SIZE } : current,
                         )
                       }
-                      className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="mari-chrome-field w-28 tabular-nums"
                     />
                     <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.messages")}
+                      {localizeUi("settings.units.messagesAfterField", { count: agentAddPreview.contextSize })}
                     </span>
                   </div>
                 </div>
@@ -149,10 +153,10 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                           current ? { ...current, maxTokens: normalizeAgentMaxTokens(next ?? 1) } : current,
                         )
                       }
-                      className="w-32 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="mari-chrome-field w-32 tabular-nums"
                     />
                     <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.tokens")}
+                      {localizeUi("settings.units.tokensAfterField", { count: agentAddPreview.maxTokens })}
                     </span>
                   </div>
                 </div>
@@ -170,7 +174,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
               </label>
               <div className="flex items-center gap-3">
                 {agentAddPreview.agent.builtIn ? (
-                  <input
+                  <Input
                     type="number"
                     min={agentAddIntervalMeta.min ?? 1}
                     max={agentAddIntervalMeta.max}
@@ -191,11 +195,11 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                       );
                     }}
                     disabled={addingAgentToChat}
-                    className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-28 tabular-nums"
                   />
                 ) : (
-                  <div className="relative w-28">
-                    <input
+                  <div className="relative w-32">
+                    <Input
                       type="text"
                       inputMode="numeric"
                       value={
@@ -242,7 +246,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                         );
                       }}
                       disabled={addingAgentToChat}
-                      className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 pr-8 text-sm max-sm:text-base tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="w-full pr-8 tabular-nums"
                     />
                     <div className="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col overflow-hidden rounded-md">
                       <button
@@ -295,7 +299,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                   </div>
                 )}
                 <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                  {agentAddIntervalMeta.unit}
+                  {localizeUi("settings.units.messagesAfterField", { count: agentAddPreview.runInterval ?? 1 })}
                 </span>
               </div>
               <p className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">

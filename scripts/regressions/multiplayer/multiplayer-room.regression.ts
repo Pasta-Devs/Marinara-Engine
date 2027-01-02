@@ -38,6 +38,7 @@ import {
   createChatsStorage,
   withChatMetadataPatchQueue,
 } from "../../../packages/server/src/services/storage/chats.storage.js";
+import { prepareUserRoleplayCommands } from "../../../packages/server/src/services/generation/roleplay-commands.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { newId } from "../../../packages/server/src/utils/id-generator.js";
 import { sendSseEvent, endGenerationOutput } from "../../../packages/server/src/routes/generate/sse.js";
@@ -432,6 +433,15 @@ try {
     guest.guestAction(action(guestSequence, { type: "message", text: "After kick" })),
     expectCode("revoked"),
   );
+  await until(
+    () => guest.guestState(),
+    (value) => value?.state.phase === "ended",
+  );
+  await assert.rejects(
+    guest.guestAction(action(guestSequence, { type: "message", text: "After hearing of the kick" })),
+    expectCode("revoked"),
+    "a guest whose poll already ended the room still learns the reason",
+  );
   await guest.leaveGuest();
   const queuedInvite = decodeMultiplayerInvite((await host.hostAction({ type: "invite" }))!.invite!.code);
   const queuedAdmission = await requestMultiplayerPeer(queuedInvite, {
@@ -670,7 +680,9 @@ try {
     const origin = { ...turn, anchor: "shared_fight", instanceId: "fight_row" };
     const retreat = { type: "fight-retreat" as const, origin: { ...turn, anchor: "failed_start" } };
     await assert.rejects(host.hostAction(retreat), expectCode("stale-action"), "Leave cannot skip a live fight");
-    const delayed = { type: "fight-result" as const, text: "The party fell.", origin };
+    // Longer than any move a player can type: the host's room shows its own result back.
+    const recap = `The party fell.${" Blow by blow.".repeat(700)}`;
+    const delayed = { type: "fight-result" as const, text: recap, origin };
     await assert.rejects(
       host.hostAction(delayed),
       expectCode("stale-action"),
@@ -739,7 +751,8 @@ try {
     const resumedFight = await host.hostAction({ type: "resume" });
     assert.equal(resumedFight!.snapshot.round!.phase, "collecting");
     assert.equal(gameResolutionCalls, 0);
-    await host.hostAction(delayed);
+    const resolvingFight = await host.hostAction(delayed);
+    assert.equal(resolvingFight!.snapshot.round!.ownSubmission!.text, recap);
     assert.equal(gameResolutionCalls, 1);
     const kickedWhileRunning = await host.hostAction({ type: "kick", participantId: gameGuestId });
     assert.equal(
@@ -1155,6 +1168,30 @@ try {
     }).messages.length,
     0,
   );
+  // A guest reads a mask's phrase; its truth is in no part of what the room sends.
+  const maskedRow = {
+    id: "masked_12345",
+    role: "assistant",
+    characterId: null,
+    ...prepareUserRoleplayCommands({
+      content: '[mask: show="A tall guest" truth="KING OREN"] waits.',
+      extra: {},
+      metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: { mask: true } },
+      characters: [],
+    }),
+    createdAt: new Date().toISOString(),
+  };
+  assert.ok(JSON.stringify(maskedRow.extra).includes("KING OREN"));
+  const maskedView = JSON.stringify(
+    projectRoomSnapshot({
+      room: next,
+      chat: { name: "Roleplay", mode: "roleplay" },
+      selfId: guestPlayer.id,
+      connected: new Set(),
+      messages: [maskedRow],
+    }),
+  );
+  assert.ok(maskedView.includes("A tall guest waits.") && !maskedView.includes("KING OREN"), maskedView);
   await store.stop();
   await assert.rejects(
     store.action(guestPlayer.id, action(1, { type: "pass", roundId: next.round!.id, submissionRevision: 0 })),

@@ -297,7 +297,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
   const saved = async () => JSON.parse((await (await request.get(path)).json()).data);
   const editor = page.locator(".mari-editor-shell");
   const section = editor
-    .getByRole("heading", { name: "Character Sheet", exact: true })
+    .getByRole("heading", { name: "Character sheet", exact: true })
     .locator("xpath=ancestor::section[1]");
   const save = editor.locator(".mari-editor-action--save");
   const title = editor.locator(".mari-editor-title-input");
@@ -321,7 +321,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
   try {
     await page.goto("/");
     await open();
-    await chooseFiles(section.getByRole("button", { name: "Upload Character Sheet", exact: true }), file);
+    await chooseFiles(section.getByRole("button", { name: "Upload character sheet", exact: true }), file);
     await expect.poll(async () => (await saved()).extensions.characterSheetImageId).toEqual(expect.any(String));
     const firstId = (await saved()).extensions.characterSheetImageId;
     await expect(section.getByAltText(`${name} character sheet`, { exact: true })).toBeVisible();
@@ -331,14 +331,14 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
     await open();
     await expect(section.getByAltText(`${name} character sheet`, { exact: true })).toBeVisible();
     expect((await saved()).extensions.characterSheetImageId).toBe(firstId);
-    const reference = section.getByRole("switch", { name: "Use character sheet" });
+    const reference = section.getByRole("switch", { name: "Use as reference for illustrations" });
     await expect(reference).toBeEnabled();
     await reference.locator("..").click();
     await expect.poll(async () => (await saved()).extensions.useCharacterSheetAsReference).toBe(true);
     await expect(save).toBeDisabled();
 
     await title.fill(`${name} draft`);
-    await chooseFiles(section.getByRole("button", { name: "Replace Character Sheet", exact: true }), {
+    await chooseFiles(section.getByRole("button", { name: "Replace character sheet", exact: true }), {
       ...file,
       name: "replacement.webp",
     });
@@ -433,9 +433,9 @@ test("applied character sheets use the avatar Full image presentation", async ({
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
     const editor = page.locator(".mari-editor-shell");
-    // The crop controls (Full) open from the picture band's "Adjust crop".
+    // The crop controls (Full image) open from the picture band's "Adjust crop".
     await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
-    await editor.getByRole("button", { name: "Full", exact: true }).click();
+    await editor.getByRole("button", { name: "Full image", exact: true }).click();
     const preview = page.getByRole("dialog", { name: "Image preview", exact: true });
     await expect(preview).toBeVisible();
     await expect
@@ -485,7 +485,8 @@ test("library portraits keep their proportions in compact and full layouts", asy
     JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
   );
   const avatarPath = "/api/avatars/file/portrait-proportions.png";
-  await page.route(`**${avatarPath}`, (route) =>
+  // The trailing * also answers the thumbnail the grid tile asks for.
+  await page.route(`**${avatarPath}*`, (route) =>
     route.fulfill({
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="400" viewBox="0 0 240 400" preserveAspectRatio="none"><rect width="240" height="400" fill="#526679"/><circle cx="120" cy="100" r="70" fill="#e2b78b"/><path d="M40 400V250Q120 160 200 250V400" fill="#b5c9c4"/><path d="M0 200H240M120 0V400" stroke="#efdecc" stroke-width="2"/></svg>',
@@ -514,9 +515,16 @@ test("library portraits keep their proportions in compact and full layouts", asy
     for (const layout of ["compact", "full"]) {
       if (layout === "full") {
         await clickTopbarPanel(page, "characters");
-        await page.getByRole("button", { name: "Open Library", exact: true }).click();
+        await page.locator('[data-library-view="grid"]').filter({ visible: true }).click();
       }
-      const card = page.locator(`[data-card-library-card="${character.id}"]`).filter({ visible: true }).first();
+      // The Home widget's card first, then the sidebar's grid tile.
+      const card = (
+        layout === "compact"
+          ? page.locator(`[data-card-library-card="${character.id}"]`)
+          : page.locator('[data-touch-drag-card="character"]').filter({ hasText: "Portrait proportions" })
+      )
+        .filter({ visible: true })
+        .first();
       const portrait = card.locator("img");
       await expect(portrait).toBeVisible();
       await card.scrollIntoViewIfNeeded();
@@ -613,10 +621,13 @@ test("avatar crop handles stay whole and draggable on a square image", async ({ 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
-    // The crop frame sits behind the picture band's "Adjust crop".
-    await page.getByRole("button", { name: "Adjust crop", exact: true }).click();
+    // "Adjust crop" turns the picture at the top into the crop tool; the page has no second one.
+    const adjustCrop = page.getByRole("button", { name: "Adjust crop", exact: true });
+    await adjustCrop.click();
+    const portrait = page.locator(".mari-editor-band-portrait");
     const frame = page.locator("[data-avatar-crop-frame]");
-    await expect(frame).toBeVisible();
+    await expect(portrait.locator("[data-avatar-crop-frame]")).toBeVisible();
+    await expect(frame).toHaveCount(1);
     await frame.evaluate((element) => element.scrollIntoView({ block: "center" }));
 
     // Initial section anchoring can finish after the crop frame appears in WebKit.
@@ -680,6 +691,107 @@ test("avatar crop handles stay whole and draggable on a square image", async ({ 
     await page.mouse.up();
     await expect.poll(async () => (await frame.boundingBox())?.width ?? 0).toBeLessThan(before!.width - 60);
     await page.screenshot({ path: testInfo.outputPath("square-crop-handles.png"), animations: "disabled" });
+
+    // Done: the same picture shows the crop, so it is drawn larger than its box by as much as the crop was shrunk.
+    const kept = (await frame.boundingBox())!.width / before!.width;
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(frame).toHaveCount(0);
+    await expect(adjustCrop).toBeFocused();
+    const shown = await portrait.locator("img").evaluate((image: HTMLImageElement) => {
+      const box = image.parentElement!;
+      return { left: image.offsetLeft, top: image.offsetTop, scale: image.offsetWidth / box.clientWidth };
+    });
+    expect(shown.scale).toBeCloseTo(1 / kept, 1);
+    expect([shown.left, shown.top], "the top left corner was not cropped away").toEqual([0, 0]);
+
+    // The picture itself opens the tool too, all of it in view, also on a phone on its side. Escape finishes only the crop.
+    if (testInfo.project.name.startsWith("mobile")) await page.setViewportSize({ width: 844, height: 390 });
+    await portrait.click();
+    const tool = page.getByRole("group", { name: "Avatar crop", exact: true });
+    await expect(tool).toBeFocused();
+    await expect(tool).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(frame).toHaveCount(0);
+    await expect(portrait).toBeVisible();
+  } finally {
+    await request.delete(`/api/characters/${character.id}`);
+  }
+});
+
+test("a small avatar crop at the picture's edge can be moved and resized", async ({ page, request }) => {
+  await page.route("**/api/app-settings/ui", (route) =>
+    route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+  );
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await page.addInitScript(
+    (version: string) => localStorage.setItem("marinara:whats-new:seen-version", version),
+    JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
+  );
+  const avatarPath = "/api/avatars/file/small-crop.png";
+  await page.route(`**${avatarPath}`, (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#526679"/></svg>',
+    }),
+  );
+  const avatarCrop = { srcX: 0.94, srcY: 0.5, srcWidth: 0.04, srcHeight: 0.04 };
+  const response = await request.post("/api/characters", {
+    data: { avatarPath, data: { name: "Small crop", extensions: { avatarCrop } } },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const character = (await response.json()) as { id: string };
+  try {
+    await page.goto("/");
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openCharacterDetail(id);
+    }, character.id);
+    await page.getByRole("button", { name: "Adjust crop", exact: true }).click();
+    const frame = page.locator("[data-avatar-crop-frame]");
+    const picture = page.getByRole("group", { name: "Avatar crop", exact: true }).locator("img");
+    await expect(frame).toBeVisible();
+
+    // The crop as shares of the picture, so it reads the same at every size of the tool.
+    const crop = async () => {
+      const [square, image] = [(await frame.boundingBox())!, (await picture.boundingBox())!];
+      return {
+        left: (square.x - image.x) / image.width,
+        top: (square.y - image.y) / image.height,
+        right: (square.x + square.width - image.x) / image.width,
+        size: square.width / image.width,
+      };
+    };
+    const center = async () => {
+      const square = (await frame.boundingBox())!;
+      return { x: square.x + square.width / 2, y: square.y + square.height / 2 };
+    };
+    await expect.poll(async () => (await crop()).size).toBeCloseTo(0.04, 2);
+
+    // Its corner cannot push it past the picture's edge, although there is less room than the usual smallest crop.
+    const corner = (await frame.boundingBox())!;
+    await page.mouse.move(corner.x + corner.width + 4, corner.y + corner.height + 4);
+    await page.mouse.down();
+    await page.mouse.move(corner.x + corner.width + 60, corner.y + corner.height + 60, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(async () => (await crop()).size).toBeCloseTo(0.06, 2);
+    expect((await crop()).right).toBeLessThan(1.005);
+
+    // Its middle moves it, and a tool that changes size during the drag keeps it on the picture.
+    const from = await center();
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 40, from.y, { steps: 4 });
+    const moved = await crop();
+    expect(moved.size).toBeCloseTo(0.06, 2);
+    expect(moved.left).toBeLessThan(0.9);
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: viewport.width, height: Math.round(viewport.height * 0.55) });
+    await expect.poll(async () => (await crop()).left).toBeCloseTo(moved.left, 2);
+    await page.mouse.move(from.x + 400, from.y, { steps: 4 });
+    await page.mouse.up();
+    const last = await crop();
+    expect(last.size).toBeCloseTo(0.06, 2);
+    expect(last.right).toBeLessThan(1.005);
   } finally {
     await request.delete(`/api/characters/${character.id}`);
   }

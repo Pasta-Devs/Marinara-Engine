@@ -1,7 +1,7 @@
 // Character Voice — this character's row in Connections → Text to Speech.
 // It edits the shared TTS settings, not the card, so both places stay in sync
 // and a pick saves right away instead of waiting for the editor's Save.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { Play, RefreshCw, Settings2, Square, Volume2 } from "lucide-react";
@@ -12,7 +12,13 @@ import { getCharacterNameVoice, getCharacterVoiceAssignment, resolveTTSVoiceForS
 import { ttsService } from "../../lib/tts-service";
 import { cn } from "../../lib/utils";
 import { openAddConnection } from "../../lib/add-connection";
-import { buildTTSVoiceOptions, CustomizableVoiceInput, VoiceSelect } from "../panels/settings/TTSConfigCard";
+import {
+  buildTTSVoiceOptions,
+  CustomizableVoiceInput,
+  ElevenLabsVoiceIdHint,
+  needsElevenLabsVoiceId,
+  VoiceSelect,
+} from "../panels/settings/TTSConfigCard";
 import { Spinner } from "../ui/Spinner";
 
 const SAVE_DELAY_MS = 600;
@@ -111,10 +117,8 @@ export function CharacterVoicePicker({
       .catch(() => toast.error(t("ui.characters.voice.saveFailed")));
   };
 
-  const voiceOptions = useMemo(
-    () => buildTTSVoiceOptions(voicesQuery.data, config?.source ?? "openai", [voice]),
-    [config?.source, voice, voicesQuery.data],
-  );
+  const voiceOptions = useMemo(() => buildTTSVoiceOptions(voicesQuery.data, [voice]), [voice, voicesQuery.data]);
+  const voiceIdHintId = useId();
   // Without a voice of its own, a card can still speak with one set for its name.
   const nameVoice = getCharacterNameVoice(config?.voiceAssignments, { characterId, characterName });
   const emptyVoiceLabel = nameVoice
@@ -158,29 +162,33 @@ export function CharacterVoicePicker({
   }
 
   const ariaLabel = t("ui.panels.ttsconfigcard.characterVoiceFor", { name: characterName || spokenName });
+  const needsVoiceId = needsElevenLabsVoiceId(config.source, voicesQuery);
   const refreshLabel = t("ui.panels.ttsconfigcard.refreshVoicesFromProvider");
   return (
     <div className="space-y-1.5">
-      <div className="flex min-w-0 items-center gap-2">
-        {config.source === "openai" ? (
-          <CustomizableVoiceInput
-            value={voice}
-            options={voiceOptions}
-            placeholder={emptyVoiceLabel}
-            ariaLabel={ariaLabel}
-            testId="character-voice-input"
-            onChange={changeVoice}
-          />
-        ) : (
-          <VoiceSelect
-            value={voice}
-            options={voiceOptions}
-            disabled={voicesQuery.isLoading || voiceOptions.length === 0}
-            placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : emptyVoiceLabel}
-            ariaLabel={ariaLabel}
-            onChange={changeVoice}
-          />
-        )}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-32 flex-1">
+          {config.source === "openai" || needsVoiceId ? (
+            <CustomizableVoiceInput
+              value={voice}
+              options={voiceOptions}
+              placeholder={emptyVoiceLabel}
+              ariaLabel={ariaLabel}
+              describedBy={needsVoiceId ? voiceIdHintId : undefined}
+              testId="character-voice-input"
+              onChange={changeVoice}
+            />
+          ) : (
+            <VoiceSelect
+              value={voice}
+              options={voiceOptions}
+              disabled={voicesQuery.isLoading || voiceOptions.length === 0}
+              placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : emptyVoiceLabel}
+              ariaLabel={ariaLabel}
+              onChange={changeVoice}
+            />
+          )}
+        </div>
         <button
           type="button"
           onClick={() => void voicesQuery.refetch()}
@@ -203,6 +211,7 @@ export function CharacterVoicePicker({
       {voicesQuery.isError && (
         <p className="text-[0.6875rem] text-[var(--destructive)]">{t("ui.panels.ttsconfigcard.couldNotLoadVoices")}</p>
       )}
+      {needsVoiceId && <ElevenLabsVoiceIdHint id={voiceIdHintId} />}
     </div>
   );
 }
@@ -243,7 +252,9 @@ export function VoicePreviewButton({
       return;
     }
     const name = spokenName.trim();
-    const line = name ? `Hi, I'm ${name}. This is how I sound.` : "Hi! This is how I sound.";
+    const line = name
+      ? t("ui.characters.charactervoicepicker.sampleLineNamed", { name })
+      : t("ui.characters.charactervoicepicker.sampleLine");
     // The GM preview uses the same server-side source check as narration.
     ttsService
       .speak(line, previewId, {

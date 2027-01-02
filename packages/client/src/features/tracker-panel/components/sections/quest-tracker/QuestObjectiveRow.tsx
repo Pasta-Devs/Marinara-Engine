@@ -105,10 +105,13 @@ export function QuestObjectiveRow({
       {onUpdateText ? (
         <InlineEdit
           value={objective.text}
-          onSave={(text) => onUpdateText(text || "Objective")}
+          // A reply can put another objective in this row; an edit begun on this one must not land there.
+          identifiedByText
+          onSave={(text) => onUpdateText(text || localizeUi("ui.trackerPanel.questobjectiverow.objective"))}
           placeholder={localizeUi("ui.trackerPanel.questobjectiverow.objective")}
+          expandTitle={localizeUi("ui.trackerPanel.questobjectiverow.objective")}
           title={localizeUi("ui.trackerPanel.questobjectiverow.objectiveValue1", {
-            value1: visibleText(objective.text, "Objective"),
+            value1: visibleText(objective.text, localizeUi("ui.trackerPanel.questobjectiverow.objective")),
           })}
           showEditHint={false}
           previewLineCount={previewLineCount}
@@ -129,7 +132,7 @@ export function QuestObjectiveRow({
             objective.completed ? "text-[var(--muted-foreground)] line-through" : "text-[var(--foreground)]",
           )}
         >
-          {visibleText(objective.text, "Objective")}
+          {visibleText(objective.text, localizeUi("ui.trackerPanel.questobjectiverow.objective"))}
         </span>
       )}
       {onRemove && deleteMode && (

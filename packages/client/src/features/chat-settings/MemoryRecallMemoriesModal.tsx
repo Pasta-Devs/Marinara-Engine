@@ -6,7 +6,8 @@ import {
   estimateTextTokens,
   looksMostlyNonEnglish,
 } from "@marinara-engine/shared";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import {
   useChatMemories,
   useDeleteChatMemory,
@@ -15,17 +16,20 @@ import {
   useExportChatMemories,
   useImportChatMemories,
   useChatMemoryEmbeddingSource,
+  useMemoryRecallCannotRun,
 } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { LocalModelUnavailable } from "../../components/connections/LocalModelUnavailable";
 import { Modal } from "../../components/ui/Modal";
 import { Upload, Download, RefreshCw, Trash2, Languages } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { formatMemoryDate } from "./lib/memory-format";
 import { pickFiles } from "../../lib/pick-files";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { formatNumber } from "../../lib/format";
 
 function isMemoryRecallExportEnvelope(value: unknown): value is ExportEnvelope<ChatMemoryRecallExportPayload> {
@@ -40,7 +44,7 @@ function estimateMemoryTokens(memories: ChatMemoryChunk[]): number {
 }
 
 function formatMemoryChunkCount(count: number): string {
-  return `${formatNumber(count)} ${count === 1 ? "memory chunk" : "memory chunks"}`;
+  return translate("ui.chat.memoryRecall.chunkCount", { count, formatted: formatNumber(count) });
 }
 
 const MEMORY_CONTENT_CLASS =
@@ -71,10 +75,14 @@ export function MemoryRecallMemoriesModal({
   const memories = useMemo(() => memoriesQuery.data ?? [], [memoriesQuery.data]);
   const totalTokens = useMemo(() => estimateMemoryTokens(memories), [memories]);
   const embeddingSourceQuery = useChatMemoryEmbeddingSource(chatId, open && memories.length > 0);
-  // Marinara's own search was trained on English; memories in another language match poorly with it.
+  const cannotRun = useMemoryRecallCannotRun(chatId, open);
+  // Marinara's own search was trained on English; memories in another language match poorly with it. The notice offers
+  // the built-in embedding model, which a phone cannot run.
   const showLanguageNotice = useMemo(
     () =>
-      embeddingSourceQuery.data?.ownSearch === true && looksMostlyNonEnglish(memories.map((memory) => memory.content)),
+      !RUNS_ON_PHONE &&
+      embeddingSourceQuery.data?.ownSearch === true &&
+      looksMostlyNonEnglish(memories.map((memory) => memory.content)),
     [embeddingSourceQuery.data?.ownSearch, memories],
   );
 
@@ -175,8 +183,8 @@ export function MemoryRecallMemoriesModal({
     try {
       const result = await refreshMemories.mutateAsync();
       toast.success(
-        localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizedValue1MemoryChunks", {
-          value1: result.rebuilt,
+        localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizedChunks", {
+          count: result.rebuilt,
         }),
       );
     } catch (error) {
@@ -199,16 +207,17 @@ export function MemoryRecallMemoriesModal({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--secondary)]/70 px-3 py-2 ring-1 ring-[var(--border)]">
           <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-            <span className="font-semibold text-[var(--foreground)]">{memories.length}</span>{" "}
-            {memories.length === 1
-              ? localizeUi("ui.chat.memoryrecallmemoriesmodal.memoryChunk")
-              : localizeUi("ui.chat.memoryrecallmemoriesmodal.memoryChunks")}
+            <Trans
+              i18nKey="ui.chat.memoryrecallmemoriesmodal.chunksHeading"
+              count={memories.length}
+              components={{ b: <span className="font-semibold text-[var(--foreground)]" /> }}
+            />
             {memories.length > 0 && (
               <>
                 {" "}
                 ·{" "}
                 <span className="tabular-nums">
-                  ~{formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+                  {localizeUi("ui.tokens.estimate", { count: totalTokens, tokens: formatNumber(totalTokens) })}
                 </span>
               </>
             )}
@@ -239,7 +248,8 @@ export function MemoryRecallMemoriesModal({
             <button
               type="button"
               onClick={() => void handleRevectorize()}
-              disabled={memoriesQuery.isFetching || refreshMemories.isPending || importMemories.isPending}
+              // With nothing to make the vectors it could only fail; the note under this row says why.
+              disabled={cannotRun || memoriesQuery.isFetching || refreshMemories.isPending || importMemories.isPending}
               className="max-sm:min-h-11 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-2 py-1.5 text-[0.625rem] max-sm:text-[13px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]/80 disabled:opacity-50"
               title={localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizeAllMemoriesDescription")}
               aria-label={localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizeAllMemories")}
@@ -261,6 +271,8 @@ export function MemoryRecallMemoriesModal({
             </button>
           </div>
         </div>
+
+        {cannotRun && <LocalModelUnavailable use="memoryRecall" />}
 
         {showLanguageNotice && (
           <div
@@ -309,9 +321,7 @@ export function MemoryRecallMemoriesModal({
                       {formatMemoryDate(memory.firstMessageAt)} - {formatMemoryDate(memory.lastMessageAt)}
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
-                      <span>
-                        {memory.messageCount} {localizeUi("ui.agents.agenteditor.messages")}
-                      </span>
+                      <span>{localizeUi("chat.summary.source.messageCount", { count: memory.messageCount })}</span>
                       <span>
                         {memory.hasEmbedding
                           ? localizeUi("ui.chat.memoryrecallmemoriesmodal.vectorized")

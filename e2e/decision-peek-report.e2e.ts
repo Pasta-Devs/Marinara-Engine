@@ -236,10 +236,10 @@ for (const theme of ONE_THEME)
       await expect(diagnostics.getByRole("button", { name: "Test decisions", exact: true })).toBeDisabled();
       fixture = "memory-empty";
       await diagnostics.getByRole("button", { name: "Preview inputs" }).click();
-      await expect(diagnostics).toContainText("No Advanced Memory decisions have been recorded yet.");
+      await expect(diagnostics).toContainText("No advanced memory decisions have been recorded yet.");
       fixture = "memory";
       await diagnostics.getByRole("button", { name: "Preview inputs" }).click();
-      await expect(diagnostics.getByText("Advanced Memory activity", { exact: true })).toBeVisible();
+      await expect(diagnostics.getByText("Advanced memory activity", { exact: true })).toBeVisible();
       await expect(diagnostics.getByText("No decision statements were found in this prompt.")).toHaveCount(0);
       await expect(diagnostics.getByRole("button", { name: "Test decisions", exact: true })).toBeDisabled();
       const recalled = diagnostics.getByRole("listitem").filter({ hasText: "The old silver compass promise." });

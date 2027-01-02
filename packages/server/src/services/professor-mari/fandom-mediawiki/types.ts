@@ -123,4 +123,6 @@ export type FandomMediaWikiClientOptions = {
   searchCacheTtlMs?: number;
   siteInfoCacheTtlMs?: number;
   maxConcurrentPerHost?: number;
+  /** Ends every read of this client: the running request is cancelled, no other is sent, and the read throws. */
+  signal?: AbortSignal;
 };

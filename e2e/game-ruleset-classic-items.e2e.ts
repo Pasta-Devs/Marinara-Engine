@@ -347,7 +347,7 @@ test("a charged bell spends its charges and a failed page is spent for nothing i
       await expect(
         page
           .getByText(
-            /^Ada rolls Ward to use Page of the vigil litany: \d+ against \d+, failed, and it is used up for nothing\.$/,
+            /^Ada rolls Ward to use Page of the vigil litany: \d+ against \d+, failed, and the item is used up with no effect\.$/,
           )
           .first(),
       ).toBeVisible({ timeout: 20_000 });

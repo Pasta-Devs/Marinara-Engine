@@ -14,17 +14,24 @@ import {
   getRoleplayCommandNoticeDisplay,
   getRoleplayCommandNoticeVisibility,
   getRoleplayDocuments,
+  placeRoleplayMasks,
+  reanchorRoleplayCommandActivity,
   roleplayCommandsEnabled,
+  settleRoleplayMasks,
 } from "../../../packages/shared/src/types/roleplay-command.js";
 import {
   appendRoleplayPromptTail,
+  appendRoleplayWhispers,
   buildRoleplayCommandsReminder,
   buildRoleplayPersonalContext,
   parseRoleplayCommands,
   placeAfterPrefix,
   placeRoleplayActivityInParts,
+  prepareUserRoleplayCommands,
   readRoleplayPersonalState,
   RoleplayCommandStreamFilter,
+  showRoleplayMasksIn,
+  withRoleplayMaskLine,
   resolveRoleplayWhisperRecipient,
   resolveRoleplayNoteOwner,
 } from "../../../packages/server/src/services/generation/roleplay-commands.js";
@@ -136,6 +143,7 @@ const sound = runInNewContext(
       source: "elevenlabs",
       ...GENERATIVE_AUDIO_DEFAULTS.elevenlabs,
       model: "music_v1",
+      soundEffectsModel: "eleven_text_to_sound_v2",
       legacyId: "fixture",
       soundEffects: true,
       apiKey: "fixture-key",
@@ -1208,10 +1216,13 @@ assert.equal(
 );
 assert.equal(parseHtmlArtifactOutput("<artifact>  </artifact>", "a sign"), null);
 assert.equal(parseHtmlArtifactOutput("no blocks", "a sign"), null);
-assert.equal(
-  parseHtmlArtifactOutput(`<artifact>x</artifact><memory>${"m".repeat(1_500)}</memory>`, "a sign")?.memory.length,
-  1_000,
-);
+const longArtifactMemory = `${"m ".repeat(3_000)}LAST LINE`;
+for (const [answer, request] of [
+  [`<artifact>x</artifact><memory>${longArtifactMemory}</memory>`, "a sign"],
+  ["<artifact>x</artifact>", longArtifactMemory],
+] as const) {
+  assert.equal(parseHtmlArtifactOutput(answer, request)?.memory, longArtifactMemory, "the narrator reads it whole");
+}
 // Models copy the narrator's label; the prompt adds its own, so it must not appear twice.
 assert.equal(
   parseHtmlArtifactOutput("<artifact>x</artifact><memory>Artifact: a worn book</memory>", "a sign")?.memory,
@@ -1479,5 +1490,248 @@ assert.deepEqual(getRoleplayCommandNoticeVisibility(noticeActivity.slice(0, 3) a
   assert.equal(pickSyncedSettings(useUIStore.getState()).diceRollsAsText, true);
   useUIStore.getState().resetAppearanceSettings();
   assert.equal(useUIStore.getState().diceRollsAsText, false);
+}
+{
+  // [mask]: the phrase stays in the text, and the truth goes only to those who know it (#11970).
+  const maskRaw = '[mask: show="a man in a green sweater" truth="Joe Smith"]';
+  const stream = (text: string, chunks: string[]) => {
+    const filter = new RoleplayCommandStreamFilter();
+    const shown = chunks.map((chunk) => filter.push(chunk)).join("") + filter.flush();
+    assert.equal(shown, parseRoleplayCommands(text).content, text);
+    return shown;
+  };
+  for (const [text, content, truth] of [
+    [`I see ${maskRaw} wave.`, "I see a man in a green sweater wave.", "Joe Smith"],
+    // Quotes, line breaks and the command's own field names inside a value are part of it.
+    [
+      'She reads [mask: truth="He says "run" and not \\"stay\\".\\nshow=\\"x\\" is [gone]", show="a \\"torn\\" note\nin red"].',
+      'She reads a "torn" note\nin red.',
+      'He says "run" and not "stay".\nshow="x" is [gone]',
+    ],
+    ["[Mask: show=“a cloaked guest” truth=“The queen”] bows.", "a cloaked guest bows.", "The queen"],
+    // A bracket inside the truth never ends the command, whatever quotes the model writes.
+    ["[mask: show=‘a guest’ truth=‘The king’s SECRET]HIDDEN’] waves.", "a guest waves.", "The king’s SECRET]HIDDEN"],
+    ['[mask: show="a guest" truth="SECRET]HIDDEN"] waves.', "a guest waves.", "SECRET]HIDDEN"],
+    [
+      '[mask: show="a guest" truth="He said "SECRET] now" loudly"] waves.',
+      "a guest waves.",
+      'He said "SECRET] now" loudly',
+    ],
+    ['[mask: show="a note saying known=unknown" truth="A bomb"].', "a note saying known=unknown.", "A bomb"],
+    // Another command inside the phrase leaves nothing of its own there.
+    ['[mask: show="a [mask: show=\\"box\\" truth=\\"INNER\\"]" truth="A bomb"].', "a box.", "A bomb"],
+  ] as const) {
+    const { activity, content: parsedContent, invalid } = parseRoleplayCommands(text);
+    assert.equal(parsedContent, content);
+    assert.equal(invalid, 0);
+    const { command } = activity[0]!;
+    assert.equal(command.type === "mask" && command.truth, truth);
+    assert.equal(content.slice(activity[0]!.contentOffset).startsWith((command as { show: string }).show), true);
+    for (let split = 0; split <= text.length; split++) stream(text, [text.slice(0, split), text.slice(split)]);
+    stream(text, [...text]);
+  }
+  // A broken command keeps its phrase, if it has one, and never its truth.
+  for (const [text, content] of [
+    ['A [mask: show="stranger"] waits.', "A stranger waits."],
+    ['A [mask: show="stranger" truth=SECRET] waits.', "A stranger waits."],
+    ['A [mask: truth="SECRET"] waits.', "A  waits."],
+    ['A [mask: show="" truth="SECRET"] waits.', "A  waits."],
+    ['A [mask: show="stranger" truth="SECRET', "A stranger"],
+    ['A [mask: show="stranger truth="SECRET"] waits. "Hi [there]"', 'A stranger waits. "Hi [there]"'],
+    ['A [mask: show="stranger" truth"SECRET"] waits.', "A stranger waits."],
+    ["A [mask: show=‘stranger’ truth‘SECRET’] waits.", "A stranger waits."],
+    ['A [mask: show="stranger" truth="SECRET";] waits. "Come," he says.', 'A stranger waits. "Come," he says.'],
+    ['A [mask: show="stranger" truth="SECRET" of old] waits. "Come," he says.', 'A stranger waits. "Come," he says.'],
+    ["A [mask: show=‘stranger’ truth=‘SECRET]HID", "A stranger"],
+    ['A [mask: show="stranger truth="SECRET" x="] waits.', "A stranger waits."],
+    ['A [mask: show="stran', "A "],
+    ["A [mask", "A "],
+    [`A [mask: show="stranger" truth="${"SECRET".repeat(1_000)}"] waits.`, "A stranger waits."],
+  ] as const) {
+    assert.equal(parseRoleplayCommands(text).content, content, text);
+    assert.equal(parseRoleplayCommands(text).invalid, 1, text);
+    assert.deepEqual(parseRoleplayCommands(text).activity, []);
+    for (let split = 0; split <= Math.min(text.length, 90); split++)
+      stream(text, [text.slice(0, split), text.slice(split)]);
+  }
+  // Another command's text can reach the user, so only the phrase stays in it.
+  const letter = parseRoleplayCommands(
+    `[document: kind="letter" title="Note" content="Meet ${maskRaw.replaceAll('"', '\\"')} at dawn."]`,
+  ).commands[0];
+  assert.equal(letter?.type === "document" && letter.content, "Meet a man in a green sweater at dawn.");
+  assert.deepEqual(
+    showRoleplayMasksIn({ editedText: `Then ${maskRaw} left.`, changes: [{ customFields: { [maskRaw]: "x" } }] }),
+    {
+      editedText: "Then a man in a green sweater left.",
+      changes: [{ customFields: { "a man in a green sweater": "x" } }],
+    },
+  );
+
+  // What the user types is read the same way. Without the command, "[mask" is a command only with its fields.
+  const typed = (content: string, enabled = true) =>
+    prepareUserRoleplayCommands({
+      content,
+      extra: {},
+      metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: { mask: enabled } },
+      characters: [
+        { id: "alice", name: "Alice" },
+        { id: "bob", name: "Bob" },
+        { id: "twin", name: "Eve" },
+        { id: "twin2", name: "eve" },
+      ],
+    });
+  const maskOf = (extra: Record<string, unknown>) => getRoleplayCommandActivity(extra)[0]!;
+  const typedMask = typed('I hand over [mask: show="a box" truth="A bomb" known="Bob, Nobody, Eve, Mari, bob"] now.');
+  assert.equal(typedMask.content, "I hand over a box now.");
+  assert.deepEqual(maskOf(typedMask.extra).maskKnownBy, ["bob"], "unknown and ambiguous names are left out");
+  assert.equal(maskOf(typedMask.extra).contentOffset, 12);
+  const longKnown = typed(`[mask: show="a box" truth="A bomb" known="${"x".repeat(1_996)},BobWrong"]`);
+  assert.deepEqual(maskOf(longKnown.extra).maskKnownBy, [], "a name is never cut into another one");
+  assert.equal(typed('[mask: show="a box" truth="A bomb"]', false).content, "a box");
+  assert.equal(
+    maskOf(typed('[mask: show="a box" truth="A bomb"]', false).extra).error,
+    "roleplay.commands.errors.disabled",
+  );
+  assert.equal(typed("[Mask: black, half-face]", false).content, "[Mask: black, half-face]");
+  const typedBroken = typed('Look, [mask: show="a box" truth=BOMB].');
+  assert.equal(typedBroken.content, "Look, a box.");
+  assert.equal(maskOf(typedBroken.extra).error, "roleplay.commands.errors.invalidPrivate");
+  for (const display of ["show", "collapse", "hide"] as const) {
+    assert.deepEqual(
+      getRoleplayCommandNoticeVisibility([maskOf(typedMask.extra)], display).noticeIndices,
+      [],
+      "no notice tells that a mask was used",
+    );
+    assert.deepEqual(getRoleplayCommandNoticeVisibility([maskOf(typedBroken.extra)], display).noticeIndices, [0]);
+  }
+
+  // Edits: a mask stays with its phrase, goes to the nearest free copy, and goes when the phrase does.
+  const placesAfter = (from: string, ...edits: string[]) => {
+    let text = parseRoleplayCommands(from).content;
+    let activity = settleRoleplayMasks(text, parseRoleplayCommands(from).activity);
+    for (const next of edits) {
+      activity = settleRoleplayMasks(next, reanchorRoleplayCommandActivity(text, next, activity));
+      text = next;
+    }
+    return placeRoleplayMasks(text, activity).map(({ start, end, command }) => {
+      assert.equal(text.slice(start, end), command.show);
+      return `${command.truth}@${start}`;
+    });
+  };
+  const man = (truth: string) => `[mask: show="a man" truth="${truth}"]`;
+  assert.deepEqual(placesAfter(`I see ${man("Joe")} and a man.`), ["Joe@6"]);
+  assert.deepEqual(placesAfter(`I see ${man("Joe")} and a man.`, "Now I see a man and a man."), ["Joe@10"]);
+  assert.deepEqual(placesAfter(`I see ${man("Joe")} there.`, "There, all alone, a man stands."), ["Joe@18"]);
+  assert.deepEqual(placesAfter(`I see ${man("Joe")} there.`, "Somewhere there is a manor."), []);
+  assert.deepEqual(placesAfter(`I see ${man("Joe")}.`, "I see Joe.", "I see a man."), [], "a removed mask stays gone");
+  assert.deepEqual(placesAfter(`${man("Joe")} greets ${man("Bill")}.`), ["Joe@0", "Bill@13"]);
+  assert.deepEqual(placesAfter(`${man("Joe")} greets ${man("Bill")}.`, "Nobody greets a man."), ["Bill@14"]);
+  assert.deepEqual(placesAfter(`${man("Joe")} greets ${man("Bill")}.`, "a man greets nobody."), ["Joe@0"]);
+  // A reply split at a scene break gives a mask that opens the second part to that part.
+  const split = parseRoleplayCommands(`First.\n\n${man("Joe")} left.`);
+  const [firstPart, secondPart] = placeRoleplayActivityInParts(
+    [
+      { content: "First.", start: 0 },
+      { content: "a man left.", start: 8 },
+    ],
+    settleRoleplayMasks(split.content, split.activity),
+    (item) => item.contentOffset ?? null,
+  );
+  assert.deepEqual(firstPart, []);
+  assert.equal(placeRoleplayMasks("a man left.", secondPart!)[0]?.start, 0);
+
+  // Who reads what: the sender, the narrator and the known characters; one voice for a whole cast reads all.
+  const settled = (raw: string, knownBy: string[]) => {
+    const reply = parseRoleplayCommands(raw);
+    return {
+      content: reply.content,
+      extra: {
+        roleplayCommandActivity: settleRoleplayMasks(
+          reply.content,
+          reply.activity.map((item) =>
+            item.command.type === "whisper"
+              ? {
+                  ...item,
+                  whisperRecipient: { id: "bob", kind: "character" as const },
+                  contentAnchor: reply.content.slice(0, item.contentOffset),
+                }
+              : { ...item, maskKnownBy: knownBy },
+          ),
+        ),
+      },
+    };
+  };
+  const maskHistory = [
+    {
+      id: "reply",
+      role: "assistant",
+      characterId: "alice",
+      ...settled(`I see ${man('"Joe"')}[whisper: character="Bob" text="Run"] and ${man("Bill")}.`, ["bob"]),
+    },
+    { id: "turn", role: "user", characterId: null, ...settled(`I hide ${man("Me")}.`, []) },
+  ];
+  const view = (viewer: { id: string; kind: "character" | "persona" } | null, narrator: string | null, all = false) => {
+    const prompt = maskHistory.map((message) => ({
+      id: message.id,
+      role: message.role as "user" | "assistant",
+      content: `Alice: ${message.content}`,
+      contextKind: "history" as const,
+    }));
+    const added = appendRoleplayWhispers(prompt, maskHistory, viewer, narrator, all);
+    const text = prompt.map((message) => message.content).join("\n");
+    assert.equal(added, text.includes("[mask") || text.includes("[Private whisper"));
+    return text;
+  };
+  const inPlace = (truth: string) => `[mask: show="a man" truth="${truth}"]`;
+  const publicView = "Alice: I see a man and a man.\nAlice: I hide a man.";
+  for (const knowing of ["alice", "bob"]) {
+    const text = view({ id: knowing, kind: "character" }, null);
+    assert(text.includes(`I see ${inPlace('\\"Joe\\"')}`) && text.includes(` and ${inPlace("Bill")}.`), text);
+    assert(text.includes(`truth="\\"Joe\\""]\n\n[Private whisper to Bob`), "a whisper after the phrase stays there");
+    assert(text.endsWith("I hide a man."), "the user's own mask names nobody else");
+  }
+  assert.equal(view({ id: "carol", kind: "character" }, null), publicView);
+  assert.equal(view({ id: "mari", kind: "persona" }, null), publicView, "the persona reads only the phrase");
+  const narrated = view({ id: "carol", kind: "character" }, "carol");
+  assert(narrated.includes(inPlace("Bill")) && narrated.includes(`I hide ${inPlace("Me")}.`), narrated);
+  assert.equal(
+    view(null, null, true),
+    `Alice: I see ${inPlace('\\"Joe\\"')} and ${inPlace("Bill")}.\nAlice: I hide ${inPlace("Me")}.`,
+  );
+
+  // The reminder: off, nothing changes; an Individual group also hears about "known".
+  const reminder = (toggles: Record<string, boolean>, characterNames: string[], privateAvailable = true) =>
+    buildRoleplayCommandsReminder({
+      metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: toggles },
+      privateAvailable,
+      availableAgentIds: new Set(),
+      format: "none",
+      characterNames,
+    });
+  assert.equal(reminder({ mask: false }, ["Alice"]), "");
+  assert.doesNotMatch(reminder({ sound: true }, ["Alice"]), /mask/u);
+  assert.match(reminder({ mask: true }, ["Alice"]), /\[mask: show="visible phrase" truth="hidden truth"\]/u);
+  assert.doesNotMatch(reminder({ mask: true }, ["Alice"]), /known=/u);
+  assert.doesNotMatch(reminder({ mask: true }, ["Alice", "Bob"], false), /known=/u, "a Merged narrator names nobody");
+  assert.match(reminder({ mask: true }, ["Alice", "Bob"]), /known="name, name"/u);
+  const maskPermissions = {
+    roleplayCommandsEnabled: true,
+    roleplayCommandToggles: { mask: true },
+    roleplayMaskAudience: "narrator",
+    roleplayCommandNarratorId: "narrator",
+  };
+  assert.equal(isRoleplayCommandAllowed(maskPermissions, "mask", "alice"), false);
+  assert.equal(isRoleplayCommandAllowed(maskPermissions, "mask", "narrator"), true);
+
+  // Agents hear once how to read a mask, and only when one is there.
+  const agentMessages = [
+    { role: "system", content: "Track the story." },
+    { role: "user", content: `I see ${inPlace("Joe")}.` },
+  ];
+  const told = withRoleplayMaskLine(agentMessages);
+  assert.match(told[0]!.content, /^Track the story\.\n\nIn \[mask: \.\.\.\], use show/u);
+  assert.equal(withRoleplayMaskLine(told), told);
+  const plainMessages = [{ role: "user", content: "I see a man." }];
+  assert.equal(withRoleplayMaskLine(plainMessages), plainMessages);
 }
 process.stdout.write("Roleplay commands regression passed.\n");

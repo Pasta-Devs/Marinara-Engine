@@ -21,7 +21,7 @@ export const EXPERIENCE_FILE_VERSION = 1;
 export const EXPERIENCE_FILE_EXTENSION = ".experience.json";
 /** The request body type an Engine's import route reads the file as. */
 export const EXPERIENCE_FILE_CONTENT_TYPE = "application/vnd.marinara.experience+json";
-/** The largest manifest an Experience file may carry (the package manifest's own cap). */
+/** The largest manifest an experience file may carry (the package manifest's own cap). */
 export const EXPERIENCE_FILE_MANIFEST_MAX_BYTES = 1024 * 1024;
 /** Everything before the manifest is a few fixed keys; this is the most the reader looks through for it. */
 export const EXPERIENCE_FILE_HEADER_MAX_BYTES = EXPERIENCE_FILE_MANIFEST_MAX_BYTES + 4096;
@@ -108,7 +108,7 @@ type State =
   | { at: "done" };
 
 /**
- * Reads an Experience file as it arrives, chunk by chunk, and says what it found: the manifest, then each
+ * Reads an experience file as it arrives, chunk by chunk, and says what it found: the manifest, then each
  * file's start, data and end. It never holds more than the manifest and one chunk's decoded bytes, and
  * it throws {@link ExperienceFileError} at the first byte out of place.
  */
@@ -144,7 +144,7 @@ export class ExperienceFileReader {
         case "tokens": {
           const token = state.tokens[state.token]!;
           if (state.offset === 0 && isWhitespace(byte)) break;
-          if (byte !== token[state.offset]) this.fail("This is not an Experience file.");
+          if (byte !== token[state.offset]) this.fail("This is not an experience file.");
           state.offset += 1;
           if (state.offset === token.length) {
             state.token += 1;
@@ -165,11 +165,11 @@ export class ExperienceFileReader {
           }
           if (!state.digits) {
             if (isWhitespace(byte)) break;
-            this.fail("This is not an Experience file.");
+            this.fail("This is not an experience file.");
           }
           if (state.digits !== String(EXPERIENCE_FILE_VERSION)) {
             this.fail(
-              `This Experience file is version ${state.digits}; this Engine reads version ${EXPERIENCE_FILE_VERSION}.`,
+              `This experience file is version ${state.digits}; this Engine reads version ${EXPERIENCE_FILE_VERSION}.`,
             );
           }
           this.state = { at: "tokens", tokens: MANIFEST_KEY, token: 0, offset: 0, then: "manifest" };
@@ -180,7 +180,7 @@ export class ExperienceFileReader {
         case "manifest": {
           if (!state.started) {
             if (isWhitespace(byte)) break;
-            if (byte !== OPEN_BRACE) this.fail("The Experience file's manifest is not an object.");
+            if (byte !== OPEN_BRACE) this.fail("The experience file's manifest is not an object.");
             state.started = true;
             manifestStart = index;
           }
@@ -201,7 +201,7 @@ export class ExperienceFileReader {
             }
           }
           if (this.manifestLength + (index - manifestStart + 1) > EXPERIENCE_FILE_MANIFEST_MAX_BYTES) {
-            this.fail("The Experience file's manifest is too large.");
+            this.fail("The experience file's manifest is too large.");
           }
           break;
         }
@@ -211,7 +211,7 @@ export class ExperienceFileReader {
             this.state = { at: "close" };
             break;
           }
-          if (byte !== QUOTE) this.fail("The Experience file's files do not read.");
+          if (byte !== QUOTE) this.fail("The files in the experience file cannot be read.");
           this.keyBytes = [];
           this.state = { at: "file-key" };
           break;
@@ -222,29 +222,29 @@ export class ExperienceFileReader {
             try {
               path = strictDecoder.decode(Uint8Array.from(this.keyBytes));
             } catch {
-              this.fail("A file name in the Experience file does not read.");
+              this.fail("A file name in the experience file cannot be read.");
             }
-            if (!path) this.fail("A file in the Experience file has no name.");
-            if (this.paths.has(path)) this.fail(`The Experience file holds ${path} twice.`);
+            if (!path) this.fail("A file in the experience file has no name.");
+            if (this.paths.has(path)) this.fail(`The experience file contains ${path} twice.`);
             this.paths.add(path);
             this.path = path;
             this.state = { at: "file-colon" };
             break;
           }
-          if (byte === BACKSLASH || byte < 0x20) this.fail("A file name in the Experience file does not read.");
-          if (this.keyBytes.length >= PATH_MAX_BYTES) this.fail("A file name in the Experience file is too long.");
+          if (byte === BACKSLASH || byte < 0x20) this.fail("A file name in the experience file cannot be read.");
+          if (this.keyBytes.length >= PATH_MAX_BYTES) this.fail("A file name in the experience file is too long.");
           this.keyBytes.push(byte);
           break;
         }
         case "file-colon": {
           if (isWhitespace(byte)) break;
-          if (byte !== COLON) this.fail("The Experience file's files do not read.");
+          if (byte !== COLON) this.fail("The files in the experience file cannot be read.");
           this.state = { at: "file-open" };
           break;
         }
         case "file-open": {
           if (isWhitespace(byte)) break;
-          if (byte !== QUOTE) this.fail(`${this.path} in the Experience file is not base64 text.`);
+          if (byte !== QUOTE) this.fail(`${this.path} in the experience file is not base64 text.`);
           this.quadLength = 0;
           this.padding = 0;
           this.fileBytes = 0;
@@ -267,12 +267,12 @@ export class ExperienceFileReader {
             const next = chunk[at]!;
             if (next === QUOTE) break;
             if (next === EQUALS) {
-              if (quadLength < 2) this.fail(`${this.path} in the Experience file is not base64 text.`);
+              if (quadLength < 2) this.fail(`${this.path} in the experience file is not base64 text.`);
               padding += 1;
               quad[quadLength++] = 0;
             } else {
               const value = BASE64[next]!;
-              if (value < 0 || padding > 0) this.fail(`${this.path} in the Experience file is not base64 text.`);
+              if (value < 0 || padding > 0) this.fail(`${this.path} in the experience file is not base64 text.`);
               quad[quadLength++] = value;
             }
             if (quadLength === 4) {
@@ -289,7 +289,7 @@ export class ExperienceFileReader {
           this.outputLength = outputLength;
           this.consumed += at - index;
           if (at < chunk.length) {
-            if (quadLength !== 0) this.fail(`${this.path} in the Experience file is not base64 text.`);
+            if (quadLength !== 0) this.fail(`${this.path} in the experience file is not base64 text.`);
             this.flush(events);
             events.push({ type: "file-end", path: this.path, bytes: this.fileBytes });
             this.state = { at: "after-file" };
@@ -304,17 +304,17 @@ export class ExperienceFileReader {
           if (isWhitespace(byte)) break;
           if (byte === COMMA) this.state = { at: "file-key-or-end", afterComma: true };
           else if (byte === CLOSE_BRACE) this.state = { at: "close" };
-          else this.fail("The Experience file's files do not read.");
+          else this.fail("The files in the experience file cannot be read.");
           break;
         }
         case "close": {
           if (isWhitespace(byte)) break;
-          if (byte !== CLOSE_BRACE) this.fail("The Experience file goes on past its files.");
+          if (byte !== CLOSE_BRACE) this.fail("The experience file has extra data after its files.");
           this.state = { at: "done" };
           break;
         }
         case "done": {
-          if (!isWhitespace(byte)) this.fail("The Experience file goes on past its end.");
+          if (!isWhitespace(byte)) this.fail("The experience file has extra data after its end.");
           break;
         }
       }
@@ -322,7 +322,7 @@ export class ExperienceFileReader {
         this.consumed > EXPERIENCE_FILE_HEADER_MAX_BYTES &&
         (this.state.at === "tokens" || this.state.at === "version" || this.state.at === "manifest")
       ) {
-        this.fail("The Experience file's manifest is too large.");
+        this.fail("The experience file's manifest is too large.");
       }
     }
     if (this.state.at === "manifest" && manifestStart >= 0) this.keepManifest(chunk.subarray(manifestStart));
@@ -332,7 +332,7 @@ export class ExperienceFileReader {
 
   /** Call once the file has all arrived: throws when it stopped short. */
   finish(): ExperienceFileEvent[] {
-    if (this.state.at !== "done") this.fail("The Experience file stops before its end.");
+    if (this.state.at !== "done") this.fail("The experience file ends too early.");
     return [{ type: "end" }];
   }
 
@@ -344,7 +344,7 @@ export class ExperienceFileReader {
     if (!part.length) return;
     this.manifestLength += part.length;
     if (this.manifestLength > EXPERIENCE_FILE_MANIFEST_MAX_BYTES)
-      this.fail("The Experience file's manifest is too large.");
+      this.fail("The experience file's manifest is too large.");
     this.manifestParts.push(part.slice());
   }
 
@@ -359,7 +359,7 @@ export class ExperienceFileReader {
     try {
       return JSON.parse(strictDecoder.decode(bytes));
     } catch {
-      this.fail("The Experience file's manifest does not read.");
+      this.fail("The experience file's manifest cannot be read.");
     }
   }
 
@@ -377,7 +377,7 @@ export class ExperienceFileReader {
   }
 }
 
-/** What the review shows of an Experience file before anything of it is kept. */
+/** What the review shows of an experience file before anything of it is kept. */
 export interface ExperienceFileSummary {
   id: string;
   name: string;
@@ -395,7 +395,7 @@ export interface ExperienceFileSummary {
 export type ExperienceFileManifestRead =
   { ok: true; manifest: CapabilityPackageManifest; summary: ExperienceFileSummary } | { ok: false; issues: string[] };
 
-/** An Experience file's manifest, checked as the import will check it, with what the review shows. */
+/** An experience file's manifest, checked as the import will check it, with what the review shows. */
 export function readExperienceFileManifest(raw: unknown): ExperienceFileManifestRead {
   const parsed = capabilityPackageManifestSchema.safeParse(raw);
   if (!parsed.success) {
@@ -406,7 +406,7 @@ export function readExperienceFileManifest(raw: unknown): ExperienceFileManifest
   }
   const manifest = parsed.data;
   if (manifest.kind.length !== 1 || manifest.kind[0] !== "experience") {
-    return { ok: false, issues: ["An Experience file holds an Experience package only."] };
+    return { ok: false, issues: ["An experience file can contain only an experience package."] };
   }
   const byType: ExperienceFileSummary["byType"] = {
     image: { files: 0, bytes: 0 },
@@ -440,7 +440,7 @@ export function readExperienceFileManifest(raw: unknown): ExperienceFileManifest
   };
 }
 
-/** Writes an Experience file from a manifest and its files' bytes: the format {@link ExperienceFileReader}
+/** Writes an experience file from a manifest and its files' bytes: the format {@link ExperienceFileReader}
  *  reads, as the parts to join (a Blob, or a stream), so no one string ever holds it whole. */
 export function experienceFileParts(manifest: unknown, files: Array<{ path: string; data: Uint8Array }>): string[] {
   const parts = [

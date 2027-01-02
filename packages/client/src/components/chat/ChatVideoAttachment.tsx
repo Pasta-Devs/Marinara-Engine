@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { videoPreview } from "../../lib/video-preview";
 
 /** A generated video attached to a chat message, played inline with the browser's own controls. */
 export function ChatVideoAttachment({
@@ -18,7 +19,7 @@ export function ChatVideoAttachment({
   return (
     <div className={cn("group/att relative inline-block max-w-full", className)}>
       <video
-        src={src}
+        {...videoPreview(src)}
         controls
         playsInline
         loop

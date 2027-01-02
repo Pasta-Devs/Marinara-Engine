@@ -136,6 +136,21 @@ assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
   characterName: "Raven",
 });
 
+// A long reply comes back to the story whole.
+{
+  const replyRow = messages["raven-dm"]![1]!;
+  const short = replyRow.content;
+  replyRow.content = `${"always. bring the others along. ".repeat(200)}come over.`;
+  await sync("reply");
+  assert.equal(
+    replyCards()[0]!.content,
+    `[Text message from Raven to Ylli]\n${replyRow.content}\n[End of text message]`,
+    "no part of a long reply is left out",
+  );
+  replyRow.content = short;
+  await sync("reply");
+}
+
 // The phone shows the story's cards, newest thread first and each exchange in reading order.
 {
   const row = (id: string, content: string, extra: unknown): Message => ({

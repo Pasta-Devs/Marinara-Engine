@@ -23,8 +23,6 @@ type PageLink = {
   state: Message | null;
 };
 
-export type Relay = ReturnType<typeof createRelay>;
-
 /** One exchange as the relay saw it, for the checks and the numbers. */
 export type Traced = {
   method: string;
@@ -32,6 +30,8 @@ export type Traced = {
   startedAt: number;
   headAt: number | null;
   status: number | null;
+  /** Bytes of the request's body sent to the page. */
+  sent: number;
   /** When each piece of the answer arrived from the page, and its bytes. */
   pieces: Array<[at: number, bytes: number]>;
   endedAt: number | null;
@@ -159,6 +159,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
       startedAt: now(),
       headAt: null,
       status: null,
+      sent: 0,
       pieces: [],
       endedAt: null,
       ended: null,
@@ -217,6 +218,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
           new DataView(frame.buffer).setUint32(0, id, true);
           frame.set(bytes, 4);
           own.link.send(frame);
+          trace.sent += bytes.byteLength;
           bodyCredits -= 1;
         }
       } catch {

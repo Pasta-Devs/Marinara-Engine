@@ -1,6 +1,6 @@
-// Avatar setup: the pure parts of the Agent editor setup (lane: base)
+// Avatar setup: the pure parts of the Agent editor setup
 // Kept free of React so scripts/regressions/avatars/avatar-stage-logic.regression.ts can run them. Building a
-// PNGTuber from sprites is the 2D lane's (renderers/pngtuber/pngtuber-layers.ts), so there is one rule.
+// PNGTuber from sprites lives in renderers/pngtuber/pngtuber-layers.ts, so there is one rule.
 import { AVATAR_KIND_AGENT, AVATAR_KINDS, type AvatarAgentId, type AvatarKind } from "@marinara-engine/shared";
 
 /** The kinds an avatar agent's page sets up. */

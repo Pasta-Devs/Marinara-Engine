@@ -7,6 +7,24 @@
       which Android's resolver answers alike.
     -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!--
+      ACCESS_LOCAL_NETWORK: Android 17 and later only; earlier versions do not know it and never ask. Asked for the first
+      time the app connects to a device on the phone's own network, an Engine or a model on a computer at home, never at
+      install or at start-up. Without it Android 17 drops every packet to that network (LocalNetwork.java).
+    -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!--
+      CAMERA: asked for only when the person presses Scan on the connect screen, never at install or at start-up, and used
+      by that screen alone: an Engine's page never gets the camera (HostPlugin.java). The app works without a camera.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
 
     <!--
       RECORD_AUDIO: asked for only when the Engine's page (over https) asks for the microphone, never at install or at
@@ -21,34 +39,163 @@
         android:maxSdkVersion="28" />
 
     <!--
+      FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC (no dialog): the Engine on this phone finishes a reply after the
+      person has left the app (BackgroundWork.java). Android 14 and later want the second one, for the service's type.
+      WAKE_LOCK (no dialog): the processor stays awake for that reply while the screen is off, an hour at most.
+      POST_NOTIFICATIONS (Android 13 and later): for the notification that a reply is ready. The app asks when the person
+      turns one of the Engine's System Notifications switches on. The service runs without it, and shows its own
+      notification with it.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
       usesCleartextTraffic: an Engine on a home network is reached over plain http (for example
       http://192.168.1.50:7860), because a local address cannot get a certificate the phone trusts. Android refuses
       http unless the app allows it. https hosts still need a certificate the system trusts.
-      allowBackup: the web view's sign-in cookies and any remembered password stay out of backups.
+      allowBackup, dataExtractionRules, fullBackupContent: the Engine's data folder (files/engine/data) moves to a new
+      phone with a phone-to-phone transfer, from Android 9. Nothing goes to Google's cloud backup, and the rest of the
+      app never leaves the phone: the web view's sign-in cookies, any remembered password and the saved address. Android
+      12 and later read dataExtractionRules, Android 8 to 11 fullBackupContent. allowBackup has to be true: "false" stops
+      the transfer on Android 9 to 11. On 12 and later it stops only the cloud backup on phones from some makers, and a
+      transfer without rules then takes the whole app, cookies included.
     -->
     <application
-        android:allowBackup="false"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/AppTheme.NoActionBar"
         android:usesCleartextTraffic="true">
 
+        <!--
+          Android's web view sends Google usage statistics from people who share usage and diagnostics data on their
+          phone, unless the app says no. This stops only the statistics: when the web view crashes, it still sends Google
+          a crash report from those people.
+        -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask" />
 
+        <!--
+          The app in the launcher: one entry for each icon that the person can choose, and one of them on (AppIcon.java).
+          Android remembers by these names which one is on, also when the app is updated. So an entry stays here for good:
+          without it, a phone that has it on would have no way to start the app. The shortcut is Change server, after a long
+          press on the icon.
+        -->
+        <activity-alias
+            android:name=".icon.Default"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <!-- Long press on the app icon: Change server. -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariMidnight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_marimidnight"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariMarinara"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_marimarinara"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariPesto"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_maripesto"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariCarbonara"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_maricarbonara"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariBeetroot"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_maribeetroot"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MariSquidInk"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_marisquidink"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <!-- Runs only while the Engine on this phone finishes a reply with the app off the screen (WorkService.java). -->
+        <service
+            android:name=".WorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

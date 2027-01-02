@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import type { AppBannerCandidate } from "../ui/AppBanner";
 import { accessKeys } from "../../lib/query-keys";
@@ -16,6 +17,7 @@ export function useRefusedDeviceBanners(): AppBannerCandidate[] {
   const { data } = useQuery({
     queryKey: accessKeys.refusals,
     queryFn: () => api.get<{ refusals: RefusedDevice[] }>("/access/refusals").then((body) => body.refusals),
+    enabled: !RUNS_ON_PHONE, // Only the app itself reaches a phone's core.
     retry: false,
     // Only a 403 means "not for this browser"; a network or server error is retried on the next tick.
     refetchInterval: (query) =>

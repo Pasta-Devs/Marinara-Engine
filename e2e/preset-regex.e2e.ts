@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections";
+import { chooseFiles } from "./file-chooser";
 import { chooseMoreAction } from "./library-toolbar";
 import { chooseOption } from "./select-field";
 import { seedUIState } from "./ui-state-fixture";
@@ -13,7 +16,7 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), appVersion);
-  // The shared seed also dismisses the one-time chat layout video (7f4e6ae98), which otherwise covers Chat Settings.
+  // The shared seed also dismisses the one-time chat layout video (7f4e6ae98), which otherwise covers Chat settings.
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -158,6 +161,79 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
   }
 });
 
+test("a SillyTavern preset brings its regexes, and its Regex section imports a file", async ({ page, request }) => {
+  const suffix = Date.now().toString(36);
+  const jsonFile = (name: string, content: unknown) => ({
+    name,
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(content)),
+  });
+  const stRegex = (scriptName: string, findRegex: string, placement = [2]) => ({
+    scriptName,
+    findRegex,
+    replaceString: "",
+    placement,
+  });
+  const linkedTo = async (id: string) =>
+    (
+      (await (await request.get("/api/regex-scripts")).json()) as {
+        id: string;
+        name: string;
+        targetPromptPresetIds: string;
+      }[]
+    ).filter((row) => row.targetPromptPresetIds.includes(id));
+  let presetId: string | undefined;
+  try {
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openModal("import-preset");
+    });
+    const dialog = page.getByRole("dialog", { name: "Import preset", exact: true });
+    await waitForPickerWindow(dialog);
+    const imported = page.waitForResponse((response) => response.url().endsWith("/api/import/st-preset"));
+    await chooseFiles(
+      dialog.getByRole("button", { name: /^Drop one or more preset files/u }),
+      jsonFile("regex-pack.json", {
+        name: `Regex pack ${suffix}`,
+        prompts: [],
+        extensions: { regex_scripts: [stRegex("Pack one", "/a/g"), stRegex("Broken", "/(a/g"), stRegex("Two", "/b/")] },
+      }),
+    );
+    presetId = ((await (await imported).json()) as { presetId: string }).presetId;
+    await expect(dialog.getByText("2 regexes came with it. They run only with this preset.")).toBeVisible();
+    await expect(dialog.getByText(/^• 1 regex was left out/u)).toBeVisible();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
+    await openPreset(page, presetId);
+    const section = page.locator("[data-preset-regex]");
+    await expect(section.getByRole("button", { name: "Pack one", exact: true })).toBeVisible();
+    await chooseFiles(
+      section.getByRole("button", { name: "Import", exact: true }),
+      jsonFile("more.json", [stRegex("From a file", "/c/g", [2, 5]), stRegex("Lore only", "/d/g", [5])]),
+    );
+    await expect(section.getByRole("status")).toContainText("Imported 1 regex script.");
+    await expect(section.getByRole("status")).toContainText("Skipped 1 regex script.");
+    await expect(section.getByRole("status")).toContainText("Entry 1: ignored unsupported SillyTavern placement 5");
+    await expect(section.getByRole("button", { name: "From a file", exact: true })).toBeVisible();
+    const linked = await linkedTo(presetId);
+    expect(linked.map((row) => row.name)).toEqual(["Pack one", "Two", "From a file"]);
+    // The file's scripts join the folder the preset's own regexes went to.
+    const named = (
+      (await (await request.get("/api/library-folders/regex")).json()) as { name: string; itemIds: string[] }[]
+    ).filter((row) => row.name === `Regex pack ${suffix}`);
+    expect(named.map((row) => row.itemIds)).toEqual([linked.map((row) => row.id)]);
+  } finally {
+    if (presetId) {
+      await Promise.all((await linkedTo(presetId)).map((row) => request.delete(`/api/regex-scripts/${row.id}`)));
+      await request.delete(`/api/prompts/${presetId}`);
+    }
+    const folders = (await (await request.get("/api/library-folders/regex")).json()) as { id: string; name: string }[];
+    const folder = folders.find((row) => row.name === `Regex pack ${suffix}`);
+    if (folder) await request.delete(`/api/library-folders/regex/${folder.id}`);
+  }
+});
+
 for (const mode of ["conversation", "roleplay"] as const) {
   test(`${mode} inherits scoped regex defaults and keeps per-chat overrides across reloads and preset changes @desktop-only`, async ({
     page,
@@ -218,7 +294,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
         });
         const section = page.locator(`[data-chat-settings-section="${mode}-scoped-regex"]`);
         if (!(await section.getByLabel("Use preset default").isVisible()))
-          await section.getByText("Scoped Regex Scripts", { exact: true }).click();
+          await section.getByText("Scoped regex scripts", { exact: true }).click();
         return section;
       };
       let section = await openSettings();
@@ -270,6 +346,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("presets");
     });
+    await waitForSidebar(page);
     await tabGroup.getByRole("button", { name: "Regexes", exact: true }).click();
   };
   const scriptState = async () => {
@@ -322,8 +399,9 @@ test("regex library folders pause chat display and bulk toggles keep each script
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/library-folders/regex") && response.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    await page.getByRole("button", { name: "New folder", exact: true }).click();
     const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await waitForPickerWindow(newFolderDialog);
     await newFolderDialog.getByRole("textbox").fill("Test pack");
     await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const createdResponse = await created;
@@ -340,6 +418,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
     await page.getByRole("checkbox", { name: "Select Pack format", exact: true }).check();
     await page.getByRole("checkbox", { name: "Select Pack experimental", exact: true }).check();
     await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Move", exact: true }));
     await page
       .getByRole("dialog", { name: "Move", exact: true })
       .getByRole("button", { name: "Test pack", exact: true })
@@ -399,6 +478,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
     await expect(page.getByRole("button", { name: "Pack format", exact: false }).first()).toBeVisible();
     await page.getByRole("button", { name: "Execution order", exact: true }).click();
     await folder.getByRole("button", { name: "Delete folder", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete folder", exact: true }));
     await page
       .getByRole("dialog", { name: "Delete folder", exact: true })
       .getByRole("button", { name: "Delete", exact: true })
@@ -455,7 +535,7 @@ test("function library folders pause offered tools and bulk toggles keep each fu
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/library-folders/functions") && response.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    await page.getByRole("button", { name: "New folder", exact: true }).click();
     const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
     await newFolderDialog.getByRole("textbox").fill("Test tools");
     await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();

@@ -24,6 +24,7 @@ import {
   gameInventoryLoad,
   parseRulesetDefinition,
   payGameInventoryCoins,
+  gameInventoryCoinsSaid,
   resolveRulesetLayers,
   rollRulesetLootTable,
   rulesetItemBook,
@@ -205,6 +206,7 @@ const withoutMarket = (doc: Record<string, any>) => {
   const penceBook = rulesetItemBook(pence, entriesOf(pence));
   for (const name of ["d", "penny", "Pennies"]) assert.equal(penceBook.coinNamed?.(name)?.coin.item, "coin:d", name);
   assert.equal(graveBook.coinNamed?.("florins"), undefined);
+  assert.equal(graveBook.coinNamed?.("coin:shilling")?.coin.item, "coin:shilling", "a coin's ref finds it");
   assert.deepEqual(
     graveBook.coinNamed?.("crown")?.family.map((coin) => coin.item),
     ["coin:crown", "coin:shilling", "coin:penny"],
@@ -556,7 +558,7 @@ const withoutMarket = (doc: Record<string, any>) => {
   );
   // With sheets shown, nobody makes light, fire or an item out of an ability the sheet does not give them.
   const abilities =
-    /Nor can anyone do what their sheet doesn't list: no spell, breath or trick makes light, fire or an item unless the sheet has it, and a limited one \(a power with uses per day\) is spent with its \[sheet:\] tag\./;
+    /Characters also cannot do anything their sheet does not list: no spell, breath weapon or trick can make light, fire or an item unless the sheet has it\. A limited power \(one with uses per day\) is spent with its \[sheet:\] tag\./;
   assert.doesNotMatch(ownCharacter, abilities, "no sheets, nothing to hold an ability to");
   const sheeted = { rulesetSheetBlocks: ["Kesh: HP 38/38"] };
   assert.match(reminder(coinless, { ...potions, ...sheeted, playerName: "Ada", partyNames: ["Kesh"] }), abilities);
@@ -569,7 +571,7 @@ const withoutMarket = (doc: Record<string, any>) => {
       partyInventory: [{ holder: "Bram", items: [{ name: "cakes", quantity: 2 }] }],
       inventoryPurses: { "": "no coins", [gameInventoryBagKey("Bram")]: "no coins" },
     }),
-    /coins included\.\nNor can anyone do what their sheet doesn't list/,
+    /coins included\.\nCharacters also cannot do anything their sheet does not list/,
   );
 }
 
@@ -681,6 +683,102 @@ const withoutMarket = (doc: Record<string, any>) => {
     tagged.stacks.map((stack) => stack.item),
     ["coin:shilling"],
   );
+}
+
+{
+  // The bag's coin total is told in the biggest coins prices are written in (#12216): never in platinum nobody
+  // asked for, every coin where the usual ones can't make it, and a coin's name for one where it has one.
+  const family = [
+    { item: "coin:pp", name: "platinum", value: 1000 },
+    { item: "coin:gp", name: "gold", value: 100 },
+    { item: "coin:sp", name: "silver", value: 10 },
+    { item: "coin:cp", name: "copper", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(528, family, ["coin:gp", "coin:sp", "coin:cp"]), "5 gold 2 silver 8 copper");
+  assert.equal(gameInventoryCoinsSaid(2500, family, ["coin:gp", "coin:sp", "coin:cp"]), "25 gold");
+  assert.equal(gameInventoryCoinsSaid(2500, family), "2 platinum 5 gold");
+  assert.equal(gameInventoryCoinsSaid(7, family, ["coin:gp", "coin:sp"]), "7 copper");
+  assert.equal(gameInventoryCoinsSaid(0, family), "0 copper");
+  assert.equal(
+    gameInventoryCoinsSaid(72, [
+      { item: "coin:crown", name: "crowns", one: "crown", value: 60 },
+      { item: "coin:penny", name: "pennies", one: "penny", value: 1 },
+    ]),
+    "1 crown 12 pennies",
+  );
+  // An exact split in the price coins is found where taking the biggest first misses it.
+  const odd = [
+    { item: "coin:four", name: "fours", value: 4 },
+    { item: "coin:three", name: "threes", value: 3 },
+    { item: "coin:one", name: "ones", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(6, odd, ["coin:four", "coin:three"]), "2 threes");
+  assert.equal(gameInventoryCoinsSaid(5, odd, ["coin:four", "coin:three"]), "1 fours 1 ones");
+  // A big purse no price coins can make is still told at once.
+  const started = performance.now();
+  const decimal = [
+    { item: "coin:hundred", name: "hundreds", value: 100 },
+    { item: "coin:ten", name: "tens", value: 10 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(1_000_007, decimal, ["coin:hundred", "coin:ten"]), "10000 hundreds 7 units");
+  const near = [
+    { item: "coin:a", name: "as", value: 10003 },
+    { item: "coin:b", name: "bs", value: 10002 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(100_040_004, near, ["coin:a", "coin:b"]), "10002 bs");
+  const wide = [
+    { item: "coin:m", name: "ms", value: 1_000_000 },
+    { item: "coin:h", name: "hs", value: 100_000 },
+    { item: "coin:n", name: "ns", value: 99_998 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  const three = [
+    { item: "coin:a", name: "as", value: 40005 },
+    { item: "coin:b", name: "bs", value: 40004 },
+    { item: "coin:c", name: "cs", value: 20002 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(800_160_008, three, ["coin:a", "coin:b", "coin:c"]), "20002 bs");
+  assert.equal(gameInventoryCoinsSaid(999_999_000_001, wide, ["coin:m", "coin:h", "coin:n"]), "999999 ms 1 units");
+  assert.ok(performance.now() - started < 500, "the split is bounded");
+  // Where a layer took out the coin prices are written in, they count in the coin they are now said in.
+  const inCrowns = parsedOrThrow(
+    variant(gravewatchText, (doc) => {
+      const walk = (value: unknown): void => {
+        if (Array.isArray(value)) return value.forEach(walk);
+        if (!value || typeof value !== "object") return;
+        const cost = (value as { cost?: { unit?: string; amount?: number } }).cost;
+        if (cost && typeof cost === "object" && cost.unit) Object.assign(cost, { unit: "crown", amount: 1 });
+        Object.values(value).forEach(walk);
+      };
+      walk(doc);
+    }),
+    "Gravewatch priced in crowns",
+  );
+  assert.deepEqual(rulesetItemBook(inCrowns, entriesOf(inCrowns)).coinNamed?.("shillings")?.usual, ["coin:crown"]);
+  const nightOnly = rulesetItemBook(inCrowns, entriesOf(inCrowns), { layerOptions: night });
+  assert.deepEqual(nightOnly.coinNamed?.("shillings")?.usual, ["coin:shilling"]);
+  // A price that comes to two of the coins left counts in both (a crown of 64 pennies is 5 shillings and a groat).
+  const groats = parsedOrThrow(
+    variant(JSON.stringify(inCrowns), (doc) => {
+      doc.items.currencies[0].units.push({ id: "groat", label: "groats", value: 4 });
+      doc.items.currencies[0].units.find((unit: { id: string }) => unit.id === "crown").value = 64;
+    }),
+    "Gravewatch with groats and a crown of 64 pennies",
+  );
+  assert.deepEqual(
+    rulesetItemBook(groats, entriesOf(groats), { layerOptions: night }).coinNamed?.("shillings")?.usual,
+    ["coin:shilling", "coin:groat"],
+  );
+  // The book's family keeps a coin's name for one.
+  const singular = parsedOrThrow(
+    variant(gravewatchText, (doc) => (doc.items.currencies[0].units[2].one = "crown")),
+    "Gravewatch with a crown named for one",
+  );
+  const crownFamily = rulesetItemBook(singular, entriesOf(singular)).coinNamed?.("crowns")?.family ?? [];
+  assert.equal(gameInventoryCoinsSaid(72, crownFamily), "1 crown 1 shillings");
 }
 
 console.info("game ruleset money regressions passed.");

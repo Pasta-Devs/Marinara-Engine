@@ -13,13 +13,14 @@ import { armShutdownDeadline } from "./platform/shutdown-deadline.js";
 import {
   createShutdownSignalController,
   installShutdownSignalHandlers,
+  openedFolders,
   runtimeStopBudgetFor,
   shutdownDeadlinesFor,
 } from "./platform/shutdown-signals.js";
 import { setRuntimeStopBudgetMs } from "./lib/shutdown-steps.js";
 import { setRestartHandler } from "./platform/server-restart.js";
 import { isSharpLoaderRejection } from "./services/image/sharp-runtime.js";
-import { flushDB } from "./db/connection.js";
+import { flushDB, getFileStoreStats } from "./db/connection.js";
 import {
   getHost,
   getPort,
@@ -34,6 +35,7 @@ import { startEnvWatcher } from "./platform/env-file-watcher.js";
 import { migrateTaskbarShortcuts } from "./platform/taskbar-shortcut-migration.js";
 import { getHostCapabilities } from "./platform/host.js";
 import { localModels } from "./services/sidecar/local-models.js";
+import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
 import { startRuntimeMemoryMonitor } from "./platform/runtime-memory.js";
 
 function isAddressInUseError(err: unknown): err is NodeJS.ErrnoException {
@@ -52,23 +54,30 @@ function scheduleTaskbarShortcutMigration() {
 
 function logFatalProcessError(reason: unknown, message: string): void {
   if (reason instanceof Error) {
-    logger.error(reason, message);
+    logger.fatal(reason, message);
     return;
   }
 
-  logger.error({ reason }, message);
+  logger.fatal({ reason }, message);
 }
 
 function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
   if (!(error instanceof StorageWriterLeaseError) || !process.argv.includes("--marinara-dev-watch")) return;
-  if (process.ppid <= 1) return;
-  try {
-    process.kill(process.ppid, "SIGTERM");
-  } catch (signalError) {
-    if ((signalError as NodeJS.ErrnoException).code !== "ESRCH") {
-      logger.warn(signalError, "[startup] Could not stop the development watcher after a writer lease conflict");
+  const watcher = process.ppid;
+  if (watcher <= 1) return;
+  // The watcher answers by ending this process at once, so it is asked last: when the process exits, after the logger's
+  // own exit listener (lib/logger.ts) has got the line that names the conflict out.
+  process.once("exit", () => {
+    // It may have ended by itself in the meantime, and this process then has another parent.
+    if (process.ppid !== watcher) return;
+    try {
+      process.kill(watcher, "SIGTERM");
+    } catch (signalError) {
+      if ((signalError as NodeJS.ErrnoException).code !== "ESRCH") {
+        logger.warn(signalError, "[startup] Could not stop the development watcher after a writer lease conflict");
+      }
     }
-  }
+  });
 }
 
 async function main() {
@@ -157,10 +166,13 @@ async function main() {
       stopFreezeDetector();
       stopModelCatalogRefresh();
       await app.close();
+      // closeDB() only logs a last save the disk refused, and the store is left open then. That stop is not "clean": the
+      // desktop app reads the record before it installs an update (desktop/updates.mjs).
+      if (getFileStoreStats()) noteSessionExitKind("forced");
       logger.info("Shutdown complete");
       process.exit(exitCode);
     } catch (err) {
-      logger.error(err, "Shutdown failed");
+      logger.fatal(err, "Shutdown failed");
       process.exit(1);
     }
   };
@@ -205,9 +217,16 @@ async function main() {
     // The platform launcher opens its browser only after this child has finished
     // loading configuration, registering routes and binding the listener.
     if (process.connected) {
-      process.send?.({ type: "marinara:ready" }, (error: Error | null) => {
+      // Packages still load behind a ready server, and the desktop app treats a copy that stops meanwhile as one
+      // that never started. "loaded" follows.
+      const ready = { type: "marinara:ready", loading: true, ...openedFolders(app.db._fileStore.rootDir) };
+      process.send?.(ready, (error: Error | null) => {
         if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
       });
+      void capabilityModuleRuntime.waitForPackages(null).then(
+        () => process.connected && process.send?.({ type: "marinara:loaded" }),
+        () => undefined,
+      );
     }
   } catch (err) {
     if (isShuttingDown) {
@@ -216,13 +235,13 @@ async function main() {
     }
 
     if (isAddressInUseError(err)) {
-      logger.error(
+      logger.fatal(
         err,
         "Port %d is already in use. Marinara Engine could not start. Close the app using that port or set PORT to another value, for example PORT=7869 bash ./start.sh on macOS/Linux or set PORT=7869 && start.bat in Windows cmd.",
         port,
       );
     } else {
-      logger.error(err);
+      logger.fatal(err);
     }
     process.exit(1);
   }
@@ -230,7 +249,7 @@ async function main() {
 
 main().catch((err) => {
   const stage = startup.stageOf(err);
-  logger.error(
+  logger.fatal(
     { err, event: "startup.failed", stage },
     "[startup] Unhandled error during server bootstrap (in %s)",
     stage ?? "unknown step",

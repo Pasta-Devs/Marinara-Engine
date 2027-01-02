@@ -49,7 +49,7 @@ export function PanelErrorState({
           className="mt-1 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {retrying ? <Spinner size="sm" aria-hidden="true" /> : null}
-          {localizeUi(retrying ? "ui.ui.panelstates.retrying" : "ui.panels.connectionspanel.retry")}
+          {localizeUi(retrying ? "ui.ui.panelstates.retrying" : "capabilities.actions.tryAgain")}
         </Button>
       )}
     </div>

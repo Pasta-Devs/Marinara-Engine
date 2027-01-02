@@ -6,10 +6,13 @@ import type {
   AtlasCloudVideoDefaults,
   OpenRouterVideoDefaults,
   ComfyUiVideoDefaults,
+  KlingVideoDefaults,
+  KlingVideoModelLimits,
   SeedanceVideoDefaults,
   VideoAspectRatio,
   VideoDefaultsService,
   VideoGenerationDefaultsProfile,
+  VideoModelLimits,
   VideoReferenceUploadExpiry,
   VideoResolution,
   XaiVideoDefaults,
@@ -21,6 +24,9 @@ import { isJsonRecord } from "../utils/json-record.js";
 export const VIDEO_DEFAULTS_STORAGE_KEY = "videoGeneration";
 export const VIDEO_GENERATION_DEFAULTS_VERSION = 1 as const;
 
+/** The sizes the app offers, smallest first. */
+export const VIDEO_RESOLUTIONS: VideoResolution[] = ["480p", "720p", "768p", "1080p"];
+
 export const VIDEO_DEFAULTS_SERVICES: VideoDefaultsService[] = [
   "gemini_omni",
   "google_veo",
@@ -28,12 +34,17 @@ export const VIDEO_DEFAULTS_SERVICES: VideoDefaultsService[] = [
   "openrouter",
   "atlas",
   "seedance",
+  "kling",
   "comfyui",
 ];
+
+/** What a Google video connection without a model runs. It also replaces the Veo models Google switched off. */
+export const DEFAULT_GOOGLE_VIDEO_MODEL = "gemini-omni-1.2-flash";
 
 export const DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS: GeminiOmniVideoDefaults = {
   durationSeconds: 10,
   aspectRatio: "16:9",
+  resolution: "720p",
 };
 
 export const DEFAULT_XAI_VIDEO_DEFAULTS: XaiVideoDefaults = {
@@ -54,36 +65,60 @@ export const DEFAULT_OPENROUTER_VIDEO_DEFAULTS: OpenRouterVideoDefaults = {
   resolution: "720p",
 };
 
-// Published by https://openrouter.ai/api/v1/videos/models. Other models retain their existing defaults.
-export function getOpenRouterVideoModelLimits(model: string): {
-  minDurationSeconds: number;
-  maxDurationSeconds: number;
-  resolutions: VideoResolution[];
-  defaultResolution: VideoResolution;
-} | null {
-  if (model === "minimax/hailuo-3-max") {
-    return { minDurationSeconds: 5, maxDurationSeconds: 15, resolutions: ["480p", "768p"], defaultResolution: "768p" };
-  }
+const secondsBetween = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+
+/** Built-in values for when https://openrouter.ai/api/v1/videos/models can't be read. */
+export function getOpenRouterVideoModelLimits(model: string): VideoModelLimits | null {
+  if (model === "minimax/hailuo-3-max") return { durations: secondsBetween(5, 15), resolutions: ["480p", "768p"] };
   if (model === "bytedance/seedance-2.5") {
-    return { minDurationSeconds: 4, maxDurationSeconds: 30, resolutions: ["480p", "720p"], defaultResolution: "720p" };
+    return { durations: secondsBetween(4, 30), resolutions: ["480p", "720p", "1080p"] };
   }
   return null;
 }
 
+/** Ranks a size name such as "720p" or "4K"; null for anything else a list may hold. */
+function resolutionRank(name: string): number | null {
+  const size = /^(\d+(?:\.\d+)?)([pk])$/i.exec(name.trim());
+  return size ? Number(size[1]) * (size[2]!.toLowerCase() === "k" ? 720 : 1) : null;
+}
+
+/** The listed size to use for the chosen one: the same, else the next one up, else the largest. Undefined if none is a size. */
+export function fitResolution(chosen: string, listed: readonly string[]): string | undefined {
+  const same = listed.find((name) => name.toLowerCase() === chosen.toLowerCase());
+  if (same) return same;
+  // 768p is how MiniMax spells 720p, so a model without it gets 720p rather than 1080p.
+  const wanted = chosen === "768p" ? 720 : (resolutionRank(chosen) ?? 0);
+  const sizes = listed
+    .map((name) => ({ name, rank: resolutionRank(name) ?? 0 }))
+    .filter((size) => size.rank > 0)
+    .sort((a, b) => a.rank - b.rank);
+  return (sizes.find((size) => size.rank >= wanted) ?? sizes[sizes.length - 1])?.name;
+}
+
+/** The listed length closest to the chosen one, the shorter of two that are equally close. */
+export function fitVideoDuration(chosen: number, listed: readonly number[]): number {
+  return listed.reduce(
+    (best, seconds) => (Math.abs(seconds - chosen) < Math.abs(best - chosen) ? seconds : best),
+    listed[0] ?? chosen,
+  );
+}
+
+/** Fits saved OpenRouter defaults to one model, for as far as the app's own sizes go. */
 export function resolveOpenRouterVideoModelDefaults(
   model: string,
   defaults: OpenRouterVideoDefaults,
+  limits = getOpenRouterVideoModelLimits(model),
 ): OpenRouterVideoDefaults {
-  const limits = getOpenRouterVideoModelLimits(model);
   if (!limits) {
     return defaults.resolution === "768p"
       ? { ...defaults, resolution: DEFAULT_OPENROUTER_VIDEO_DEFAULTS.resolution }
       : defaults;
   }
+  const offered = limits.resolutions.filter((name) => VIDEO_RESOLUTIONS.includes(name as VideoResolution));
   return {
     ...defaults,
-    durationSeconds: Math.max(limits.minDurationSeconds, Math.min(limits.maxDurationSeconds, defaults.durationSeconds)),
-    resolution: limits.resolutions.includes(defaults.resolution) ? defaults.resolution : limits.defaultResolution,
+    durationSeconds: fitVideoDuration(defaults.durationSeconds, limits.durations),
+    resolution: (fitResolution(defaults.resolution, offered) as VideoResolution | undefined) ?? defaults.resolution,
   };
 }
 
@@ -110,6 +145,64 @@ export const DEFAULT_SEEDANCE_VIDEO_DEFAULTS: SeedanceVideoDefaults = {
   temporaryPublicReferenceUploadExpiry: "12h",
 };
 
+export const DEFAULT_KLING_VIDEO_MODEL = "kling-4.5-preview";
+export const DEFAULT_KLING_VIDEO_BASE_URL = "https://api-singapore.klingai.com";
+
+export const DEFAULT_KLING_VIDEO_DEFAULTS: KlingVideoDefaults = {
+  durationSeconds: 10,
+  aspectRatio: "16:9",
+  resolution: "1080p",
+};
+
+/** From https://kling.ai/document-api/api/video/4-5-preview and its neighbours. Kling 4.0 also makes 4K, which the app does not offer. */
+const KLING_VIDEO_MODEL_LIMITS: Record<string, KlingVideoModelLimits> = {
+  [DEFAULT_KLING_VIDEO_MODEL]: {
+    durations: secondsBetween(3, 45),
+    resolutions: ["480p", "1080p"],
+    lastFrame: true,
+    promptMaxLength: null,
+  },
+  "kling-4.0": {
+    durations: secondsBetween(3, 30),
+    resolutions: ["720p", "1080p"],
+    lastFrame: true,
+    promptMaxLength: null,
+  },
+  "kling-4.0-flash": {
+    durations: secondsBetween(3, 20),
+    resolutions: ["720p"],
+    lastFrame: false,
+    promptMaxLength: null,
+  },
+  "kling-3.0-turbo": {
+    durations: secondsBetween(3, 15),
+    resolutions: ["720p", "1080p"],
+    lastFrame: false,
+    promptMaxLength: 2500,
+  },
+};
+
+/** What one of Kling's models takes; an empty name is the default model. Null for a model Marinara does not know. */
+export function getKlingVideoModelLimits(model: string): KlingVideoModelLimits | null {
+  const id = model.trim().toLowerCase() || DEFAULT_KLING_VIDEO_MODEL;
+  return Object.hasOwn(KLING_VIDEO_MODEL_LIMITS, id) ? KLING_VIDEO_MODEL_LIMITS[id]! : null;
+}
+
+/** Moves a length and size to the nearest ones a Kling model makes, the smaller of two that are equally near. */
+export function resolveKlingVideoModelDefaults(model: string, defaults: KlingVideoDefaults): KlingVideoDefaults {
+  const limits = getKlingVideoModelLimits(model);
+  if (!limits) return defaults;
+  const wanted = resolutionRank(defaults.resolution) ?? 0;
+  const distance = (name: string) => Math.abs((resolutionRank(name) ?? 0) - wanted);
+  return {
+    ...defaults,
+    durationSeconds: fitVideoDuration(defaults.durationSeconds, limits.durations),
+    resolution: limits.resolutions.reduce((best, name) =>
+      distance(name) < distance(best) ? name : best,
+    ) as VideoResolution,
+  };
+}
+
 export const DEFAULT_COMFYUI_VIDEO_DEFAULTS: ComfyUiVideoDefaults = {
   durationSeconds: 5,
   fps: 16,
@@ -130,6 +223,7 @@ export function createDefaultVideoGenerationProfile(
     openrouter: { ...DEFAULT_OPENROUTER_VIDEO_DEFAULTS },
     atlas: { ...DEFAULT_ATLAS_CLOUD_VIDEO_DEFAULTS, modelOptions: {} },
     seedance: { ...DEFAULT_SEEDANCE_VIDEO_DEFAULTS },
+    kling: { ...DEFAULT_KLING_VIDEO_DEFAULTS },
     comfyui: { ...DEFAULT_COMFYUI_VIDEO_DEFAULTS, loras: [] },
   };
 }
@@ -144,8 +238,9 @@ export function normalizeVideoGenerationProfile(rawProfile: unknown): {
   profile.service = rawService;
   const rawOmni = isJsonRecord(raw.geminiOmni) ? raw.geminiOmni : rawService === "gemini_omni" ? raw : {};
   profile.geminiOmni = {
-    durationSeconds: readInteger(rawOmni.durationSeconds, DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.durationSeconds, 1, 60),
+    durationSeconds: readInteger(rawOmni.durationSeconds, DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.durationSeconds, 3, 15),
     aspectRatio: readAspectRatio(rawOmni.aspectRatio, DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.aspectRatio),
+    resolution: rawOmni.resolution === "1080p" ? "1080p" : DEFAULT_GEMINI_OMNI_VIDEO_DEFAULTS.resolution,
   };
   const rawGoogleVeo = isJsonRecord(raw.googleVeo) ? raw.googleVeo : rawService === "google_veo" ? raw : {};
   profile.googleVeo = {
@@ -193,6 +288,12 @@ export function normalizeVideoGenerationProfile(rawProfile: unknown): {
       rawSeedance.temporaryPublicReferenceUploadExpiry,
       DEFAULT_SEEDANCE_VIDEO_DEFAULTS.temporaryPublicReferenceUploadExpiry,
     ),
+  };
+  const rawKling = isJsonRecord(raw.kling) ? raw.kling : rawService === "kling" ? raw : {};
+  profile.kling = {
+    durationSeconds: readInteger(rawKling.durationSeconds, DEFAULT_KLING_VIDEO_DEFAULTS.durationSeconds, 3, 60),
+    aspectRatio: readAspectRatio(rawKling.aspectRatio, DEFAULT_KLING_VIDEO_DEFAULTS.aspectRatio),
+    resolution: readResolution(rawKling.resolution, DEFAULT_KLING_VIDEO_DEFAULTS.resolution),
   };
   const rawComfyUi = isJsonRecord(raw.comfyui) ? raw.comfyui : rawService === "comfyui" ? raw : {};
   profile.comfyui = {
@@ -285,6 +386,7 @@ function readService(value: unknown): VideoDefaultsService {
     value === "openrouter" ||
     value === "atlas" ||
     value === "seedance" ||
+    value === "kling" ||
     value === "google_veo" ||
     value === "comfyui" ||
     value === "gemini_omni"

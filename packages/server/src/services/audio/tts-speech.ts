@@ -6,7 +6,12 @@ import {
   normalizeElevenLabsTtsModelId,
   TTS_SOURCE_DEFAULTS,
   BUILTIN_TTS_DEFAULT_VOICE,
+  OPENAI_TTS_END,
+  isEndingOpenAiTtsModel,
+  isMistralBaseUrl,
   isNanoGptBaseUrl,
+  isOpenRouterBaseUrl,
+  recordOrNull,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -32,6 +37,7 @@ import {
   nanoGptV1BaseUrl,
   normalizeNanoGptTtsModelId,
   openAiModelSupportsSpeechInstructions,
+  openRouterSpeechModel,
   pocketTtsV1BaseUrl,
   readProviderErrorDetail,
   resolveTTSPcmFormat,
@@ -44,6 +50,7 @@ import {
   resolveNarratorSource,
   TTS_CONNECTION_UNAVAILABLE,
 } from "./tts-settings.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 const MAX_TTS_AUDIO_BYTES = 20 * 1024 * 1024;
 
@@ -95,7 +102,7 @@ export async function speakText(
     if (campaignNarratorSource !== currentSource) return { code: 409, body: { error: TTS_CONNECTION_UNAVAILABLE } };
   }
   if (cfg.connectionUnavailable) {
-    return { code: 409, body: { error: TTS_CONNECTION_UNAVAILABLE } };
+    return { code: 409, body: { error: cfg.unavailableText ?? TTS_CONNECTION_UNAVAILABLE } };
   }
 
   if (cfg.source === "elevenlabs" && !cfg.apiKey) {
@@ -135,6 +142,8 @@ export async function speakText(
   const pocketTtsApiMode = usePocketTtsSpeech ? await detectPocketTtsApiMode(cfg) : null;
   const useOfficialPocketTtsSpeech = pocketTtsApiMode === "official";
   const useXaiSpeech = cfg.source === "xai";
+  const useOpenRouterSpeech = cfg.source === "openai" && isOpenRouterBaseUrl(base);
+  const useMistralSpeech = cfg.source === "openai" && isMistralBaseUrl(base);
   const configuredModel = (cfg.model || TTS_SOURCE_DEFAULTS[cfg.source].model).trim();
   const model = useNanoGptSpeech
     ? normalizeNanoGptTtsModelId(configuredModel)
@@ -153,7 +162,14 @@ export async function speakText(
     };
   }
 
-  const audioFormat = cfg.source === "elevenlabs" || useXaiSpeech ? "mp3" : (cfg.audioFormat ?? "mp3");
+  const openRouterModel = useOpenRouterSpeech ? await openRouterSpeechModel(base, cfg.apiKey, model) : undefined;
+  const askedFormat = cfg.source === "elevenlabs" || useXaiSpeech ? "mp3" : (cfg.audioFormat ?? "mp3");
+  // Mistral's PCM is 32-bit float with no sample rate given, so it is never asked for.
+  const formats = useMistralSpeech ? ["mp3", "wav"] : openRouterModel?.formats;
+  const audioFormat =
+    !formats?.length || formats.includes(askedFormat)
+      ? askedFormat
+      : ((["mp3", "wav", "pcm"] as const).find((format) => formats.includes(format)) ?? askedFormat);
   const includeSpeed = useXaiSpeech
     ? true
     : useNanoGptSpeech
@@ -175,7 +191,9 @@ export async function speakText(
           ? `${elevenLabsApiRoot(base)}/v1/text-to-speech/${encodeURIComponent(requestVoice)}?output_format=mp3_44100_128`
           : openAiVoiceUrl(base, "/audio/speech");
   const providerText =
-    cfg.source === "elevenlabs" || nanoGptElevenLabsModel ? buildElevenLabsTextInput(text, tone, model) : text;
+    cfg.source === "elevenlabs" || nanoGptElevenLabsModel || useOpenRouterSpeech
+      ? buildElevenLabsTextInput(text, tone, model)
+      : text;
   const elevenLabsLanguageCode = cfg.elevenLabsLanguageCode?.trim();
   const includeSpeakerInstructions = cfg.source !== "elevenlabs";
   const speechInstructions = useNanoGptSpeech
@@ -187,6 +205,7 @@ export async function speakText(
       : undefined;
   const pocketTtsForm = useOfficialPocketTtsSpeech ? buildOfficialPocketTtsForm(providerText, requestVoice) : null;
 
+  requireProviderPermission(url);
   let providerRes: Response;
   try {
     providerRes = await safeFetch(url, {
@@ -233,14 +252,25 @@ export async function speakText(
               })
             : useOfficialPocketTtsSpeech
               ? pocketTtsForm
-              : JSON.stringify({
-                  model,
-                  input: providerText,
-                  voice: requestVoice || (usePocketTtsSpeech ? "alba" : ""),
-                  ...(includeSpeed ? { speed: cfg.speed } : {}),
-                  response_format: audioFormat,
-                  ...(speechInstructions ? { instructions: speechInstructions } : {}),
-                }),
+              : useOpenRouterSpeech || useMistralSpeech
+                ? JSON.stringify({
+                    model,
+                    input: providerText,
+                    // Some OpenRouter models have no voices to name and refuse one, and some have no speed.
+                    [useMistralSpeech ? "voice_id" : "voice"]: requestVoice || openRouterModel?.voices[0],
+                    speed: openRouterModel?.speed
+                      ? Math.min(openRouterModel.speed.max, Math.max(openRouterModel.speed.min, cfg.speed))
+                      : undefined,
+                    response_format: audioFormat,
+                  })
+                : JSON.stringify({
+                    model,
+                    input: providerText,
+                    voice: requestVoice || (usePocketTtsSpeech ? "alba" : ""),
+                    ...(includeSpeed ? { speed: cfg.speed } : {}),
+                    response_format: audioFormat,
+                    ...(speechInstructions ? { instructions: speechInstructions } : {}),
+                  }),
       signal: AbortSignal.timeout(cfg.requestTimeoutMs),
       // undici otherwise stops waiting after 300 s, whatever the limit above says.
       agentOptions: { headersTimeout: cfg.requestTimeoutMs, bodyTimeout: cfg.requestTimeoutMs },
@@ -257,7 +287,7 @@ export async function speakText(
       const timeoutSeconds = cfg.requestTimeoutMs / 1000;
       const setting = cfg.connectionName
         ? `the "${cfg.connectionName}" audio connection`
-        : "Connections > Text to Speech";
+        : "Connections > Jobs > Voice settings";
       logger.warn("TTS request timed out after %d s. Raise Request timeout in %s.", timeoutSeconds, setting);
       // The client words this for the user from the code; `error` stays as before for anything else reading it.
       return {
@@ -276,6 +306,32 @@ export async function speakText(
 
   if (!providerRes.ok) {
     const body = await providerRes.text().catch(() => "");
+    // A voice ElevenLabs has removed, or a mistyped ID (https://elevenlabs.io/docs/eleven-api/resources/errors).
+    // As with a timeout, the client words this for the user from the code.
+    if (
+      cfg.source === "elevenlabs" &&
+      !useNanoGptSpeech &&
+      providerRes.status === 404 &&
+      body.includes("voice_not_found")
+    ) {
+      return {
+        code: 502,
+        body: {
+          error: "This ElevenLabs voice is no longer available. Choose another voice.",
+          code: "tts_voice_not_found",
+          voice: requestVoice,
+        },
+      };
+    }
+    if (Date.now() >= OPENAI_TTS_END && isEndingOpenAiTtsModel(base, model)) {
+      return {
+        code: 502,
+        body: {
+          error: "OpenAI switched this voice model off on January 6, 2027. Choose another voice service.",
+          code: "tts_openai_model_ended",
+        },
+      };
+    }
     return {
       code: 502,
       body: { error: `TTS provider returned ${providerRes.status}`, detail: readProviderErrorDetail(body) },
@@ -285,7 +341,11 @@ export async function speakText(
   const contentType = providerRes.headers.get("content-type");
   let audioBuffer: ArrayBufferLike;
   try {
-    audioBuffer = await providerRes.arrayBuffer();
+    // Mistral sends the audio as base64 inside JSON.
+    const encoded = useMistralSpeech ? recordOrNull(await providerRes.json())?.audio_data : undefined;
+    audioBuffer = useMistralSpeech
+      ? Uint8Array.from(Buffer.from(typeof encoded === "string" ? encoded : "", "base64")).buffer
+      : await providerRes.arrayBuffer();
   } catch (error: unknown) {
     logger.error(error, "Failed to read TTS provider response body");
     return { code: 502, body: { error: "TTS provider response could not be read" } };

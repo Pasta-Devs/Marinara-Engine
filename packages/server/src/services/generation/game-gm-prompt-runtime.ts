@@ -11,7 +11,7 @@ import {
   normalizeTextForMatch,
   resolveGameSetupArtStylePrompt,
   rulesetBestiaryNamedIn,
-  rulesetCombatStyle,
+  gameCombatStyleInPlay,
   summarizeTacticalBattlefield,
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
@@ -25,7 +25,12 @@ import {
   resolveGameStoryStyle,
   resolveGameViolenceLevel,
   readCardFields,
+  gameDmSettingsFromMetadata,
+  gameBondBook,
+  gameBondsAfterReplies,
+  gameBondsText,
 } from "@marinara-engine/shared";
+import { gameBondTellingsFor } from "../game/game-bonds.service.js";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
@@ -98,6 +103,7 @@ type CharactersStore = {
 type ChatsStore = {
   getById(id: string, chatId?: string): Promise<{ metadata?: unknown } | null>;
   updateMetadata(chatId: string, metadata: Record<string, unknown>): Promise<unknown>;
+  listMessages?(chatId: string): Promise<Array<{ id?: string; role: string; content: unknown; extra?: unknown }>>;
 };
 
 type ChatLike = {
@@ -239,6 +245,10 @@ export async function injectGameGmPromptRuntime(args: {
   selectedGameStateSnapshotPromise: Promise<any | null>;
   mappedMessages: Array<{ role: string; content?: unknown }>;
   personaName: string;
+  /** The reply a regeneration replaces, whose tags the bonds must not read. */
+  replacingMessageId?: string | null;
+  /** The reply being continued, when it is: bonds are read up to and with it. */
+  continuingMessageId?: string | null;
   /** Whether the chat has a persona or a character playing the player. Absent counts as having one. */
   hasPlayerIdentity?: boolean;
   resolvePromptMacros(value: string): string;
@@ -335,7 +345,9 @@ export async function injectGameGmPromptRuntime(args: {
   let playerCard: string | null = null;
   const playerPersonaId = (args.chat.personaId || setupConfig?.personaId) as string | null | undefined;
   const roomPersona = roomHostIdentity();
-  if (playerPersonaId || roomPersona) {
+  // A human Dungeon Master is no character in the story, so their persona is no player card.
+  const dm = gameDmSettingsFromMetadata(args.chatMetadata);
+  if ((playerPersonaId || roomPersona) && dm.mode !== "player") {
     try {
       const stored = roomPersona ? null : await args.chars.getPersona(playerPersonaId!, args.chatId);
       const persona = roomPersona ?? (stored ? readCardFields(stored.data) : null);
@@ -393,34 +405,7 @@ export async function injectGameGmPromptRuntime(args: {
   const hasSceneModel = !!sceneConnectionId || sidecarHandlesScene;
   const gameTurnNumber = args.mappedMessages.filter((message) => message.role === "user").length + 1;
 
-  const combatSnapshot =
-    args.chatMetadata.gameCombatState &&
-    typeof args.chatMetadata.gameCombatState === "object" &&
-    !Array.isArray(args.chatMetadata.gameCombatState)
-      ? (args.chatMetadata.gameCombatState as Record<string, unknown>)
-      : null;
-  const snapshotCombatStyle = combatSnapshot?.combatStyle;
-  const pinnedCombatStyle =
-    // Any pinned style, a client-registered one included (#8109); only "tactical" changes the prompt.
-    gameActiveState === "combat" && typeof snapshotCombatStyle === "string" && snapshotCombatStyle
-      ? snapshotCombatStyle
-      : null;
-  const legacyTacticalCombatStyle =
-    gameActiveState === "combat" &&
-    !pinnedCombatStyle &&
-    args.chatMetadata.gameTacticalCombatSnapshot &&
-    typeof args.chatMetadata.gameTacticalCombatSnapshot === "object" &&
-    !Array.isArray(args.chatMetadata.gameTacticalCombatSnapshot)
-      ? "tactical"
-      : null;
-  const resolvedCombatStyle =
-    pinnedCombatStyle ??
-    legacyTacticalCombatStyle ??
-    // A style the game's ruleset leaves out plays as the first one it lists (1.379).
-    rulesetCombatStyle(
-      args.ruleset,
-      (args.chatMetadata.gameCombatStyle as string) || (setupConfig?.combatStyle as string) || "classic",
-    );
+  const resolvedCombatStyle = gameCombatStyleInPlay(args.chatMetadata, args.ruleset);
 
   const lastMapPos = args.chatMetadata.lastMapPosition as string | { x: number; y: number } | undefined;
   const currentMapPos = gameMap?.partyPosition;
@@ -476,6 +461,7 @@ export async function injectGameGmPromptRuntime(args: {
     worldOverview,
     storyArc,
     plotTwists,
+    ...(dm.mode !== "ai" || dm.story ? { dm } : {}),
     map: gameMap,
     npcs: gameNpcs,
     sessionSummaries,
@@ -484,12 +470,10 @@ export async function injectGameGmPromptRuntime(args: {
     partyCards,
     playerName: args.personaName,
     playerCard,
-    playerIsParty: !playerCard && args.hasPlayerIdentity === false && partyNames.length > 0,
+    // With a human DM there is no player character, whatever persona is set: checks name the party member.
+    playerIsParty: !playerCard && (args.hasPlayerIdentity === false || dm.mode === "player") && partyNames.length > 0,
     gmCharacterCard,
     difficulty: (setupConfig?.difficulty as string) || "normal",
-    // An active encounter keeps the style it started with. Legacy snapshots did
-    // not store that pin, so an existing tactical state is the next-best proof.
-    // Outside combat, the runtime drawer remains the preference for the next battle.
     combatStyle: resolvedCombatStyle,
     tacticalBattlefieldContext:
       gameActiveState === "combat" && resolvedCombatStyle === "tactical"
@@ -527,6 +511,20 @@ export async function injectGameGmPromptRuntime(args: {
     bestiaryNamed: await gameBestiaryNamed(args.ruleset, args.rulesetPackageId, [
       promptMessageText([...args.mappedMessages].reverse().find((message) => message.role === "user")?.content),
     ]),
+    bondsContext: await (async () => {
+      // The player and the party; what the Game Master's replies told is read from them, as the fork's Overworld does.
+      const names = [
+        ...partyNames,
+        ...(args.hasPlayerIdentity === false || !args.personaName ? [] : [args.personaName]),
+      ];
+      if (names.length < 2) return undefined;
+      const stored = (await args.chats.listMessages?.(args.chatId)) ?? [];
+      const tellings = gameBondTellingsFor(stored, {
+        replacingMessageId: args.replacingMessageId,
+        continuingMessageId: args.continuingMessageId,
+      });
+      return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names) || undefined;
+    })(),
     moraleContext: (() => {
       const morale = (args.chatMetadata.gameMorale as number) ?? 50;
       const tier = getMoraleTier(morale);

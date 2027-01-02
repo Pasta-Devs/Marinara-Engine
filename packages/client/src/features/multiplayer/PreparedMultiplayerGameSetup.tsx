@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Chat, MultiplayerHostAction, MultiplayerPlayer } from "@marinara-engine/shared";
-import { useCharacters } from "../../hooks/use-characters";
+import { useCharacterListRows } from "../../hooks/use-characters";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { GameSetupWizardProps } from "../../components/game/GameSetupWizard";
 
@@ -25,22 +25,19 @@ export function PreparedMultiplayerGameSetup({
   busy?: boolean;
 }) {
   const { t } = useTranslation();
-  const { data: rows, isLoading } = useCharacters();
-  // Library rows carry the card as JSON; the wizard needs display names and avatars, as ChatArea hands them.
+  const { data: rows, isLoading } = useCharacterListRows();
   const characters = useMemo<GameSetupWizardProps["characters"]>(
     () =>
-      ((rows ?? []) as Array<{ id: string; data: unknown; comment?: string | null; avatarPath?: string | null }>).map(
-        (row) => {
-          const display = parseCharacterDisplayData({ data: row.data, comment: row.comment });
-          return {
-            id: row.id,
-            name: display.name,
-            comment: display.comment,
-            avatarUrl: row.avatarPath ?? undefined,
-            avatarCrop: display.avatarCrop ?? null,
-          };
-        },
-      ),
+      (rows ?? []).map((row) => {
+        const display = parseCharacterDisplayData(row);
+        return {
+          id: row.id,
+          name: display.name,
+          comment: display.comment,
+          avatarUrl: row.avatarPath ?? undefined,
+          avatarCrop: display.avatarCrop ?? null,
+        };
+      }),
     [rows],
   );
   const loading = (

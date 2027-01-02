@@ -15,7 +15,6 @@ import {
   stripEngineResultBlocks,
   renderOocNotes,
 } from "./game-narration-text.js";
-import { stripGameBranchDelimiters } from "./dice-branch.js";
 import { stripClockCommandTags } from "./clock-command-tag.js";
 import { stripSheetCommandTags } from "./sheet-command-tag.js";
 import { readResolvedInventoryTagBody, type ResolvedInventoryTag } from "./inventory-command-tag.js";
@@ -116,7 +115,7 @@ export interface ParsedGmTags {
   /** State transition command */
   stateChange: string | null;
   /** NPC reputation changes */
-  reputationActions: Array<{ npcName: string; action: string; id?: string }>;
+  reputationActions: ReputationTag[];
   /** Combat encounter with enemy data */
   combatEncounter: CombatEncounterTag | null;
   /** Cinematic direction commands */
@@ -577,8 +576,9 @@ export function parseSegmentInventoryUpdates(content: string): SegmentInventoryU
     .flatMap(([segment, updates]) => updates.map((update) => ({ segment, update })));
 }
 
-/** Extract all command tags from GM narration and return clean content. */
-export function parseGmTags(content: string): ParsedGmTags {
+/** Extract all command tags from GM narration and return clean content. With `lastState`, a reply's last
+ *  `[state:]` counts instead of its first: a narrated fight may start and end in one reply. */
+export function parseGmTags(content: string, options: { lastState?: boolean } = {}): ParsedGmTags {
   // An OOC answer is shown, not stripped as an unknown tag.
   let text = renderOocNotes(content);
   const result: ParsedGmTags = {
@@ -664,7 +664,9 @@ export function parseGmTags(content: string): ParsedGmTags {
   }
 
   // [state: exploration|dialogue|combat|travel_rest]
-  const stateMatch = text.match(/\[state:\s*(exploration|dialogue|combat|travel_rest)\]/i);
+  const stateMatch = [...text.matchAll(/\[state:\s*(exploration|dialogue|combat|travel_rest)\]/gi)].at(
+    options.lastState ? -1 : 0,
+  );
   if (stateMatch) {
     if (!result.qte) result.stateChange = stateMatch[1]!.trim();
     text = text.replace(stateMatch[0], "");
@@ -890,55 +892,6 @@ export function parseGmTags(content: string): ParsedGmTags {
   return result;
 }
 
-/** Strip all GM command tags from text, returning clean display content. */
-export function stripGmTags(content: string): string {
-  let text = renderOocNotes(stripEngineResultBlocks(content));
-  text = extractFlatTags(text, /\[music:/gi).remaining;
-  text = extractFlatTags(text, /\[sfx:/gi).remaining;
-  text = extractFlatTags(text, /\[bg:/gi).remaining;
-  text = extractFlatTags(text, /\[ambient:/gi).remaining;
-  text = extractFlatTags(text, /\[qte:/gi).remaining;
-  text = extractFlatTags(text, /\[state:/gi).remaining;
-  text = extractFlatTags(text, /\[reputation:/gi).remaining;
-  text = extractFlatTags(text, /\[combat:/gi).remaining;
-  text = extractFlatTags(text, /\[direction:/gi).remaining;
-  text = extractFlatTags(text, /\[widget:/gi).remaining;
-  text = extractFlatTags(text, /\[map:/gi).remaining;
-  text = text.replace(/\[dialogue:\s*npc="[^"]*"\]/gi, "");
-  text = extractFlatTags(text, /\[session_end:/gi, false, true).remaining;
-  text = extractFlatTags(text, /\[skill_check:/gi).remaining;
-  text = extractFlatTags(text, /\[status:/gi).remaining;
-  text = extractFlatTags(text, /\[element_attack:/gi).remaining;
-  text = extractFlatTags(text, /\[inventory:/gi).remaining;
-  text = extractFlatTags(text, /\[party_change:/gi).remaining;
-  text = extractFlatTags(text, /\[party_add:/gi).remaining;
-  text = extractFlatTags(text, /\[mrpg_join:/gi).remaining;
-  text = text.replace(/\[party-turn\]/gi, "");
-  text = text.replace(/\[party-chat\]/gi, "");
-  text = extractFlatTags(text, /\[dice:/gi).remaining;
-  // The one-request dice branch delimiters. Three of the four are unreachable by
-  // everything below: `stripUnknownBracketTags` and the `[\w+:` catch-all both require a
-  // `:` after the name, and `[on success]` has a space before its `]` while `[/branch]`
-  // is not a `[name:` head at all. The prose between them is kept — a block only reaches
-  // this stripper when the engine's chance pass never ran for it, and deleting narration
-  // the player already read would be the worse failure.
-  // The Engine resolves every sheet command and rewrites it with the outcome it actually
-  // applied, so the bookkeeping is never narration.
-  text = stripClockCommandTags(stripSheetCommandTags(text));
-  text = stripGameBranchDelimiters(text);
-  // Quote-aware catch-all for any remaining [tag: ...] the model may invent
-  text = stripUnknownBracketTags(text);
-  // Balanced bracket stripping for tags whose content may contain nested []
-  text = stripMapUpdateTag(text);
-  text = stripBalancedTag(text, "[choices:");
-  text = stripBalancedTag(text, "[Note:");
-  text = stripBalancedTag(text, "[Book:");
-  // Catch-all: strip any remaining [tag: ...] brackets the model may invent
-  text = extractFlatTags(text, /\[\w+:/g, false, true).remaining;
-  text = stripDanglingTagClosers(text);
-  return text.trim();
-}
-
 const GAME_NARRATION_EFFECT_PREFIX_RE =
   /\{(?:shake|shout|whisper|glow|pulse|wave|flicker|drip|bounce|tremble|glitch|expand):/gi;
 const ALLOWED_STANDALONE_NARRATION_HTML_TAG_RE = /^\/?(?:strong|em|br|span)(?:\s|$)/i;
@@ -962,7 +915,7 @@ export function hasVisibleGameNarrationText(content: string): boolean {
     if (content.slice(from, match.index).trim()) return true;
     const bodyStart = match.index + match[0].length;
     const end = content.indexOf("}", bodyStart);
-    // Empty or unclosed tags were not matched by the legacy expression and stay visible.
+    // Empty or unclosed tags stay visible.
     if (end <= bodyStart) return true;
     if (content.slice(bodyStart, end).trim()) return true;
     from = end + 1;
@@ -982,13 +935,24 @@ export function resolveMessageWeatherAction(state: string, content: string): "tr
 // every start scan to the end of the text.
 const REPUTATION_TAG = /\[reputation:([^[\]]*)\]/gi;
 
+/** One `[reputation: ...]` tag: an impact (one of REPUTATION_IMPACTS) with a reason, or an older action word. */
+export interface ReputationTag {
+  npcName: string;
+  /** The action word, or the reason when the tag gave only an impact and a reason (kept for older readers). */
+  action: string;
+  impact?: string;
+  reason?: string;
+  id?: string;
+}
+
 /**
- * Every `[reputation: npc="Name" action="helped"]` tag in a text, its attributes in any order. A
- * world's person may also be named by `id="..."`, which wins over the name when two
- * tracked people share one. A tag without an action, or with neither a name nor an id, is skipped.
+ * Every `[reputation: npc="Name" impact="moderate_up" reason="..."]` tag in a text, its attributes in any order.
+ * Older tags say `action="helped"`. A world's person may also be named by `id="..."`, which wins over the name
+ * when two tracked people share one. A tag with no impact and no action, or with neither a name nor an id, is
+ * skipped.
  */
-export function readReputationTags(text: string): Array<{ npcName: string; action: string; id?: string }> {
-  const tags: Array<{ npcName: string; action: string; id?: string }> = [];
+export function readReputationTags(text: string): ReputationTag[] {
+  const tags: ReputationTag[] = [];
   for (const match of text.matchAll(REPUTATION_TAG)) {
     const values = new Map(
       readGmTagAttributes(match[1] ?? "").map((attribute) => [
@@ -1001,9 +965,14 @@ export function readReputationTags(text: string): Array<{ npcName: string; actio
     );
     const npcName = values.get("npc") ?? "";
     const id = values.get("id");
-    const action = values.get("action");
-    if (!action || (!npcName && !id)) continue;
-    tags.push({ npcName, action, ...(id ? { id } : {}) });
+    // Kept within what the reputation route takes, so one long field never costs a whole turn's changes.
+    const impact = values.get("impact")?.slice(0, 40) || undefined;
+    const reason = values.get("reason")?.slice(0, 500) || undefined;
+    const given = values.get("action")?.slice(0, 500) || undefined;
+    // A reason alone moves nobody: the tag needs an impact or an action word.
+    if ((!given && !impact) || (!npcName && !id)) continue;
+    const action = (given || reason || impact)!;
+    tags.push({ npcName, action, ...(impact ? { impact } : {}), ...(reason ? { reason } : {}), ...(id ? { id } : {}) });
   }
   return tags;
 }

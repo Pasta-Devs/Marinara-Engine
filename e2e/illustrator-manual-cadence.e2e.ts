@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsDrawer, closeChatSettings, openChatSettingsTool } from "./chat-settings-tools.js";
 
@@ -213,7 +214,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await page.goto("/");
     await openEditor();
     // The field is the shared draft input since #10746: a text box that clamps to its bounds when it commits.
-    const interval = page.locator(".mari-editor-shell").getByRole("textbox", { name: "Image Run Interval" });
+    const interval = page.locator(".mari-editor-shell").getByRole("textbox", { name: "Image run interval" });
     await expect(interval).toHaveValue("5");
     // Its lower bound is 0, not 1: a value below it commits as 0.
     await interval.fill("-1");
@@ -245,18 +246,18 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
       useUIStore.getState().closeAgentDetail();
     });
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const agents = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
     if ((await agents.getAttribute("aria-expanded")) !== "true") await agents.click();
-    const enable = drawer.getByRole("switch", { name: /^Enable Agents/ });
+    const enable = drawer.getByRole("switch", { name: /^Enable agents/ });
     if (!(await enable.isChecked())) await enable.check();
-    await drawer.getByRole("button", { name: /Misc Agents/ }).click();
+    await drawer.getByRole("button", { name: /Misc agents/ }).click();
     // Scoped to Agents: other sections, like the gallery, can show "Illustrator" too.
     const agentsSection = drawer.locator('[data-drawer="roleplay-agents"]');
     await agentsSection.getByRole("button").filter({ hasText: "Illustrator" }).last().click();
     const add = page.getByRole("dialog", { name: "Add Illustrator" });
-    await expect(add).toBeVisible();
+    await waitForPickerWindow(add);
     const addInterval = add.locator('input[type="number"][max="100"]');
     await expect(addInterval).toHaveValue("0");
     await expect(addInterval).toHaveAttribute("min", "0");
@@ -271,7 +272,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await expect(add).toBeHidden();
     await expect.poll(async () => (await readSettings()).runInterval).toBe(0);
 
-    // Run Interval belongs to the chat: the Illustrator card and the add window save it there, never to the agent.
+    // Run interval belongs to the chat: the Illustrator card and the add window save it there, never to the agent.
     const readChatMetadata = async () => {
       const stored = (await (await request.get(`/api/chats/${chat.id}`)).json()) as { metadata: unknown };
       return (typeof stored.metadata === "string" ? JSON.parse(stored.metadata) : stored.metadata) as Record<
@@ -281,7 +282,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     };
     expect(await readChatMetadata()).not.toHaveProperty("illustratorRunInterval");
     const card = drawer.locator(`#chat-settings-agent-menu-${chat.id}-illustrator`);
-    const intervalControl = card.locator("label").filter({ hasText: "Run Interval" }).locator("..");
+    const intervalControl = card.locator("label").filter({ hasText: "Run interval" }).locator("..");
     const chatInterval = intervalControl.getByRole("textbox");
     await expect(chatInterval).toHaveValue("0");
     await expect(intervalControl.getByText("Using agent default", { exact: true })).toBeVisible();
@@ -296,13 +297,14 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     });
 
     await card.getByRole("button", { name: "Remove Illustrator from chat" }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Remove Illustrator?" }));
     await page
       .getByRole("dialog", { name: "Remove Illustrator?" })
-      .getByRole("button", { name: "Remove Agent", exact: true })
+      .getByRole("button", { name: "Remove agent", exact: true })
       .click();
     await expect(card).toHaveCount(0);
     await agentsSection.getByRole("button").filter({ hasText: "Illustrator" }).last().click();
-    await expect(add).toBeVisible();
+    await waitForPickerWindow(add);
     await expect(addInterval).toHaveValue("7");
     await addInterval.fill("2");
     await add.getByRole("button", { name: "Add agent", exact: true }).click();
@@ -321,7 +323,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     const textSettings = { ...(await readSettings()), runInterval: "3" };
     expect((await request.patch(`/api/agents/${agent.id}`, { data: { settings: textSettings } })).ok()).toBeTruthy();
     await page.reload();
-    const chatSettingsButton = page.getByRole("button", { name: "Chat Settings", exact: true });
+    const chatSettingsButton = page.getByRole("button", { name: "Chat settings", exact: true });
     await expect(chatSettingsButton).toBeVisible();
     if (!(await drawer.isVisible())) await chatSettingsButton.click();
     if ((await agents.getAttribute("aria-expanded")) !== "true") await agents.click();

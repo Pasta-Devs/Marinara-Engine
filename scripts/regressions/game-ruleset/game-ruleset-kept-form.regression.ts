@@ -124,7 +124,7 @@ try {
   assert.equal(unnamed.changed, false, "nothing is paid for a refused shape");
   // A form it knows but may not take yet is refused with why.
   for (const [form, why] of [
-    ["Giant Elk", /cannot take the form Giant Elk now: it is above the most it takes now/],
+    ["Giant Elk", /cannot take the form Giant Elk now: it is above the highest it can take now/],
     ["Eagle", /cannot take the form Eagle now: it has a fly speed, which it cannot take yet/],
     ["Dragon", /cannot take the form "Dragon" now/],
   ] as const) {
@@ -291,7 +291,7 @@ try {
     const listed = fightWith({}, [{ casterId: "rook", entry: "Wild Shape", mode: "Brown Bear" }]);
     assert.equal(rookOf(listed).shape, undefined, "a listed Wild Shape does not turn them");
     assert.deepEqual(listed.adjustments, [
-      "Rook's Wild Shape changes their own shape, which only their sheet keeps, so it is not done.",
+      "Rook's Wild Shape changes their own shape, which only their sheet can track, so it is skipped.",
     ]);
     assert.equal((rookOf(listed).sheet!.live as RulesetLiveStates[string]).pools?.slots_1?.value, undefined);
     // Kept as a wolf, the listing of another form changes nothing: a wolf it is.

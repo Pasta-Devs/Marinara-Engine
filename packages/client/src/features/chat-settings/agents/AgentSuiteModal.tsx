@@ -18,7 +18,8 @@ import {
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { toastError } from "../../../lib/error-text";
+import { describeError, toastError } from "../../../lib/error-text";
+import { CardDetailsError } from "../../../components/characters/CardDetailsError";
 import { AgentOutputSpoiler } from "../../../components/agents/AgentOutputSpoiler";
 import { estimateTextTokens, type Chat, type GameState } from "@marinara-engine/shared";
 import {
@@ -30,9 +31,10 @@ import {
   agentKeys,
   type AgentRunRow,
 } from "../../../hooks/use-agents";
-import { useCharacters } from "../../../hooks/use-characters";
+import { useCardDetails } from "../../../hooks/use-chat-cards";
 import { useConnections } from "../../../hooks/use-connections";
 import { useEntriesAcrossLorebooks, useLorebooks } from "../../../hooks/use-lorebooks";
+import { AGENT_CATEGORY_LABEL_KEYS } from "../../../lib/agent-settings-order";
 import { api } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import {
@@ -44,6 +46,7 @@ import { getChatCharacterIds } from "../../../lib/chat-macros";
 import { filterLanguageGenerationConnections } from "../../../lib/connection-filters";
 import {
   AGENT_SUITE_TRACKER_SLICES,
+  refreshUntouchedTrackerFields,
   trackerSliceErrorMessage,
   trackerSlicePatchError,
 } from "../../../lib/agent-suite-tracker-slices";
@@ -60,6 +63,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
 import { Spinner } from "../../../components/ui/Spinner";
 import { Checkbox } from "../../../components/ui/Checkbox";
+import { Textarea } from "../../../components/ui/Input";
 import { formatNumber, formatShortDateTime } from "../../../lib/format";
 
 export interface AgentSuiteAgent {
@@ -86,12 +90,7 @@ type ConnectionOption = {
   defaultForAgents?: boolean | string | null;
 };
 
-const MAX_REWRITE_SELECTION_CHARS = 50000;
-const MAX_REWRITE_DOCUMENT_CHARS = 100000;
-const MAX_CONTEXT_SECTION_CHARS = 20000;
-const MAX_CONTEXT_TOTAL_CHARS = 100000;
 const MAX_CONTEXT_SECTIONS = 20;
-const CONTEXT_TRUNCATION_MARKER = "\n…[truncated for length]";
 
 /** A selectable grounding source for AI rewrites (character card, lorebook entry). */
 type ContextSource = {
@@ -104,29 +103,14 @@ type ContextSource = {
   content: string;
 };
 
-function clampContextContent(content: string): string {
-  if (content.length <= MAX_CONTEXT_SECTION_CHARS) return content;
-  // Strip a lone trailing high surrogate so the cut never splits an emoji
-  // (same guard as tool-executor.ts / chat-summary-entries.ts truncation).
-  const head = content
-    .slice(0, MAX_CONTEXT_SECTION_CHARS - CONTEXT_TRUNCATION_MARKER.length)
-    .replace(/[\uD800-\uDBFF]$/, "");
-  return head + CONTEXT_TRUNCATION_MARKER;
-}
-
 const MAX_CONTEXT_LABEL_CHARS = 200;
+/** What the model reads for a card without a name; the list on screen shows a translated name. */
+const UNNAMED_CHARACTER = "Unnamed character";
 
 function clampContextLabel(label: string): string {
   if (label.length <= MAX_CONTEXT_LABEL_CHARS) return label;
   return `${label.slice(0, MAX_CONTEXT_LABEL_CHARS - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
 }
-
-const CATEGORY_LABELS: Record<string, string> = {
-  writer: "Writer",
-  tracker: "Tracker",
-  misc: "Misc",
-  custom: "Custom",
-};
 
 function serializeValue(value: unknown, mode: "text" | "json"): string {
   if (mode === "text") return typeof value === "string" ? value : String(value ?? "");
@@ -141,7 +125,8 @@ interface DataBlockProps {
   description?: string;
   mode: "text" | "json";
   value: string;
-  onSave: (draft: string) => Promise<void>;
+  /** `opened` is the value the draft was started from. */
+  onSave: (draft: string, opened: string) => Promise<void>;
   onDirtyChange: (blockId: string, dirty: boolean) => void;
   disabled: boolean;
   agentName: string;
@@ -178,6 +163,10 @@ function DataBlock({
   // draft === null means pristine: the textarea mirrors the server value and
   // silently follows refetches. Any edit detaches it until Save or Reset.
   const [draft, setDraft] = useState<string | null>(null);
+  const openedValueRef = useRef(value);
+  useEffect(() => {
+    if (draft === null) openedValueRef.current = value;
+  }, [draft, value]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -220,48 +209,44 @@ function DataBlock({
       try {
         JSON.parse(currentText);
       } catch (err) {
-        setError(err instanceof Error ? `Invalid JSON: ${err.message}` : "Invalid JSON");
+        setError(
+          err instanceof Error
+            ? localizeUi("ui.chat.datablock.invalidJsonWithReason", { reason: err.message })
+            : localizeUi("ui.stateEditor.sections.invalid"),
+        );
         return;
       }
     }
     setError(null);
     setSaving(true);
     try {
-      await onSave(currentText);
+      await onSave(currentText, openedValueRef.current);
       setDraft(null);
       setSelection(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save");
+      setError(err instanceof Error ? err.message : localizeUi("ui.modals.aboutmeviewermodal.failedToSave"));
     } finally {
       setSaving(false);
     }
-  }, [busy, currentText, isDirty, mode, onSave]);
+  }, [busy, currentText, isDirty, mode, onSave, localizeUi]);
 
   const handleRewrite = useCallback(async () => {
     if (busy || !instruction.trim() || !rewriteConnectionId) return;
     const text = currentText;
+    const openedValue = openedValueRef.current;
     const clamped =
       selection && selection.sourceText === text && selection.start < selection.end && selection.end <= text.length
         ? { start: selection.start, end: selection.end }
         : null;
     const selectedText = clamped ? text.slice(clamped.start, clamped.end) : text;
     if (!selectedText.trim()) {
-      setError("There is no text to rewrite");
-      return;
-    }
-    if (selectedText.length > MAX_REWRITE_SELECTION_CHARS) {
-      setError(
-        localizeUi("ui.chat.datablock.selectionTooLargeForRewrite", {
-          maxCharacters: formatNumber(MAX_REWRITE_SELECTION_CHARS),
-        }),
-      );
+      setError(localizeUi("ui.chat.datablock.nothingToRewrite"));
       return;
     }
     if (contextOverLimit) {
       setError(
-        localizeUi("ui.chat.datablock.attachedContextTooLarge", {
+        localizeUi("ui.chat.datablock.tooManySourcesAttached", {
           maxSources: MAX_CONTEXT_SECTIONS,
-          maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
         }),
       );
       return;
@@ -273,7 +258,7 @@ function DataBlock({
         connectionId: rewriteConnectionId,
         instruction: instruction.trim(),
         selectedText,
-        documentText: clamped && text.length <= MAX_REWRITE_DOCUMENT_CHARS ? text : undefined,
+        documentText: clamped ? text : undefined,
         agentName,
         dataLabel: label,
         contextSections: contextSections.length > 0 ? contextSections : undefined,
@@ -281,11 +266,13 @@ function DataBlock({
       const next = clamped
         ? text.slice(0, clamped.start) + result.rewrittenText + text.slice(clamped.end)
         : result.rewrittenText;
+      // The text it started from: the block may have followed a tracker update while the model was writing.
+      openedValueRef.current = openedValue;
       setDraft(next);
       setSelection(null);
       toast.success(localizeUi("ui.chat.datablock.aiRewriteAppliedToTheDraftReviewAndSave"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI rewrite failed");
+      setError(describeError(err, localizeUi("ui.chat.datablock.rewriteFailed")).message);
     }
   }, [
     agentName,
@@ -345,7 +332,6 @@ function DataBlock({
 
       {mode === "json" ? (
         <StateJsonField
-          compact
           value={currentText}
           onChange={(text) => {
             setDraft(text);
@@ -361,7 +347,7 @@ function DataBlock({
           className="mt-2"
         />
       ) : (
-        <textarea
+        <Textarea
           ref={textareaRef}
           value={currentText}
           onChange={(event) => {
@@ -373,7 +359,7 @@ function DataBlock({
           disabled={disabled || busy}
           rows={Math.min(14, Math.max(3, currentText.split("\n").length))}
           spellCheck={false}
-          className="mt-2 w-full resize-y rounded-md border border-[var(--input)] bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)] disabled:opacity-60"
+          className="mt-2 w-full resize-y"
         />
       )}
 
@@ -390,19 +376,18 @@ function DataBlock({
         >
           <p className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
             {selection && selection.start < selection.end
-              ? localizeUi("ui.chat.datablock.rewritingTheSelectedValue1Characters", {
-                  value1: selection.end - selection.start,
+              ? localizeUi("ui.chat.datablock.rewritingSelectedCharacters", {
+                  count: selection.end - selection.start,
                 })
               : localizeUi("ui.chat.datablock.noTextSelectedTheWholeBlockWillBeRewritten")}
           </p>
-          <textarea
+          <Textarea
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={2}
-            maxLength={4000}
             placeholder={localizeUi("ui.chat.datablock.howShouldThisTextChangeEGFixThe")}
             spellCheck={false}
-            className="w-full resize-y rounded-md border border-[var(--input)] bg-[var(--background)]/60 px-2 py-1.5 text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+            className="w-full resize-y"
           />
           <button
             type="button"
@@ -517,9 +502,12 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
   const excludedLorebookIds = useMemo(() => getChatExcludedLorebookIds({ metadata: chat.metadata }), [chat.metadata]);
   // chat.characterIds arrives as a JSON string from the API despite the shared type.
   const chatCharacterIds = useMemo(() => getChatCharacterIds({ characterIds: chat.characterIds }), [chat.characterIds]);
-  // includeBuiltIn matches the drawer's query so built-ins (Professor Mari)
-  // resolve and the already-cached list is reused instead of refetched.
-  const { data: allCharacters, isLoading: charactersLoading } = useCharacters({ enabled: open, includeBuiltIn: true });
+  const {
+    data: allCharacters,
+    isLoading: charactersLoading,
+    failed,
+    retryFailed,
+  } = useCardDetails(chatCharacterIds, open);
   const { data: allLorebooks } = useLorebooks();
   // Mirror the drawer's active-lorebook derivation: pinned + global + chat-scoped
   // + character-linked + persona-linked, minus explicit exclusions.
@@ -585,7 +573,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
       title: localizeUi("ui.chat.agentsuitemodal.discardUnsavedChanges"),
       message: localizeUi("ui.chat.agentsuitemodal.youHaveUnsavedEditsInTheAgentSuiteDiscard"),
       confirmLabel: localizeUi("ui.agents.agenteditor.discard"),
-      cancelLabel: "Keep Editing",
+      cancelLabel: localizeUi("ui.agents.agenteditor.keepEditing"),
       tone: "destructive",
     });
     if (ok) dirtyBlocksRef.current.clear();
@@ -637,7 +625,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
         continue;
       }
       if (!data || typeof data !== "object") continue;
-      const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Unnamed character";
+      const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : UNNAMED_CHARACTER;
       const parts: string[] = [];
       for (const [field, fieldLabel] of [
         ["description", "Description"],
@@ -650,27 +638,27 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
       if (parts.length === 0) continue;
       sources.push({
         key: `char:${characterId}`,
-        group: "Characters",
-        display: name,
+        group: localizeUi("ui.chat.panelshell.characters"),
+        display: name === UNNAMED_CHARACTER ? localizeUi("ui.chat.datablock.unnamedCharacter") : name,
         label: clampContextLabel(`Character card — ${name}`),
-        content: clampContextContent(`Name: ${name}\n\n${parts.join("\n\n")}`),
+        content: `Name: ${name}\n\n${parts.join("\n\n")}`,
       });
     }
     const lorebookNames = new Map(contextLorebooks.map((lorebook) => [lorebook.id, lorebook.name]));
     for (const entry of lorebookEntries ?? []) {
       if (!entry.content?.trim()) continue;
       const lorebookName = lorebookNames.get(entry.lorebookId) ?? "Lorebook";
-      const entryName = entry.name?.trim() || "Untitled entry";
+      const entryName = entry.name?.trim() || localizeUi("commandCenter.entries.untitled");
       sources.push({
         key: `lore:${entry.id}`,
-        group: `Lorebook — ${lorebookName}`,
+        group: localizeUi("ui.chat.datablock.lorebookGroup", { name: lorebookName }),
         display: entryName,
         label: clampContextLabel(`Lorebook "${lorebookName}" — ${entryName}`),
-        content: clampContextContent(entry.content.trim()),
+        content: entry.content.trim(),
       });
     }
     return sources;
-  }, [allCharacters, chatCharacterIds, contextLorebooks, lorebookEntries]);
+  }, [allCharacters, chatCharacterIds, contextLorebooks, lorebookEntries, localizeUi]);
 
   const groupedContextSources = useMemo(() => {
     const groups = new Map<string, ContextSource[]>();
@@ -686,16 +674,11 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
     () => contextSources.filter((source) => contextSelection.has(source.key)),
     [contextSelection, contextSources],
   );
-  const contextTotalChars = useMemo(
-    () => selectedContextSources.reduce((total, source) => total + source.content.length, 0),
-    [selectedContextSources],
-  );
   const contextTotalTokens = useMemo(
     () => estimateTextTokens(selectedContextSources.map((source) => source.content).join("")),
     [selectedContextSources],
   );
-  const contextOverLimit =
-    selectedContextSources.length > MAX_CONTEXT_SECTIONS || contextTotalChars > MAX_CONTEXT_TOTAL_CHARS;
+  const contextOverLimit = selectedContextSources.length > MAX_CONTEXT_SECTIONS;
 
   const toggleContextSource = useCallback((key: string) => {
     setContextSelection((current) => {
@@ -754,17 +737,22 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
   );
 
   const saveTrackerSlice = useCallback(
-    async (agentId: string, draftText: string) => {
+    async (agentId: string, draftText: string, openedText: string) => {
       const slice = AGENT_SUITE_TRACKER_SLICES[agentId];
-      if (!slice) throw new Error("No tracker snapshot to update");
+      if (!slice) throw new Error(localizeUi("ui.chat.datablock.noTrackerSnapshot"));
       // Flush queued HUD edits, then build the patch from a fresh snapshot so
       // the whole-playerStats write can't revert concurrent agent or HUD
       // updates made after the modal fetched its display copy.
       await useGameStateStore.getState().flushPatch?.();
       const snapshot = await api.get<GameState | null>(`/chats/${chat.id}/game-state`);
-      if (!snapshot) throw new Error("No tracker snapshot to update");
+      if (!snapshot) throw new Error(localizeUi("ui.chat.datablock.noTrackerSnapshot"));
       qc.setQueryData(gameStateKey, snapshot);
-      const patch = slice.buildPatch(snapshot, JSON.parse(draftText));
+      const draft = refreshUntouchedTrackerFields(
+        JSON.parse(draftText),
+        JSON.parse(openedText),
+        slice.getValue(snapshot),
+      );
+      const patch = slice.buildPatch(snapshot, draft);
       const sliceError = trackerSlicePatchError(patch);
       if (sliceError) throw new Error(trackerSliceErrorMessage(sliceError, localizeUi));
       // Target the exact row the snapshot came from, like use-game-state-patcher.
@@ -789,7 +777,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
         value1: selectedAgent.name,
       }),
       confirmLabel: localizeUi("ui.chat.agentsuitemodal.clearMemory_0d31fa2"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (!confirmed) return;
@@ -826,11 +813,13 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
       <p className="text-[0.5625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.agentsuitemodal.attachedSourcesGroundTheRewriteTheSelectionAppliesTo")}
       </p>
-      {contextSourcesLoading ? (
-        <p className="py-1 text-center text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+      {failed.length > 0 && <CardDetailsError onRetry={retryFailed} />}
+      {contextSourcesLoading && (
+        <p role="status" className="py-1 text-center text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
           {localizeUi("ui.chat.agentsuitemodal.loadingContextSources")}
         </p>
-      ) : contextSources.length === 0 ? (
+      )}
+      {!contextSourcesLoading && contextSources.length === 0 && (entriesError || failed.length === 0) && (
         <p
           className={cn(
             "py-1 text-center text-[0.625rem] max-sm:text-[13px]",
@@ -841,7 +830,8 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
             ? localizeUi("ui.chat.agentsuitemodal.couldnTLoadLorebookEntriesCloseAndReopenThe")
             : localizeUi("ui.chat.agentsuitemodal.noContextSourcesAvailableThisChatHasNoCharacter")}
         </p>
-      ) : (
+      )}
+      {contextSources.length > 0 && (
         <>
           {entriesError && (
             <p className="text-[0.5625rem] max-sm:text-[13px] text-[var(--destructive)]">
@@ -866,7 +856,10 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                     />
                     <span className="min-w-0 flex-1 truncate">{source.display}</span>
                     <span className="shrink-0 text-[0.5rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      ~{formatNumber(estimateTextTokens(source.content))} {localizeUi("ui.agents.agenteditor.tokens")}
+                      {localizeUi("ui.tokens.estimate", {
+                        count: estimateTextTokens(source.content),
+                        tokens: formatNumber(estimateTextTokens(source.content)),
+                      })}
                     </span>
                   </label>
                 ))}
@@ -882,15 +875,19 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
             contextOverLimit ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]",
           )}
         >
-          {selectedContextSources.length} {localizeUi("ui.chat.agentsuitemodal.source")}
-          {selectedContextSources.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-          {localizeUi("ui.chat.agentsuitemodal.attached")}
-          {formatNumber(contextTotalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
-          {contextOverLimit &&
-            ` ${localizeUi("ui.chat.agentsuitemodal.attachedContextTooLarge", {
-              maxSources: MAX_CONTEXT_SECTIONS,
-              maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
-            })}`}
+          {contextOverLimit
+            ? localizeUi("ui.chat.agentsuitemodal.tooManySourcesAttached", {
+                count: selectedContextSources.length,
+                tokens: formatNumber(contextTotalTokens),
+                maxSources: MAX_CONTEXT_SECTIONS,
+              })
+            : [
+                localizeUi("ui.chat.agentsuitemodal.sourceCount", { count: selectedContextSources.length }),
+                localizeUi("ui.tokens.estimate", {
+                  count: contextTotalTokens,
+                  tokens: formatNumber(contextTotalTokens),
+                }),
+              ].join(" · ")}
         </p>
       )}
     </div>
@@ -918,7 +915,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
               value={effectiveAgentId}
               options={agents.map((agent) => ({ value: agent.id, label: agent.name }))}
               onChange={selectAgent}
-              className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40 sm:hidden"
+              className="mari-chrome-field w-full sm:hidden"
             />
             <div className="hidden flex-col gap-1 sm:flex">
               {agents.map((agent) => (
@@ -935,7 +932,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                 >
                   <span className="truncate text-[0.6875rem] max-sm:text-[13px] font-medium">{agent.name}</span>
                   <span className="text-[0.5625rem] max-sm:text-[13px] uppercase tracking-wide text-[var(--muted-foreground)]">
-                    {CATEGORY_LABELS[agent.category] ?? agent.category}
+                    {localizeUi(AGENT_CATEGORY_LABEL_KEYS[agent.category] ?? agent.category)}
                   </span>
                 </button>
               ))}
@@ -963,7 +960,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                   </div>
                 )}
 
-                {/* Stored memory */}
                 <section className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-[0.6875rem] max-sm:text-[13px] font-semibold text-[var(--muted-foreground)]">
@@ -1038,7 +1034,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                   )}
                 </section>
 
-                {/* Tracker slice */}
                 {trackerSlice && (
                   <section className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -1080,11 +1075,11 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                         <DataBlock
                           key={`${selectedAgent.id}:tracker`}
                           blockId={`${selectedAgent.id}:tracker`}
-                          label={trackerSlice.label}
-                          description={trackerSlice.description}
+                          label={localizeUi(trackerSlice.labelKey)}
+                          description={localizeUi(trackerSlice.descriptionKey)}
                           mode="json"
                           value={serializeValue(trackerSlice.getValue(gameStateQuery.data), "json")}
-                          onSave={(draftText) => saveTrackerSlice(selectedAgent.id, draftText)}
+                          onSave={(draftText, openedText) => saveTrackerSlice(selectedAgent.id, draftText, openedText)}
                           onDirtyChange={handleBlockDirtyChange}
                           disabled={isAgentProcessing}
                           agentName={selectedAgent.name}
@@ -1116,7 +1111,6 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
                   </section>
                 )}
 
-                {/* Custom agent outputs */}
                 {selectedAgent.category === "custom" && (
                   <section className="space-y-2">
                     <h4 className="text-[0.6875rem] max-sm:text-[13px] font-semibold text-[var(--muted-foreground)]">

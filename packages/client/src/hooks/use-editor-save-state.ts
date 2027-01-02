@@ -4,6 +4,9 @@ import { showConfirmDialog } from "../lib/app-dialogs";
 
 export type EditorSaveStatus = "clean" | "dirty" | "saving" | "saved" | "failed";
 
+/** How long the Save button itself says "Saved". */
+const SAVE_CONFIRMATION_MS = 1500;
+
 interface EditorSaveStateOptions {
   /** The open item. "Saved" belongs to the item that was saved, so it goes when another one opens. */
   itemId: string | null;
@@ -41,6 +44,13 @@ export function useEditorSaveState({
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [savedItem, setSavedItem] = useState<string | null>(null);
+  // A new object per successful save, so saving again starts the time over.
+  const [confirmation, setConfirmation] = useState<object | null>(null);
+  useEffect(() => {
+    if (!confirmation) return;
+    const timer = window.setTimeout(() => setConfirmation(null), SAVE_CONFIRMATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [confirmation]);
   const [seen, setSeen] = useState({ itemId, dirty });
   const latest = useRef({ itemId, dirty, saving, save, revert, enabled, saveWhenClean, t });
   useLayoutEffect(() => {
@@ -80,7 +90,10 @@ export function useEditorSaveState({
       if (mounted.current) {
         // A result belongs to the item that started the save; another item may be open by now.
         if (latest.current.itemId === current.itemId || latest.current.itemId === savedId) setFailed(saved === false);
-        if (saved === true) setSavedItem(savedId);
+        if (saved === true) {
+          setSavedItem(savedId);
+          setConfirmation({});
+        }
       }
       return saved;
     } catch {
@@ -140,6 +153,8 @@ export function useEditorSaveState({
   else if (savedItem !== null && savedItem === itemId) status = "saved";
   return {
     status,
+    /** True for a moment after a save that worked, for the Save button. An edit, a failure or another item ends it. */
+    justSaved: status === "saved" && confirmation !== null,
     canSave: (dirty || saveWhenClean) && !saving,
     canRevert: !!revert && dirty && !saving,
     requestSave,

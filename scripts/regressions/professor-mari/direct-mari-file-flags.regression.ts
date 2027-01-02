@@ -8,7 +8,8 @@
 // There her workspace is the data folder, which sits outside the app's folder, and her file tools and these flags reach
 // only the folders she adds files to there. Raw shell commands, mari code, mari db transform and dependency are off,
 // she is told so up front, and app_data, the guides and a mari command sent alone keep working. A checkout keeps all
-// of it as before.
+// of it as before. While the app's shell is there, her rules in the installed app also say how to ask for source mode
+// (#11632), which source-mode.regression.ts covers once it is on.
 import assert from "node:assert/strict";
 import {
   existsSync,
@@ -84,6 +85,17 @@ try {
     ["mari themes create --name t --css-file packages/server/data/.encryption-key", /cannot access secret files/u, KEY],
     ["mari themes create --name t --css-file=packages/server/data/.encryption-key", /cannot access secret files/u, KEY],
     ["mari db insert characters --file .env", /cannot access secret files/u, ENV_SECRET],
+    // #11723: the CLI takes a path that starts with dashes, so the check reads it too.
+    [
+      "mari themes create --name t --css-file --x/../packages/server/data/.encryption-key",
+      /cannot access secret files/u,
+      KEY,
+    ],
+    [
+      `mari presets create --json-file --x/../${shellPath(relative(workspace, outsideJson))}`,
+      /escapes the workspace/u,
+      OUTSIDE_SECRET,
+    ],
     // Her shell treats `\` as an escape, so Windows paths are written with `/` (which Windows accepts too).
     [`mari themes create --name t --css-file=${shellPath(outsideCss)}`, /escapes the workspace/u, OUTSIDE_SECRET],
     [`mari presets create --json-file ${shellPath(outsideJson)}`, /escapes the workspace/u, OUTSIDE_SECRET],
@@ -166,8 +178,12 @@ try {
   const { setSkillGateEnabled } =
     await import("../../../packages/server/src/services/professor-mari/workspace-commands.js");
   const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
-  const { INSTALLED_APP_COMMAND_REFUSAL, INSTALLED_APP_FILE_REFUSAL, INSTALLED_APP_TRANSFORM_REFUSAL } =
-    await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
+  const {
+    INSTALLED_APP_COMMAND_REFUSAL,
+    INSTALLED_APP_FILE_REFUSAL,
+    INSTALLED_APP_TRANSFORM_REFUSAL,
+    MARI_WRITABLE_DATA_FOLDERS,
+  } = await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
   const {
     buildMariSystemPrompt,
     workspaceCommandProtocolPrompt,
@@ -208,6 +224,16 @@ try {
   writeFileSync(join(dataDir, ".env"), `SECRET=${ENV_SECRET}\n`);
   writeFileSync(join(dataDir, ".encryption-key"), `${KEY}\n`);
   const shimDir = join(dataDir, ".mari-workspace", "bin");
+  const EVERY_TOOL =
+    "docs_search docs_read read grep find ls edit write copy move remove bash dependency app_data package_service".split(
+      " ",
+    );
+  // Lines about `mari` commands that a checkout and the installed app share.
+  const CLI_RULES = [
+    "\n- `mari images`: image-generation connections, HITL image prompt previews, generated/edited preview assets, looking at images yourself (`mari images look <ref>`), and assignment/deletion for avatars, personas, lorebooks, sprites, backgrounds, and galleries.",
+    "\n- `mari wiki`: read-only Fandom and Wikipedia/MediaWiki discovery and page reads.",
+    "\nBuilt-in help:\nUse `mari --help`, `mari <group> --help`, or `mari <group> <command> --help` for exact syntax.",
+  ];
   const refusedWith = (result: { output: string; success: boolean }, message: string, what: string) => {
     assert.equal(result.success, false, `${what} is refused:\n${result.output}`);
     assert.ok(result.output.includes(message), `${what} gets the installed app's refusal:\n${result.output}`);
@@ -401,14 +427,34 @@ try {
       name: "the installed app: she is told up front, and no mari shim is written",
       run: async () => {
         const tools = workspaceToolDefinitions();
-        assert.ok(!tools.some((tool) => tool.name === "dependency"), "no dependency tool is offered");
+        // A phone's own Engine offers and tells her the same, less what needs a file, the shell or sharp:
+        // web-core-refused-callers.regression.ts holds the phone's to this one.
+        assert.deepEqual(
+          tools.map((tool) => tool.name),
+          EVERY_TOOL.filter((name) => name !== "dependency"),
+          "every tool but dependency",
+        );
         const bashTool = tools.find((tool) => tool.name === "bash");
-        assert.match(bashTool?.description ?? "", /raw shell commands and `mari code` are off/u);
+        assert.equal(
+          bashTool?.description,
+          "Run a `mari ...` command sent alone (no ; | && or redirection) against the app, so `mari ... --apply` writes are yours to run. Prefer structured tools. The installed app has no program files, so raw shell commands and `mari code` are off.",
+        );
+        assert.deepEqual(
+          tools.filter((tool) => tool !== bashTool),
+          WORKSPACE_TOOL_DEFINITIONS.filter((tool) => tool.name !== "bash" && tool.name !== "dependency"),
+          "the other tools as written",
+        );
         const protocol = workspaceCommandProtocolPrompt();
         assert.ok(!protocol.includes("|dependency|"), "the command schema names no dependency tool");
         assert.ok(!protocol.includes("Run a simple shell command"), "nor the raw shell");
         const rules = buildMariSystemPrompt("catalog");
-        assert.match(rules, /This is the installed app: it has no program files to read or change\./u);
+        for (const line of [
+          `\n- This is the installed app: it has no program files to read or change. Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders. Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.\n`,
+          ...CLI_RULES,
+          "\n- Use Mari CLI commands for images, wiki reads, agents, tools, raw DB work, or anything `app_data` does not cover. Only write raw files when no CLI/helper path fits.\n",
+        ]) {
+          assert.ok(rules.includes(line), `the rules say: ${line}`);
+        }
         for (const line of [
           "Use the `dependency` tool",
           "Ordinary source files can still be edited",
@@ -427,6 +473,37 @@ try {
         assert.equal(process.env.PATH, path, "and the server's PATH is left alone");
       },
     },
+    {
+      name: "the installed app: with the desktop app's shell there, her rules say how to ask for source mode",
+      run: async () => {
+        const without = buildMariSystemPrompt("catalog");
+        const none = await runInstalled("bash", { command: "mari source request --reason Blue" });
+        assert.match(none.output, /Source mode is for the installed desktop app/u);
+        const [send, connected] = ["send", "connected"].map((key) => Object.getOwnPropertyDescriptor(process, key));
+        Object.defineProperty(process, "send", { value: () => true, configurable: true });
+        Object.defineProperty(process, "connected", { value: true, configurable: true });
+        try {
+          const lone = "`dependency` tool are off; a `mari` command sent alone still runs.";
+          assert.equal(without.split(lone).length, 2);
+          assert.equal(
+            buildMariSystemPrompt("catalog"),
+            without.replace(
+              lone,
+              () =>
+                `${lone} A change to Marinara Engine's own code needs source mode: run \`mari source request --reason "<the change, in one plain sentence for the user>"\` alone, and the app asks the user whether to download the source and restart the Engine from it. If they accept, say that the app is getting the source ready, and ask them to write to you once the Engine is back. If they decline, say that you can't make that change in the installed app, and don't ask again unless they bring it up.`,
+            ),
+            "added after today's sentences, and nothing else changes",
+          );
+          assert.ok((await runInstalled("bash", { command: "mari --help" })).output.includes("mari source request"));
+          refusedWith(await runInstalled("bash", { command: "ls" }), INSTALLED_APP_COMMAND_REFUSAL, "a raw shell");
+        } finally {
+          for (const [key, was] of Object.entries({ send, connected })) {
+            if (was) Object.defineProperty(process, key, was);
+            else delete (process as unknown as Record<string, unknown>)[key];
+          }
+        }
+      },
+    },
   ]);
 
   // A checkout, Docker and Termux keep everything.
@@ -438,6 +515,10 @@ try {
       run: async () => {
         assert.equal((await service.status()).sourceCheckout, true);
         assert.equal(workspaceToolDefinitions(), WORKSPACE_TOOL_DEFINITIONS, "every tool, as written");
+        assert.deepEqual(
+          WORKSPACE_TOOL_DEFINITIONS.map((tool) => tool.name),
+          EVERY_TOOL,
+        );
         const rules = buildMariSystemPrompt("catalog");
         for (const line of [
           "Use the `dependency` tool",
@@ -448,7 +529,16 @@ try {
         ]) {
           assert.ok(rules.includes(line), `the rules keep: ${line}`);
         }
+        for (const line of [
+          ...CLI_RULES,
+          "\n- Use Mari CLI commands for images, wiki reads, code/workspace tasks, agents, tools, raw DB work, or anything `app_data` does not cover. Only write raw files when no CLI/helper path fits.\n",
+        ]) {
+          assert.ok(rules.includes(line), `the rules say: ${line}`);
+        }
         assert.ok(!rules.includes("installed app"));
+        const source = await runCheckout("bash", { command: "mari source request --reason Blue" });
+        assert.match(source.output, /Source mode is for the installed desktop app/u);
+        assert.ok(!(await runCheckout("bash", { command: "mari --help" })).output.includes("mari source"));
         assert.ok(workspaceCommandProtocolPrompt().includes("|remove|bash|dependency|app_data|"));
         const read = await runCheckout("read", { path: "payloads/theme.css" });
         assert.equal(read.success, true, read.output);

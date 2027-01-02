@@ -1,9 +1,11 @@
 // Provider wire contracts through real safeFetch, with all HTTP responses local to this process.
 // No paid API call, DNS lookup (public literal fixture IPs), file download or provider key leaves it.
 import assert from "node:assert/strict";
+import dns from "node:dns/promises";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-audio-provider-"));
 process.env.DATA_DIR = directory;
@@ -85,15 +87,28 @@ try {
   reset(() => audio());
   await generateAudioBytes(eleven, "sfx", "A short chime", { lengthMs: 2500 });
   assert.equal(calls[0]!.url.pathname, "/v1/sound-generation");
-  assert.equal(calls[0]!.body?.model_id, "eleven_text_to_sound_v2", "the music model is never used as the SFX default");
+  assert.equal(calls[0]!.body?.model_id, "eleven_text_to_sound_v3", "the music model is never used as the SFX default");
   assert.equal(calls[0]!.body?.duration_seconds, 2.5);
   reset(() => audio());
   await generateAudioBytes(eleven, "sfx", "Distant rolling thunder");
   assert.deepEqual(
     calls[0]!.body,
-    { text: "Distant rolling thunder", model_id: "eleven_text_to_sound_v2", prompt_influence: 0.3 },
+    { text: "Distant rolling thunder", model_id: "eleven_text_to_sound_v3", prompt_influence: 0.3 },
     "without a length, ElevenLabs fits the sound effect's duration to its prompt",
   );
+  // ElevenLabs removes music_v1 and eleven_text_to_sound_v2 in early 2027; saved connections still name them.
+  for (const [model, asked] of [
+    ["music_v1", "music_v2_5"],
+    ["", "music_v2_5"],
+    ["music_v2", "music_v2"],
+  ]) {
+    reset(() => audio());
+    const saved = { ...eleven, model: model!, soundEffectsModel: "eleven_text_to_sound_v2" };
+    await generateAudioBytes(saved, "music", "A slow waltz", { lengthMs: 30_000 });
+    assert.equal(calls[0]!.body?.model_id, asked);
+    await generateAudioBytes(saved, "sfx", "A creaking door");
+    assert.equal(calls[1]!.body?.model_id, "eleven_text_to_sound_v3");
+  }
 
   let polls = 0;
   reset((call) => {
@@ -135,6 +150,11 @@ try {
     );
     assert.equal("duration" in calls[0]!.body!, false, "older supported models choose their own duration");
   }
+  for (const model of ["V6_1", "V6_1_WILD"]) {
+    reset(taskHandler);
+    await generateAudioBytes({ ...suno, model }, "music", "Slow strings", { lengthMs: 60_000 });
+    assert.equal(calls[0]!.body!.duration, 60, `${model} keeps the asked length`);
+  }
   reset(taskHandler);
   assert.deepEqual(
     await generateAudioBytes({ ...suno, soundEffectsModel: "V6_MINI" }, "sfx", "A decisive sword clash"),
@@ -157,6 +177,17 @@ try {
     duration: 15,
     response_format: "mp3",
   });
+  // NanoGPT makes music at its speech address, which takes the prompt as `input`.
+  reset(() => audio());
+  const lookupMock = mock.method(dns, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  try {
+    const nano = { ...custom, baseUrl: "https://api.nano-gpt.com/api/v1", model: "google/lyria-4" };
+    assert.deepEqual(await generateAudioBytes({ ...nano, musicEndpoint: "audio/speech" }, "music", "Lo-fi"), bytes);
+  } finally {
+    lookupMock.mock.restore();
+  }
+  assert.equal(calls[0]!.url.href, "https://api.nano-gpt.com/api/v1/audio/speech");
+  assert.deepEqual(calls[0]!.body, { model: "google/lyria-4", input: "Lo-fi", response_format: "mp3" });
   reset(() => json({ choices: [{ message: { audio: { data: bytes.toString("base64") } } }] }));
   assert.deepEqual(
     await generateAudioBytes(

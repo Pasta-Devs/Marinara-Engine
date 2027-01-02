@@ -13,7 +13,11 @@ export async function openEditorSection(page: Page, name: string | RegExp, optio
   await expect
     .poll(async () => (await switcher.isVisible()) || (await nav.isVisible()), { timeout: options.timeout })
     .toBe(true);
-  if (await switcher.isVisible()) await switcher.click();
+  if (await switcher.isVisible()) {
+    await switcher.click();
+    // The drawer slides in from the left; a press on a row before it arrives can be released beside that row.
+    await expect(page.locator(".mari-editor-section-panel")).toHaveCSS("transform", "none");
+  }
   const matcher = typeof name === "string" ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) : name;
   const row = nav.getByRole("button", { name: matcher });
   await row.first().click();

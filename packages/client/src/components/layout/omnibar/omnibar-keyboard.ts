@@ -42,7 +42,7 @@ type OmnibarKeyHandlerInput = {
 
 /**
  * The ghost text after the query: the rest of the name of the row Enter opens, or nothing. A guess taken from a lower
- * row disagreed with Enter ("wren" showed "wren - smuggling run" while Enter opened the chat "Wren").
+ * row could disagree with Enter.
  * Professor Mari's row and guide titles are not names, so they give no guess.
  */
 export function omnibarGhostSuffix<T extends Pick<RankedOmnibarResult, "id" | "category" | "title">>(
@@ -174,8 +174,7 @@ export function createOmnibarKeyHandlers({
       activeResult.control?.type === "toggle" &&
       activeResult.target
     ) {
-      // Enter flips a bound toggle in place; Shift+Enter keeps the pre-K5
-      // path of navigating to the control's spot in Settings instead.
+      // Enter flips a bound toggle in place. Shift+Enter opens the control in Settings.
       event.preventDefault();
       void navigate(activeResult.target).then((ok) => {
         if (!ok) return;
@@ -195,9 +194,9 @@ export function createOmnibarKeyHandlers({
       if (activeResult.control?.type === "toggle") flipToggleControl(activeResult, activeResult.control.value !== true);
       else if (activeResult.control?.type === "choice")
         setExpandedChoiceId((current) => (current === activeResult.id ? null : activeResult.id));
-      else if (activeResult.id === "ask-professor-mari") {
+      else if (activeResult.id === "ask-professor-mari" && activeResult.group !== "continue") {
         // An answer grown inside the promoted row goes along with the question.
-        if (asideSettled && activeResult.group !== "continue") escalateAside();
+        if (asideSettled) escalateAside();
         else openProfessorMari(null, { submitDraft: true });
       } else choose(activeResult);
     } else if (pane === "results" && event.key === "ArrowLeft" && activeResult && expandedPreviewId) {

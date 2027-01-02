@@ -18,6 +18,10 @@ export interface AppErrorParamsByCode {
     /** The Settings → Request timeouts row that raises this limit, when there is one. */
     setting?: RequestTimeoutKey;
   };
+  /** The text the user wants worked on is larger than the model's context window, so nothing was sent. */
+  text_exceeds_context: Record<string, never>;
+  /** A phone's own Engine held a request back: nobody allowed it to send to this host yet, or somebody said no. */
+  provider_permission: { host: string };
 }
 
 export type AppErrorCode = keyof AppErrorParamsByCode;
@@ -32,9 +36,14 @@ export type AppErrorInfo = {
  */
 export function readAppError(body: unknown): AppErrorInfo | null {
   if (!isJsonRecord(body)) return null;
-  if (body.code === "catalog_unreachable") return { code: body.code, params: {} };
+  if (body.code === "catalog_unreachable" || body.code === "text_exceeds_context") {
+    return { code: body.code, params: {} };
+  }
   if (!isJsonRecord(body.params)) return null;
   const params = body.params;
+  if (body.code === "provider_permission") {
+    return typeof params.host === "string" && params.host ? { code: body.code, params: { host: params.host } } : null;
+  }
   if (body.code === "generation_timeout") {
     const { seconds, task, setting } = params;
     if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return null;

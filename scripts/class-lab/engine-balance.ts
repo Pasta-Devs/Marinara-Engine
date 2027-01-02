@@ -146,7 +146,6 @@ function playOut(s: CombatDirectorState) {
     } else if (s.window) commandCombatDirector(s, { type: "fallback" }, "fallback");
     else commandCombatDirector(s, { type: "continue" });
   }
-  // The AI reasons log is always kept (mandatory for every run).
   keepFightReasons("engine-balance", s.id, s);
   return s;
 }

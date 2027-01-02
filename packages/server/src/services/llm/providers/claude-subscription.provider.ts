@@ -50,12 +50,8 @@ import {
 import { historyCacheAnchorIndex } from "../history-cache-breakpoint.js";
 import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, cacheRefresher } from "../prompt-cache-refresh.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
-import {
-  claudeCodeExecutableOption,
-  claudeCodeHostEnv,
-  claudeSignInAdvice,
-  SDK_VERSION,
-} from "./claude-subscription/installed-cli.js";
+import { claudeCodeExecutableOption, claudeSignInAdvice, SDK_VERSION } from "./claude-subscription/installed-cli.js";
+import { claudeCodeEnv } from "./claude-subscription/process-env.js";
 import {
   collectSdkErrorDetails,
   extractSystemPrompt,
@@ -177,10 +173,7 @@ export function __setSdkForTesting(mod: Pick<SdkModule, "query"> | null): void {
 }
 
 /**
- * The set of values the SDK call needs from the path-selection step. Pulled
- * out so `chat()` reads as a straight line — pick a path, build options,
- * call the SDK — instead of carrying several `let` declarations across a
- * 30-line branch.
+ * The set of values the SDK call needs from the path-selection step.
  *
  * `sessionStore` / `resumeSessionId` / `resumeCwd` are all non-null together
  * (resume path with prior history) or all null together (fold path, or the
@@ -308,7 +301,7 @@ function buildResumeSelection(
 }
 
 function buildFoldSelection(messages: ChatMessage[]): PromptSelection {
-  // Fold path (legacy / fallback). Unchanged from the pre-resume implementation.
+  // Fold path (legacy / fallback).
   const folded = renderTranscript(messages);
   return {
     promptArg: folded.prompt,
@@ -503,7 +496,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     // `ANTHROPIC_API_KEY` is the opt-in API-billing fallback when the
     // connection sets an explicit key.
     sdkOptions.env = {
-      ...claudeCodeHostEnv(),
+      ...claudeCodeEnv("other"),
       ENABLE_CLAUDEAI_MCP_SERVERS: "false",
       ...(this.apiKey ? { ANTHROPIC_API_KEY: this.apiKey } : {}),
       ...(ownCacheMarker ? { DISABLE_PROMPT_CACHING: "1" } : {}),

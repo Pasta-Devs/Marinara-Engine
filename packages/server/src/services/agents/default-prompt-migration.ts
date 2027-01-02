@@ -1,5 +1,5 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { eq } from "../../db/file-query.js";
+import { and, eq } from "../../db/file-query.js";
 import {
   BUILT_IN_AGENTS,
   DEFAULT_AGENT_PROMPT_TEMPLATE_ID,
@@ -214,7 +214,15 @@ export async function migrateLegacyDefaultAgentPrompts(db: DB) {
     }
 
     if (Object.keys(update).length > 0) {
-      await db.update(agentConfigs).set(update).where(eq(agentConfigs.id, row.id));
+      // The server answers by now, so a row edited since it was read keeps the edit.
+      const unchanged = and(
+        eq(agentConfigs.id, row.id),
+        eq(agentConfigs.promptTemplate, row.promptTemplate),
+        eq(agentConfigs.settings, row.settings),
+        eq(agentConfigs.description, row.description),
+        eq(agentConfigs.phase, row.phase),
+      );
+      await db.update(agentConfigs).set(update).where(unchanged);
     }
   }
 

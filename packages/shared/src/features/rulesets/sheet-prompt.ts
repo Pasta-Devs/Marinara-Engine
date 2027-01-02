@@ -6,7 +6,7 @@
 // and one pool renders one short line rather than an empty 5e skeleton.
 //
 // Every value that comes off the sheet is user-authored text on its way into a prompt, so it is
-// flattened to one line, stripped of the characters that shape a tag or a macro, and capped.
+// flattened to one line and stripped of the characters that shape a tag or a macro.
 
 import {
   RULESET_CATALOG_ROW_KEY,
@@ -39,15 +39,13 @@ import {
   type RulesetSheetItem,
 } from "./sheet-math.js";
 
-/** How much of one sheet value reaches the prompt. */
-const MAX_VALUE_LENGTH = 80;
 /** How many rows of one list are named. A longer list is a spellbook, not a summary. */
 const MAX_LIST_NAMES = 40;
 
 /** Sheet values are written by players and, through the note command, by the model itself, and
  *  the block they land in is wrapped in a tag in the prompt. Brackets and braces could forge a
  *  command or a macro; angle brackets could close that tag and speak as the Engine. */
-function safeValue(value: string, maxLength = MAX_VALUE_LENGTH): string {
+function safeValue(value: string): string {
   return (
     value
       // Control characters AND the Unicode line and paragraph separators: either kind would start a
@@ -56,7 +54,6 @@ function safeValue(value: string, maxLength = MAX_VALUE_LENGTH): string {
       .replace(/[{}[\]<>]/g, "")
       .replace(/\s{2,}/g, " ")
       .trim()
-      .slice(0, maxLength)
   );
 }
 
@@ -120,7 +117,7 @@ export function renderRulesetSheetBlock(
   // resolution kind: a pool ruleset's number is dice, not a bonus, and "+5" would read as one.
   const checkValue = (value: number) => formatRulesetCheckValue(definition, value);
   // Grouped under their section headings where the ruleset gives them some ("Physical: Strength 3;
-  // Mental: Wits 2"); a sheet with no sections reads exactly as it always has.
+  // Mental: Wits 2"); a sheet with no sections lists them plainly.
   const grouped = <T extends { section?: string }>(entries: T[], text: (entry: T) => string) =>
     rulesetSectionGroups(definition, entries)
       .map((group) => `${group.section ? `${group.section.label}: ` : ""}${group.entries.map(text).join(", ")}`)
@@ -328,9 +325,9 @@ export function renderRulesetSheetBlock(
     .map((ref) => catalogEntries.get(ref)?.label)
     .filter((name): name is string => !!name);
   if (access.length)
-    push(`Has access to, not carried until taken as load: ${access.map((name) => safeValue(name)).join(", ")}`);
+    push(`Has access to (not carried until taken as load): ${access.map((name) => safeValue(name)).join(", ")}`);
 
   for (const line of rulesetHideLines(definition, rulesetCheckSources(definition, build, stored, items)))
-    push(safeValue(line, 4000));
+    push(safeValue(line));
   return lines.join("\n");
 }

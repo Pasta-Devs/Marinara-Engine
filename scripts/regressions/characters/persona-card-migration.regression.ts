@@ -19,8 +19,8 @@ import {
   personaRowNeedsCardMigration,
 } from "../../../packages/server/src/db/persona-card-migration.js";
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
-import { sanitizeProfileTableRows } from "../../../packages/server/src/routes/backup.routes.js";
-import { projectPersona } from "../../../packages/server/src/services/personas/persona-projector.js";
+import { sanitizeProfileTableRows } from "../../../packages/server/src/services/backup/profile-rows.js";
+import { projectPersona } from "../../../packages/shared/src/utils/persona-flat-view.js";
 import {
   createCharactersStorage,
   flatPersonaRow,
@@ -123,8 +123,8 @@ async function writeFormat10Profile(rows: Array<Record<string, unknown>>) {
 try {
   assert.equal(
     STORAGE_VERSION,
-    13,
-    "format 13 (summary entries in their own table) follows format 12, which files personas in the character tables",
+    14,
+    "format 14 (grouped package rows) follows 13 (summary entries) and 12 (personas in the character tables)",
   );
 
   // 1. A format-10 profile (flat persona rows) converts on boot and lands in `characters`: same flat
@@ -153,7 +153,7 @@ try {
       const kept = join(retiredDir(root), `${encodeShardKey(id)}.json`);
       assert.ok(readFileSync(kept).equals(bytes), `${id}'s original shard is kept byte-identical`);
     }
-    assert.equal(readManifest(root).version, 13, "the manifest moves to the current format 13");
+    assert.equal(readManifest(root).version, 14, "the manifest moves to the current format 14");
     assert.ok(existsSync(markerPath(root)), "the merge marker records the merged rows");
     const check = await createFileNativeDB();
     const [noticeRow] = await check.select().from(appSettings).where(eq(appSettings.key, "storage-migration-notice"));
@@ -334,9 +334,15 @@ try {
   }
 
   // 6b. A profile export writes personas flat, so a format-10 install can import it; importing it
-  // here converts it back to the same persona.
+  // here converts it back to the same persona, with the columns that are newer than format 11.
   {
-    const stored = migrateLegacyPersonaRow(legacyRow("persona-export", "Export"));
+    const newer = {
+      publicFace: "a well-known pianist",
+      imageNegativeTags: "blurry, hat",
+      wardrobe: JSON.stringify({ items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "a red coat" }] }),
+      trackerCustomFieldDefaults: JSON.stringify([{ name: "Injuries", value: "None" }]),
+    };
+    const stored = storedPersonaFromRow({ ...legacyRow("persona-export", "Export"), ...newer });
     const [exported] = sanitizeProfileTableRows("personas", [stored]);
     assert.equal(exported!.data, undefined, "no card blob in the exported row");
     assert.equal(exported!.name, "Export");
@@ -350,6 +356,12 @@ try {
       projectPersona(personaRowFromStored(migrateLegacyPersonaRow(exported!) as StoredPersonaRow)).nameAliases,
       ["Alias One", "Alias Two"],
       "aliases survive the profile import",
+    );
+    const restored = personaRowFromStored(migrateLegacyPersonaRow(exported!) as StoredPersonaRow);
+    assert.deepEqual(
+      Object.fromEntries(Object.keys(newer).map((key) => [key, restored[key as keyof typeof newer]])),
+      newer,
+      "columns newer than format 11 survive the profile import",
     );
   }
 
@@ -379,7 +391,7 @@ try {
       failed = true;
     }
     assert.equal(failed, true, "the injected write failure stops the first boot");
-    assert.equal(readManifest(root).version, 13, "the manifest already says 13, so older builds refuse the profile");
+    assert.equal(readManifest(root).version, 14, "the manifest already says 14, so older builds refuse the profile");
     assert.ok(existsSync(shardDir(root)), "the persona table is still in place");
     assert.equal(existsSync(markerPath(root)), false, "no marker before the rows are on disk");
     const db = await createFileNativeDB();
@@ -413,8 +425,8 @@ try {
     assert.equal(failed, true, "the injected write failure stops the first boot");
     assert.equal(
       existsSync(join(root, "manifest.json")) ? readManifest(root).version : null,
-      13,
-      "a primary manifest saying 13 exists before any merged row is written",
+      14,
+      "a primary manifest saying 14 exists before any merged row is written",
     );
   }
 
@@ -436,7 +448,7 @@ try {
       failed = true;
     }
     assert.equal(failed, true, "the injected write failure stops the first boot");
-    assert.equal(readManifest(root).version, 13, "a manifest saying 13 exists before any merged row is written");
+    assert.equal(readManifest(root).version, 14, "a manifest saying 14 exists before any merged row is written");
     const db = await createFileNativeDB();
     const stored = await selectPersonaRow(db, row.id);
     await db._fileStore.close();

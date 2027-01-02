@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   AGENT_SUITE_TRACKER_SLICES,
+  refreshUntouchedTrackerFields,
   TRACKER_SLICE_ERROR_KEYS,
   trackerSliceErrorMessage,
   type TrackerSliceError,
@@ -45,7 +46,11 @@ const englishLocale = JSON.parse(
     gameState.worldCustomFields,
   );
   assert.deepEqual(AGENT_SUITE_TRACKER_SLICES["persona-stats"]!.getValue(gameState), {
+    status: "Focused",
     personaStats: gameState.personaStats,
+    personaPools: [],
+    personaOutfit: "",
+    personaCustomFields: [],
     inventory: gameState.playerStats.inventory,
   });
   assert.deepEqual(
@@ -69,6 +74,59 @@ const englishLocale = JSON.parse(
     AGENT_SUITE_TRACKER_SLICES["persona-stats"]!.buildPatch(gameState, { personaStats: [] }),
     { personaStats: [] },
     "Dropping inventory from an AI rewrite must leave the saved inventory unchanged",
+  );
+
+  // #11894: every Persona Stats field saves on its own, and saving one never stores the empty stand-in of a field
+  // this chat doesn't have: an empty list means "the user removed them all", so the card's pools would never start.
+  const personaSlice = AGENT_SUITE_TRACKER_SLICES["persona-stats"]!;
+  const shownPersona = personaSlice.getValue(gameState) as Record<string, unknown>;
+  const pools = [{ name: "HP", value: 3, max: 9, color: "red" }];
+  const customFields = [{ name: "Reputation", value: "Feared" }];
+  assert.deepEqual(personaSlice.buildPatch(gameState, { ...shownPersona, personaPools: pools }), {
+    personaPools: pools,
+  });
+  for (const [key, value] of [
+    ["status", "Resting"],
+    ["personaOutfit", "Travel cloak"],
+    ["personaCustomFields", customFields],
+  ] as const) {
+    assert.deepEqual(
+      personaSlice.buildPatch(gameState, { ...shownPersona, [key]: value }),
+      { playerStats: { ...gameState.playerStats, [key]: value } },
+      `editing ${key} sends nothing else`,
+    );
+  }
+  assert.deepEqual(personaSlice.buildPatch(gameState, shownPersona), {}, "an unchanged draft sends nothing");
+  const personaState = {
+    ...gameState,
+    personaPools: pools,
+    playerStats: { ...gameState.playerStats, personaCustomFields: customFields },
+  };
+  assert.deepEqual(
+    personaSlice.buildPatch(personaState, { status: null, personaPools: [], personaCustomFields: [] }),
+    { personaPools: [], playerStats: { ...personaState.playerStats, status: "", personaCustomFields: [] } },
+    "clearing a stored field is kept",
+  );
+  for (const row of [null, { name: "Reputation" }, { name: " ", value: "Feared" }, { name: "Gold", value: 5 }]) {
+    assert.deepEqual(
+      personaSlice.buildPatch(gameState, { personaCustomFields: [...customFields, row] }),
+      { error: { code: "invalidPersonaCustomField" } },
+      "a custom field the trackers can't show is refused",
+    );
+  }
+
+  // The Agent Suite saves the whole draft over a fresh snapshot: what a reply changed meanwhile must survive.
+  const afterReply = { ...gameState, playerStats: { ...gameState.playerStats, status: "Running" } };
+  assert.deepEqual(
+    personaSlice.buildPatch(
+      afterReply,
+      refreshUntouchedTrackerFields(
+        { ...shownPersona, personaOutfit: "Travel cloak" },
+        shownPersona,
+        personaSlice.getValue(afterReply),
+      ),
+    ),
+    { playerStats: { ...afterReply.playerStats, personaOutfit: "Travel cloak" } },
   );
 
   // The Inventory Tracker editor must refuse malformed rows rather than normalize
@@ -100,7 +158,7 @@ const englishLocale = JSON.parse(
   const collectKeys = (value: unknown): string[] =>
     typeof value === "string" ? [value] : Object.values(value as object).flatMap(collectKeys);
   const trackerErrorKeys = collectKeys(TRACKER_SLICE_ERROR_KEYS);
-  assert.equal(trackerErrorKeys.length, 17, "every tracker slice error code has a key");
+  assert.equal(trackerErrorKeys.length, 22, "every tracker slice error code has a key");
   for (const key of trackerErrorKeys) {
     assert.equal(typeof englishLocale[key], "string", `${key} must exist in en.json`);
   }
@@ -123,7 +181,11 @@ const englishLocale = JSON.parse(
     [sliceError("persona-stats", []), "Persona stats data must be a JSON object"],
     [sliceError("persona-stats", { personaStats: {} }), "Persona stats must be a JSON array"],
     [sliceError("persona-stats", { inventory: {} }), "Inventory must be a JSON array"],
-    [sliceError("custom-tracker", {}), "Custom tracker fields must be a JSON array"],
+    [sliceError("persona-stats", { personaPools: null }), "RPG pools must be a JSON array"],
+    [sliceError("persona-stats", { personaCustomFields: {} }), "Persona custom fields must be a JSON array"],
+    [sliceError("persona-stats", { status: 4 }), "Status must be text"],
+    [sliceError("persona-stats", { personaOutfit: [] }), "Outfit must be text"],
+    [sliceError("custom-tracker", {}), "Custom Tracker fields must be a JSON array"],
     [sliceError("inventory-tracker", null), "Inventory Tracker data must be a JSON object"],
     [
       sliceError("inventory-tracker", { currencies: [] }),

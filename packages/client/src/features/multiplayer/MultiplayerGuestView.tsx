@@ -85,6 +85,12 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
     kick: labels.eventKick,
     pause: labels.eventPause,
     resume: labels.eventResume,
+    "wordless-turn": labels.eventWordlessTurn,
+  };
+  const brokenTurnLabels = {
+    cut: labels.brokenTurnCut,
+    refusal: labels.brokenTurnRefusal,
+    wordless: labels.brokenTurnWordless,
   };
   const waitingPlayers = snapshot?.players.filter(
     (player) => round?.requiredParticipantIds.includes(player.id) && !round.submittedParticipantIds.includes(player.id),
@@ -613,6 +619,11 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
                       message.text
                     )}
                   </p>
+                  {message.brokenTurn && (
+                    <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                      {brokenTurnLabels[message.brokenTurn]}
+                    </p>
+                  )}
                   {!!message.reactions?.length && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {message.reactions.map((reaction, index) => (

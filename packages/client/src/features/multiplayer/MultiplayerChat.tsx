@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
+  gameCombatStyleInPlay,
   multiplayerErrorCodeSchema,
   multiplayerHostBodySchema,
   type Chat,
@@ -23,7 +24,9 @@ import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { chatKeys, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { useCharacters } from "../../hooks/use-characters";
+import { useCardDetails } from "../../hooks/use-chat-cards";
+import { CardDetailsError } from "../../components/characters/CardDetailsError";
+import { useGameRuleset } from "../../hooks/use-game-ruleset";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
@@ -41,7 +44,6 @@ import {
   MultiplayerPasswordField,
   MultiplayerPersonaFields,
   MULTIPLAYER_BUTTON_CLASS,
-  MULTIPLAYER_INPUT_CLASS,
 } from "./MultiplayerFields";
 import {
   MultiplayerAwayPlayers,
@@ -53,6 +55,7 @@ import { MultiplayerBlankSheets } from "./MultiplayerBlankSheets";
 import { MultiplayerParticipantControls } from "./MultiplayerParticipantControls";
 import { useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { Input } from "../../components/ui/Input";
 
 const ChatSetupWizard = lazy(() =>
   import("../../components/chat/ChatSetupWizard").then((module) => ({ default: module.ChatSetupWizard })),
@@ -289,8 +292,14 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     !!metadata.gameId &&
     (metadata.gameSessionStatus === "active" || metadata.gameSessionStatus === "concluded") &&
     !!renderGame;
+  // A narrated fight has no battle to play on the Game screen: the round goes on in the room as ever.
+  const gameRuleset = useGameRuleset(metadata);
+  const fightsNarrated =
+    gameCombatStyleInPlay(metadata, gameRuleset.status === "ok" ? gameRuleset.definition : null) === "narrated";
   const fighting =
-    gameOpenable && (host.snapshot.game?.state === "combat" || (!!host.snapshot.fight && !host.snapshot.fight.over));
+    gameOpenable &&
+    ((host.snapshot.game?.state === "combat" && !fightsNarrated) ||
+      (!!host.snapshot.fight && !host.snapshot.fight.over));
   // Outside a fight the host can open the Game screen too, for the party's sheets. A fight starting or ending goes back to the screen it belongs on.
   const [screen, setScreen] = useState<"auto" | "room" | "game">("auto");
   useEffect(() => {
@@ -306,8 +315,8 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
       : undefined,
   );
   const [setupSaving, setSetupSaving] = useState(false);
-  // A connection the host picks in Chat Settings before the start is the Game Master's from then on
-  // (Start game went back to the one the setup was made with).
+  // A connection the host picks in Chat Settings before the start is the Game Master's from then
+  // on.
   const chatConnectionId = chat.connectionId ?? null;
   const seenConnectionId = useRef(chatConnectionId);
   useEffect(() => {
@@ -609,7 +618,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
           {gameOpenable && !fighting && (
             <MultiplayerBlankSheets metadata={metadata} onOpen={gameShown ? undefined : () => setScreen("game")} />
           )}
-          {/* Kept mounted while the room is shown, so going back finds the board as it was (drawn again at the deploy, it came back without its board). */}
+          {/* Kept mounted while the room is shown, so going back finds the board as it was. */}
           {gameMounted && (
             <div className={`relative min-h-0 flex-1 flex-col ${gameShown ? "flex" : "hidden"}`}>
               <HostGameTurn value={canAct ? submitTurn : null}>{renderGame!()}</HostGameTurn>
@@ -639,6 +648,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
                     !(await showConfirmDialog({
                       title: t("multiplayer.host.stop"),
                       message: t("multiplayer.host.stopConfirm"),
+                      confirmLabel: t("multiplayer.host.stop"),
                       tone: "destructive",
                     }))
                   )
@@ -694,12 +704,14 @@ function MultiplayerHostReview({
 }) {
   const { t } = useTranslation();
   const status = useMultiplayerStatus();
-  const { data: characters = [] } = useCharacters();
-  const selectedIds = new Set([
-    ...chat.characterIds,
-    ...(chat.metadata.gameSetupConfig?.partyCharacterIds ?? []),
-    ...(chat.metadata.gameSetupConfig?.gmCharacterId ? [chat.metadata.gameSetupConfig.gmCharacterId] : []),
-  ]);
+  const setup = chat.mode === "game" ? chat.metadata.gameSetupConfig : null;
+  const gmId = setup?.gmMode === "character" ? setup.gmCharacterId : null;
+  const selectedIds = [...chat.characterIds, ...(setup?.partyCharacterIds ?? []), ...(gmId ? [gmId] : [])].filter(
+    (id) => typeof id === "string" && id.length > 0,
+  );
+  const { data: characters, isLoading, failed } = useCardDetails(selectedIds);
+  const retryable = failed.filter((card) => !card.missing);
+  const cardsReady = !isLoading && retryable.length === 0;
   const [publicOrigin, setPublicOrigin] = useState("");
   const validOrigin = multiplayerHostBodySchema.shape.publicOrigin.safeParse(publicOrigin).success;
   const invalidOrigin = !!publicOrigin && !validOrigin;
@@ -729,30 +741,31 @@ function MultiplayerHostReview({
         <p className="text-xs leading-relaxed">{t("multiplayer.host.disclosure")}</p>
         <div className="space-y-2">
           <h2 className="text-sm font-semibold">{t("multiplayer.host.selectedCharacters")}</h2>
-          {characters
-            .filter(
-              (character): character is { id: string; data: unknown } =>
-                typeof character.id === "string" && selectedIds.has(character.id) && "data" in character,
-            )
-            .map((character) => {
-              const data = parseCharacterDisplayData(character);
-              return (
-                <details key={character.id} className="border-b border-[var(--border)] py-2">
-                  <summary className="cursor-pointer break-words text-xs font-medium">
-                    {data.name} ·{" "}
-                    {t(
-                      character.id === chat.metadata.gameSetupConfig?.gmCharacterId
-                        ? "multiplayer.guest.gm"
-                        : "multiplayer.guest.ai",
-                    )}
-                  </summary>
-                  <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
-                    {data.description}
-                  </p>
-                </details>
-              );
-            })}
-          {selectedIds.size === 0 && (
+          {retryable.length > 0 && (
+            <CardDetailsError onRetry={() => retryable.forEach((card) => void card.refetch())} />
+          )}
+          {failed.map(({ id, missing }) =>
+            missing ? (
+              <p key={id} className="text-xs text-[var(--muted-foreground)]">
+                {t("multiplayer.host.characterUnavailable")} ·{" "}
+                {t(id === gmId ? "multiplayer.guest.gm" : "multiplayer.guest.ai")}
+              </p>
+            ) : null,
+          )}
+          {characters.map((character) => {
+            const data = parseCharacterDisplayData(character);
+            return (
+              <details key={character.id} className="border-b border-[var(--border)] py-2">
+                <summary className="cursor-pointer break-words text-xs font-medium">
+                  {data.name} · {t(character.id === gmId ? "multiplayer.guest.gm" : "multiplayer.guest.ai")}
+                </summary>
+                <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
+                  {data.description}
+                </p>
+              </details>
+            );
+          })}
+          {cardsReady && failed.length === 0 && characters.length === 0 && (
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(chat.mode === "game" ? "multiplayer.host.standaloneGm" : "multiplayer.host.noCharacters")}
             </p>
@@ -762,7 +775,7 @@ function MultiplayerHostReview({
         <MultiplayerHostingHelp tlsAvailable={tlsAvailable} />
         <label className="block space-y-1 text-xs font-medium">
           <span>{t("multiplayer.host.origin")}</span>
-          <input
+          <Input
             type="url"
             value={publicOrigin}
             autoCapitalize="off"
@@ -772,7 +785,7 @@ function MultiplayerHostReview({
             maxLength={256}
             placeholder={t("multiplayer.host.originPlaceholder")}
             onChange={(event) => setPublicOrigin(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
           />
         </label>
         <p
@@ -784,11 +797,11 @@ function MultiplayerHostReview({
         <MultiplayerPasswordField value={password} onChange={setPassword} creating />
         <label className="block space-y-1 text-xs font-medium">
           <span>{t("multiplayer.displayName")}</span>
-          <input
+          <Input
             maxLength={80}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
           />
         </label>
         <MultiplayerPersonaFields value={persona} onChange={setPersona} game={chat.mode === "game"} />
@@ -805,6 +818,7 @@ function MultiplayerHostReview({
             className={MULTIPLAYER_BUTTON_CLASS}
             disabled={
               !tlsAvailable ||
+              !cardsReady ||
               !consent ||
               !multiplayerHostBodySchema.shape.password.safeParse(password).success ||
               !displayName.trim() ||

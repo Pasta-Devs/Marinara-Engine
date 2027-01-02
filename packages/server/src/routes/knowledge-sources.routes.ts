@@ -5,6 +5,7 @@ import { basename, extname, relative, resolve, sep } from "../platform/host-path
 import { nanoid } from "nanoid";
 import { makeFolder, makeFolderSync, readFileBytes } from "../platform/files.js";
 import { openMediaStore } from "../platform/media-store.js";
+import { completeUpload } from "../utils/media-file-security.js";
 import { notFound } from "../utils/not-found.js";
 import {
   filePageStatus,
@@ -233,7 +234,6 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   });
 
-  // Upload a new source file
   app.post("/upload", async (req, reply) => {
     await makeFolder(sources.root);
     const data = await req.file();
@@ -252,7 +252,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     const filename = `${id}${ext}`;
 
     // Streamed to a temporary name as it arrives, then renamed into place.
-    await sources.write(filename, data.file);
+    await sources.write(filename, completeUpload(data.file));
 
     const fileInfo = await sources.stat(filename);
     if (!fileInfo) throw new Error(`Knowledge source ${filename} is missing after its upload`);
@@ -273,7 +273,6 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return entry;
   });
 
-  // Delete a source file
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     const meta = await readMeta();

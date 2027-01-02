@@ -6,12 +6,15 @@ import { readAppError, type AppErrorInfo } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { i18n } from "../localization/i18n";
 import { ApiError } from "./api-client";
+import { askProviderPermission } from "../stores/provider-permission.store";
 import { executeStateNavigation } from "./state-navigation";
 
 export type DescribedError = {
   message: string;
   /** Set when a setting can fix it: the toast and banners offer an "Open setting" button. */
   openSetting?: () => void;
+  /** What that button says, when it is not "Open setting". */
+  openLabel?: string;
 };
 
 // The status lines of a 5xx with nothing more to say; an empty 5xx's ApiError carries its status text.
@@ -36,11 +39,21 @@ function describeAppError(info: AppErrorInfo): DescribedError {
   switch (info.code) {
     case "catalog_unreachable":
       return { message: i18n.t("errors.catalogUnreachable") };
+    case "text_exceeds_context":
+      return { message: i18n.t("errors.textExceedsContext") };
     case "generation_timeout":
       return {
         message: i18n.t(`errors.generationTimeout.${info.params.task}`, { duration: duration(info.params.seconds) }),
         ...(info.params.setting ? { openSetting: openRequestTimeouts } : {}),
       };
+    case "provider_permission": {
+      const { host } = info.params;
+      return {
+        message: i18n.t("errors.providerPermission", { host }),
+        openSetting: () => askProviderPermission(host),
+        openLabel: i18n.t("connections.permission.allow"),
+      };
+    }
   }
 }
 
@@ -54,25 +67,34 @@ export function describeError(error: unknown, fallback: string): DescribedError 
   return { message };
 }
 
+/** Whether a test failed only because its provider waits for the person's permission. The question then comes back. */
+export function askAfterPermissionRefusal(error: unknown): boolean {
+  const info = error instanceof ApiError ? readAppError(error.payload) : null;
+  if (info?.code !== "provider_permission") return false;
+  askProviderPermission(info.params.host);
+  return true;
+}
+
 /**
- * `toast.error` with the described message, plus an "Open setting" action when a setting can fix it.
- * `beforeOpenSetting` runs first: a caller in a modal closes it there, so its focus trap doesn't hold the keyboard.
+ * The toast button that fixes a described error, or nothing. `beforeOpenSetting` runs first: a caller in a modal
+ * closes it there, so its focus trap doesn't hold the keyboard.
  */
+export function errorAction({ openSetting, openLabel }: DescribedError, beforeOpenSetting?: () => void) {
+  if (!openSetting) return {};
+  return {
+    action: {
+      label: openLabel ?? i18n.t("errors.openSetting"),
+      onClick: () => {
+        beforeOpenSetting?.();
+        openSetting();
+      },
+    },
+  };
+}
+
+/** `toast.error` with the described message, plus a button when a setting can fix it. */
 export function toastError(error: unknown, fallback: string, beforeOpenSetting?: () => void): DescribedError {
   const described = describeError(error, fallback);
-  const { openSetting } = described;
-  toast.error(described.message, {
-    ...(openSetting
-      ? {
-          action: {
-            label: i18n.t("errors.openSetting"),
-            onClick: () => {
-              beforeOpenSetting?.();
-              openSetting();
-            },
-          },
-        }
-      : {}),
-  });
+  toast.error(described.message, errorAction(described, beforeOpenSetting));
   return described;
 }

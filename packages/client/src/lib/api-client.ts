@@ -1,8 +1,18 @@
 import { CSRF_HEADER, CSRF_HEADER_VALUE, isJsonRecord } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { i18n } from "../localization/i18n";
-import { saveExportFile, showExportError, type ExportSaveStatus } from "./file-download";
-import { showGenerationFallbackHeader, showGenerationFallbackToast } from "./generation-fallback-notice";
+import {
+  exportRequestHeaders,
+  savedByApp,
+  saveExportFile,
+  showExportError,
+  type ExportSaveStatus,
+} from "./file-download";
+import {
+  readGenerationFallbackHeader,
+  showGenerationFallbackHeader,
+  showGenerationFallbackToast,
+} from "./generation-fallback-notice";
 
 const BASE = "/api";
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -341,6 +351,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function isPackageStarting(res: Response): Promise<boolean> {
+  const body = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  return body?.code === "CAPABILITY_PACKAGE_STARTING";
+}
+
+/** Ends early when `signal` aborts. */
+function retryDelay(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    if (signal?.aborted) done();
+    else signal?.addEventListener("abort", done);
+  });
+}
+
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   if (typeof window !== "undefined") {
     if (!migrationFinished && !adminAccessMigration && migrationAttempts < 3 && Date.now() >= migrationRetryAt) {
@@ -371,12 +403,21 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
     headers.set("Content-Type", "application/json");
   }
 
-  return fetch(`${BASE}${path}`, {
-    ...init,
-    headers,
-    // A caller may opt into revalidation ("no-cache") for a large read the server tags with an ETag.
-    cache: init?.cache ?? "no-store",
-  });
+  const send = () =>
+    fetch(`${BASE}${path}`, {
+      ...init,
+      headers,
+      // A caller may opt into revalidation ("no-cache") for a large read the server tags with an ETag.
+      cache: init?.cache ?? "no-store",
+    });
+  let res = await send();
+  // A package's routes answer this while it starts. A read waits it out, so no screen ends in an error.
+  while (method === "GET" && res.status === 503 && (await isPackageStarting(res))) {
+    await retryDelay((Number(res.headers.get("Retry-After")) || 2) * 1_000, init?.signal);
+    init?.signal?.throwIfAborted();
+    res = await send();
+  }
+  return res;
 }
 
 async function readDownloadFilename(res: Response, fallbackFilename: string) {
@@ -392,20 +433,21 @@ async function readDownloadFilename(res: Response, fallbackFilename: string) {
 
 /**
  * Fetch and save an export. A failed request or body read shows one error toast and rejects; otherwise the
- * save's status says whether the file was saved, offered for a later tap on iOS, cancelled or failed.
+ * save's status says whether the file was saved, left for the person to finish on iOS, cancelled or failed.
  */
 async function saveDownload(
-  fetchResponse: () => Promise<Response>,
+  fetchResponse: (headers: Record<string, string>) => Promise<Response>,
   fallbackFilename: string,
 ): Promise<ExportSaveStatus> {
   let blob: Blob;
   let filename: string;
   try {
-    const res = await fetchResponse();
+    const res = await fetchResponse(exportRequestHeaders(fallbackFilename));
     if (!res.ok) {
       const payload = await res.json().catch(() => ({ error: res.statusText }));
       throw new ApiError(res.status, payload.error ?? "Download failed", payload);
     }
+    if (await savedByApp(res)) return "prompted";
     filename = await readDownloadFilename(res, fallbackFilename);
     blob = await res.blob();
   } catch (error) {
@@ -453,12 +495,12 @@ export const api = {
 
   /** Download a JSON endpoint as a file (triggers browser save-as). */
   download: (path: string, fallbackFilename = "export.json", init?: RequestInit) =>
-    saveDownload(() => apiFetch(path, init), fallbackFilename),
+    saveDownload((headers) => apiFetch(path, { headers, ...init }), fallbackFilename),
 
   /** Download a POST endpoint as a file (useful for bulk exports). */
   downloadPost: (path: string, body: unknown, fallbackFilename = "export.bin") =>
-    saveDownload(async () => {
-      const res = await apiFetch(path, { method: "POST", body: JSON.stringify(body) });
+    saveDownload(async (headers) => {
+      const res = await apiFetch(path, { method: "POST", body: JSON.stringify(body), headers });
       showGenerationFallbackHeader(res);
       return res;
     }, fallbackFilename),
@@ -547,6 +589,10 @@ export const api = {
     if (watchPendingRead) document.addEventListener("visibilitychange", onVisibility);
 
     try {
+      // A fallback chosen before the stream began is in the header; the reader gets it as the event a later one sends.
+      const headerNotice = readGenerationFallbackHeader(res);
+      if (headerNotice !== undefined) yield { type: "fallback_used", data: headerNotice };
+
       while (true) {
         const read = reader.read();
         readPending = true;

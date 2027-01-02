@@ -1,20 +1,24 @@
 // Character Tracker results: the characters present in the scene, saved on the message's game-state snapshot.
 //
-// Until #9508 only normal generation filled avatars, drew NPC portraits and wrote NPC encounters to the journal; the
-// retry route was split out (4d191fcdfd) four days before those were added (74e8a26aad), and nothing in
-// the history says a re-run should skip them. Each extra is its own step below, switched per route in
-// CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
+// Each extra (avatars, NPC portraits, journal encounters) is its own step below, switched per route in
+// CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs (#9508).
 import {
   addDefaultCustomFields,
   applyTrackerFieldLocksToGameStatePatch,
+  CHARACTER_TRACKER_FIELDS,
+  isJsonRecord,
+  isNamedTrackerRow,
   isTrackerRowsUpdate,
+  mapTrackerReplyRows,
   omitCharacterTrackerFields,
   resolveCharacterTrackerFieldSettings,
   normalizeTrackerFieldLocks,
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
   normalizeTextForMatch,
+  pickTrackerReplyFields,
   readTrackerWardrobeChanges,
+  trackerReplyText,
   type AgentResult,
   type GameNpc,
 } from "@marinara-engine/shared";
@@ -56,6 +60,8 @@ export const CHARACTER_TRACKER_STEPS: Record<
 > = {
   generate: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
   retry: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
+  // A backfill's steps only work out the state. Its end result comes in as a `retry` and does the rest once.
+  backfill: { fillAvatars: false, drawPortraits: false, journal: false, wardrobe: true },
 };
 
 /** NPC portraits being drawn right now, per chat. A second re-run while one is still drawing skips that NPC. */
@@ -68,36 +74,38 @@ function portraitKey(chatId: string, character: TrackedCharacter): string {
 }
 
 /**
- * Row fields the server and the UI own: avatar, crop, portrait framing, id aliases and former ids. The model
- * never sees them (#9555), so a value it sends is a guess; dropping it before the merge keeps the
+ * What a reply may set on a character row, and on a row of its stats. The rest is dropped before the merge: a lock, or
+ * anything else the row does not have (#11760), and what the server and the UI own (avatar, crop, portrait framing, id
+ * aliases and former ids). The model never sees those (#9555), so a value it sends is a guess; dropping it keeps the
  * stored, card or server-resolved value, exactly as when the model leaves the field out.
  */
-const SERVER_OWNED_CHARACTER_FIELDS = [
-  "avatarPath",
-  "avatarCrop",
-  "scenePortraitPath",
-  "portraitFocusX",
-  "portraitFocusY",
-  "portraitZoom",
-  "idAliases",
-  "formerIds",
-] as const;
+const REPLY_CHARACTER_FIELDS = ["characterId", "name", "customFields", ...CHARACTER_TRACKER_FIELDS];
+const REPLY_STAT_FIELDS = ["name", "value", "max", "color"];
 
-function withoutServerOwnedFields(row: unknown): unknown {
-  if (!row || typeof row !== "object" || Array.isArray(row)) return row;
-  if (!SERVER_OWNED_CHARACTER_FIELDS.some((field) => field in row)) return row;
-  const next = { ...(row as Record<string, unknown>) };
-  for (const field of SERVER_OWNED_CHARACTER_FIELDS) delete next[field];
+function characterRowFromReply(row: unknown): unknown {
+  const next = pickTrackerReplyFields(row, REPLY_CHARACTER_FIELDS);
+  if (!isJsonRecord(next)) return next;
+  if (Array.isArray(next.stats)) next.stats = next.stats.map((stat) => pickTrackerReplyFields(stat, REPLY_STAT_FIELDS));
+  if (isJsonRecord(next.customFields)) {
+    next.customFields = Object.fromEntries(
+      Object.entries(next.customFields).map(([name, value]) => [name, trackerReplyText(value)]),
+    );
+  }
   return next;
 }
 
-/** Strips server-owned fields from full-array output and from incremental `updates` rows. */
-export function stripServerOwnedCharacterFields(presentCharacters: unknown): unknown {
-  if (Array.isArray(presentCharacters)) return presentCharacters.map(withoutServerOwnedFields);
-  if (isTrackerRowsUpdate(presentCharacters) && Array.isArray(presentCharacters.updates)) {
-    return { ...presentCharacters, updates: presentCharacters.updates.map(withoutServerOwnedFields) };
-  }
-  return presentCharacters;
+/** A row that says who it is, by name or by id. Any other would save a nameless character (#11760). */
+function identifiesCharacter(row: unknown): boolean {
+  return (
+    isNamedTrackerRow(row) || (isJsonRecord(row) && typeof row.characterId === "string" && !!row.characterId.trim())
+  );
+}
+
+/** The reply's character rows as they may be saved: a full list, or the `updates` of an incremental reply. */
+function characterRowsFromReply(presentCharacters: unknown): unknown {
+  const rows = mapTrackerReplyRows(presentCharacters, characterRowFromReply);
+  // An incremental reply's rows are matched by name or id, so one with neither never gets in.
+  return Array.isArray(rows) ? rows.filter(identifiesCharacter) : rows;
 }
 
 /** Every card in the chat, the active ones first: tracked rows link to switched-off characters too. */
@@ -142,6 +150,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       tracked = { characters: handover.previousCharacters, fieldLocks: handover.fieldLocks };
     } catch (err) {
       deps.signal?.throwIfAborted();
+      if (deps.strict) throw err;
       logger.warn(err, "[agent-effects] tracker wardrobe: could not read the tracker locks origin=%s", deps.origin);
       return;
     }
@@ -159,14 +168,13 @@ async function applyPresentCharacters(
   const steps = CHARACTER_TRACKER_STEPS[deps.origin];
   try {
     const data = result.data as Record<string, unknown>;
-    if (
-      !isTrackerRowsUpdate(data.presentCharacters) &&
-      (!Array.isArray(data.presentCharacters) || data.presentCharacters.length === 0)
-    ) {
+    const reported = characterRowsFromReply(data.presentCharacters);
+    if (!isTrackerRowsUpdate(reported) && (!Array.isArray(reported) || reported.length === 0)) {
       // `wardrobe` is an outfit change for applyTrackerWardrobeChanges, not character rows (#10134).
       const resultKeys = Object.keys(data).filter((key) => key !== "wardrobe");
+      const emptyList = Array.isArray(data.presentCharacters) && data.presentCharacters.length === 0;
       // `{}` and an empty list are the prompt's no-change replies; any other shape is lost output (#7208).
-      logger[resultKeys.length === 0 || Array.isArray(data.presentCharacters) ? "debug" : "warn"](
+      logger[resultKeys.length === 0 || emptyList ? "debug" : "warn"](
         "[agent-effects] character-tracker emitted no presentCharacters origin=%s (result keys: %s); keeping existing snapshot",
         deps.origin,
         resultKeys.join(", ") || "none",
@@ -249,7 +257,7 @@ async function applyPresentCharacters(
         : [...new Set([...fieldSettings.fieldsOff, ...startFieldsOff])];
     let characters =
       resolveTrackerGroupUpdate(
-        omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),
+        omitCharacterTrackerFields(reported, fieldSettings.fieldsOff),
         previousCharacters,
         lockState,
         "presentCharacters",
@@ -272,6 +280,12 @@ async function applyPresentCharacters(
       skipFramingFor: preservedFromPrevious,
       keepFields: preserveOmittedFields,
     });
+    // Someone who left and came back has no stored row to merge onto. What an incremental reply leaves out is unchanged,
+    // so it comes from their last known row (#12243).
+    if (isTrackerRowsUpdate(reported)) {
+      const returned = characters.filter((row) => seenBefore.has(row) && !preservedFromPrevious.has(row));
+      preserveTrackerCharacterUiFields(returned, history, { keepFields: CHARACTER_TRACKER_FIELDS });
+    }
     // A character tracked for the first time starts with the default custom fields, for the tracker to fill (#10266).
     if (fieldSettings.defaultCustomFields.length > 0) {
       for (const character of characters) {
@@ -340,7 +354,11 @@ async function applyPresentCharacters(
     deps.trackers.emitGameStatePatch({ presentCharacters: characters, ...movedKeys });
     const activeCharacters = omitCharacterTrackerFields(characters, fieldSettings.fieldsOff);
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
-    if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
+    if (steps.drawPortraits) {
+      const draw = () => drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
+      if (deps.strict) deps.strict.afterAll.push(draw);
+      else draw();
+    }
 
     if (steps.journal) {
       await journalNewNpcs(activeCharacters, previousCharacters, cards, deps);
@@ -349,6 +367,7 @@ async function applyPresentCharacters(
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
+    if (deps.strict) throw err;
     logger.error(
       err,
       "[agent-effects] Failed to apply character-tracker update origin=%s chatId=%s messageId=%s swipeIndex=%d",
@@ -511,10 +530,10 @@ function trackedField(character: TrackedCharacter, key: string, max: number): st
 }
 
 /**
- * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met mid-session
- * reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing else comes
- * back to say what they look like, so images and the GM kept seeing a bare name. Only blank fields are written:
- * what setup, the model, the world or the user gave an NPC stays.
+ * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met
+ * mid-session reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing
+ * else comes back to say what they look like, so images and the GM would only see a bare name. Only blank fields
+ * are written: what setup, the model, the world or the user gave an NPC stays.
  */
 async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResultEffectDeps): Promise<void> {
   const byName = new Map<string, TrackedCharacter>();

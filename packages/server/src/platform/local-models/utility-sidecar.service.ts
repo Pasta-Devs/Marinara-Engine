@@ -113,9 +113,8 @@ function assertInsideUtilityDir(candidate: string): string {
 /**
  * A model id is a plain name, and it is rejected rather than normalized.
  *
- * Normalizing was a trap: "a/b" and "a_b" collapsed onto the same directory, and an
- * empty id resolved to the utility root itself — so removing it would have taken the
- * whole directory with it.
+ * Normalizing is a trap: "a/b" and "a_b" would collapse onto the same directory, and an empty id
+ * would resolve to the utility root itself, so removing it would take the whole directory with it.
  */
 function assertValidModelId(modelId: string): string {
   if (!/^[A-Za-z0-9._-]+$/.test(modelId) || modelId === "." || modelId === "..") {
@@ -330,9 +329,9 @@ export class UtilitySidecarService {
   /**
    * Remove an installed model, stopping it first if it is the one running.
    *
-   * Without the stop, the deleted model kept serving: the child stayed ready, and a
-   * later ensureRunning() handed that same process back for whatever was selected
-   * next. The slot would answer as a model that no longer exists on disk.
+   * Without the stop, the deleted model would keep serving: the child stays ready, and a later
+   * ensureRunning() hands that same process back for whatever is selected next. The slot would
+   * answer as a model that no longer exists on disk.
    */
   async removeModel(modelId: string): Promise<void> {
     assertValidModelId(modelId);
@@ -401,13 +400,13 @@ export class UtilitySidecarService {
   /**
    * Choose which model this slot serves.
    *
-   * Stops a process that is serving something else first. Otherwise the running child
-   * stayed up and ensureRunning() returned it as ready, so status and routing reported
-   * the newly selected model while the old one was still answering every request.
+   * Stops a process that is serving something else first. Otherwise the running child stays up and
+   * ensureRunning() returns it as ready, so status and routing report the newly selected model
+   * while the old one still answers every request.
    */
   async setActiveModel(modelId: string | null): Promise<UtilitySidecarConfig> {
-    // null is the only way to clear the selection. An empty string used to slip
-    // through as "clear", which quietly turns a malformed request into a state change.
+    // null is the only way to clear the selection. Reading an empty string as "clear" would quietly
+    // turn a malformed request into a state change.
     if (modelId !== null) {
       assertValidModelId(modelId);
       if (!this.config.models[modelId]) throw new Error(`No utility model installed as ${modelId}`);
@@ -420,9 +419,9 @@ export class UtilitySidecarService {
   }
 
   // process
-  /** Start the utility process if it is not already up. Never touches the main one. */
   /**
-   * Start the utility process if what is running is not already the selected model.
+   * Start the utility process if what is running is not already the selected model. Never touches
+   * the main one.
    *
    * The identity check is re-made after waiting on an in-flight start: a caller that
    * joins model A's startup and then finds model B selected must not be handed A's
@@ -572,14 +571,13 @@ export class UtilitySidecarService {
     this.startupError = "The utility model did not become ready in time";
   }
 
-  /** Stop only this process. The main sidecar is never signalled from here. */
   /**
-   * Stop the utility process and wait for it to actually be gone.
+   * Stop the utility process and wait for it to actually be gone. The main sidecar is never
+   * signalled from here.
    *
-   * `child.killed` only records that a signal was sent, not that the process exited,
-   * so the old SIGKILL fallback could never fire and this could return while
-   * llama-server still held the model file open — which is exactly when the caller
-   * goes on to delete or replace it.
+   * `child.killed` only records that a signal was sent, not that the process exited. Returning on
+   * it would leave llama-server holding the model file open just when the caller goes on to delete
+   * or replace it.
    */
   async stop(): Promise<void> {
     // Join an in-progress shutdown rather than starting a second one.

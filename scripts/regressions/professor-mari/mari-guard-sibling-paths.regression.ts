@@ -30,6 +30,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import {
+  LIBRARY_LEFTOVER_HEADER,
   resolveWorkspaceMutationVerification,
   workspaceMutationTargetForPath,
   type WorkspaceCommandResult,
@@ -138,7 +139,7 @@ for (const blocked of [
   "rm docker-compose.yml",
   "touch android/app/build.gradle",
   "true && tee package.json < input.txt",
-  String.raw`echo x > win\installer\install.bat`,
+  String.raw`echo x > win\installer\installer.nsi`,
   // Quoted targets and heredocs - the shapes LLMs actually write
   'echo x > "package.json"',
   "cat > 'start.sh' <<'EOF'",
@@ -202,14 +203,14 @@ const NO_SPAWN_BRIDGE = /(?:(?!spawnWorkspaceSandboxedShell)[^])*?/u.source;
 assert.match(
   flatAgentSource,
   new RegExp(
-    `if \\(directMariArgv && !codeCheck\\) return this\\.commandMariDirect\\(command, directMariArgv\\);${NO_SPAWN_BRIDGE}if \\(commandEmbedsMariCliMutation\\(command\\.toLowerCase\\(\\)\\)\\) \\{ throw new Error\\(${NO_SPAWN_BRIDGE}cannot run inside the shell sandbox`,
+    `if \\(directMariArgv && !codeCheck\\) return this\\.commandMariDirect\\(command, directMariArgv, signal\\);${NO_SPAWN_BRIDGE}if \\(shellEmbedsMariWrite\\(command\\)\\) throw new Error\\(MARI_IN_SANDBOX_REFUSAL\\);`,
     "u",
   ),
 );
 assert.match(
   flatAgentSource,
   new RegExp(
-    `if \\(directMariArgv && !codeCheck\\) return this\\.commandMariDirect\\(command, directMariArgv\\);${NO_SPAWN_BRIDGE}if \\(bashCommandTargetsSensitivePath\\(command\\)\\) \\{ throw new Error\\(${NO_SPAWN_BRIDGE}The shell sandbox blocks writes to those silently${NO_SPAWN_BRIDGE}spawnWorkspaceSandboxedShell`,
+    `if \\(directMariArgv && !codeCheck\\) return this\\.commandMariDirect\\(command, directMariArgv, signal\\);${NO_SPAWN_BRIDGE}if \\(bashCommandTargetsSensitivePath\\(command\\)\\) \\{ throw new Error\\(${NO_SPAWN_BRIDGE}The shell sandbox blocks writes to those silently${NO_SPAWN_BRIDGE}spawnWorkspaceSandboxedShell`,
     "u",
   ),
 );
@@ -587,6 +588,14 @@ const nestedMarker = {
   success: true,
 };
 assert.equal(resolveWorkspaceMutationVerification([nestedMarker]), "staged");
+// A line refused for a manifest in a library folder failed, but the card it left for another file still waits.
+const refusedLine = (after: string) => ({
+  ...stagedBash,
+  success: false,
+  output: `${LIBRARY_LEFTOVER_HEADER}${after}`,
+});
+assert.equal(resolveWorkspaceMutationVerification([refusedLine(stagedBash.output)]), "staged");
+assert.equal(resolveWorkspaceMutationVerification([refusedLine(echoForgery.output)]), "none");
 // The composition flattens the command string, so a newline smuggled into it
 // can never mint an engine line - pin the sanitizer at both composers.
 assert.match(flatAgentSource, /function engineLineText\(value: string\): string \{ return value\.replace\(/u);

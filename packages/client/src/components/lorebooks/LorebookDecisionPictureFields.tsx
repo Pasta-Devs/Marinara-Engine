@@ -12,6 +12,8 @@ interface Props {
   onChange: (patch: { decisionPictures?: number; decisionMediaWithin?: number | null }) => void;
   /** "overhaul" uses the entry editor's own field styles; "classic" the older editor's. */
   variant: "overhaul" | "classic";
+  /** Small fields, for chat settings. */
+  compact?: boolean;
 }
 
 /**
@@ -19,11 +21,12 @@ interface Props {
  * about what was written. Greyed out, with an ⓘ that says why, unless the selected
  * decision model reads pictures.
  */
-export function LorebookDecisionPictureFields({ pictures, mediaWithin, onChange, variant }: Props) {
+export function LorebookDecisionPictureFields({ pictures, mediaWithin, onChange, variant, compact }: Props) {
   const { t } = useTranslation();
   const readsPictures = useDecisionReadsPictures();
+  const off = !readsPictures && pictures === 0 && mediaWithin === null;
   const overhaul = variant === "overhaul";
-  const selectClass = overhaul ? undefined : "mari-editor-field w-full px-2 py-1.5 text-xs";
+  const selectClass = overhaul ? undefined : cn("mari-editor-field w-full", compact && "mari-chrome-field--compact");
   const labelClass = overhaul
     ? "ov-lf"
     : "flex min-w-0 flex-col gap-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
@@ -41,10 +44,8 @@ export function LorebookDecisionPictureFields({ pictures, mediaWithin, onChange,
         {!readsPictures && <VisionDecisionHint size="0.6875rem" />}
       </span>
       {/* Greyed out for a model that cannot see, but a saved count or window can still be cleared. */}
-      <fieldset
-        disabled={!readsPictures && pictures === 0 && mediaWithin === null}
-        className={!readsPictures ? "opacity-50" : undefined}
-      >
+      {/* A field that is switched off greys itself, so only usable ones are greyed here. */}
+      <fieldset disabled={off} className={!readsPictures && !off ? "opacity-50" : undefined}>
         <div className={overhaul ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
           <label className={labelClass}>
             <span>{t("agents.activation.picturesLabel")}</span>

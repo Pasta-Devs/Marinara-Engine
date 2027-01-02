@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
-import { isPatternSafe } from "../utils/regex-safety.js";
 
 export const regexPlacementSchema = z.enum(["ai_output", "user_input"]);
 export const regexApplyModeSchema = z.enum(["prompt", "display", "both"]);
 
-function hasValidRegexFlags(flags: string): boolean {
+function isValidPattern(source: string, flags: string): boolean {
   try {
-    new RegExp("", flags);
+    new RegExp(source, flags);
     return true;
   } catch {
     return false;
@@ -33,7 +32,10 @@ const regexScriptShape = z.object({
   /** "result" (Marinara's rule) or "match" (SillyTavern's). Left out = "result". */
   trimScope: z.enum(["match", "result"]).optional(),
   placement: z.array(regexPlacementSchema).min(1),
-  flags: z.string().default("gi").refine(hasValidRegexFlags, "Invalid or duplicated regex flags."),
+  flags: z
+    .string()
+    .default("gi")
+    .refine((flags) => isValidPattern("", flags), "Invalid or duplicated regex flags."),
   promptOnly: z.boolean().default(false),
   applyMode: regexApplyModeSchema.optional(),
   targetCharacterIds: z.array(z.string().min(1)).default([]),
@@ -43,29 +45,14 @@ const regexScriptShape = z.object({
   maxDepth: z.number().int().nullable().default(null),
 });
 
-function validatePatternSafety(data: { findRegex?: string }, ctx: z.RefinementCtx): void {
-  if (
-    data.findRegex !== undefined &&
-    // Macros like {{char}}/{{user}} are resolved before the pattern is compiled
-    // at apply-time; strip them here so the static check doesn't read the macro
-    // braces as a malformed `{n,m}` quantifier and reject a legitimate pattern.
-    !isPatternSafe(data.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))
-  ) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["findRegex"],
-      message:
-        "Regex pattern is unsafe: it may cause catastrophic backtracking. Avoid nested quantifiers and overly long patterns.",
-    });
-  }
-}
-
 function validatePatternSyntax(data: { findRegex?: string; flags?: string }, ctx: z.RefinementCtx): void {
   if (data.findRegex === undefined) return;
 
-  try {
-    new RegExp(data.findRegex.replace(/\{\{[^}]*\}\}/g, "x"), data.flags ?? "gi");
-  } catch {
+  // Macros like {{char}} are resolved before the pattern is compiled.
+  const source = data.findRegex.replace(/\{\{[^}]*\}\}/g, "x");
+  // An update can leave the flags out, and some patterns are valid only with u or v.
+  const flags = data.flags === undefined ? ["", "u", "v"] : [data.flags];
+  if (!flags.some((value) => isValidPattern(source, value))) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["findRegex"],
@@ -74,7 +61,7 @@ function validatePatternSyntax(data: { findRegex?: string; flags?: string }, ctx
   }
 }
 
-function validateImportedRegexScript(
+function validateRegexScript(
   data: { findRegex?: string; flags?: string; minDepth?: number | null; maxDepth?: number | null },
   ctx: z.RefinementCtx,
 ): void {
@@ -82,17 +69,9 @@ function validateImportedRegexScript(
   validatePatternSyntax(data, ctx);
 }
 
-function validateEditableRegexScript(
-  data: { findRegex?: string; minDepth?: number | null; maxDepth?: number | null },
-  ctx: z.RefinementCtx,
-): void {
-  validateDepthRange(data, ctx);
-  validatePatternSafety(data, ctx);
-}
-
-export const createRegexScriptSchema = regexScriptShape.superRefine(validateEditableRegexScript);
-export const importRegexScriptSchema = regexScriptShape.superRefine(validateImportedRegexScript);
-export const updateRegexScriptSchema = partialInput(regexScriptShape).superRefine(validateEditableRegexScript);
+export const createRegexScriptSchema = regexScriptShape.superRefine(validateRegexScript);
+export const importRegexScriptSchema = createRegexScriptSchema;
+export const updateRegexScriptSchema = partialInput(regexScriptShape).superRefine(validateRegexScript);
 export const reorderRegexScriptsSchema = z.object({
   scriptIds: z.array(z.string().min(1)),
 });

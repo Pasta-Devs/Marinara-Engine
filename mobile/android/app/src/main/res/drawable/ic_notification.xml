@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/art/build-app-icons.mjs writes this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="836"
+    android:viewportHeight="836">
+    <group
+        android:translateX="-94"
+        android:translateY="-94">
+        <path
+            android:fillColor="#fff"
+            android:fillType="evenOdd"
+            android:pathData="@string/app_icon_noodles_lines" />
+        <path
+            android:fillColor="#fff"
+            android:fillType="evenOdd"
+            android:pathData="@string/app_icon_bow_lines" />
+        <path
+            android:fillColor="#fff"
+            android:fillType="evenOdd"
+            android:pathData="@string/app_icon_plate_lines" />
+    </group>
+</vector>

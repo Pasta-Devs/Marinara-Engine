@@ -2,13 +2,14 @@
 // version's file, and the staging folders an install or an Experience import writes before the version moves into
 // place. services/capability-packages/package-manager.service.ts keeps the registry, catalog and install rules and
 // holds the paths these functions return as plain strings.
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { lstat, mkdir, open, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
-import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
+import type { CapabilityPackageManifest, InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { normalizeArchivePath } from "../services/capability-packages/package-install-gate.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { sha256Hex } from "../utils/sha256.js";
+import { safeCompareString } from "./safe-compare.js";
 import { dataPath } from "./data-layout.js";
 
 export const CAPABILITY_PACKAGES_DIR = dataPath(DATA_DIR, "capabilityPackages");
@@ -70,6 +71,50 @@ export async function readVerifiedInstalledPackageFile(
     throw new Error(`Installed package ${installed.id} failed integrity verification for ${normalized}`);
   }
   return { file, data };
+}
+
+/**
+ * The file in a version's folder that says this device downloaded it (#11634). Only the iPhone app's core writes and
+ * reads it. A package that declares a file of this name never starts there.
+ */
+const DOWNLOAD_MARK = ".downloaded-here";
+
+/**
+ * What the mark says: the code a version runs and the hash of every file, signed with `key`, which is kept outside the
+ * data folder. A folder from another device, or one whose record was changed, does not have it.
+ */
+function downloadMark({ id, version, entrypoints, files }: CapabilityPackageManifest, key: string): string {
+  const { server, phoneServer, client } = entrypoints;
+  const signed = JSON.stringify([
+    id,
+    version,
+    server,
+    phoneServer,
+    client,
+    files.map((file) => [file.path, file.sha256]),
+  ]);
+  return createHmac("sha256", key).update(signed).digest("hex");
+}
+
+/** Marks a staged version as downloaded by this device. It moves into place, and is deleted, with its folder. */
+export function markStagedPackageDownloaded(folder: string, manifest: CapabilityPackageManifest, key: string) {
+  return writeStagedPackageFile(folder, DOWNLOAD_MARK, downloadMark(manifest, key));
+}
+
+/** Whether this device downloaded the installed version `manifest` describes. Never with an empty `key`. `unreadable`
+ *  is the answer when its mark is there and cannot be read. */
+export async function isPackageDownloadedHere(
+  manifest: CapabilityPackageManifest,
+  key: string,
+  unreadable = false,
+): Promise<boolean> {
+  if (!key) return false;
+  try {
+    const mark = await readFile(packagePathInside(VERSIONS, manifest.id, manifest.version, DOWNLOAD_MARK), "utf8");
+    return safeCompareString(mark, downloadMark(manifest, key));
+  } catch (error) {
+    return unreadable && (error as NodeJS.ErrnoException).code !== "ENOENT";
+  }
 }
 
 /** Empties a staging folder, creating it when it is missing. */

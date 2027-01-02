@@ -1,4 +1,4 @@
-// Avatar generation: what both generators share (lane: generation)
+// Avatar generation: what both generators share
 // The owner's name, appearance and sprites; the 2D Avatars agent's prompt templates and connection;
 // the image request that edits a sprite; and the one-job-per-avatar guard. Card text is untrusted:
 // it reaches a prompt only as one capped line inside a template variable, never as instructions.
@@ -30,7 +30,10 @@ import type { DB } from "../../../db/connection.js";
 import { logDebugOverride } from "../../../lib/logger.js";
 import { openMediaStore } from "../../../platform/media-store.js";
 import { isAllowedImageBuffer } from "../../../utils/security.js";
-import { resolveImageConnectionFallback } from "../../generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../../generation/media-connection-fallback.js";
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
@@ -54,7 +57,6 @@ import {
 } from "./variant-composite.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -86,20 +88,15 @@ export function avatarGenerationDebug(debugMode: boolean | undefined): boolean {
 
 // Card text
 
-const MAX_NAME_CHARS = 120;
-const MAX_APPEARANCE_CHARS = 1500;
-
-/** One line of card text, without control characters, capped. A card cannot open a new paragraph of
- *  instructions inside a prompt this way, and a long card cannot crowd out the template. */
-export function cardTextForPrompt(value: unknown, maxChars: number): string {
+/** One line of card text, without control characters: a card cannot open a new paragraph of instructions
+ *  inside a prompt this way. */
+export function cardTextForPrompt(value: unknown): string {
   if (typeof value !== "string") return "";
   return (
     value
       // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u001f\u007f]+/gu, " ")
       .replace(/\s+/gu, " ")
-      .trim()
-      .slice(0, maxChars)
       .trim()
   );
 }
@@ -133,8 +130,8 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
       persona.appearance || persona.description,
     );
     return {
-      name: cardTextForPrompt(persona.name, MAX_NAME_CHARS),
-      appearance: cardTextForPrompt(appearance, MAX_APPEARANCE_CHARS),
+      name: cardTextForPrompt(persona.name),
+      appearance: cardTextForPrompt(appearance),
       negativeTags:
         readImageNegativeTags({
           imageAppearanceEnabled: persona.imageAppearanceEnabled,
@@ -151,8 +148,8 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
     text(extensions.appearance) || text(data.appearance) || text(data.description),
   );
   return {
-    name: cardTextForPrompt(data.name, MAX_NAME_CHARS),
-    appearance: cardTextForPrompt(appearance, MAX_APPEARANCE_CHARS),
+    name: cardTextForPrompt(data.name),
+    appearance: cardTextForPrompt(appearance),
     negativeTags: readImageNegativeTags(extensions) ?? "",
   };
 }
@@ -309,21 +306,23 @@ export async function resolveAvatarImageConnection(
   requestedId: string | null | undefined,
 ): Promise<AvatarImageConnection> {
   const connections = createConnectionsStorage(db);
-  const conn = requestedId
+  const chosen = requestedId
     ? await connections.getWithKey(requestedId)
     : await connections.getDefaultForImageGeneration();
-  if (!conn) {
+  if (!chosen) {
     throw new AvatarGenerationError(
       400,
       "Choose an image generation connection, or mark one as the default image connection.",
     );
   }
-  if (conn.provider !== "image_generation") {
+  if (chosen.provider !== "image_generation") {
     throw new AvatarGenerationError(
       400,
       "That connection doesn't make pictures. Choose an image generation connection.",
     );
   }
+  // Every picture edits a sprite here, so the connection the chosen one names for references draws them all.
+  const conn = await resolveReferenceImageConnection(connections, chosen);
   return {
     conn,
     fallback: await resolveImageConnectionFallback(connections, conn.id),

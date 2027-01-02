@@ -98,13 +98,18 @@ export const CUSTOM_AGENT_RESULT_EXAMPLES: Record<CustomAgentResultType, CustomA
     ],
   }),
   persona_stats_update: jsonExample({
-    stats: [{ name: "Energy", value: 80, max: 100, color: "#facc15" }],
+    stats: [{ name: "Exact existing bar name", value: 80 }],
     status: "Short current status",
-    inventory: [{ name: "Item", description: "Brief description", quantity: 1, location: "on_person|stored" }],
+    pools: [{ name: "Exact existing pool name", value: 35 }],
+    outfit: "Current clothing",
+    customFields: { "Exact existing field name": "Current value" },
     reasoning: "Brief explanation of changes",
   }),
   custom_tracker_update: jsonExample({
-    fields: [{ name: "Exact existing field name", value: "Updated string value" }],
+    fields: {
+      updates: [{ name: "Exact existing field name", value: "Updated string value" }],
+      removed: ["Exact name of a field that no longer applies"],
+    },
     reasoning: "Brief explanation of changes",
   }),
   inventory_tracker_update: jsonExample({

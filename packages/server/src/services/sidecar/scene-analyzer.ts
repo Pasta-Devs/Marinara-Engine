@@ -15,6 +15,8 @@ import {
   type GameActiveState,
   type SceneSpotifyTrackCandidate,
 } from "@marinara-engine/shared";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
+import type { ChatMessage } from "../llm/base-provider.js";
 
 export interface SceneAnalyzerContext {
   /** Current game state before this turn. */
@@ -124,8 +126,7 @@ function compactPromptLabel(value: string | null | undefined): string {
   return (value ?? "")
     .replace(/["\r\n<>]/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 180);
+    .trim();
 }
 
 function sceneAnalyzerSegmentBeats(narration: string): string[] {
@@ -177,59 +178,8 @@ function sceneAnalyzerSegmentBeats(narration: string): string[] {
   return beats.length > 0 ? beats : fallback ? [fallback] : [];
 }
 
-export interface FittedSceneAnalyzerNarration {
-  beats: Array<{ index: number; text: string }>;
-  omittedBeatCount: number;
-  truncated: boolean;
-}
-
-/** Keep the most recent scene beats within the local analyzer budget without renumbering them. */
-export function fitSceneAnalyzerNarrationBeats(
-  narration: string,
-  maxChars = Number.POSITIVE_INFINITY,
-): FittedSceneAnalyzerNarration {
-  const allBeats = sceneAnalyzerSegmentBeats(narration).map((text, index) => ({ index, text }));
-  const boundedMaxChars = Number.isFinite(maxChars) ? Math.max(1, Math.floor(maxChars)) : Number.POSITIVE_INFINITY;
-  const fullLength = allBeats.reduce((total, beat) => total + beat.text.length + String(beat.index).length + 3, 0);
-  if (fullLength <= boundedMaxChars) {
-    return { beats: allBeats, omittedBeatCount: 0, truncated: false };
-  }
-
-  const selected: FittedSceneAnalyzerNarration["beats"] = [];
-  let remaining = boundedMaxChars;
-  for (let index = allBeats.length - 1; index >= 0; index -= 1) {
-    const beat = allBeats[index]!;
-    const labelLength = String(beat.index).length + 3;
-    const availableTextChars = remaining - labelLength;
-    if (availableTextChars <= 0) break;
-    if (beat.text.length <= availableTextChars) {
-      selected.push(beat);
-      remaining -= labelLength + beat.text.length;
-      continue;
-    }
-    if (selected.length === 0) {
-      const omissionMarker = " …[middle omitted]… ";
-      const text =
-        availableTextChars <= omissionMarker.length
-          ? beat.text.slice(-availableTextChars)
-          : `${beat.text.slice(0, Math.floor((availableTextChars - omissionMarker.length) / 3))}${omissionMarker}${beat.text.slice(
-              -(
-                availableTextChars -
-                omissionMarker.length -
-                Math.floor((availableTextChars - omissionMarker.length) / 3)
-              ),
-            )}`;
-      selected.push({ ...beat, text });
-    }
-    break;
-  }
-
-  selected.reverse();
-  return {
-    beats: selected,
-    omittedBeatCount: Math.max(0, allBeats.length - selected.length),
-    truncated: true,
-  };
+function sceneAnalyzerNumberedBeats(narration: string): string[] {
+  return sceneAnalyzerSegmentBeats(narration).map((text, index) => `[${index}] ${text}`);
 }
 
 /** Build the user prompt with all choices inline in a JSON template. */
@@ -237,7 +187,6 @@ export function buildSceneAnalyzerUserPrompt(
   narration: string,
   playerAction?: string,
   ctx?: SceneAnalyzerContext,
-  narrationBudgetChars = Number.POSITIVE_INFINITY,
 ): string {
   const parts: string[] = [];
   const canGenerateIllustrations = !!ctx?.canGenerateIllustrations;
@@ -259,16 +208,9 @@ export function buildSceneAnalyzerUserPrompt(
     parts.push(`<player_action>`, playerAction, `</player_action>`);
   }
 
-  const fittedNarration = fitSceneAnalyzerNarrationBeats(narration, narrationBudgetChars);
-  const beats = fittedNarration.beats;
-  const maxSegmentIndex = Math.max(0, sceneAnalyzerSegmentBeats(narration).length - 1);
-  parts.push(`<narration>`);
-  if (fittedNarration.truncated) {
-    parts.push(`[${fittedNarration.omittedBeatCount} earlier narration beat(s) omitted to fit local context]`);
-  }
-  for (const beat of beats) {
-    parts.push(`[${beat.index}] ${beat.text}`);
-  }
+  const beats = sceneAnalyzerNumberedBeats(narration);
+  const maxSegmentIndex = Math.max(0, beats.length - 1);
+  parts.push(`<narration>`, ...beats);
   parts.push(`</narration>`);
 
   // 2. Current state
@@ -320,7 +262,7 @@ export function buildSceneAnalyzerUserPrompt(
       : [
           `2. AUDIO DIRECTION — Choose compact musicGenre/musicIntensity/locationKind hints. Do NOT choose music or ambient file tags; Marinara maps these hints to assets deterministically. Do NOT output spotifyTrack.`,
         ]),
-    `3. REPUTATION — If an NPC relationship shifted, note it. Otherwise empty array.`,
+    `3. REPUTATION — Only when this turn really shifts a tracked NPC's stance towards the player's side (not routine talk), add one entry for that NPC: impact is exactly one of slight_up, moderate_up, major_up, slight_down, moderate_down, major_down, and reason is a short English phrase. At most one entry per NPC. Otherwise an empty array.`,
     `4. PER-BEAT EFFECTS — Scan the provided narration beats using their original indices [0]-[${maxSegmentIndex}]. For each beat you can optionally add:`,
     `   - "sfx": ${
       generateSoundEffects
@@ -410,7 +352,9 @@ export function buildSceneAnalyzerUserPrompt(
   // NPC names for reputation
   const npcNames = ctx?.trackedNpcs?.length ? ctx.trackedNpcs.map((n) => n.name) : [];
   const reputationHint =
-    npcNames.length > 0 ? `[{"npcName":"<${npcNames.join(" | ")}>","action":"<what changed>"}] or []` : `[]`;
+    npcNames.length > 0
+      ? `[{"npcName":"<${npcNames.join(" | ")}>","impact":"<slight_up|moderate_up|major_up|slight_down|moderate_down|major_down>","reason":"<short phrase>"}] or []`
+      : `[]`;
 
   // SFX options for segment effects
   const sfxLine = generateSoundEffects
@@ -434,6 +378,18 @@ export function buildSceneAnalyzerUserPrompt(
   );
   segmentFields.push(bgLine);
   const segmentBody = segmentFields.join(",\n");
+
+  // What the analyzer needs to judge a shift: where each tracked NPC stands now (-100 hostile to 100 devoted).
+  const trackedNpcLine = ctx?.trackedNpcs?.length
+    ? ctx.trackedNpcs
+        .slice(0, 24)
+        .map(
+          (npc) =>
+            `${npc.name} (rep ${Number.isFinite(npc.reputation) ? npc.reputation : 0}${npc.role ? `, ${compactPromptLabel(npc.role)}` : ""})`,
+        )
+        .join("; ")
+    : "";
+  if (trackedNpcLine) parts.push(`TRACKED NPCS: ${trackedNpcLine}`, ``);
 
   parts.push(
     `BACKGROUND OPTIONS: <${bgOptions}>`,
@@ -469,4 +425,22 @@ export function buildSceneAnalyzerUserPrompt(
   );
 
   return parts.join("\n");
+}
+
+/** The analyzer's request. On a small window (a local model's) the narration gives way, never the task and its template. */
+export function buildSceneAnalyzerMessages(
+  narration: string,
+  playerAction: string | undefined,
+  ctx: SceneAnalyzerContext,
+): [ChatMessage, ChatMessage] {
+  return [
+    { role: "system", content: buildSceneAnalyzerSystemPrompt(ctx) },
+    userMessageWithTexts(buildSceneAnalyzerUserPrompt(narration, playerAction, ctx), [
+      // One text: on a small window beats in the middle go, and the others keep their numbers.
+      sceneAnalyzerNumberedBeats(narration).join("\n"),
+      playerAction,
+      compactPromptLabel(ctx.worldOverview),
+      compactPromptLabel(ctx.setting),
+    ]),
+  ];
 }

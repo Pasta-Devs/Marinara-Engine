@@ -10,6 +10,7 @@ export const GENERATION_FALLBACK_HEADER = "X-Marinara-Fallback-Used";
 
 const fallbackNotifierContext = createAsyncContext<GenerationFallbackNotifier>();
 const fallbackAgentsContext = createAsyncContext<GenerationFallbackAgent[]>();
+const fallbackStartContext = createAsyncContext<() => void>();
 
 export function runWithGenerationFallbackNotifier<T>(notifier: GenerationFallbackNotifier, callback: () => T): T {
   return fallbackNotifierContext.run(notifier, callback);
@@ -22,6 +23,19 @@ export function runWithFallbackAgents<T>(agents: GenerationFallbackAgent[], call
 
 export function currentFallbackAgents(): GenerationFallbackAgent[] | undefined {
   return fallbackAgentsContext.getStore();
+}
+
+/**
+ * Hears that a request made inside `callback` goes to its fallback, because its first connection failed. The notifier
+ * above does not hear every one: a provider built with a notifier of its own reports there instead.
+ */
+export function runWithFallbackListener<T>(onFallbackStart: () => void, callback: () => T): T {
+  return fallbackStartContext.run(onFallbackStart, callback);
+}
+
+/** The first connection is given up, and its fallback is asked next. */
+export function markFallbackStart(): void {
+  fallbackStartContext.getStore()?.();
 }
 
 export async function notifyGenerationFallback(notice: GenerationFallbackNotice): Promise<void> {

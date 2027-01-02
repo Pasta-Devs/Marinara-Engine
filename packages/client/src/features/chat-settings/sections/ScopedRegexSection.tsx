@@ -1,10 +1,8 @@
-import { mergeCardsById } from "../../../lib/chat-cards";
 import { useCardsByIds } from "../../../hooks/use-chat-cards";
 import { useMemo } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Regex } from "lucide-react";
 import type { Chat, ScopedRegexMode } from "@marinara-engine/shared";
-import { useCharacters } from "../../../hooks/use-characters";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useRegexScripts, useUpdateRegexScript, type RegexScriptRow } from "../../../hooks/use-regex-scripts";
 import { parseCharacterDisplayData } from "../../../lib/character-display";
@@ -32,12 +30,7 @@ export function ScopedRegexSection({
 }: ScopedRegexSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
-  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
-  const chatCards = useCardsByIds(chatCharIds);
-  const allCharacters = useMemo(
-    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
-    [libraryCharacters, chatCards],
-  );
+  const allCharacters = useCardsByIds(chatCharIds);
   const { data: regexScripts } = useRegexScripts();
   const updateRegexScript = useUpdateRegexScript();
   // Character-scoped regex scripts grouped by the chat's characters — drives the
@@ -114,8 +107,7 @@ export function ScopedRegexSection({
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <span className="min-w-0 truncate text-xs font-medium text-[var(--foreground)]">{group.name}</span>
               <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-                {group.scripts.length} {localizeUi("ui.chat.chatsettingsdrawer.script")}
-                {group.scripts.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+                {localizeUi("regex.library.scriptCount", { count: group.scripts.length })}
               </span>
             </div>
             <div className="max-h-48 space-y-0.5 overflow-y-auto border-t border-[var(--border)] px-2 py-1.5">

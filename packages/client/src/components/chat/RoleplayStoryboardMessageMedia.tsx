@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, PanelsTopLeft, TriangleAlert } from "lucide-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { videoPreview } from "../../lib/video-preview";
 import { isGameTurnStoryboardRendering } from "../../hooks/use-game-storyboards";
 import { Spinner } from "../ui/Spinner";
 
@@ -91,7 +92,7 @@ export function RoleplayStoryboardMessageMedia({
       {activeFrame?.video ? (
         <video
           key={activeFrame.video.id}
-          src={activeFrame.video.url}
+          {...(activeFrame.image ? { src: activeFrame.video.url } : videoPreview(activeFrame.video.url))}
           poster={activeFrame.image?.url}
           controls
           preload="metadata"

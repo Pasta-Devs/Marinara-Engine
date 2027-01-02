@@ -14,6 +14,9 @@ type ActiveDialogResolver = {
   resolve: (value: DialogResult) => void;
 };
 
+/** What a caller passes. Every dialog has a "Cancel" button of its own unless the caller names it. */
+type DialogOptions<T extends AppDialogState> = Omit<T, "kind" | "cancelLabel"> & { cancelLabel?: string };
+
 type DialogResult = boolean | string | null | void | { option: boolean };
 
 let activeResolver: ActiveDialogResolver | null = null;
@@ -54,59 +57,59 @@ export function dismissActiveDialog() {
   resolveActiveDialog(resolveFallback(dialog.kind));
 }
 
-export function showAlertDialog(options: Omit<AlertDialogState, "kind">): Promise<void> {
+// Downloaded packages call these through the host (lib/marinara-host.ts), and one written before a confirm had to name
+// its button may still leave the label out. The types stop the Engine's own code from doing that.
+function buttonLabels(options: { confirmLabel?: string; cancelLabel?: string }) {
+  return {
+    confirmLabel: options.confirmLabel ?? translate("ui.dialogs.confirm"),
+    cancelLabel: options.cancelLabel ?? translate("ui.dialogs.cancel"),
+  };
+}
+
+export function showAlertDialog(
+  options: Omit<AlertDialogState, "kind" | "confirmLabel"> & { confirmLabel?: string },
+): Promise<void> {
   return openDialog<void>({
     kind: "alert",
-    confirmLabel: translate("ui.dialogs.ok"),
     ...options,
+    confirmLabel: options.confirmLabel ?? translate("ui.dialogs.ok"),
   });
 }
 
-export function showConfirmDialog(options: Omit<ConfirmDialogState, "kind">): Promise<boolean> {
-  return openDialog<boolean>({
-    kind: "confirm",
-    confirmLabel: translate("ui.dialogs.confirm"),
-    cancelLabel: translate("ui.dialogs.cancel"),
-    ...options,
-  });
+export function showConfirmDialog(options: DialogOptions<ConfirmDialogState>): Promise<boolean> {
+  return openDialog<boolean>({ kind: "confirm", ...options, ...buttonLabels(options) });
 }
 
 /** A confirm with a checkbox. Resolves `{ option: checked }` on confirm, or null if dismissed. */
 export async function showConfirmWithOptionDialog(
-  options: Omit<ConfirmDialogState, "kind"> & { option: { label: string } },
+  options: DialogOptions<ConfirmDialogState> & { option: { label: string } },
 ): Promise<{ option: boolean } | null> {
   const result = await openDialog<boolean | { option: boolean }>({
     kind: "confirm",
-    confirmLabel: translate("ui.dialogs.confirm"),
-    cancelLabel: translate("ui.dialogs.cancel"),
     ...options,
+    ...buttonLabels(options),
   });
   return result && typeof result === "object" ? result : null;
 }
 
 export function confirmNonEmptyFolderDelete(
   itemCount: number,
-  options: Omit<ConfirmDialogState, "kind">,
+  options: DialogOptions<ConfirmDialogState>,
 ): Promise<boolean> {
   if (itemCount <= 0) return Promise.resolve(true);
   return showConfirmDialog(options);
 }
 
-export function showPromptDialog(options: Omit<PromptDialogState, "kind">): Promise<string | null> {
-  return openDialog<string | null>({
-    kind: "prompt",
-    confirmLabel: translate("ui.dialogs.confirm"),
-    cancelLabel: translate("ui.dialogs.cancel"),
-    ...options,
-  });
+export function showPromptDialog(options: DialogOptions<PromptDialogState>): Promise<string | null> {
+  return openDialog<string | null>({ kind: "prompt", ...options, ...buttonLabels(options) });
 }
 
 /** A stacked-button choice dialog. Resolves the chosen `key`, or null if dismissed. */
-export function showChoiceDialog(options: Omit<ChoiceDialogState, "kind">): Promise<string | null> {
+export function showChoiceDialog(options: DialogOptions<ChoiceDialogState>): Promise<string | null> {
   return openDialog<string | null>({
     kind: "choice",
-    cancelLabel: translate("ui.dialogs.cancel"),
     ...options,
+    cancelLabel: options.cancelLabel ?? translate("ui.dialogs.cancel"),
   });
 }
 

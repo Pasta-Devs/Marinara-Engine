@@ -2,13 +2,14 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// Load More and Show older follow the chat style switches like every other chat control (#7561).
+// Load more and Show newer follow the chat style switches like every other chat control (#7561).
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
-// 95 messages at 45 per page: one Load More leaves one more page, and 90 loaded passes the 80-message render window.
+// 140 messages at 45 per page: reaching the top loads two pages by itself, which passes the 80-message render window
+// (so Show newer appears) and leaves a page over (so Load more stays).
 const PAGE_SIZE = 45;
-const MESSAGE_COUNT = 95;
+const MESSAGE_COUNT = 140;
 const GRADIENTS = {
   background: "linear-gradient(135deg, #667eea, #764ba2)",
   border: "linear-gradient(90deg, #ff6b6b, #ffd93d)",
@@ -63,6 +64,15 @@ async function createFixture(request: APIRequestContext) {
   }
 }
 
+// The top of a transcript fetches only when the reader scrolls up into it, so start below it.
+async function reachTop(area: Locator) {
+  await area.locator("[data-chat-scroll]").evaluate(async (element) => {
+    element.scrollTop = 300;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    element.scrollTop = 0;
+  });
+}
+
 async function appearance(target: Locator) {
   return target.evaluate(async (element) => {
     getComputedStyle(element).backgroundColor;
@@ -89,9 +99,9 @@ async function appearance(target: Locator) {
 // The keyboard focus ring's colour (#7572). The pagers sit on the open chat, so a faint ring would vanish there.
 // Call it after the font step reads the composer: on a phone, focus in the chat folds that composer away.
 async function focusRing(page: Page, target: Locator) {
-  // Start with nothing focused. In Linux WebKit, clicking Load More focuses it and leaves Tab's starting point on the
+  // Start with nothing focused. In Linux WebKit, clicking Load more focuses it and leaves Tab's starting point on the
   // text the click hit, so focus() does nothing and Shift+Tab stays on the button (WebKit bug 316027). Tab then moved
-  // on to Show older whenever the page loaded before WebKit dropped focus from the disabled button.
+  // on to the next pager whenever the page loaded before WebKit dropped focus from the disabled button.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await target.focus();
   await page.keyboard.press("Shift+Tab");
@@ -151,7 +161,7 @@ for (const [preset, theme] of [
   ["dottore", "dark"],
   ["mari", "light"],
 ] as const) {
-  test(`Load More and Show older follow ${preset} chat styling in ${theme} mode`, async ({
+  test(`Load more and Show newer follow ${preset} chat styling in ${theme} mode`, async ({
     page,
     request,
     isMobile,
@@ -193,21 +203,22 @@ for (const [preset, theme] of [
             useChatStore.getState().setActiveChatId(id);
           }, chat.id);
           const area = page.locator(`[data-chat-mode="${chat.mode}"]`);
-          const loadMore = area.getByRole("button", { name: "Load More", exact: true });
-          await loadMore.scrollIntoViewIfNeeded();
-          await loadMore.click();
-          const showOlder = area.getByRole("button", { name: /^Show older \(\d+\)$/ });
-          const latest = area.getByRole("button", { name: "Latest", exact: true });
-          // Roleplay reveals the page it loaded; Latest returns to the newest window.
-          await expect(showOlder.or(latest)).toBeVisible();
-          if (await latest.isVisible()) await latest.click();
-          await expect(showOlder).toBeVisible();
+          const loadMore = area.getByRole("button", { name: "Load more", exact: true });
+          const line = (number: number) =>
+            area.locator("[data-message-id]").filter({ hasText: `Pager line ${number}.` });
+          await expect(line(MESSAGE_COUNT)).toBeVisible();
+          await reachTop(area);
+          await expect(line(51)).toBeAttached();
+          await reachTop(area);
+          await expect(line(11)).toBeAttached();
+          const showNewer = area.getByRole("button", { name: /^Show newer \(\d+\)$/ });
+          await expect(showNewer).toBeVisible();
           await expect(loadMore).toBeEnabled();
-          const pagers = [loadMore, showOlder];
+          const pagers = [loadMore, showNewer];
 
           const baseline = await appearance(loadMore);
-          // Load More shares Show older's look, so the pair reads as one control set.
-          expect(await appearance(showOlder)).toEqual(baseline);
+          // Load more shares Show newer's look, so the pair reads as one control set.
+          expect(await appearance(showNewer)).toEqual(baseline);
           await setStyle(page, preset, []);
           for (const pager of pagers) expect(await appearance(pager)).toEqual(baseline);
 
@@ -244,7 +255,7 @@ for (const [preset, theme] of [
 
           await setStyle(page, preset, ["font", "shape", "colors"]);
           const styled = await appearance(loadMore);
-          expect(await appearance(showOlder)).toEqual(styled);
+          expect(await appearance(showNewer)).toEqual(styled);
           if (reference) expect(styled).toEqual(reference);
           else reference = styled;
           await loadMore.scrollIntoViewIfNeeded();

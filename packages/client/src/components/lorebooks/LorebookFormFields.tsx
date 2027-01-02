@@ -1,7 +1,5 @@
 // Lorebook Form Fields
-// Shared sub-components used by both LorebookEditor (overview tab)
-// and LorebookEntryRow (the per-entry inline drawer).
-// Extracted from LorebookEditor.tsx so styling stays consistent.
+// Shared by LorebookEditor (overview tab) and LorebookEntryRow (the per-entry inline drawer).
 import { useId, useState } from "react";
 import { ChevronDown, FileText } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -16,12 +14,15 @@ export function FieldGroup({
   label,
   icon: Icon,
   help,
+  action,
   mariField,
   children,
 }: {
   label: string;
   icon: typeof FileText;
   help?: string;
+  /** At the right end of the label line. */
+  action?: React.ReactNode;
   /** Professor Mari's `data-mari-field` id for this field. */
   mariField?: string;
   children: React.ReactNode;
@@ -32,22 +33,50 @@ export function FieldGroup({
         <Icon size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />
         {label}
         {help && <HelpTooltip text={help} />}
+        {action && <div className="ml-auto">{action}</div>}
       </div>
       {children}
     </div>
   );
 }
 
-export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys: string[]) => void }) {
+/** Chips with a field to add more, for lorebook keywords and for other lists of texts, such as a tool's allowed values. */
+export function KeysEditor({
+  keys,
+  onChange,
+  label,
+  placeholder,
+  compact,
+  show = (key) => key,
+  append = appendLorebookActivationKeys,
+}: {
+  keys: string[];
+  onChange: (keys: string[]) => void;
+  /** The input's accessible name. */
+  label?: string;
+  placeholder?: string;
+  /** The small size, for chat settings. */
+  compact?: boolean;
+  /** What a chip reads, when a key is not its own text. */
+  show?: (key: string) => string;
+  /** Adds the typed text to the keys, or refuses it with a message; the text then stays in the input. */
+  append?: (keys: string[], input: string) => string[] | { refused: string };
+}) {
   const { t: localizeUi } = useUiTranslation();
   const [input, setInput] = useState("");
+  const [refused, setRefused] = useState("");
   const [expanded, setExpanded] = useState(false);
   const keywordListId = useId();
+  const refusedId = useId();
   const hiddenCount = keys.length - 10;
   const visibleKeys = expanded ? keys : keys.slice(0, 10);
 
   const addKey = () => {
-    const nextKeys = appendLorebookActivationKeys(keys, input);
+    const nextKeys = append(keys, input);
+    if (!Array.isArray(nextKeys)) {
+      setRefused(nextKeys.refused);
+      return;
+    }
     if (nextKeys.length !== keys.length) {
       setExpanded(true);
       onChange(nextKeys);
@@ -59,10 +88,14 @@ export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys
     <div>
       <div id={keywordListId} className="flex flex-wrap gap-1.5">
         {visibleKeys.map((key, i) => (
-          <span key={i} className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem]">
-            {key}
+          <span
+            key={i}
+            className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem] [overflow-wrap:anywhere]"
+          >
+            {show(key)}
             <button
               type="button"
+              aria-label={localizeUi("ui.lorebooks.keyseditor.remove", { key: show(key) })}
               onClick={() => onChange(keys.filter((_, j) => j !== i))}
               className="ml-0.5 rounded-sm text-[var(--marinara-editor-muted)] hover:text-[var(--destructive)]"
             >
@@ -90,11 +123,17 @@ export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys
       <div className="mt-1.5 flex gap-1.5">
         <input
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setRefused("");
+          }}
           onBlur={addKey}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addKey())}
-          className="mari-editor-field flex-1 px-2 py-1.5 text-xs"
-          placeholder={localizeUi("ui.lorebooks.keyseditor.typeKeywordsSeparatedByCommasThenPressEnter")}
+          aria-label={label}
+          aria-invalid={refused ? true : undefined}
+          aria-describedby={refused ? refusedId : undefined}
+          className={cn("mari-editor-field min-w-0 flex-1", compact && "mari-chrome-field--compact")}
+          placeholder={placeholder ?? localizeUi("ui.lorebooks.keyseditor.typeKeywordsSeparatedByCommasThenPressEnter")}
         />
         <button
           type="button"
@@ -104,6 +143,11 @@ export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys
           {localizeUi("ui.lorebooks.keyseditor.add")}
         </button>
       </div>
+      {refused && (
+        <p id={refusedId} role="alert" className="mt-1 text-[0.6875rem] text-[var(--destructive)]">
+          {refused}
+        </p>
+      )}
     </div>
   );
 }
@@ -126,10 +170,8 @@ export function ToggleButton({
       onChange={onChange}
       title={tooltip}
       className={cn(
-        "w-full justify-between rounded-lg px-2.5 py-2 text-xs font-medium ring-1",
-        value
-          ? "mari-chrome-accent-surface mari-accent-animated"
-          : "mari-editor-field text-[var(--marinara-editor-muted)]",
+        "mari-editor-field w-full justify-between font-medium",
+        value && "mari-chrome-accent-surface mari-accent-animated",
       )}
       labelClassName="text-xs"
       labelPosition="start"
@@ -143,12 +185,14 @@ export function NumberField({
   onChange,
   min,
   max,
+  compact,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   min?: number;
   max?: number;
+  compact?: boolean;
 }) {
   return (
     <div>
@@ -159,7 +203,7 @@ export function NumberField({
         min={min}
         max={max}
         selectOnFocus
-        className="mari-editor-field w-full px-2 py-1.5 text-xs"
+        className={cn("mari-editor-field w-full", compact && "mari-chrome-field--compact")}
       />
     </div>
   );
@@ -174,6 +218,7 @@ export function ExpandableTextarea({
   rows,
   placeholder,
   title,
+  compact,
   showMacroReference = false,
 }: {
   value: string;
@@ -183,6 +228,7 @@ export function ExpandableTextarea({
   rows?: number;
   placeholder?: string;
   title?: string;
+  compact?: boolean;
   showMacroReference?: boolean;
 }) {
   return (
@@ -193,10 +239,11 @@ export function ExpandableTextarea({
       onExpandedClose={onCommit}
       rows={rows ?? 6}
       placeholder={placeholder}
-      title={title ?? "Edit"}
+      title={title}
       showMacroReference={showMacroReference}
       showMarkdownPreview
-      className="mari-editor-field w-full resize-y p-2.5 text-sm"
+      compact={compact}
+      className="mari-editor-field"
     />
   );
 }

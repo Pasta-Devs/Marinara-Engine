@@ -2,7 +2,7 @@ import type { CharacterData } from "@marinara-engine/shared";
 
 /**
  * The prose fields whose quotes the editor formats as the user types, the same for characters and personas
- * (#10015 D4d-2b, decision 8: the character's list, which also covers dialogue examples and creator notes).
+ * (#10015). The list also covers dialogue examples and creator notes.
  */
 export const CARD_QUOTE_FIELD_KEYS = new Set<string>([
   "description",

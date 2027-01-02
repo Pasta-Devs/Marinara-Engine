@@ -4,7 +4,7 @@ import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
-import { i18n } from "../../../localization/i18n";
+import { i18n, translate } from "../../../localization/i18n";
 import {
   useTTSConfig,
   useUpdateTTSConfig,
@@ -14,9 +14,11 @@ import {
   useVoiceJobMoved,
 } from "../../../hooks/use-tts";
 import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
-import { useCharacters, usePersonas } from "../../../hooks/use-characters";
+import { useSmallModelsRun } from "../../../hooks/use-local-models";
+import { useCharacterListRows, usePersonas } from "../../../hooks/use-characters";
 import { useConnections } from "../../../hooks/use-connections";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
+import { useLocalModelUnavailableText } from "../../connections/LocalModelUnavailable";
 import { ttsService } from "../../../lib/tts-service";
 import {
   listCachedTTSAudioEntries,
@@ -47,13 +49,14 @@ import {
   TTS_REQUEST_TIMEOUT_MS,
   TTS_SOURCE_CONNECTION_PREFIX,
   isChatProvider,
+  isEndingOpenAiTtsModel,
   ttsSourceOfConnectionId,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
 import { Slider } from "../../ui/Slider";
-import { SETTINGS_CHROME_FIELD_CLASS, SETTINGS_CHROME_INPUT_CLASS, SettingsCheckbox } from "./SettingControls";
+import { SettingsCheckbox } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ApiError } from "../../../lib/api-client";
 import { useUIStore } from "../../../stores/ui.store";
@@ -160,18 +163,6 @@ function readTTSAudioConnectionOptions(connections: unknown[] | undefined): TTSA
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const ELEVENLABS_DEFAULT_VOICE_OPTIONS: VoiceOption[] = [
-  { id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel", category: "ElevenLabs default" },
-  { id: "AZnzlk1XvdvUeBnXmlld", name: "Domi", category: "ElevenLabs default" },
-  { id: "EXAVITQu4vr4xnSDxMaL", name: "Bella", category: "ElevenLabs default" },
-  { id: "ErXwobaYiN019PkySvjV", name: "Antoni", category: "ElevenLabs default" },
-  { id: "MF3mGyEYCl7XYWbV9V6O", name: "Elli", category: "ElevenLabs default" },
-  { id: "TxGEqnHWrfWFTfGW9XjX", name: "Josh", category: "ElevenLabs default" },
-  { id: "VR6AewLTigWG4xSOukaG", name: "Arnold", category: "ElevenLabs default" },
-  { id: "pNInz6obpgDQGcFmaJgB", name: "Adam", category: "ElevenLabs default" },
-  { id: "yoZ06aMxZJJ28mfd3POQ", name: "Sam", category: "ElevenLabs default" },
-];
-
 type CharacterOption = {
   id: string;
   name: string;
@@ -236,21 +227,40 @@ function addSavedVoiceOption(options: VoiceOption[], voiceId: string): VoiceOpti
   return [...options, { id, name: id, category: "saved" }];
 }
 
-/** The provider's voices (ElevenLabs falls back to its defaults) plus saved voices the list lacks. */
+/** The provider's voices plus saved voices the list lacks. */
 export function buildTTSVoiceOptions(
   voicesData: TTSVoicesResponse | undefined,
-  source: TTSSource,
   savedVoices: readonly string[],
 ): VoiceOption[] {
-  const fetched = voicesData?.voiceOptions ?? (voicesData?.voices ?? []).map((id) => ({ id, name: id }));
-  let options: VoiceOption[] =
-    fetched.length > 0 ? fetched : source === "elevenlabs" ? ELEVENLABS_DEFAULT_VOICE_OPTIONS : [];
+  let options: VoiceOption[] = voicesData?.voiceOptions ?? (voicesData?.voices ?? []).map((id) => ({ id, name: id }));
   for (const savedVoice of savedVoices) options = addSavedVoiceOption(options, savedVoice);
   return options;
 }
 
+/**
+ * Whether the pickers ask for an ElevenLabs voice ID because no list could be loaded: no key yet, a failed request or
+ * an account without voices. `isFetched` stays true while a later request runs, so the field does not go away while
+ * the person types in it.
+ */
+export function needsElevenLabsVoiceId(
+  source: TTSSource,
+  { data, isFetched, isFetching }: { data?: TTSVoicesResponse; isFetched: boolean; isFetching: boolean },
+): boolean {
+  return source === "elevenlabs" && !data?.voices.length && (isFetched || !isFetching);
+}
+
+/** What to do about an ElevenLabs list without voices, for the voice ID fields beside it. */
+export function ElevenLabsVoiceIdHint({ id }: { id?: string }) {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <p id={id} className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
+      {localizeUi("tts.voiceId.hint")}
+    </p>
+  );
+}
+
 function formatVoiceOptionLabel(option: VoiceOption): string {
-  if (option.category === "saved") return `${option.id} (saved; not in current voice list)`;
+  if (option.category === "saved") return translate("ui.panels.ttsconfigcard.savedVoiceNotListed", { id: option.id });
   return option.name === option.id ? option.id : `${option.name} (${option.id})`;
 }
 
@@ -392,6 +402,10 @@ function readVoiceMetadata(option: VoiceOption): string {
 }
 
 function inferVoiceOptionGender(option: VoiceOption): "male" | "female" | null {
+  // The voice's own label wins: a male voice's description can mention a girl.
+  const label = Object.entries(option.labels ?? {}).find(([key]) => key.toLowerCase() === "gender")?.[1];
+  const labelled = normalizeVoiceName(String(label ?? ""));
+  if (labelled === "male" || labelled === "female") return labelled;
   const metadata = normalizeVoiceName(readVoiceMetadata(option));
   if (/\b(female|feminine|woman|girl|lady)\b/.test(metadata)) return "female";
   if (/\b(male|masculine|man|boy|gentleman)\b/.test(metadata)) return "male";
@@ -405,6 +419,30 @@ function isElevenLabsVoiceForGender(option: VoiceOption, gender: "male" | "femal
   const normalizedName = normalizeVoiceName(option.name);
   const normalizedId = normalizeVoiceName(option.id);
   return names.has(normalizedName) || names.has(normalizedId);
+}
+
+/**
+ * The voices one of the two NPC lists offers: those known to be of its gender, then those whose gender is unknown, as
+ * cloned and designed voices often are. A voice of the other gender shows only while it is ticked. Without a voice known
+ * to be of the list's gender, every voice is offered.
+ */
+function npcVoiceOptions(
+  options: VoiceOption[],
+  matched: VoiceOption[],
+  otherGender: VoiceOption[],
+  ticked: string[],
+): VoiceOption[] {
+  let offered = options;
+  if (matched.length > 0) {
+    const rest = options.filter((option) => !matched.includes(option));
+    offered = [
+      ...matched,
+      ...rest.filter((option) => otherGender.includes(option) && ticked.includes(option.id)),
+      ...rest.filter((option) => !otherGender.includes(option)),
+    ];
+  }
+  for (const voiceId of ticked) offered = addSavedVoiceOption(offered, voiceId);
+  return offered;
 }
 
 function sameStringSet(left: string[], right: string[]): boolean {
@@ -479,11 +517,7 @@ function TtsSearchableSelect({
         onChange={(next) => onChange(next === TTS_NONE ? "" : next)}
         disabled={disabled}
         searchable={options.length > 8}
-        className={cn(
-          SETTINGS_CHROME_FIELD_CLASS,
-          "min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
-          compact && "py-2 pr-3 text-xs",
-        )}
+        className={cn("mari-chrome-field w-full min-w-0 cursor-pointer", compact && "mari-chrome-field--compact")}
       />
     </div>
   );
@@ -529,17 +563,23 @@ export function CustomizableVoiceInput({
   options,
   placeholder,
   ariaLabel,
+  describedBy,
   testId,
   compact = false,
   onChange,
+  onCommit,
 }: {
   value: string;
   options: VoiceOption[];
   placeholder: string;
   ariaLabel: string;
+  /** The ID of a text that explains the field. */
+  describedBy?: string;
   testId: string;
   compact?: boolean;
   onChange: (value: string) => void;
+  /** Runs when the field is left, which Enter does too, for a caller that saves the finished text and not every letter. */
+  onCommit?: () => void;
 }) {
   const listId = useId();
   return (
@@ -549,9 +589,15 @@ export function CustomizableVoiceInput({
         list={listId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(SETTINGS_CHROME_INPUT_CLASS, compact && "py-2 text-xs")}
+        onBlur={onCommit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && onCommit) event.currentTarget.blur();
+        }}
+        compact={compact}
+        className="w-full"
         placeholder={placeholder}
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
         autoComplete="off"
         data-testid={testId}
       />
@@ -591,7 +637,6 @@ function CharacterSelect({
       placeholder={localizeUi("tts.assignments.selectSpeaker")}
       ariaLabel={localizeUi("tts.assignments.selectSpeaker")}
       optionKind="character"
-      compact
       onChange={onChange}
     />
   );
@@ -629,14 +674,14 @@ function PocketTTSVoiceControl({
               : localizeUi("ui.panels.pocketttsvoicecontrol.chooseServerVoice")
           }
           disabled={fetching || options.length === 0}
-          className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
+          className="mari-chrome-field w-full cursor-pointer"
         />
       </div>
       <Input
         aria-label={inputLabel}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={SETTINGS_CHROME_INPUT_CLASS}
+        className="w-full"
         placeholder={localizeUi("ui.panels.pocketttsvoicecontrol.voiceIdUrlOrPath")}
       />
     </div>
@@ -649,20 +694,24 @@ function NpcDefaultVoicePool({
   selected,
   onToggle,
   note,
+  voiceIdHintId,
 }: {
   label: string;
   options: VoiceOption[];
   selected: string[];
   onToggle: (voiceId: string, checked: boolean) => void;
   note?: string;
+  /** Set while no ElevenLabs list could be loaded: voices are then added by ID, as the text with this ID says. */
+  voiceIdHintId?: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const [voiceId, setVoiceId] = useState("");
   return (
-    <div className="space-y-1.5">
+    <div role="group" aria-label={label} className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">{label}</span>
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          {selected.length} {localizeUi("ui.panels.npcdefaultvoicepool.selected")}
+          {localizeUi("ui.selection.selectedCount", { count: selected.length })}
         </span>
       </div>
       {options.length > 0 ? (
@@ -681,10 +730,35 @@ function NpcDefaultVoicePool({
             </label>
           ))}
         </div>
-      ) : (
+      ) : voiceIdHintId ? null : (
         <p className="rounded-lg border border-dashed border-[var(--border)] px-2.5 py-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.npcdefaultvoicepool.noProviderVoicesLoadedYet")}
         </p>
+      )}
+      {voiceIdHintId && (
+        <form
+          className="flex min-w-0 flex-wrap gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!voiceId.trim()) return;
+            onToggle(voiceId.trim(), true);
+            setVoiceId("");
+          }}
+        >
+          <Input
+            value={voiceId}
+            onChange={(event) => setVoiceId(event.target.value)}
+            className="min-w-32 flex-1"
+            placeholder={localizeUi("tts.voiceId.label")}
+            aria-label={localizeUi("tts.voiceId.label")}
+            aria-describedby={voiceIdHintId}
+            autoComplete="off"
+          />
+          <Button type="submit" size="small" disabled={!voiceId.trim()} className="shrink-0 text-xs">
+            <Plus size="0.75rem" />
+            {localizeUi("tts.voiceId.add")}
+          </Button>
+        </form>
       )}
       {note && <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">{note}</p>}
     </div>
@@ -698,7 +772,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const { data: savedConfig, isLoading } = useTTSConfig();
   const updateConfig = useUpdateTTSConfig();
   const openModal = useUIStore((s) => s.openModal);
-  const { data: characters } = useCharacters();
+  const { data: characters } = useCharacterListRows();
   const { data: personas } = usePersonas();
   const { data: connections } = useConnections();
 
@@ -770,7 +844,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     !!id && connections !== undefined && !audioConnectionOptions.some((connection) => connection.id === id);
   const selectedConnection = audioConnectionOptions.find((option) => option.id === connectionId);
   const builtinTts = useBuiltinTts();
-  const builtinTtsAvailable = Boolean(builtinTts.data?.activeModelId);
+  const smallModelsRun = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
+  const builtinTtsAvailable = smallModelsRun && Boolean(builtinTts.data?.activeModelId);
   // The Voice job's sources on this device can read narration too, as `tts-source:` values.
   const narratorDeviceSources = savedConfig ? voiceSources(savedConfig, builtinTtsAvailable) : [];
   const narratorDeviceSource = ttsSourceOfConnectionId(narratorSource);
@@ -791,6 +867,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         : connections !== undefined);
   const {
     data: narratorSourceVoicesData,
+    isFetched: narratorSourceVoicesFetched,
     isFetching: fetchingNarratorSourceVoices,
     refetch: refetchNarratorSourceVoices,
   } = useTTSSourceVoices(narratorSource, narratorVoiceEnabled && narratorSourceKind !== null);
@@ -801,6 +878,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const savedChoiceUsable = !isConnectionMissing(savedConnectionId);
   const {
     data: voicesData,
+    isFetched: voicesFetched,
     isFetching: fetchingVoices,
     refetch: refetchVoices,
     isError: voicesError,
@@ -891,7 +969,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       ttsService.subscribe((s) => {
         setTTSState(s);
         if (s === "error") {
-          setPreviewError(ttsService.getLastError() ?? "TTS preview failed.");
+          setPreviewError(ttsService.getLastError() ?? translate("ui.panels.ttsconfigcard.previewFailed"));
         }
       }),
     [],
@@ -1039,7 +1117,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           await saveNow(payload);
         } catch {
           setSaveStatus("error");
-          throw new Error("Failed to save TTS settings before preview.");
+          throw new Error(localizeUi("ui.panels.ttsconfigcard.previewSaveFailed"));
         }
         await ttsService.speak("Hello! This is a preview of the text to speech voice.", "tts-preview", {
           throwOnError: true,
@@ -1050,7 +1128,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           audioConnectionId: "",
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "TTS preview failed.";
+        const message = error instanceof Error ? error.message : localizeUi("ui.panels.ttsconfigcard.previewFailed");
         setPreviewError(message);
         toast.error(message);
       }
@@ -1104,15 +1182,22 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
   const voiceOptions = useMemo(
     () =>
-      buildTTSVoiceOptions(voicesData, source, [
+      buildTTSVoiceOptions(voicesData, [
         voice,
         narratorVoice,
         ...voiceAssignments.map((assignment) => assignment.voice),
         ...npcDefaultMaleVoices,
         ...npcDefaultFemaleVoices,
       ]),
-    [narratorVoice, npcDefaultFemaleVoices, npcDefaultMaleVoices, source, voice, voiceAssignments, voicesData],
+    [narratorVoice, npcDefaultFemaleVoices, npcDefaultMaleVoices, voice, voiceAssignments, voicesData],
   );
+  const voiceIdHintId = useId();
+  const npcVoiceIdHintId = useId();
+  const needsVoiceId = needsElevenLabsVoiceId(source, {
+    data: voicesData,
+    isFetched: voicesFetched,
+    isFetching: fetchingVoices,
+  });
   const voicesErrorMessage = voicesError
     ? getTtsRequestErrorMessage(voicesRequestError, localizeUi("ui.panels.ttsconfigcard.couldNotRefreshVoices"))
     : null;
@@ -1144,53 +1229,64 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const canRefreshVoices = connectionId
     ? !selectedConnectionMissing
     : Boolean(baseUrl.trim()) && (source !== "elevenlabs" || Boolean(apiKey.trim()));
-  const elevenLabsMatchedMaleVoiceOptions = useMemo(
+  // A loaded ElevenLabs list is the whole account, so a saved voice it lacks is gone and not offered to NPCs.
+  const npcVoiceCandidates = useMemo(
     () =>
-      voiceOptions.filter((option) => isElevenLabsVoiceForGender(option, "male", ELEVENLABS_DEFAULT_MALE_VOICE_NAMES)),
-    [voiceOptions],
+      source === "elevenlabs" && voicesData?.voices.length
+        ? voiceOptions.filter((option) => option.category !== "saved")
+        : voiceOptions,
+    [source, voiceOptions, voicesData],
   );
-  const elevenLabsMatchedFemaleVoiceOptions = useMemo(
+  const matchedMaleVoiceOptions = useMemo(
     () =>
-      voiceOptions.filter((option) =>
+      npcVoiceCandidates.filter((option) =>
+        isElevenLabsVoiceForGender(option, "male", ELEVENLABS_DEFAULT_MALE_VOICE_NAMES),
+      ),
+    [npcVoiceCandidates],
+  );
+  const matchedFemaleVoiceOptions = useMemo(
+    () =>
+      npcVoiceCandidates.filter((option) =>
         isElevenLabsVoiceForGender(option, "female", ELEVENLABS_DEFAULT_FEMALE_VOICE_NAMES),
       ),
-    [voiceOptions],
+    [npcVoiceCandidates],
   );
-  const elevenLabsNpcMaleVoiceOptions = useMemo(() => {
-    let options = elevenLabsMatchedMaleVoiceOptions.length > 0 ? elevenLabsMatchedMaleVoiceOptions : voiceOptions;
-    for (const savedVoice of npcDefaultMaleVoices) {
-      options = addSavedVoiceOption(options, savedVoice);
-    }
-    return options;
-  }, [elevenLabsMatchedMaleVoiceOptions, npcDefaultMaleVoices, voiceOptions]);
-  const elevenLabsNpcFemaleVoiceOptions = useMemo(() => {
-    let options = elevenLabsMatchedFemaleVoiceOptions.length > 0 ? elevenLabsMatchedFemaleVoiceOptions : voiceOptions;
-    for (const savedVoice of npcDefaultFemaleVoices) {
-      options = addSavedVoiceOption(options, savedVoice);
-    }
-    return options;
-  }, [elevenLabsMatchedFemaleVoiceOptions, npcDefaultFemaleVoices, voiceOptions]);
-  const maleNpcVoiceFallbackNote =
-    voiceOptions.length > 0 && elevenLabsMatchedMaleVoiceOptions.length === 0
-      ? "No male-labeled defaults were detected, so this pool uses the provider voice list."
-      : undefined;
-  const femaleNpcVoiceFallbackNote =
-    voiceOptions.length > 0 && elevenLabsMatchedFemaleVoiceOptions.length === 0
-      ? "No female-labeled defaults were detected, so this pool uses the provider voice list."
-      : undefined;
+  const maleNpcVoiceOptions = useMemo(
+    () => npcVoiceOptions(npcVoiceCandidates, matchedMaleVoiceOptions, matchedFemaleVoiceOptions, npcDefaultMaleVoices),
+    [matchedFemaleVoiceOptions, matchedMaleVoiceOptions, npcDefaultMaleVoices, npcVoiceCandidates],
+  );
+  const femaleNpcVoiceOptions = useMemo(
+    () =>
+      npcVoiceOptions(npcVoiceCandidates, matchedFemaleVoiceOptions, matchedMaleVoiceOptions, npcDefaultFemaleVoices),
+    [matchedFemaleVoiceOptions, matchedMaleVoiceOptions, npcDefaultFemaleVoices, npcVoiceCandidates],
+  );
+  const unknownGenderNote = npcVoiceCandidates.some(
+    (option) => !matchedMaleVoiceOptions.includes(option) && !matchedFemaleVoiceOptions.includes(option),
+  )
+    ? localizeUi("ui.panels.ttsconfigcard.unknownGenderVoicesLast")
+    : undefined;
+  const showNpcVoiceNotes = !needsVoiceId && npcVoiceCandidates.length > 0;
+  const maleNpcVoiceNote = !showNpcVoiceNotes
+    ? undefined
+    : matchedMaleVoiceOptions.length === 0
+      ? localizeUi("ui.panels.ttsconfigcard.noKnownMaleVoices")
+      : unknownGenderNote;
+  const femaleNpcVoiceNote = !showNpcVoiceNotes
+    ? undefined
+    : matchedFemaleVoiceOptions.length === 0
+      ? localizeUi("ui.panels.ttsconfigcard.noKnownFemaleVoices")
+      : unknownGenderNote;
   const defaultMaleVoiceIds = useMemo(
     () =>
-      (elevenLabsMatchedMaleVoiceOptions.length > 0 ? elevenLabsMatchedMaleVoiceOptions : voiceOptions).map(
-        (option) => option.id,
-      ),
-    [elevenLabsMatchedMaleVoiceOptions, voiceOptions],
+      (matchedMaleVoiceOptions.length > 0 ? matchedMaleVoiceOptions : npcVoiceCandidates).map((option) => option.id),
+    [matchedMaleVoiceOptions, npcVoiceCandidates],
   );
   const defaultFemaleVoiceIds = useMemo(
     () =>
-      (elevenLabsMatchedFemaleVoiceOptions.length > 0 ? elevenLabsMatchedFemaleVoiceOptions : voiceOptions).map(
+      (matchedFemaleVoiceOptions.length > 0 ? matchedFemaleVoiceOptions : npcVoiceCandidates).map(
         (option) => option.id,
       ),
-    [elevenLabsMatchedFemaleVoiceOptions, voiceOptions],
+    [matchedFemaleVoiceOptions, npcVoiceCandidates],
   );
   const characterOptions = useMemo<CharacterOption[]>(() => {
     const characterCards = ((characters ?? []) as Array<{ id?: string; data?: unknown; comment?: string | null }>)
@@ -1234,25 +1330,28 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const speedHelp = speedUnavailable
     ? localizeUi("ui.panels.ttsconfigcard.elevenlabsModelHasNoSpeed")
     : source === "elevenlabs"
-      ? "Playback speed. ElevenLabs supports 0.7×–1.2×; wider saved values are clamped when spoken."
+      ? localizeUi("ui.panels.ttsconfigcard.speedHelpElevenlabs")
       : source === "xai"
-        ? "Playback speed. xAI Voice supports 0.7×–1.5×; wider saved values are clamped when spoken."
-        : "Playback speed. 1.0 is normal; range is 0.25×–4.0×.";
+        ? localizeUi("ui.panels.ttsconfigcard.speedHelpXai")
+        : localizeUi("ui.panels.ttsconfigcard.speedHelpDefault");
   const speedSliderValue = Math.min(speedMax, Math.max(speedMin, speed));
   const speedLabel =
     (source === "elevenlabs" || source === "xai") && speedSliderValue !== speed
-      ? `Speed — ${speedSliderValue.toFixed(2)}× (clamped from ${speed.toFixed(2)}×)`
-      : `Speed — ${speed.toFixed(2)}×`;
+      ? localizeUi("ui.panels.ttsconfigcard.speedClamped", {
+          speed: speedSliderValue.toFixed(2),
+          saved: speed.toFixed(2),
+        })
+      : localizeUi("ui.panels.ttsconfigcard.speedValue", { speed: speed.toFixed(2) });
   const previewDisabled =
     !enabled || ttsState === "loading" || selectedConnectionMissing || (source === "elevenlabs" && !previewVoice);
   const previewTitle =
     source === "elevenlabs" && !previewVoice
-      ? "Select an ElevenLabs voice first"
+      ? localizeUi("ui.panels.ttsconfigcard.previewNeedsVoice")
       : !enabled
-        ? "Enable TTS first"
+        ? localizeUi("ui.panels.ttsconfigcard.previewNeedsTts")
         : ttsState === "playing" || ttsState === "blocked"
-          ? "Stop preview"
-          : "Preview voice";
+          ? localizeUi("ui.panels.ttsconfigcard.stopPreview")
+          : localizeUi("ui.panels.ttsconfigcard.previewVoice");
   const updateVoiceAssignments = (nextAssignments: TTSVoiceAssignment[]) => {
     setVoiceAssignments(nextAssignments);
     mark({ voiceAssignments: nextAssignments });
@@ -1295,7 +1394,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   };
 
   const toggleNarratorVoice = (enabled: boolean) => {
-    const nextNarratorVoice = enabled && !narratorVoice ? voice || selectedSource.voice : narratorVoice;
+    // A connection's service may not know the source's usual voice: OpenRouter and Mistral have no "alloy".
+    const usualVoice = selectedConnection ? selectedConnection.voice : selectedSource.voice;
+    const nextNarratorVoice = enabled && !narratorVoice ? voice || usualVoice : narratorVoice;
     setNarratorVoiceEnabled(enabled);
     setNarratorVoice(nextNarratorVoice);
     mark({ narratorVoiceEnabled: enabled, narratorVoice: nextNarratorVoice });
@@ -1318,23 +1419,39 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     mark({ narratorSourceVoice: nextVoice });
   };
 
+  const narratorIdentity = narratorSource === savedConfig?.narratorSource ? savedConfig?.narratorSourceIdentity : null;
   // While the narrator's own source can speak, the narrator voice is one of its voices; otherwise the main source's.
   const narratorVoiceSource = narratorSourceKind ?? source;
   const narratorVoiceValue = narratorSourceKind ? narratorSourceVoice : narratorVoice;
   const narratorVoiceOptions = narratorSourceKind
-    ? buildTTSVoiceOptions(narratorSourceVoicesData, narratorSourceKind, [narratorSourceVoice])
+    ? buildTTSVoiceOptions(narratorSourceVoicesData, [narratorSourceVoice])
     : voiceOptions;
   const fetchingNarratorVoices = narratorSourceKind ? fetchingNarratorSourceVoices : fetchingVoices;
+  const narratorVoiceIdHintId = useId();
+  const narratorNeedsVoiceId = narratorSourceKind
+    ? needsElevenLabsVoiceId(narratorSourceKind, {
+        data: narratorSourceVoicesData,
+        isFetched: narratorSourceVoicesFetched,
+        isFetching: fetchingNarratorSourceVoices,
+      })
+    : needsVoiceId;
   const changeNarratorVoice = narratorSourceKind ? handleNarratorSourceVoiceChange : handleNarratorVoiceChange;
 
   const toggleNpcDefaultVoices = (enabled: boolean) => {
-    const poolsAreUnpartitioned = sameStringSet(npcDefaultMaleVoices, npcDefaultFemaleVoices);
+    // The same voices in both lists were filled in before any gender was known, so they are filled in again by gender.
+    // Voices of unknown gender may be ticked in both on purpose, so a pair of only those stays.
+    const hasId = (options: VoiceOption[], id: string) => options.some((option) => option.id === id);
+    const poolsAreUnpartitioned =
+      sameStringSet(npcDefaultMaleVoices, npcDefaultFemaleVoices) &&
+      npcDefaultMaleVoices.some((id) => hasId(matchedMaleVoiceOptions, id) !== hasId(matchedFemaleVoiceOptions, id));
+    // Without a loaded ElevenLabs list there is nothing to fill the pools from but voices saved for other speakers.
+    const fillPools = enabled && (source !== "elevenlabs" || Boolean(voicesData?.voices.length));
     const nextMaleVoices =
-      enabled && (npcDefaultMaleVoices.length === 0 || poolsAreUnpartitioned)
+      fillPools && (npcDefaultMaleVoices.length === 0 || poolsAreUnpartitioned)
         ? defaultMaleVoiceIds
         : npcDefaultMaleVoices;
     const nextFemaleVoices =
-      enabled && (npcDefaultFemaleVoices.length === 0 || poolsAreUnpartitioned)
+      fillPools && (npcDefaultFemaleVoices.length === 0 || poolsAreUnpartitioned)
         ? defaultFemaleVoiceIds
         : npcDefaultFemaleVoices;
 
@@ -1366,6 +1483,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   return (
     <div data-component="TTSConfigCard" className="space-y-4">
       <TtsSectionTitle>{localizeUi("connections.jobSettings.whoSpeaks")}</TtsSectionTitle>
+      {enabled &&
+        source === "openai" &&
+        isEndingOpenAiTtsModel(baseUrl || selectedSource.baseUrl, model || selectedSource.model) && (
+          <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
+        )}
       <FieldRow
         label={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
         help={
@@ -1386,19 +1508,22 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               value={voice}
               options={voiceOptions}
               fetching={fetchingVoices}
-              selectLabel="PocketTTS server voice"
-              inputLabel="PocketTTS voice ID, URL, or path"
+              selectLabel={localizeUi("ui.panels.ttsconfigcard.pocketServerVoice")}
+              inputLabel={localizeUi("ui.panels.ttsconfigcard.pocketVoiceInput")}
               onChange={(nextVoice) => {
                 setVoice(nextVoice);
                 mark({ voice: nextVoice });
               }}
             />
-          ) : source === "openai" ? (
+          ) : source === "openai" || needsVoiceId ? (
             <CustomizableVoiceInput
               value={voice}
               options={voiceOptions}
-              placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+              placeholder={localizeUi(
+                needsVoiceId ? "tts.voiceId.label" : "ui.panels.ttsconfigcard.customVoiceOrKokoroMix",
+              )}
               ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
+              describedBy={needsVoiceId ? voiceIdHintId : undefined}
               testId="tts-custom-voice-input-global"
               onChange={(nextVoice) => {
                 setVoice(nextVoice);
@@ -1436,6 +1561,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             <RefreshCw size="0.75rem" className={cn(fetchingVoices && "animate-spin")} />
           </Button>
         </div>
+        {needsVoiceId && <ElevenLabsVoiceIdHint id={voiceIdHintId} />}
       </FieldRow>
 
       <FieldRow
@@ -1466,18 +1592,20 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 assignedCharacterIds={assignedCharacterIds}
                 onChange={(characterId) => handleVoiceAssignmentCharacterChange(index, characterId)}
               />
-              <div className="flex min-w-0 gap-2">
-                {source === "openai" ? (
+              <div className="flex min-w-0 items-center gap-2">
+                {source === "openai" || needsVoiceId ? (
                   <CustomizableVoiceInput
                     value={assignment.voice}
                     onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
                     options={voiceOptions}
-                    placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+                    placeholder={localizeUi(
+                      needsVoiceId ? "tts.voiceId.label" : "ui.panels.ttsconfigcard.customVoiceOrKokoroMix",
+                    )}
+                    describedBy={needsVoiceId ? voiceIdHintId : undefined}
                     ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
                     testId={`tts-custom-voice-input-character-${assignment.characterId || index}`}
-                    compact
                   />
                 ) : (
                   <VoiceSelect
@@ -1489,7 +1617,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                     ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
-                    compact
                   />
                 )}
                 <Button
@@ -1547,20 +1674,30 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 onChange={(id) => handleNarratorSourceChange(id ?? "")}
                 defaultLabel={localizeUi("tts.narratorSource.sameAsCharacters")}
                 extraOptions={[
-                  ...new Set([...narratorDeviceSources, ...(narratorDeviceSource ? [narratorDeviceSource] : [])]),
+                  ...new Set<TTSSource>([
+                    ...narratorDeviceSources,
+                    ...(narratorDeviceSource ? [narratorDeviceSource] : []),
+                    ...(smallModelsRun ? [] : (["builtin"] as const)),
+                  ]),
                 ].map((deviceSource) => ({
                   value: `${TTS_SOURCE_CONNECTION_PREFIX}${deviceSource}`,
                   label: localizeUi("connections.defaults.onThisDevice", {
                     name: localizeUi(`connections.device.ttsSource.${deviceSource}`),
                   }),
+                  ...(deviceSource === "builtin" && !smallModelsRun ? { unavailable: unavailableText("voice") } : {}),
                 }))}
-                className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
+                className="cursor-pointer"
               />
             </FieldRow>
           )}
           {narratorVoiceEnabled && narratorSourceMissing && (
             <TtsNotice>{localizeUi("tts.narratorSource.missing")}</TtsNotice>
           )}
+          {narratorVoiceEnabled &&
+            narratorIdentity?.source === "openai" &&
+            isEndingOpenAiTtsModel(narratorIdentity.baseUrl, narratorIdentity.model) && (
+              <TtsNotice>{localizeUi("tts.openAiModelEnds")}</TtsNotice>
+            )}
           {narratorVoiceEnabled && (
             <div className="flex gap-2 max-sm:flex-col">
               {narratorVoiceSource === "pockettts" ? (
@@ -1568,15 +1705,18 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   value={narratorVoiceValue}
                   options={narratorVoiceOptions}
                   fetching={fetchingNarratorVoices}
-                  selectLabel="PocketTTS narrator server voice"
-                  inputLabel="PocketTTS narrator voice ID, URL, or path"
+                  selectLabel={localizeUi("ui.panels.ttsconfigcard.pocketNarratorServerVoice")}
+                  inputLabel={localizeUi("ui.panels.ttsconfigcard.pocketNarratorVoiceInput")}
                   onChange={changeNarratorVoice}
                 />
-              ) : narratorVoiceSource === "openai" ? (
+              ) : narratorVoiceSource === "openai" || narratorNeedsVoiceId ? (
                 <CustomizableVoiceInput
                   value={narratorVoiceValue}
                   options={narratorVoiceOptions}
-                  placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+                  placeholder={localizeUi(
+                    narratorNeedsVoiceId ? "tts.voiceId.label" : "ui.panels.ttsconfigcard.customVoiceOrKokoroMix",
+                  )}
+                  describedBy={narratorNeedsVoiceId ? narratorVoiceIdHintId : undefined}
                   ariaLabel={localizeUi("ui.panels.ttsconfigcard.narratorVoice")}
                   testId="tts-custom-voice-input-narrator"
                   onChange={changeNarratorVoice}
@@ -1602,6 +1742,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               </Button>
             </div>
           )}
+          {narratorVoiceEnabled && narratorNeedsVoiceId && <ElevenLabsVoiceIdHint id={narratorVoiceIdHintId} />}
           {narratorVoiceEnabled && narratorVoiceSource === "elevenlabs" && !narratorVoiceValue && (
             <p className="text-[0.625rem] leading-relaxed text-amber-300/80">
               {localizeUi("ui.panels.ttsconfigcard.selectANarratorVoiceOrNarrationWillFallBack")}
@@ -1612,29 +1753,32 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
       <FieldRow
         label={localizeUi("ui.panels.ttsconfigcard.randomNpcVoices")}
-        help={localizeUi("ui.panels.ttsconfigcard.whenEnabledTrackedGameNpcsWithoutACharacterSpecific")}
+        help={localizeUi("ui.panels.ttsconfigcard.npcVoicesHelp")}
       >
         <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
           <ToggleRow
-            label={localizeUi("ui.panels.ttsconfigcard.useDefaultVoicesForRandomNpcs")}
+            label={localizeUi("ui.panels.ttsconfigcard.chooseNpcVoices")}
             checked={npcDefaultVoicesEnabled}
             onChange={toggleNpcDefaultVoices}
           />
           {npcDefaultVoicesEnabled && (
             <div className="space-y-3 pt-1">
+              {needsVoiceId && <ElevenLabsVoiceIdHint id={npcVoiceIdHintId} />}
               <NpcDefaultVoicePool
-                label={localizeUi("ui.panels.ttsconfigcard.maleNpcDefaults")}
-                options={elevenLabsNpcMaleVoiceOptions}
+                label={localizeUi("ui.panels.ttsconfigcard.maleNpcVoices")}
+                options={maleNpcVoiceOptions}
                 selected={npcDefaultMaleVoices}
                 onToggle={(voiceId, checked) => toggleNpcDefaultVoice("male", voiceId, checked)}
-                note={maleNpcVoiceFallbackNote}
+                note={maleNpcVoiceNote}
+                voiceIdHintId={needsVoiceId ? npcVoiceIdHintId : undefined}
               />
               <NpcDefaultVoicePool
-                label={localizeUi("ui.panels.ttsconfigcard.femaleNpcDefaults")}
-                options={elevenLabsNpcFemaleVoiceOptions}
+                label={localizeUi("ui.panels.ttsconfigcard.femaleNpcVoices")}
+                options={femaleNpcVoiceOptions}
                 selected={npcDefaultFemaleVoices}
                 onToggle={(voiceId, checked) => toggleNpcDefaultVoice("female", voiceId, checked)}
-                note={femaleNpcVoiceFallbackNote}
+                note={femaleNpcVoiceNote}
+                voiceIdHintId={needsVoiceId ? npcVoiceIdHintId : undefined}
               />
             </div>
           )}
@@ -1659,11 +1803,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               mark({ audioFormat: next });
             }}
             label={localizeUi("ui.panels.ttsconfigcard.audioFormat")}
-            className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
+            className="mari-chrome-field w-full cursor-pointer"
           />
         </FieldRow>
       )}
-      {/* Speed */}
       <FieldRow label={speedLabel} help={speedHelp}>
         <Slider
           min={speedMin}
@@ -1705,7 +1848,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               mark({ elevenLabsLanguageCode: code });
             }}
             label={localizeUi("settings.application.language.label")}
-            className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
+            className="mari-chrome-field w-full cursor-pointer"
           />
         </FieldRow>
       )}
@@ -1736,7 +1879,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         </FieldRow>
       )}
 
-      {/* Auto-play */}
       <div className="space-y-1">
         <span className="text-xs font-medium">{localizeUi("ui.panels.ttsconfigcard.autoPlay")}</span>
         <ToggleRow
@@ -1776,7 +1918,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                       })
                     : localizeUi("ui.panels.ttsconfigcard.defaultAgentConnectionNotConfigured")
                 }
-                className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
+                className="cursor-pointer"
               />
             </FieldRow>
             {languageConnectionOptions.length === 0 && (
@@ -1828,13 +1970,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         />
         {dialogueOnly && (
           <FieldRow
-            label={localizeUi("ui.panels.ttsconfigcard.pauseBetweenDialoguesValue1Value2", {
-              value1: dialoguePauseSeconds,
-              value2:
-                dialoguePauseSeconds === 1
-                  ? localizeUi("ui.panels.ttsconfigcard.second")
-                  : localizeUi("ui.panels.ttsconfigcard.seconds"),
-            })}
+            label={localizeUi("ui.panels.ttsconfigcard.pauseBetweenDialogues", { count: dialoguePauseSeconds })}
             help={localizeUi("ui.panels.ttsconfigcard.addsSilenceBetweenSeparateDialogueLinesInTheSame")}
           >
             <Slider
@@ -1850,12 +1986,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               className="w-full"
             />
             <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
-              <span>
-                {TTS_DIALOGUE_PAUSE_MIN_SECONDS} {localizeUi("ui.noodle.stageprofileview.s")}
-              </span>
-              <span>
-                {TTS_DIALOGUE_PAUSE_MAX_SECONDS} {localizeUi("ui.noodle.stageprofileview.s")}
-              </span>
+              <span>{localizeUi("settings.units.secondsShort", { value: TTS_DIALOGUE_PAUSE_MIN_SECONDS })}</span>
+              <span>{localizeUi("settings.units.secondsShort", { value: TTS_DIALOGUE_PAUSE_MAX_SECONDS })}</span>
             </div>
           </FieldRow>
         )}
@@ -1906,7 +2038,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               setRequestTimeoutMs(seconds * 1000);
               mark({ requestTimeoutMs: seconds * 1000 });
             }}
-            className={SETTINGS_CHROME_FIELD_CLASS}
+            className="mari-chrome-field w-full"
           />
         </FieldRow>
       )}
@@ -1914,9 +2046,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         <div className="min-w-0 flex-1">
           <div className="text-xs font-medium">{localizeUi("ui.panels.ttsconfigcard.cachedClips")}</div>
           <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
-            {ttsCacheSummary.count} {localizeUi("ui.panels.ttsconfigcard.clip")}
-            {ttsCacheSummary.count === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")} ·{" "}
-            {formatCacheBytes(ttsCacheSummary.bytes)}
+            {localizeUi("ui.panels.ttsconfigcard.cachedClipsSummary", {
+              count: ttsCacheSummary.count,
+              size: formatCacheBytes(ttsCacheSummary.bytes),
+            })}
           </div>
         </div>
         <Button
@@ -1932,7 +2065,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
       {/* Actions */}
       <div className="flex items-center gap-2 pt-1">
-        {/* Preview */}
         <button
           onClick={handlePreview}
           disabled={previewDisabled}
@@ -1961,7 +2093,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
         <div className="flex-1" />
 
-        {/* Auto-save status */}
         {saveStatus === "saving" && (
           <span className="flex items-center gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">
             <Spinner size="sm" />

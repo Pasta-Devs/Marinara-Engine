@@ -169,7 +169,7 @@ assert.deepEqual(
 // ── questions and state ─────────────────────────────────────────────────────────
 
 const candidates = [
-  { id: "logan", name: "Logan", about: "x".repeat(1000) },
+  { id: "logan", name: "Logan", about: `${"x".repeat(1000)} END` },
   { id: "kurt", name: "Kurt" },
 ];
 const questions = scenePresenceQuestions(candidates);
@@ -192,9 +192,21 @@ const state = scenePresenceState(
 assert(state, "a small cast fits the state");
 assert.deepEqual(state.last_tracked_present, ["Logan"], "the tracker's last scene is in the state");
 assert.equal(
-  (state.candidates as Array<{ about?: string }>)[0]!.about!.length,
-  300,
-  "a long card is cut so it cannot crowd out the transcript",
+  (state.candidates as Array<{ about?: string }>)[0]!.about,
+  candidates[0]!.about,
+  "a long card arrives whole while it fits beside the transcript",
+);
+const tight = scenePresenceState(
+  [{ role: "user", content: `${"Kurt teleports in. ".repeat(120)}LATEST` }],
+  candidates,
+  [],
+  700,
+);
+assert((tight!.candidates as Array<{ about?: string }>)[0]!.about!.length < 1000, "a small window shortens the card");
+assert.match(
+  JSON.stringify(tight!.recent_messages),
+  /LATEST/,
+  "a long card cannot crowd out the newest message on a small window",
 );
 assert.equal((state.recent_messages as unknown[]).length, 2, "the transcript is in the state");
 assert.equal(
@@ -211,7 +223,7 @@ const bigCast = Array.from({ length: 40 }, (_, index) => ({
 const squeezed = scenePresenceState([{ role: "user", content: "Hello." }], bigCast, [], 1000);
 assert(squeezed, "a big cast still fits with shorter cards");
 assert(
-  (squeezed.candidates as Array<{ about?: string }>).every((candidate) => (candidate.about?.length ?? 0) <= 100),
+  (squeezed.candidates as Array<{ about?: string }>).every((candidate) => (candidate.about?.length ?? 0) < 300),
   "a big cast drops to shorter cards rather than starving the transcript",
 );
 assert.equal(

@@ -1006,8 +1006,10 @@ assert.match(
   "generation should remember whether the stopped request submitted visible text or attachments",
 );
 assert.equal(
-  generateHookSource.match(/submittedUserTurn \|\| receivedContent \|\| spatialTransitionCommitted/gu)?.length,
-  2,
+  generateHookSource.match(
+    /if \(!heldForPackages\) return submittedUserTurn;|spatialTransitionCommitted \|\| \(await keepsSubmittedTurn\(\)\)/gu,
+  )?.length,
+  3,
   "stopping a submitted user turn should remain successful even before assistant content arrives",
 );
 assert.match(
@@ -1502,6 +1504,21 @@ assert.equal(
   getTypewriterPaintIntervalMs("Mozilla/5.0 (Linux; Android 16)", "Linux armv8l", 5),
   0,
   "non-iOS browsers should retain the native animation cadence",
+);
+assert.equal(
+  getTypewriterPaintIntervalMs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 0, false),
+  0,
+  "a model on another machine should leave the cadence alone",
+);
+assert.equal(
+  getTypewriterPaintIntervalMs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 0, true),
+  50,
+  "a model on this device should batch stream paints as iPhone and iPad do",
+);
+assert.equal(
+  getTypewriterPaintIntervalMs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 5, true),
+  50,
+  "and an iPad keeps the cadence it has",
 );
 assert.equal(
   shouldUsePersistentTTSAudioCache(

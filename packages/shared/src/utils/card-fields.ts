@@ -28,6 +28,13 @@ export function parseCardData(value: unknown): CharacterData {
   return { ...parsed, extensions } as CharacterData;
 }
 
+/** The schedule list and a just-saved card expose the same fields. */
+export function cardScheduleFields(extensions: Record<string, unknown>) {
+  const { conversationSchedule, conversationScheduleLinks, conversationScheduleAutoRenew, conversationStatus } =
+    extensions;
+  return { conversationSchedule, conversationScheduleLinks, conversationScheduleAutoRenew, conversationStatus };
+}
+
 /** The authored fields prompts, images and identity read from a card, character or persona alike. */
 export type CardFields = {
   name: string;

@@ -115,7 +115,7 @@ export function ExpressionBindings({
                   [slot]: { target: next || null, source: "user", confidence: 1 },
                 })
               }
-              className="mt-1 min-h-11 w-full rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:opacity-60 pointer-coarse:text-base"
+              className="mari-chrome-field mari-chrome-field--compact mt-1 w-full pointer-coarse:min-h-11"
               options={[
                 { value: "", label: t("avatars.vrm.expressions.none") },
                 ...(target && !names.includes(target) ? [{ value: target, label: target }] : []),

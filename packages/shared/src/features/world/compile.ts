@@ -13,7 +13,7 @@ import { worldKitArtFamily } from "./art-family.js";
 
 export const WORLD_GENERATOR_VERSION = 2;
 /** The generator versions this Engine makes again from a recipe exactly as they were made: 2 adds sites
- *  (caves, ruins, crypts a few steps out of the settlements; design-game-overworld-sites.md), 1 has none.
+ *  (caves, ruins, crypts a few steps out of the settlements), 1 has none.
  *  A recipe of a version it reads stays editable and sharable as a recipe. */
 export const WORLD_GENERATOR_VERSIONS_READ: readonly number[] = Object.freeze([1, 2]);
 export function worldGeneratorReads(version: unknown): boolean {
@@ -562,8 +562,8 @@ export function compileWorld({
         }
         if (name) break;
       }
-      // ponytail: a world with no names to draw from numbers its places by their layer's word; W2's
-      // seeded names from per-culture name data replace this.
+      // ponytail: a world with no names to draw from numbers its places by their layer's word;
+      // seeded names from per-culture name data would replace this.
       if (!name) {
         const layer = kit.layers[draft.depth]!;
         do {
@@ -628,7 +628,7 @@ export function compileWorld({
     settlementIds[0]!,
   );
 
-  // Generator 2: sites out of the settlements, after everything else, so the rest is made as before.
+  // Generator 2: sites out of the settlements, after everything else, so they change nothing else.
   // Never in a strict world, which holds the brief's places and nothing invented beside them.
   if (generatorVersion >= 2 && !strict)
     places.push(...compileSites(seed, kit, places, kindOf, width, height, settlementsDepth));

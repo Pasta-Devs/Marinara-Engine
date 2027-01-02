@@ -4,6 +4,7 @@
 import { BUILTIN_TTS_MODELS, BUILTIN_TTS_VOICES } from "@marinara-engine/shared";
 import type * as Platform from "../../platform/local-models/builtin-tts.service.js";
 import { refuse } from "../not-available.js";
+import { smallModelsUnsupportedText } from "./local-embedder.js";
 import type { PublicPart, WebVersionOf } from "../shape.js";
 import type * as Web from "./builtin-tts.service.js";
 
@@ -17,6 +18,7 @@ export const BUILTIN_TTS_IDLE_MS = 15 * 60_000;
 
 const service: PublicPart<typeof Platform.builtinTtsService> = {
   isSupported: () => false,
+  unsupportedText: () => smallModelsUnsupportedText("Choose a connection to a voice service instead."),
   getActiveModel: () => null,
   isDownloaded: () => false,
   getStatus: () => ({

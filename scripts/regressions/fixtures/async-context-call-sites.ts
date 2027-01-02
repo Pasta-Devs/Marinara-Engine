@@ -36,7 +36,7 @@ class MemoryTableStore extends FileTableStore {
   protected unitShardBytes() {
     return 0;
   }
-  protected loadRegisteredTableRows() {
+  protected *loadRegisteredTableRows() {
     return [];
   }
 }

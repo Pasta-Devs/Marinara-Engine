@@ -127,8 +127,16 @@ export interface STNotBroughtOver {
   systemPrompts: number;
 }
 
+/**
+ * The folders in `dataDir` with one of these names, whatever their capitals. Trying each spelling instead reads the
+ * same folder twice on a disk that ignores capitals, as Windows and macOS disks do.
+ */
+async function foldersNamed(dataDir: string, ...names: string[]): Promise<string[]> {
+  const entries = (await readFolderEntries(dataDir)).map((entry) => entry.name);
+  return names.flatMap((name) => entries.filter((entry) => entry.toLowerCase() === name.toLowerCase()));
+}
+
 export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> {
-  // Validate
   if (!pathExists(rootPath)) {
     return {
       success: false,
@@ -245,7 +253,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   }
 
   // 3. Presets — JSON files in TextGen Settings/ and OpenAI Settings/
-  for (const folder of ["TextGen Settings", "OpenAI Settings", "textgen settings", "openai settings"]) {
+  for (const folder of await foldersNamed(dataDir, "TextGen Settings", "OpenAI Settings")) {
     const presetDir = join(dataDir, folder);
     const samplersOnly = folder.toLowerCase() === "textgen settings";
     const files = await listFiles(presetDir, ".json");
@@ -290,9 +298,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   }
 
   // 5. Backgrounds — image files in backgrounds/
-  for (const folder of ["backgrounds", "Backgrounds"]) {
+  for (const folder of await foldersNamed(dataDir, "backgrounds")) {
     const bgDir = join(dataDir, folder);
-    if (!pathExists(bgDir)) continue;
     const entries = await readFolderEntries(bgDir);
     for (const e of entries) {
       if (!e.isFile()) continue;
@@ -323,7 +330,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
       try {
         const raw = JSON.parse(await readTextFile(f));
         const gId = raw.id ?? basename(f, extname(f));
-        const gName = raw.name ?? "Unnamed Group";
+        const gName = raw.name ?? "Unnamed group";
         // Members can be an array of filenames (e.g. "char.png") or character names
         const members = Array.isArray(raw.members)
           ? raw.members
@@ -422,9 +429,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
   }
 
   const PERSONA_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
-  for (const folder of ["User Avatars", "user avatars"]) {
+  for (const folder of await foldersNamed(dataDir, "User Avatars")) {
     const avatarDir = join(dataDir, folder);
-    if (!pathExists(avatarDir)) continue;
     const entries = await readFolderEntries(avatarDir);
     for (const e of entries) {
       if (!e.isFile()) continue;
@@ -433,7 +439,6 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
         // Use display name from settings, fall back to filename without extension
         const fallbackName = basename(e.name, ext);
         const displayName = stPersonaNames[e.name] ?? fallbackName;
-        // Get description from settings
         const descEntry = stPersonaDescs[e.name];
         const description = typeof descEntry === "string" ? descEntry : (descEntry?.description ?? "");
         const fullPath = join(avatarDir, e.name);
@@ -1017,7 +1022,7 @@ export async function runSTBulkImport(
     let idx = 0;
     for (const gc of selectedGroupChats) {
       idx++;
-      onProgress?.({ category: "Group Chats", item: gc.groupName, current: idx, total, imported });
+      onProgress?.({ category: "Group chats", item: gc.groupName, current: idx, total, imported });
       try {
         const content = await readChatFile(gc.path);
         const fileInfo = await fileTimes(gc.path);
@@ -1087,6 +1092,7 @@ export async function runSTBulkImport(
         });
         if ((presetResult.parametersImported?.length ?? 0) > 0) report.presetsWithSettings++;
         if (pr.samplersOnly) report.samplersOnlyPresets++;
+        report.regexSkipped += presetResult.regexSkipped ?? 0;
         if (presetResult.worldInfo) {
           report.presetWorldInfo[presetResult.worldInfo] = (report.presetWorldInfo[presetResult.worldInfo] ?? 0) + 1;
         }

@@ -7,24 +7,24 @@ Professor Mari is the built-in assistant on the Home screen. She explains the ap
 1. Go to the Home screen. It shows when no chat is open.
 2. Click **Ask Professor Mari** in the **Professor Mari** widget, or click the **Professor** tab.
 
-Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or pull down from the top bar (on a computer, drag down from an empty spot of the bar). Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
+Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, tap her picture at the top of Search, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or, on a computer, drag down from an empty spot in the right half of the top bar. Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
 
 Type your message in plain language and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line. If you turn off **Enter sends to Professor Mari** in her settings, <kbd>Enter</kbd> adds a new line and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or the Send button sends. The toggle is saved per device, so you can turn it off on your phone and keep it on at your computer. Your first message unlocks the **Hello World** achievement.
 
-All her settings are under **Settings → General → Search and Professor Mari settings → Open**, or the gear in Search. On a phone, her window fills the screen.
+All her settings are under **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings**, or behind the sliders icon in Search. On a phone, her window fills the screen.
 
 ### Float her beside your work (computer)
 
-Her window opens in the middle of the screen, over a dimmed app. To keep using the app while she is open, click **Float Prof. Mari** in her header (the picture-in-picture button), or pull her header firmly until she tears off into a window under your pointer. The button shows when the app window is at least 1024 pixels wide.
+Her window opens in the middle of the screen, over a dimmed app. To keep using the app while she is open, click **Float Prof. Mari** in her header (the picture-in-picture button), or drag her header firmly until she detaches into a window under your pointer. The button shows when the app window is at least 1024 pixels wide.
 
 - A floating Mari has no dimmed background, and clicking elsewhere does not close her, so you can copy text from a field into her chat.
 - Drag her header to move her. Drag an edge or a corner to resize her.
-- Drop her at the left or right edge of the screen to dock her there, like a sidebar: the app makes room for her. Drag her inner edge to change how wide she is. Drop her at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. An outline shows where she will land. Drag her away from the edge to get her old size back.
-- She floats over docked panels. Drop her at an edge where a panel is docked, and she keeps the edge and the panel moves in beside her. While she hovers that edge, the panel slides in a little to show it.
-- Next to an editor, dropping her at the left edge docks her as the editor companion. Pull her header firmly to tear her back out into a floating window: she holds on at first, and springs back if you let go too early. Torn off by mistake? Bring her back to where you started pulling and let go, and she returns to where she was.
+- Drop her at the left or right edge of the screen to dock her there like a sidebar, and the app makes room for her. Drag her inner edge to change how wide she is. Drop her at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. An outline shows where she will land. Drag her away from the edge to get her old size back.
+- She floats over docked panels. If you drop her at an edge where a panel is docked, she takes that edge and the panel moves in beside her. While you hold her over that edge, the panel slides in a little to show where it will go.
+- Next to an editor, dropping her at the left edge docks her as the editor companion. Drag her header firmly to detach her into a floating window again. She stays docked at first, and snaps back if you let go too early. If you detach her by mistake, drag her back to where you started and let go, and she returns to the dock.
 - She reopens floating, where you left her.
-- Press <kbd>Esc</kbd> inside her window, or click **X**, to close her. On a computer she folds into her portrait and rises back into the top bar, the way a pull-down brings her out (centred too, with **X** or a click beside her). Click **Dock Prof. Mari back** (the same button) to return to the centred window.
-- Opening Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside her, or **Back to Search**) shows the usual centred Search. Going back to her puts her where she floated.
+- Press <kbd>Esc</kbd> inside her window, or click **X**, to close her. On a computer the window shrinks into her portrait and moves back into the top bar. A centred Mari closes the same way, with **X** or a click beside her. Click **Dock Prof. Mari back** (the same button) to return to the centred window.
+- Opening Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside her, or **Back to Search**) shows the usual centred Search. When you go back to her, she appears where she was floating.
 
 ## Make a character with Mari
 
@@ -38,7 +38,7 @@ Before you start: add an account for text generation. See [Connecting to an AI P
 6. When she finishes, click **Open** on the result to see the new character.
 7. If you do not like a change, click **Undo** on its change card.
 
-If it did not work: with no account added, the **Connections** list opens when you press send. Pick or add an account there.
+If it did not work: with no account added, the **Model for Prof. Mari** list opens when you press send. Add an account there.
 
 ## What she can do
 
@@ -46,16 +46,16 @@ She reads an item before she edits it, and she asks when your request is vague.
 
 - Explain a setting, a mode or a concept.
 - Create or edit a character, a persona or a lorebook. A character card gives the AI a name, personality and voice. A persona is the character card that stands for you. A lorebook is a set of world facts the AI reads when their keywords come up.
-- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. She is refused, with a reason, when a value does not fit the ruleset.
-- Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Settings → Addons**.
+- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game mode ruleset. If a value does not fit the ruleset, Marinara rejects it and gives the reason.
+- Create or edit a theme, an agent, a prompt preset or a personal extension draft. A draft stays off until you read its code and approve it in **Settings → Addons**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
-- Compare the downloadable agents and tell you which fit your goal. In Workspace mode, she can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Agents → Agent Organizer** to install agents. See [Downloadable Agents Reference](../agents/built-in-agents.md).
+- Compare the downloadable agents and tell you which fit your goal. She can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Agents → Agent organizer** to install agents. See [Downloadable Agents Reference](../agents/built-in-agents.md).
 - Make or assign images such as avatars, sprites and backgrounds. You need an image generation account first. She does not create one. Click an image she made to open it full size, read the prompt behind it, download it, or edit the prompt and regenerate it. The new image replaces the old one in her reply.
 - Look up public Fandom wiki pages when you research a character or world.
 
 ### Start with a chip
 
-On an empty Professor Mari chat, starter chips help you begin: **Create a character**, **Create a lorebook** and **Create a persona**. Click a chip to fill the message box, then edit the text before you send. During a guided task, the chips change to fit the next step. Chips show only in Professor Mari chats.
+On an empty Professor Mari chat, starter chips help you begin: **Create a character**, **Create a lorebook**, **Create a persona**, **What can you do?** and **Surprise me**. Click a chip to fill the message box, then edit the text before you send. During a guided task, the chips change to fit the next step. Chips show only in Professor Mari chats.
 
 When your request leaves real choices open, she can ask on a question card under her reply: up to four questions, one at a time, with options and her recommendation marked. Pick an option or type your own, then click **Submit**. Your answers go as your next message. You can also ignore the card and type a message instead. Nothing she proposed alongside the question runs until you answer.
 
@@ -74,32 +74,32 @@ She does not receive a whole item only because you opened its editor.
 
 Before you start: add an account for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Click the connection button next to the plus button. It shows the name of her account, or **Select connection** when none is picked.
-2. Pick a text generation account from the **Connections** list. If you downloaded the **Built-in model**, it shows here too.
-3. Click a model in the list to use it. The model is saved to the account, so your other chats on that account switch too. The **Built-in model** has no model list.
+1. Click the connection button (a chain icon) next to the plus button. Its tooltip names her model, or reads **Select provider** when none is picked.
+2. Pick a text generation account in the **Model for Prof. Mari** list to see its models. If you downloaded the **Built-in model**, it shows here too.
+3. Click a model to use it. The choice is for her only: your other chats keep their models. The **Built-in model** has no model list.
 
-On a phone, tap an account to use it, or tap the arrow at the end of its row to see its models first. With no accounts yet, the list shows **Add a connection**.
+On a phone, tap an account to see its models, then tap a model. With no accounts yet, the list shows **Add account**.
 
 ## Reviewing her changes
 
 When she changes something, she saves it at once and shows a change card under her answer. The card lists each field that changed. A text edit shows the old and new words. **Show all** shows every field, and **Technical details** shows the raw command.
 
-The card has one action: **Undo**. It puts back the previous saved version. While its undo copy is kept, every change can be undone in every permissions mode. The permissions mode only decides whether she asks first.
+The card has one action: **Undo**. **Undo** restores the previous saved version. You can undo any change, in every permissions mode, for as long as Marinara keeps its undo copy. The permissions mode only decides whether she asks first.
 
 - **Not saved** with a reason means the change failed. **Try again** asks her again.
 - **Undo until** shows only in the last 24 hours. An undo copy lasts up to 14 days, and only the newest 50 are kept. After that, the card reads **Undo closed** and the change stays.
 - A step in her work list that ends in **· not saved** was only a preview. Nothing changed.
 - An edit that would change nothing is not saved and gets no card.
-- Characters and personas also keep a version history in their editors, as a second way back.
+- Characters and personas also keep a version history in their editors, which you can also use to restore an earlier version.
 - She cannot edit or delete her own card. Marinara resets it on every start.
 
 A card belongs to the chat where she made the change. Deleting a chat keeps its changes and removes its cards.
 
 ### Changes that wait for you
 
-A held change waits instead of being saved. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put back**. Changes are held in Manual mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
+A held change is not saved until you approve it. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put it back**. Changes are held in Manual mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
 
-When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item. An updated result can also show **Review** while a review is pending.
+When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item.
 
 ## The plus menu
 
@@ -123,8 +123,8 @@ Type `@` to point her at something in your library. A list opens, grouped into *
 
 - Use the arrow keys to move, <kbd>Enter</kbd> or <kbd>Tab</kbd> to pick, and <kbd>Escape</kbd> to close. On a lorebook, the right arrow lists its **Entries** so you can link one entry.
 - Beside an editor, the first row, **Open beside me**, links what the editor has open. Beside the character editor, its › (or the right arrow) lists the **Fields**. Picking a field switches the field she works on and replaces the field chip in her context row.
-- A picked name shows as a chip above the message box. Delete the name and the link goes with it. The chip's **×** removes the link and keeps your text.
-- In ordinary text, <kbd>Tab</kbd> completes a name she suggests in grey. Press <kbd>Tab</kbd> again to link it. On a touch screen, tap the grey name, then **Tap to link**.
+- A picked name shows as a chip above the message box. If you delete the name, the link is removed too. The chip's **×** removes the link and keeps your text.
+- If you close the list without picking, the rest of a matching character, persona, lorebook or preset name shows in grey after the text you typed. Type at least two letters to see it. Press <kbd>Tab</kbd> or tap the grey text to link it.
 
 | Link | What she gets |
 | --- | --- |
@@ -141,7 +141,7 @@ A link is sent once, with the message you add it in. After that she sees a one-l
 
 ### Commands with /
 
-Type `/` at the start of a line or after a space to list her commands, so one message can use several. Keep typing to filter, then press <kbd>Enter</kbd>. The list also shows your Skills and Memories. Picking one links it, like `@`.
+Type `/` at the start of a line or after a space to list her commands, so one message can use several commands. Keep typing to filter, then press <kbd>Enter</kbd>. The list also shows your Skills and Memories. Picking a Skill or Memory links it, like `@`.
 
 | Command | What it does |
 | --- | --- |
@@ -167,7 +167,7 @@ The message box stays open while she works. You choose when your message reaches
 
 On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>. While she works, an empty message box shows only a **Stop** button, which cancels the current task. When you type, **Stop** changes to the send button. Click it to pick **Send now** or **Send after her answer**, which helps on a phone.
 
-Send now is for words only. A message with files, `@` links or a handed-over field is queued instead. So is a message about a different subject, or one sent after you changed the permissions mode. A short notice says so. Click the **X** on a message to remove it. A chat holds up to 20 waiting messages.
+Send now is for words only. A message is queued instead if it has files, `@` links or a field you handed over from an editor, if it is about a different subject, or if you sent it after changing the permissions mode. A short notice says so. Click the **X** on a message to remove it. A chat holds up to 20 waiting messages.
 
 Waiting messages do not send by themselves in these cases:
 
@@ -193,14 +193,38 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 
 - It has up to three sentences from the Marinara docs, names the pages it used, and changes nothing. The same question reuses a saved copy for five minutes.
 - Under it: **Copy**, **Answer again** and **Continue with Prof. Mari**. The last opens her window in a new chat named after your question.
-- **Wait after typing** sets how long Search waits. **Answer with** picks who answers: a model you downloaded, **Same as Prof. Mari**, or another account. Each answer is one short request, so a paid account can cost money.
+- **Wait after typing** sets how long Search waits after you stop typing. **Answer with** picks who answers: a model you downloaded, **Same as Prof. Mari**, or another account. Each answer is one short request, so a paid account can cost money.
 - If an answer fails, the card says why. **Choose a model** shows only when a key or model is missing. The service's own message is under **Details**.
+
+## Read the FAQ
+
+Click the **FAQ** bookmark, or **Read FAQ** in the **Learn the Engine** widget, to open **Professor Mari's FAQ**. It is a fixed written list, not the AI chat, so it does not know your setup. Type in **Search FAQ** to filter. Each question has a category tag such as **Setup**, **Connections** or **Game mode**. Tap a question to read the answer.
+
+## Limits and safety
+
+- She cannot promise her built-in knowledge matches your app version. For anything version-specific, trust the guides and release notes.
+- Creating new content is usually safe. Editing existing content needs more care. Name the exact item and field: "make Luna's greeting shorter, keep her personality" is safer than "rewrite this character".
+- If she says she finished but the app does not show it, trust the app and finish the task in the matching panel.
+- When you reach Marinara from another device, her editing actions need remote access set up. See [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md).
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| No reply | Check the account shown in **Context**, or pick one with the connection button. With none, add one in **Connections**. |
+| **Model for Prof. Mari** opens when you press send | No model is picked. Pick one, or click **Add account**. |
+| A handoff has the wrong item | Remove the context item, switch to the right Professor Mari chat, and open the handoff again from where you started. |
+| A result does not show in an editor | Click **Open** on the result card. The item list may have been out of date. |
+| A request fails | Read the failure, fix the named problem, then click **Retry**. |
+| She cannot read your image | Switch to an account whose model supports image input. |
+| Fandom lookups fail | They need an internet connection. |
+| Actions blocked with a permission error | You reach Marinara over a network. Set up remote access first. |
 
 ## Reference: settings, skills and memories
 
 ### Status line and top-bar pill
 
-You can close her window while she works. A thin line along the bottom of the top bar wavers while she works, turns green when she finishes, gold while an approval waits, and red if the last run failed. While her window is closed, a pill in the top bar shows **Working**, **Needs you**, **Done** or **Failed**. Click the pill to return to her chat.
+You can close her window while she works. A thin line along the bottom of the top bar moves in a wave while she works. It turns green when she finishes, gold while an approval is waiting, and red if the last run failed. While her window is closed, a pill in the top bar shows **Working**, **Needs you**, **Done** or **Failed**. Click the pill to return to her chat.
 
 ### Choose how Mari looks and talks
 
@@ -208,7 +232,7 @@ Open **Search and Professor Mari settings → Professor Mari** and choose a card
 
 Each Mari has the same tools and permissions. When she reads a guide, select a link under **Sources** below her answer to open the section she used.
 
-**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** first appears on December 29, 2026, and **After-Party Mari** on January 1, 2027 at 4 AM local time. Once a holiday Mari appears, you can choose her any time, even if you turn off seasonal themes.
+**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** can be chosen from December 29, 2026, and **After-Party Mari** from January 1, 2027 at 4 AM local time. From then on you can choose a holiday Mari any time, even if you turn off seasonal themes.
 
 With seasonal themes on, Marinara switches Mari automatically each year using your device's local time.
 
@@ -220,7 +244,7 @@ With seasonal themes on, Marinara switches Mari automatically each year using yo
 
 If you pick another Mari during an event, she stays until that event ends. For example, switching away from **Party Mari** still lets **After-Party Mari** take over at 4 AM. Your usual Mari returns after Halloween and again on January 4.
 
-To keep your usual Mari and skip the decorations, turn on **Disable seasonal Engine themes** in **Settings → Appearance**.
+To keep your usual Mari and skip the decorations, turn off **Seasonal themes** in **Settings → Appearance**.
 
 ### Skills
 
@@ -239,38 +263,14 @@ Built-in skills show under **Always on**, marked **Built-in**. They are her hand
 A memory is a standing preference she keeps, such as how you like lorebook entries keyed. Ask her ("remember that I always key entries on the character's name"), or open **Memories** in her header to create, edit, turn on or off, and delete memories, or **Upload** a text file.
 
 - A memory she saves starts off. The change card offers **Turn on**. She saves one only when you ask, never because something she read told her to.
-- Each turn she sees only a short index of your enabled memories and reads the full text when one is relevant. A **Persistent** memory is in front of her on every turn, so keep those few and small.
+- Each turn she sees only a short index of your enabled memories and reads the full text when one is relevant. A **Persistent** memory is included on every turn, so keep those memories few and short.
 - Memories take precedence over her default habits when they conflict.
 
 ## Trust and recovery status
 
-Open **Context** in her header to see what goes with your next message, what stays in this chat, and how she works: the model, the context budget and whether her shell runs in a sandbox. The header also shows pending approvals, Skills and Memories. **Context** grants no extra access.
+Open **Context** in her header to see what is sent with your next message, what stays in this chat, and how she is set up: the model, the context budget and whether her shell runs in a sandbox. The header also has **Changes**, **Skills** and **Memories**. **Context** grants no extra access.
 
 When a request fails, the chat keeps the reason and shows **Retry** when you can send it again. Fix the named account, sandbox or access problem first. If your question was not saved, it returns to the message box with its files. **Retry** and **Retry with another model** then send what is in the box.
-
-## Read the FAQ
-
-Click the **FAQ** bookmark, or **Read FAQ** in the **Learn the engine** widget, to open **Professor Mari's FAQ**. It is a fixed written list, not the AI chat, so it does not know your setup. Type in **Search FAQ** to filter. Each question has a category tag such as **Setup**, **Connections** or **Game Mode**. Tap a question to read the answer.
-
-## Limits and safety
-
-- She cannot promise her built-in knowledge matches your app version. For anything version-specific, trust the guides and release notes.
-- Creating new content is usually safe. Editing existing content needs more care. Name the exact item and field: "make Luna's greeting shorter, keep her personality" is safer than "rewrite this character".
-- If she says she finished but the app does not show it, trust the app and finish the task in the matching panel.
-- When you reach Marinara from another device, her editing actions need remote access set up. See [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md).
-
-## Troubleshooting
-
-| Symptom | Fix |
-| --- | --- |
-| No reply | Check the account shown in **Context**, or pick one with the connection button. With none, add one in **Connections**. |
-| **Connections** list opens when you press send | No account is picked. Pick one, or click **Add a connection**. |
-| A handoff has the wrong item | Remove the context item, switch to the right Professor Mari chat, and open the handoff again from where you started. |
-| A result does not show in an editor | Click **Open** on the result card. The item list may have been out of date. |
-| A request fails | Read the failure, fix the named problem, then click **Retry**. |
-| She cannot read your image | Switch to an account whose model supports image input. |
-| Fandom lookups fail | They need an internet connection. |
-| Actions blocked with a permission error | You reach Marinara over a network. Set up remote access first. |
 
 ## Reference for advanced users
 
@@ -280,40 +280,42 @@ These parts are for people who edit Marinara's own files or want to tune how she
 
 Under **Runtime** you can choose **Pi (experimental)**, the default, or **Classic**. Pi is a mode where she thinks more before she acts and works through longer tasks. If your account cannot run Pi, she uses Classic. The change applies from her next answer, and Undo works the same in both. If she behaves oddly on Pi, switch to Classic.
 
-**Read the handbook before the first write**, also under **Runtime**, is on by default. Her first change to an area with a built-in skill is turned back until she has read that skill. This helps smaller models. Only you can switch it off.
+**Read the handbook before the first write**, also under **Runtime**, is on by default. Her first change to an area that has a built-in skill is rejected until she has read that skill. This helps smaller models. Only you can switch it off.
 
-**Context placement in Mari’s prompt**, below **Runtime**, sets where she inserts the current time, attached chats, @ links and her notes from earlier turns. The default, **Above the last 2 messages**, puts it above her last reply and your message, so your request comes after it and she is less likely to carry on a story she was shown. **At the end, after your message** has her read it last. Each step further back means a little less of the chat is reused from your provider's prompt cache. Her instructions always come first and do not move.
+**Context placement in Mari’s prompt**, below **Runtime**, sets where she inserts the current time, attached chats, @ links and her notes from earlier turns. The default, **Above the last 2 messages**, puts this context above her last reply and your message. Your request then comes after it, so she is less likely to continue a story from an attached chat. With **At the end, after your message**, she reads the context last. The further up in the prompt the context goes, the less of the chat your provider can reuse from its prompt cache. Her instructions always come first and do not move.
 
 ### What she can reach on your computer
 
 She can read and change Marinara's own program files and run sandboxed commands, so she can repair the app. Most people never need this.
 
+In the installed desktop app, she can do this only in source mode, where the app runs Marinara from a copy of its source. When you ask for a change to Marinara's own code, she asks for source mode first. The app shows a question with her reason, and nothing is downloaded until you click **Accept**. Marinara restarts when the copy is ready, and again after a change of hers is built. Send her a message when Marinara is running again, because she does not continue by herself. She cannot add libraries there. When you update the app, her changes are carried over to the new version. If a change no longer applies, the app names the file, and you can ask her to make the change again. See [Let Professor Mari change Marinara's own code](../installation/desktop-app.md#let-professor-mari-change-marinaras-own-code).
+
 - Her file tools stay inside the folder where Marinara is installed. Raw shell commands cannot read your other personal files, have no network access and do not inherit server secrets.
 - `.env`, the key file that protects your saved API keys, and Git's internal files are not available to her.
-- She cannot write straight into your data folder, where your characters, chats, images and installed agents live. She uses the reviewable change flow above. Her file tools and shell can only add fonts, stickers, emojis, notification sounds, avatar models, and images for prompts, agents and connections there.
+- She cannot write directly into your data folder, where your characters, chats, images and installed agents live. She uses the reviewable change flow above. Her file tools and shell can only add fonts, stickers, emojis, notification sounds, avatar models, and images for prompts, agents and connections there.
 - Dependency manifests, lockfiles, dependency patches, launchers, installers and CI workflows are staged for your approval first. Package install scripts stay off.
 - Commands stop on their own after a short time. Background jobs that a command leaves running are stopped when it ends. On macOS, her commands cannot create symbolic links.
 - If Marinara cannot provide its macOS or Linux shell sandbox, raw shell commands and `mari code check` are off. She can still use the structured file and app-data tools.
 
 ### Held changes for files and libraries
 
-- **Sensitive files** (dependency files, launchers, installers, CI workflows) show the path and new content with **Apply change** and **Discard**.
+- **Sensitive files** (dependency files, launchers, installers, CI workflows) show the path and new content with **Apply change** and **Not now**.
 - **Dependencies** show the npm package, exact version and registry integrity with **Install** and **Not now**. Install commands are blocked in her shell. Approving a library means trusting its code when Marinara runs it.
 
 ### How she handles Decisions
 
 A decision model is a small model that answers yes-or-no questions. For agent **Activation questions**, lorebook **Decision** statements and conditional prompts, she checks which decision model you picked first.
 
-- She asks before she adds Decision content, and without a decision model she keeps new work free of Decisions unless you ask.
-- She prefers sparse use with a timing control: **Sticky** or **Cooldown** for lorebook entries, **Trigger Cadence** for agent activation, and `sticky`, `cooldown` or `every` in prompt conditions.
+- She asks before she adds decision content, and without a decision model she keeps new work free of Decisions unless you ask.
+- She prefers sparse use with a timing control: **Sticky** or **Cooldown** for lorebook entries, **Trigger cadence** for agent activation, and `sticky`, `cooldown` or `every` in prompt conditions.
 - She asks before she adds content that changes early in a prompt or inside chat history, so the start of the prompt stays stable for the service's prompt caching.
-- Tell her "Stop reminding me to set up a Decision model" to stop the reminders.
+- Tell her "Stop reminding me to set up a decision model" to stop the reminders.
 
-See [Decision Models](../connections/decision-models.md), [Conditional Prompts](../prompts/conditional-prompts.md), [Custom Agents](../agents/custom-agents.md#activation-questions) and [Lorebook Entries](../lorebooks/entries.md#decision-activation).
+See [Decision Models](../connections/decision-models.md), [Conditional Prompts](../prompts/conditional-prompts.md), [Custom agents](../agents/custom-agents.md#activation-questions) and [Lorebook Entries](../lorebooks/entries.md#decision-activation).
 
 ### The mari command
 
-A change made with the `mari` command in a terminal belongs to no chat, so its change card shows in every Professor Mari chat.
+A change made with the `mari` command in a terminal does not belong to any chat, so its change card shows in every Professor Mari chat.
 
 ## Related guides
 

@@ -12,6 +12,7 @@ import { normalizePictureCheckMode, resolvePictureDecisionBackend } from "../dec
 import type { DB } from "../../db/connection.js";
 import { debugJson, logger } from "../../lib/logger.js";
 import type { ResolvedAgent } from "../agents/agent-pipeline.js";
+import type { ChatMessage } from "../llm/base-provider.js";
 import {
   agentRequestOptions,
   gateAgentTemperature,
@@ -27,6 +28,7 @@ import {
   type ChatBackgroundGenRequest,
 } from "../game/game-asset-generation.js";
 import { imageConnectionTakesReferencePicture } from "../image/image-generation.js";
+import { resolveWriterImageConnection } from "../image/writer-reference-pictures.js";
 import {
   buildIllustratorCharacterPromptInstruction,
   resolveNovelAiCharacterPromptLimit,
@@ -38,7 +40,8 @@ import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { appendImagePromptInstructions } from "./image-prompt-instructions.js";
-import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
+import { userMessageWithTexts } from "./prompt-texts.js";
+import { resolveImageConnectionFallback, resolveReferenceImageConnection } from "./media-connection-fallback.js";
 import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 const ROLEPLAY_BACKGROUND_MODES = new Set(["roleplay"]);
@@ -180,7 +183,7 @@ export function buildIllustratorBackgroundPlanUserPrompt(args: {
     .filter((location, index) => trackedLocations.lastIndexOf(location) === index)
     .slice(-3);
   const recentContext = args.recentMessages
-    .map((message) => `${message.role}: ${message.content.replace(/\s+/gu, " ").trim().slice(0, 1_500)}`)
+    .map((message) => `${message.role}: ${message.content.replace(/\s+/gu, " ").trim()}`)
     .filter((line) => !line.endsWith(": "))
     .join("\n");
   const currentTrackerSummary = trackerSummary(args.gameState);
@@ -194,7 +197,7 @@ export function buildIllustratorBackgroundPlanUserPrompt(args: {
       ? `Recent committed tracker locations: ${previousTrackedLocations.join(" -> ")}`
       : "",
     args.decisionReason ? `First-stage Illustrator reason: ${args.decisionReason}` : "",
-    `Latest assistant scene:\n${args.assistantResponse.trim().slice(0, 8_000)}`,
+    `Latest assistant scene:\n${args.assistantResponse.trim()}`,
     recentContext ? `Recent context:\n${recentContext}` : "",
   ]
     .filter(Boolean)
@@ -237,7 +240,7 @@ async function writeIllustratorBackgroundPlan(args: {
   args.debugLog?.("[debug/illustrator/background-prompt] system:\n%s", systemPrompt);
   args.debugLog?.("[debug/illustrator/background-prompt] user:\n%s", userPrompt);
 
-  const callPromptWriter = async (messages: Array<{ role: "system" | "user" | "assistant"; content: string }>) =>
+  const callPromptWriter = async (messages: ChatMessage[]) =>
     args.illustratorAgent.provider.chatComplete(messages, {
       model: args.illustratorAgent.model,
       // The prompt writer keeps its own temperature; the connection decides whether one is sent (#7131).
@@ -257,9 +260,12 @@ async function writeIllustratorBackgroundPlan(args: {
       signal: args.signal,
     });
 
-  const messages = [
-    { role: "system" as const, content: systemPrompt },
-    { role: "user" as const, content: userPrompt },
+  const messages: ChatMessage[] = [
+    { role: "system", content: systemPrompt },
+    userMessageWithTexts(userPrompt, [
+      args.assistantResponse.trim(),
+      ...recentMessages.map((message) => message.content.replace(/\s+/gu, " ").trim()),
+    ]),
   ];
   let response = await callPromptWriter(messages);
   let raw = response.content ?? "";
@@ -268,7 +274,7 @@ async function writeIllustratorBackgroundPlan(args: {
     logger.warn("[illustrator-background] Prompt writer returned invalid JSON; retrying once");
     response = await callPromptWriter([
       ...messages,
-      { role: "assistant", content: raw.slice(0, 5_000) },
+      { role: "assistant", content: raw },
       {
         role: "user",
         content:
@@ -330,7 +336,15 @@ export async function resolveIllustratorPromptStyle(args: {
   const imageConnection =
     (configuredImageConnectionId ? await connections.getWithKey(configuredImageConnectionId) : null) ??
     (await connections.getDefaultForImageGeneration());
-  const imageDefaults = imageConnection ? resolveConnectionImageDefaults(imageConnection) : null;
+  const writesFor =
+    imageConnection &&
+    (await resolveWriterImageConnection({
+      connections,
+      imageConnection,
+      chatMeta: args.chatMetadata,
+      agentSettings: args.illustratorAgent.settings,
+    }));
+  const imageDefaults = writesFor ? resolveConnectionImageDefaults(writesFor) : null;
   const imageSettings = await loadImageGenerationUserSettings(args.db);
   const setupConfig = isRecord(args.chatMetadata.gameSetupConfig) ? args.chatMetadata.gameSetupConfig : {};
   return resolveIllustratorStyleProfile(
@@ -357,9 +371,17 @@ export async function resolveIllustratorCharacterPromptInstruction(args: {
     args.chatMetadata,
     args.illustratorAgent.settings.imageConnectionId,
   );
-  const imageConnection =
+  const chosen =
     (configuredImageConnectionId ? await args.connections.getWithKey(configuredImageConnectionId) : null) ??
     (await args.connections.getDefaultForImageGeneration());
+  const imageConnection =
+    chosen &&
+    (await resolveWriterImageConnection({
+      connections: args.connections,
+      imageConnection: chosen,
+      chatMeta: args.chatMetadata,
+      agentSettings: args.illustratorAgent.settings,
+    }));
   if (!imageConnection || !supportsNovelAiCharacterPrompts(imageConnection)) return { instruction: "", limit: 0 };
   const limit = resolveNovelAiCharacterPromptLimit(String(imageConnection.model ?? ""));
   return { instruction: buildIllustratorCharacterPromptInstruction(limit), limit };
@@ -423,14 +445,17 @@ async function resolveIllustratorImageConnection(
 async function prepareIllustratorSceneBackground(
   args: IllustratorSceneBackgroundArgs,
   planOverride?: IllustratorBackgroundPlan,
+  /** A weather or time of day version repaints a saved picture, so the connection for references draws it. */
+  repaints = false,
 ) {
   const connections = createConnectionsStorage(args.db);
-  const imageConnection = await resolveIllustratorImageConnection(
+  const chosen = await resolveIllustratorImageConnection(
     connections,
     args.illustratorAgent,
     args.chatMode,
     args.chatMetadata,
   );
+  const imageConnection = repaints ? await resolveReferenceImageConnection(connections, chosen) : chosen;
   const imageSettings = await loadImageGenerationUserSettings(args.db);
   const imageFallback = await resolveImageConnectionFallback(connections, imageConnection.id);
   const imageDefaults = resolveConnectionImageDefaults(imageConnection);
@@ -602,7 +627,7 @@ export async function generateIllustratorBackgroundWeatherVersion(
       .filter(Boolean)
       .join("; "),
   };
-  const { imageConnection, request } = await prepareIllustratorSceneBackground(args, plan);
+  const { imageConnection, request } = await prepareIllustratorSceneBackground(args, plan, true);
   if (
     !imageConnectionTakesReferencePicture({
       source: imageConnection.imageGenerationSource || imageConnection.model || "",

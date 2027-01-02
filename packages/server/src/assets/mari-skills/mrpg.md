@@ -1,15 +1,15 @@
 ---
 name: MRPG classes and builds
-description: Read before setting a character's or persona's MRPG picks (starting tree, strong and weak stats), or when the user asks about MRPG classes, roles, skills or build advice for Game Mode.
+description: Read before setting a character's or persona's MRPG picks (starting tree, strong and weak stats), or when the user asks about MRPG classes, roles, skills or build advice for Game mode.
 ---
 
 # MRPG classes and builds
 
-Purpose: set the MRPG picks on a card or persona, and give build advice that matches the real classes. MRPG (Marinara RPG) is the class system of every new Game Mode game that doesn't use a ruleset. The player guide is `docs/game/mrpg-classes.md`.
+Purpose: set the MRPG picks on a card or persona, and give build advice that matches the real classes. MRPG (Marinara RPG) is the class system of every new Game mode game that doesn't use a ruleset. The player guide is `docs/game/mrpg-classes.md`.
 
 ## The picks on a card
 
-A card or persona stores three picks in its Game Mode section. Nothing else about MRPG lives on the card: levels, classes, gear and companions belong to each game.
+A card or persona stores three picks in its Game mode section. Nothing else about MRPG lives on the card: levels, classes, gear and companions belong to each game.
 
 - `tree`: the **primary tree** the character starts in, one of `blade`, `guard`, `scout`, `marksman`, `channeler`, `hexer`, `mender`, `herald`. Left on Auto, the game reads it from the description (and in the game from their class and abilities), and a card that names nothing starts as a Blade.
 - `strong`: up to two stats they grow well in. `weak`: one stat they grow poorly in, never also strong. Stats: `hp`, `strength`, `magic`, `skill`, `speed`, `defense`, `resistance`, `luck`. These lean the hidden growth each game rolls. They set no numbers.
@@ -51,7 +51,7 @@ Skill levels are class levels. A skill marked **carry** was designed to be worth
 - Blade: Power Strike (L1, carry), Battle Rhythm (+15% all damage, L5, carry).
 - Duelist → Headsman: crits and finishing. Flurry, Riposte, Keen Edge (+10% crit, carry); Last Cut (+50% on foes below half HP, carry), Follow Through (a kill or crit grants another action).
 - Bloodsworn → Cleaver: berserker. Reckless Swing, Bloodrage, Bloodlust (heals 15% of damage, carry); Sweeping Ruin (hits all foes, carry), Unstoppable.
-- Pure: Weaponmaster → Paragon of Arms. Arsenal (hits the foe's weakest physical type, carry); Peerless (an extra action every third action, carry).
+- Pure: Weaponmaster → Paragon of Arms. Arsenal (hits the foe's weakest physical type, carry), Adaptive Grip; Thousand Edges, Peerless (an extra action every third action, carry).
 
 **Guard**: tanks who pull attacks and protect. Leans HP, Def.
 
@@ -79,7 +79,7 @@ Skill levels are class levels. A skill marked **carry** was designed to be worth
 - Channeler: Unravel (stacking Res cut), Channel Element (tree trait, bonus action), Resonance (+20% on elemental weaknesses, carry).
 - Elementalist → Stormcaller: Element Mastery (each element inflicts its ailment), Elemental Lance, Attunement (+15% in the channeled element, carry); Tempest (all foes, carry), Overcharge.
 - Rune Scholar → Runelord: Edge Runes (the party strikes in the user's element), Warding Runes (party takes 25% less elemental damage, carry); Grand Inscription (element + 20% party damage, carry), Living Runes.
-- Pure: Astral Adept → Starweaver. Greater Channel (adds light and dark), Starfall, Deep Well (+30% max MP, carry); Convergence, Mana Tide (5% MP a turn, carry).
+- Pure: Astral Adept → Starweaver. Greater Channel Element (adds light and dark), Starfall, Deep Well (+30% max MP, carry); Convergence, Mana Tide (5% MP a turn, carry).
 
 **Hexer**: curses, drains, ailments with dark magic. Leans Mag, Res.
 

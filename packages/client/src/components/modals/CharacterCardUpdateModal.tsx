@@ -15,6 +15,7 @@ import { type CharacterCardFieldUpdate, type EditableCharacterCardField } from "
 import { useGenerate } from "../../hooks/use-generate";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { Textarea } from "../ui/Input";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 
 function getCharacterCardFieldValue(data: Record<string, unknown>, field: EditableCharacterCardField): string | null {
@@ -179,8 +180,8 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
     if (overrideStale && staleUpdates.length > 0) {
       const ok = await showConfirmDialog({
         message: localizeUi("ui.modals.charactercardupdatemodal.someProposedCardEditsNoLongerMatchTheCurrent"),
-        title: localizeUi("ui.game.tacticalcombatui.confirm"),
-        confirmLabel: localizeUi("ui.game.tacticalcombatui.confirm"),
+        title: localizeUi("ui.modals.charactercardupdatemodal.applyEditsAnyway"),
+        confirmLabel: localizeUi("ui.modals.charactercardupdatemodal.applyEditsAnyway"),
         cancelLabel: localizeUi("chat.delete.dialog.cancel"),
       });
       if (!ok) return;
@@ -221,7 +222,11 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
       });
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to apply character updates");
+      setError(
+        err instanceof Error
+          ? err.message
+          : localizeUi("ui.modals.charactercardupdatemodal.failedToApplyCharacterUpdates"),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -233,7 +238,7 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
 
   const handleRegenerate = async () => {
     if (!entry.chatId || !entry.agentType) {
-      setError("This proposal cannot be regenerated automatically.");
+      setError(localizeUi("ui.modals.agentwriteapprovalmodal.thisProposalCannotBeRegeneratedAutomatically_1793348"));
       return;
     }
     setBusyAction("regenerate");
@@ -241,12 +246,16 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
     try {
       const didRegenerate = await retryAgents(entry.chatId, [entry.agentType]);
       if (!didRegenerate) {
-        setError("Failed to regenerate character card updates");
+        setError(localizeUi("ui.modals.charactercardupdatemodal.failedToRegenerateCharacterCardUpdates"));
         return;
       }
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to regenerate character card updates");
+      setError(
+        err instanceof Error
+          ? err.message
+          : localizeUi("ui.modals.charactercardupdatemodal.failedToRegenerateCharacterCardUpdates"),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -256,7 +265,8 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
     setDraftUpdates((current) => current.map((update, idx) => (idx === index ? { ...update, newText } : update)));
   };
 
-  const queueNote = pending.length > 1 ? ` (${pending.length - 1} more queued)` : "";
+  const queueNote =
+    pending.length > 1 ? localizeUi("ui.modals.agentwriteapprovalmodal.moreQueued", { count: pending.length - 1 }) : "";
 
   return (
     <Modal
@@ -330,10 +340,10 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
               {(typeof parsedData.name === "string" && parsedData.name) || entry.characterName}
             </p>
             <p className="text-xs text-[var(--muted-foreground)]">
-              {entry.agentName} {localizeUi("ui.modals.charactercardupdatemodal.proposed")} {draftUpdates.length}{" "}
-              {draftUpdates.length === 1
-                ? localizeUi("ui.modals.charactercardupdatemodal.change")
-                : localizeUi("ui.modals.charactercardupdatemodal.changes")}
+              {localizeUi("ui.modals.charactercardupdatemodal.agentProposedChanges", {
+                count: draftUpdates.length,
+                agent: entry.agentName,
+              })}
               {queueNote}
             </p>
           </div>
@@ -388,12 +398,13 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
                   <span className="text-[10px] max-sm:text-[13px] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                     {localizeUi("ui.modals.charactercardupdatemodal.after")}
                   </span>
-                  <textarea
+                  <Textarea
+                    compact
                     value={u.newText}
                     onChange={(event) => updateDraftNewText(idx, event.target.value)}
                     disabled={busyAction !== null}
                     rows={Math.max(3, Math.min(8, u.newText.split(/\r?\n/).length + 1))}
-                    className="w-full resize-y rounded-md border border-emerald-500/10 bg-emerald-500/5 p-2 text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/55 focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)] disabled:opacity-70 max-sm:text-base"
+                    className="w-full resize-y"
                   />
                 </div>
               </div>

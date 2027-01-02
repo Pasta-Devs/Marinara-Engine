@@ -46,10 +46,13 @@ const SECTION_ROOT_LIST: Record<string, string | undefined> = {
  */
 const NO_ROOT_ADD = new Set(["character-tracker", "quest"]);
 
+/** Objects keyed by names the user picks, so they can always take one more. Other nested objects have a fixed shape. */
+const NAMED_FIELD_MAPS = new Set<StateEditorPath[number]>(["customFields"]);
+
 const isContainer = (value: unknown) => Array.isArray(value) || isJsonRecord(value);
 
-const INPUT =
-  "w-full min-w-0 rounded-lg bg-[var(--background)] px-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] outline-none transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-2 focus:ring-[var(--ring)] read-only:bg-[var(--secondary)]/40 read-only:text-[var(--muted-foreground)]";
+/** A value that can't be edited looks fainter, like a locked field elsewhere. */
+const INPUT = "mari-chrome-field w-full min-w-0 read-only:opacity-70";
 
 interface LeafProps<T> {
   value: T;
@@ -74,7 +77,9 @@ function TextField({ value, onChange, label, readOnly }: LeafProps<string>) {
       aria-label={label}
       readOnly={readOnly}
       rows={rows}
-      className={cn(INPUT, "block min-h-9 resize-y py-1.5 leading-snug")}
+      // One row is as tall as the inputs around it. Browsers that can fit the field to its text do so up to the
+      // six-row limit; `rows` is an estimate and falls short in a narrow window.
+      className={cn(INPUT, "block resize-y px-3 py-1.5", rows < 6 && "field-sizing-content")}
     />
   );
 }
@@ -103,11 +108,7 @@ function NumberField({ value, onChange, label, readOnly }: LeafProps<number>) {
       aria-label={label}
       readOnly={readOnly}
       aria-invalid={!valid || undefined}
-      className={cn(
-        INPUT,
-        "h-9 w-32 tabular-nums",
-        !valid && "ring-[var(--marinara-app-accent-static)] focus:ring-[var(--marinara-app-accent-static)]",
-      )}
+      className={cn(INPUT, "w-32 tabular-nums")}
     />
   );
 }
@@ -187,7 +188,7 @@ function AddFieldRow({ existingKeys, onAdd }: { existingKeys: string[]; onAdd: (
         }}
         placeholder={localizeUi("ui.stateEditor.fields.fieldName")}
         aria-label={localizeUi("ui.stateEditor.fields.fieldName")}
-        className={cn(INPUT, "h-9 w-40")}
+        className={cn(INPUT, "w-40")}
       />
       <input
         value={value}
@@ -198,7 +199,7 @@ function AddFieldRow({ existingKeys, onAdd }: { existingKeys: string[]; onAdd: (
         }}
         placeholder={localizeUi("ui.stateEditor.fields.value")}
         aria-label={localizeUi("ui.stateEditor.fields.value")}
-        className={cn(INPUT, "h-9 min-w-32 flex-1")}
+        className={cn(INPUT, "min-w-32 flex-1")}
       />
       <button type="button" onClick={add} disabled={!canAdd} className={SMALL_BUTTON}>
         <Plus className="h-3.5 w-3.5" />
@@ -396,15 +397,16 @@ export function StateFieldsView({
     }
     if (isJsonRecord(node)) {
       const entries = Object.entries(node).filter(([, item]) => item !== undefined);
-      // Where the add control earns its space: the section itself, an object with nothing to show yet,
-      // and an entry of a list with no declared shape — without the last one a `{}` entry could only
-      // ever get a single field before this row disappeared.
+      // Where the add control earns its space: the section itself, an object with nothing to show yet, a
+      // character's custom fields, and an entry of a list with no declared shape — without the last one a
+      // `{}` entry could only ever get a single field before this row disappeared.
+      const lastStep = path[path.length - 1];
       const showAddField =
         !readOnly &&
-        (path.length === 0 ||
+        (lastStep === undefined ||
           entries.length === 0 ||
-          (typeof path[path.length - 1] === "number" &&
-            !hasDeclaredStateEntry(listKeyAt(path.slice(0, -1)), sectionId)));
+          NAMED_FIELD_MAPS.has(lastStep) ||
+          (typeof lastStep === "number" && !hasDeclaredStateEntry(listKeyAt(path.slice(0, -1)), sectionId)));
       return (
         <>
           {entries.length === 0
