@@ -38,10 +38,13 @@ try {
   await chats.createMessage({ chatId: chat.id, role: "user", content: "Hello." });
 
   const low = await buildPromptForCacheCheck(db, chats, chat.id);
-  assert(low.includes("Stay in the fog."), "the preset builds this prompt");
-  assert.equal(await buildPromptForCacheCheck(db, chats, chat.id), low);
+  assert(
+    low.some((part) => part.includes("Stay in the fog.")),
+    "the preset builds this prompt",
+  );
+  assert.deepEqual(await buildPromptForCacheCheck(db, chats, chat.id), low);
   await presets.update(preset.id, { parameters: { reasoningEffort: "high" } });
-  assert.notEqual(await buildPromptForCacheCheck(db, chats, chat.id), low, "only the preset's effort changed");
+  assert.notDeepEqual(await buildPromptForCacheCheck(db, chats, chat.id), low, "only the preset's effort changed");
 } finally {
   await closeDB();
   await store.remove();

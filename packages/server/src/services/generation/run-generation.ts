@@ -10842,8 +10842,8 @@ export function createGenerationRunner(
             ? undefined
             : (report) =>
                 recordPromptCache(input.chatId, report, {
-                  connectionId: report.connectionId ?? connId,
-                  readLimit: createKeepWarmLimit(chats, connections, chat, cacheSentTo, report.connectionId),
+                  answeredBy: report.answeredBy ?? cacheSentTo,
+                  readLimit: createKeepWarmLimit(chats, connections, input.chatId, cacheSentTo, report.answeredBy),
                   isBusy: () => activeGenerations.has(input.chatId),
                   // The other modes send the time of day or their own turn text, which a built prompt does not repeat.
                   buildPrompt:

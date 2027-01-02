@@ -189,6 +189,8 @@ interface PromptSelection {
   ownCacheMarker?: boolean;
   /** The messages up to Marinara's own marker. Without one, Claude Code caches the whole prompt. */
   cached?: ChatMessage[];
+  /** Whether the cache can be kept warm. Not when the only images come after it: without them it is not found again. */
+  canKeepWarm?: boolean;
 }
 
 /** Claude Code cannot be asked for no reply, so restarting the cache's time takes this short throwaway turn. */
@@ -226,6 +228,9 @@ function buildResumeSelection(
   keepCacheWarm: boolean,
 ): PromptSelection {
   const split = splitHistoryForResume(messages);
+  const hasImages = (message: ChatMessage) => !!message.images?.length;
+  const canKeepWarm = (kept: ChatMessage[]) =>
+    kept.some(hasImages) || ![...split.history, split.current].some(hasImages);
   if (keepCacheWarm) split.current = CACHE_REFRESH_TURN;
   const systemPrompt = extractSystemPrompt(messages);
   if (split.shape === "trailing-assistant-continue") {
@@ -249,6 +254,7 @@ function buildResumeSelection(
       resumeSessionId: null,
       resumeCwd: null,
       sessionStore: null,
+      canKeepWarm: canKeepWarm([]),
     };
   }
 
@@ -297,6 +303,7 @@ function buildResumeSelection(
     sessionStore: new ResumeSessionStore(sessionId, entries),
     ownCacheMarker: cacheIndex >= 0,
     ...(cacheIndex >= 0 ? { cached: split.history.slice(0, cacheIndex + 1) } : {}),
+    canKeepWarm: canKeepWarm(cacheIndex >= 0 ? split.history.slice(0, cacheIndex + 1) : split.history),
   };
 }
 
@@ -355,7 +362,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     const promptCacheTtl = options.anthropicExtendedCacheTtl ? "1h" : options.promptCacheTtl;
     // Claude Code's defaults: an hour on a plan, 5 minutes on a key.
     const defaultTtl = this.apiKey || process.env.ANTHROPIC_API_KEY ? "5m" : "1h";
-    const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore, ownCacheMarker, cached } =
+    const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore, ownCacheMarker, cached, canKeepWarm } =
       selectPromptPath(
         contextFit.messages,
         options.model,
@@ -707,7 +714,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
                   .map((message) => message.content)
                   .join("\n")
                   .slice(-2_000),
-                refresh: cacheRefresher(this, messages, options),
+                refresh: canKeepWarm ? cacheRefresher(this, messages, options) : undefined,
               });
             }
             if (totalInputTokens > 0) {

@@ -311,7 +311,17 @@ function fallbackOptions(options: ChatOptions, connection: FallbackConnection): 
     openrouterProvider: connection.openrouterProvider ?? undefined,
     encryptedReasoningItems: undefined,
     onPromptCached:
-      options.onPromptCached && ((report) => options.onPromptCached!({ ...report, connectionId: connection.id })),
+      options.onPromptCached &&
+      ((report) =>
+        options.onPromptCached!({
+          ...report,
+          answeredBy: {
+            connectionId: connection.id,
+            provider: connection.provider,
+            baseUrl: connection.baseUrl ?? "",
+            model: connection.model,
+          },
+        })),
   };
 }
 

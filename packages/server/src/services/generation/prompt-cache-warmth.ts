@@ -1,4 +1,4 @@
-import type { PromptCacheReport, PromptCacheStatus } from "@marinara-engine/shared";
+import type { PromptCacheReport, PromptCacheStatus, PromptCacheTarget } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import type { ChatsStorage } from "../chats/chat-records.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
@@ -12,15 +12,14 @@ const RETRY_WHILE_BUSY_MS = 15_000;
 interface ChatCache {
   startedAt: number;
   lifetimeMs: number;
-  /** Dropped once the cache ended, like `check`: both hold the whole prompt. */
-  refresh: PromptCacheReport["refresh"] | null;
-  /** The connection that answered. */
-  connectionId: string | null;
+  /** Null when it cannot be kept warm. Dropped once the cache ended, like `check`: both hold the whole prompt. */
+  refresh: NonNullable<PromptCacheReport["refresh"]> | null;
+  answeredBy: PromptCacheTarget;
   /** How often it may be kept warm: 0 = off, -1 = no limit. Read again every time. */
   readLimit: () => Promise<number>;
   isBusy: () => boolean;
   /** Builds the chat's prompt as it stands now, to notice when it no longer fits the cache. */
-  buildPrompt?: () => Promise<string>;
+  buildPrompt?: () => Promise<string[]>;
   /** Set when somebody sees the timer or the cache is kept warm. */
   check: ReturnType<typeof createPromptCacheCheck> | null;
   changed: boolean;
@@ -110,34 +109,34 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
   }
 }
 
-type KeepWarmConnection = { provider: string; baseUrl: string; model: string };
+/** Each model has a cache of its own, also on the same connection. */
+const isSameTarget = (a: PromptCacheTarget, b: PromptCacheTarget) =>
+  a.connectionId === b.connectionId && a.provider === b.provider && a.baseUrl === b.baseUrl && a.model === b.model;
 
 /**
  * How often a chat's cache may be kept warm, read again every time. 0 once the chat's next message would not go where
- * the cache is: the chat was deleted or moved to another Model, the default it follows changed, or the connection was
- * turned off or now names another model.
+ * the cache is: the chat was deleted or moved to another Model, it picks a Random one each time, only this reply was
+ * retried with another connection, the default it follows changed, or the connection was turned off or now names
+ * another model.
  */
 export function createKeepWarmLimit(
   chats: Pick<ChatsStorage, "getById">,
   connections: Pick<ReturnType<typeof createConnectionsStorage>, "getWithKey" | "getDefault">,
-  chat: { id: string; connectionId: string | null },
-  /** Where the request went, as it was when it was sent: the connection can be edited while the reply is written. */
-  sentTo: KeepWarmConnection & { connectionId: string | null },
-  /** Set when a fallback connection answered instead. */
-  fallbackId?: string,
+  chatId: string,
+  sentTo: PromptCacheTarget,
+  /** Another one when a fallback connection answered instead. */
+  answeredBy: PromptCacheTarget = sentTo,
 ): () => Promise<number> {
-  const targetOf = ({ provider, baseUrl, model }: KeepWarmConnection) => [provider, baseUrl, model].join("\n");
-  const connectionId = fallbackId ?? sentTo.connectionId;
-  let answeredBy = fallbackId ? undefined : targetOf(sentTo);
+  const { connectionId } = answeredBy;
   return async () => {
-    const current = await chats.getById(chat.id);
-    if (!connectionId || !current || current.connectionId !== chat.connectionId) return 0;
-    if (!current.connectionId && (await connections.getDefault())?.id !== sentTo.connectionId) return 0;
+    const current = await chats.getById(chatId);
+    if (!connectionId || !current) return 0;
+    const next = current.connectionId || (await connections.getDefault())?.id;
+    if (next !== sentTo.connectionId) return 0;
     const stored = await connections.getWithKey(connectionId);
     if (!stored || (stored.provider === "anthropic" && stored.enableCaching !== "true")) return 0;
-    const target = targetOf(applyChatModelOverride(stored, readChatModelOverride(current)));
-    answeredBy ??= target;
-    return answeredBy === target ? (stored.cacheKeepWarm ?? 0) : 0;
+    const now = { connectionId, ...applyChatModelOverride(stored, readChatModelOverride(current)) };
+    return isSameTarget(now, answeredBy) ? (stored.cacheKeepWarm ?? 0) : 0;
   };
 }
 
@@ -145,17 +144,20 @@ export function createKeepWarmLimit(
 export function recordPromptCache(
   chatId: string,
   report: PromptCacheReport,
-  options: Pick<ChatCache, "connectionId" | "readLimit" | "isBusy" | "buildPrompt">,
+  options: Pick<ChatCache, "answeredBy" | "readLimit" | "isBusy" | "buildPrompt">,
 ): void {
   const previous = caches.get(chatId);
   if (previous?.timer) clearTimeout(previous.timer);
   // A full hit names no time, so the one named when this cache was written still counts.
   const known =
-    report.lifetimeAssumed && previous?.connectionId === options.connectionId && report.startedAt < endsAt(previous);
+    report.lifetimeAssumed &&
+    previous &&
+    isSameTarget(previous.answeredBy, options.answeredBy) &&
+    report.startedAt < endsAt(previous);
   const cache: ChatCache = {
     startedAt: report.startedAt,
     lifetimeMs: known ? previous.lifetimeMs : report.lifetimeMs,
-    refresh: report.refresh,
+    refresh: report.refresh ?? null,
     ...options,
     refreshes: 0,
     stopped: false,
@@ -194,7 +196,8 @@ export async function readPromptCacheStatus(chatId: string, timerShown = false):
     remainingMs: Math.max(0, endsAt(cache) - Date.now()),
     lifetimeMs: cache.lifetimeMs,
     refreshes: cache.refreshes,
-    refreshLimit: cache.stopped ? 0 : limit,
+    // Turned on after the reply, keeping warm starts with the next one: this one's request is gone.
+    refreshLimit: cache.stopped || !cache.refresh ? 0 : limit,
     changed,
   };
 }

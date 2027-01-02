@@ -16924,7 +16924,7 @@
   "ui.connections.connectioneditor.speechSoundEffectsAndMusicGeneration": "Speech, sound effects, and music generation.",
   "ui.connections.connectioneditor.steps": "%steps%",
   "ui.connections.connectioneditor.subscriptionAuthIsTheSameMechanismVisualStudioCode": "Subscription auth is the same mechanism Visual Studio Code and other Anthropic-endorsed IDE integrations use. Embeddings are not available on this provider; configure a separate provider for embedding work.",
-  "ui.connections.connectioneditor.subscriptionExtendedCacheDescription": "Within your plan's limits, Claude already keeps the cache for 1 hour, so you don't need this. With an API key or paid extra usage it is 5 minutes, and this makes it 1 hour. Writing to the longer cache costs more there. Requires Claude Code 2.1.242 or later.",
+  "ui.connections.connectioneditor.subscriptionExtendedCacheDescription": "Within your plan's limits, Claude already keeps the cache for 1 hour, so you don't need this. With an API key or paid extra usage it is usually 5 minutes, and this makes it 1 hour. Writing to the longer cache costs more there. Requires Claude Code 2.1.242 or later.",
   "ui.connections.connectioneditor.subscriptionInsteadOfAnApiKeyPrerequisitesOnThe": "subscription instead of an API key. Prerequisites on the Marinara host:",
   "ui.connections.connectioneditor.subscriptionNotActive": "Subscription is not active (status: {{state}}).",
   "ui.connections.connectioneditor.subscriptionUsage": "{{provider}} subscription usage",

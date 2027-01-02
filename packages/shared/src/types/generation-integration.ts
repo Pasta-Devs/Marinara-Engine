@@ -199,6 +199,14 @@ export interface ChatOptions {
   forceTextualToolCalls?: boolean;
 }
 
+/** Where a request went, as it was when it was sent: a connection can be edited while the reply is written. */
+export interface PromptCacheTarget {
+  connectionId: string | null;
+  provider: string;
+  baseUrl: string;
+  model: string;
+}
+
 /** What a service cached for one request. */
 export interface PromptCacheReport {
   /** When the request went out. The cache's time runs from here, not from the end of the reply. */
@@ -207,11 +215,11 @@ export interface PromptCacheReport {
   /** The service did not say how long it lasts, so `lifetimeMs` is only the usual time. */
   lifetimeAssumed?: boolean;
   /** Set when a fallback connection answered instead of the chat's own. */
-  connectionId?: string;
+  answeredBy?: PromptCacheTarget;
   /** The text of the cached part, or its end: enough to find the same place in the chat's next prompt. */
   cachedText?: string;
-  /** Sends the cached part again without asking for a reply, which restarts its time. */
-  refresh: (signal?: AbortSignal) => Promise<LLMUsage | undefined>;
+  /** Sends the cached part again without asking for a reply, which restarts its time. Missing when that can't work. */
+  refresh?: (signal?: AbortSignal) => Promise<LLMUsage | undefined>;
 }
 
 /** Where a chat's prompt cache stands, for the cache timer. Relative times, so a phone's clock does not matter. */

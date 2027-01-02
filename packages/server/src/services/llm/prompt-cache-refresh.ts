@@ -9,7 +9,7 @@ export function cacheRefresher(
   provider: BaseLLMProvider,
   messages: ChatMessage[],
   options: ChatOptions,
-): PromptCacheReport["refresh"] {
+): NonNullable<PromptCacheReport["refresh"]> {
   // Its own copy: whatever changes these turns later, this has to match what was sent, or the cache misses.
   const sent = messages.map((message) => ({ ...message }));
   return (signal) => sendCacheRefresh(provider, sent, options, signal);

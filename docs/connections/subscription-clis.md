@@ -63,15 +63,15 @@ Prompt caching lets Claude reuse the start of your prompt, so repeated requests 
 
 When it is off, Claude uses that default for your account. See [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching).
 
-With a preset that [splits the history with Recent History](../prompts/presets.md#split-the-history-with-recent-history), Marinara sets the cache point at the end of the older messages. When this setting is off, Marinara asks for one hour on a Claude plan and for 5 minutes with an API key. It can't tell when your plan uses paid extra usage, so it asks for one hour there too, and writing that cache costs more.
+With a preset that [splits the history with Recent History](../prompts/presets.md#split-the-history-with-recent-history), Marinara sets the cache point near the end of the older messages: at the last one, or a few messages earlier when several replies follow each other. If your preset has a system section after the older messages and **Post-processing messages** is set to **Don't apply**, Claude Code's own cache points stay, and the older messages are mostly written again with each new message. When this setting is off, Marinara asks for one hour on a Claude plan and for 5 minutes with an API key. It can't tell when your plan uses paid extra usage, so it asks for one hour there too, and writing that cache costs more.
 
 ### Keep cache warm
 
 **Prompt caching → Keep cache warm** restarts the cache's time shortly before it runs out, so a long pause doesn't make the next message pay for the whole prompt again. It is off by default and works while the chat is open.
 
-Claude Code can't send a request without a reply, so Marinara sends the cached part of the prompt and asks for a single dot. The dot never appears in the chat. Each time uses a little of your limit.
+Claude Code can't send a request without a reply, so Marinara sends the cached part of the prompt and asks for a single dot. The dot never appears in the chat. Each time uses a little of your limit. If the cache is already gone, that one request writes it again, which costs as much as a normal message, and Marinara stops.
 
-**Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. After you turn the setting on, it starts with the next reply. Marinara stops early when the cache turns out to be gone, and restarting Marinara stops it too.
+**Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. After you turn the setting on, it starts with the next reply. Restarting Marinara stops it too. It doesn't run when the next message can go to another model: after a **Random** pick, or after a retry with another connection. It also skips a prompt whose only picture is in the newest messages, because the cache would not be found without it.
 
 To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message tools**.
 

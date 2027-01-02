@@ -79,13 +79,29 @@ function keepLastFourCacheBreakpoints(system: unknown, messages: AnthropicMessag
   for (const block of blocks.filter((block) => block.cache_control).slice(0, -4)) delete block.cache_control;
 }
 
+/** Whether a request's cache can be kept warm with a request for no output that ends at the last cache marker. */
+function canCutToCachedPart(body: Record<string, unknown>): boolean {
+  // Anthropic refuses no output with a fixed thinking budget and with a set answer format.
+  if ((body.thinking as { type?: string } | undefined)?.type === "enabled") return false;
+  if ((body.output_config as { format?: unknown } | undefined)?.format) return false;
+  // Cached messages are only found again when the request has images as well, or has none as well.
+  const blocks = (body.messages as Array<{ content: unknown }>).flatMap(({ content }) =>
+    Array.isArray(content) ? (content as AnthropicContentBlock[]) : [],
+  );
+  const hasImage = (block: AnthropicContentBlock): boolean =>
+    block.type === "image" ||
+    (Array.isArray(block.content) && (block.content as AnthropicContentBlock[]).some(hasImage));
+  const kept = blocks.slice(0, blocks.map((block) => !!block.cache_control).lastIndexOf(true) + 1);
+  return kept.some(hasImage) || !blocks.some(hasImage);
+}
+
 /**
  * Turns a finished request into one that only restarts the cache's time: everything up to the last cache marker, since
- * what follows would be paid in full, and no output. Anthropic refuses that for models with a fixed thinking budget.
+ * what follows would be paid in full, and no output.
  */
 function cutToCachedPart(body: Record<string, unknown>): void {
-  if ((body.thinking as { type?: string } | undefined)?.type === "enabled")
-    throw new Error("This Claude model cannot keep its prompt cache warm without writing a reply");
+  if (!canCutToCachedPart(body))
+    throw new Error("This request's prompt cache cannot be kept warm without writing a reply");
   const messages = body.messages as Array<{ role: AnthropicRole; content: unknown }>;
   let end = messages.length;
   const marked = (content: unknown) => Array.isArray(content) && content.some((block) => !!block?.cache_control);
@@ -606,7 +622,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       lifetimeAssumed: !written?.ephemeral_1h_input_tokens && !written?.ephemeral_5m_input_tokens,
       lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
       cachedText: cachedText(body),
-      refresh: cacheRefresher(this, messages, options),
+      refresh: canCutToCachedPart(body) ? cacheRefresher(this, messages, options) : undefined,
     });
   }
 
