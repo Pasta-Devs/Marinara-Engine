@@ -16,7 +16,9 @@ import { Checkbox } from "../ui/Checkbox";
 
 export type AgentUpdatePhase = "ask" | "running" | "done";
 export type AgentUpdateResult =
-  { status: "running" } | { status: "updated"; restartRequired: boolean } | { status: "failed"; error: string };
+  | { status: "running" }
+  | { status: "updated"; restartRequired: boolean }
+  | { status: "failed"; error: string; refresh?: boolean };
 
 /** Prompt shown when installed Agent packages have compatible updates waiting.
  *
