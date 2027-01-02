@@ -117,7 +117,7 @@ try {
     );
     refuses(
       d20Doc((doc) => (doc.resolution.dice = { count: 2, sides: 10 })),
-      /A natural result can shift a band only when one/,
+      /A natural result can shift a band only when one die is rolled/,
       "a shift on two dice",
     );
     refuses(
@@ -234,7 +234,7 @@ try {
       });
     refuses(
       onDoc((tiers) => (tiers[0].atLeast = 20)),
-      /A band on a critical is reached only by a/,
+      /A band on a critical is reached only by a critical/,
       "a band on a critical with a floor",
     );
     refuses(

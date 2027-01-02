@@ -83,7 +83,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.advantage = true)),
-      /Two named dice are read as rolled, so advantage must/,
+      /Two named dice are read as rolled, so advantage must be false/,
       "advantage",
     );
     refuses(

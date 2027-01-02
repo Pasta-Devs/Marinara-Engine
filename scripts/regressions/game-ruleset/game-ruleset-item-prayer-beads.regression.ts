@@ -287,7 +287,7 @@ refused(
 parsed(document((item) => (item.moreUsesRolled = { dice: "1d4+2", weights: [6, 0, 1] })));
 refused(
   document((item) => (item.moreUsesRolled = { dice: "1d4+2", weights: [6, 6, 1] })),
-  /Rolled counts only count further uses that count their own/,
+  /Rolled counts only count further uses that count their own uses\. A use that spends another's must weigh 0/,
 );
 
 // ── The install gates ──

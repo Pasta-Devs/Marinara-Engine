@@ -157,7 +157,7 @@ refused(
 );
 refused(
   document((item) => delete item.moreUses[0].uses),
-  /Rolled counts only count further uses that count their own/,
+  /Rolled counts only count further uses that count their own uses/,
 );
 refused(
   document((item) => (item.moreUsesRolled.weights = [0, 0, 0, 0, 0, 0])),

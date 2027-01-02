@@ -294,7 +294,7 @@ assert.deepEqual(rulesetPathCells({ x: 0, y: 0 }, { x: 1, y: 0 }), [], "side by 
   parse(withItem(plainItem));
   refused(
     withItem(javelinItem({ id: "bolt", label: "Bolt" })),
-    /Nothing spends this item's charges\. Its use, its weapon's slay/,
+    /Nothing spends this item's charges\. Its use, its weapon's slay, one of its weapon's modes or its hits must spend some/,
   );
 }
 

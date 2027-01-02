@@ -375,7 +375,7 @@ const toTurnOf = (state: RulesetEncounterState, id: string) => {
       doc.combat.conditions.push({ condition: "extra", ...entry });
     });
   refused(condition({ stacks: 3 }), /Stacks multiply a condition's harm/);
-  refused(condition({ harms: { at: "turn-start" } }), /dice, a flat amount, or both/);
+  refused(condition({ harms: { at: "turn-start" } }), /Its harm must name dice, a flat amount, or both/);
   refused(condition({ harms: { at: "turn-start", flat: 2, type: "sorrow" } }), /Unknown damage type "sorrow"/);
   refused(condition({ stacks: 1, harms: { at: "turn-start", flat: 1 } }), /stacks/);
   const withItem = (attack: Record<string, unknown>) =>
