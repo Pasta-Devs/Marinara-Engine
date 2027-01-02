@@ -34,6 +34,9 @@ export interface AtlasCloudVideoRequestInput {
   aspectRatio: "16:9" | "9:16";
   resolution?: "480p" | "720p" | "1080p";
   referenceImageDataUrl?: string;
+  /** Sent only beside a first frame, and only where `atlasCloudVideoPictures` says that the model takes them. */
+  lastFrameImageDataUrl?: string;
+  characterImageDataUrls?: string[];
   /** Model-specific inputs the user set on the connection; anything the model does not declare is ignored. */
   modelOptions?: Record<string, unknown>;
 }
@@ -57,6 +60,12 @@ const ATLAS_CLOUD_MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9.
 /** Schema keys that carry the first-frame or reference image, in the order Marinara prefers them. */
 const ATLAS_CLOUD_STRING_IMAGE_KEYS = ["image", "image_url"] as const;
 const ATLAS_CLOUD_ARRAY_IMAGE_KEYS = ["images", "reference_images"] as const;
+/** Schema keys for the picture a clip ends on. Every schema that has one also has a key for the first frame. */
+const ATLAS_CLOUD_LAST_IMAGE_KEYS = ["last_image", "end_image"] as const;
+/** By name, because Kling 4.5's schema lists the same fields but the model refuses them together. */
+const ATLAS_CLOUD_PEOPLE_MODEL = /^kwaivgi\/kling-v4\.0(?:-flash)?\/reference-to-video$/i;
+/** The most pictures those models take, frames included. */
+const ATLAS_CLOUD_PEOPLE_MODEL_PICTURES = 10;
 
 /** Inputs Marinara fills from the prompt, the source illustration, and the common connection defaults. */
 const ATLAS_CLOUD_MANAGED_KEYS: ReadonlySet<string> = new Set([
@@ -69,6 +78,7 @@ const ATLAS_CLOUD_MANAGED_KEYS: ReadonlySet<string> = new Set([
   "size",
   ...ATLAS_CLOUD_STRING_IMAGE_KEYS,
   ...ATLAS_CLOUD_ARRAY_IMAGE_KEYS,
+  ...ATLAS_CLOUD_LAST_IMAGE_KEYS,
 ]);
 
 const schemaCache = new Map<string, { schema: AtlasCloudModelInputSchema | null; expiresAt: number }>();
@@ -161,6 +171,20 @@ export function atlasCloudSchemaRequiresImage(schema: AtlasCloudModelInputSchema
   return [...ATLAS_CLOUD_STRING_IMAGE_KEYS, ...ATLAS_CLOUD_ARRAY_IMAGE_KEYS].some((key) =>
     schema.required.includes(key),
   );
+}
+
+/** What a model takes beside its first frame: a last frame, and how many pictures of people with and without one. */
+export function atlasCloudVideoPictures(model: string, { properties }: AtlasCloudModelInputSchema) {
+  const firstFrame = ATLAS_CLOUD_STRING_IMAGE_KEYS.some((key) => properties[key]);
+  const people =
+    firstFrame && properties.reference_images && ATLAS_CLOUD_PEOPLE_MODEL.test(model.trim())
+      ? ATLAS_CLOUD_PEOPLE_MODEL_PICTURES - 1
+      : 0;
+  return {
+    lastFrame: firstFrame && ATLAS_CLOUD_LAST_IMAGE_KEYS.some((key) => properties[key]),
+    people,
+    peopleWithLastFrame: Math.max(0, people - 1),
+  };
 }
 
 function snapDuration(requested: number, property: AtlasCloudSchemaProperty): number {
@@ -356,6 +380,9 @@ export function adaptAtlasCloudVideoRequest(
     const arrayKey = ATLAS_CLOUD_ARRAY_IMAGE_KEYS.find((key) => properties[key]);
     if (stringKey) {
       body[stringKey] = input.referenceImageDataUrl;
+      const lastKey = ATLAS_CLOUD_LAST_IMAGE_KEYS.find((key) => properties[key]);
+      if (input.lastFrameImageDataUrl && lastKey) body[lastKey] = input.lastFrameImageDataUrl;
+      if (input.characterImageDataUrls?.length) body.reference_images = input.characterImageDataUrls;
     } else if (arrayKey) {
       body[arrayKey] = [input.referenceImageDataUrl];
     } else {

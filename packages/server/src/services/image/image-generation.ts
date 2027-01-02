@@ -910,7 +910,7 @@ const MAX_IMAGE_RESPONSE_BYTES =
 const SWARMUI_MAX_TRACKED_IMAGES = 16;
 const LOCAL_IMAGE_BACKENDS = new Set(["comfyui", "swarmui", "automatic1111"]);
 const NANOGPT_REFERENCE_IMAGE_LIMIT = 3;
-const NANOGPT_MAX_REQUEST_BYTES = 4 * 1024 * 1024;
+export const NANOGPT_MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 
 class ImageGenerationDeadlineError extends GenerationTimeoutError {
   constructor(timeoutMs: number, setting: "images" | "comfyui") {
@@ -1999,7 +1999,11 @@ function xAIReferenceImages(request: ImageGenRequest): string[] {
 }
 
 /** The references as data URLs, made smaller where together they'd pass NanoGPT's request limit, so none is left out. */
-async function fitNanoGPTReferences(body: Record<string, unknown>, references: string[]): Promise<string[]> {
+export async function fitNanoGPTReferences(
+  body: Record<string, unknown>,
+  references: string[],
+  format?: ShrunkFormat,
+): Promise<string[]> {
   const dataUrls = references.map(imageDataUrlFromReference);
   // 1 KB for the field's name, quotes and commas.
   const room = NANOGPT_MAX_REQUEST_BYTES - utf8ByteLength(JSON.stringify(body)) - 1024;
@@ -2009,7 +2013,7 @@ async function fitNanoGPTReferences(body: Record<string, unknown>, references: s
   const maxBytes = Math.floor((share - 64) / 4) * 3;
   return Promise.all(
     dataUrls.map(async (dataUrl) =>
-      dataUrl.length <= share ? dataUrl : ((await shrinkReference(dataUrl, maxBytes, "nanogpt")) ?? dataUrl),
+      dataUrl.length <= share ? dataUrl : ((await shrinkReference(dataUrl, maxBytes, "nanogpt", format)) ?? dataUrl),
     ),
   );
 }
@@ -2244,8 +2248,15 @@ const SPICYAPI_MAX_TRANSIENT_POLL_FAILURES = 60;
 const SPICYAPI_FAILED_STATES = new Set(["failed", "canceled", "expired"]);
 const SPICYAPI_CREATE_ATTEMPTS = 3;
 
-/** A picture's data URL as a WebP of at most `maxBytes`; null when that is not possible. */
-async function shrinkReference(reference: string, maxBytes: number, service: string): Promise<string | null> {
+type ShrunkFormat = "webp" | "jpeg";
+
+/** A picture's data URL as a WebP or JPEG of at most `maxBytes`; null when that is not possible. */
+async function shrinkReference(
+  reference: string,
+  maxBytes: number,
+  service: string,
+  format: ShrunkFormat = "webp",
+): Promise<string | null> {
   const sharpFn = await getSharp();
   if (sharpFn) {
     try {
@@ -2260,9 +2271,9 @@ async function shrinkReference(reference: string, maxBytes: number, service: str
         const shrunk: Buffer = await sharpFn(source)
           .flatten({ background: "#ffffff" })
           .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
-          .webp({ quality })
+          .toFormat(format, { quality })
           .toBuffer();
-        if (shrunk.length <= maxBytes) return `data:image/webp;base64,${shrunk.toString("base64")}`;
+        if (shrunk.length <= maxBytes) return `data:image/${format};base64,${shrunk.toString("base64")}`;
       }
     } catch (err) {
       logger.warn(err, "[image-gen/%s] Could not shrink a reference image", service);
