@@ -71,9 +71,9 @@ With a preset that [splits the history with Recent History](../prompts/presets.m
 
 Claude Code can't send a request without a reply, so Marinara sends the cached part of the prompt and asks for a single dot. The dot never appears in the chat. Each time uses a little of your limit. If the cache is already gone, that one request writes it again, which costs as much as a normal message, and Marinara stops.
 
-**Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. After you turn the setting on, it starts with the next reply. Restarting Marinara stops it too. It doesn't run when the next message can go to another model: after a **Random** pick, or after a retry with another connection. It also skips a prompt whose only picture is in the newest messages, because the cache would not be found without it.
+**Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. After you turn the setting on, it starts with the next reply. Restarting Marinara stops it too. It doesn't run when the next message can go to another model: after a **Random** pick, after a retry with another connection, or after a fallback connection answered. It also skips a prompt whose only picture is in the newest messages, because the cache would not be found without it.
 
-To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message tools**.
+To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message tools**. The timer disappears when the chat's next message can't use the cache, for example after you pick another model for the chat.
 
 A crossed-out timer means the prompt changed since the last reply, for example through an edited message, another preset or a new summary. The next message then writes most of the cache again, and Marinara stops keeping it warm. Undo the change and the time comes back. Marinara checks about once a minute while the chat is open, without asking the model. It checks Roleplay chats only, and not those with Advanced Memory or with random text early in the prompt.
 

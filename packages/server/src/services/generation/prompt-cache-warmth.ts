@@ -15,8 +15,8 @@ interface ChatCache {
   /** Null when it cannot be kept warm. Dropped once the cache ended, like `check`: both hold the whole prompt. */
   refresh: NonNullable<PromptCacheReport["refresh"]> | null;
   answeredBy: PromptCacheTarget;
-  /** How often it may be kept warm: 0 = off, -1 = no limit. Read again every time. */
-  readLimit: () => Promise<number>;
+  /** How often it may be kept warm: 0 = off, -1 = no limit, null = the next message cannot use it. Read every time. */
+  readLimit: () => Promise<number | null>;
   isBusy: () => boolean;
   /** Builds the chat's prompt as it stands now, to notice when it no longer fits the cache. */
   buildPrompt?: () => Promise<string[]>;
@@ -73,7 +73,7 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
   // The turn being written restarts the time itself, unless its agents take so long that the cache ends first.
   if (cache.isBusy() && timeToRetry()) return soon();
   try {
-    const limit = await cache.readLimit();
+    const limit = (await cache.readLimit()) ?? 0;
     const open = seenLately(seenAt, chatId);
     const allowed = limit === -1 || cache.refreshes < limit;
     if (cache.stopped || !cache.refresh || !open || !allowed) return waitForEnd();
@@ -114,10 +114,10 @@ const isSameTarget = (a: PromptCacheTarget, b: PromptCacheTarget) =>
   a.connectionId === b.connectionId && a.provider === b.provider && a.baseUrl === b.baseUrl && a.model === b.model;
 
 /**
- * How often a chat's cache may be kept warm, read again every time. 0 once the chat's next message would not go where
- * the cache is: the chat was deleted or moved to another Model, it picks a Random one each time, only this reply was
- * retried with another connection, the default it follows changed, or the connection was turned off or now names
- * another model.
+ * How often a chat's cache may be kept warm, read again every time. Null once the chat's next message cannot use the
+ * cache: the chat was deleted or moved to another Model, only this reply was retried with another connection, the
+ * default it follows changed, or the connection no longer caches or now names another model. 0 while that is open: the
+ * chat picks a Random connection each time, or a fallback answered and the chat's own connection is tried first again.
  */
 export function createKeepWarmLimit(
   chats: Pick<ChatsStorage, "getById">,
@@ -126,17 +126,18 @@ export function createKeepWarmLimit(
   sentTo: PromptCacheTarget,
   /** Another one when a fallback connection answered instead. */
   answeredBy: PromptCacheTarget = sentTo,
-): () => Promise<number> {
-  const { connectionId } = answeredBy;
+): () => Promise<number | null> {
   return async () => {
     const current = await chats.getById(chatId);
-    if (!connectionId || !current) return 0;
+    if (!current) return null;
     const next = current.connectionId || (await connections.getDefault())?.id;
-    if (next !== sentTo.connectionId) return 0;
-    const stored = await connections.getWithKey(connectionId);
-    if (!stored || (stored.provider === "anthropic" && stored.enableCaching !== "true")) return 0;
-    const now = { connectionId, ...applyChatModelOverride(stored, readChatModelOverride(current)) };
-    return isSameTarget(now, answeredBy) ? (stored.cacheKeepWarm ?? 0) : 0;
+    if (next === "random") return 0;
+    if (!next || next !== sentTo.connectionId) return null;
+    if (!isSameTarget(answeredBy, sentTo)) return 0;
+    const stored = await connections.getWithKey(next);
+    if (!stored || (stored.provider === "anthropic" && stored.enableCaching !== "true")) return null;
+    const now = { connectionId: next, ...applyChatModelOverride(stored, readChatModelOverride(current)) };
+    return isSameTarget(now, sentTo) ? (stored.cacheKeepWarm ?? 0) : null;
   };
 }
 
@@ -175,7 +176,7 @@ export function recordPromptCache(
   if (seenLately(timerSeenAt, chatId)) startCheck();
   void cache.readLimit().then(
     (limit) => {
-      if (limit !== 0) startCheck();
+      if (limit) startCheck();
       // Not kept warm: let go of the request, which can carry images.
       else cache.refresh = null;
     },
@@ -191,6 +192,7 @@ export async function readPromptCacheStatus(chatId: string, timerShown = false):
   const cache = caches.get(chatId);
   if (!cache) return null;
   const limit = await cache.readLimit().catch(() => 0);
+  if (limit === null) return null;
   const changed = timerShown && Date.now() < endsAt(cache) && (await promptChanged(cache));
   return {
     remainingMs: Math.max(0, endsAt(cache) - Date.now()),

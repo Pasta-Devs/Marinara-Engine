@@ -263,6 +263,13 @@ cases.push({
       recordPromptCache("assumed", fullHit, { ...options, answeredBy: { ...TARGET, model: "claude-sonnet-5-6" } });
       assert.equal((await readPromptCacheStatus("assumed"))?.lifetimeMs, 60 * MINUTE);
 
+      // The next message goes where this cache is not: no time to show, until the chat goes back.
+      let usable = false;
+      recordPromptCache("moved", report, { ...options, readLimit: async () => (usable ? 0 : null) });
+      assert.equal(await readPromptCacheStatus("moved", true), null);
+      usable = true;
+      assert.equal((await readPromptCacheStatus("moved", true))?.lifetimeMs, 5 * MINUTE);
+
       // Turned on after the reply, or with a request that cannot be repeated: the timer must not promise anything.
       let limit = 0;
       recordPromptCache("turned-on", report, { ...options, readLimit: async () => limit });
@@ -407,16 +414,17 @@ cases.push({
         const messages = split(6);
         change(messages);
         let value: PromptCacheReport | undefined;
-        await drain(
-          provider.chat(messages, {
-            model: "claude-opus-5-6",
-            maxTokens: 500,
-            enableCaching: true,
-            stream: false,
-            ...extra,
-            onPromptCached: (next) => (value = next),
-          }),
-        );
+        const options: ChatOptions = {
+          model: "claude-opus-5-6",
+          maxTokens: 500,
+          enableCaching: true,
+          stream: false,
+          ...extra,
+          onPromptCached: (next) => (value = next),
+        };
+        // Only this one sends tools.
+        if (options.tools) await provider.chatComplete(messages, options);
+        else await drain(provider.chat(messages, options));
         assert.ok(value);
         return !!value.refresh;
       };
@@ -430,6 +438,12 @@ cases.push({
       );
       const format = { type: "json_schema", schema: { type: "object" } };
       assert.equal(await offers(() => {}, { customParameters: { output_config: { format } } }), false);
+      const tools: ChatOptions["tools"] = [
+        { type: "function", function: { name: "roll", description: "Roll a die", parameters: { type: "object" } } },
+      ];
+      const model = "claude-sonnet-4-5";
+      assert.equal(await offers(() => {}, { model, tools }), true);
+      assert.equal(await offers(() => {}, { model, tools, toolChoice: "required" }), false, "a forced tool");
     } finally {
       await server.close();
     }
@@ -548,41 +562,44 @@ cases.push({
     };
     let main = "a";
     let stored: { connectionId: string | null; metadata: string } | null = { connectionId: null, metadata: "{}" };
-    const limitFor = (answeredBy?: PromptCacheTarget) =>
+    const limitFor = (answeredBy?: PromptCacheTarget, sentTo = { ...sent, connectionId: "a" }) =>
       createKeepWarmLimit(
         { getById: async () => stored } as never,
         { getWithKey: async (id: string) => rows[id] ?? null, getDefault: async () => rows[main] ?? null } as never,
         "chat",
-        { ...sent, connectionId: "a" },
+        sentTo,
         answeredBy,
       );
     const followsMain = limitFor();
     assert.equal(await followsMain(), 3);
     main = "b";
-    assert.equal(await followsMain(), 0, "another default connection");
+    assert.equal(await followsMain(), null, "another default connection");
     main = "a";
     assert.equal(await followsMain(), 3);
 
     stored = { connectionId: "a", metadata: "{}" };
     assert.equal(await limitFor()(), 3);
     const fallback = { ...sent, model: "claude-sonnet-5-6", connectionId: "b" };
-    assert.equal(await limitFor(fallback)(), 2, "a fallback answered, so its own setting counts");
-    rows.b!.model = "claude-haiku-5-5";
-    assert.equal(await limitFor(fallback)(), 0, "the fallback was edited while the reply was written");
-    rows.b!.model = fallback.model;
+    assert.equal(await limitFor(fallback)(), 0, "a fallback answered, and the next reply tries the chat's own first");
     rows.a!.model = "claude-haiku-5-5";
-    assert.equal(await limitFor()(), 0, "edited while the reply was written, before anybody asked");
+    assert.equal(await limitFor()(), null, "edited while the reply was written, before anybody asked");
     rows.a!.model = sent.model;
+    rows.a!.provider = "anthropic";
+    const withKey = { ...sent, provider: "anthropic", connectionId: "a" };
+    assert.equal(await limitFor(withKey, withKey)(), null, "prompt caching was turned off");
+    rows.a!.enableCaching = "true";
+    assert.equal(await limitFor(withKey, withKey)(), 3);
+    rows.a!.provider = sent.provider;
     stored = { connectionId: "b", metadata: "{}" };
     assert.equal(
       await limitFor()(),
-      0,
+      null,
       "the chat moved to another Model, or only this reply was retried with this one",
     );
     stored = { connectionId: "random", metadata: "{}" };
     assert.equal(await limitFor()(), 0, "Random picks again for the next message");
     stored = null;
-    assert.equal(await limitFor()(), 0, "the chat was deleted");
+    assert.equal(await limitFor()(), null, "the chat was deleted");
   },
 });
 

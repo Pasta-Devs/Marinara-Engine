@@ -81,8 +81,9 @@ function keepLastFourCacheBreakpoints(system: unknown, messages: AnthropicMessag
 
 /** Whether a request's cache can be kept warm with a request for no output that ends at the last cache marker. */
 function canCutToCachedPart(body: Record<string, unknown>): boolean {
-  // Anthropic refuses no output with a fixed thinking budget and with a set answer format.
+  // Anthropic refuses no output with a fixed thinking budget, a forced tool and a set answer format.
   if ((body.thinking as { type?: string } | undefined)?.type === "enabled") return false;
+  if (["any", "tool"].includes((body.tool_choice as { type?: string } | undefined)?.type ?? "")) return false;
   if ((body.output_config as { format?: unknown } | undefined)?.format) return false;
   // Cached messages are only found again when the request has images as well, or has none as well.
   const blocks = (body.messages as Array<{ content: unknown }>).flatMap(({ content }) =>
