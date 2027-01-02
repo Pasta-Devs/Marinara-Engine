@@ -598,7 +598,7 @@ export async function injectGameGmPromptRuntime(args: {
       }
       const recent = args.mappedMessages
         .slice(-3)
-        .map((message) => (typeof message.content === "string" ? message.content.toLowerCase() : ""))
+        .map((message) => (typeof message.content === "string" ? message.content : ""))
         .join("\n");
       const named = people
         .filter((person) => gameMemoryNameMentioned(person.name, recent))
