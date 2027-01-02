@@ -160,7 +160,7 @@ const fight = (build: RulesetSheetBuild, live: RulesetLiveState) =>
         ],
       },
     }),
-    /starts above/,
+    /start higher/,
   );
   refused(scaledWith({ recharge: { from: { field: "level" }, table: [[1, 1]], texts: [[1, "long"]] } }), /not both/);
 }

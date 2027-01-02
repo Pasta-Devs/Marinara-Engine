@@ -221,7 +221,10 @@ const fresh = (state: RulesetEncounterState) => {
         .find((catalog: { id: string }) => catalog.id === "invocations")
         .entries.push({ ...shadows, id: "odd", mechanics });
     });
-  refusedDoc(withEntry({ kind: "buff", targets: "self", usableIn: { light: ["dim", "dim"] } }), /named once/);
+  refusedDoc(
+    withEntry({ kind: "buff", targets: "self", usableIn: { light: ["dim", "dim"] } }),
+    /Each light name must be unique/,
+  );
   refusedDoc(
     withEntry({
       kind: "buff",

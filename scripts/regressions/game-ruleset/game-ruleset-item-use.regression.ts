@@ -136,13 +136,13 @@ try {
     refused(
       gravewatchText,
       tonicUse((use) => delete use.budget),
-      /use\.budget: A use spends a budget, or is free/,
+      /use\.budget: A use must spend a budget or be free/,
       "neither a budget nor free",
     );
     refused(
       gravewatchText,
       tonicUse((use) => (use.free = true)),
-      /use\.free: Something free spends no budget, so it names none/,
+      /use\.free: A free action spends no budget, so remove its budget/,
       "free and a budget",
     );
     refused(
@@ -157,19 +157,19 @@ try {
         delete use.consumes;
         use.charges = 1;
       }),
-      /use\.charges: A use that spends charges is on an item that holds some/,
+      /use\.charges: A use that spends charges must be on an item that holds charges/,
       "charges spent off an item without any",
     );
     refused(
       gravewatchText,
       bellItem((item) => delete item.use.charges),
-      /charges: An item's charges are spent by its use, its weapon's slay, one of its weapon's modes or its hits, so one of them spends some/,
+      /charges: Nothing spends this item's charges. Its use, its weapon's slay, one of its weapon's modes or its hits must spend some/,
       "charges nothing spends",
     );
     refused(
       gravewatchText,
       bellItem((item) => delete item.stack),
-      /stack: An item that holds charges is one to a stack, so its stack is 1/,
+      /stack: An item that holds charges can't stack, so its stack must be 1/,
       "charges on a stack of several",
     );
     refused(
@@ -185,7 +185,7 @@ try {
         Object.assign(itemEntry(doc, "dawn-bell").item, { charges: { max: { stat: "peals" } } });
         itemEntry(doc, "dawn-bell").item.stats.peals = 0;
       },
-      /stats\.peals: An item that holds charges holds at least one/,
+      /stats\.peals: An item that holds charges must hold at least one/,
       "charges read off a stat the item gives as none",
     );
     refused(
@@ -197,7 +197,7 @@ try {
     refused(
       gravewatchText,
       bellItem((item) => delete item.use.saveDifficulty),
-      /use\.saveDifficulty: A use that asks for a save says the number it is saved against/,
+      /use\.saveDifficulty: A use that asks for a save must say the save's difficulty/,
       "a save against nothing",
     );
     refused(
@@ -240,7 +240,7 @@ try {
     refused(
       gravewatchText,
       tonicUse((use) => (use.toHit = { bonus: 1 })),
-      /use\.toHit: A to-hit is for a use that rolls to hit/,
+      /use\.toHit: Only a use that rolls to hit can have a to-hit/,
       "a to-hit on a use that rolls none",
     );
     refused(
@@ -257,7 +257,7 @@ try {
     refused(
       emberText,
       (doc) => (itemEntry(doc, "poultice").item.use.plus = [{ dice: "1d4" }]),
-      /use\.plus: A heal carries no damage clauses/,
+      /use\.plus: A heal can't have damage clauses/,
       "a clause on a heal",
     );
     refused(
@@ -268,7 +268,7 @@ try {
         delete use.amount;
         use.plus = [{ dice: "1d4", type: "burn" }];
       },
-      /use\.plus: A clause needs an amount beside it/,
+      /use\.plus: A clause needs an amount next to it/,
       "a clause with no amount",
     );
     refused(

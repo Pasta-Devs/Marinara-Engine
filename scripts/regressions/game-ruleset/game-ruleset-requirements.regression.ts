@@ -117,7 +117,12 @@ try {
     parsedOrThrow(variant(emberText, worn({ abilities: { heart: { add: -1 } } })), "an ability lowered");
     refused(emberText, worn({ abilities: { might: { add: 1 } } }), /Unknown ability "might"/, "an unknown ability");
     refused(emberText, worn({ abilities: { brawn: { set: 9 } } }), /"brawn" runs from -1 to 3/, "a set out of range");
-    refused(emberText, worn({ abilities: { brawn: { add: 0 } } }), /Adding 0 changes nothing/, "adding nothing");
+    refused(
+      emberText,
+      worn({ abilities: { brawn: { add: 0 } } }),
+      /Adding 0 changes nothing. Use another number or remove it/,
+      "adding nothing",
+    );
     refused(emberText, worn({ abilities: { brawn: { set: 2, add: 1 } } }), /abilities/, "set and add at once");
     const requires = (requirement: unknown) => (doc: Record<string, any>) =>
       (itemEntry(doc, "grave-spade").item.requires = [requirement]);
@@ -131,7 +136,7 @@ try {
     refused(
       gravewatchText,
       requires({ value: { abilityScore: "sinew" }, atLeast: 3, otherwise: { abilities: { sinew: { add: 1 } } } }),
-      /An unmet requirement cannot change an ability/,
+      /An unmet requirement can't change an ability/,
       "a requirement that changes an ability",
     );
     refused(
@@ -152,10 +157,15 @@ try {
     refused(
       emberText,
       level({ track: "heat", derived: "load", at: 2, effects: ["cannot-act"] }),
-      /A level reads a live track or a derived value: one of them/,
+      /A level needs exactly one source: a live track or a derived value/,
       "both",
     );
-    refused(emberText, level({ at: 2, effects: ["cannot-act"] }), /one of them/, "neither");
+    refused(
+      emberText,
+      level({ at: 2, effects: ["cannot-act"] }),
+      /A level needs exactly one source: a live track or a derived value/,
+      "neither",
+    );
     refused(
       emberText,
       level({ derived: "might", at: 2, effects: ["cannot-act"] }),
@@ -180,7 +190,7 @@ try {
     refused(
       emberText,
       level({ derived: "bulk_carried", at: 11, effects: ["ends-on-damage"] }),
-      /ends only when what it reads goes down/,
+      /ends only when the value it reads goes down/,
       "an effect that ends by itself",
     );
   }

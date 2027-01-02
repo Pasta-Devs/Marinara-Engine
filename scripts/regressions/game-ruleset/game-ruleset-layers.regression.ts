@@ -137,7 +137,7 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
   );
   ember5(
     (doc) => (doc.layers[0].conflicts = ["hard_winter"]),
-    /layers\.0\.conflicts\.0: A layer cannot conflict with itself/,
+    /layers\.0\.conflicts\.0: A layer can't conflict with itself/,
     "a layer that conflicts with itself could never be turned on",
   );
   ember5(
@@ -272,12 +272,12 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
   );
   ember5(
     (doc) => (doc.layers[0].catalogs[0].hide = { filter: "grit", above: 1, below: 5 }),
-    /layers\.0\.catalogs\.0\.hide: A hide rule names exactly one of: above, below, equals, notIn/,
+    /layers\.0\.catalogs\.0\.hide: A hide rule must name exactly one of: above, below, equals, notIn/,
     "one comparison per rule, so what it hides is never a guess",
   );
   ember5(
     (doc) => (doc.layers[0].catalogs[0].hide = { filter: "grit" }),
-    /layers\.0\.catalogs\.0\.hide: A hide rule names exactly one of: above, below, equals, notIn/,
+    /layers\.0\.catalogs\.0\.hide: A hide rule must name exactly one of: above, below, equals, notIn/,
     "and a rule with none hides nothing",
   );
   ember5(

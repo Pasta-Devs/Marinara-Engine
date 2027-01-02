@@ -182,7 +182,7 @@ refused(
   banded((document) => {
     document.combat.attackRoll.criticalFrom = { const: 19 };
   }),
-  /combat\.attackRoll\.outcomes: .*critical range/,
+  /combat\.attackRoll\.outcomes: .*remove criticalFrom/,
 );
 
 // A basic save: on an action's save and a clause's save, only with the switch.

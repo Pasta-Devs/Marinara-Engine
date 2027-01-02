@@ -380,7 +380,7 @@ const act = (state: RulesetEncounterState, choice: RulesetCombatChoice) => {
   );
   refused(
     document((doc) => (gearOf(doc, "staff").moreUses[0].use.label = "Cure")),
-    /A further use is named by its own label/,
+    /Remove use\.label from this further use/,
   );
   refused(
     document((doc) => (gearOf(doc, "ring").use.chargeStep = { max: 2 })),
@@ -396,15 +396,15 @@ const act = (state: RulesetEncounterState, choice: RulesetCombatChoice) => {
   );
   refused(
     document((doc) => (gearOf(doc, "staff").charges.breaksOn.regains.atLeast = 1)),
-    /above any that break it/,
+    /above any face that breaks the item/,
   );
   refused(
     document((doc) => (gearOf(doc, "staff").charges.breaksOn.regains.atLeast = 21)),
-    /above any that break it/,
+    /above any face that breaks the item/,
   );
   refused(
     document((doc) => (gearOf(doc, "staff").charges.breaksOn.regains.amount = {})),
-    /Charges given back say how many/,
+    /Returned charges must say how many come back/,
   );
 }
 

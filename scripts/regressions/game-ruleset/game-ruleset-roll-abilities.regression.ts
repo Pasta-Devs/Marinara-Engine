@@ -135,11 +135,11 @@ const roll = (edit: (roll: Record<string, any>) => void) =>
   issuesOf(fixture((doc) => edit(doc.sheet.builder.steps[1].rolls[0])));
 assert.match(
   roll((each) => (each.field = "nope")),
-  /a field or an ability, exactly one/,
+  /A roll must write either a field or an ability/,
 );
 assert.match(
   roll((each) => delete each.ability),
-  /a field or an ability, exactly one/,
+  /A roll must write either a field or an ability/,
 );
 assert.match(
   roll((each) => (each.ability = "nope")),

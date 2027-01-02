@@ -249,7 +249,7 @@ const shape = (action: ReturnType<typeof attack>) => [
   };
   const entry = (doc: Record<string, any>) => doc.catalogs.at(-1).entries[0].mechanics;
   refused((doc) => (doc.combat.attacks[0].always[0].weight = 2), /Unknown column "weight"/);
-  refused((doc) => delete doc.combat.attacks[0].always[0].name, /is named/);
+  refused((doc) => delete doc.combat.attacks[0].always[0].name, /needs a name/);
   refused((doc) => {
     delete entry(doc).attackRows[0].names;
     delete entry(doc).attackRows[0].items;

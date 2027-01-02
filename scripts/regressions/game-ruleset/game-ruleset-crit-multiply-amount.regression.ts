@@ -163,7 +163,7 @@ const rolled = (sides: unknown, edit: (doc: Record<string, any>) => void = () =>
   };
   assert.match(refused({ column: "nope" }), /not another column of this list/);
   assert.match(refused({ column: "roll" }), /not another column of this list/);
-  assert.match(refused({ column: "level" }), /Sides read a number column or an enum of dice/);
+  assert.match(refused({ column: "level" }), /Sides must read a number column or an enum of dice/);
   assert.match(
     refused({ column: "die" }, (doc) => doc.sheet.lists.at(-1).columns[1].values.push("lots")),
     /"lots" does not read as a die/,

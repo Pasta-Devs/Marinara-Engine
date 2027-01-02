@@ -94,7 +94,7 @@ assert.match(
 );
 assert.match(
   column((each) => (each.roll = { count: 1, sides: 6 })),
-  /A worked-out column is not rolled/,
+  /A worked-out column can't be rolled/,
 );
 assert.match(
   issuesOf(

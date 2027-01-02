@@ -110,8 +110,8 @@ run(parsed(document()), "Thunderclap");
 run(parsed(document(undefined, true)), "Thunderclap");
 
 // ── Refusals ──
-refused(document({ shape: "cone", size: 60, around: true }), /Only a single burst is centred on its user/);
-refused(document({ shape: "burst", size: 60, throughWalls: true }), /goes through walls/);
+refused(document({ shape: "cone", size: 60, around: true }), /Only a single burst can be centred on its user/);
+refused(document({ shape: "burst", size: 60, throughWalls: true }), /can go through walls/);
 
 // ── The install gate ──
 {

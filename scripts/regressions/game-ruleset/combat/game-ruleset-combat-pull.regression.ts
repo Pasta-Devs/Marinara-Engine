@@ -201,7 +201,7 @@ const pulls = (events: readonly RulesetCombatEvent[]) =>
         .entries[0].creature.actions.push(action),
     );
   parsed(withCreature(whipEntry));
-  refused(withCreature({ ...whipEntry, push: 10 }), /pushes or pulls whoever it lands on, not both/);
+  refused(withCreature({ ...whipEntry, push: 10 }), /can push or pull its target, but not both/);
   refused(
     fiveE((doc) =>
       doc.catalogs.push({
@@ -211,7 +211,7 @@ const pulls = (events: readonly RulesetCombatEvent[]) =>
         entries: [spell("whip", { ...(thornWhip.mechanics as object), push: 10 })],
       }),
     ),
-    /pushes or pulls whoever it lands on, not both/,
+    /can push or pull its target, but not both/,
   );
 }
 

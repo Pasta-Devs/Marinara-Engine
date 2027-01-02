@@ -238,10 +238,13 @@ const go = (state: RulesetEncounterState, actor: string, label: string, targetId
   const withSpell = (mechanics: Record<string, unknown>) => (doc: Record<string, any>) => {
     doc.catalogs.push({ id: "x", label: "X", feeds: ["spells"], entries: [spell("t", mechanics)] });
   };
-  refusedDoc(withSpell({ kind: "utility", drain: {} }), /A drain gives back what the blow dealt, so it deals damage/);
+  refusedDoc(
+    withSpell({ kind: "utility", drain: {} }),
+    /A drain returns the damage an attack dealt, so the action must deal damage/,
+  );
   refusedDoc(
     withSpell({ kind: "heal", amount: { flat: 5 }, drain: {} }),
-    /A drain gives back what the blow dealt, so it deals damage/,
+    /A drain returns the damage an attack dealt, so the action must deal damage/,
   );
   refusedDoc(withSpell({ kind: "attack", amount: { flat: 5 }, drain: { share: 0 } }), /share/);
   refusedDoc(withSpell({ kind: "attack", amount: { flat: 5 }, drain: { share: 1.5 } }), /share/);
@@ -273,7 +276,7 @@ const go = (state: RulesetEncounterState, actor: string, label: string, targetId
   );
   refusedDoc(
     withCreature({ id: "drain", name: "Drain", budget: "action", autoHit: true, drain: {} }),
-    /A drain gives back what the blow dealt, so it deals damage/,
+    /A drain returns the damage an attack dealt, so the action must deal damage/,
   );
 }
 

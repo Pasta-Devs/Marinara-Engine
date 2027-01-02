@@ -135,10 +135,10 @@ notBoolean.sheet.builder.steps[2].column = "level";
 refuse(notBoolean, /No boolean column "level"/);
 const both = fixture();
 both.sheet.builder.steps[2].max = 3;
-refuse(both, /max or countFrom, exactly one/);
+refuse(both, /A mark step must set either max or countFrom, not both/);
 const textAtLeast = fixture();
 textAtLeast.sheet.builder.steps[2].where = { name: { atLeast: 1 } };
-refuse(textAtLeast, /Only a number column is filtered by atLeast/);
+refuse(textAtLeast, /Only a number column can be filtered by atLeast/);
 
 // ── The gate ──
 const gate =

@@ -279,19 +279,22 @@ assert.deepEqual(rulesetPathCells({ x: 0, y: 0 }, { x: 1, y: 0 }), [], "side by 
     /Unknown save "luck"/,
   );
   refused(withItem(javelinItem({ ...bolt, line: { ...bolt.line, type: "sorrow" } })), /Unknown damage type/);
-  refused(withItem(javelinItem({ ...bolt, line: { save: bolt.line.save } })), /A line deals dice/);
+  refused(withItem(javelinItem({ ...bolt, line: { save: bolt.line.save } })), /A line must deal dice/);
   refused(withItem(javelinItem({ ...bolt, plus: [{ dice: "1d6", type: "sorrow" }] })), /Unknown damage type/);
-  refused(withItem(javelinItem({ ...bolt, range: { normal: 120, long: 60 } })), /at least the ordinary one/);
+  refused(
+    withItem(javelinItem({ ...bolt, range: { normal: 120, long: 60 } })),
+    /can't be shorter than the normal distance/,
+  );
   refused(
     withItem(javelinItem(bolt, { charges: undefined, stack: undefined })),
-    /A mode that spends charges is on an item that holds some/,
+    /A mode that spends charges must be on an item that holds charges/,
   );
   // A javelin whose only spender is its mode may hold charges.
   const { use: _use, ...plainItem } = javelinItem() as RulesetCatalogItem & { use?: unknown };
   parse(withItem(plainItem));
   refused(
     withItem(javelinItem({ id: "bolt", label: "Bolt" })),
-    /charges are spent by its use, its weapon's slay, one of its weapon's modes or its hits/,
+    /Nothing spends this item's charges\. Its use, its weapon's slay, one of its weapon's modes or its hits must spend some/,
   );
 }
 

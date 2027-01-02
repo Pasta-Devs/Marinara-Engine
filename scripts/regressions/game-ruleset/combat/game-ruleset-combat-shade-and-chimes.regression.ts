@@ -173,7 +173,7 @@ try {
         fiveE((doc) =>
           doc.combat.conditions.push({ condition: "sunstruck", light: { bright: 5, dim: 5, shade: true } }),
         ),
-      ).some((issue) => issue.includes("A shade sheds no bright light")),
+      ).some((issue) => issue.includes("A shade gives no bright light")),
       true,
     );
     // In the noon sun: dim within three cells of the lantern, sunlight past it.

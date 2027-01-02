@@ -69,7 +69,7 @@ assert.equal(is("guard", alone), true, "anybody else");
 assert.equal(is("ooze", alone), false);
 
 // ── Refusals ──
-refused(document({ except: {} }), /What a target test excepts names/);
+refused(document({ except: {} }), /A target test's exceptions must name/);
 refused(document({ except: { tags: ["shiny"] } }), /Unknown creature tag "shiny"/);
 refused(document({ except: { except: { tags: ["formless"] } } }), /Unrecognized key|except/);
 

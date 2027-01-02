@@ -338,7 +338,7 @@ const sees = (state: RulesetEncounterState, a: RulesetCombatCell, b: RulesetComb
       );
   };
   const wallArea = { shape: "wall", size: 15 };
-  refusedDoc({ kind: "attack", area: wallArea }, /A wall only ever stays/);
+  refusedDoc({ kind: "attack", area: wallArea }, /A wall always stays in place/);
   refusedDoc(
     { kind: "attack", area: { shape: "burst", size: 5 }, zone: { rounds: 1, triggers: [], blocks: ["move"] } },
     /Only a wall "blocks"/,
@@ -357,16 +357,16 @@ const sees = (state: RulesetEncounterState, a: RulesetCombatCell, b: RulesetComb
       area: wallArea,
       zone: { rounds: 1, triggers: ["enter"], move: { budget: "action", distance: 30 } },
     },
-    /A wall stays where it is cast/,
+    /A wall stays where it is cast, so its zone can't follow the caster, move or drift/,
   );
   refusedDoc(
     { kind: "attack", area: { shape: "burst", size: 5, ring: 20 }, zone: { rounds: 1, triggers: ["enter"] } },
-    /Only a wall is a ring/,
+    /Only a wall can be a ring/,
   );
   refusedDoc({ kind: "attack", area: { shape: "box", size: 5, width: 5 } }, /Only a line or a wall/);
   refusedDoc(
     { kind: "attack", area: wallArea, zone: { rounds: 1, triggers: [], blocks: ["move", "move"] } },
-    /Each is named once/,
+    /Each name must be unique/,
   );
   // A wall needs no trigger of its own: Wind Wall only does its effect as it appears.
   parsed(

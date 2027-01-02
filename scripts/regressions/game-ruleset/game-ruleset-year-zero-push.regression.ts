@@ -95,7 +95,7 @@ try {
   {
     refuses(
       doc((d) => d.resolution.groups.splice(1, 1)),
-      /A group from skill holds the dice/,
+      /A group from skill must hold the dice that no/,
       "no skill group",
     );
     refuses(
@@ -105,17 +105,17 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.groups[2].label = " Base ")),
-      /Two groups share a label/,
+      /Two groups have the same label/,
       "two groups with one label",
     );
     refuses(
       doc((d) => (d.resolution.explode = { from: 6 })),
-      /leave explode out/,
+      /Dice groups and a push count the first roll, so remove explode/,
       "a push beside explode",
     );
     refuses(
       doc((d) => (d.resolution.hunger = { label: "Hunger", max: 2 })),
-      /leave push or hunger out/,
+      /Special dice are never re-rolled, so remove push or hunger/,
       "a push beside special dice",
     );
   }

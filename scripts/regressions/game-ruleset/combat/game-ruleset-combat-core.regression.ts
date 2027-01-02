@@ -285,7 +285,7 @@ function firstOf<T extends RulesetCombatEvent["type"]>(events: RulesetCombatEven
   );
   assert.match(
     refusal(withCombat((combat) => (combat.threat.tiers[0].health = [12, 3]))),
-    /lowest is above the highest/,
+    /lowest value is higher than the highest/,
   );
   assert.match(
     refusal(withCombat((combat) => (combat.damageTypes = ["fire", "Fire"]))),
@@ -2098,7 +2098,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   // ── What the format refuses ──
   assert.match(
     refusal(withCreature((creature) => (creature.actions[0].damage.plus = [{ type: "fire" }]))),
-    /A clause names dice, a flat amount, or both/,
+    /A clause must name dice, a flat amount, or both/,
   );
   assert.match(
     refusal(withCreature((creature) => (creature.actions[0].damage.plus = [{ dice: "1d6", type: "moonlight" }]))),
@@ -2122,7 +2122,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
         creature.actions[0].damage.plus = [{ dice: "1d6", save: { save: "con_save", onSuccess: "half" } }];
       }),
     ),
-    /This clause's save has no difficulty to be rolled against/,
+    /This clause's save needs a difficulty/,
   );
   assert.match(
     refusal(
@@ -2134,7 +2134,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   );
   assert.match(
     refusal(withEntry(emberText, (mechanics) => (mechanics.plus = [{ dice: "1d6" }]))),
-    /A clause needs an amount beside it/,
+    /A clause needs an amount next to it/,
   );
   assert.match(
     refusal(
@@ -2144,7 +2144,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
         mechanics.plus = [{ dice: "1d4" }];
       }),
     ),
-    /A heal carries no damage clauses/,
+    /A heal can't have damage clauses/,
   );
   assert.match(
     refusal(withCombat((combat) => (combat.attacks[0].strikes = { field: "class" }))),
@@ -2152,7 +2152,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   );
   assert.match(
     refusal(withCombat((combat) => (combat.attacks[0].strikes = { const: 0 }))),
-    /One spend buys at least one strike/,
+    /One spend must buy at least one strike/,
   );
   // A cap names a boolean column of the list it caps, and says nothing on a list that buys one
   // strike a spend anyway.
@@ -2172,7 +2172,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
         combat.attacks[0].strikesCappedBy = { column: "finesse" };
       }),
     ),
-    /this list buys one strike a spend anyway/,
+    /strikesCappedBy limits a row to one strike, but this list already buys one strike per spend/,
   );
   assert.match(
     refusal(
@@ -2181,7 +2181,7 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
         mechanics.budget = "act";
       }),
     ),
-    /Something free spends no budget, so it names none/,
+    /A free action spends no budget, so remove its budget/,
   );
   assert.match(
     refusal(withEntry(emberText, (mechanics) => (mechanics.gives = [{ budget: "swing", count: 1 }]))),

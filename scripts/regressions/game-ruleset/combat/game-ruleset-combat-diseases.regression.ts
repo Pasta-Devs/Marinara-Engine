@@ -291,7 +291,7 @@ const foeTurn = (state: RulesetEncounterState, face: number) => {
     document((doc) => {
       entry(doc, "purge").mechanics.ends = { conditions: ["blinded"], count: 2 };
     }),
-    /at most as many conditions as it names/,
+    /A cure can't end more conditions than it names/,
   );
 }
 

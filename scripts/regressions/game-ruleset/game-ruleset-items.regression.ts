@@ -198,7 +198,7 @@ try {
     refused(
       emberText,
       (doc) => (statOf(doc, "bulk").min = 20),
-      /items\.stats\.0\.min: min is above max/,
+      /items\.stats\.0\.min: min is higher than max/,
       "min above max",
     );
     refused(
@@ -264,7 +264,7 @@ try {
     refused(
       emberText,
       (doc) => (doc.items.carry.encumberedAbove = { const: 6, derived: "load" }),
-      /items\.carry\.encumberedAbove: A value reference names exactly one of/,
+      /items\.carry\.encumberedAbove: A value reference must name exactly one of/,
       "a value reference names one thing",
     );
   }
@@ -292,7 +292,7 @@ try {
     refused(
       gravewatchText,
       (doc) => (doc.items.currencies[0].perWeight = 50),
-      /items\.currencies\.0\.perWeight: Coins weigh something only when the items block has a carry block/,
+      /items\.currencies\.0\.perWeight: Coins can only have weight when the items block has a carry block/,
       "coins weigh nothing without a carry block",
     );
     refused(
@@ -328,13 +328,13 @@ try {
     refused(
       emberText,
       (doc) => (itemCatalog(doc).feeds = ["gear"]),
-      /catalogs\.2\.feeds: A catalog of items writes no rows, so it feeds no list/,
+      /catalogs\.2\.feeds: A catalog of items has no rows, so it can't supply a list/,
       "an item catalog feeds no list",
     );
     refused(
       emberText,
       (doc) => delete doc.items,
-      /catalogs\.2\.holds: A catalog of items needs an items block for its items to be written in/,
+      /catalogs\.2\.holds: A catalog of items needs an items block in the ruleset/,
       "an item catalog needs the items block",
     );
     // Without the catalog, a ruleset with no items block still loads exactly as it always has.
@@ -383,7 +383,7 @@ try {
     refused(
       emberText,
       (doc) => (itemEntry(doc, "hand-axe").mechanics = { kind: "attack" }),
-      /catalogs\.2\.entries\.0\.mechanics: An item is written only in its item block, so it carries no mechanics/,
+      /catalogs\.2\.entries\.0\.mechanics: An item is defined only in its item block, so remove its mechanics/,
       "an item with mechanics",
     );
     refused(
@@ -438,7 +438,7 @@ try {
     );
     itemRefusal(
       (item) => (item.binds = { restriction: "Only a smith" }),
-      `\\.binds: This ruleset declares no binding, so nothing is bound`,
+      `\\.binds: This ruleset declares no binding, so nothing can be bound`,
       "binding without a binding rule",
     );
     // A text stat is held to its own length.

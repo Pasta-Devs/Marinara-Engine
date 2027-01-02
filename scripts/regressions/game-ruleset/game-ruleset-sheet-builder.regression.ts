@@ -196,7 +196,10 @@ for (const bounds of [
 ]) {
   refused((doc) => (doc.sheet.builder.steps[4].methods.manual = bounds), /manual/);
 }
-refused((doc) => (doc.sheet.builder.steps[4].methods.manual = { min: 16, max: 15 }), /min at most max/);
+refused(
+  (doc) => (doc.sheet.builder.steps[4].methods.manual = { min: 16, max: 15 }),
+  /min that isn't higher than the max/,
+);
 
 // ── More derived values (1.111) and builder steps (1.112) ──
 const derivedDoc = variant((doc) => {
@@ -244,7 +247,7 @@ refused((doc) => (doc.sheet.builder.steps[0].field = "level"), /No text or enum 
 refused((doc) => (doc.sheet.builder.steps[1].within.step = "class"), /No catalog step "class" before/);
 refused((doc) => (doc.sheet.builder.steps[1].within.filter = "nope"), /No text or tags filter "nope"/);
 refused((doc) => (doc.sheet.builder.steps[0].filters = { nope: "x" }), /Unknown filter "nope"/);
-refused((doc) => (doc.sheet.builder.steps[0].min = 3), /at most its max/);
+refused((doc) => (doc.sheet.builder.steps[0].min = 3), /A step can't ask for more than its max/);
 refused((doc) => doc.sheet.builder.steps[3].fields.push("nope"), /Unknown field "nope"/);
 refused((doc) => (doc.sheet.builder.steps[3].optional = ["xp"]), /"xp" is not one of this step's fields/);
 {
@@ -257,7 +260,7 @@ refused((doc) => (doc.sheet.builder.steps[3].optional = ["xp"]), /"xp" is not on
 }
 refused((doc) => doc.sheet.builder.steps[4].methods.standardArray.pop(), /one value to each of the 6 scores/);
 refused((doc) => doc.sheet.builder.steps.push({ ...doc.sheet.builder.steps[4], id: "again" }), /one step/);
-refused((doc) => (doc.sheet.builder.steps[4].methods = {}), /offers a method/);
+refused((doc) => (doc.sheet.builder.steps[4].methods = {}), /must offer a method/);
 refused(
   (doc) =>
     (doc.sheet.builder.steps[4].methods.pointBuy.costs = [
@@ -266,7 +269,7 @@ refused(
     ]),
   /one score at a time/,
 );
-refused((doc) => (doc.sheet.builder.steps[4].methods.roll.keep = 5), /keeps at most/);
+refused((doc) => (doc.sheet.builder.steps[4].methods.roll.keep = 5), /can't keep more dice/);
 refused((doc) => doc.sheet.builder.steps.push({ id: "gear", label: "Gear", kind: "startingGear" }), /no starting gear/);
 refused((doc) => (doc.sheet.builder.tier = "none"), /not a tier above untrained/);
 refused(
@@ -300,7 +303,7 @@ refused(
     (doc.catalogs.find((c: { holds?: string }) => c.holds === "creatures").entries[0].grants = {
       sets: { level: 1 },
     }),
-  /Only an entry for a sheet grants/,
+  /Only a sheet entry can grant things/,
 );
 assert.deepEqual(
   rulesetCatalogEntryIssues(
@@ -575,10 +578,13 @@ assert.deepEqual(readRulesetBuilderState({ builder: { method: "manual", extra: 1
 }
 refused((doc) => (doc.sheet.builder.steps[4].abilities = ["str", "str"]), /named twice/);
 refused((doc) => (doc.sheet.builder.steps[4].methods.standardArray[0] = 40), /40 is outside a score's bounds/);
-refused((doc) => (doc.sheet.builder.steps[4].methods.pointBuy.budget = 60), /more than buying every score up/);
+refused(
+  (doc) => (doc.sheet.builder.steps[4].methods.pointBuy.budget = 60),
+  /The budget is more than buying every score to its/,
+);
 refused(
   (doc) => (doc.sheet.builder.steps[4].methods.roll = { count: 4, sides: 20, keep: 2 }),
-  /outside a score's bounds/,
+  /outside the score's bounds/,
 );
 refused((doc) => doc.catalogs.push({ id: "empty", label: "Empty", entries: [] }), /names the lists it "feeds"/);
 

@@ -281,7 +281,7 @@ const holds = (state: RulesetEncounterState) => rulesetCombatConditions(definiti
   const reaction = (doc: Record<string, any>) =>
     doc.catalogs.find((one: { id: string }) => one.id === "monk").entries[2].mechanics.reaction;
   refused((doc) => (reaction(doc).budget = "nothing"), /Unknown budget "nothing"/);
-  refused((doc) => (reaction(doc).on = "aimed"), /"budget" narrows a hit, so it is on a "hit" moment/);
+  refused((doc) => (reaction(doc).on = "aimed"), /"budget" narrows a hit, so it must be on a "hit" moment/);
   refused((doc) => delete reaction(doc).by, /"oneOf" picks among answers to its holder's own hit/);
 }
 

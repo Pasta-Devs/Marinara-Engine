@@ -256,7 +256,7 @@ const moves = (events: RulesetCombatEvent[]) =>
       );
   };
   const base = { kind: "utility", targets: "ally" };
-  refused({ ...base, tracks: [{ track: "exhaustion", by: 0 }] }, /A track is moved by at least one level/);
+  refused({ ...base, tracks: [{ track: "exhaustion", by: 0 }] }, /A track must move by at least one level/);
   refused({ ...base, tracks: [{ track: "exhaustion", by: 21 }] }, /tracks/);
   refused({ ...base, tracks: [] }, /tracks/);
   refused(
@@ -267,18 +267,21 @@ const moves = (events: RulesetCombatEvent[]) =>
         { track: "exhaustion", by: -1 },
       ],
     },
-    /A track is named once/,
+    /Each track name must be unique/,
   );
   refused({ ...base, tracks: [{ track: "weariness", by: -1 }] }, /Unknown track "weariness"/);
   refused({ ...base, unseals: false }, /unseals/);
-  refused({ ...base, tracks: [{ track: "wounds", by: -1 }] }, /A wound track is marked, not moved by levels/, (doc) =>
-    doc.sheet.live.tracks.push({
-      id: "wounds",
-      label: "Wounds",
-      min: 0,
-      max: 3,
-      kinds: [{ id: "cut", label: "Cut", severity: 1 }],
-    }),
+  refused(
+    { ...base, tracks: [{ track: "wounds", by: -1 }] },
+    /A wound track is marked, so it can't move by levels/,
+    (doc) =>
+      doc.sheet.live.tracks.push({
+        id: "wounds",
+        label: "Wounds",
+        min: 0,
+        max: 3,
+        kinds: [{ id: "cut", label: "Cut", severity: 1 }],
+      }),
   );
 }
 

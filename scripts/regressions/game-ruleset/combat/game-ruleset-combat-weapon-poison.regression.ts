@@ -134,7 +134,7 @@ const stab = (rule: unknown, face: number, type = "piercing") => {
 }
 
 // ── Refusals ──
-refused(fiveE({ weapon: true }), /onHit applies something, deals damage, or both/);
+refused(fiveE({ weapon: true }), /onHit must apply something, deal damage, or both/);
 refused(fiveE({ ...venom, save: { ...venom.save, save: "luck_save" } }), /Unknown save "luck_save"/);
 refused(
   fiveE({ ...venom, failedBy: { atLeast: 5, applies: [{ condition: "comatose", duration: "instant" }] } }),
@@ -148,7 +148,7 @@ refused(
   }),
   /"failedBy" reads onHit's own save/,
 );
-refused(fiveE({ weapon: true, damage: { type: "poison" } }), /The damage names dice, a flat amount, or both/);
+refused(fiveE({ weapon: true, damage: { type: "poison" } }), /The damage must name dice, a flat amount, or both/);
 
 // ── The install gate ──
 {

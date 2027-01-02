@@ -226,11 +226,11 @@ try {
       doc.sheet.derived.push({ id: "watch", label: "Watch", op: "sum", of: [{ abilityMod: "per" }] });
       doc.sheet.abilities.at(-1).value.push({ derived: "watch" });
     }),
-    /cannot read another worked-out score/,
+    /A worked-out score can't read another worked-out score/,
   );
   assert.match(
     broken((doc) => doc.sheet.abilities.at(-1).value.push({ abilityScore: "per" })),
-    /cannot read another worked-out score/,
+    /A worked-out score can't read another worked-out score/,
   );
   assert.match(
     broken((doc) => (doc.sheet.builder.steps[0].abilities = ["per"])),
@@ -250,11 +250,11 @@ try {
   );
   assert.match(
     broken((doc) => (doc.catalogs.at(-1).entries[0].mechanics.contextual = { modifiers: [{ to: "speed", flat: 1 }] })),
-    /changes checks or saves/,
+    /change checks or saves/,
   );
   assert.match(
     broken((doc) => (doc.sheet.lists.at(-1).contextual.check = { explode: 7 }), gravewatchDoc),
-    /lets a check move explode from 8 to 10/,
+    /lets a check change explode from 8 to 10/,
   );
 
   const manifest = (minor: number) => ({

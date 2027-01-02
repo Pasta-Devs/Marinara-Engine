@@ -180,7 +180,7 @@ const act = (
     document((doc) => {
       doc.combat.conditions.at(-1).rerollsFace = { face: 1, rolls: ["saves", "saves"] };
     }),
-    /named once/,
+    /Each kind of roll can be named only once/,
   );
 }
 

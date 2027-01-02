@@ -225,7 +225,7 @@ const patterned = () => {
   const pattern_ = { kind: "debuff", targets: "enemy", save: { save: "wis_save", onSuccess: "negates" } };
   refused(
     [{ condition: "charmed", duration: "instant", endsWith: "charmed" }],
-    /A condition ends with another one, not with itself/,
+    /A condition can end with another condition, but not with itself/,
   );
   refused(
     [

@@ -303,7 +303,7 @@ const refused = (step: RulesetCombatStep) => step.events.find((one) => one.type 
   );
   refusedDoc(
     { kind: "attack", area: { shape: "burst", size: 5 }, zone: { rounds: 1, triggers: ["enter", "enter"] } },
-    /named once/,
+    /Each trigger name must be unique/,
   );
 }
 

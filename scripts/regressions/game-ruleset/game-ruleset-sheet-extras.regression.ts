@@ -147,7 +147,7 @@ try {
     refused(
       gravewatchText,
       (doc) => (doc.sheet.live.tracks[0].hideWhen = { field: "post", equals: "x" }),
-      /A wound track is read by rolls and fights, so it cannot be hidden/,
+      /A wound track is used by rolls and fights, so it can't be hidden/,
       "rolls and fights read a wound track whatever the sheet shows",
     );
   }

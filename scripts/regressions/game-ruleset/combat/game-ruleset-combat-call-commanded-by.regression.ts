@@ -165,7 +165,7 @@ assert.deepEqual(state.order, ["devil", chainId, "hero"]);
 
 // ── Refusals ──
 refused(fiveE(calls({ commandedBy: { action: "nap" } })), /No action "nap" of this creature's/);
-refused(fiveE(calls({ commandedWith: "bonus" })), /Commanded through an action or on a budget, not both/);
+refused(fiveE(calls({ commandedWith: "bonus" })), /It must be commanded through an action or with a budget, not both/);
 
 // ── The install gate ──
 {

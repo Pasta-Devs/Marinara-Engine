@@ -124,7 +124,7 @@ const read = (definition: RulesetDefinition, fields: Record<string, number>, wor
 // ── Refused ──
 refused(fiveE([{ ...holy, add: { luck: 1 } }]), /Unknown stat "luck"/);
 refused(fiveE([{ ...holy, add: { note: 1 } }]), /"note" is not a number stat/);
-refused(fiveE([{ ...holy, add: {} }]), /A line adds to 1 to 12 stats/);
+refused(fiveE([{ ...holy, add: {} }]), /A line must add to 1 to 12 stats/);
 
 // ── The install gate ──
 {

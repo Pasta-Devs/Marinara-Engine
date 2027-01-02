@@ -159,7 +159,7 @@ refused(
 );
 refused(
   document((item) => (item.moreUses[2].alongside = ["Lightning Strike"])),
-  /A use beside another is centred on its user \(area around\), so nothing is aimed twice/,
+  /A use next to another use must be centred on its user \(area around\)/,
 );
 refused(
   document((item) => (item.moreUses[1].alongside = ["Strike"])),

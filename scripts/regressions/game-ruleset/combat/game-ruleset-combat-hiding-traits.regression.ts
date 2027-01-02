@@ -367,7 +367,7 @@ const walk = (state: RulesetEncounterState, id: string, to: { x: number; y: numb
         .entries.push(trait("Odd", hiding as Record<string, unknown>));
       edit(doc);
     });
-  refusedDoc(withTrait({}), /hiding names at least one way of hiding/);
+  refusedDoc(withTrait({}), /hiding must name at least one way of hiding/);
   refusedDoc(withTrait({ starts: 15 }), /starts/);
   refusedDoc(withTrait({ slow: "disadvantage" }), /slow/);
   refusedDoc(withTrait({ aware: { within: 10, lostWith: ["sleepy"] } }), /Unknown condition "sleepy"/);
@@ -375,14 +375,14 @@ const walk = (state: RulesetEncounterState, id: string, to: { x: number; y: numb
     withTrait({ behindLarger: true }, (doc) => {
       delete doc.combat.sizes;
     }),
-    /Hiding behind somebody larger reads combat.sizes/,
+    /Hiding behind someone larger needs combat.sizes/,
   );
   refusedDoc(
     fiveE((doc) => {
       delete doc.combat.hiding;
       doc.combat.standard = doc.combat.standard.filter((one: string) => one !== "search");
     }),
-    /A way of hiding is read where combat.hiding hides for real/,
+    /A way of hiding only works with combat\.hiding, so add/,
   );
   // A creature's.
   const cube = {

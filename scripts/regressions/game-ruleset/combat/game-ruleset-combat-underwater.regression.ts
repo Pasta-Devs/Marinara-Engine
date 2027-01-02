@@ -264,7 +264,7 @@ const breaths = (state: RulesetEncounterState, use = definition) => {
 
 // ── Refusals ──
 refused(fiveE({ terrain: [] }), /terrain/);
-refused(fiveE({ terrain: ["water"] }), /underwater says what/);
+refused(fiveE({ terrain: ["water"] }), /underwater must say what/);
 refused(fiveE({ terrain: ["water"], ranged: {} }), /pastNormal or mode/);
 refused(fiveE({ terrain: ["water"], melee: { mode: "worse" } }), /mode/);
 refused(fiveE({ ...rule, swims: true }), /Unrecognized key/);

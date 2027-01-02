@@ -176,10 +176,10 @@ const offers = (s: RulesetEncounterState, label: string) =>
   };
   refused((entry) => {
     (entry.mechanics.usableWhen as Record<string, unknown>) = { value: count("heavy") };
-  }, /at least one of "atLeast" and "atMost"/);
+  }, /must set "atLeast", "atMost" or both/);
   refused((entry) => {
     (entry.mechanics.usableWhen as Record<string, unknown>) = { value: count("heavy"), atLeast: 2, atMost: 1 };
-  }, /never usable/);
+  }, /never be usable/);
   refused((entry) => {
     (entry.mechanics.usableWhen as Record<string, unknown>) = { value: { field: "no_such_field" }, atLeast: 1 };
   }, /no_such_field/);

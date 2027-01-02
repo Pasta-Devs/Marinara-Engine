@@ -310,7 +310,7 @@ assert.match(
 );
 assert.match(
   broken((doc) => (offer(doc, "dodge").maxFrom = { field: "merit" })),
-  /cannot read purchased targets/,
+  /Spending budgets and conditions can't read purchased targets/,
 );
 assert.match(
   broken((doc) => delete doc.catalogs.at(-1).entries[0].grants.trained.choose[0].onDuplicate),
@@ -334,7 +334,7 @@ assert.match(
 );
 assert.match(
   broken((doc) => delete doc.sheet.builder.constraints[1].max),
-  /names a min or a max/,
+  /must name a min or a max/,
 );
 assert.match(
   broken((doc) => (doc.sheet.builder.constraints[2].rows.filter = { column: "name", below: 0 })),

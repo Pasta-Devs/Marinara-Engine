@@ -160,7 +160,7 @@ const strike = (state: RulesetEncounterState) => {
   );
   refused(
     withCreature(entry({ stabilizes: true }), (doc) => delete doc.combat.dying),
-    /Steadying the dying needs a combat block with a dying rule/,
+    /Stabilizing the dying needs a combat block with a dying rule/,
   );
 }
 

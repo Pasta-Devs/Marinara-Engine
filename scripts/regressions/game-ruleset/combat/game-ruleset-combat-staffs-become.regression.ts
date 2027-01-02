@@ -263,7 +263,7 @@ const stacks = (charges = 3): GameInventoryStack[] => [
   );
   refused(
     document((doc) => (striking(doc).charges.breaksOn.becomes = "gear/striking")),
-    /An item becomes another item/,
+    /An item can only change into another item/,
   );
   refused(
     document((doc) => (striking(doc).charges.breaksOn.becomes = "Quarterstaff")),

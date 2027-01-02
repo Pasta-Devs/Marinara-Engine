@@ -209,7 +209,7 @@ try {
     refuses(
       emberText,
       (doc) => (contestOf(doc, "grab").onWin = {}),
-      /applies, ends, pushes or stabilizes something/,
+      /apply, end, push or stabilize something/,
       "a win that does nothing",
     );
     refuses(
@@ -881,12 +881,12 @@ try {
     );
     refusedWith(
       [{ ...trip(), defenderDc: undefined, difficulty: 15, from: { holding: "grappled" } }],
-      /contests\.0\.onCriticalWin: A contest that breaks free or pulls has no critical result/,
+      /contests\.0\.onCriticalWin: A contest that breaks free or pulls can't have a critical result/,
       "a critical win on breaking free",
     );
     refusedWith(
       [{ ...trip(), defenderDc: undefined, difficulty: 15, pulls: true, targetHolds: "grappled" }],
-      /contests\.0\.onCriticalLoss: A contest that breaks free or pulls has no critical result/,
+      /contests\.0\.onCriticalLoss: A contest that breaks free or pulls can't have a critical result/,
       "a critical loss on pulling somebody out",
     );
     // A number goes on a condition that holds one, no higher than its max.
@@ -923,7 +923,7 @@ try {
     // Damage names dice or a flat amount, of a type the fight knows.
     refusedWith(
       [{ ...trip(), onCriticalWin: { damage: { type: "bludgeoning" } } }],
-      /contests\.0\.onCriticalWin\.damage: A contest's damage names dice, a flat amount, or both/,
+      /contests\.0\.onCriticalWin\.damage: A contest's damage must name dice, a flat amount, or both/,
       "damage of no amount",
     );
     refusedWith(

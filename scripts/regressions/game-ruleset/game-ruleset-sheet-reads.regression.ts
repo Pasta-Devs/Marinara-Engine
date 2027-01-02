@@ -123,14 +123,14 @@ try {
     refuses(
       gravewatchText,
       (doc) => doc.sheet.derived.push({ id: "x", label: "X", op: "sum", of: [{ field: "lantern", read: "value" }] }),
-      /read goes only beside liveTrack/,
+      /read can only be used together with liveTrack/,
       "read with nothing to read",
     );
     refuses(
       gravewatchText,
       (doc) =>
         doc.sheet.derived.push({ id: "x", label: "X", op: "sum", of: [{ liveTrack: "harm", livePool: "resolve" }] }),
-      /A value reference names exactly one of/,
+      /A value reference must name exactly one of/,
       "two live reads in one reference",
     );
     // A maximum is worked out before there is a live state to read, directly or through anything.
@@ -194,7 +194,7 @@ try {
     refuses(
       gravewatchText,
       (doc) => (doc.sheet.skills[0].cap = { skillMod: "ward" }),
-      /A cap cannot read a skill or save modifier/,
+      /A cap can't read a skill or save modifier/,
       "a cap off a skill",
     );
     refuses(
@@ -256,7 +256,7 @@ try {
     refuses(
       gravewatchText,
       (doc) => (doc.sheet.fields[2].hideWhen = { field: "watch", equals: "dusk", notEquals: "night" }),
-      /hideWhen names exactly one of: equals, notEquals, in/,
+      /hideWhen must name exactly one of: equals, notEquals, in/,
       "two comparisons at once",
     );
     refuses(

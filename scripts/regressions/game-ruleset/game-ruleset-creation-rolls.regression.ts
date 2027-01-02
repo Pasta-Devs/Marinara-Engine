@@ -189,11 +189,11 @@ assert.match(
 );
 assert.match(
   issuesOf(fixture((doc) => (doc.sheet.builder.steps[1].rolls[2].best = 2))),
-  /An improvement check is rolled once/,
+  /An improvement check can be rolled only once/,
 );
 assert.match(
   issuesOf(fixture((doc) => (doc.sheet.builder.steps[1].rolls[0].dice.keep = 4))),
-  /keeps at most the dice it throws/,
+  /can't keep more dice than it throws/,
 );
 
 // ── The gate ──

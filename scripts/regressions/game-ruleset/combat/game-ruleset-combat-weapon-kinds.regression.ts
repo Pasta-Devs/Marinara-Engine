@@ -337,7 +337,7 @@ const temp = (state: RulesetEncounterState) =>
   refused(attack({ slay: [{ not: { types: ["robot"] } }] }), /Unknown creature type "robot"/);
   refused(attack({ slay: [{ save: { save: "luck_save", difficulty: 10 } }] }), /Unknown save "luck_save"/);
   refused(attack({ slay: [{ immuneTo: ["shiny"] }] }), /Unknown damage type "shiny"/);
-  refused(attack({ slay: [{ healthAtMost: 5, charges: 1 }] }), /spends charges is on an item that holds some/);
+  refused(attack({ slay: [{ healthAtMost: 5, charges: 1 }] }), /spends charges must be on an item that holds charges/);
 }
 
 // ── The gate ──

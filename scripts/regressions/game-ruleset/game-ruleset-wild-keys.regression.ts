@@ -51,7 +51,7 @@ await runNamedCases([
       );
       refused(
         doc((d) => void (creature(d).habitats = ["forest", "forest"])),
-        /Name each once/u,
+        /Name each one only once/u,
       );
       refused(
         doc((d) => void (creature(d).habitats = [])),
@@ -63,7 +63,7 @@ await runNamedCases([
       );
       refused(
         doc((d) => void (d.combat.threat.wildLevels = [9, 2])),
-        /lowest is above the highest/u,
+        /lowest value is higher than the highest/u,
       );
     },
   },

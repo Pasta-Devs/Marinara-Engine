@@ -209,7 +209,7 @@ assert.deepEqual(blockOf("magmin").actions.find((action) => action.name === "Ign
         { id: "both", name: "Both", budget: "bonus", sheds: "out", toHit: 4, damage: { dice: "1d4" } },
       ]),
     ),
-    /Lighting or putting out its light is all it does, so it carries no damage, toHit/,
+    /This action only lights or puts out its light, so remove damage, toHit/,
   );
   refusedDoc(
     withBeast(creature("odd", { unlit: true }, [{ id: "out", name: "Out", budget: "bonus", sheds: "out" }])),
@@ -225,7 +225,7 @@ assert.deepEqual(blockOf("magmin").actions.find((action) => action.name === "Ign
           .entries.filter((entry: { id: string }) => entry.id === "odd");
       },
     ),
-    /Light is read where combat.sight.darkness makes the dark real/,
+    /Light only works with combat.sight.darkness/,
   );
 }
 

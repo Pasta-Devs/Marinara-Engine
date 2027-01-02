@@ -125,7 +125,7 @@ assert.match(
 );
 const override = (value: Record<string, unknown>) =>
   issuesOf(fixture((doc) => Object.assign(doc.sheet.builder.steps[1].cost.overrides[0], value)));
-assert.match(override({ cost: 4 }), /a cost or a rate, exactly one/);
+assert.match(override({ cost: 4 }), /An override must give either a cost or a rate, not both/);
 
 // ── The gate ──
 const manifest = (minor: number) => ({

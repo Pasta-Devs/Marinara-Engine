@@ -7,7 +7,7 @@
  *   - Nothing is added and nothing is hidden: an unsold item is still an item the game knows and
  *     offers (the Game Master can hand one out, a carried one keeps working), and a seller's stock
  *     table may still roll it, so a rare odd lot is the only way to buy one.
- *   - A layer leaves the market at least one seller, also when two layers together would not.
+ *   - A layer must leave the market at least one seller, also when two layers together would not.
  *   - Checked at import, gated at 1.813.
  */
 import assert from "node:assert/strict";
@@ -218,18 +218,22 @@ const quiet = { "layer.quiet_roads": true };
   const book = rulesetItemBook(own, entriesOf(own));
   assert.equal(rulesetItemSoldRank(market, book.itemOf("kit/litany-page")!.entry.item!), Number.POSITIVE_INFINITY);
   refused((doc) => (doc.items.market.unsold = [{ category: "scroll" }]), /Unknown item category "scroll"/, "a word");
-  refused((doc) => (doc.items.market.unsold = [{}]), /A filter names a rarity, a category or a tag/, "an empty filter");
+  refused(
+    (doc) => (doc.items.market.unsold = [{}]),
+    /A filter must name a rarity, a category or a tag/,
+    "an empty filter",
+  );
 }
 
 // ── Import ──
 {
   const layer = (items: unknown) => (doc: Record<string, any>) => doc.layers.push({ id: "x", label: "X", items });
-  refused(layer({}), /A layer's items change the market, the loot tables or both/, "nothing at all");
-  refused(layer({ market: {} }), /takes out sellers \(removeSellers\) or wares \(unsold\)/, "an empty market");
+  refused(layer({}), /A layer's items must change the market, the loot tables or both/, "nothing at all");
+  refused(layer({ market: {} }), /must remove sellers \(removeSellers\) or goods \(unsold\)/, "an empty market");
   refused(layer({ market: { removeSellers: ["baker"] } }), /Unknown seller "baker"/, "an unknown seller");
   refused(
     layer({ market: { removeSellers: ["chandler", "smith", "chapel"] } }),
-    /A layer leaves the market at least one seller/,
+    /A layer must leave the market at least one seller/,
     "every seller",
   );
   refused(layer({ market: { unsold: [{ rarity: "mythic" }] } }), /Unknown item rarity "mythic"/, "a rarity");

@@ -963,11 +963,11 @@ try {
   // ── Refused ──
   refused(
     fiveE((doc) => (doc.combat.behavior = {})),
-    /Say something about how it fights/,
+    /Describe how this creature fights/,
   );
   refused(
     fiveE((doc) => (doc.combat.behavior = { targets: ["casters", "casters"] })),
-    /Name each once/,
+    /Name each one only once/,
   );
   refused(
     fiveE((doc) => (doc.combat.behavior = { temperament: "mindless" })),
@@ -1068,7 +1068,7 @@ try {
     );
     refused(
       fiveE((doc) => (lurkerEntry(doc).behavior = { guards: ["casters", "casters"] })),
-      /Name each once/,
+      /Name each one only once/,
     );
   }
 

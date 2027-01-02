@@ -147,7 +147,10 @@ const definition = parsed(fiveE());
 // ── Refusals ──
 refused(fiveE({ ...rule, catalogs: ["prayers"] }), /Unknown catalog "prayers"/);
 refused(fiveE({ ...rule, budget: "swift" }), /Unknown budget "swift"/);
-refused(fiveE({ ...rule, only: { level: 0, budget: "bonus" } }), /another budget than the one it follows/);
+refused(
+  fiveE({ ...rule, only: { level: 0, budget: "bonus" } }),
+  /What the rule still allows must be cast with a different budget from the one it follows/,
+);
 refused(fiveE({ ...rule, only: { budget: "action" } }), /level/);
 
 // ── The install gate ──

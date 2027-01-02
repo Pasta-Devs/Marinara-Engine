@@ -158,7 +158,7 @@ const withItem = (item: Record<string, unknown>) =>
   const burst = parseRulesetDefinition(
     withItem({ ...scroll, use: { ...scroll.use, area: { shape: "burst", size: 10, width: 10 } } }),
   );
-  assert.ok(!burst.ok && burst.issues.some((issue) => /Only a line or a wall carries width/.test(issue)));
+  assert.ok(!burst.ok && burst.issues.some((issue) => /Only a line or a wall can have a width/.test(issue)));
   const bad = parseRulesetDefinition(
     fiveE((doc) => {
       doc.catalogs.push({

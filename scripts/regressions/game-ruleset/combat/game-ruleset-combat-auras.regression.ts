@@ -286,11 +286,11 @@ const pass = (state: RulesetEncounterState, id: string) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].conditions = ["nimbus"])),
-    /A condition does not spread itself/,
+    /A condition can't spread itself/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].conditions = ["aura_holder"])),
-    /What an aura spreads has no aura of its own/,
+    /What an aura spreads can't have an aura of its own/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].self = true)),
@@ -302,7 +302,7 @@ const pass = (state: RulesetEncounterState, id: string) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "aura_holder").auras[0].when = { value: { abilityMod: "cha" } })),
-    /"when" says at least one of "atLeast" and "atMost"/,
+    /"when" must set "atLeast", "atMost" or both/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].distance = 0)),

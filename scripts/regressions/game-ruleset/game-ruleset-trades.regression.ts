@@ -205,15 +205,15 @@ const offer = (index: number, change: (offer: Record<string, any>) => void) =>
   issuesOf(fixture((doc) => change(doc.sheet.builder.steps[0].offers[index])));
 assert.match(
   offer(2, (each) => (each.cost = { flat: 1 })),
-  /An exchange costs the pool nothing/,
+  /An exchange costs nothing from the pool, so remove cost and overrides/,
 );
 assert.match(
   offer(2, (each) => (each.exchange.from = { ability: "int" })),
-  /trades out of another rating/,
+  /An exchange must trade from another rating/,
 );
 assert.match(
   offer(2, (each) => (each.exchange.floor = 99)),
-  /The floor fits/,
+  /The floor must fit the traded rating's bounds/,
 );
 assert.match(
   offer(0, (each) => (each.credit = true)),
@@ -225,11 +225,11 @@ assert.match(
 );
 assert.match(
   offer(0, (each) => (each.baseline = 20)),
-  /baseline is inside/,
+  /The baseline must be inside the offer's bounds/,
 );
 assert.match(
   offer(1, (each) => (each.direction = "both")),
-  /only ever bought up/,
+  /An owned level can only be raised/,
 );
 // Traded points are never traded on: once Intelligence was raised by a trade it gives nothing to
 // another, and before then the other trade stands open.
@@ -281,11 +281,11 @@ assert.match(
       }),
     ),
   ),
-  /two-way target has one offer/,
+  /A two-way target can have only one offer, to prevent/,
 );
 assert.match(
   offer(0, (each) => (each.direction = "decrease")),
-  /signed reduction declares credit/,
+  /A signed reduction must declare credit and use its maximum/,
 );
 
 // ── The gate ──

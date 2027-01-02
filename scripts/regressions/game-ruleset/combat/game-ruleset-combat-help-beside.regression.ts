@@ -138,7 +138,7 @@ assert.ok(helpTargets(beside, fight(beside, false, true)).includes("juno"), "hel
       doc.combat.standard = doc.combat.standard.filter((one: string) => one !== "help");
     }),
   );
-  assert.ok(!result.ok && result.issues.some((one) => one.includes("no help for this to belong to")));
+  assert.ok(!result.ok && result.issues.some((one) => one.includes("no help, so this has nothing to belong to")));
 }
 
 // ── The install gate ──
