@@ -4,7 +4,11 @@
 import assert from "node:assert/strict";
 import type { NetworkInterfaceInfo } from "node:os";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
-import { dockerTrustWarning, getPasswordlessPeers } from "../../../packages/server/src/middleware/ip-allowlist.js";
+import {
+  dockerTrustWarning,
+  getPasswordlessPeers,
+  getPhoneOrigins,
+} from "../../../packages/server/src/middleware/ip-allowlist.js";
 import { accessStatusRoutes } from "../../../packages/server/src/routes/access-status.routes.js";
 
 const ENV_KEYS = [
@@ -46,6 +50,15 @@ const tailnetAddress: NetworkInterfaceInfo = {
 const NO_TAILNET = {};
 const TAILNET = { tailscale0: [tailnetAddress] };
 
+const ipv4 = (address: string, internal = false): NetworkInterfaceInfo => ({
+  address,
+  netmask: "255.255.255.0",
+  family: "IPv4",
+  mac: "00:00:00:00:00:00",
+  internal,
+  cidr: `${address}/24`,
+});
+
 const app = Fastify();
 await app.register(accessStatusRoutes, { prefix: "/api/access" });
 await app.listen({ host: "127.0.0.1", port: 0 });
@@ -67,6 +80,8 @@ try {
   assert.deepEqual(owner.json(), {
     loopbackOnly: true,
     host: "127.0.0.1",
+    phoneOrigins: [],
+    docker: false,
     basicAuth: true,
     loginSource: "env",
     loginUser: "owner",
@@ -200,6 +215,44 @@ try {
   assert.deepEqual(peersAfterLogin({ BYPASS_AUTH_DOCKER: "true" }), ["docker"]);
   assert.deepEqual(peersAfterLogin({}, TAILNET), ["tailscale"]);
   assert.deepEqual(peersAfterLogin({ REQUIRE_AUTH_FOR_LOOPBACK_PROXY: "false" }), ["proxy"]);
+
+  // The addresses a phone can try: none where only this computer answers, nor in Docker, whose addresses are the
+  // container's.
+  const lan = { en0: [ipv4("192.168.1.50")] };
+  assert.deepEqual(getPhoneOrigins("127.0.0.1", 7860, false, lan, false), []);
+  assert.deepEqual(getPhoneOrigins("::1", 7860, false, lan, false), []);
+  assert.deepEqual(getPhoneOrigins("0.0.0.0", 7860, false, lan, true), []);
+  // HOST names one address: only that one answers.
+  assert.deepEqual(getPhoneOrigins("10.0.0.5", 7860, false, lan, false), ["http://10.0.0.5:7860"]);
+  // Every address: the machine's own, without internal, link-local and IPv6 ones, home networks first, at most four.
+  const many = {
+    lo0: [ipv4("127.0.0.1", true)],
+    docker0: [ipv4("172.17.0.1")],
+    tailscale0: [tailnetAddress],
+    en5: [ipv4("169.254.10.20")],
+    en1: [ipv4("10.0.0.5")],
+    en0: [
+      { ...ipv4("fe80::1"), family: "IPv6", scopeid: 4, cidr: "fe80::1/64" } satisfies NetworkInterfaceInfo,
+      { ...ipv4("2001:db8::5"), family: "IPv6", scopeid: 0, cidr: "2001:db8::5/64" } satisfies NetworkInterfaceInfo,
+      ipv4("192.168.1.50"),
+    ],
+  };
+  const listed = ["192.168.1.50", "10.0.0.5", "172.17.0.1", "100.101.102.103"];
+  for (const everyAddress of ["0.0.0.0", "::"]) {
+    assert.deepEqual(
+      getPhoneOrigins(everyAddress, 7860, false, many, false),
+      listed.map((address) => `http://${address}:7860`),
+    );
+  }
+  const crowded = { ...many, en2: [ipv4("192.168.2.50")] };
+  assert.deepEqual(getPhoneOrigins("0.0.0.0", 7860, false, crowded, false), [
+    "http://192.168.1.50:7860",
+    "http://192.168.2.50:7860",
+    "http://10.0.0.5:7860",
+    "http://172.17.0.1:7860",
+  ]);
+  // https only when the Engine serves TLS itself, and the port it is really bound to.
+  assert.deepEqual(getPhoneOrigins("0.0.0.0", 8443, true, lan, false), ["https://192.168.1.50:8443"]);
 } finally {
   await app.close();
   for (const key of ENV_KEYS) {

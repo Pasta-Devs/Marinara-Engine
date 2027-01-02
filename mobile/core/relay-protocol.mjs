@@ -72,13 +72,22 @@
 // the router's own limit, MAX_UPLOAD_BYTES in core-startup.ts) is answered 413 before any piece is asked for. One with
 // no length is counted as it arrives and answered 413 when it passes the limit, unless the core answered first; the
 // core sees its client go. The router refuses a JSON or text body larger than the route allows on its own, with the
-// same 413, as soon as its count passes the route's limit; it reads a multipart body whole (host-router/multipart.ts),
-// which this limit bounds.
+// same 413, as soon as its count passes the route's limit; it reads a multipart body as the route takes its files
+// (host-router/multipart.ts), so an upload waits with the relay rather than in the page. One form has no limit here, as
+// it has none on a computer: the profile ZIP (STREAMED_FORM), which its route writes to disk as it arrives. Most other
+// routes hold the files they are sent, some of them many files, and the page's limit is what bounds those.
 //
 // Saving
 // ------
-//   relay -> page  {t:"flush", id}             the app is pausing or ending: write every pending save now
+//   relay -> page  {t:"flush", id, close?}     the app is pausing or ending: write every pending save now
+//   page -> relay  {t:"closing", saved}        only with `close`: how far the page is, before its "flushed"
 //   page -> relay  {t:"flushed", id, error?}   once written; `error` says what the storage refused
+// With `close: true` the app ends the page next. Once the saves are written the page ends every exchange as cancelled and
+// closes the core, which also writes what it keeps for a moment on its own (how often a lorebook's entries were used),
+// and says "flushed" when that is done. After it the core answers nothing. The core's own closing may take seconds, so
+// the page says {t:"closing", saved: false} as it begins, which a core that has not started yet does not, and
+// {t:"closing", saved: true} once the saves are written. By these an app tells a page that is still writing from one that
+// hangs. A relay that does not know the message drops it, as it drops any other.
 // The page also flushes when it is hidden or unloaded, and says {t:"flushed", cause, error?}, with no id.
 //
 // For a person debugging
@@ -87,10 +96,14 @@
 //   page -> relay  {t:"stats", id, open, heldBytes, peakHeldBytes}
 //     the exchanges in flight, and the bytes of answers the page holds now and at most since the last stats
 
-/** The version of this protocol the page speaks. */
 export const PROTOCOL_VERSION = 1;
 /** The largest request body the page takes by default: the router's own (MAX_UPLOAD_BYTES in core-startup.ts). */
 export const MAX_BODY_BYTES = 256 * 1024 * 1024;
+/**
+ * The route whose form may be larger: importing a profile, which writes its ZIP to disk as it arrives
+ * (readProfileImportRequest() in backup.routes.ts). A route may be let past the limit only if it holds no file whole.
+ */
+const STREAMED_FORM = "/api/backup/import-profile";
 /** The most bytes of an answer in one message. */
 const ANSWER_PIECE = 64 * 1024;
 /** The most bytes of a request's body the relay may send in one message. */
@@ -102,7 +115,7 @@ const BODY_WINDOW = 4;
  * @typedef {{ postMessage(message: string | ArrayBuffer): void, addEventListener(type: "message" | "close", listener: (event: { data?: unknown }) => void): void }} Port
  * @typedef {{ method: string, path: string, headers: Array<[string, string]>, body: ReadableStream<Uint8Array> | null, signal: AbortSignal }} RelayedRequest
  * @typedef {{ status: number, statusText: string, headers: Array<[string, string]>, body: ReadableStream<Uint8Array> | null }} RelayedAnswer
- * @typedef {{ handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>, flush(): Promise<void> }} ServedCore
+ * @typedef {{ handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>, flush(): Promise<void>, close(): Promise<void> }} ServedCore
  * @typedef {"starting" | "ready" | "failed"} CoreState
  * @typedef {object} Resume what an earlier serveCore on the same port left, for one that answers in its place: the
  *   core page's, when the core's worker stops (core-hop.mjs). The earlier one said hello already, so this one does not.
@@ -312,9 +325,8 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     }
   };
   /**
-   * Sends pieces of the answer while the relay has asked for them. A piece carries what the core has already written,
-   * joined, up to 64 KiB, so a stream of small writes travels in few messages; a read that had to wait, as the first
-   * token of a reply does, leaves at once on its own. The end goes as soon as the last piece has.
+   * Sends pieces of the answer while the relay has asked for them ("One exchange" above). The end goes as soon as the
+   * last piece has.
    * @param {Exchange} exchange
    */
   const pump = async (exchange) => {
@@ -381,9 +393,9 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
 
   /**
    * The request's body as the core reads it: asks the relay for pieces as the core takes them.
-   * @param {Exchange} exchange @param {number | null} declared
+   * @param {Exchange} exchange @param {number | null} declared @param {number} limit
    */
-  const bodyOf = (exchange, declared) => {
+  const bodyOf = (exchange, declared, limit) => {
     let received = 0;
     let asked = 0;
     /** @type {(() => void) | undefined} */
@@ -413,7 +425,7 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
               );
             } else if (declared !== null && received > declared) {
               fail(exchange, new Error(`The relay sent more of the body than its Content-Length of ${declared} bytes`));
-            } else if (received > maxBodyBytes) {
+            } else if (received > limit) {
               tooLarge(exchange);
             } else controller.enqueue(piece);
             woken();
@@ -479,10 +491,17 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     exchanges.set(id, exchange);
     /** @type {Array<[string, string]>} */
     const headers = Array.isArray(message.headers) ? message.headers : [];
-    const length = headers.find(([name]) => String(name).toLowerCase() === "content-length")?.[1];
+    const header = (/** @type {string} */ wanted) =>
+      headers.find(([name]) => String(name).toLowerCase() === wanted)?.[1];
+    const length = header("content-length");
     const declared = length === undefined ? null : Number(length);
-    if (declared !== null && declared > maxBodyBytes) return tooLarge(exchange);
-    const body = message.body ? bodyOf(exchange, Number.isFinite(declared) ? declared : null) : null;
+    const streamed =
+      message.method === "POST" &&
+      String(message.path).split("?", 1)[0] === STREAMED_FORM &&
+      /^multipart\/form-data\b/iu.test(header("content-type") ?? "");
+    const limit = streamed ? Infinity : maxBodyBytes;
+    if (declared !== null && declared > limit) return tooLarge(exchange);
+    const body = message.body ? bodyOf(exchange, Number.isFinite(declared) ? declared : null, limit) : null;
     let served;
     try {
       served = await core;
@@ -528,11 +547,23 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     void pump(exchange);
   };
 
-  /** @param {string} [cause] @param {number} [id] */
-  const flush = async (cause, id) => {
+  /** Ends every exchange in flight as cancelled. @param {string} why */
+  const cancelAll = (why) => {
+    for (const exchange of [...exchanges.values()]) finish(exchange, new DOMException(why, "AbortError"));
+  };
+  /** @param {string} [cause] @param {number} [id] @param {boolean} [last] whether the core closes after it */
+  const flush = async (cause, id, last) => {
     let error;
     try {
-      await (await core).flush();
+      const served = await core;
+      if (last) send({ t: "closing", saved: false });
+      // First, also when the core closes: close() waits for the answers still open before it saves.
+      await served.flush();
+      if (last) {
+        send({ t: "closing", saved: true });
+        cancelAll("The app ends the core");
+        await served.close();
+      }
     } catch (refused) {
       error = messageOf(refused);
     }
@@ -593,7 +624,7 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
         if (exchange) finish(exchange, new DOMException("The interface left", "AbortError"));
         return;
       case "flush":
-        return void flush(undefined, message.id).catch(() => undefined);
+        return void flush(undefined, message.id, message.close === true).catch(() => undefined);
       case "stats":
         send({ t: "stats", id: message.id, open: exchanges.size, heldBytes, peakHeldBytes });
         peakHeldBytes = heldBytes;
@@ -630,7 +661,7 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     /** The port went away: every exchange in flight ends as cancelled. @param {string} why */
     close(why) {
       closed = true;
-      for (const exchange of [...exchanges.values()]) finish(exchange, new DOMException(why, "AbortError"));
+      cancelAll(why);
     },
   };
 }

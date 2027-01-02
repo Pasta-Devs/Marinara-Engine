@@ -47,15 +47,25 @@ const ROLEPLAY_SLOWDOWN_RESPONSE_MS = 120;
 const ROLEPLAY_SPEEDUP_RESPONSE_MS = 480;
 const TYPEWRITER_TARGET_FRAME_MS = 1000 / 60;
 const TYPEWRITER_MAX_CATCH_UP_FRAMES = 2;
-const IOS_TYPEWRITER_TARGET_FRAME_MS = 1000 / 20;
+const BATCHED_TYPEWRITER_FRAME_MS = 1000 / 20;
 
 /** iOS browsers all use WebKit, where repainting growing Markdown at 60 FPS can freeze long streams. */
 export function isIosWebKitBrowser(userAgent: string, platform: string, maxTouchPoints: number): boolean {
   return /iP(?:ad|hone|od)/iu.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1);
 }
 
-export function getTypewriterPaintIntervalMs(userAgent: string, platform: string, maxTouchPoints: number): number {
-  return isIosWebKitBrowser(userAgent, platform, maxTouchPoints) ? IOS_TYPEWRITER_TARGET_FRAME_MS : 0;
+/**
+ * The least time between two paints of the typewriter; 0 paints on every frame. Two or three letters land per paint
+ * on iOS, and beside a model on this device, which needs the processor and graphics chip that every paint uses. The
+ * letters per second stay the same.
+ */
+export function getTypewriterPaintIntervalMs(
+  userAgent: string,
+  platform: string,
+  maxTouchPoints: number,
+  modelOnThisDevice = false,
+): number {
+  return modelOnThisDevice || isIosWebKitBrowser(userAgent, platform, maxTouchPoints) ? BATCHED_TYPEWRITER_FRAME_MS : 0;
 }
 
 /** Keep send actions guarded while leaving the draft field itself editable. */

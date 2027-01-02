@@ -2,27 +2,22 @@
 
 The background library holds images you upload and pick by hand to sit behind your chat. For the **Background** agent that picks a backdrop for you each turn, see [Roleplay Backgrounds](../roleplay/backgrounds.md). For AI-generated backgrounds made from the Gallery, see [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md).
 
-A chat background shows in all chat modes. In Conversation chats, go to **Settings → Appearance → Conversation Presentation** and use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
+A chat background shows in all chat modes. In Conversation chats, go to **Settings → Appearance → Conversation presentation** and use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
+
+<a id="where-to-find-backgrounds"></a>
+<a id="pick-a-background-for-the-current-chat"></a>
 
 ## Change the background of a chat
 
 Before you start: open the chat you want to change. The background you pick applies to that chat.
 
-1. Open **Settings → Appearance → Backgrounds**.
-2. Tap **Choose from library**.
-3. Tap a picture. It becomes this chat's background, and the window closes.
+1. Open **Settings → Appearance → Backgrounds**. The background control shows a preview of the current image, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away.
+2. Click **Choose from library**. The **Background library** window opens.
+3. Click a thumbnail. A check mark appears, the image becomes this chat's background, and the window closes.
 
-To use your own image, import it first (see [Import a background](#import-a-background)).
+To restore the default background, click **Reset to default** on the preview, or click the selected thumbnail again. To use your own image, import it first (see [Import a background](#import-a-background)).
 
-## Where to find backgrounds
-
-1. Open **Settings**.
-2. Select **Appearance**.
-3. Select **Backgrounds**.
-
-It has the **Choose from library** button, the **Background Blur** slider, and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md)).
-
-The background control shows a preview of the current image, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Choose from library** to open the **Background library** window.
+The **Backgrounds** section also holds the **Background blur** slider and the **Chat list backgrounds** control (see [Appearance Settings](appearance-settings.md#backgrounds)).
 
 ## The background library
 
@@ -33,11 +28,11 @@ The library mixes images you uploaded with art bundled with Marinara. Each image
 | **My upload** | An image you uploaded. You can rename, tag and delete it. |
 | **Game asset** | Built-in art. It is read-only: no rename, tags or delete. |
 
-The **Filter by source** buttons, **All sources**, **My uploads** and **Game assets**, show how many images each holds.
+The **Filter by source** buttons, **All sources**, **My uploads**, **Game assets** and **Characters** (backgrounds from character and persona galleries), show how many images each holds.
 
 ### Import a background
 
-1. In the **Background library** window, find **Import Backgrounds** next to the search box.
+1. In the **Background library** window, find **Import backgrounds** next to the search box.
 2. Tap or click it and pick image files. You can pick several at once. On a computer you can also drop files on it.
 3. Wait. It shows **Importing…** while it works.
 
@@ -45,18 +40,12 @@ The new images appear in the grid with the **My upload** label.
 
 Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what is inside the file, not its name. A non-image renamed to `.png` is rejected.
 
-### Pick a background for the current chat
-
-1. Click **Choose from library**.
-2. Click a thumbnail. A check mark appears, the image becomes this chat's background, and the window closes.
-3. To restore the default background, click **Reset to default** on the preview or click the selected thumbnail again.
-
 ### Search and filter
 
 - **Search backgrounds** filters by name, tag or source. A count line shows how many match, for example "3 of 20 backgrounds". Click the X in the box to clear it.
 - **Sort backgrounds** offers **Manual order**, **A-Z**, **Z-A**, **Newest** and **Oldest**. With **Manual order**, drag to reorder, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused image.
 - The folder chips **All folders**, **Favorites** and **Unfiled**, plus one chip per folder, filter by folder.
-- Under tags, **All** clears tag filters. Expand **Tags** and pick one or more tags. An image matches if it has any picked tag.
+- Under tags, **All** clears tag filters. Expand **Tags** and pick one or more tags. With **All (AND)**, the default, an image must have every picked tag. With **Any (OR)**, one is enough.
 
 Click the star on an image to add it to your favorites. It does not change the default background.
 
@@ -64,7 +53,7 @@ Click the star on an image to add it to your favorites. It does not change the d
 
 Folders organize the library without moving or hiding the image files.
 
-1. Click **New Folder**, type a name and click **Add**.
+1. Click **New folder**, type a name and click **Add**.
 2. Tap an image's **Move to folder** button and pick the folder. Or drag the image onto a folder chip. On a phone or tablet, press and hold the image, then drag.
 3. To bring an image back, drag it onto **Unfiled**.
 4. Select a folder chip to show the pencil (**Rename folder**) and trash (**Delete folder**) buttons.
@@ -111,11 +100,11 @@ The default Roleplay background is the image every new Roleplay chat starts with
 
 The thumbnail shows a **Default** label. To undo it, click the pin on that image again, or click **Reset Roleplay default** above the grid. That button appears only when your default differs from the built-in one.
 
-## Background Blur
+## Background blur
 
-**Background Blur** softens the background behind the chat so text is easier to read. It applies to backgrounds in all chat modes.
+**Background blur** softens the background behind the chat so text is easier to read. It applies to backgrounds in all chat modes.
 
-1. In the **Backgrounds** section, find the **Background Blur** slider.
+1. In the **Backgrounds** section, find the **Background blur** slider.
 2. Drag it from 0 to 24. Higher means more blur.
 
 At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
@@ -124,14 +113,14 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 
 | Setting | Saved |
 | --- | --- |
-| The background image you choose for a chat | With that chat on the server. It follows the chat to any device. |
+| The background image you choose for a chat | With that chat on the server. You see it on any device where you open the chat. |
 | Folders and their assignments | On the server, with the library. |
-| The default Roleplay background and **Background Blur** | Per device. They do not sync between browsers or devices. |
+| The default Roleplay background and **Background blur** | With your app settings. They sync to other browsers and devices that use the same server. |
 
-For the full sync model, see [Appearance Settings](appearance-settings.md).
+For the full sync model, see [How settings sync across devices](../settings/settings-overview.md#how-settings-sync-across-devices).
 
 ## Related guides
 
 - [Roleplay Backgrounds](../roleplay/backgrounds.md): the Background agent that picks a backdrop each turn.
-- [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md): AI-generated scene backgrounds made from the Gallery. They also land in this library.
+- [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md): AI-generated scene backgrounds made from the Gallery. They are also saved to this library.
 - [Appearance Settings](appearance-settings.md): the full Appearance tab.

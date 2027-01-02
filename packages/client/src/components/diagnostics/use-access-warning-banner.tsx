@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import type { AppBannerCandidate } from "../ui/AppBanner";
 import { accessKeys } from "../../lib/query-keys";
@@ -15,6 +16,9 @@ export type PasswordlessPeer =
 export type AccessStatus = {
   loopbackOnly: boolean;
   host: string;
+  /** Origins a phone on the same network can try; empty when only this computer can connect, and in Docker. */
+  phoneOrigins: string[];
+  docker: boolean;
   basicAuth: boolean;
   /** Where the login comes from: .env wins over the one saved in the app. */
   loginSource: "env" | "app" | null;
@@ -39,6 +43,7 @@ export function useAccessStatus() {
   return useQuery({
     queryKey: accessKeys.status,
     queryFn: () => api.get<AccessStatus>("/access/status"),
+    enabled: !RUNS_ON_PHONE, // Only the app itself reaches a phone's core.
     retry: false,
     staleTime: 5 * 60_000,
     // Env edits apply without a restart, so keep the mounted banner current.

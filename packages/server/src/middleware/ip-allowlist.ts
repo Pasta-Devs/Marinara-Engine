@@ -51,8 +51,16 @@ interface CIDREntry {
   prefixLen: number;
 }
 
+/**
+ * The address a request came from. Fastify types `request.ip` as a string, but it is undefined when the client's
+ * connection ended before anything read the address. Such a request comes from an unknown address: it has no bytes to
+ * compare, so every predicate here answers false for it.
+ */
+export type PeerAddress = string | undefined;
+
 /** Parse a single IP string into a normalised byte array (always 16 bytes — IPv6). */
-function ipToBytes(ip: string): number[] | null {
+function ipToBytes(ip: PeerAddress): number[] | null {
+  if (ip === undefined) return null;
   let addr = ip.trim();
 
   // Strip IPv6 zone id (e.g. %eth0)
@@ -77,7 +85,6 @@ function ipToBytes(ip: string): number[] | null {
 
   // Parse IPv6
   try {
-    // Expand :: shorthand
     const expanded = expandIPv6(addr);
     if (!expanded) return null;
     return expanded;
@@ -273,7 +280,7 @@ function getDockerInterfaceSnapshot() {
   return cachedDockerInterfaces;
 }
 
-function matchesIp(ip: string, cidr: string): boolean {
+function matchesIp(ip: PeerAddress, cidr: string): boolean {
   const bytes = ipToBytes(ip);
   const parsed = parseCIDR(cidr);
   return Boolean(bytes && parsed && matchesCIDR(bytes, parsed));
@@ -281,7 +288,7 @@ function matchesIp(ip: string, cidr: string): boolean {
 
 /** True only when the client matches an actual container network or its exact gateway. */
 export function isDockerRuntimeNetworkIp(
-  ip: string,
+  ip: PeerAddress,
   interfaces?: NetworkInterfaces,
   gatewayIp: string | null = dockerDefaultGatewayIp,
   containerInterfaceNames: ReadonlySet<string> = dockerContainerInterfaceNames,
@@ -304,7 +311,7 @@ export function isDockerRuntimeNetworkIp(
 }
 
 function isDockerCompatibilityNetworkIp(
-  ip: string,
+  ip: PeerAddress,
   interfaces: NetworkInterfaces,
   gatewayIp: string | null,
   parsedInterfaceCidrs: readonly ParsedDockerInterfaceCidr[] = parseDockerInterfaceCidrs(interfaces),
@@ -364,8 +371,6 @@ function getPrivateNetworkCidrs(): CIDREntry[] {
 
   return cachedPrivateNetworks.entries;
 }
-
-// Build allowlist on startup
 
 function buildAllowlist(raw: string | null): CIDREntry[] | null {
   if (!raw) return null; // no restriction
@@ -457,14 +462,13 @@ export function getTrustedAuthProxies(): CIDREntry[] {
 setProxyLogsVisitorsIn(() => getTrustedAuthProxies().length > 0);
 
 /** True when the socket peer is a configured forward-auth proxy. Forwarded headers never count. */
-export function isTrustedAuthProxyIp(ip: string): boolean {
+export function isTrustedAuthProxyIp(ip: PeerAddress): boolean {
   const bytes = ipToBytes(ip);
   return Boolean(bytes && getTrustedAuthProxies().some((entry) => matchesCIDR(bytes, entry)));
 }
 
 // Reusable predicates (shared with basic-auth)
 
-/** True if the given IP string is a loopback address. */
 /**
  * True when a base URL points at an inference server running on this machine
  * or this LAN (llama.cpp, Ollama, vLLM, LM Studio). Such servers expose
@@ -484,7 +488,8 @@ export function isLocalInferenceBaseUrl(baseUrl: string): boolean {
   }
 }
 
-export function isLoopbackIp(ip: string): boolean {
+/** True if the given IP string is a loopback address. */
+export function isLoopbackIp(ip: PeerAddress): boolean {
   const bytes = ipToBytes(ip);
   if (!bytes) return false;
   for (const lb of LOOPBACK_CIDRS) {
@@ -494,7 +499,7 @@ export function isLoopbackIp(ip: string): boolean {
 }
 
 /** True when the IP belongs to the built-in private/non-routable ranges, independent of auth configuration. */
-export function isNonRoutableNetworkIp(ip: string): boolean {
+export function isNonRoutableNetworkIp(ip: PeerAddress): boolean {
   const bytes = ipToBytes(ip);
   // CGNAT is never public, but it is not a trusted private network either (see isPrivateNetworkIp).
   return Boolean(bytes && [...DEFAULT_PRIVATE_NETWORK_CIDRS, TAILSCALE_CIDR].some((cidr) => matchesCIDR(bytes, cidr)));
@@ -506,7 +511,7 @@ export function isNonRoutableNetworkIp(ip: string): boolean {
  * unrelated customers) — but the operator
  * can override the entire list via the TRUSTED_PRIVATE_NETWORKS env var.
  */
-export function isPrivateNetworkIp(ip: string): boolean {
+export function isPrivateNetworkIp(ip: PeerAddress): boolean {
   const bytes = ipToBytes(ip);
   if (!bytes) return false;
   for (const cidr of getPrivateNetworkCidrs()) {
@@ -520,7 +525,7 @@ export function isPrivateNetworkIp(ip: string): boolean {
  * Returns false when no allowlist is configured (so callers can decide
  * what to do with "no list" vs "list says no").
  */
-export function isInIpAllowlist(ip: string): boolean {
+export function isInIpAllowlist(ip: PeerAddress): boolean {
   const allowlist = getAllowlist();
   if (!allowlist) return false;
   const bytes = ipToBytes(ip);
@@ -532,7 +537,7 @@ export function isInIpAllowlist(ip: string): boolean {
 }
 
 /** True if the given IP is in the Tailscale CGNAT range (100.64.0.0/10). */
-export function isTailscaleIp(ip: string): boolean {
+export function isTailscaleIp(ip: PeerAddress): boolean {
   const bytes = ipToBytes(ip);
   if (!bytes) return false;
   return matchesCIDR(bytes, TAILSCALE_CIDR);
@@ -563,7 +568,7 @@ function hasTailscaleInterfaceAddress(
 }
 
 /** True if the given IP is in the Docker bridge range (172.16.0.0/12). */
-export function isDockerIp(ip: string): boolean {
+export function isDockerIp(ip: PeerAddress): boolean {
   const bytes = ipToBytes(ip);
   if (!bytes) return false;
   return matchesCIDR(bytes, DOCKER_CIDR);
@@ -693,7 +698,7 @@ let bypassAnnounced = { tailscale: false, docker: false, dockerProxyForwarded: f
 type DockerNetworkOverride = NonNullable<Parameters<typeof isTrustedInterfaceRequest>[1]>;
 
 /** Resolve the request and runtime config into plain facts, then let the pure access policy decide. */
-type AccessRequest = Pick<FastifyRequest, "headers" | "ip"> & Partial<Pick<FastifyRequest, "raw">>;
+type AccessRequest = Pick<FastifyRequest, "headers"> & { ip: PeerAddress } & Partial<Pick<FastifyRequest, "raw">>;
 
 // Hooks ask several times per request; the facts (hostname, Docker matching) are not free.
 const policyByRequest = new WeakMap<object, AccessPolicy>();
@@ -807,9 +812,48 @@ export function dockerTrustWarning(peers: PasswordlessPeer[]): string | null {
   return "[access] Marinara trusts the Docker gateway without a login. On Docker Desktop, OrbStack and rootless Docker, every device that reaches a published port arrives from that gateway. Keep the port on 127.0.0.1 (the default Compose setup) or set a login before you publish it to your network.";
 }
 
+/** Bind addresses that listen on every address of the machine. */
+const ANY_ADDRESS = ["0.0.0.0", "::", ""];
+
 /** True when a bind address is loopback only, so other devices reach it only through a local proxy. */
 export function isLoopbackBind(host: string): boolean {
   return host === "localhost" || isLoopbackIp(host);
+}
+
+// Home routers hand out these ranges, most often the first. The bridges Docker makes on a computer sit in the last.
+const HOME_NETWORKS = ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"];
+const IPV4_LINK_LOCAL = "169.254.0.0/16";
+const MAX_PHONE_ORIGINS = 4;
+
+/**
+ * Origins another device on the network can try, for the owner's Settings (Access): the one address the server is bound
+ * to, or with every address bound the machine's own, home networks first. They say where Marinara listens, not who gets
+ * in. A container's addresses are not the computer's, so Docker gives none.
+ */
+export function getPhoneOrigins(
+  bindHost: string,
+  port: number,
+  tls: boolean,
+  interfaces: NetworkInterfaces = listNetworkInterfaces(),
+  docker: boolean = isDockerRuntime(),
+): string[] {
+  if (docker || isLoopbackBind(bindHost)) return [];
+  const homeRank = (address: string) => {
+    const index = HOME_NETWORKS.findIndex((range) => matchesIp(address, range));
+    return index === -1 ? HOME_NETWORKS.length : index;
+  };
+  const addresses = ANY_ADDRESS.includes(bindHost)
+    ? Object.values(interfaces)
+        .flatMap((entries = []) => entries.filter((entry) => !entry.internal).map((entry) => entry.address))
+        .filter((address) => !matchesIp(address, IPV4_LINK_LOCAL))
+        .sort((a, b) => homeRank(a) - homeRank(b))
+    : [bindHost];
+  // ponytail: IPv4 only. A network with IPv6 alone gets no address here. Upgrade: list the global and unique local IPv6
+  // addresses too, in brackets, leaving out link-local ones, which need a zone no other device knows.
+  return [...new Set(addresses)]
+    .filter((address) => isIP(address) === 4)
+    .slice(0, MAX_PHONE_ORIGINS)
+    .map((address) => new URL(`${tls ? "https" : "http"}://${address}:${port}`).origin);
 }
 
 /** IPv4 allowlist entries shorter than /16 (or IPv6 shorter than /32) are reported as the open internet: they admit whole ISPs, not a home or office. */
@@ -871,7 +915,7 @@ export function getPasswordlessPeers(
   const config = withLogin ? { ...getAccessConfig(), basicAuthConfigured: true } : getAccessConfig();
   const direct = !isLoopbackBind(bindHost);
   // A tailnet device connects directly only when the bind covers the tailnet address.
-  const anyAddress = ["0.0.0.0", "::", ""].includes(bindHost);
+  const anyAddress = ANY_ADDRESS.includes(bindHost);
   const tailscaleBind = anyAddress || isTailscaleIp(bindHost);
   const tailscaleHere =
     tailscaleBind &&
@@ -934,7 +978,7 @@ export function isProxiedRequest(request: AccessRequest): boolean {
 }
 
 /** Log each automatic or explicit trust bypass once, the first time a peer takes it. */
-function announceBypass(policy: AccessPolicy, ip: string): void {
+function announceBypass(policy: AccessPolicy, ip: PeerAddress): void {
   const tailscaleMode = getTailscaleBypassMode();
   const dockerMode = getDockerBypassMode();
   if (policy.dockerAutoWithheld && !bypassAnnounced.dockerAutoWithheld) {
@@ -984,7 +1028,7 @@ export function getRequestAccess(request: Parameters<typeof getAccessPolicy>[0])
 }
 
 export function isTrustedInterfaceRequest(
-  request: Pick<FastifyRequest, "headers" | "ip"> & Partial<Pick<FastifyRequest, "raw">>,
+  request: AccessRequest,
   dockerNetwork: {
     interfaces?: NetworkInterfaces;
     gatewayIp?: string | null;
@@ -1001,6 +1045,13 @@ export function isTrustedInterfaceRequest(
 // Fastify onRequest hook
 
 export function ipAllowlistHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
+  // The client has gone, so nobody reads this answer. The policy alone would run the request with a valid login or on
+  // an open server, so it ends here. Node keeps an address once it was read, so no later hook meets a missing one.
+  if (request.ip === undefined) {
+    reply.status(403).send({ error: "Forbidden" });
+    return;
+  }
+
   const allowlist = getAllowlist();
 
   // No allowlist configured → allow everything

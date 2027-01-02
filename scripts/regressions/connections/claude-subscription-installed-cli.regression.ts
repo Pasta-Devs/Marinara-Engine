@@ -1,17 +1,22 @@
+// First: the server takes the desktop app's window secret from the environment when it loads.
+import { windowSecret } from "../fixtures/app-window-secret.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { WINDOW_SECRET_ENV, WINDOW_SECRET_HEADER } from "../../../desktop/window-secret.mjs";
 import { logger } from "../../../packages/server/src/lib/logger.js";
+import { appWindowHook } from "../../../packages/server/src/middleware/app-window.js";
 import { showsClaudeSignIn } from "../../../packages/shared/src/types/connection.js";
 import {
   bundledClaudeCodeExecutable,
   claudeCodePlatformPackages,
   claudeCodeProgramName,
+  readCommandVersionOutput,
   runClaudeCodeCommand,
 } from "../../../packages/server/src/platform/claude-code-cli.js";
 import {
@@ -20,6 +25,7 @@ import {
   downloadedClaudeCode,
   type ClaudeCodeBuild,
 } from "../../../packages/server/src/platform/claude-code-download.js";
+import { diagnoseClaudeSubscription } from "../../../packages/server/src/services/connections/connection-tests.js";
 import {
   __setSdkForTesting,
   ClaudeSubscriptionProvider,
@@ -36,6 +42,7 @@ import {
   type ClaudeCodeInstall,
   type ClaudeSignInSources,
 } from "../../../packages/server/src/services/llm/providers/claude-subscription/installed-cli.js";
+import { fetchClaudePlanUsage } from "../../../packages/server/src/services/llm/providers/claude-subscription/plan-usage.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 assert.ok(compareVersions("2.1.294", "2.1.282") > 0);
@@ -138,14 +145,107 @@ try {
   );
   versions.clear();
 
+  // The packaged app looks under Node version managers and in pnpm's folder too, last, the newest Node version first.
+  // It takes no version there without a Claude Code in it, and each manager's own variable moves its folder.
+  const layout = async (...folders: string[][]) => {
+    const placed = folders.map((parts) => join(...parts));
+    for (const path of placed) {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, "", "utf8");
+    }
+    return placed;
+  };
+  const pnpmProgram = ["node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"];
+  const newPnpm = ["global", "v11", "d485-18f3f5483715ae10-0", ...pnpmProgram];
+  const oldPnpm = ["global", "5", ...pnpmProgram];
+  const managersHome = join(home, "managers");
+  const defaults = await layout(
+    [managersHome, ".nvm", "versions", "node", "v24.9.0", "bin", exe],
+    [managersHome, ".nvm", "versions", "node", "v22.11.0", "bin", exe],
+    [managersHome, ".nvm", "versions", "node", "v9.11.2", "bin", exe],
+    [managersHome, ".local", "share", "fnm", "node-versions", "v24.1.0", "installation", "bin", exe],
+    [managersHome, ".fnm", "node-versions", "v20.0.0", "installation", "bin", exe],
+    [managersHome, ".asdf", "installs", "nodejs", "24.2.0", "bin", exe],
+    [managersHome, ".asdf", "installs", "nodejs", "22.0.0", "bin", exe],
+  );
+  const [macFnm, macPnpm, macOldPnpm, linuxPnpm, linuxOldPnpm] = await layout(
+    [managersHome, "Library", "Application Support", "fnm", "node-versions", "v18.0.0", "installation", "bin", exe],
+    [managersHome, "Library", "pnpm", ...newPnpm],
+    [managersHome, "Library", "pnpm", ...oldPnpm],
+    [managersHome, ".local", "share", "pnpm", ...newPnpm],
+    [managersHome, ".local", "share", "pnpm", ...oldPnpm],
+  );
+  const moved = join(home, "moved");
+  const movedPaths = await layout(
+    [moved, "nvm", "versions", "node", "v24.0.0", "bin", exe],
+    [moved, "fnm", "node-versions", "v24.0.0", "installation", "bin", exe],
+    [moved, "asdf", "installs", "nodejs", "24.0.0", "bin", exe],
+    [moved, "pnpm", ...newPnpm],
+  );
+  // Not a Claude Code to run: a newer Node version without one, an alias, asdf's shims and pnpm's scripts, which may
+  // start the program without passing a stop on to it.
+  await mkdir(join(managersHome, ".nvm", "versions", "node", "v26.0.0", "bin"), { recursive: true });
+  await mkdir(join(managersHome, ".nvm", "versions", "node", "lts"), { recursive: true });
+  await layout(
+    [managersHome, ".asdf", "shims", exe],
+    [managersHome, "Library", "pnpm", exe],
+    [managersHome, "Library", "pnpm", "bin", exe],
+    [managersHome, ".local", "share", "pnpm", "bin", exe],
+  );
+  /** Every path a search that finds nothing asks for its version. */
+  const searched = async (platform: "darwin" | "linux" | "win32" | "android", packagedApp: boolean, extra = {}) => {
+    probed.length = 0;
+    const environment = { ...shortPath, ...extra };
+    const search = { env: environment, home: managersHome, probe: recordingProbe, platform, packagedApp };
+    assert.equal(await findClaudeCodeInstall("2.1.282", search), null);
+    return [...probed];
+  };
+  for (const [platform, own] of [
+    ["darwin", [...defaults.slice(0, 5), macFnm!, ...defaults.slice(5), macPnpm!, macOldPnpm!]],
+    ["linux", [...defaults, linuxPnpm!, linuxOldPnpm!]],
+  ] as const) {
+    const before = await searched(platform, false);
+    assert.ok(before.includes(join(managersHome, ".bun", "bin", exe)), "a checkout looks where it did before");
+    assert.ok(![...own].some((path) => before.includes(path)), "and nowhere under a version manager");
+    assert.deepEqual(await searched(platform, true), [...before, ...own], `${platform}: today's folders, then these`);
+    const variables = {
+      NVM_DIR: join(moved, "nvm"),
+      FNM_DIR: join(moved, "fnm"),
+      ASDF_DATA_DIR: join(moved, "asdf"),
+      PNPM_HOME: join(moved, "pnpm"),
+    };
+    assert.deepEqual(await searched(platform, true, variables), [...before, ...movedPaths], `${platform}: variables`);
+    const onPath = { PATH: [shortPath.PATH, dirname(defaults[0]!)].join(delimiter) };
+    const once = await searched(platform, true, onPath);
+    assert.equal(once.filter((path) => path === defaults[0]).length, 1, "a folder that is on PATH is asked once");
+  }
+  for (const platform of ["win32", "android"] as const) {
+    assert.deepEqual(await searched(platform, true), await searched(platform, false), `${platform}: nothing more`);
+  }
+  versions.set(defaults[1]!, "2.1.300");
+  versions.set(defaults[3]!, "2.1.301");
+  assert.deepEqual(
+    await findClaudeCodeInstall("2.1.282", {
+      env: shortPath,
+      home: managersHome,
+      probe: recordingProbe,
+      platform: "darwin",
+      packagedApp: true,
+    }),
+    { path: defaults[1], version: "2.1.300" },
+    "the first one that is new enough is taken",
+  );
+  versions.clear();
+
   // Model catalog: only the signed-in organization's newest catalog, gated by CLI version.
   const org = "11111111-2222-3333-4444-555555555555";
   const catalogDir = join(home, ".claude", "cache", "model-catalog");
   await mkdir(catalogDir, { recursive: true });
   assert.deepEqual(await readClaudeCodeModelCatalog("2.1.294", { env: {}, home }), [], "no account, no catalog");
   await writeFile(join(home, ".claude.json"), JSON.stringify({ oauthAccount: { organizationUuid: org } }));
-  const catalog = (fetchedAt: number, models: unknown[]) =>
-    JSON.stringify({ fetchedAt, catalog: { surface: "cc", config: { models } } });
+  const now = Date.now();
+  const catalog = (order: number, models: unknown[]) =>
+    JSON.stringify({ fetchedAt: now + order, catalog: { surface: "cc", config: { models } } });
   await writeFile(join(catalogDir, `${org}-old-cc.json`), catalog(1, [{ id: "claude-old", name: "Old" }]));
   await writeFile(
     join(catalogDir, `${org}-new-cc.json`),
@@ -177,6 +277,32 @@ try {
     (await readClaudeCodeModelCatalog(null, { env: { CLAUDE_CONFIG_DIR: configDir }, home })).map((m) => m.id),
     ["claude-custom"],
   );
+
+  // Claude Code no longer refreshes the catalog when Marinara starts it (#11629), so one from more than two weeks ago,
+  // or without a usable date, gives way to the built-in list.
+  const day = 24 * 60 * 60_000;
+  for (const [fetchedAt, used] of [
+    [now - 13 * day, true],
+    [now - 15 * day, false],
+    [now + 15 * day, false],
+    [undefined, false],
+    [null, false],
+    ["yesterday", false],
+  ] as const) {
+    const dated = join(home, `dated-${String(fetchedAt)}`);
+    await mkdir(join(dated, "cache", "model-catalog"), { recursive: true });
+    await writeFile(join(dated, ".claude.json"), JSON.stringify({ oauthAccount: { organizationUuid: org } }), "utf8");
+    await writeFile(
+      join(dated, "cache", "model-catalog", `${org}-x-cc.json`),
+      JSON.stringify({ fetchedAt, catalog: { surface: "cc", config: { models: [{ id: "claude-dated" }] } } }),
+      "utf8",
+    );
+    assert.deepEqual(
+      (await readClaudeCodeModelCatalog(null, { env: { CLAUDE_CONFIG_DIR: dated }, home })).map((m) => m.id),
+      used ? ["claude-dated"] : [],
+      `a catalog dated ${String(fetchedAt)}, read at ${now}`,
+    );
+  }
 } finally {
   await rm(home, { recursive: true, force: true });
 }
@@ -257,6 +383,162 @@ try {
   } finally {
     logger.error = originalError;
     __setSdkForTesting(null);
+  }
+}
+
+// Marinara starts Claude Code with its usage statistics, error reports and update checks off (#11629): one switch for
+// every start but the plan usage read, which that switch would leave without limits and so gets three narrower ones. A
+// value the person set themselves stays, an empty one (which means on) included.
+const ALL_TRAFFIC = "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC";
+const SWITCHES = [ALL_TRAFFIC, "DISABLE_TELEMETRY", "DISABLE_ERROR_REPORTING", "DISABLE_AUTOUPDATER"];
+/** Runs `work` in a server environment that has only `own` of the four switches. */
+async function withOwnSwitches<T>(own: Record<string, string>, work: () => Promise<T>): Promise<T> {
+  const before = SWITCHES.map((name) => [name, process.env[name]] as const);
+  for (const name of SWITCHES) delete process.env[name];
+  Object.assign(process.env, own);
+  try {
+    return await work();
+  } finally {
+    for (const [name, value] of before) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
+{
+  let started: NodeJS.ProcessEnv | undefined;
+  let limits: unknown = { five_hour: { utilization: 58, resets_at: null } };
+  const query = ({ options }: { options: { env: NodeJS.ProcessEnv } }) => {
+    started = options.env;
+    const messages = (async function* () {
+      yield { type: "system", subtype: "init", tools: [], mcp_servers: [], skills: [], slash_commands: [] };
+      yield { type: "result", subtype: "success", result: "OK", usage: {} };
+    })();
+    return Object.assign(messages, {
+      usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: async () => ({
+        subscription_type: "max",
+        rate_limits_available: limits !== null,
+        rate_limits: limits,
+      }),
+    });
+  };
+  // The diagnosis loads the SDK itself, not through the provider.
+  const shared = globalThis as { marinaraFakeClaudeQuery?: unknown };
+  shared.marinaraFakeClaudeQuery = query;
+  const fakeSdk = "data:text/javascript,export const query = (args) => globalThis.marinaraFakeClaudeQuery(args);";
+  const hooks = registerHooks({
+    resolve: (specifier, context, nextResolve) =>
+      specifier === "@anthropic-ai/claude-agent-sdk" && /\/connection-tests\.[jt]s/u.test(context.parentURL ?? "")
+        ? { url: fakeSdk, shortCircuit: true }
+        : nextResolve(specifier, context),
+  });
+  __setSdkForTesting({ query: query as never });
+
+  /** The environment that `work` starts Claude Code with through the SDK. */
+  const bySdk = (work: () => Promise<unknown>) => async () => {
+    started = undefined;
+    await work();
+    assert.ok(started, "Claude Code was started");
+    return started;
+  };
+  const chat = (key: string) => () =>
+    new ClaudeSubscriptionProvider("", key).chatComplete([{ role: "user", content: "Hi" }], { model: "claude-opus-5" });
+  const diagnose = (apiKey: string) => async () => {
+    const diagnosis = await diagnoseClaudeSubscription({ model: "claude-opus-5", apiKey } as never);
+    assert.deepEqual(diagnosis.errors, []);
+  };
+  const temporary = await mkdtemp(join(tmpdir(), "marinara-claude-env-"));
+  const printEnvironment = "process.stdout.write(JSON.stringify(process.env))";
+  const noConnectors = { ENABLE_CLAUDEAI_MCP_SERVERS: "false" };
+  const withKey = { ...noConnectors, ANTHROPIC_API_KEY: "sk-made-up" };
+  const starts: { name: string; adds: Record<string, string>; environment: () => Promise<NodeJS.ProcessEnv> }[] = [
+    { name: "chat", adds: noConnectors, environment: bySdk(chat("")) },
+    { name: "chat with a saved key", adds: withKey, environment: bySdk(chat("sk-made-up")) },
+    { name: "the diagnosis", adds: noConnectors, environment: bySdk(diagnose("")) },
+    { name: "the diagnosis with a saved key", adds: withKey, environment: bySdk(diagnose("sk-made-up")) },
+    { name: "plan usage", adds: noConnectors, environment: bySdk(fetchClaudePlanUsage) },
+    {
+      name: "a sign-in command",
+      adds: {},
+      environment: async () => {
+        const { stdout } = await runClaudeCodeCommand(process.execPath, ["-e", printEnvironment], { readStdout: true })
+          .ended;
+        return JSON.parse(stdout) as NodeJS.ProcessEnv;
+      },
+    },
+  ];
+  if (process.platform === "win32") {
+    console.log("skipped - the version check's environment: Windows cannot run a script as a fake Claude Code");
+  } else {
+    const fake = join(temporary, "claude");
+    await writeFile(fake, `#!${process.execPath}\n${printEnvironment};\n`, { encoding: "utf8", mode: 0o755 });
+    starts.push({
+      name: "the version check",
+      adds: {},
+      environment: async () => JSON.parse(await readCommandVersionOutput(fake)) as NodeJS.ProcessEnv,
+    });
+  }
+
+  const allOff = { [ALL_TRAFFIC]: "1" };
+  const narrowOff = { DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1", DISABLE_AUTOUPDATER: "1" };
+  const ownNarrow = { DISABLE_TELEMETRY: "", DISABLE_AUTOUPDATER: "0" };
+  try {
+    await runNamedCases([
+      ...[
+        { own: {}, expected: allOff, planUsage: narrowOff },
+        ...["1", "0", ""].map((value) => {
+          const own = { [ALL_TRAFFIC]: value };
+          return { own, expected: own, planUsage: own };
+        }),
+        { own: ownNarrow, expected: { ...allOff, ...ownNarrow }, planUsage: { ...narrowOff, ...ownNarrow } },
+      ].flatMap(({ own, expected, planUsage }) =>
+        starts.map(({ name, adds, environment }) => ({
+          name: `${name} with ${JSON.stringify(own)} set by the person`,
+          run: () =>
+            withOwnSwitches(own, async () => {
+              const actual = await environment();
+              const wanted = name === "plan usage" ? planUsage : expected;
+              const switches = Object.fromEntries(
+                SWITCHES.filter((key) => actual[key] !== undefined).map((key) => [key, actual[key]]),
+              );
+              assert.deepEqual(switches, wanted);
+              // Everything else is the server's own environment and what this start always added. The system may add
+              // a variable of its own to a real process.
+              for (const [key, value] of Object.entries({ ...process.env, ...adds, ...wanted })) {
+                assert.equal(actual[key], value, `${key} is passed on`);
+              }
+              if (!("ANTHROPIC_API_KEY" in adds)) assert.equal(actual.ANTHROPIC_API_KEY, process.env.ANTHROPIC_API_KEY);
+            }),
+        })),
+      ),
+      {
+        name: "missing plan limits name the person's own switch when that is why, and the login otherwise",
+        run: async () => {
+          limits = null;
+          for (const value of ["1", "0"]) {
+            await withOwnSwitches({ [ALL_TRAFFIC]: value }, () =>
+              assert.rejects(fetchClaudePlanUsage(), {
+                message:
+                  "Claude Code does not ask for the plan limits while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set on the computer that runs Marinara. Remove the variable to see plan usage.",
+              }),
+            );
+          }
+          for (const own of [{}, { [ALL_TRAFFIC]: "" }, { DISABLE_TELEMETRY: "1" }]) {
+            await withOwnSwitches(own, () =>
+              assert.rejects(fetchClaudePlanUsage(), {
+                message:
+                  "Claude reported no plan limits for this login. Run `claude login` with a Pro or Max account as the same OS user as the Marinara server.",
+              }),
+            );
+          }
+        },
+      },
+    ]);
+  } finally {
+    hooks.deregister();
+    delete shared.marinaraFakeClaudeQuery;
+    __setSdkForTesting(null);
+    await rm(temporary, { recursive: true, force: true });
   }
 }
 
@@ -558,6 +840,7 @@ import { fileURLToPath } from "node:url";
 const dir = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 appendFileSync(join(dir, "calls.log"), args.join(" ") + "\\n", "utf8");
+appendFileSync(join(dir, "traffic.log"), args.join(" ") + "=" + process.env.${ALL_TRAFFIC} + "\\n", "utf8");
 if (args[0] === "auth" && args[1] === "status") {
   const loggedIn = existsSync(join(dir, "signed-in"));
   // With slow-status, the first status check answers three seconds late.
@@ -663,6 +946,15 @@ const packagedBefore = process.env.MARINARA_PACKAGED_APP;
 const serverRequire = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = serverRequire("fastify") as typeof import("fastify").default;
 const { claudeCodeRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
+/** What the shell adds to its window's requests. */
+const fromWindow = { [WINDOW_SECRET_HEADER]: windowSecret };
+/** The sign-in routes behind the hook that app.ts puts first. */
+function signInApp(signIn: ReturnType<typeof createClaudeSignIn>) {
+  const app = Fastify();
+  app.addHook("onRequest", appWindowHook);
+  claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
+  return app;
+}
 try {
   await runNamedCases([
     {
@@ -768,6 +1060,18 @@ try {
         }),
     },
     {
+      name: "the login status and the sign-in start Claude Code with its background traffic off",
+      run: () =>
+        withOwnSwitches({}, () =>
+          withFakeClaude("succeed", async ({ signIn, dir }) => {
+            signIn.start();
+            await until(settled(signIn), "the sign-in ends");
+            const commands = (await readFile(join(dir, "traffic.log"), "utf8")).trim().split("\n");
+            assert.deepEqual([...new Set(commands)].sort(), ["auth login=1", "auth status --json=1"]);
+          }),
+        ),
+    },
+    {
       name: "a cut stderr tail drops the piece of a word at its start",
       run: async () => {
         const script = "process.stderr.write('x'.repeat(5000) + ' the reason')";
@@ -812,9 +1116,8 @@ try {
       run: () =>
         withFakeClaude("hang", async ({ signIn, loginPid }) => {
           process.env.MARINARA_PACKAGED_APP = "true";
-          const app = Fastify();
-          claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
-          const pressed = await app.inject({ method: "POST", url: "/claude-code/sign-in" });
+          const app = signInApp(signIn);
+          const pressed = await app.inject({ method: "POST", url: "/claude-code/sign-in", headers: fromWindow });
           assert.equal(pressed.statusCode, 200);
           await until(waiting(signIn), "the browser waits");
           const pid = await loginPid();
@@ -870,11 +1173,23 @@ try {
         }),
     },
     {
-      name: "outside the desktop app, from another computer, or through a proxy on this one, each sign-in route refuses",
+      name: "the window's secret leaves the environment as the server loads, so no program it starts inherits it",
+      run: async () => {
+        assert.ok(!(WINDOW_SECRET_ENV in process.env));
+        const { stdout } = await runClaudeCodeCommand(
+          process.execPath,
+          ["-e", "console.log(JSON.stringify(process.env))"],
+          { readStdout: true },
+        ).ended;
+        assert.ok(stdout.includes("PATH") || stdout.includes("Path"), "the program got an environment");
+        assert.ok(!stdout.includes(windowSecret));
+      },
+    },
+    {
+      name: "outside the desktop app, from another computer, through a proxy on this one, or without the window's secret, each sign-in route refuses",
       run: () =>
         withFakeClaude("hang", async ({ signIn, calls }) => {
-          const app = Fastify();
-          claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
+          const app = signInApp(signIn);
           // A proxy on this computer gives itself away by a forwarding header, or by a Host or a browser page that
           // names another computer. It is refused even where its visitors may skip the login.
           const proxied = [
@@ -882,17 +1197,30 @@ try {
             { host: "marinara.example.com" },
             { host: "localhost", origin: "https://marinara.example.com" },
           ];
-          const refusals = [
-            { packaged: undefined, remoteAddress: "127.0.0.1", headers: {}, proxyLogin: "true" },
-            { packaged: "true", remoteAddress: "192.168.1.20", headers: {}, proxyLogin: "true" },
+          const refusals: {
+            packaged?: string;
+            remoteAddress: string;
+            headers: Record<string, string>;
+            proxyLogin: string;
+          }[] = [
+            { remoteAddress: "127.0.0.1", headers: fromWindow, proxyLogin: "true" },
+            { packaged: "true", remoteAddress: "192.168.1.20", headers: fromWindow, proxyLogin: "true" },
             ...proxied.flatMap((headers) =>
               ["true", "false"].map((proxyLogin) => ({
                 packaged: "true",
                 remoteAddress: "127.0.0.1",
-                headers,
+                headers: { ...headers, ...fromWindow },
                 proxyLogin,
               })),
             ),
+            // Another program on this computer, or a proxy here that gives itself away by nothing.
+            ...[
+              {},
+              { [WINDOW_SECRET_HEADER]: "" },
+              { [WINDOW_SECRET_HEADER]: "wrong" },
+              { [WINDOW_SECRET_HEADER]: windowSecret.replace(/^./u, (first) => (first === "A" ? "B" : "A")) },
+              { [WINDOW_SECRET_HEADER]: `${windowSecret}, ${windowSecret}` },
+            ].map((headers) => ({ packaged: "true", remoteAddress: "127.0.0.1", headers, proxyLogin: "true" })),
           ];
           const proxyLoginBefore = process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY;
           try {
@@ -911,14 +1239,42 @@ try {
             }
             assert.equal(await calls("auth"), 0, "a refused request runs no Claude Code");
             process.env.MARINARA_PACKAGED_APP = "true";
-            const offered = await app.inject({ method: "GET", url: "/claude-code" });
+            const offered = await app.inject({ method: "GET", url: "/claude-code", headers: fromWindow });
             assert.deepEqual(offered.json().signIn, { account: "signed_out", state: "idle", error: null });
+            const cancel = { method: "POST", url: "/claude-code/sign-in/cancel", headers: fromWindow } as const;
+            const cancelled = await app.inject(cancel);
+            assert.equal(cancelled.statusCode, 200);
+            assert.ok(cancelled.json().signIn, "the window may cancel, too");
           } finally {
             if (proxyLoginBefore === undefined) delete process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY;
             else process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY = proxyLoginBefore;
             await app.close();
           }
         }),
+    },
+    {
+      name: "no route or package reads the window's secret off a request, right or wrong",
+      run: async () => {
+        const app = Fastify();
+        app.addHook("onRequest", appWindowHook);
+        app.get("/headers", async ({ headers, raw }) => ({
+          headers,
+          distinct: raw.headersDistinct,
+          list: raw.rawHeaders,
+        }));
+        // Over a real connection: only there are all three Node's own.
+        const url = `${await app.listen({ port: 0, host: "127.0.0.1" })}/headers`;
+        for (const sent of [windowSecret, "a-wrong-one"]) {
+          const headers = { [WINDOW_SECRET_HEADER]: sent };
+          const seen = await (await fetch(url, { headers: { ...headers, "x-kept": "1" } })).json();
+          assert.equal(seen.headers["x-kept"], "1");
+          assert.deepEqual(seen.distinct["x-kept"], ["1"]);
+          assert.equal(seen.list[seen.list.indexOf("x-kept") + 1], "1");
+          assert.ok(!(WINDOW_SECRET_HEADER in seen.headers));
+          assert.ok(!JSON.stringify(seen).includes(sent), "Node's own lists do not hold it either");
+        }
+        await app.close();
+      },
     },
     {
       name: "a connection with its own key, or a signed-in Claude Code, is not offered the sign-in",

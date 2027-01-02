@@ -13,6 +13,7 @@ import {
   resolveAgentsDefaultConnectionId,
 } from "../../../packages/server/src/services/generation/agent-resolution.js";
 import { summarizeAgentModels } from "../../../packages/server/src/services/generation/agent-model-summary.js";
+import { promptPreviewForAgents } from "../../../packages/server/src/services/generation/agent-prompt-runtime.js";
 import {
   withConnectionFallbackProvider,
   type FallbackConnection,
@@ -24,6 +25,8 @@ import {
 import { buildLlamaArgs } from "../../../packages/server/src/services/sidecar/sidecar-launch-plan.js";
 import {
   BaseLLMProvider,
+  estimateMessagesTokens,
+  fitMessagesToContext,
   LLMHttpError,
   type ChatCompletionResult,
   type ChatMessage,
@@ -285,6 +288,107 @@ await executeAgent(
 );
 assert.equal(disabledTemperatureProvider.options[0]?.temperature, undefined);
 
+// #12150: agents read whole messages, so the chat's last turn can be larger than a small window. That turn also holds
+// the agent's request: its chat text gives way, never the agent's instructions or the request.
+const longTurnProvider = new RecordingProvider();
+await executeAgent(
+  { ...makeAgent("long-turn"), promptTemplate: `AGENT_RULES ${"rule ".repeat(800)}RULES_END` },
+  {
+    ...context,
+    mainResponse: "The reply being read.",
+    recentMessages: [
+      { role: "user", content: "OLDEST_TURN" },
+      { role: "assistant", content: "OLD_REPLY" },
+      { role: "user", content: `LONG_TURN ${"word ".repeat(3_500)}` },
+    ],
+  },
+  longTurnProvider,
+  "agent-model",
+);
+const longTurnMessages = longTurnProvider.messages[0]!;
+const longTurnTokens = estimateMessagesTokens(longTurnMessages);
+const longTurnReply = Math.floor(longTurnTokens / 2);
+const fittedLongTurn = fitMessagesToContext(longTurnMessages, {
+  maxContext: longTurnTokens,
+  maxTokens: longTurnReply,
+});
+assert.equal(fittedLongTurn.messages[0]!.content, longTurnMessages[0]!.content, "the agent's instructions stay whole");
+const fittedRequest = fittedLongTurn.messages.at(-1)!.content;
+assert.match(fittedRequest, /^LONG_TURN word/u, "the start of the long turn is kept");
+assert.match(fittedRequest, /The reply being read\.[\s\S]*Now return the requested format\(s\)\./u);
+assert.ok(fittedLongTurn.estimatedTokensAfter <= fittedLongTurn.inputBudget, "the prompt fits");
+assert.ok(fittedLongTurn.maxTokens! > longTurnTokens / 5, "the reply keeps almost a quarter of the window");
+const roomyLongTurn = fitMessagesToContext(longTurnMessages, {
+  maxContext: Math.floor(longTurnTokens * 1.45),
+  maxTokens: longTurnReply,
+});
+assert.ok(roomyLongTurn.maxTokens! < longTurnReply);
+assert.equal(
+  roomyLongTurn.messages.at(-1)!.content,
+  longTurnMessages.at(-1)!.content,
+  "a smaller reply comes before a shortened turn",
+);
+
+// Agents whose prompt holds the chat as one block had their own cuts at 1,200 to 6,000 characters.
+for (const type of ["knowledge-retrieval", "spotify", "expression"]) {
+  const blockProvider = new RecordingProvider();
+  const long = (name: string) => `${name}_START ${"word ".repeat(2_000)}${name}_END`;
+  await executeAgent(
+    makeAgent(type),
+    {
+      ...context,
+      mainResponse: long("REPLY"),
+      recentMessages: [
+        { role: "assistant", content: long("EARLIER") },
+        { role: "user", content: long("USER") },
+      ],
+    },
+    blockProvider,
+    "agent-model",
+  );
+  const [system, user] = blockProvider.messages[0]!;
+  for (const name of type === "knowledge-retrieval" ? ["EARLIER", "USER"] : ["EARLIER", "USER", "REPLY"]) {
+    assert.ok(user!.content.includes(long(name)), `${type} reads ${name} whole`);
+  }
+  const blockTokens = estimateMessagesTokens([system!, user!]);
+  const fittedBlock = fitMessagesToContext([system!, user!], {
+    maxContext: Math.floor(blockTokens * 0.7),
+    maxTokens: Math.floor(blockTokens * 0.2),
+  });
+  assert.equal(fittedBlock.messages[0]!.content, system!.content, `${type} keeps its instructions on a small window`);
+  assert.ok(fittedBlock.messages[1]!.content.endsWith(user!.content.slice(-200)), `${type} keeps its request`);
+  assert.ok(fittedBlock.estimatedTokensAfter <= fittedBlock.inputBudget, `${type} fits`);
+}
+
+// An agent that may edit the writer's prompt reads it whole. On a small window that preview gives way, also when a macro
+// before it was flattened, and never the agent's own instructions.
+{
+  const previewProvider = new RecordingProvider();
+  const prompt = [
+    { role: "system" as const, content: `PRESET_START ${"rule ".repeat(8_000)}PRESET_END` },
+    { role: "user" as const, content: "LATEST_TURN" },
+  ];
+  await executeAgent(
+    {
+      ...makeAgent("prompt-editor"),
+      settings: { ...makeAgent("prompt-editor").settings, capabilities: { edit_main_prompt: true } },
+      promptTemplate: 'EDITOR_RULES {{#if char == "Nobody"}}Only for Nobody.{{/if}} RULES_END',
+    },
+    { ...context, memory: { ...context.memory, _mainPromptPreview: promptPreviewForAgents(prompt) } },
+    previewProvider,
+    "agent-model",
+  );
+  const sent = previewProvider.messages[0]!;
+  for (const { content } of prompt) assert.ok(sent[0]!.content.includes(content), "the preview is whole");
+  const tokens = estimateMessagesTokens(sent);
+  const fitted = fitMessagesToContext(sent, { maxContext: Math.floor(tokens / 2), maxTokens: Math.floor(tokens / 10) });
+  const system = fitted.messages[0]!.content;
+  assert.match(system, /EDITOR_RULES[\s\S]*RULES_END[\s\S]*<main_generation_prompt_preview>[\s\S]*PRESET_START/u);
+  assert.match(system, /LATEST_TURN[\s\S]*<\/main_generation_prompt_preview>/u, "the newest turn stays in the preview");
+  assert.ok(!system.includes(prompt[0]!.content), "the preview is what got shorter");
+  assert.ok(fitted.estimatedTokensAfter <= fitted.inputBudget, "the prompt fits");
+}
+
 const repairedJsonProvider = new RecordingProvider("```json\n{weather: 'rain', nested: {value: 1}");
 const repairedJsonResult = await executeAgent(
   makeAgent("world-state", "game_state_update"),
@@ -349,6 +453,119 @@ const cutOffTracker = await executeAgent(
 );
 assert.equal(cutOffTracker.success, true, "other structured agents keep recovering cut-off JSON");
 
+// #11779: JSON repair closes a cut-off lorebook answer the same way. The half-written entry was saved to the book and
+// went into every later prompt, and the run counted as successful, so the next one started after it.
+type ScriptedReply = Partial<Pick<ChatCompletionResult, "content" | "finishReason" | "toolCalls">>;
+class ScriptedProvider extends RecordingProvider {
+  constructor(private readonly replies: ScriptedReply[]) {
+    super();
+  }
+
+  override async chatComplete(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
+    const reply = this.replies[this.calls];
+    assert.ok(reply, `unexpected model call ${this.calls + 1}`);
+    return { ...(await super.chatComplete(messages, options)), ...reply };
+  }
+}
+const lorebookUpdate = {
+  updates: [
+    { action: "create", entryName: "River Ford", content: "Shallow in summer.", keys: ["ford"] },
+    { action: "create", entryName: "Old Mill", content: "Burned down on the third night.", keys: ["mill"] },
+  ],
+};
+const cutOffAfter = (json: string, text: string) => json.slice(0, json.indexOf(text) + text.length);
+const cutOffLorebookUpdate = cutOffAfter(JSON.stringify(lorebookUpdate), "Burned down on");
+const customLorebookAgent = { ...makeAgent("custom-lorebook", "lorebook_update"), isCustomAgent: true };
+const assertLorebookCutOffRefused = (result: AgentResult, label: string) => {
+  assert.equal(result.success, false, `${label}: a cut-off lorebook update must not be saved`);
+  assert.match(result.error ?? "", /nothing from it was saved to the lorebook/u, `${label}: the failure says so`);
+  assert.match(result.error ?? "", /max tokens/u, `${label}: the failure says how to fix it`);
+};
+const lookUpCall = { id: "look-up-1", type: "function" as const, function: { name: "look_up", arguments: "{}" } };
+const lookUpTools = {
+  tools: [{ type: "function" as const, function: { name: "look_up", description: "look up", parameters: {} } }],
+  executeToolCall: async () => JSON.stringify({ found: "nothing" }),
+};
+for (const agent of [makeAgent("lorebook-keeper", "lorebook_update"), customLorebookAgent]) {
+  const cutOffReply = { content: cutOffLorebookUpdate, finishReason: "length" };
+  const single = new ScriptedProvider([cutOffReply]);
+  assertLorebookCutOffRefused(await executeAgent(agent, context, single, "agent-model"), agent.type);
+  assert.equal(single.calls, 1, `${agent.type}: a refused answer is not asked for again here`);
+  assertLorebookCutOffRefused(
+    await executeAgent(
+      agent,
+      context,
+      new ScriptedProvider([{ content: "Let me think.", finishReason: "length" }, cutOffReply]),
+      "agent-model",
+    ),
+    `${agent.type}, JSON retry`,
+  );
+  const toolRound = { content: "", toolCalls: [lookUpCall], finishReason: "tool_calls" };
+  assertLorebookCutOffRefused(
+    await executeAgent(agent, context, new ScriptedProvider([toolRound, cutOffReply]), "agent-model", lookUpTools),
+    `${agent.type}, tool loop`,
+  );
+  assertLorebookCutOffRefused(
+    await executeAgent(
+      { ...agent, settings: { ...agent.settings, toolRounds: 1 } },
+      context,
+      new ScriptedProvider([toolRound, cutOffReply]),
+      "agent-model",
+      lookUpTools,
+    ),
+    `${agent.type}, answer after the last tool round`,
+  );
+
+  const finished = await executeAgent(
+    agent,
+    context,
+    new RecordingProvider(JSON.stringify(lorebookUpdate)),
+    "agent-model",
+  );
+  assert.equal(finished.success, true, `${agent.type}: a finished lorebook update is still saved`);
+  assert.deepEqual(finished.data, lorebookUpdate);
+}
+
+// In a shared request the lorebook agent runs again alone, with its own output budget; the others keep their results.
+const lorebookBatchAgents = [makeAgent("world-state", "game_state_update"), customLorebookAgent];
+const batchReply = JSON.stringify({ "world-state": { weather: "rain" }, "custom-lorebook": lorebookUpdate });
+const lorebookLastCutOff = cutOffAfter(batchReply, "Burned down on");
+const lorebookWholeBeforeCut = cutOffAfter(
+  JSON.stringify({ "custom-lorebook": lorebookUpdate, "world-state": { weather: "rain", location: "Old Mill" } }),
+  '"weather":"rain"',
+);
+const runLorebookBatch = async (replies: ScriptedReply[]) => {
+  const provider = new ScriptedProvider(replies);
+  const results = await executeAgentBatch(lorebookBatchAgents, context, provider, "agent-model");
+  assert.equal(provider.calls, replies.length, "every scripted reply is asked for, and no other");
+  assert.equal(results.length, 2, "each agent has one result");
+  const tracker = results.find((result) => result.agentType === "world-state")!;
+  assert.equal(tracker.success, true, "the batch's other agent keeps its result");
+  assert.deepEqual(tracker.data, { weather: "rain" });
+  return { provider, lorebook: results.find((result) => result.agentType === "custom-lorebook")! };
+};
+for (const cutOffBatch of [lorebookLastCutOff, lorebookWholeBeforeCut]) {
+  const { provider, lorebook } = await runLorebookBatch([
+    { content: cutOffBatch, finishReason: "length" },
+    { content: JSON.stringify(lorebookUpdate) },
+  ]);
+  assert.equal(lorebook.success, true, "the lorebook agent's own answer is used");
+  assert.deepEqual(lorebook.data, lorebookUpdate);
+  assert.deepEqual(
+    provider.options.map((options) => options.maxTokens),
+    [1024, 512],
+    "the second call asks for the lorebook agent alone, with its own max tokens",
+  );
+}
+const cutOffTwice = await runLorebookBatch([
+  { content: lorebookLastCutOff, finishReason: "length" },
+  { content: cutOffLorebookUpdate, finishReason: "length" },
+]);
+assertLorebookCutOffRefused(cutOffTwice.lorebook, "batch, then alone");
+const finishedBatch = await runLorebookBatch([{ content: batchReply }]);
+assert.equal(finishedBatch.lorebook.success, true, "a finished batch needs no second call");
+assert.deepEqual(finishedBatch.lorebook.data, lorebookUpdate);
+
 // Inventory replacement is destructive: incomplete JSON and malformed rows
 // must fail before the same patch helper used by generation/retry can save them.
 const inventoryAgent = makeAgent("inventory-tracker", "inventory_tracker_update");
@@ -361,6 +578,8 @@ for (const output of [
   '{"currencies": [], "equipped": [], "inventory": [',
   '{"inventory": [{"name":"Rope"}',
   '{"inventory": [null]}',
+  // A key that reads as a group once its mask is taken away is checked as that group.
+  '{"[mask: show=\\"inventory\\" truth=\\"x\\"]": [null]}',
   '{"inventory": [{"name":"Rope"}, {"qty":3}]}',
   '{"inventory": {"updates":[{"name":""}], "removed":["Potion"]}}',
   '{"inventory": {"updates":[], "removed":[42]}}',

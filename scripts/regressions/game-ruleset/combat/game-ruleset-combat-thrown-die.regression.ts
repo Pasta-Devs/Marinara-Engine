@@ -19,7 +19,6 @@ import {
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
   type RulesetCatalogEntry,
-  type RulesetCatalogItem,
   type RulesetEncounterState,
   type RulesetSheetItem,
   type RulesetStatBlock,
@@ -122,13 +121,6 @@ const block = (): RulesetStatBlock => ({
     },
   ],
 });
-const torch = (): RulesetSheetItem =>
-  ({
-    name: "Torch",
-    quantity: 1,
-    worn: true,
-    item: { category: "gear", slots: { hand: 1 } } as unknown as RulesetCatalogItem,
-  }) as RulesetSheetItem;
 // Every d20 a 15, every other die its top face.
 const faces = (sides: number) => (sides === 20 ? 15 : sides);
 const fight = (items: RulesetSheetItem[] = [], level = 3): RulesetEncounterState => {

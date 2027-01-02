@@ -48,9 +48,10 @@ if (mode === "lite") {
   }
   for (const model of ["whisper_tiny", "whisper_base"] as const) {
     await speech.download(model);
-    assert.equal(speech.getStatus().status, "ready");
+    assert.equal(speech.getStatus().status, "downloaded", "a download does not leave the model loaded");
     assert.equal(speech.getStatus().config.modelId, model);
     const transcript = await speech.transcribeWav(wav);
+    assert.equal(speech.getStatus().status, "ready");
     assert.match(transcript, /ask not what your country can do for you/i, `${model} must transcribe actual speech`);
     console.log(`${model}: ${transcript}`);
   }

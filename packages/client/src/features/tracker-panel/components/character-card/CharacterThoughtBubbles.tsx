@@ -8,6 +8,7 @@ import { InlineEdit } from "../controls/InlineControls";
 import { useTrackerFieldLock } from "../TrackerLockContext";
 import { useTrackerWindow } from "../TrackerWindowContext";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../../../localization/i18n";
 
 type ThoughtBubbleSize = "short" | "medium" | "long";
 
@@ -142,7 +143,7 @@ function ThoughtBubble({
   const lock = useTrackerFieldLock(lockKey);
   if (hidden && !hideMode) return null;
   const tailOnLeft = tailSide === "left";
-  const thoughtText = visibleText(value, "Thoughts").replace(/\s+/g, " ");
+  const thoughtText = visibleText(value, localizeUi("ui.trackerPanel.thoughtbubble.thoughts")).replace(/\s+/g, " ");
   const thoughtBubbleSize = getThoughtBubbleSize(thoughtText);
   const thoughtTextFit = getThoughtTextFit(thoughtText, thoughtBubbleSize);
   const thoughtTextStyle: CSSProperties = {
@@ -168,7 +169,7 @@ function ThoughtBubble({
           <span
             key={sizeClass}
             className={cn(
-              "animate-pulse rounded-full bg-[color-mix(in_srgb,var(--card)_82%,var(--background)_18%)] ring-1 ring-[var(--foreground)]/18 shadow-[0_0_8px_color-mix(in_srgb,var(--foreground)_10%,transparent)] backdrop-blur-md",
+              "animate-pulse at-rest:animate-none rounded-full bg-[color-mix(in_srgb,var(--card)_82%,var(--background)_18%)] ring-1 ring-[var(--foreground)]/18 shadow-[0_0_8px_color-mix(in_srgb,var(--foreground)_10%,transparent)] backdrop-blur-md",
               sizeClass,
             )}
             style={{ animationDelay: `${index * 140}ms` }}
@@ -237,6 +238,7 @@ function ThoughtBubble({
               value={value ?? ""}
               onSave={onSave}
               placeholder={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
+              expandTitle={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
               className={cn(
                 "px-0 py-0 font-medium italic [--foreground:color-mix(in_srgb,var(--foreground)_96%,var(--muted-foreground)_4%)] [--muted-foreground:color-mix(in_srgb,var(--muted-foreground)_82%,var(--foreground)_18%)] hover:bg-[var(--foreground)]/8",
                 compactThoughtBubble && "w-fit max-w-full",
@@ -284,7 +286,7 @@ export function InlineThoughtBubble({
   const lock = useTrackerFieldLock(lockKey);
   const reducedMotion = useReducedMotion();
   if (hidden && !hideMode) return null;
-  const thoughtText = visibleText(value, "Thoughts").replace(/\s+/g, " ");
+  const thoughtText = visibleText(value, localizeUi("ui.trackerPanel.thoughtbubble.thoughts")).replace(/\s+/g, " ");
   const previewLineCount = thoughtText.length <= 70 ? 2 : 3;
   const thoughtTextStyle: CSSProperties = {
     fontSize: "clamp(0.65625rem, calc(0.56rem + 0.85cqw), 0.75rem)",
@@ -298,10 +300,7 @@ export function InlineThoughtBubble({
       ref={bubbleRef}
       data-component="InlineThoughtBubble"
       {...getInlineThoughtBubbleMotion(reducedMotion)}
-      className={cn(
-        "relative mx-1 mt-1 min-w-0 px-0 text-[var(--foreground)] will-change-transform [container-type:inline-size]",
-        className,
-      )}
+      className={cn("relative mx-1 mt-1 min-w-0 px-0 text-[var(--foreground)] [container-type:inline-size]", className)}
     >
       <div
         className={cn(
@@ -341,6 +340,7 @@ export function InlineThoughtBubble({
               value={value ?? ""}
               onSave={onSave}
               placeholder={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
+              expandTitle={localizeUi("ui.trackerPanel.thoughtbubble.thoughts")}
               className={cn(
                 "w-full px-0 py-0 font-medium italic [--foreground:var(--tracker-profile-text)] [--muted-foreground:var(--tracker-profile-muted-text)] hover:bg-[color-mix(in_srgb,var(--tracker-profile-accent-solid)_10%,transparent)]",
                 editMinHeightClassName,
@@ -408,7 +408,7 @@ export function ExternalThoughtBubble({
       const outsideSide = panelSide === "left" ? "right" : "left";
       const overlap = 4;
       const viewportMargin = 6;
-      const thoughtText = visibleText(value, "Thoughts").replace(/\s+/g, " ");
+      const thoughtText = visibleText(value, translate("ui.trackerPanel.thoughtbubble.thoughts")).replace(/\s+/g, " ");
       const preferredWidth =
         thoughtText.length <= 38
           ? Math.min(220, Math.max(184, rect.width * 0.72))
@@ -464,7 +464,7 @@ export function ExternalThoughtBubble({
       ref={bubbleRef}
       data-component="ExternalThoughtBubble"
       {...getFloatingThoughtBubbleMotion({ outsideSide: position.outsideSide, reducedMotion })}
-      className="pointer-events-auto fixed z-[60] drop-shadow-[0_8px_14px_rgba(0,0,0,0.24)] will-change-transform"
+      className="pointer-events-auto fixed z-[60] drop-shadow-[0_8px_14px_rgba(0,0,0,0.24)]"
       style={{
         left: position.left,
         top: position.top,

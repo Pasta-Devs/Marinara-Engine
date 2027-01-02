@@ -1,13 +1,19 @@
 // #9329: Professor Mari's `mari images` command. The images it makes must load from the URL it hands her (they have no
 // gallery row, only a manifest entry), and her prompt goes to the image model as written unless she asks for a style
 // profile, in which case the result shows what the profile added.
+//
+// #11446: Stop cancels the picture she is making: the request to the provider ends and no preview is saved. A picture
+// that was already saved stays. Two changes of the preview list at once both reach the manifest.
+//
+// #11723: a record id that starts with "--" is addressed like any other.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 const root = mkdtempSync(join(tmpdir(), "marinara-mari-images-cli-"));
 const originalEnv = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
@@ -21,15 +27,22 @@ const PNG = Buffer.from(
   "base64",
 );
 
-// A local AUTOMATIC1111 stand-in that records what Marinara sent it.
-const sent: Array<{ prompt?: string; negative_prompt?: string }> = [];
+// A local AUTOMATIC1111 stand-in that records what Marinara sent it. It answers as xAI too.
+const sent: Array<{ prompt?: string; negative_prompt?: string; image?: { url: string } }> = [];
+// Set by a test that answers in its own time; otherwise every request is answered at once.
+let onImageRequest: ((answer: () => void, response: ServerResponse) => void) | null = null;
 const imageServer = createServer((request, response) => {
   let body = "";
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
-    if (body) sent.push(JSON.parse(body) as { prompt?: string; negative_prompt?: string });
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify({ images: [PNG.toString("base64")] }));
+    if (body) sent.push(JSON.parse(body) as (typeof sent)[number]);
+    const answer = () => {
+      response.setHeader("content-type", "application/json");
+      const picture = PNG.toString("base64");
+      response.end(JSON.stringify({ images: [picture], data: [{ b64_json: picture }] }));
+    };
+    if (onImageRequest) onImageRequest(answer, response);
+    else answer();
   });
 });
 await new Promise<void>((resolve) => imageServer.listen(0, "127.0.0.1", resolve));
@@ -40,12 +53,19 @@ const Fastify = requireServer("fastify");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
-const { MARI_SYSTEM_PROMPT } =
+const { buildMariSystemPrompt, ProfessorMariWorkspaceService } =
   await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { apiConnections } = await import("../../../packages/server/src/db/schema/connections.js");
+const { chats: chatRows } = await import("../../../packages/server/src/db/schema/chats.js");
+const { characterImages, chatImages } = await import("../../../packages/server/src/db/schema/gallery.js");
+const { changeManifest, previewLocation, writeManifest } =
+  await import("../../../packages/server/src/services/mari-db/mari-preview-list.js");
 const { createConnectionSchema } = await import("../../../packages/shared/dist/index.js");
 
 const db = await getDB();
@@ -135,6 +155,44 @@ try {
     "the manifest is not an image",
   );
   assert.ok(readFileSync(join(root, "gallery", "mari-images", generated.asset.filename)).length > 0);
+
+  // A connection that can't edit hands its edits to the one it names for reference pictures (#12129), and Mari is told.
+  const textOnly = (await connections.create(
+    createConnectionSchema.parse({
+      name: "Text only",
+      provider: "image_generation",
+      baseUrl: `${imageBaseUrl}/v1`,
+      model: "dall-e-3",
+      imageService: "openai",
+    }),
+  ))!;
+  const editAsked = ["--connection", textOnly.id, "--prompt", "a castle in snow", "--source", generated.asset.id];
+  await refused("edit", ...editAsked);
+  await connections.update(textOnly.id, { imageReferenceConnectionId: connection.id });
+  const shown = (await images("connections", "--connection", textOnly.id)) as {
+    capabilities: { canEdit: boolean };
+    editsDrawnBy?: { id: string };
+  };
+  assert.deepEqual([shown.capabilities.canEdit, shown.editsDrawnBy?.id], [true, connection.id]);
+  const edited = (await images("edit", ...editAsked)) as Generated;
+  assert.equal(edited.asset.connectionId, connection.id, "the edit is recorded with the connection that drew it");
+  await connections.remove(textOnly.id);
+
+  // xAI takes the picture to change as a reference, so its connection edits too.
+  const xai = (await connections.create(
+    createConnectionSchema.parse({
+      name: "xAI",
+      provider: "image_generation",
+      baseUrl: `${imageBaseUrl}/v1`,
+      model: "grok-imagine-image",
+      imageService: "xai",
+      imageGenerationSource: "xai",
+      apiKey: "fixture",
+    }),
+  ))!;
+  await images("edit", "--connection", xai.id, "--prompt", "a castle in snow", "--source", generated.asset.id);
+  assert.equal(sent.at(-1)!.image?.url, `data:image/png;base64,${PNG.toString("base64")}`, "xAI gets the picture");
+  await connections.remove(xai.id);
 
   // 2. No flag: the prompt and negative reach the image model exactly as written, connection prefixes included.
   const scenery = "a castle above a lake at dusk, no characters";
@@ -378,7 +436,7 @@ try {
     ...readdirSync(skillsDir)
       .filter((name) => name.endsWith(".md"))
       .map((name) => ({ name, text: readFileSync(join(skillsDir, name), "utf8") })),
-    { name: "Mari's system prompt", text: MARI_SYSTEM_PROMPT },
+    { name: "Mari's system prompt", text: buildMariSystemPrompt() },
   ];
   const undocumented: string[] = [];
   let examples = 0;
@@ -395,6 +453,396 @@ try {
   }
   assert.ok(examples >= 10, `found mari images examples in the handbooks (${examples})`);
   assert.deepEqual(undocumented, [], "handbook mari images examples use only documented subcommands and flags");
+
+  // 7. #11446: Stop, and two changes of the preview list at once. What is on disk is compared with what the manifest
+  // lists, so a preview that is only in one of them shows too.
+  const previews = () => {
+    const dir = join(root, "gallery", "mari-images");
+    const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as Array<{ id: string }>;
+    return { listed: manifest.map((asset) => asset.id), files: readdirSync(dir).sort() };
+  };
+
+  // One run of hers that makes a picture. `stop` is what POST /abort calls.
+  await createAppSettingsStorage(db).set("mari-runtime", "classic");
+  const chats = createChatsStorage(db);
+  const runPicture = async (prompt: string, onEvent: (event: { type: string }, stop: () => void) => void) => {
+    const chat = (await chats.create({ name: prompt, mode: "conversation", characterIds: [] } as never))!;
+    const service = new ProfessorMariWorkspaceService({ db } as never);
+    const stop = () => void service.abort();
+    let rounds = 0;
+    Object.assign(service, {
+      ensureMariCliShim: async () => {},
+      resolveConnection: async () => ({
+        id: "text",
+        name: "Text",
+        provider: "custom",
+        model: "test",
+        maxContext: 8192,
+      }),
+      resolvePermissionsMode: async () => ({ mode: "auto", defaultMode: "auto", source: "chat" }),
+      buildPromptMessages: async () => ({ messages: [{ role: "user", content: prompt }], manualApprovalArmed: false }),
+      baseChatOptions: () => ({ model: "test" }),
+      chatCompleteWorkspace: async () => {
+        rounds += 1;
+        const command = { name: "bash", arguments: { command: `mari images generate --prompt "${prompt}"` } };
+        const frame = rounds === 1 ? { say: "", commands: [command], stop: false } : { say: "Done.", stop: true };
+        return { content: JSON.stringify(frame), toolCalls: [], finishReason: "stop" };
+      },
+    });
+    const ended = service.prompt({ chatId: chat.id, text: prompt, onEvent: (event) => onEvent(event, stop) });
+    // Her saved reply, with the steps she took.
+    const reply = ended.then(async () => {
+      assert.equal(rounds, 1, "a stopped run asks the model for nothing more");
+      return (await chats.listMessages(chat.id)).find((message) => message.role === "assistant")!;
+    });
+    return { stop, reply };
+  };
+
+  // 8. #11723: an id that starts with dashes is no flag, as a word and as a flag's value. Every command that takes an
+  // id runs with each kind, on a card, a persona, a lorebook, a chat, a connection and a picture that have it.
+  const IDS = ["a", "-", "_", "--", "--_-__", "---_-"].map((start) => start.padEnd(21, "4fyavX3Sg0WziKwPBRD0"));
+  const persona = (id: string) => `${id.slice(0, -1)}p`;
+  const cards = createCharactersStorage(db);
+  const at = "2026-01-01T00:00:00.000Z";
+  for (const id of IDS) {
+    const { id: _connection, ...sameConnection } = (await db.select().from(apiConnections))[0]!;
+    await db.insert(apiConnections).values({ ...sameConnection, id, name: `Connection ${id}` });
+    for (const [group, record] of [
+      ["characters", id],
+      ["personas", persona(id)],
+      ["lorebooks", id],
+    ] as const) {
+      const argv = [group, "create", "--name", "Fixture", `--id=${record}`, "--apply"];
+      assert.equal((await mari.executeCli({ argv })).ok, true, argv.join(" "));
+    }
+    await db.insert(chatRows).values({ id, name: "Fixture", mode: "roleplay", createdAt: at, updatedAt: at });
+    await db.insert(chatImages).values({ id, chatId: id, filePath: `${id}/a.png`, createdAt: at });
+    await db.insert(characterImages).values({ id, characterId: id, filePath: `characters/${id}/a.png`, createdAt: at });
+    const filename = `mari-${id}.png`;
+    writeFileSync(join(root, "gallery", "mari-images", filename), PNG);
+    await changeManifest(async (assets) =>
+      writeManifest([...assets, { ...assets[0]!, ...previewLocation(filename), id, filename }]),
+    );
+  }
+  const addressed = (name: string, argv: (id: string) => string[], reads: (output: string, id: string) => unknown) => ({
+    name: `mari images ${name}`,
+    run: async () => {
+      const missed: string[] = [];
+      for (const id of IDS) {
+        const result = await mari.executeCli({ argv: ["images", ...argv(id)] });
+        const output = JSON.stringify(result.output ?? null);
+        if (!result.ok || !(await reads(output, id))) missed.push(`${id}: ${(result.error ?? output).slice(0, 160)}`);
+      }
+      assert.deepEqual(missed, [], name);
+    },
+  });
+  /** A command that changes something: without --apply it only names the record, with --apply it changes it. */
+  const changes = (name: string, argv: (id: string) => string[], changed: (id: string) => Promise<unknown>) => [
+    addressed(
+      name,
+      argv,
+      async (output, id) =>
+        output.includes('"previewOnly":true') && output.includes(id.slice(0, -1)) && !(await changed(id)),
+    ),
+    addressed(
+      `${name} --apply`,
+      (id) => [...argv(id), "--apply"],
+      (_output, id) => changed(id),
+    ),
+  ];
+  const listedIn = async (subject: string, flag: string, id: string) =>
+    (await images("list", subject, `${flag}=${id}`)) as unknown as unknown[];
+  const cardAvatar = async (id: string) => (await cards.getById(id))?.avatarPath;
+  const personaAvatar = async (id: string) => (await cards.getPersona(persona(id)))?.avatarPath;
+  const bookImage = async (id: string) =>
+    ((await mari.executeCli({ argv: ["db", "get", "--", "lorebooks", id] })).output as Record<string, unknown>)
+      .imagePath;
+  const assign = (id: string, target: string, ...words: string[]) => [
+    "assign",
+    ...["--asset", id, "--target", target, ...words],
+  ];
+  const clear = (target: string, ...words: string[]) => ["delete", "--target", target, ...words];
+  const withEveryId = [
+    addressed(
+      "get <id>",
+      (id) => ["get", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    addressed(
+      "get --asset <id>",
+      (id) => ["get", "--asset", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    addressed(
+      "look <id> <id>",
+      (id) => ["look", id, id],
+      (output, id) => output.split(`asset:${id}`).length === 3,
+    ),
+    addressed(
+      "look --asset <id>",
+      (id) => ["look", "--asset", id],
+      (output, id) => output.includes(`asset:${id}`),
+    ),
+    addressed(
+      "connections --connection <id>",
+      (id) => ["connections", "--connection", id],
+      (output, id) => output.startsWith(`{"id":"${id}"`),
+    ),
+    addressed(
+      "generate --connection <id> --target character-avatar --character <id>",
+      (id) => [
+        "generate",
+        "--connection",
+        id,
+        "--target",
+        "character-avatar",
+        "--character",
+        id,
+        "--prompt",
+        "a heron",
+      ],
+      (output, id) => output.includes(`"connectionId":"${id}"`) && output.includes(`"characterId":"${id}"`),
+    ),
+    addressed(
+      "preview --source <id> --target persona-avatar --persona <id>",
+      (id) => [
+        "preview",
+        "--source",
+        id,
+        "--target",
+        "persona-avatar",
+        "--persona",
+        persona(id),
+        "--prompt",
+        "a heron",
+      ],
+      (output, id) => output.includes(`asset:${id}`) && output.includes(`"personaId":"${persona(id)}"`),
+    ),
+    ...changes(
+      "assign … character-avatar --character <id>",
+      (id) => assign(id, "character-avatar", "--character", id),
+      cardAvatar,
+    ),
+    ...changes(
+      "assign … persona-avatar --persona <id>",
+      (id) => assign(id, "persona-avatar", "--persona", persona(id)),
+      personaAvatar,
+    ),
+    ...changes(
+      "assign … lorebook-image --lorebook <id>",
+      (id) => assign(id, "lorebook-image", "--lorebook", id),
+      bookImage,
+    ),
+    ...changes(
+      "assign … sprite --owner <id>",
+      (id) => assign(id, "sprite", "--owner", id, "--expression", "happy"),
+      async (id) => (await listedIn("sprites", "--owner", id)).length === 1,
+    ),
+    ...changes(
+      "assign … chat-gallery --chat <id>",
+      (id) => assign(id, "chat-gallery", "--chat", id),
+      async (id) => (await listedIn("chat-gallery", "--chat", id)).length === 2,
+    ),
+    ...changes(
+      "assign … character-gallery --character <id>",
+      (id) => assign(id, "character-gallery", "--character", id),
+      async (id) => (await listedIn("character-gallery", "--character", id)).length === 2,
+    ),
+    addressed(
+      "list sprites --character <id>",
+      (id) => ["list", "sprites", "--character", id],
+      (output) => output.includes("happy"),
+    ),
+    addressed(
+      "list chat-gallery --chat <id>",
+      (id) => ["list", "chat-gallery", "--chat", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    addressed(
+      "list character-gallery --character <id>",
+      (id) => ["list", "character-gallery", "--character", id],
+      (output, id) => output.includes(`"id":"${id}"`),
+    ),
+    ...changes(
+      "delete character-avatar --character <id>",
+      (id) => clear("character-avatar", "--character", id),
+      async (id) => !(await cardAvatar(id)),
+    ),
+    ...changes(
+      "delete persona-avatar --persona <id>",
+      (id) => clear("persona-avatar", "--persona", persona(id)),
+      async (id) => !(await personaAvatar(id)),
+    ),
+    ...changes(
+      "delete lorebook-image --lorebook <id>",
+      (id) => clear("lorebook-image", "--lorebook", id),
+      async (id) => !(await bookImage(id)),
+    ),
+    ...changes(
+      "delete sprite --owner <id>",
+      (id) => clear("sprite", "--owner", id, "--expression", "happy"),
+      async (id) => (await listedIn("sprites", "--owner", id)).length === 0,
+    ),
+    ...changes(
+      "delete chat-gallery --chat <id> --image <id>",
+      (id) => clear("chat-gallery", "--chat", id, "--image", id),
+      async (id) => (await listedIn("chat-gallery", "--chat", id)).length === 1,
+    ),
+    ...changes(
+      "delete character-gallery --character <id> --image <id>",
+      (id) => clear("character-gallery", "--character", id, "--image", id),
+      async (id) => (await listedIn("character-gallery", "--character", id)).length === 1,
+    ),
+    ...changes(
+      "delete asset <id>",
+      (id) => ["delete", "asset", id],
+      async (id) => !previews().listed.includes(id),
+    ),
+  ];
+
+  await runNamedCases([
+    {
+      name: "Stop before the request: the provider is never asked",
+      run: async () => {
+        sent.length = 0;
+        for (const args of [
+          ["generate", "--prompt", "a heron"],
+          ["edit", "--prompt", "a heron", "--source", generated.asset.id],
+        ]) {
+          const result = await mari.executeCli({ argv: ["images", ...args], signal: AbortSignal.abort() });
+          assert.equal(result.ok, false, `${args[0]} after Stop makes no picture`);
+        }
+        assert.equal(sent.length, 0, "no request reaches the provider after Stop");
+      },
+    },
+    {
+      name: "Stop while the provider draws: its request is cancelled and no preview is saved",
+      run: async () => {
+        const before = previews();
+        sent.length = 0;
+        let giveUp: ReturnType<typeof setTimeout> | undefined;
+        const cancelled = new Promise<boolean>((resolve) => {
+          onImageRequest = (answer, response) => {
+            response.once("close", () => resolve(!response.writableEnded));
+            run.stop();
+            // Only a request that Stop does not cancel gets this far: its picture is then finished, as a provider would.
+            giveUp = setTimeout(answer, 5_000);
+          };
+        });
+        const run = await runPicture("a heron in the reeds", () => undefined);
+        const requestCancelled = await cancelled;
+        clearTimeout(giveUp);
+        const reply = await run.reply;
+        onImageRequest = null;
+        assert.equal(requestCancelled, true, "Stop cancels the request to the image provider");
+        assert.equal(sent.length, 1, "the picture is not asked for again");
+        assert.deepEqual(previews(), before, "a stopped picture is neither saved nor listed");
+        assert.match(reply.content, /cancelled/u, "her reply says the run was cancelled");
+        assert.doesNotMatch(JSON.stringify(reply), /api\/gallery\/file/u, "and names no picture");
+      },
+    },
+    {
+      name: "Stop after the provider answered and before the save: no preview is saved",
+      run: async () => {
+        const before = previews();
+        sent.length = 0;
+        // The request stops listening for Stop once it has the answer. That is the moment this presses it.
+        const stop = new AbortController();
+        const stopListening = stop.signal.removeEventListener.bind(stop.signal);
+        let answered = false;
+        stop.signal.removeEventListener = (...args: Parameters<typeof stopListening>) => {
+          stopListening(...args);
+          if (answered) stop.abort();
+        };
+        onImageRequest = (answer) => {
+          answered = true;
+          answer();
+        };
+        const result = await mari.executeCli({
+          argv: ["images", "generate", "--prompt", "a heron"],
+          signal: stop.signal,
+        });
+        onImageRequest = null;
+        assert.equal(sent.length, 1, "the provider answered this one");
+        assert.deepEqual(previews(), before, "a picture that arrives after Stop is neither saved nor listed");
+        assert.equal(stop.signal.aborted, true);
+        assert.equal(result.ok, false, JSON.stringify(result));
+      },
+    },
+    {
+      name: "Stop after the save: the picture stays, and her cancelled reply keeps the step that names it",
+      run: async () => {
+        const before = previews();
+        const run = await runPicture("a heron at dawn", (event, stop) => {
+          if (event.type === "tool_end") stop();
+        });
+        const reply = await run.reply;
+        const after = previews();
+        assert.equal(after.listed.length, before.listed.length + 1, "Stop deletes no saved picture");
+        const url = `/api/gallery/file/mari-images/mari-${after.listed[0]}.png`;
+        assert.equal((await app.inject(url)).statusCode, 200, "it still loads");
+        assert.match(reply.content, /cancelled/u);
+        assert.ok(JSON.stringify(reply.extra).includes(url), "her work steps name the saved picture");
+      },
+    },
+    {
+      name: "two changes of the preview list at once both reach the manifest",
+      run: async () => {
+        // Each connection has its own key, so their requests run side by side. Both are answered together.
+        const second = (await connections.create(
+          createConnectionSchema.parse({
+            name: "Second A1111",
+            provider: "image_generation",
+            baseUrl: imageBaseUrl,
+            imageService: "automatic1111",
+            apiKey: "another-account",
+          }),
+        ))!;
+        const waiting: Array<() => void> = [];
+        onImageRequest = (answer) => {
+          waiting.push(answer);
+          if (waiting.length === 2) for (const finish of waiting) finish();
+        };
+        const pair = (await Promise.all(
+          [connection.id, second.id].map((id) => images("generate", "--connection", id, "--prompt", "two herons")),
+        )) as Generated[];
+        onImageRequest = null;
+        const ids = pair.map((made) => String(made.asset.id));
+        const listed = () => ids.filter((id) => previews().listed.includes(id));
+        assert.deepEqual(listed(), ids, "both pictures saved at once are listed");
+        for (const made of pair) assert.equal((await app.inject(made.asset.url)).statusCode, 200, "and both load");
+        await Promise.all(ids.map((id) => images("delete", "--target", "asset", "--asset", id, "--apply")));
+        assert.deepEqual(listed(), [], "both previews deleted at once leave the list");
+      },
+    },
+    {
+      name: "mari images: what an ordinary command line means did not move with #11723",
+      run: async () => {
+        const styleOf = async (...words: string[]) =>
+          ((await images("preview", "--prompt", scenery, ...words)) as { style: Style }).style.mode;
+        const off = await styleOf();
+        const on = await styleOf("--style", "default");
+        assert.notEqual(on, off);
+        // --style may stand without a value, before a flag that is known or not.
+        assert.equal(await styleOf("--style", "--kind", "avatar"), on);
+        assert.equal(await styleOf("--style", "--quality", "high"), on);
+        assert.equal(await styleOf("--no-style"), off);
+        // An unknown flag is left out with the word after it, so it is no picture and no part of a name.
+        const id = generated.asset.id;
+        assert.equal((await look("look", id, "--size", "big", "--full")).images.length, 1);
+        assert.equal((await images("styles", "house", "--full")).id, "house");
+        assert.ok(JSON.stringify(await images("list", "--json", "assets")).includes(id));
+        for (const words of [[], ["--reason", "tidy"], ["--force"]]) {
+          const result = await mari.executeCli({ argv: ["images", "delete", "asset", id, ...words] });
+          assert.equal(result.mode, "dry-run", words.join(" "));
+        }
+        assert.match(await refused("delete", "--apply", "--target", "--asset", id), /Missing --target/u);
+        assert.match(String(await images("delete", "asset", id, "--apply", "--help")), /^Usage: mari images/u);
+        assert.ok(previews().listed.includes(id));
+      },
+    },
+    ...withEveryId,
+  ]);
 
   console.log("mari images CLI regression passed.");
 } finally {

@@ -19,6 +19,7 @@ import { toastError } from "../../lib/error-text";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, generateClientId } from "../../lib/utils";
 import type { CachedTTSVoiceRequest } from "../../lib/tts-dialogue";
@@ -49,6 +50,7 @@ import {
   mapTTSRequestOriginIndices,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
+  type AddTTSWhisperSegments,
   type ExtractRoleplayTTSSpeakersInput,
   type TTSVoiceRequestSegmentOrigin,
 } from "../../lib/tts-roleplay-speaker-extractor";
@@ -58,6 +60,7 @@ interface LineDraft {
   speaker: string;
   text: string;
   tone?: string;
+  whisper?: Extract<TTSRoleplaySpeakerSegment, { kind: "dialogue" }>["whisper"];
 }
 
 interface ScriptLine {
@@ -75,8 +78,6 @@ interface LineClip {
 
 const SMALL_BUTTON =
   "inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-1 text-[0.75rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8";
-const FIELD =
-  "border border-[var(--border)] bg-[var(--background)] text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50 sm:text-[0.8125rem]";
 
 export interface TTSScriptModalProps {
   open: boolean;
@@ -98,6 +99,8 @@ export interface TTSScriptModalProps {
   extractorInfo: {
     extractorInput: ExtractRoleplayTTSSpeakersInput;
     speakersCacheKey: string;
+    /** Adds the reply's whispers to your persona, which the extractor never sees. */
+    addWhispers: AddTTSWhisperSegments;
   } | null;
   /** Suggested speaker names for the speaker input datalist (chat characters + persona + Narrator). */
   speakerSuggestions: readonly string[];
@@ -115,7 +118,7 @@ function toScriptLines(segments: readonly TTSRoleplaySpeakerSegment[] | null): S
 function toDraft(segment: TTSRoleplaySpeakerSegment): LineDraft {
   return segment.kind === "narration"
     ? { kind: "narration", speaker: "", text: segment.text }
-    : { kind: "dialogue", speaker: segment.speaker, text: segment.text, tone: segment.tone };
+    : { kind: "dialogue", speaker: segment.speaker, text: segment.text, tone: segment.tone, whisper: segment.whisper };
 }
 
 function isDraftChanged(draft: LineDraft, segment: TTSRoleplaySpeakerSegment | undefined): boolean {
@@ -174,12 +177,14 @@ export function TTSScriptModal({
 
   const speakersCacheKey = usesSpeakerExtractor ? (extractorInfo?.speakersCacheKey ?? null) : null;
   const activeSpeakersCacheKeyRef = useRef<string | null>(open ? speakersCacheKey : null);
+  const addWhispersRef = useRef(extractorInfo?.addWhispers);
   const saveOpIdRef = useRef(0);
   const extractOpIdRef = useRef(0);
 
   useEffect(() => {
     activeSpeakersCacheKeyRef.current = open ? speakersCacheKey : null;
-  }, [open, speakersCacheKey]);
+    addWhispersRef.current = extractorInfo?.addWhispers;
+  }, [extractorInfo, open, speakersCacheKey]);
 
   useEffect(() => {
     if (!open || !speakersCacheKey) {
@@ -195,7 +200,7 @@ export function TTSScriptModal({
     let cancelled = false;
     setLoadingScript(true);
     setScriptResolvedKey(null);
-    void readCachedRoleplayTTSSegments(speakersCacheKey)
+    void readCachedRoleplayTTSSegments(speakersCacheKey, addWhispersRef.current)
       .then((segments) => {
         if (cancelled || activeSpeakersCacheKeyRef.current !== speakersCacheKey) return;
         setSavedSegments(segments);
@@ -272,7 +277,7 @@ export function TTSScriptModal({
   useEffect(() => {
     if (!open || !missingScript || ttsState === "loading" || !speakersCacheKey) return;
     let cancelled = false;
-    void readCachedRoleplayTTSSegments(speakersCacheKey).then((segments) => {
+    void readCachedRoleplayTTSSegments(speakersCacheKey, addWhispersRef.current).then((segments) => {
       if (cancelled) return;
       if (!segments) {
         setPlayingWithoutScript(true);
@@ -332,7 +337,13 @@ export function TTSScriptModal({
         nextSegments.push(
           draft.kind === "narration"
             ? { kind: "narration", text }
-            : { kind: "dialogue", speaker, text, ...(tone ? { tone } : {}) },
+            : {
+                kind: "dialogue",
+                speaker,
+                text,
+                ...(tone ? { tone } : {}),
+                ...(draft.whisper ? { whisper: draft.whisper } : {}),
+              },
         );
         savedLines.push(line);
       }
@@ -418,7 +429,9 @@ export function TTSScriptModal({
     setExtracting(true);
     try {
       const response = await extractRoleplayTTSSpeakers(extractorInfo.extractorInput);
-      const saved = await saveCachedRoleplayTTSSegments(targetKey, response.segments, { userEdited: false });
+      const saved = extractorInfo.addWhispers(
+        await saveCachedRoleplayTTSSegments(targetKey, response.segments, { userEdited: false }),
+      );
       if (activeSpeakersCacheKeyRef.current === targetKey) {
         setSavedSegments(saved);
         setLines(toScriptLines(saved));
@@ -902,10 +915,10 @@ export function TTSScriptModal({
           onChange={(kind) =>
             updateDraft(line.id, { kind, speaker: kind === "dialogue" ? draft.speaker || defaultSpeaker : "" })
           }
-          className={cn(FIELD, "h-11 rounded-lg px-2 sm:h-8")}
+          className="mari-chrome-field"
         />
         {draft.kind === "dialogue" ? (
-          <input
+          <Input
             type="text"
             list={speakerDatalistId}
             value={draft.speaker}
@@ -913,7 +926,7 @@ export function TTSScriptModal({
             onChange={(event) => updateDraft(line.id, { speaker: event.target.value })}
             placeholder={localizeUi("ui.chat.ttsscriptmodal.speakerPlaceholder")}
             aria-label={localizeUi("ui.chat.ttsscriptmodal.speakerLabel", { number })}
-            className={cn(FIELD, "h-11 min-w-[8rem] flex-1 rounded-lg px-2.5 sm:h-8")}
+            className="min-w-[8rem] flex-1"
           />
         ) : (
           <span className="flex-1 text-[0.8125rem] font-medium text-[var(--muted-foreground)]">
@@ -931,7 +944,7 @@ export function TTSScriptModal({
           <Trash2 size="0.875rem" />
         </button>
       </div>
-      <textarea
+      <Textarea
         autoFocus
         rows={Math.min(8, Math.max(2, Math.ceil(draft.text.length / 80)))}
         value={draft.text}
@@ -939,7 +952,7 @@ export function TTSScriptModal({
         onChange={(event) => updateDraft(line.id, { text: event.target.value })}
         placeholder={localizeUi("ui.chat.ttsscriptmodal.lineTextPlaceholder")}
         aria-label={localizeUi("ui.chat.ttsscriptmodal.lineTextLabel", { number })}
-        className={cn(FIELD, "w-full resize-y rounded-lg px-2.5 py-2 leading-relaxed")}
+        className="w-full resize-y"
       />
       <div className="flex justify-end gap-2">
         <button

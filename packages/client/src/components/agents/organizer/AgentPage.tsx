@@ -2,14 +2,17 @@ import { ArrowUpRight, BookOpen, Check, House, MoreHorizontal, Plus } from "luci
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
+import { PackageStartState } from "../PackageStartState";
 import { AgentReleaseNoteList } from "../AgentReleaseNoteList";
 import { AgentVersionHistory } from "../AgentVersionHistory";
-import { useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
+import { packageRunsHere, useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
 import {
   formatBytes,
   checkReasonOf,
+  getsAgain,
   hasUpdate,
   MODE_BADGES,
+  offReasonKey,
   packageModes,
   sectionLabelKey,
   sectionOf,
@@ -78,6 +81,7 @@ export function AgentPage({
   const installed = installedById.get(manifest.id);
   const update = hasUpdate(entry, installed);
   const checkReason = checkReasonOf(installed);
+  const offReason = offReasonKey(entry, installed);
   const settingsAgentId = installed ? settingsAgentById.get(manifest.id) : undefined;
   const section = sectionOf(entry);
   const type = typeOf(entry);
@@ -137,11 +141,19 @@ export function AgentPage({
               {installed && !update && (chatCountById.get(manifest.id) ?? 0) > 0 && (
                 <> · {localizeUi("ui.agents.organizer.onInChats", { count: chatCountById.get(manifest.id) })}</>
               )}
+              {offReason && (
+                <>
+                  {" "}
+                  · <b className="font-semibold text-[var(--foreground)]">{localizeUi(offReason)}</b>
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-1.5 max-sm:w-full">
-            {(!installed || update || type === "app") && <AgentAction entry={entry} size="lg" />}
-            {update && type === "app" && (
+            {(!installed || update || getsAgain(entry, installed) || (type === "app" && !offReason)) && (
+              <AgentAction entry={entry} size="lg" />
+            )}
+            {update && type === "app" && !offReason && (
               <button
                 type="button"
                 className={cn(SECONDARY_ACTION, "h-10 gap-1 px-4 text-sm font-semibold")}
@@ -162,6 +174,7 @@ export function AgentPage({
             )}
           </div>
         </header>
+        {checkReason === null && <PackageStartState pkg={installed} className="mt-4 text-sm" />}
         {checkReason !== null && (
           <p className="mt-4 rounded-xl border border-[var(--marinara-app-accent-static)]/40 bg-[var(--marinara-app-accent-static)]/10 px-4 py-3 text-sm text-[var(--foreground)]">
             <span className="font-semibold text-[var(--marinara-app-accent-static)]">
@@ -233,7 +246,7 @@ export function AgentPage({
             </Section>
           )}
 
-          {(type === "app" || type === "game" || type === "agent") && (
+          {packageRunsHere(entry) && (type === "app" || type === "game" || type === "agent") && (
             <Section title={localizeUi("ui.agents.organizer.howTo")}>
               <ol className="grid gap-3 sm:grid-cols-3">
                 {HOW_TO_STEPS.map((step) => (

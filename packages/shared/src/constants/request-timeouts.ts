@@ -19,3 +19,13 @@ export const requestTimeoutSettingsSchema = z
     ) as Record<RequestTimeoutKey, z.ZodNumber>,
   )
   .strict();
+
+/** Checked limits as the variables they stand for. Nothing but the names above ever comes out of a saved file. */
+export function requestTimeoutEnv(settings: RequestTimeoutSettings): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(REQUEST_TIMEOUTS).map(([key, spec]) => [
+      spec.env,
+      String(settings[key as RequestTimeoutKey] * spec.unit),
+    ]),
+  );
+}

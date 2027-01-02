@@ -1,9 +1,12 @@
 import type { DB } from "../../db/connection.js";
 import type { GenerationParameters, MarkerConfig } from "@marinara-engine/shared";
-import { DEFAULT_GENERATION_PARAMS, generationParametersSchema } from "@marinara-engine/shared";
+import { DEFAULT_GENERATION_PARAMS, generationParametersSchema, recordOrEmpty } from "@marinara-engine/shared";
+import { createLibraryFoldersStorage } from "../storage/library-folders.storage.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
+import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import type { PromptVariableGroup } from "@marinara-engine/shared";
 import type { TimestampOverrides } from "./import-timestamps.js";
+import { convertStRegexScripts, countStRegexScriptsLeftOut } from "./st-character.importer.js";
 
 /** Friendly display names for consolidated markers. */
 const MARKER_DISPLAY_NAMES: Partial<Record<string, string>> = {
@@ -180,7 +183,8 @@ export function readSTPresetParameters(raw: Record<string, unknown>) {
 
 /**
  * Import a SillyTavern prompt preset JSON.
- * Parses the prompt array, variable toggle groups and the preset's own sampler settings (readSTPresetParameters).
+ * Parses the prompt array, variable toggle groups, the preset's own sampler settings (readSTPresetParameters) and
+ * its regex scripts.
  */
 export async function importSTPreset(
   raw: Record<string, unknown>,
@@ -191,13 +195,13 @@ export async function importSTPreset(
   const storage = createPromptsStorage(db);
   const preset = raw as unknown as STPreset;
 
-  // Detect variable toggle groups from naming patterns
   const variableGroups = detectVariableGroups(preset.prompts ?? []);
   const samplers = readSTPresetParameters(raw);
+  const name = guessPresetName(raw, fileName);
 
   const created = await storage.create(
     {
-      name: `Imported: ${guessPresetName(raw, fileName)}`,
+      name: `Imported: ${name}`,
       description: "Imported from SillyTavern",
       variableGroups,
       variableValues: {},
@@ -307,6 +311,8 @@ export async function importSTPreset(
     await storage.reorderSections(created.id, createdSectionIds);
   }
 
+  const storedRegex = recordOrEmpty(raw.extensions).regex_scripts;
+
   return {
     success: true,
     presetId: created.id,
@@ -315,7 +321,39 @@ export async function importSTPreset(
     parametersImported: Object.keys(samplers.parameters),
     parametersLeftOut: postHistoryAsUser ? [...samplers.leftOut, "postHistoryRole" as const] : samplers.leftOut,
     worldInfo: worldInfoLayout.kind ?? undefined,
+    regexImported: await importPresetRegexScripts(db, storedRegex, created.id, name),
+    regexSkipped: countStRegexScriptsLeftOut(storedRegex),
   };
+}
+
+/**
+ * Create the regex scripts a SillyTavern preset carries, linked to that preset and in a folder with its name, after
+ * every script already here. The folder's row has little room, so it goes without the preset's "Imported:". Returns
+ * how many came in.
+ */
+async function importPresetRegexScripts(
+  db: DB,
+  storedRegex: unknown,
+  presetId: string,
+  folderName: string,
+): Promise<number> {
+  const scripts = convertStRegexScripts(storedRegex, "", "global");
+  if (scripts.length === 0) return 0;
+  await db.transaction(async (tx) => {
+    const regexStorage = createRegexScriptsStorage(tx);
+    const orderBase = await regexStorage.getNextOrder();
+    const itemIds: string[] = [];
+    for (const script of scripts) {
+      const row = await regexStorage.create({
+        ...script,
+        targetPromptPresetIds: [presetId],
+        order: orderBase + (script.order ?? 0),
+      });
+      itemIds.push(row!.id);
+    }
+    await createLibraryFoldersStorage(tx).createFilled("regex", folderName, itemIds);
+  });
+  return scripts.length;
 }
 
 /**
@@ -472,7 +510,6 @@ async function detectAndCreateGroups(
       openStack.push({ name: groupName, startIdx: i });
     } else if (/^[└┖⌊⌞]/.test(entry.name) && openStack.length > 0) {
       const open = openStack.pop()!;
-      // Create a group and assign all entries between open and close
       const group = await storage.createGroup({ presetId, name: open.name });
       if (group) {
         for (let j = open.startIdx + 1; j < i; j++) {

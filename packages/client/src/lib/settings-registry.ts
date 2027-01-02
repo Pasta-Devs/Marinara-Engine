@@ -15,15 +15,120 @@
  * id this file does not define.
  */
 import {
-  SETTINGS_SECTION_BY_ID,
-  SETTINGS_SECTIONS,
+  SETTINGS_SECTION_BY_ID as ALL_SECTION_BY_ID,
+  SETTINGS_SECTIONS as ALL_SETTINGS_SECTIONS,
   SETTINGS_TABS,
   type SettingsSectionId,
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
+import { isMarinaraAndroidShell } from "./android-bridge";
+import { RUNS_ON_PHONE } from "./build-flags";
+import { isInPhoneApp } from "./phone-app";
 
 export type { SettingsTabId, SettingsSectionId } from "@marinara-engine/shared";
-export { SETTINGS_TABS, SETTINGS_SECTIONS, SETTINGS_SECTION_BY_ID } from "@marinara-engine/shared";
+export { SETTINGS_TABS } from "@marinara-engine/shared";
+
+/**
+ * What a phone's own core cannot do has no setting there (#11270): these sections and controls are not listed, not
+ * found by a search, and the Settings panel draws only what is listed.
+ */
+const NOT_ON_PHONE: ReadonlySet<string> = new Set([
+  // Sections. Access: only the app reaches its core, so there is no other device to let in.
+  "access-status",
+  "multiplayer",
+  // Controls. A phone's core is not restarted on its own, and a phone has nothing that writes WebP. Release Channel stays:
+  // the phone apps draw their own (Android bundles, the iPhone's TestFlight group).
+  "restart-server",
+  "generated-image-webp",
+  "generated-image-webp-quality",
+  // Calls is an agent with code of its own for the Engine, and nothing there turns a video into a moving portrait.
+  "video-call-clips",
+  "video-animated-expression-duration",
+  // The phone's core has no Pi, so Professor Mari always answers on Classic.
+  "mari-runtime",
+]);
+
+/**
+ * The phone apps' web views have no browser notifications, and the apps show their own only while they are off the screen
+ * (#11677). So in the apps these are left out, as the ones above are on a phone's own core.
+ */
+const NEEDS_BROWSER_NOTIFICATIONS: ReadonlySet<string> = new Set([
+  "notifications-when-focused",
+  "browser-background-notifications",
+  "browser-generation-notifications",
+]);
+
+/** Server & updates on a phone: the version and the refresh are what is left of it. */
+const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
+  id: "updates",
+  tab: "advanced",
+  label: "App version",
+  description: "Which version this app runs, and a refresh of the app.",
+  descriptionKey: "settings.sections.updates.phoneDescription",
+  aliases: ["version", "release", "updates", "refresh app", "privacy policy"],
+};
+/** In the phone apps: which Engine the app opens, the one on this phone or one on another device. */
+const APP_ENGINE_SECTION: SettingsSectionMeta = {
+  id: "app-engine",
+  tab: "advanced",
+  label: "Engine in this app",
+  description: "Which Marinara Engine this app opens: the one on this phone, or one on another device.",
+  descriptionKey: "settings.sections.appEngine.description",
+  aliases: ["switch engine", "change server", "connect", "another device", "address", "remote", "host"],
+};
+/** On a phone's own Engine: what a computer turns on or off in its .env (PhoneSwitches). */
+const PHONE_SWITCHES_SECTIONS: SettingsSectionMeta[] = [
+  {
+    id: "background-requests",
+    tab: "advanced",
+    label: "Background requests",
+    description: "Turn off what Marinara downloads on its own: notices and model lists.",
+    descriptionKey: "settings.backgroundRequests.description",
+    aliases: ["notices", "notice", "security", "model list", "refresh", "privacy", "automatic", "download", "network"],
+  },
+  {
+    id: "custom-script-tools",
+    tab: "advanced",
+    label: "Custom script tools",
+    description: "Let custom tools run a script on this phone.",
+    descriptionKey: "settings.customScriptTools.description",
+    aliases: ["script", "javascript", "function", "functions", "custom tool", "permission", "security", "sandbox"],
+  },
+];
+/**
+ * In the installed desktop app's own window (#11632). Only the server knows whether a page is that, so this is listed
+ * here for every computer, and whatever shows a list leaves it out elsewhere (useHiddenSettings).
+ */
+const SOURCE_MODE_SECTION: SettingsSectionMeta = {
+  id: "source-mode",
+  tab: "advanced",
+  label: "Source mode",
+  description: "Run Marinara Engine from a copy of its source, which Professor Mari can change when you ask her to.",
+  descriptionKey: "settings.sourceMode.description",
+  aliases: ["source code", "professor mari", "developer", "build", "rebuild", "modify", "checkout", "desktop app"],
+};
+const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
+  NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];
+
+const inApp = (section: SettingsSectionMeta) => (RUNS_ON_PHONE ? onPhone(section) : [section]);
+const IN_PHONE_APP = RUNS_ON_PHONE || isInPhoneApp();
+
+/** The sections only an app has, in front of one that every client has. */
+const appOnlyBefore = (id: string): SettingsSectionMeta[] => {
+  if (!IN_PHONE_APP) return id === "support-diagnostics" ? [SOURCE_MODE_SECTION] : [];
+  // The first of the Advanced tab.
+  if (id === "access-status") return [APP_ENGINE_SECTION];
+  return id === "request-timeouts" && RUNS_ON_PHONE ? PHONE_SWITCHES_SECTIONS : [];
+};
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = ALL_SETTINGS_SECTIONS.flatMap((section) => [
+  ...appOnlyBefore(section.id),
+  ...inApp(section),
+]);
+export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = new Map([
+  ...SETTINGS_SECTIONS.map((section) => [section.id as string, section] as const),
+  ...[...ALL_SECTION_BY_ID].flatMap(([id, section]) => inApp(section).map((kept) => [id, kept] as const)),
+]);
 
 /**
  * Owned here rather than in `ui.store` so this module stays free of store
@@ -76,6 +181,11 @@ export function settingsSectionDescription(
   return section.descriptionKey ? t(section.descriptionKey, section.description) : localize(section.description);
 }
 
+/** Search words in English and, where `en.json` has the same text, in the app's language. */
+export function settingsSearchWords(words: readonly string[], localize: (englishText: string) => string): string[] {
+  return [...new Set(words.flatMap((word) => [word, localize(word)]))];
+}
+
 export function settingsControlLabel(control: SettingsSearchableControlMeta, t: SettingsTranslate): string {
   return t(control.labelKey, control.label);
 }
@@ -102,7 +212,7 @@ export type SettingsSearchableControlMeta = {
   aliases: string[];
   /**
    * Looser synonyms a user might type instead of the label ("bigger text" for
-   * Chat Font Size). Scored below a label/alias match in the omnibar
+   * Chat font size). Scored below a label/alias match in the omnibar
    * (`omnibar-search.ts`) so the setting's own name still wins cleanly.
    */
   keywords?: string[];
@@ -115,7 +225,7 @@ export type SettingsSearchResult =
   | { type: "section"; section: SettingsSectionMeta }
   | { type: "control"; control: SettingsSearchableControlMeta; section: SettingsSectionMeta };
 
-export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMeta[] = [
+const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
   {
     id: "google-fonts",
     sectionId: "text-scale",
@@ -130,7 +240,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "background-blur",
     sectionId: "chat-backgrounds",
     labelKey: "ui.panels.appearancesettings.backgroundBlur",
-    label: "Background Blur",
+    label: "Background blur",
     description: "Blurs the background image behind Conversation, Roleplay and Game chats.",
     descriptionKey: "ui.panels.appearancesettings.softensSelectedRoleplayAndGameModeBackgroundImagesBehind",
     aliases: ["blur background", "soften background"],
@@ -187,7 +297,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "text-to-speech",
     sectionId: "input-editing",
     labelKey: "ui.panels.ttsconfigcard.textToSpeech",
-    label: "Text to Speech",
+    label: "Text to speech",
     description: "Read replies aloud. Set up in Connections.",
     descriptionKey: "settings.search.textToSpeech.description",
     aliases: [
@@ -206,13 +316,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     home: "connections",
   },
   {
+    // An id never changes with the label: Search remembers this browser's picks by it.
     id: "hide-chat-help-button",
     sectionId: "application",
-    labelKey: "settings.controls.hideChatHelpButton.label",
-    label: "Hide chat Help button",
-    description: "Remove the Help button from Conversation, Roleplay, and Game chats.",
-    descriptionKey: "settings.search.hideChatHelpButton.description",
-    aliases: ["help", "guide", "tutorial", "overlay", "question mark"],
+    labelKey: "settings.controls.chatHelpButton.label",
+    label: "Chat Help button",
+    description: "The Help button in Chat settings explains the controls of Conversation, Roleplay and Game chats.",
+    descriptionKey: "settings.controls.chatHelpButton.help",
+    // The last one is its old name. Its key stays in en.json (settings.controls.hideChatHelpButton.label), so Search
+    // knows the old name in every language too.
+    aliases: ["help", "guide", "tutorial", "overlay", "question mark", "Hide chat Help button"],
     keywords: ["remove help", "hide tutorial"],
     kind: "Toggle",
   },
@@ -230,7 +343,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "docs-language",
     sectionId: "application",
     labelKey: "settings.application.docsLanguage.label",
-    label: "Documentation Language",
+    label: "Documentation language",
     description: "Choose the language for Marinara's built-in guides.",
     descriptionKey: "settings.search.docsLanguage.description",
     aliases: [
@@ -267,17 +380,6 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Select",
   },
   {
-    id: "confirm-before-delete",
-    sectionId: "application",
-    labelKey: "settings.controls.confirmBeforeDelete.label",
-    label: "Confirm before deleting",
-    description: "Saves your preference for deletion prompts. Deletion dialogs don’t use it yet.",
-    descriptionKey: "settings.search.confirmBeforeDelete.description",
-    aliases: ["delete", "confirmation", "safety"],
-    keywords: ["are you sure", "delete warning"],
-    kind: "Toggle",
-  },
-  {
     id: "android-status-bar",
     sectionId: "application",
     labelKey: "settings.search.androidStatusBar.label",
@@ -300,19 +402,29 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   {
     id: "disable-seasonal-themes",
     sectionId: "app-style",
-    labelKey: "settings.controls.disableSeasonalThemes.label",
-    label: "Disable seasonal Engine themes",
-    description: "Turn off decorations and automatic Mari switches without changing when holiday Maris unlock.",
-    descriptionKey: "settings.controls.disableSeasonalThemes.help",
-    aliases: ["seasonal themes", "holiday", "halloween", "christmas", "easter", "new year", "holiday Mari"],
+    labelKey: "settings.controls.seasonalThemes.label",
+    label: "Seasonal themes",
+    description:
+      "Marinara puts up decorations on holidays such as Halloween, and Professor Mari changes her look to match. Holiday Maris unlock on the same days even with seasonal themes off.",
+    descriptionKey: "settings.controls.seasonalThemes.help",
+    // The last one is its old name, kept like the one of "hide-chat-help-button".
+    aliases: [
+      "holiday",
+      "halloween",
+      "christmas",
+      "easter",
+      "new year",
+      "holiday Mari",
+      "Disable seasonal Engine themes",
+    ],
     kind: "Toggle",
   },
   {
     id: "music-player",
     sectionId: "application",
     labelKey: "settings.controls.musicPlayer.label",
-    label: "Music Player",
-    description: "Show the compact Music Player.",
+    label: "Music player",
+    description: "Show the compact music player.",
     descriptionKey: "settings.search.musicPlayer.description",
     aliases: ["spotify", "youtube", "music dj"],
     kind: "Toggle",
@@ -385,7 +497,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.search.mariPermissionsMode.label",
     label: "Professor Mari permissions mode",
     description:
-      "When Professor Mari may stage or apply workspace changes: Auto, Manual, Accept edits, Plan, or Bypass.",
+      "When Professor Mari may stage or apply workspace changes: Auto, Manual, Accept edits, Plan, or Bypass permissions.",
     descriptionKey: "settings.search.mariPermissionsMode.description",
     aliases: ["mari", "permissions", "mode", "plan", "bypass", "accept", "manual", "approve"],
     kind: "Select",
@@ -501,6 +613,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     aliases: ["error", "toast", "top", "bottom", "position"],
     keywords: ["toast position", "alert location"],
     kind: "Select",
+  },
+  {
+    id: "paid-agent-connection-warning",
+    sectionId: "notifications",
+    labelKey: "connections.defaults.paidWarning",
+    label: "Show paid agent connection warning",
+    description: "Warn when agents use your default agent connection. Your provider may charge for these calls.",
+    descriptionKey: "settings.notifications.paidAgentWarning.help",
+    aliases: ["paid account", "default agent connection", "billing", "tokens", "API charges", "popup"],
+    kind: "Toggle",
   },
   {
     id: "illustrator-reason-toasts",
@@ -620,10 +742,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "enable-streaming",
     sectionId: "responses",
     labelKey: "settings.controls.enableStreaming.label",
-    label: "Enable streaming",
-    description: "Show AI responses as they generate.",
+    label: "Stream responses",
+    description: "Each response appears while the model writes it.",
     descriptionKey: "settings.search.enableStreaming.description",
-    aliases: ["stream", "typewriter", "response"],
+    aliases: ["stream", "typewriter", "response", "Enable streaming"],
     keywords: ["streaming", "typing effect"],
     kind: "Toggle",
   },
@@ -875,7 +997,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.gameAssets.meaningMatch.label",
     label: "Match assets by meaning",
     description:
-      "Finds Game assets and Roleplay sound cues by meaning as well as name. Uses your Embeddings model from Connections or Marinara’s built-in search. The first search indexes the library and takes longer for large libraries.",
+      "Finds game assets and Roleplay sound cues by meaning as well as name. Uses your embeddings model from Connections or Marinara’s built-in search. The first search indexes the library and takes longer for large libraries.",
     descriptionKey: "settings.gameAssets.meaningMatch.description",
     aliases: ["semantic", "embeddings", "game assets", "sound cues"],
     keywords: ["match by meaning", "semantic search", "vectorize"],
@@ -897,7 +1019,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "overall-generations",
     labelKey: "settings.controls.reviewMediaPrompts.label",
     label: "Review image and video prompts",
-    description: "Review generated image and Gallery video prompts before sending.",
+    description: "Review generated image and gallery video prompts before sending.",
     descriptionKey: "settings.search.imagePromptReview.description",
     aliases: [
       "Expose media prompts before sending",
@@ -1052,7 +1174,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "visual-theme",
     sectionId: "app-style",
     labelKey: "ui.panels.appearancesettings.visualStyle",
-    label: "Visual Style",
+    label: "Visual style",
     description: "Switch between Marinara and SillyTavern visual themes.",
     descriptionKey: "settings.search.visualTheme.description",
     aliases: ["theme", "style", "sillytavern", "marinara"],
@@ -1063,7 +1185,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "theme-mode",
     sectionId: "app-style",
     labelKey: "ui.panels.appearancesettings.colorScheme",
-    label: "Color Scheme",
+    label: "Color scheme",
     description: "Switch between dark and light mode.",
     descriptionKey: "settings.search.themeMode.description",
     aliases: ["theme", "dark", "light", "mode"],
@@ -1094,8 +1216,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "chat-settings-in-top-bar",
     sectionId: "app-style",
     labelKey: "settings.appearance.chatSettingsInTopBar",
-    label: "Chat Settings in the top bar",
-    description: "Moves Chat Settings from the chat to the top bar beside the phone menu.",
+    label: "Chat settings in the top bar",
+    description: "Moves Chat settings from the chat to the top bar beside the phone menu.",
     descriptionKey: "settings.appearance.chatSettingsInTopBarHelp",
     aliases: ["header", "top bar", "chat settings", "dock", "phone", "mobile", "button"],
     kind: "Toggle",
@@ -1137,6 +1259,18 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Button group",
   },
   {
+    // In the phone and desktop apps alone (useHiddenSettings).
+    id: "app-icon",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.appIcon.title",
+    label: "App icon",
+    description: "Choose the icon this app has on your device.",
+    descriptionKey: "settings.appearance.appIcon.description",
+    aliases: ["icon", "logo", "home screen", "dock", "taskbar", "tray", "launcher"],
+    keywords: ["change icon", "gunterlie"],
+    kind: "Picker",
+  },
+  {
     id: "custom-cursor",
     sectionId: "app-style",
     labelKey: "settings.controls.customPointer.label",
@@ -1169,7 +1303,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "dice-rolls-as-text",
     sectionId: "app-style",
     labelKey: "settings.controls.diceRollsAsText.label",
-    label: "Show Dice Rolls as Text",
+    label: "Show dice rolls as text",
     description: "Show each roll as a short line of text instead of animated dice.",
     descriptionKey: "settings.search.diceRollsAsText.description",
     aliases: ["dice", "roll", "dice card", "hide dice"],
@@ -1182,7 +1316,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.extensions.revisionHistory.limit",
     label: "Previous revisions to keep",
     description:
-      "Sets how many older versions each Personal or External Extension keeps. Use 0 to keep only the current code. Marinara keeps your extension data even when it removes old versions.",
+      "Sets how many older versions each personal or external extension keeps. Use 0 to keep only the current code. Marinara keeps your extension data even when it removes old versions.",
     descriptionKey: "settings.extensions.revisionHistory.description",
     aliases: ["extension", "retention", "history", "prune", "revisions"],
     kind: "Select",
@@ -1191,7 +1325,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "ui-element-styles",
     sectionId: "app-style",
     labelKey: "settings.controls.uiElementStyles.label",
-    label: "UI Editor",
+    label: "UI editor",
     description: "Pick anything on screen and change its colors, borders, shadow, opacity and text size.",
     descriptionKey: "settings.search.uiElementStyles.description",
     aliases: [
@@ -1236,7 +1370,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "rgb-mode",
     sectionId: "app-style",
     labelKey: "ui.panels.appearancesettings.rgbMode",
-    label: "RGB Mode",
+    label: "RGB mode",
     description: "Cycle the app accent through Marinara's rainbow palette.",
     descriptionKey: "settings.search.rgbMode.description",
     aliases: ["rainbow", "accent", "color"],
@@ -1300,7 +1434,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.controls.chatWidgetButtonSize.label",
     label: "Button size (px)",
     description:
-      "Resize movable chat buttons and their icons independently of Display Size. Reset to keep the current default.",
+      "Resize movable chat buttons and their icons independently of Display size. Reset to keep the current default.",
     descriptionKey: "settings.search.chatWidgetButtonSize.description",
     aliases: ["widget", "icon", "scale", "pixels", "size", "movable", "tracker", "map"],
     kind: "Input",
@@ -1370,7 +1504,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "display-size",
     sectionId: "text-scale",
     labelKey: "ui.panels.appearancesettings.displaySize",
-    label: "Display Size",
+    label: "Display size",
     description: "Adjust the base font size across the app.",
     descriptionKey: "settings.search.displaySize.description",
     aliases: ["font size", "scale", "readability"],
@@ -1381,7 +1515,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "chat-font-size",
     sectionId: "text-scale",
     labelKey: "ui.panels.appearancesettings.chatFontSize",
-    label: "Chat Font Size",
+    label: "Chat font size",
     description: "Adjust the font size of chat messages.",
     descriptionKey: "settings.search.chatFontSize.description",
     aliases: ["text size", "message size", "readability"],
@@ -1389,10 +1523,22 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Slider",
   },
   {
+    id: "chat-picture-size",
+    sectionId: "text-scale",
+    labelKey: "chat.pictureSize.setting",
+    label: "Chat picture size",
+    description:
+      "How large pictures appear in messages and greetings. To change one chat or one picture, right-click the picture, or press and hold it on a touch screen.",
+    descriptionKey: "chat.pictureSize.help",
+    aliases: ["image size", "greeting image size"],
+    keywords: ["picture size", "photo size"],
+    kind: "Select",
+  },
+  {
     id: "chat-text-color",
     sectionId: "text-scale",
     labelKey: "settings.colors.chatText",
-    label: "Chat Text Color",
+    label: "Chat text color",
     description: "Control the main chat message text color.",
     descriptionKey: "settings.search.chatTextColor.description",
     aliases: ["font color", "message color"],
@@ -1403,7 +1549,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "default-dialogue-color",
     sectionId: "text-scale",
     labelKey: "settings.colors.defaultDialogue",
-    label: "Default Dialogue Color",
+    label: "Default dialogue color",
     description: "Choose the dialogue highlight used by cards without their own dialogue color.",
     descriptionKey: "settings.search.defaultDialogueColor.description",
     aliases: ["quote color", "character dialogue", "persona dialogue"],
@@ -1423,7 +1569,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "text-outline-width",
     sectionId: "text-scale",
     labelKey: "ui.panels.appearancesettings.textOutlineStroke",
-    label: "Text Outline / Stroke",
+    label: "Text outline / stroke",
     description: "Tune chat text outline width and color.",
     descriptionKey: "settings.search.textOutlineWidth.description",
     aliases: ["stroke", "outline", "readability"],
@@ -1434,7 +1580,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "conversation-layout",
     sectionId: "chat-display",
     labelKey: "ui.panels.appearancesettings.chatLayout",
-    label: "Chat Layout",
+    label: "Chat layout",
     description: "Switch Conversation messages between linear rows and bubbles.",
     descriptionKey: "settings.search.conversationLayout.description",
     aliases: ["conversation", "bubbles", "linear"],
@@ -1489,7 +1635,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "conversation-avatar-shape",
     sectionId: "chat-display",
     labelKey: "ui.panels.appearancesettings.conversationAvatarShape",
-    label: "Avatar Shape",
+    label: "Avatar shape",
     description: "Choose circular or square avatars in Conversation mode.",
     descriptionKey: "settings.search.conversationAvatarShape.description",
     aliases: ["conversation", "avatar", "circle", "square"],
@@ -1499,7 +1645,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "show-characters-in-persona-pickers",
     sectionId: "message-tools",
     labelKey: "settings.search.showCharactersInPersonaPickers.label",
-    label: "Show Characters in Persona Pickers",
+    label: "Show characters in persona pickers",
     description: "Lets you use a character card as your chat identity.",
     descriptionKey: "settings.controls.showCharactersInPersonaPickers.description",
     aliases: ["persona", "character", "play as", "identity"],
@@ -1519,7 +1665,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "tracker-panel",
     sectionId: "roleplay-tracker",
     labelKey: "ui.panels.trackerpanelappearancedrawer.trackerPanel",
-    label: "Tracker Panel",
+    label: "Tracker panel",
     description: "Show or hide the Roleplay HUD tracker panel.",
     descriptionKey: "settings.search.trackerPanel.description",
     aliases: ["tracker", "hud", "roleplay"],
@@ -1530,8 +1676,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "tracker-replace-hud-icons",
     sectionId: "roleplay-tracker",
     labelKey: "settings.controls.replaceTrackerIcons.label",
-    label: "Dock Tracker Panel to edge",
-    description: "Dock the Tracker Panel at the screen edge.",
+    label: "Dock tracker panel to edge",
+    description: "Dock the tracker panel at the screen edge.",
     descriptionKey: "settings.search.trackerReplaceHudIcons.description",
     aliases: ["tracker", "hud", "icons", "Replace tracker HUD icons"],
     kind: "Toggle",
@@ -1551,7 +1697,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-tracker",
     labelKey: "settings.controls.panelBackground.label",
     label: "Panel background",
-    description: "Pick the Tracker panel background.",
+    description: "Pick the tracker panel background.",
     descriptionKey: "settings.search.trackerPanelBackground.description",
     aliases: ["tracker", "background", "color"],
     kind: "Picker",
@@ -1561,7 +1707,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-tracker",
     labelKey: "ui.panels.trackerpanelappearancedrawer.desktopSize",
     label: "Desktop size",
-    description: "Choose the Tracker panel desktop width.",
+    description: "Choose the tracker panel desktop width.",
     descriptionKey: "settings.search.trackerDesktopSize.description",
     aliases: ["tracker", "width", "compact", "expanded"],
     kind: "Button group",
@@ -1590,7 +1736,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "tracker-docked-thoughts",
     sectionId: "roleplay-tracker",
     labelKey: "settings.controls.alwaysShowDockedThoughts.label",
-    label: "Always show Docked thoughts",
+    label: "Always show docked thoughts",
     description: "Keep docked tracker thoughts visible inside character cards.",
     descriptionKey: "settings.search.trackerDockedThoughts.description",
     aliases: ["tracker", "thoughts", "dock"],
@@ -1610,7 +1756,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "roleplay-vn-display",
     sectionId: "roleplay-messages",
     labelKey: "settings.roleplayVn.enabled",
-    label: "Visual Novel display",
+    label: "Visual novel display",
     description: "Show one completed paragraph at a time above the composer.",
     descriptionKey: "settings.search.roleplayVnDisplay.description",
     aliases: ["roleplay", "vn", "visual novel", "classic", "presentation", "history"],
@@ -1621,7 +1767,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "settings.roleplayVn.autoPlay",
     label: "Auto-play paragraphs",
-    description: "Advance Roleplay Visual Novel paragraphs automatically, waiting for speech when it is playing.",
+    description: "Advance Roleplay visual novel paragraphs automatically, waiting for speech when it is playing.",
     descriptionKey: "settings.roleplayVn.autoPlaySearch",
     aliases: ["roleplay", "vn", "autoplay", "tts", "speech", "reading"],
     kind: "Toggle",
@@ -1631,7 +1777,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "settings.roleplayVn.autoPlayDelay",
     label: "Paragraph delay",
-    description: "Set the time between Roleplay Visual Novel paragraphs when auto-play is enabled.",
+    description: "Set the time between Roleplay visual novel paragraphs when auto-play is enabled.",
     descriptionKey: "settings.roleplayVn.autoPlayDelaySearch",
     aliases: ["roleplay", "vn", "autoplay", "delay", "reading"],
     kind: "Slider",
@@ -1641,7 +1787,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "ui.panels.appearancesettings.dialoguePortraitScale",
     label: "Dialogue portrait scale",
-    description: "Adjust Roleplay Visual Novel portraits.",
+    description: "Adjust Roleplay visual novel portraits.",
     descriptionKey: "settings.search.roleplayVnPortraitScale.description",
     aliases: ["roleplay", "vn", "portrait", "scale"],
     kind: "Slider",
@@ -1651,7 +1797,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "ui.panels.appearancesettings.fullBodySpriteScale",
     label: "Full-body sprite scale",
-    description: "Adjust Roleplay Visual Novel full-body sprites.",
+    description: "Adjust Roleplay visual novel full-body sprites.",
     descriptionKey: "settings.search.roleplayVnSpriteScale.description",
     aliases: ["roleplay", "vn", "sprite", "scale"],
     kind: "Slider",
@@ -1661,7 +1807,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.roleplayChatWidth.label",
     label: "Chat area width",
-    description: "Sets the width of Roleplay text and leaves room for avatars and the Tracker Panel.",
+    description: "Sets the width of Roleplay text and leaves room for avatars and the tracker panel.",
     descriptionKey: "settings.controls.roleplayChatWidth.help",
     aliases: ["roleplay", "text", "width", "resize", "reading", "column", "percentage"],
     kind: "Slider",
@@ -1680,7 +1826,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "roleplay-message-opacity",
     sectionId: "roleplay-messages",
     labelKey: "ui.panels.appearancesettings.roleplayMessagesBackgroundOpacity",
-    label: "Roleplay Messages Background Opacity",
+    label: "Roleplay messages background opacity",
     description: "Adjust roleplay bubble background opacity.",
     descriptionKey: "settings.search.roleplayMessageOpacity.description",
     aliases: ["roleplay", "opacity", "messages"],
@@ -1733,8 +1879,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "narrator-cycling-avatars",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.narratorCyclingAvatars.label",
-    label: "Cycle Narrator avatars",
-    description: "Cycle Narrator avatars or show active characters together.",
+    label: "Cycle narrator avatars",
+    description: "Cycle narrator avatars or show active characters together.",
     descriptionKey: "settings.search.narratorCyclingAvatars.description",
     aliases: ["Narrator's Cycling Avatars", "roleplay", "narrator", "avatars", "cycle", "group"],
     kind: "Toggle",
@@ -1743,8 +1889,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "narrator-avatar-borders",
     sectionId: "roleplay-messages",
     labelKey: "settings.controls.narratorAvatarBorders.label",
-    label: "Color Narrator avatar borders",
-    description: "Outline Narrator avatars in each character's name color.",
+    label: "Color narrator avatar borders",
+    description: "Outline narrator avatars in each character's name color.",
     descriptionKey: "settings.search.narratorAvatarBorders.description",
     aliases: ["Narrator's Avatar Borders", "roleplay", "narrator", "avatars", "border", "outline", "group"],
     keywords: ["name color", "portrait border", "glued side panel"],
@@ -1754,7 +1900,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "roleplay-avatar-style",
     sectionId: "roleplay-messages",
     labelKey: "ui.panels.appearancesettings.roleplayAvatars",
-    label: "Roleplay Avatars",
+    label: "Roleplay avatars",
     description: "Sets the Roleplay avatar style on this device.",
     descriptionKey: "settings.search.roleplayAvatarStyle.description",
     aliases: ["avatar", "portrait", "circles", "rectangles"],
@@ -1837,7 +1983,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.search.weatherEffects.label",
     label: "Weather effects",
     description:
-      "Show the story’s weather in Roleplay and Game. The World State agent sets it, or you can set it in Chat Settings.",
+      "Show the story’s weather in Roleplay and Game. The World State agent sets it, or you can set it in Chat settings.",
     descriptionKey: "settings.search.weatherEffects.description",
     aliases: ["Dynamic weather effects", "weather", "rain", "snow", "fog"],
     keywords: ["rain effect", "snow effect", "weather animation"],
@@ -1847,7 +1993,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "release-channel",
     sectionId: "updates",
     labelKey: "ui.panels.advancedsettings.releaseChannel",
-    label: "Release Channel",
+    label: "Release channel",
     description: "Choose which release channel update checks follow.",
     descriptionKey: "settings.search.releaseChannel.description",
     aliases: ["updates", "branch", "version"],
@@ -1858,7 +2004,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "restart-server",
     sectionId: "updates",
     labelKey: "settings.serverRestart.action",
-    label: "Restart Server",
+    label: "Restart server",
     description: "Restarts the server and stops active generations.",
     descriptionKey: "settings.search.restartServer.description",
     aliases: ["server", "restart", "maintenance", "remote"],
@@ -1869,7 +2015,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "copy-support-diagnostics",
     sectionId: "support-diagnostics",
     labelKey: "settings.search.copySupportDiagnostics.label",
-    label: "Copy Support Diagnostics",
+    label: "Copy support diagnostics",
     description:
       "Copies app version, system, GPU, active model, recovery events and your last recorded Professor Mari request.",
     descriptionKey: "settings.search.copySupportDiagnostics.description",
@@ -2042,6 +2188,45 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
 ] as const;
 
+/** The Android switches in the phone apps, where they are for the app's own notifications on either phone. */
+const PHONE_APP_CONTROLS: readonly SettingsSearchableControlMeta[] = [
+  {
+    id: "mobile-background-notifications",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.automaticReplies.title",
+    label: "Automatic reply notifications",
+    description: "Shows a notification when an automatic Conversation reply arrives.",
+    descriptionKey: "settings.notifications.automaticReplies.help",
+    aliases: ["notifications", "conversation", "background", "autonomous", "system notifications"],
+    keywords: ["push notification", "phone alert"],
+    kind: "Toggle",
+  },
+  {
+    id: "mobile-generation-notifications",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.completion.title",
+    label: "Generation completion notifications",
+    description: "Shows a notification when a generation you requested finishes.",
+    descriptionKey: "settings.notifications.completion.description",
+    aliases: ["notifications", "manual reply", "requested reply", "completion", "system notifications"],
+    kind: "Toggle",
+  },
+];
+
+/** Whether this device has the setting at all; the panel leaves out a control or a section that it does not. */
+export const hasSetting = (id: string) => {
+  if (id === APP_ENGINE_SECTION.id) return IN_PHONE_APP;
+  if (PHONE_SWITCHES_SECTIONS.some((section) => section.id === id)) return RUNS_ON_PHONE;
+  // Only the old Android app (android/) can show or hide the status bar: neither the phone apps nor a browser can.
+  if (id === "android-status-bar") return isMarinaraAndroidShell();
+  if (NEEDS_BROWSER_NOTIFICATIONS.has(id)) return !isInPhoneApp() || "Notification" in window;
+  return !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
+};
+
+export const SETTINGS_SEARCHABLE_CONTROLS = ALL_SETTINGS_CONTROLS.filter((control) => hasSetting(control.id)).map(
+  (control) => (isInPhoneApp() && PHONE_APP_CONTROLS.find(({ id }) => id === control.id)) || control,
+);
+
 export function searchSettings(
   query: string,
   localize: (englishText: string) => string,
@@ -2080,7 +2265,7 @@ export function searchSettings(
     if (!section) continue;
     const value = score(
       [control.label, settingsControlLabel(control, t)],
-      [...control.aliases, ...(control.keywords ?? [])],
+      [...settingsSearchWords(control.aliases, localize), ...(control.keywords ?? [])],
       [control.description, settingsControlDescription(control, t)],
       [
         control.kind,

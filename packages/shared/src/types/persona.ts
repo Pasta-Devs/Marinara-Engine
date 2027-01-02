@@ -1,6 +1,11 @@
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
 import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
-import type { CombatIconChoice, ConvoBehaviorConfig, RPGStatsConfig } from "./character.js";
+import type {
+  CharacterTrackerCustomFieldDefault,
+  CombatIconChoice,
+  ConvoBehaviorConfig,
+  RPGStatsConfig,
+} from "./character.js";
 import type { AvatarCrop } from "./avatar-crop.js";
 
 /** A user persona (the player's character/identity). */
@@ -60,6 +65,8 @@ export interface Persona {
   trackerCardColors: TrackerCardColorConfig;
   /** Persona status bars configuration (Satiety, Energy, etc.) */
   personaStats?: PersonaStatsConfig;
+  /** The Persona Stats custom fields the card starts with (#11940). */
+  trackerCustomFieldDefaults?: CharacterTrackerCustomFieldDefault[];
   /** Tags for organizing personas */
   tags: string[];
   /** Saved Conversation mode activity/status text options for this persona */
@@ -119,13 +126,34 @@ export interface TrackerCardColorConfig {
   portraitZoom?: number;
 }
 
-/** A single persona status bar definition. */
+/** Which end of a status bar is the bad one. Missing means `low_bad`. */
+export type PersonaStatBarDirection = "low_bad" | "high_bad" | "neutral";
+
+/** One stretch of a status bar: what a value from `min` to `max` means. */
+export interface PersonaStatRange {
+  min: number;
+  max: number;
+  label: string;
+  /** The bar's fill while the value is in this range. */
+  color?: string;
+  /** What the story's model reads while the value is in this range. Macros run each time a prompt is built. */
+  effect?: string;
+}
+
+/** A single persona status bar definition. Only name, value, max and color are ever copied into a chat's tracker. */
 export interface PersonaStatBar {
   name: string;
   value: number;
   max: number;
   /** Hex color for the stat bar */
   color: string;
+  /** The lowest value. Missing means 0. */
+  min?: number;
+  direction?: PersonaStatBarDirection;
+  /** How the bar is to be tracked. Only the Persona Stats agent reads it. */
+  trackingNote?: string;
+  /** What the values mean. The first range that holds the value counts. */
+  ranges?: PersonaStatRange[];
 }
 
 /** Configuration for persona status bars (needs/physical state). */

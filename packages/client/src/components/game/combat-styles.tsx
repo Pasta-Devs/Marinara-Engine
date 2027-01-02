@@ -1,6 +1,6 @@
 // Combat styles (issue #8109): the seam a combat presentation plugs into, so the game surface asks
 // the active style how to start, draw and lay out a battle instead of branching on style names.
-// Classic and Tactical are registered here through the same seam, so they behave exactly as before.
+// Classic, Tactical, Choose Your Action and Narrated are registered here through the same seam.
 // A client that carries its own style registers it once at load with registerCombatStyle().
 import { lazy, type ComponentProps, type ReactNode } from "react";
 import {
@@ -12,6 +12,7 @@ import {
   type TacticalBattlefieldBrief,
   type TacticalCombatState,
 } from "@marinara-engine/shared";
+import { openCyaFight, useCyaFightStore } from "../../stores/cya-fight.store";
 
 const GameCombatUI = lazy(async () => {
   const module = await import("./GameCombatUI");
@@ -21,6 +22,11 @@ const GameCombatUI = lazy(async () => {
 const TacticalCombatUI = lazy(async () => {
   const module = await import("./TacticalCombatUI");
   return { default: module.TacticalCombatUI };
+});
+
+const CyaCombatUI = lazy(async () => {
+  const module = await import("./CyaCombatUI");
+  return { default: module.CyaCombatUI };
 });
 
 type ClassicProps = ComponentProps<typeof GameCombatUI>;
@@ -62,6 +68,10 @@ export interface CombatSurfaceContext {
     voicedSpeakerNames: ClassicProps["voicedCombatSpeakerNames"];
     voiceVolume: ClassicProps["gameVoiceVolume"];
   };
+  /** The party's fight pictures by name. */
+  portraits: Readonly<Record<string, string>>;
+  /** What the Game Master last told, as the player reads it. */
+  story: string;
   /** Whether the Game Master is writing. */
   isStreaming: boolean;
   /** The surface's own battle controls (logs, back to the turn before the fight). */
@@ -147,9 +157,28 @@ const tacticalStyle: CombatStyleSurface = {
     ) : null,
 };
 
+/** No battle screen: the scene's state is all there is to a narrated fight, and the Game Master ends it. */
+const narratedStyle: CombatStyleSurface = {
+  start: () => true,
+  render: () => null,
+};
+
+/** Choose Your Action: the server plays the fight by its rules and keeps it, under the message that started it. */
+const cyaStyle: CombatStyleSurface = {
+  start: (ctx) => {
+    openCyaFight(ctx.chatId, ctx.messageId);
+    return true;
+  },
+  isActive: (chatId) => useCyaFightStore.getState().open?.chatId === chatId,
+  subscribe: (onChange) => useCyaFightStore.subscribe(onChange),
+  render: (ctx) => <CyaCombatUI key={`${ctx.chatId}:${ctx.anchorMessageId}`} ctx={ctx} />,
+};
+
 const builtInStyles: Record<BuiltInGameCombatStyle, CombatStyleSurface> = {
   classic: classicStyle,
   tactical: tacticalStyle,
+  cya: cyaStyle,
+  narrated: narratedStyle,
 };
 
 const registeredStyles = new Map<string, CombatStyleSurface>(Object.entries(builtInStyles));
@@ -157,6 +186,9 @@ const registeredStyles = new Map<string, CombatStyleSurface>(Object.entries(buil
 export function isBuiltInCombatStyle(id: string | null | undefined): id is BuiltInGameCombatStyle {
   return !!id && (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id);
 }
+
+/** The two whose fight the Engine's combat director can run on Marinara's own battle screens. */
+export const isBattleStyle = (id: string): id is "classic" | "tactical" => id === "classic" || id === "tactical";
 
 /**
  * Adds a combat style under `id`. The built-in styles cannot be replaced. Returns a function that
@@ -211,18 +243,27 @@ export function offerCombatStart(
 }
 
 /**
- * The pin and anchor of a fight a registered style took over, from a saved combat snapshot: such a
- * fight saves no party, only those two. `style` is null when that style does not report the fight
- * as live for `chatId` (or is gone), so the save is stale. Null for any other snapshot, which restores as before.
+ * The pin and anchor of a fight its style took over (a registered style's, or a narrated one), from a saved
+ * combat snapshot: such a fight saves no party, only those two. `style` is null when that style does not
+ * report the fight as live for `chatId` (or is gone), so the save is stale. Null for any other snapshot,
+ * which restores in the ordinary way.
  */
 export function styleOwnedFightFromSnapshot(
   snapshot:
     { party?: unknown[] | null; combatStyle?: string | null; startMessageId?: string | null } | null | undefined,
   chatId: string,
 ): { style: GameCombatStyle | null; startMessageId: string | null } | null {
-  if (!snapshot || snapshot.party?.length || !snapshot.combatStyle || isBuiltInCombatStyle(snapshot.combatStyle)) {
-    return null;
+  if (!snapshot || snapshot.party?.length || !snapshot.combatStyle) return null;
+  // Nothing but the scene's state keeps a narrated fight going, and the caller reads that.
+  if (snapshot.combatStyle === "narrated") {
+    return { style: "narrated", startMessageId: snapshot.startMessageId ?? null };
   }
+  if (snapshot.combatStyle === "cya") {
+    // The server has it: the screen asks for it by the message that started it.
+    if (snapshot.startMessageId) openCyaFight(chatId, snapshot.startMessageId);
+    return { style: snapshot.startMessageId ? "cya" : null, startMessageId: snapshot.startMessageId ?? null };
+  }
+  if (isBuiltInCombatStyle(snapshot.combatStyle)) return null;
   // A fight without a party shows only while its style reports it (isActive), so a style that
   // does not report this one live, has no isActive, or is no longer registered leaves a stale save.
   const surface = registeredStyles.get(snapshot.combatStyle);

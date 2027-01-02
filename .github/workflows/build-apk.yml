@@ -131,10 +131,9 @@ jobs:
           done
           gh release view "$TAG" --json body -q .body > release-body.md
           if ! grep -Eiq '^> \*\*Android APK notice:\*\*' release-body.md; then
-            printf '%s\n' \
-              '> [!IMPORTANT]' \
-              '> **Android APK notice:** The APK is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android'\''s installer, and start Marinara through Termux after Android permission prompts. Follow the [Android wrapper guide](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/android/README.md) if Android blocks the bootstrap handoff.' \
-              '' > release-body-with-apk-notice.md
+            # The text that Publish GitHub Release puts above the notes, from the tag's own checkout. The script of a tag
+            # up to v2.5.4 does not export it: that release's notes stay as they are, and the APK is still attached.
+            node --input-type=module -e 'import * as notes from "./scripts/render-release-notes.mjs"; process.stdout.write(notes.androidApkNotice?.(process.argv[1]) ?? "")' "${TAG#v}" > release-body-with-apk-notice.md
             cat release-body.md >> release-body-with-apk-notice.md
             gh release edit "$TAG" --notes-file release-body-with-apk-notice.md
           fi

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createServer, type Server } from "node:http";
-import { WORLD_GENERATOR_VERSION, WORLD_STARTER_KITS, compileGameWorld, parseWorldKit } from "@marinara-engine/shared";
+import { WORLD_GENERATOR_VERSION, WORLD_STARTER_KITS, parseWorldKit } from "@marinara-engine/shared";
 import { openGame } from "./game-ruleset-fight-fixture.js";
 
 /**
@@ -131,7 +131,7 @@ test("the party goes inside a building it walked to, and the next turn tells wha
     // and until then they sit outside the region. The click waits for that.
     await people.first().click();
     const personCard = page.locator('[data-component="TownInterior.Card"]');
-    await expect(personCard).toContainText("Here, awake");
+    await expect(personCard).toContainText("Here and awake");
     await page.screenshot({ path: testInfo.outputPath("inside.png") });
 
     // Back outside, to the street.

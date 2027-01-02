@@ -1,5 +1,5 @@
 // React side of click-to-load for images from other websites (see remote-image-policy.ts).
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { cloneElement, createContext, useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { heldRemoteImageHref, loadRemoteImage, useRemoteImagePolicy } from "./remote-image-policy";
 import { remoteImageHost } from "./remote-images";
@@ -55,9 +55,11 @@ export const MessageImageOpenContext = createContext<
 export function MessageImage({ src, alt, className }: { src: string; alt: string; className: string }) {
   const { t } = useTranslation();
   const open = useContext(MessageImageOpenContext);
-  const image = (
+  const plain = (
     <img src={src} alt={alt} className={className} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
   );
+  // Lets the chat size it (ChatPictureSizeControl).
+  const image = cloneElement(plain, { "data-chat-picture": true } as object);
   return (
     <RemoteImageGate src={src}>
       {open ? (

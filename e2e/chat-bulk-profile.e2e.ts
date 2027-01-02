@@ -1,6 +1,8 @@
 // The chats list's select mode applies a settings profile to many chats at once (#10603). A profile with autonomous
 // messages and cross-chat awareness off turns both off in every picked chat, while each keeps its own Model.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { chooseMoreAction } from "./library-toolbar.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { readFileSync } from "node:fs";
@@ -104,6 +106,7 @@ test("Profile in select mode turns the picked chats quiet and keeps their Model"
 
     const sidebar = page.locator('[data-component="ChatSidebar"]');
     await expect(sidebar).toBeVisible();
+    await waitForSidebar(page);
     await chooseMoreAction(sidebar, "Select chats");
     for (const chat of chats) await sidebar.locator(`[data-chat-id="${chat.id}"]`).click();
 
@@ -118,6 +121,7 @@ test("Profile in select mode turns the picked chats quiet and keeps their Model"
     await expect(picker).toBeVisible();
     await settled(picker);
     await page.screenshot({ path: testInfo.outputPath("picker.png") });
+    await waitForPickerWindow(picker);
     await picker.getByRole("button", { name: profileName, exact: true }).click();
 
     const confirm = page.getByRole("dialog", { name: `Apply ${profileName} to 2 chats?` });
@@ -128,6 +132,7 @@ test("Profile in select mode turns the picked chats quiet and keeps their Model"
     await expect(switchAll).not.toBeChecked();
     await settled(confirm);
     await page.screenshot({ path: testInfo.outputPath("confirm.png") });
+    await waitForPickerWindow(confirm);
     await confirm.getByRole("button", { name: "Apply profile", exact: true }).click();
 
     await expect(page.getByText(`Applied ${profileName} to 2 chats`)).toBeVisible();

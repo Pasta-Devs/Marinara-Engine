@@ -1,21 +1,24 @@
-const PARAMETER_LABELS: Record<string, string> = {
-  temperature: "Temperature",
-  temp: "Temperature",
-  max_tokens: "Max Output Tokens",
-  max_completion_tokens: "Max Output Tokens",
-  max_output_tokens: "Max Output Tokens",
-  maxTokens: "Max Output Tokens",
-  top_p: "Top P",
-  topP: "Top P",
-  top_k: "Top K",
-  topK: "Top K",
-  frequency_penalty: "Frequency",
-  frequencyPenalty: "Frequency",
-  presence_penalty: "Presence",
-  presencePenalty: "Presence",
-  reasoning_effort: "Reasoning Effort",
-  reasoningEffort: "Reasoning Effort",
-  verbosity: "Verbosity",
+import { translate } from "../localization/i18n";
+
+/** The labels Chat Settings gives the parameters, by the names providers use for them. */
+const PARAMETER_LABEL_KEYS: Record<string, string> = {
+  temperature: "ui.ui.generationparametersfields.temperature",
+  temp: "ui.ui.generationparametersfields.temperature",
+  max_tokens: "ui.agents.agenteditor.maxOutputTokens",
+  max_completion_tokens: "ui.agents.agenteditor.maxOutputTokens",
+  max_output_tokens: "ui.agents.agenteditor.maxOutputTokens",
+  maxTokens: "ui.agents.agenteditor.maxOutputTokens",
+  top_p: "ui.ui.generationparametersfields.topP",
+  topP: "ui.ui.generationparametersfields.topP",
+  top_k: "ui.ui.generationparametersfields.topK",
+  topK: "ui.ui.generationparametersfields.topK",
+  frequency_penalty: "ui.ui.generationparametersfields.frequency",
+  frequencyPenalty: "ui.ui.generationparametersfields.frequency",
+  presence_penalty: "ui.ui.generationparametersfields.presence",
+  presencePenalty: "ui.ui.generationparametersfields.presence",
+  reasoning_effort: "ui.ui.generationparametersfields.reasoningEffort",
+  reasoningEffort: "ui.ui.generationparametersfields.reasoningEffort",
+  verbosity: "ui.ui.generationparametersfields.verbosity",
 };
 
 const CONCURRENCY_LIMIT_PATTERN =
@@ -34,7 +37,8 @@ function normalizeParameterName(raw: string) {
 
 function labelParameter(raw: string) {
   const normalized = normalizeParameterName(raw);
-  return PARAMETER_LABELS[normalized] ?? PARAMETER_LABELS[normalized.replace(/-/g, "_")] ?? normalized;
+  const labelKey = PARAMETER_LABEL_KEYS[normalized] ?? PARAMETER_LABEL_KEYS[normalized.replace(/-/g, "_")];
+  return labelKey ? translate(labelKey) : normalized;
 }
 
 function extractParameter(message: string, patterns: RegExp[]) {
@@ -57,13 +61,13 @@ export function formatGenerationParameterError(message: string): string {
   if (isPrivilegedAccessError(message)) return message;
 
   if (isConcurrencyLimitError(message)) {
-    return `The provider's concurrency limit was reached. Wait for another generation to finish, then try again. Provider message: ${message}`;
+    return translate("generation.parameterError.concurrency", { message });
   }
 
   // Gemini refusing a tool call sent back without its thought signature is not a parameter anybody
   // can switch on: its "is required" read as one sent players hunting for a setting that is not there.
   if (/\bthought[_ ]?signature\b/i.test(message) && /\bmissing\b|\bis required\b|\bwithout\b/i.test(message)) {
-    return `The model refused a tool call that was sent back without its thought signature. This is not a setting: try again, and if it keeps happening, report it with the connection's provider and model. Provider message: ${message}`;
+    return translate("generation.parameterError.thoughtSignature", { message });
   }
 
   const unsupported = extractParameter(message, [
@@ -73,14 +77,14 @@ export function formatGenerationParameterError(message: string): string {
     /\b(?:does not|doesn't) (?:accept|support)\b.{0,40}\b(?:argument|parameter|field)\b[:\s]+([A-Za-z0-9_.-]+)/i,
   ]);
   if (unsupported) {
-    return `The model does not accept the ${unsupported} parameter. Go to Chat Settings > Advanced Parameters and turn off Send for ${unsupported}.`;
+    return translate("generation.parameterError.unsupported", { name: unsupported });
   }
   if (
     /\bunsupported parameters?\b|\bunknown parameters?\b|\bunrecognized (?:request )?(?:argument|parameter)/i.test(
       message,
     )
   ) {
-    return "The model does not accept one of the enabled advanced parameters. Go to Chat Settings > Advanced Parameters and turn off Send for unsupported fields, then try again.";
+    return translate("generation.parameterError.unsupportedUnknown");
   }
 
   const missing = extractParameter(message, [
@@ -90,12 +94,12 @@ export function formatGenerationParameterError(message: string): string {
   ]);
   if (missing) {
     if (missing.toLowerCase() === "model") {
-      return "The provider says the model field is missing. Marinara now sends the configured connection model automatically; if this keeps happening, remove any custom request parameter named model or re-save the connection's model.";
+      return translate("generation.parameterError.missingModel");
     }
-    return `The model says the ${missing} parameter is required. Go to Chat Settings > Advanced Parameters and turn on Send for ${missing}.`;
+    return translate("generation.parameterError.required", { name: missing });
   }
   if (/\bmissing (?:required )?parameters?\b|\brequired parameters?\b/i.test(message)) {
-    return "The model says a required advanced parameter is missing. Go to Chat Settings > Advanced Parameters and turn on Send for the required field, then try again.";
+    return translate("generation.parameterError.requiredUnknown");
   }
 
   return message;

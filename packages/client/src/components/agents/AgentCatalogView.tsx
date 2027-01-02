@@ -16,18 +16,22 @@ import {
 import { toast } from "sonner";
 import { readAppError, type CapabilityCatalogPackage } from "@marinara-engine/shared";
 import {
+  packageRunsHere,
   useCapabilityAgentRegistry,
   useCapabilityCatalog,
   useInstallAllCapabilityPackages,
   useInstallCapabilityPackage,
   useInstalledCapabilityPackages,
+  isInstalledCapabilityStarting,
   useUninstallAllCapabilityPackages,
   useUninstallCapabilityPackage,
 } from "../../hooks/use-capability-packages";
+import { PackageStartState } from "./PackageStartState";
 import { useCustomAgentRepositories } from "../../hooks/use-custom-agent-repositories";
 import { useChatCounts } from "../../hooks/use-chats";
 import { ApiError, getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { resolveCapabilityCatalogEntryDisplay } from "../../lib/capability-package-localization";
 import { notifyDecisionImport } from "../../lib/decision-import-notice";
@@ -39,9 +43,11 @@ import { CustomAgentRepositoriesModal } from "./CustomAgentRepositoriesModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   checkReasonOf,
+  getsAgain,
   hasUpdate,
   ORGANIZER_SECTIONS,
   packageModes,
+  runnableFirst,
   sectionLabelKey,
   sectionOf,
   taglineOf,
@@ -64,6 +70,7 @@ import { SurfaceBackButton } from "../ui/SurfaceBackButton";
 import { SurfaceCloseButton } from "../ui/SurfaceCloseButton";
 import { Spinner } from "../ui/Spinner";
 import { SearchInput } from "../ui/SearchInput";
+import { translate } from "../../localization/i18n";
 
 type BulkActionProgress = {
   action: "install" | "uninstall";
@@ -72,12 +79,12 @@ type BulkActionProgress = {
 };
 
 function catalogErrorDescription(error: unknown) {
-  const offlineSuffix = "Installed agents remain available offline.";
   if (error instanceof ApiError) {
-    return `Marinara Engine returned HTTP ${error.status}: ${error.message}. ${offlineSuffix}`;
+    return translate("ui.agents.agentcatalogview.catalogHttpError", { status: error.status, message: error.message });
   }
-  if (error instanceof Error && error.message) return `${error.message}. ${offlineSuffix}`;
-  return `Marinara Engine could not load the official catalog. ${offlineSuffix}`;
+  if (error instanceof Error && error.message)
+    return translate("ui.agents.agentcatalogview.catalogError", { message: error.message });
+  return translate("ui.agents.agentcatalogview.catalogLoadError");
 }
 
 /** The Agent Organizer: browse, install, update and remove downloadable agents. */
@@ -87,8 +94,8 @@ export function AgentCatalogView() {
   const closeAgentCatalog = useUIStore((state) => state.closeAgentCatalog);
   const initialPackageId = useUIStore((state) => state.agentCatalogInitialPackageId);
   const setAgentCatalogPage = useUIStore((state) => state.setAgentCatalogPage);
-  const catalog = useCapabilityCatalog();
-  const installed = useInstalledCapabilityPackages();
+  const catalog = useCapabilityCatalog(true, true);
+  const installed = useInstalledCapabilityPackages(true, true);
   const install = useInstallCapabilityPackage();
   const uninstall = useUninstallCapabilityPackage();
   const installAll = useInstallAllCapabilityPackages();
@@ -125,8 +132,12 @@ export function AgentCatalogView() {
     return ids;
   }, [capabilityAgents.data]);
   const all = useMemo(() => {
-    const packages = catalog.data?.packages;
-    if (!packages) return [];
+    if (!catalog.data) return [];
+    // A phone keeps an installed version it runs when the catalog's newer one would not run there: no update is shown.
+    const packages = catalog.data.packages.map((entry) => {
+      const item = installedById.get(entry.manifest.id);
+      return item && packageRunsHere(item) && !packageRunsHere(entry) ? { ...entry, manifest: item.manifest } : entry;
+    });
     const listed = new Set(packages.map((entry) => entry.manifest.id));
     // Installed packages that left the catalog (like the retired Slurp Legacy) stay listed so they can be uninstalled.
     const retired = (installed.data ?? [])
@@ -136,8 +147,8 @@ export function AgentCatalogView() {
         category: "misc" as const,
         artifact: { url: "", sha256: "", bytes: 0 },
       }));
-    return [...packages, ...retired];
-  }, [catalog.data, installed.data]);
+    return runnableFirst([...packages, ...retired]);
+  }, [catalog.data, installed.data, installedById]);
   const entries = useMemo(
     () => (modeFilter === "all" ? all : all.filter((entry) => packageModes(entry.manifest.id).includes(modeFilter))),
     [all, modeFilter],
@@ -174,7 +185,9 @@ export function AgentCatalogView() {
     // Until the installed list loads, every package would look installable.
     () =>
       installed.data
-        ? all.filter((entry) => !installedById.has(entry.manifest.id)).map((entry) => entry.manifest.id)
+        ? all
+            .filter((entry) => !installedById.has(entry.manifest.id) && packageRunsHere(entry))
+            .map((entry) => entry.manifest.id)
         : [],
     [all, installed.data, installedById],
   );
@@ -211,7 +224,7 @@ export function AgentCatalogView() {
   }, [setAgentCatalogPage, viewedAgentId]);
 
   const handleInstall = async (entry: CapabilityCatalogPackage) => {
-    const isUpdate = installedById.has(entry.manifest.id);
+    const isUpdate = installedById.has(entry.manifest.id) && !getsAgain(entry, installedById.get(entry.manifest.id));
     try {
       const result = await install.mutateAsync({
         id: entry.manifest.id,
@@ -222,9 +235,13 @@ export function AgentCatalogView() {
       toast.success(
         result.status === "restart-required"
           ? localizeUi(
-              isUpdate
-                ? "ui.agents.agentcatalogview.agentUpdatedRestartRequired"
-                : "ui.agents.agentcatalogview.agentInstalledRestartRequired",
+              RUNS_ON_PHONE
+                ? isUpdate
+                  ? "ui.agents.agentcatalogview.agentUpdatedReopenApp"
+                  : "ui.agents.agentcatalogview.agentInstalledReopenApp"
+                : isUpdate
+                  ? "ui.agents.agentcatalogview.agentUpdatedRestartRequired"
+                  : "ui.agents.agentcatalogview.agentInstalledRestartRequired",
             )
           : localizeUi(
               isUpdate
@@ -251,9 +268,12 @@ export function AgentCatalogView() {
       const result = await uninstall.mutateAsync(entry.manifest.id);
       toast.success(
         result.restartRequired
-          ? localizeUi("ui.agents.agentcatalogview.value1UninstalledRestartMarinaraEngineToFinishRemoval", {
-              value1: entry.manifest.name,
-            })
+          ? localizeUi(
+              RUNS_ON_PHONE
+                ? "ui.agents.agentcatalogview.value1UninstalledReopenApp"
+                : "ui.agents.agentcatalogview.value1UninstalledRestartMarinaraEngineToFinishRemoval",
+              { value1: entry.manifest.name },
+            )
           : localizeUi("ui.agents.agentcatalogview.value1Uninstalled", { value1: entry.manifest.name }),
       );
     } catch (error) {
@@ -320,9 +340,11 @@ export function AgentCatalogView() {
     else
       toast.success(
         localizeUi(
-          restartRequired
-            ? "ui.agents.agentupdateprompter.updatesAppliedRestartRequired"
-            : "ui.agents.agentupdateprompter.updatesAppliedReadyToUse",
+          !restartRequired
+            ? "ui.agents.agentupdateprompter.updatesAppliedReadyToUse"
+            : RUNS_ON_PHONE
+              ? "ui.agents.agentupdateprompter.updatesAppliedReopenApp"
+              : "ui.agents.agentupdateprompter.updatesAppliedRestartRequired",
         ),
       );
   };
@@ -343,19 +365,29 @@ export function AgentCatalogView() {
       if (result.failures.length === 0) {
         toast.success(
           result.restartRequired
-            ? localizeUi("ui.agents.agentcatalogview.value1AgentsInstalledRestartMarinaraEngineToFinishSetup", {
-                value1: result.succeeded.length,
-              })
-            : localizeUi("ui.agents.agentcatalogview.value1AgentsInstalledAndReadyToUse", {
-                value1: result.succeeded.length,
+            ? localizeUi(
+                RUNS_ON_PHONE
+                  ? "ui.agents.agentcatalogview.agentsInstalledReopenApp"
+                  : "ui.agents.agentcatalogview.agentsInstalledRestart",
+                { count: result.succeeded.length },
+              )
+            : localizeUi("ui.agents.agentcatalogview.agentsReadyToUse", {
+                count: result.succeeded.length,
               }),
         );
       } else {
         const firstFailure = result.failures[0];
         const description = firstFailure
-          ? getPrivilegedActionErrorMessage(firstFailure.error, `${firstFailure.id} could not be installed.`)
+          ? getPrivilegedActionErrorMessage(
+              firstFailure.error,
+              localizeUi("ui.agents.agentcatalogview.couldNotInstall", { name: firstFailure.id }),
+            )
           : undefined;
-        const message = `${result.succeeded.length} of ${total} agents installed. ${result.failures.length} failed.`;
+        const message = localizeUi("ui.agents.agentcatalogview.someInstalled", {
+          done: result.succeeded.length,
+          count: total,
+          failed: result.failures.length,
+        });
         if (result.succeeded.length === 0) toast.error(message, { description });
         else toast.warning(message, { description });
       }
@@ -372,7 +404,7 @@ export function AgentCatalogView() {
     if (installedPackageIds.length === 0 || packageActionPending) return;
     const total = installedPackageIds.length;
     const confirmed = await showConfirmDialog({
-      title: localizeUi("ui.agents.agentcatalogview.uninstallAllValue1Agents", { value1: total }),
+      title: localizeUi("ui.agents.agentcatalogview.uninstallAllAgents", { count: total }),
       message: localizeUi("ui.agents.agentcatalogview.everyDownloadedPackageActiveChatSelectionAndAgentConfiguration"),
       confirmLabel: localizeUi("ui.agents.agentcatalogview.uninstallAll"),
       tone: "destructive",
@@ -388,17 +420,27 @@ export function AgentCatalogView() {
       if (result.failures.length === 0) {
         toast.success(
           result.restartRequired
-            ? localizeUi("ui.agents.agentcatalogview.value1AgentsUninstalledRestartMarinaraEngineToFinishRemoval", {
-                value1: result.succeeded.length,
-              })
-            : localizeUi("ui.agents.agentcatalogview.value1AgentsUninstalled", { value1: result.succeeded.length }),
+            ? localizeUi(
+                RUNS_ON_PHONE
+                  ? "ui.agents.agentcatalogview.agentsUninstalledReopenApp"
+                  : "ui.agents.agentcatalogview.agentsUninstalledRestart",
+                { count: result.succeeded.length },
+              )
+            : localizeUi("ui.agents.agentcatalogview.agentsUninstalled", { count: result.succeeded.length }),
         );
       } else {
         const firstFailure = result.failures[0];
         const description = firstFailure
-          ? getPrivilegedActionErrorMessage(firstFailure.error, `${firstFailure.id} could not be uninstalled.`)
+          ? getPrivilegedActionErrorMessage(
+              firstFailure.error,
+              localizeUi("ui.agents.agentcatalogview.couldNotUninstall", { name: firstFailure.id }),
+            )
           : undefined;
-        const message = `${result.succeeded.length} of ${total} agents uninstalled. ${result.failures.length} failed.`;
+        const message = localizeUi("ui.agents.agentcatalogview.someUninstalled", {
+          done: result.succeeded.length,
+          count: total,
+          failed: result.failures.length,
+        });
         if (result.succeeded.length === 0) toast.error(message, { description });
         else toast.warning(message, { description });
       }
@@ -445,20 +487,26 @@ export function AgentCatalogView() {
           icon: <Info size="0.85rem" />,
           onSelect: () => go({ kind: "agent", id: entry.manifest.id }),
         },
-        isInstalled
-          ? {
-              label: localizeUi("ui.agents.agentcatalogview.uninstall"),
-              icon: <Trash2 size="0.85rem" />,
-              destructive: true,
-              disabled: packageActionPending,
-              onSelect: () => void handleUninstall(entry),
-            }
-          : {
-              label: localizeUi("ui.agents.organizer.get"),
-              icon: <Download size="0.85rem" />,
-              disabled: packageActionPending,
-              onSelect: () => void handleInstall(entry),
-            },
+        ...(isInstalled
+          ? [
+              {
+                label: localizeUi("ui.agents.agentcatalogview.uninstall"),
+                icon: <Trash2 size="0.85rem" />,
+                destructive: true,
+                disabled: packageActionPending,
+                onSelect: () => void handleUninstall(entry),
+              },
+            ]
+          : packageRunsHere(entry)
+            ? [
+                {
+                  label: localizeUi("ui.agents.organizer.get"),
+                  icon: <Download size="0.85rem" />,
+                  disabled: packageActionPending,
+                  onSelect: () => void handleInstall(entry),
+                },
+              ]
+            : []),
       ];
     }
     return [
@@ -629,7 +677,7 @@ export function AgentCatalogView() {
         entries={entries}
         kits={(catalog.data?.kits ?? []).map((kit) => ({
           ...kit,
-          entries: all.filter((entry) => kit.packages.includes(entry.manifest.id)),
+          entries: all.filter((entry) => kit.packages.includes(entry.manifest.id) && packageRunsHere(entry)),
         }))}
         onUpdateAll={() => void handleUpdateAll()}
         onInstallKit={(kitEntries) =>
@@ -790,6 +838,8 @@ export function AgentCatalogView() {
                                       <span className="text-xs font-semibold text-[var(--marinara-app-accent-static)]">
                                         {localizeUi("ui.agents.organizer.needsCheck")}
                                       </span>
+                                    ) : installed && isInstalledCapabilityStarting(installed) ? (
+                                      <PackageStartState pkg={installed} />
                                     ) : hasUpdate(entry, installed) ? (
                                       <span className="text-xs font-semibold text-[var(--marinara-chat-chrome-highlight-text,var(--primary))]">
                                         {localizeUi("ui.agents.agentcatalogview.update")}

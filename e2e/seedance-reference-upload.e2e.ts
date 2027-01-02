@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { chooseOption } from "./select-field.js";
 
@@ -10,6 +11,7 @@ async function openConnection(page: Page, id: string) {
     const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
     useUIStore.getState().openConnectionDetail(connectionId);
   }, id);
+  await waitForModelEditor(page);
 }
 
 async function reopenConnection(page: Page, id: string) {

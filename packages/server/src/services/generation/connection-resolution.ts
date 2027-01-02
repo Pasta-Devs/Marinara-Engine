@@ -6,6 +6,7 @@ import {
   type ChatModelOverride,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { asksPermission } from "../connections/provider-permission.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
 import { notifyGenerationFallback, type GenerationFallbackNotifier } from "./fallback-notification.js";
 
@@ -46,6 +47,20 @@ export function applyChatModelOverride<T extends { id: string }>(conn: T, overri
 }
 
 /**
+ * Whether a phone holds the chat's Model back until the person allows its provider, so that a message nobody asked for
+ * waits instead of failing at every check. A chat without a Model answers through the Main default.
+ */
+export async function chatWaitsForPermission(
+  connections: Pick<ConnectionsStorage, "unavailableReason" | "getDefault" | "listRandomPool">,
+  connectionId: string | null,
+): Promise<boolean> {
+  if (!asksPermission) return false;
+  if (connectionId === "random") return (await connections.listRandomPool()).length === 0;
+  if (!connectionId) return (await connections.getDefault()) === null;
+  return (await connections.unavailableReason(connectionId))?.reason === "permission";
+}
+
+/**
  * `getWithKey` returns null for a Model that does not exist and for one that is blocked (under import review,
  * or its Connection is off, under review or a hosted one without a key). Either way generation goes through a
  * fallback and the user is told why: a blocked Model uses the main fallback, a missing one the Main default
@@ -79,7 +94,8 @@ export async function resolveChatConnectionOrFallback(
     : deletedModel
       ? { reason: "deleted" as const, row: null }
       : null;
-  if (!unavailable) return null;
+  // A Model that waits for the person's permission on a phone is asked about, not replaced.
+  if (!unavailable || unavailable.reason === "permission") return null;
 
   let fallback = null;
   if (unavailable.reason === "deleted" && connections.getDefault) {

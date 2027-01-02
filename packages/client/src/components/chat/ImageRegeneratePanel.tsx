@@ -33,6 +33,7 @@ import { Slider } from "../ui/Slider";
 import { MAX_MASK_BRUSH_PX, MIN_MASK_BRUSH_PX, type MaskTool } from "../ui/ImageMaskCanvas";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { Spinner } from "../ui/Spinner";
+import { Textarea } from "../ui/Input";
 
 /**
  * Where Regenerate and Revise send the draft. Chat gallery images use the gallery routes; Professor Mari's preview
@@ -78,10 +79,6 @@ interface ImageRegeneratePanelProps {
   disabled?: boolean;
 }
 
-// Same field as InlineChatCardEditor: the chat chrome input tokens follow every theme and chat style,
-// where raw --background turned into the default dark theme's navy.
-const FIELD_CLASS =
-  "min-h-11 w-full resize-y rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] px-3 py-2 text-sm leading-relaxed text-[var(--marinara-chat-chrome-panel-text)] outline-none transition-colors placeholder:text-[var(--marinara-chat-chrome-panel-muted)]/55 focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-1 focus:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:opacity-60";
 const LABEL_CLASS = "text-xs font-semibold text-[var(--foreground)]";
 const BUTTON_CLASS =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50";
@@ -258,14 +255,14 @@ function PromptField({
           <RotateCcw size="1rem" aria-hidden />
         </button>
       </div>
-      <textarea
+      <Textarea
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
         rows={rows}
         spellCheck={false}
-        className={FIELD_CLASS}
+        className="w-full resize-y"
       />
     </div>
   );
@@ -323,7 +320,7 @@ function PlacementFields({
             disabled={disabled}
             value={valueOf(axis)}
             placeholder={t("ui.chat.imageregeneratepanel.positionAutomatic")}
-            className={FIELD_CLASS}
+            className="mari-chrome-field w-full pointer-coarse:min-h-11"
             onCommit={(value) => commit(axis, value)}
           />
         </label>
@@ -842,14 +839,14 @@ export function ImageRegeneratePanel({
 
           <label className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
             <span className={LABEL_CLASS}>{t("ui.chat.imageregeneratepanel.guidance")}</span>
-            <textarea
+            <Textarea
               value={guidance}
               onChange={(event) => setGuidance(event.target.value)}
               disabled={busy}
               rows={2}
               maxLength={4000}
               placeholder={t("ui.chat.imageregeneratepanel.guidancePlaceholder")}
-              className={FIELD_CLASS}
+              className="w-full resize-y"
             />
           </label>
 
@@ -866,7 +863,6 @@ export function ImageRegeneratePanel({
               defaultLabel={regenerator?.defaultConnectionLabel ?? t("ui.chat.imageregeneratepanel.chatConnection")}
               inherits={regenerator ? undefined : { connectionId: inheritedConnection?.connectionId ?? null }}
               disabled={busy}
-              className="min-h-11"
             />
           </div>
 

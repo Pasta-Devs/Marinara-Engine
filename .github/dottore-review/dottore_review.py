@@ -6,6 +6,7 @@ import fnmatch
 import hashlib
 import itertools
 import json
+import math
 import os
 import pathlib
 import posixpath
@@ -16,7 +17,8 @@ import sys
 import threading
 import time
 import traceback
-from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 
@@ -175,19 +177,23 @@ MODEL_STREAM_LIMIT = 900
 # Reasoning efforts from least to most. A role offered no tools whose reply hits its output cap is retried at the next
 # lower effort, then at the lowest: the cap is a symptom of thinking, and effort is the only lever on it that Claude 4.7
 # and later accept, since they reject a thinking budget (budget_tokens). The OpenAI formats offer only effort too.
-# ponytail: effort is guidance, not a limit, so a reply can still think to its cap at low; a finder then reviews its
-# packet in two parts instead (find_packet). Claude's task budget (output_config.task_budget, beta
-# task-budgets-2026-03-13) shows the model its budget; add it once the gateway is shown to pass it.
+# A finder has no time for that ladder: a reply takes 7 to 11 minutes to think to its cap at any effort, and none of 146
+# that did left time for two more as slow before the finder's deadline (#11391). So a packet over MAX_FINDER_LINES goes in
+# parts from the start, and on a smaller one the first cap sends two things at once, the resend one level down and the
+# packet in two parts at the lowest effort, whose findings are used when the resend gives none (find_packet). A packet
+# whose changed code is one function has only the ladder.
+# ponytail: effort is guidance, not a limit, so a reply can still think to its cap at low. Claude's task budget
+# (output_config.task_budget, beta task-budgets-2026-03-13) shows the model its budget; add it once the gateway is shown
+# to pass it.
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 MODEL_MAX_RETRIES = 1
 # Waits before resending a call that hit a transient gateway error (unavailable, overloaded, cut stream).
 RETRY_DELAYS = (15, 45)
-# A reply the gateway ends at max_tokens before the model writes anything (#8817) fails within a minute and bills
-# only its prompt, but it comes in bursts: one review got 15, and a finder that got three in a row failed it. So it
-# is also resent after these longer waits, which give the gateway time to recover, while the resent reply still has
-# its role's whole time box before the role's deadline and the review is under its cost limit (see chat). The time
-# the failures take does not count against the box (see run_agent), so a resent finder may still step down a level.
-# Other errors keep RETRY_DELAYS, so a dead endpoint still fails fast.
+# A reply the gateway ends at max_tokens before the model writes anything (#8817) fails within a minute and bills only
+# its prompt, but it comes in bursts. So it is also resent after these longer waits, which give the gateway time to
+# recover, while the resent reply still has its role's whole time box before the role's deadline and the review is under
+# its cost limit (see chat). The time the failures take does not count against the box (see run_agent), so a resent
+# finder may still step down a level. Other errors keep RETRY_DELAYS, so a dead endpoint still fails fast.
 EMPTY_REPLY_DELAYS = (*RETRY_DELAYS, 90, 120)
 # The scout gathers the code the bundle builder could not follow, the finder proposes claims at changed lines from the
 # bundle alone, and the checker ("verify") judges each claim against the code. Reading takes the small model and
@@ -252,6 +258,7 @@ MODEL_PRICES_USD = {
     "anthropic/claude-haiku-5.5": (0.10, 0.01, 0.50),
     "claude-haiku-5-5": (0.03286, 0.003286, 0.1643, 0.04107),
     "claude-sonnet-5-5": (0.6571, 0.03286, 3.286, 0.8214),
+    "claude-sonnet-5-6": (0.6571, 0.03286, 3.286, 0.8214),
     "claude-opus-5-5": (1.314, 0.06571, 6.571, 1.643),
 }
 # A checker judging several candidates gets this much more per extra candidate.
@@ -263,6 +270,12 @@ CHECKER_RESERVE_SECONDS = 8 * 60
 # first has just cached instead of both paying for it in full.
 CACHE_STAGGER_SECONDS = 8
 MAX_FINDERS = 2
+# The changed lines of code, counted as the scouts' shares count them (changed_areas), one finder call gets. Measured on
+# 216 reviews (#11461): of 62 packets over 150 lines sent whole to a Sonnet finder at high, 60 thought to the output
+# cap, and of 90 parts of up to 150 lines at low none did. The smallest part to reach the cap held 204 lines, so 150
+# leaves a quarter to spare. Of the sizes known before the call (all changed lines, changed characters, the bundle's),
+# this one told capped calls from the rest best. Measure again for a model of another family.
+MAX_FINDER_LINES = 150
 MAX_PLACE_WHY_CHARS = 400
 # A role whose calls fail this many times in a row stops the review before it spends more.
 MAX_ROLE_FAILURES = 3
@@ -277,6 +290,7 @@ MAX_VERIFIED_CANDIDATES = 20
 MAX_OPEN_QUESTIONS = 2
 MAX_NITPICKS = 2
 MAX_REVIEW_LIMITATIONS = 2
+MAX_UNREAD_NAMED = 5
 MAX_GUIDANCE_HEADINGS = 40
 EVIDENCE_WINDOW = 3
 # Each model is reached through OpenAI's Chat Completions format, which most providers and gateways offer, Claude's
@@ -289,13 +303,53 @@ MAX_CONCURRENCY = 16
 # The review step times out at 40 minutes; after this, agents submit and no new verifier starts. The scout, a
 # one-call finder thinking silently for minutes and the checker run in turn, so each needs its whole slot.
 REVIEW_DEADLINE_SECONDS = 30 * 60
-SECRET_VALUE_RE = re.compile(
-    r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
-    r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)"
+SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
+BARE_VALUE = r"([^\s'\"`;&|]+)"
+SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)" + BARE_VALUE)
+# One of the names at the end of a value, as in `Authorization: Bearer value` and `bearer token: value`. Only there can
+# the name's own value lie past the one it is in. In code a longer word such as `input.apiKey` ends in a name too, mostly
+# before an operator, so it counts only when it is given a value itself.
+LAST_NAME_RE = re.compile(SECRET_NAME + r"[:=]?\Z")
+NAMED_VALUE_RE = re.compile(SECRET_NAME + r"\s*[:=](?!=)")
+# The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
+# quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string. A quote with more backslashes than
+# the opening one is part of the value, unless those backslashes only escape each other.
+QUOTED_VALUE = (
+    r"(?P<quote>(?P<escape>\\{0,3})(?:\"\"\"|'''|[\"'`]))"
+    r"(?P<value>(?:(?:\\(?P=escape)){2}|(?!(?P=quote))(?:\\+.?|[^\\\n]))+)"
 )
+QUOTED_SECRET_RE = re.compile(
+    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)" + QUOTED_VALUE
+)
+# The credential after the scheme word of an authorization header, such as Basic, on the same line. Without quotes it is
+# only looked at, not consumed, because it may be the next header's name. Any word counts as a scheme, so a credential
+# must hold a letter or a digit: the brackets after `{ authorization: basic })` are code.
+AUTH_SCHEME = r"(?i)authorization\s*[:=]\s*[a-z][\w-]*"
+CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"(?=[^\S\n]+" + BARE_VALUE + ")")
+QUOTED_CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"[^\S\n]+" + QUOTED_VALUE)
+LETTER_OR_DIGIT_RE = re.compile(r"[^\W_]")
+# What a packet or a diff puts in front of a line: a quoted line's number and mark, a diff's mark, or a search hit's path
+# and number. A path that could hold a name and its value is not taken for one. The last three are lines git writes.
+LINE_PREFIX_RE = re.compile(
+    r"(?m)^(?:(?P<mark>[+-]|(?:  )?\d+[+:](?!\S))|[^\s:=]+:\d+:(?!\S)|diff --git |@@ -|\\ No newline at end of file)"
+)
+# A name, or a quoted key that ends in one, at a line's end. With a sign after it, its value is on the next line.
+NAME_AT_END_RE = re.compile(SECRET_NAME + r"(?:\\{0,3}[\"'`])?(?P<space>\s*)(?:(?P<sign>[:=])\s*)?\Z")
+# A line that is a key itself holds no such value, as `required: true` under a workflow's secret.
+KEY_RE = re.compile(r"\s*[\w.-]+:(?!\S)")
+# A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
+QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
+# What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
+# last thing in a string of another kind, which ends too.
+STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>|&=]|!=|\[(?!REDACTED\])|$)")
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
+# SECRET_FILE_PART_RE in two halves for a whole line, each read once: the pattern itself starts over at every slash, so
+# a long line of them took minutes. A line that holds one of the words matches it from its start to its end, and without
+# them only a path part with one of the names does.
+SECRET_WORD_RE = re.compile(r"(?i)secret|credential")
+SECRET_NAME_PART_RE = re.compile(r"(?i)(^|[/\\])(\.env[^/\\]*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)")
 
 
 @dataclass
@@ -443,18 +497,127 @@ def truncate(text, limit):
     )
 
 
-def redact_for_model(text):
-    text = str(text or "")
-    text = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
-    redacted_lines = []
-    for line in text.splitlines():
-        if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            redacted_lines.append(SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line))
+def quoted_values(pattern, text):
+    """The matches of a name and its value in quotes, without those whose quote ends a string."""
+    position = counted = 0
+    quotes = Counter()
+    while match := pattern.search(text, position):
+        # In "?token=" + id and '{"token": "' + id a string ends at the quote and what follows is code: that string was
+        # opened earlier on the line, and no value starts right after it. Counted as the search goes on, so a long line
+        # is read once.
+        opening = match.start("quote")
+        line = text.rfind("\n", counted, opening) + 1
+        if line:
+            quotes.clear()
+        quotes.update(QUOTE_RE.findall(text, max(line, counted), opening))
+        counted = opening
+        ends = STRING_END_RE.match(text, match.start("value"))
+        if ends and quotes[ends[1] or match["quote"]] % 2:
+            position = match.start("value")
             continue
-        if SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
-            redacted_lines.append(line[:1] + "[REDACTED-SENSITIVE-LINE]")
-            continue
-        redacted_lines.append(line)
+        position = match.end()
+        yield match
+
+
+def redact_secret_values(text):
+    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them. After an
+    authorization header's scheme word, and after a value that is itself a secret name, what follows is replaced too."""
+    quoted = list(quoted_values(QUOTED_SECRET_RE, text))
+    # Without quotes, `name = "value"` reads as the value `=`.
+    marks = {match.start("mark") for match in quoted}
+    values = list(SECRET_VALUE_RE.finditer(text))
+    spans = [match.span("value") for match in quoted]
+    spans += [match.span(3) for match in values if match.start(3) not in marks]
+    more = [match.span("value") for match in quoted_values(QUOTED_CREDENTIAL_RE, text)]
+    more += [match.span(1) for match in CREDENTIAL_RE.finditer(text)]
+    more = [span for span in more if LETTER_OR_DIGIT_RE.search(text, *span)]
+    # Each name at a value's end is followed once, so a long line of names is read once.
+    followed = set()
+    for match in values:
+        while (name := LAST_NAME_RE.search(text, *match.span(3))) and name.start() not in followed:
+            followed.add(name.start())
+            alone = name.start() == match.start(3) or text[name.start() - 1] in ":="
+            match = (alone or NAMED_VALUE_RE.match(text, name.start())) and SECRET_VALUE_RE.match(text, name.start())
+            # A second name's value counts on its own line only. redact_lines looks at the next one.
+            if not match or "\n" in match[2]:
+                break
+            if match.start(3) not in marks:
+                more.append(match.span(3))
+    # A value inside a longer one is part of it.
+    kept, end = [], 0
+    for start, stop in sorted(spans):
+        if start >= end:
+            kept.append((start, stop))
+            end = stop
+    parts, end = [], 0
+    for start, stop in sorted(kept + more):
+        if start >= end:
+            parts += text[end:start], "[REDACTED]"
+        end = max(end, stop)
+    return "".join(parts) + text[end:]
+
+
+def redact_bare_values(text):
+    return SECRET_VALUE_RE.sub(r"\1\2[REDACTED]", text)
+
+
+def redact_lines(text):
+    """redact_bare_values and redact_secret_values of a packet or a diff, where lines have a prefix, which stays as it is.
+    A name takes no value from a line with a prefix, unless `:` or `=` ends the name's line. Its value is then on the next
+    line of the same version of the file, so it is found on both sides of a change."""
+    lines = [(0, 0, ""), *((match.start(), match.end(), match["mark"]) for match in LINE_PREFIX_RE.finditer(text))]
+    plain, values = [], []
+    # The names whose value the next line holds that is not empty: the next one of the version before the change, of the one
+    # after it, or of all.
+    names, name = {"-": "", "+": "", "": ""}, None
+    for (start, body, mark), (end, *_) in zip(lines, [*lines[1:], (len(text),)]):
+        # From the line's prefix to the next one, with any lines without a prefix between the two.
+        above, name = name, NAME_AT_END_RE.search(text, body, end)
+        signed = name and name["sign"]
+        # After a space, a sign with no value behind it would pass for the name's value, so it is left out here and below.
+        stop = name.start("sign") if signed and name["space"] and end < len(text) else end
+        shown = text[body:stop]
+        sides = ["-"] if mark == "-" else ["+"] if mark and mark.endswith("+") else ["-", "+"]
+        # A word right behind a diff's mark was always taken for the value of the name above, whichever version each is in.
+        # What follows that word is read by itself as well, so that a name in it is not passed over as the word's own value.
+        if word := above and re.match(BARE_VALUE, shown):
+            shown = word[0] + redact_secret_values(shown[word.end() :])
+            sides.append("")
+        shown = redact_secret_values(shown)
+        if mark and not KEY_RE.match(text, body, end):
+            for lead in dict.fromkeys(names[side] for side in sides if names[side]):
+                shown = redact_secret_values(lead + shown)[len(lead) :]
+        plain += text[start:body], redact_bare_values(text[body:end])
+        values += text[start:body], shown, text[stop:end]
+        if "\n" in text[body : end - 1]:
+            sides = ["-", "+"]
+        if text[body:end].strip():
+            names.update(dict.fromkeys([*sides, ""], "".join(name[0].split()) + "\n" if signed else ""))
+    return "".join(plain), "".join(values)
+
+
+def redact_for_model(text, prose=False):
+    """The text without secret values and sensitive file names. It is read as a packet or a diff, whose lines have a prefix
+    (redact_lines); prose, such as a description or a comment, has none, and a line in it may start with a mark of its own."""
+    text = "\n".join(str(text or "").splitlines())
+    plain, values = (redact_bare_values(text), redact_secret_values(text)) if prose else redact_lines(text)
+    redacted_lines, hunk = [], False
+    # The path checks read a line with its quoted values still in place: one that holds the word secret hides the line.
+    for line, redacted in zip(plain.split("\n"), values.split("\n")):
+        checked = line
+        # Git writes a file's headings before its first hunk. In a hunk, a line that starts with `+++ ` or `--- ` is a changed
+        # line whose text starts with `++ ` or `-- `.
+        hunk = not prose and (line.startswith("@@ -") or (hunk and not line.startswith("diff --git ")))
+        if not hunk and line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
+            # Without the hunk's own heading such a changed line passes for a file heading, and may be long. One with a value
+            # is hidden as a whole: the scheme word or name before a credential is replaced in it already.
+            if SECRET_WORD_RE.search(line) or ("[REDACTED]" in line and SECRET_NAME_PART_RE.search(line)):
+                checked = "[REDACTED-SENSITIVE-PATH]"
+            else:
+                checked = SECRET_NAME_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
+        elif line.startswith(("+", "-")) and (SECRET_WORD_RE.search(line) or SECRET_NAME_PART_RE.search(line)):
+            checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
+        redacted_lines.append(redacted if checked == line else redact_secret_values(checked))
     return "\n".join(redacted_lines)
 
 
@@ -598,6 +761,18 @@ def changed_files(base, excluded=False):
     return list(dict.fromkeys(paths))
 
 
+def renamed_from(base):
+    """Each renamed file's old path, by its new one. Read with -z, as git otherwise quotes a name that is not plain ASCII
+    and a quoted name can pass the tools' refusal (reviewable)."""
+    fields = iter(run_git_raw(diff_command(base, "--find-renames", "--name-status", "-z")).split("\0"))
+    renamed = {}
+    for kind in fields:
+        old = next(fields, "")
+        if kind.startswith(("R", "C")):
+            renamed[next(fields, "")] = old
+    return renamed
+
+
 def dottore_prompt_path():
     prompt_path = pathlib.Path(
         os.environ.get("DOTTORE_REVIEW_PROMPT_PATH")
@@ -715,9 +890,15 @@ BUNDLE_NOTE = (
     "function when short, where the values the changed lines read are defined, and the same-file functions that code "
     "calls, two calls deep; where each changed function and each name declared on a changed line is used outside the "
     "diff; the diff of files other than code (docs, changelog, strings); and, when scouts ran, the code they added "
-    "from other files: callers, imported definitions and what the changed values flow into. Test files are listed, "
-    "not shown, and so are the tracked tests named after a changed file."
+    "from other files: callers, imported definitions and what the changed values flow into. "
 )
+# How the note ends, by whether the packet shows its changed tests (shows_tests).
+TESTS_LISTED_NOTE = "Test files are listed, not shown, and so are the tracked tests named after a changed file."
+TESTS_SHOWN_NOTE = (
+    "This packet has no changed production code to quote, so its changed test files are shown the same way, within the "
+    "same limits. The tracked tests named after a changed file are listed, not shown."
+)
+CODE_SECTION = "Code at the PR Head"
 SCOUT_NOTE = (
     "Places the scouts read and kept, quoted by code from the PR head (or from the review base where marked), "
     "with the PR's changed lines marked `+`."
@@ -741,8 +922,8 @@ def pr_description(pr_num):
             text = issue_sections(issue.stdout) if issue.returncode == 0 else "Could not be read."
         except subprocess.TimeoutExpired:
             text = "Could not be read."
-        issues.append(f"Issue #{number}: {redact_for_model(text)}")
-    return truncate(redact_for_model(result.stdout.strip()), MAX_PR_DESCRIPTION_CHARS), "\n\n".join(issues)
+        issues.append(f"Issue #{number}: {redact_for_model(text, prose=True)}")
+    return truncate(redact_for_model(result.stdout.strip(), prose=True), MAX_PR_DESCRIPTION_CHARS), "\n\n".join(issues)
 
 
 def issue_sections(text):
@@ -795,11 +976,15 @@ def repository_variables(files):
 def removed_lines(base):
     """The PR's removed lines by path and the head line they stood before: {path: {line: [text, ...]}}."""
     removed, path, line = {}, None, None
+    old_names = renamed_from(base)
     for text in run_git_raw(diff_command(base, "--find-renames", "--unified=0")).splitlines():
         if text.startswith("diff --git "):
             path = line = None
         elif line is None and text.startswith("+++ "):
             path = text.removeprefix("+++ b/") if text.startswith("+++ b/") else None
+            # What a test held under a name the tools refuse stays out of the packets that show tests.
+            if path and TEST_PATH_RE.search(path) and not reviewable(old_names.get(path, path)):
+                path = None
         elif match := re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", text):
             # A hunk that adds nothing names the head line before the removal.
             line = int(match.group(1)) + (match.group(2) == "0")
@@ -810,16 +995,38 @@ def removed_lines(base):
     return removed
 
 
+def quoted_as_code(path, tests=False):
+    """Whether a packet quotes this file's changes as code: production code, and with tests (shows_tests) a test too."""
+    return path.endswith(CODE_SUFFIXES) and (tests or not TEST_PATH_RE.search(path))
+
+
+def shows_tests(focus, touched, removed):
+    """Whether a packet shows its changed tests the way it shows production code: when it has no changed production
+    code to quote, since the tests are then what there is to review. In any other packet they are listed by name, which
+    keeps a normal review's cost where it is."""
+    if not any(TEST_PATH_RE.search(path) for path in focus):
+        return False
+    for path in filter(quoted_as_code, focus):
+        try:
+            last = len(head_file_text(path).splitlines())
+        except Exception:
+            continue  # Deleted, or a file the tools refuse: bundle_code cannot quote it either.
+        if any(line <= last for line in (*touched.get(path, {}).get("RIGHT", ()), *removed.get(path, ()))):
+            return False
+    return True
+
+
 # ponytail: same-file and by name only. A call through an import or an overload is not followed; the scout reads
 # those with its tools and submits them, and a language server would resolve them properly.
-def bundle_code(touched, sites, removed, marked=None, kind="bundle"):
+def bundle_code(touched, sites, removed, marked=None, kind="bundle", tests=False):
     """The production code that decides the change, quoted per file from the PR head with changed lines marked: each
     change with BUNDLE_WINDOW lines either side and its short enclosing block, the definitions value_definitions
     follows, and the same-file functions any of that calls, BUNDLE_CALL_HOPS deep. Files in path order, cut at the
     limit. The lines in touched are quoted; the lines in marked (touched by default) are marked `+`, so the checker's
-    candidate slices quote unchanged lines with the PR's changes still marked."""
+    candidate slices quote unchanged lines with the PR's changes still marked. With tests, for a packet that shows them
+    (shows_tests), test files are quoted too."""
     try:
-        found = value_definitions(touched, sites)
+        found = value_definitions(touched, sites, tests)
     except Exception as exc:
         print(f"Dottore definitions failed: {error_text(exc)}", flush=True)
         found = []
@@ -828,7 +1035,7 @@ def bundle_code(touched, sites, removed, marked=None, kind="bundle"):
         definitions.setdefault(path, []).append((start, end, f"`{name}` defined, read at line {read_at}"))
     sections, callees = [], 0
     for path in sorted(set(touched) | set(definitions)):
-        if not path.endswith(CODE_SUFFIXES) or TEST_PATH_RE.search(path):
+        if not quoted_as_code(path, tests):
             continue
         try:
             lines = head_file_text(path).splitlines()
@@ -899,17 +1106,75 @@ def shown_in(shown, path, start, end):
     return any(low <= start and end <= high for low, high in shown.get(path, ()))
 
 
+def changes_shown(packet, touched):
+    """The files of which a packet holds a changed line, in its code or in its diff of other files. Read from the lines
+    themselves, as a size limit can cut a file off after its heading. The search starts at the code section, so no text
+    in the PR description passes for quoted code, and a packet cut off before it shows none."""
+    shown, path, side, hunk = set(), None, "RIGHT", False
+    _, found, sections = packet.rpartition(f"\n# {CODE_SECTION}\n")
+    for text in sections.splitlines() if found else ():
+        if text.startswith("# "):
+            path, hunk = None, False  # The packet's next section.
+        elif text.startswith("diff --git "):
+            path, hunk = None, False
+        elif text.startswith("@@ "):
+            hunk = True
+        elif hunk:
+            if text.startswith(("+", "-")):
+                shown.add(path)
+        elif text.startswith(("--- a/", "+++ b/")):
+            path = text[6:].rstrip("\t")  # Git ends a name that holds a space with a tab.
+        elif heading := re.match(r"## (\S+?):\d+-\d+( at the review base)?", text):
+            path, side = heading.group(1), "LEFT" if heading.group(2) else "RIGHT"
+        elif path and (number := re.match(r"(\d+)[+:] ", text)):
+            if int(number.group(1)) in touched.get(path, {}).get(side, ()):
+                shown.add(path)
+        elif path and text.startswith("-    "):
+            shown.add(path)
+    return shown
+
+
+def unread_code(ctx):
+    """The changed code files, tests included, of each packet that shows none of its changed code: no finder read them,
+    so the walkthrough names them beside its verdict. A packet of deleted files is one, and one of files the tools
+    refuse."""
+    unread = []
+    for chunk, bundle in zip(ctx.chunks, ctx.bundles):
+        shown = changes_shown(bundle, ctx.allowed)
+        changed = [path for path in chunk if path.endswith(CODE_SUFFIXES) and any(ctx.allowed.get(path, {}).values())]
+        if not shown.intersection(changed):
+            unread += changed
+    return unread
+
+
 def build_bundle(base, focus, description):
     """One packet's bundle, everything its finder and checker share, built by code: the PR description, the
     changed files and path rules, the guidance index, the production code that decides the change with its changes
-    marked (bundle_code), where changed names are used outside the diff, and the diff of files other than code."""
+    marked (bundle_code), where changed names are used outside the diff, and the diff of files other than code. Changed
+    tests are listed, and shown only in a packet without changed production code to quote (shows_tests)."""
     files = changed_files(base)
     tests = [path for path in focus if TEST_PATH_RE.search(path)]
     every = touched_lines(base)
     touched = {path: sides for path, sides in every.items() if path in focus}
     seeds, _, sites = trace_seeds(touched, every)
     other = [path for path in focus if path not in tests and not path.endswith(CODE_SUFFIXES)]
-    patch = redact_for_model(run_git_raw(diff_command(base, "--find-renames", "--unified=3", paths=other))) if other else ""
+    removed = removed_lines(base)
+    with_tests = shows_tests(focus, touched, removed)
+    code = bundle_code(touched, sites, removed, tests=with_tests)
+    # Test files that are not code, such as fixtures. One renamed from a name the tools refuse would show the old file's
+    # text as added, so it is left out as well.
+    old_names = renamed_from(base) if with_tests else {}
+    fixtures = [
+        path
+        for path in tests
+        if with_tests and not path.endswith(CODE_SUFFIXES) and reviewable(path) and reviewable(old_names.get(path, path))
+    ]
+    # Literal, so a file named like a pattern cannot bring in one the tools refuse. Last, so the limit cuts them first.
+    patch = "\n".join(
+        redact_for_model(run_git_raw(diff_command(base, "--find-renames", "--unified=3", paths=paths)))
+        for paths in (other, [f":(literal){path}" for path in fixtures])
+        if paths
+    )
     # Guidance is indexed, not inlined; readers read_file the sections that bear on a suspicion.
     index = []
     for path in select_guidance(focus):
@@ -924,7 +1189,7 @@ def build_bundle(base, focus, description):
     on_disk = tests_on_disk(focus)
     sections = [
         ("Pull Request", description or "No description could be read."),
-        ("Changed Files", listed + (f"\n\nTest files ({len(tests)}) are listed but not shown." if tests else "")),
+        ("Changed Files", listed),
         (
             "Tests on Disk",
             "Tracked test files named after a file in this packet, listed by name and not shown; read_file one when a "
@@ -939,7 +1204,7 @@ def build_bundle(base, focus, description):
         ("Diff Stat", run_git(diff_command(base, "--stat", paths=focus), 20_000) if focus else "No included changes."),
         ("Path Rules", matching_path_rules(focus)),
         ("Guidance Index", "\n\n".join(index) or "No guidance selected."),
-        ("Code at the PR Head", bundle_code(touched, sites, removed_lines(base)) or "No code could be quoted."),
+        (CODE_SECTION, code or "No code could be quoted."),
         (
             "Uses Outside the Diff",
             "Where each changed function, and each name declared on a changed line, is used outside the diff.\n\n"
@@ -950,8 +1215,21 @@ def build_bundle(base, focus, description):
         sections.append(("Repository Variables", "The DOTTORE_* Actions variables (not secrets) the workflows read.\n\n" + variables))
     if patch:
         sections.append(("Diff of Files Other Than Code", f"```diff\n{truncate(patch, MAX_SECTION_CHARS)}\n```"))
-    bundle = f"# Bundle\n{BUNDLE_NOTE}\n\n" + "\n\n".join(f"# {title}\n{redact_for_model(body)}" for title, body in sections)
-    return truncate(bundle, MAX_REVIEW_PACKET_CHARS)
+
+    def packet(hidden, note):
+        sections[1] = ("Changed Files", listed + (f"\n\nTest files ({len(hidden)}) are listed but not shown." if hidden else ""))
+        bundle = f"# Bundle\n{BUNDLE_NOTE}{note}\n\n" + "\n\n".join(
+            f"# {title}\n{redact_for_model(body, prose=title == 'Pull Request')}" for title, body in sections
+        )
+        return truncate(bundle, MAX_REVIEW_PACKET_CHARS)
+
+    if not with_tests:
+        return packet(tests, TESTS_LISTED_NOTE)
+    # Which tests are shown is read from the packet itself, after its size limits. This first one opens with the longest
+    # text it can have, so the packet returned holds at least as much of them.
+    shown = changes_shown(packet(tests, TESTS_SHOWN_NOTE), touched)
+    hidden = [path for path in tests if path not in shown]
+    return packet(hidden, TESTS_LISTED_NOTE if hidden == tests else TESTS_SHOWN_NOTE)
 
 
 def chunk_changed_files(base, files):
@@ -1067,6 +1345,11 @@ def role_models():
     """Each role's settings: its model slot's (MODEL_SLOTS) and its limits (ROLE_DEFAULTS)."""
     slots = {slot: model_slot(slot) for slot in set(MODEL_SLOTS.values())}
     return {role: {**slots[MODEL_SLOTS[role]], **ROLE_DEFAULTS[role]} for role in REVIEW_ROLES}
+
+
+def is_claude(settings):
+    """True for a Claude model, whichever format it is reached through: its calls set an output cap (max_tokens)."""
+    return settings["api"] == "anthropic" or "claude" in settings["model"]
 
 
 def missing_model_setup():
@@ -1354,12 +1637,16 @@ def numbered_lines(text, start=None, end=None):
     return truncate(body, MAX_TOOL_CHARS)
 
 
-def searchable_hit(hit):
+def reviewable(path):
     try:
-        tool_path(hit.split(":", 1)[0])
+        tool_path(path)
     except ValueError:
         return False
     return True
+
+
+def searchable_hit(hit):
+    return reviewable(hit.split(":", 1)[0])
 
 
 def run_tool(ctx, name, arguments):
@@ -1399,6 +1686,38 @@ class ResponseFailed(Exception):
         super().__init__(f"the response failed: {detail}")
         self.code = code or ""
         self.usage = usage
+
+
+class CallDropped(Exception):
+    """A finder call nobody waits for any more: its packet has the other side's findings (find_packet)."""
+
+
+class Stop(threading.Event):
+    """Set when find_packet drops the finders it sent at once. running holds, by thread, when each of their calls that is
+    sent and not yet charged was sent; it is read and changed under the review's lock."""
+
+    def __init__(self):
+        super().__init__()
+        self.running = {}
+
+
+def is_dropped(settings):
+    stop = settings.get("stop")
+    return bool(stop and stop.is_set())
+
+
+def stream_check(ctx, settings):
+    """What watched runs on each event of a reply: it raises, which closes the stream, once the call is dropped or the
+    pull request may no longer be reviewed."""
+    readiness = getattr(ctx, "readiness", None)
+
+    def check():
+        if is_dropped(settings):
+            raise CallDropped("the packet already has its findings")
+        if readiness:
+            readiness()
+
+    return check
 
 
 def watched(stream, started, timing, limit=MODEL_STREAM_LIMIT, readiness=None):
@@ -1484,7 +1803,7 @@ def openai_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
     stream = None
     try:
         with ctx.clients[settings["slot"]].chat.completions.create(**request) as stream:
-            return read_stream(stream, started, timing, stream_limit, getattr(ctx, "readiness", None))
+            return read_stream(stream, started, timing, stream_limit, stream_check(ctx, settings))
     except (httpx2.TimeoutException, httpx2.TransportError, openai.APIConnectionError) as exc:
         # OpenAI wraps transport errors during iteration too; only an opened stream uses the stalled-call retry.
         if stream is None and isinstance(exc, openai.APIConnectionError):
@@ -1551,7 +1870,7 @@ def responses_reply(ctx, settings, messages, tools, tool_choice, read_timeout, s
     stream = None
     try:
         with ctx.clients[settings["slot"]].responses.create(**request) as stream:
-            for event in watched(stream, started, timing, stream_limit, getattr(ctx, "readiness", None)):
+            for event in watched(stream, started, timing, stream_limit, stream_check(ctx, settings)):
                 if event.type in ("response.completed", "response.incomplete"):
                     response = event.response
                     # An incomplete response was cut short, by the output cap or a filter, as Claude's max_tokens stop.
@@ -1641,10 +1960,10 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
         "timeout": anthropic.Timeout(read_timeout, connect=30),
     }
     if tools:
-        # The API holds back each tool-input parameter until it is complete, so a submission's findings list streams
-        # nothing while it is written: a Sonnet finder at low ran out its 600 s box with 912 tool-input characters
-        # shown. Eager streaming sends the input as it is written, so a cut-off reply says how far it got. The API does
-        # not check eagerly streamed input, so a malformed one turns it off for the role (see the ValueError below).
+        # The API holds back each tool-input parameter until it is complete, so a submission's findings list would
+        # stream nothing while it is written and look stalled. Eager streaming sends the input as it is written, so a
+        # cut-off reply says how far it got. The API does not check eagerly streamed input, so a malformed one turns it
+        # off for the role (see the ValueError below).
         request["tools"] = [
             {
                 "name": tool["function"]["name"],
@@ -1665,7 +1984,7 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
     try:
         with ctx.clients[settings["slot"]].messages.stream(**request) as stream:
             opened, early = False, []
-            for event in watched(stream, started, timing, stream_limit, getattr(ctx, "readiness", None)):
+            for event in watched(stream, started, timing, stream_limit, stream_check(ctx, settings)):
                 opened = opened or getattr(event, "type", None) == "message_start"
                 if not opened:
                     # The SDK passes on, unparsed, any event before message_start, such as an error under another name.
@@ -1673,9 +1992,9 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
                     error = error.get("message") if isinstance(error, dict) else getattr(error, "message", None)
                     early.append(f"{kind} ({error})" if error else str(kind))
             if not opened:
-                # A gateway's 200 stream can end before message_start, on which the SDK's get_final_message fails a
-                # bare assert: #8844's review failed as "AssertionError: " (#8918). It is resent like a stall, and the
-                # error keeps what the gateway sent instead, since a JSON error body streams no events at all.
+                # A gateway's 200 stream can end before message_start, on which the SDK's get_final_message fails a bare
+                # assert (#8844, #8918). It is resent like a stall, and the error keeps what the gateway sent instead,
+                # since a JSON error body streams no events at all.
                 headers = stream.response.headers
                 raise StreamStalled(
                     f"the reply stream ended before Claude started (content-type {headers.get('content-type')}, "
@@ -1685,9 +2004,8 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
     except (httpx2.TimeoutException, httpx2.TransportError) as exc:
         raise StreamStalled(error_text(exc)) from exc
     except ValueError as exc:
-        # Eagerly streamed tool input is not validated: Sonnet 5.5's finder left a string unquoted twice running on
-        # #9087 ('{"change_summary": Adds a'), which the SDK cannot parse. The role resends without eager streaming,
-        # where the API holds each parameter until it is valid, for the rest of the review.
+        # Eagerly streamed tool input is not validated, so it can be JSON the SDK cannot parse (#9087). The role resends
+        # without eager streaming, where the API holds each parameter until it is valid, for the rest of the review.
         if "tool parameter JSON" not in str(exc) or not settings.get("eager_tool_input", True):
             raise
         settings["eager_tool_input"] = False
@@ -1706,11 +2024,10 @@ def claude_reply(ctx, settings, messages, tools, tool_choice, read_timeout, star
         "completion_tokens_details": {"reasoning_tokens": usage_value(reply.usage, "output_tokens_details", "thinking_tokens")},
     }
     if reply.stop_reason == "max_tokens" and not reply.usage.output_tokens:
-        # A reply that reached its cap has spent it, so one that spent nothing was ended by the gateway: LinkAPI sent
-        # these within seconds to the scout, finder and checker alike (#8817). A lower effort cannot help, so it is
-        # resent at the same effort like any other gateway failure (see transient_error). output_tokens, the billed
-        # total, counts thinking even when only its summary comes back; the content, which is whatever blocks the
-        # gateway relayed, cannot tell a dropped thinking block from none.
+        # A reply that reached its cap has spent it, so one that spent nothing was ended by the gateway (#8817). A lower
+        # effort cannot help, so it is resent at the same effort like any other gateway failure (see transient_error).
+        # output_tokens, the billed total, counts thinking even when only its summary comes back; the content, which is
+        # whatever blocks the gateway relayed, cannot tell a dropped thinking block from none.
         raise ResponseFailed("the gateway ended the reply at max_tokens before Claude wrote anything", usage=usage)
     capped = reply.stop_reason == "max_tokens"
     blocks, text, calls = [], [], []
@@ -1768,6 +2085,10 @@ class CostLimitReached(Exception):
 def charge(ctx, role, settings, usage):
     """Count one call the provider answered in its role's stats and the review's spend."""
     with ctx.lock:
+        if stop := settings.get("stop"):
+            if stop.is_set():
+                return  # find_packet counted the call when it dropped it
+            stop.running.pop(threading.get_ident(), None)
         totals = ctx.stats["roles"][role]
         totals["model"] = settings["model"]
         totals["model_calls"] += 1
@@ -1798,6 +2119,11 @@ def chat(ctx, role, messages, tools, tool_choice, cache_key="", until=None, sett
         if readiness := getattr(ctx, "readiness", None):
             readiness(fresh=True)
         started = time.monotonic()
+        if stop := settings.get("stop"):
+            with ctx.lock:
+                if stop.is_set():
+                    raise CallDropped("the packet already has its findings")
+                stop.running[threading.get_ident()] = started
         if not attempt:
             first = started
         timing = {}
@@ -1817,10 +2143,15 @@ def chat(ctx, role, messages, tools, tool_choice, cache_key="", until=None, sett
         except ReviewWithheld:
             raise
         except Exception as exc:
+            if is_dropped(settings):
+                raise  # dropped on purpose, so it is neither resent nor a failure the role's breaker counts
             # A reply cut short before any output still billed its prompt, so the cost limit counts it.
             empty = isinstance(exc, ResponseFailed) and bool(exc.usage)
             if empty:
                 charge(ctx, role, settings, exc.usage)
+            elif stop:
+                with ctx.lock:
+                    stop.running.pop(threading.get_ident(), None)
             stalled = isinstance(exc, StreamStalled)
             stalls += stalled
             delays = EMPTY_REPLY_DELAYS if empty else RETRY_DELAYS
@@ -1854,6 +2185,7 @@ def chat(ctx, role, messages, tools, tool_choice, cache_key="", until=None, sett
             time.sleep(wait)
     # The failed attempts and the waits after them, which run_agent does not count against the role's time box.
     message.lost = started - first
+    message.usage = usage
     with ctx.lock:
         ctx.failures[role] = 0
     charge(ctx, role, settings, usage)
@@ -1906,17 +2238,19 @@ def call_arguments(call):
 
 
 class OutputCapped(Exception):
-    """A reply thought to its output cap at the last effort its ladder tries on the whole request (run_agent's
-    split), or too late for a resend as slow to end before the deadline (skipped names that resend's effort), so the
-    caller sends the request in parts (find_packet)."""
+    """A reply to run_agent's split thought to its output cap, so the caller sends the request in parts (find_packet).
+    lower is the effort of the resend that may go with them, "" when it would run at the lowest or there is none; usage
+    and seconds are what the capped reply took."""
 
-    def __init__(self, effort, skipped=""):
-        super().__init__(effort)
+    def __init__(self, effort, lower, usage, seconds):
+        super().__init__(f"the reply reached its output cap at effort {effort or '-'}")
         self.effort = effort
-        self.skipped = skipped
+        self.lower = lower
+        self.usage = usage
+        self.seconds = seconds
 
 
-def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", budget=None, output_budget=None, keep=None, split=False, effort=None):
+def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", budget=None, output_budget=None, keep=None, split=False, effort=None, stop=None):
     """Let one agent read with the tools until it calls its submit tool; return the submitted arguments.
 
     The role's reads count read-tool calls and its chars their characters (budget and output_budget override them);
@@ -1931,19 +2265,21 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     call restates them, and a limit loses only the reads not yet kept.
 
     A reply cut off at its output cap without a tool call is sent again at the next lower effort, and a second one at
-    the lowest; with split, a cap whose resend would run at the lowest effort, that has no lower effort, or whose
-    resend would end past the deadline if it took as long as the capped reply, raises OutputCapped instead. A cap that
-    cannot be retried, or a call that fails, raises, or ends a keep run that has kept items with them. With effort,
-    the run starts at that effort instead of the role's.
+    the lowest; with split, the first cap raises OutputCapped instead. A cap that cannot be retried, or a call that
+    fails, raises, or ends a keep run that has kept items with them. With effort, the run starts at that effort instead
+    of the role's. Once stop (a Stop) is set, the run sends nothing more, closes the reply it is reading at its next
+    event and raises CallDropped.
     """
     settings = ctx.models[role] if effort is None else {**ctx.models[role], "effort": effort}
+    if stop:
+        settings = {**settings, "stop": stop}
     budget = settings["reads"] if budget is None else budget
     output_budget = settings["chars"] if output_budget is None else output_budget
     submit = submit_tool["function"]["name"]
     # Claude's tool choice cannot be forced, so a role without reads is not offered them: Opus called the reads it
     # was offered and, refused, thought to its output cap on the next call.
     tools = [*READ_TOOLS, submit_tool] if budget else [submit_tool]
-    claude = settings["api"] == "anthropic" or "claude" in settings["model"]
+    claude = is_claude(settings)
     messages = list(messages)
     kept = []
     used = 0
@@ -1998,19 +2334,15 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
             # One level down was enough for most capped Sonnet 5.5 finders. Where it was not, medium thought to the
             # cap as high had (#10876), so a second cap goes straight to low.
             lower = EFFORT_LEVELS[0] if lowered else lower_effort(settings["effort"])
-            last = lower in ("", EFFORT_LEVELS[0])
             now = time.monotonic()
             # Sonnet 5.5 takes about a finder's whole box to think to its cap, often a second or two more (#11337), and
             # the resend and the parts get boxes of their own, so a cap is late only past the deadline. A role with
             # reads keeps its box, which a resend would renew for more reading.
             late = now > (min(deadline, box) if budget else deadline)
-            # A reply thinks to the cap in about the same time at any effort, so when a resend as slow as this reply
-            # would end past the deadline, the parts take the time that is left instead.
-            short = now + (now - sent - message.lost) > deadline
-            if split and not late and (last or short):
+            if split and not late:
                 # Sonnet 5.5 thought to the cap on #2906's whole packet at high, medium and low (#10876): effort only
-                # guides the thinking, so instead of the resend at low the caller halves what a reply must think through.
-                raise OutputCapped(settings["effort"], "" if last else lower)
+                # guides the thinking, so instead of a resend at low the caller halves what a reply must think through.
+                raise OutputCapped(settings["effort"], "" if lower == EFFORT_LEVELS[0] else lower, message.usage, now - sent - message.lost)
             if lower in ("", settings["effort"]) or late:
                 if kept:
                     # Like any other limit, the cap ends a keep run with the items already kept.
@@ -2033,9 +2365,10 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
                 ctx.stats["roles"][role][f"stop_{limits[0] if limits else 'own'}"] += 1
             return {keep: kept}
         if not calls:
-            print(f"Dottore {role} replied without a tool call: {redact_for_model(message.content or '')[:400]!r}", flush=True)
+            print(f"Dottore {role} replied without a tool call: {redact_for_model(message.content or '', prose=True)[:400]!r}", flush=True)
             if time.monotonic() > min(deadline, box):
-                # Asking again takes as long as the first reply did: a one-call finder took 6-15 minutes a reply on 7288.
+                # Asking again takes as long as the first reply did, which for a one-call finder can be 6 to 15 minutes
+                # (#7288).
                 raise RuntimeError(f"the {role} replied without calling {submit} and its time is spent")
             messages += [
                 assistant_turn(message, content=message.content or ""),
@@ -2193,7 +2526,7 @@ def scout_places(ctx, submitted, shown, limit):
         if any(kept_path == path and kept_base == base and kept_start <= start and end <= kept_end
                for kept_path, kept_start, kept_end, _, kept_base in kept):
             continue
-        why = " ".join(redact_for_model(str(place.get("why") or "")).split())[:MAX_PLACE_WHY_CHARS]
+        why = " ".join(redact_for_model(str(place.get("why") or ""), prose=True).split())[:MAX_PLACE_WHY_CHARS]
         kept.append((path, start, end, why, base))
     return kept
 
@@ -2216,23 +2549,50 @@ def scout_code(ctx, places):
     return truncate("\n\n".join(sections), MAX_SCOUT_CHARS), len(sections)
 
 
-def scout_shares(ctx, index, count):
-    """The packet's changed production code split into at most count shares of about equal size, each a run of
-    changed functions in path and line order: [[(path, name, first changed line, last, changed lines), ...], ...]."""
+def changed_areas(ctx, index, limit=0):
+    """The packet's changed production code, and its tests' when the packet shows them (shows_tests), as areas, one per
+    changed function: [(path, name, first changed line, last, changed lines), ...] in path and line order.
+
+    With limit, for the finder's parts, every changed file is in the list: one without such code (a test the packet only
+    lists, a file that is not code, a deleted or only renamed one) is one area of no lines, its name empty. Code outside
+    a function, which is a file's top-level code or a class's own, is then cut into areas of at most limit lines."""
     removed = removed_lines(ctx.base)
+    focus = ctx.chunks[index] if ctx.chunks else sorted(ctx.allowed)
+    tests = shows_tests(focus, ctx.allowed, removed)
     areas = []
-    for path in ctx.chunks[index] if ctx.chunks else sorted(ctx.allowed):
-        if not path.endswith(CODE_SUFFIXES) or TEST_PATH_RE.search(path):
-            continue
-        try:
-            lines = head_file_text(path).splitlines()
-        except Exception:
-            continue
+    for path in focus:
+        numbers = []
+        if quoted_as_code(path, tests):
+            try:
+                lines = head_file_text(path).splitlines()
+                numbers = sorted({*ctx.allowed.get(path, {}).get("RIGHT", ()), *removed.get(path, {})})
+            except Exception:
+                pass
         blocks = {}
-        for number in sorted({*ctx.allowed.get(path, {}).get("RIGHT", ()), *removed.get(path, {})}):
+        for number in numbers:
             block = enclosing_block(lines, min(number, len(lines))) if lines else None
-            blocks.setdefault((block[1], f"`{block[0]}`") if block else (0, "top-level code"), []).append(number)
-        areas += sorted(((path, name, numbers[0], numbers[-1], len(numbers)) for (_, name), numbers in blocks.items()), key=lambda area: area[2])
+            loose = not block or bool(re.search(rf"\bclass\s+{re.escape(block[0])}(?![\w$])", block[3]))
+            blocks.setdefault((block[1], f"`{block[0]}`", loose) if block else (0, "top-level code", loose), []).append(number)
+        found = []
+        for (_, name, loose), numbers in blocks.items():
+            runs = math.ceil(len(numbers) / limit) if limit and loose else 1
+            cuts = [len(numbers) * run // runs for run in range(runs + 1)]
+            found += [(path, name, numbers[low], numbers[high - 1], high - low) for low, high in zip(cuts, cuts[1:])]
+        areas += sorted(found, key=lambda area: area[2])
+        if limit and not found:
+            areas.append((path, "", 0, 0, 0))
+    return areas
+
+
+def area_line(area):
+    path, name, first, last, count = area
+    return f"{name} in {path}: " + (f"{count} changed lines from {first} to {last}" if last > first else f"changed line {first}")
+
+
+def scout_shares(ctx, index, count):
+    """The packet's changed code split into at most count shares of about equal size, each a run of
+    changed functions in path and line order (changed_areas)."""
+    areas = changed_areas(ctx, index)
     total = sum(area[4] for area in areas)
     shares, done = [], 0
     for area in areas:
@@ -2260,10 +2620,7 @@ def run_scout(ctx, index, share, scouts):
             {
                 "role": "user",
                 "content": "# Your Share\nOther scouts gather for the rest of the change at the same time. Gather for these changes:\n"
-                + "\n".join(
-                    f"- {name} in {path}: " + (f"{count} changed lines from {first} to {last}" if last > first else f"changed line {first}")
-                    for path, name, first, last, count in share
-                ),
+                + "\n".join(f"- {area_line(area)}" for area in share),
             }
         )
     kept = run_agent(
@@ -2325,69 +2682,211 @@ def staggered(delay, function, *args, **kwargs):
     return function(*args, **kwargs)
 
 
-# ponytail: whole files in path order, so a packet whose changes sit in one file gets no lighter part; split by changed
-# function (scout_shares) if a part still thinks to its cap.
-def finder_parts(ctx, index):
-    """A packet's focus files in two runs of about equal changed lines, in path order, or one run for a single file."""
-    files = ctx.chunks[index]
-    if len(files) < 2:
-        return [files]
-    sizes = list(itertools.accumulate(sum(map(len, ctx.allowed.get(path, {}).values())) for path in files))
-    cut = min(range(1, len(files)), key=lambda count: abs(2 * sizes[count - 1] - sizes[-1]))
-    return [files[:cut], files[cut:]]
+# ponytail: a function is never cut, so one whose change alone is too large for a call is a part over the size, and it
+# fails the review if it thinks to its cap at the lowest effort; cut it by lines, as changed_areas cuts top-level code,
+# if one does.
+def finder_parts(areas, size=0):
+    """A packet's areas (changed_areas with a limit), or a part's, in two runs of about equal changed lines, or with size
+    in as many as leave each run at most size lines or one function. A single run when only one area has changed lines.
+    Areas without changed lines stay with the one before them."""
+    # Without changed code, as in a packet of docs, each file counts the same.
+    lines = [area[4] for area in areas] if any(area[4] for area in areas) else [1] * len(areas)
+    total = sum(lines)
+    for count in itertools.count(max(2, math.ceil(total / size)) if size else 2):
+        parts, held, done, last = [], [], 0, 0
+        for area, own in zip(areas, lines):
+            # The one of count equal shares of the lines that the middle of the area falls in.
+            place = (2 * done + own) * count // (2 * total) if own else last
+            if not parts or (place > last and sum(held[-1])):
+                parts.append([])
+                held.append([])
+            parts[-1].append(area)
+            held[-1].append(own)
+            done, last = done + own, max(last, place)
+        if not size or all(sum(own) <= size or sum(map(bool, own)) < 2 for own in held):
+            return parts
 
 
-def find_packet(ctx, index, messages, **options):
-    """One finder on one packet, with run_agent's options; returns its reports. One that thinks to its output cap on
-    the whole packet at each effort its ladder tries, or too late for a resend to finish before the deadline, is sent
-    again as one finder per part (finder_parts) at the lowest effort, each with the same bundle in view and told to
-    review only its part's files."""
-    parts = finder_parts(ctx, index)
-    try:
-        return [run_agent(ctx, "finder", messages, SUBMIT_FINDINGS, split=len(parts) > 1, **options)]
-    except OutputCapped as capped:
-        effort = EFFORT_LEVELS[0] if str(capped.effort).lower() in EFFORT_LEVELS else capped.effort
-        skipped = f"skipped the resend at {capped.skipped} for lack of time; " if capped.skipped else ""
-        print(
-            f"Dottore finder reached its {ctx.models['finder']['max_tokens']}-token output cap at effort {capped.effort}; "
-            f"{skipped}reviewing packet {index + 1} in {len(parts)} parts of {' and '.join(str(len(part)) for part in parts)} files "
-            f"at {effort or '-'}",
-            flush=True,
-        )
-        notes = [
-            f"This is part {number} of {len(parts)} of the packet. Review only these focus files: {', '.join(part)}."
-            for number, part in enumerate(parts, 1)
-        ]
-        deadline = options.get("deadline") or ctx.deadline
+def part_note(label, part, areas):
+    """What tells a finder which of its packet's areas are its part: by name the files no other part shares, and its
+    changes in the others."""
+    mine, held = Counter(area[0] for area in part), Counter(area[0] for area in areas)
+    files = [path for path in mine if mine[path] == held[path]]
+    shared = [f"- {area_line(area)}" for area in part if area[0] not in files]
+    note = f"This is {label} of the packet."
+    if files:
+        note += f" Review only these focus files: {', '.join(files)}."
+    if shared:
+        note += f" {'Also review' if files else 'Review only'} these changes, in files other parts share:\n" + "\n".join(shared)
+    return note
 
-        def find_part(note):
-            # The cap may land just before the deadline and a part's worker start after it, when run_agent would still
-            # send the part's first request, forced to submit, into the checker's reserve.
+
+def part_span(part):
+    """A part for the run log: its changed lines, then where it starts and ends."""
+    (start, first, *_), (end, last, *_) = part[0], part[-1]
+    ends = [f"{start} {first}".strip(), (last if start == end else f"{end} {last}").strip()]
+    return f"{sum(area[4] for area in part)} ({' to '.join(ends[: 2 if len(part) > 1 else 1])})"
+
+
+def part_effort(effort):
+    """The effort a finder part runs at: the lowest, or the role's when it is not a known level. At high a call thought to
+    its cap on 17 of 29 packets of 25 to 49 changed lines (#11461), so parts small enough for high would be dozens."""
+    return EFFORT_LEVELS[0] if str(effort).lower() in EFFORT_LEVELS else effort
+
+
+def detached(function, *args):
+    """Start a call on a daemon thread and return its future. Python joins a pool's threads when it exits, so one still
+    reading a dropped reply would hold the review's process."""
+    future = Future()
+
+    def work():
+        try:
+            future.set_result(function(*args))
+        except BaseException as exc:
+            future.set_exception(exc)
+
+    threading.Thread(target=work, daemon=True).start()
+    return future
+
+
+def plan_finders(ctx):
+    """Each packet's areas and the parts it goes in from the start (finder_parts), none for a packet sent whole. It goes in
+    parts when it has more than MAX_FINDER_LINES changed lines of code, on a model whose replies have an output cap."""
+    settings = ctx.models["finder"]
+    packets = [changed_areas(ctx, index, MAX_FINDER_LINES) for index in range(len(ctx.packets))]
+    lines = [sum(area[4] for area in areas) for areas in packets]
+    over = [count > MAX_FINDER_LINES and is_claude(settings) for count in lines]
+    # More parts than two rounds of MAX_CONCURRENCY calls could still be waiting at the finder's deadline, so a review
+    # that large gets larger parts instead.
+    size = max(MAX_FINDER_LINES, math.ceil(finder_count() * sum(itertools.compress(lines, over)) / (2 * MAX_CONCURRENCY)))
+    plans = [(areas, finder_parts(areas, size) if large else []) for areas, large in zip(packets, over)]
+    for number, (count, (_, parts)) in enumerate(zip(lines, plans), 1):
+        how = f"whole at {settings['effort'] or '-'}"
+        if parts:
+            how = f"in {plural(len(parts), 'part')} of up to {size} lines at {part_effort(settings['effort']) or '-'}: {'; '.join(map(part_span, parts))}"
+        print(f"Dottore finder: packet {number} has {plural(count, 'changed line')} of code (limit {MAX_FINDER_LINES}); reviewing it {how}", flush=True)
+    return plans
+
+
+def find_packet(ctx, index, areas, parts, messages, places, resend=True, **options):
+    """One finder on one packet, with run_agent's options; returns its reports. Each of its calls takes one of places, a
+    semaphore that every finder of the review shares.
+
+    A packet planned in parts (plan_finders) gets one call per part at part_effort, the first CACHE_STAGGER_SECONDS ahead
+    so that the rest read the prompt it cached. One without parts gets one call, whole. When that thinks to the output
+    cap, two sides follow at once: the whole packet again one effort down, unless resend is false, and the packet in two
+    parts. The resend's report is the packet's if it answers. The parts' are if it caps, fails or is still thinking at
+    the deadline.
+
+    Every part has the same bundle in view and is told which changes are its own (part_note). A part that thinks to the
+    cap is cut in two again, one effort down where there is one, while it holds more than one function and the deadline
+    has not passed. A part that fails fails the packet, unless the resend answers. Calls no longer needed are dropped:
+    their replies are closed, and counted in the review's cost."""
+    settings = ctx.models["finder"]
+    deadline = options.get("deadline") or ctx.deadline
+    reached = f"Dottore finder reached its {settings['max_tokens']}-token output cap at effort"
+    capped = whole = None
+    stop = Stop()
+
+    def find(delay, effort, split, note=""):
+        time.sleep(delay)
+        with places:
+            # The cap may land, or a place come free, just before the deadline and this thread start after it, when
+            # run_agent would still send its first request, forced to submit, into the checker's reserve.
             if time.monotonic() > deadline:
                 raise RuntimeError("the finder's deadline passed before it started")
-            return run_agent(ctx, "finder", [*messages, {"role": "user", "content": note}], SUBMIT_FINDINGS, effort=effort, **options)
+            asked = [*messages, {"role": "user", "content": note}] if note else messages
+            return run_agent(ctx, "finder", asked, SUBMIT_FINDINGS, effort=effort, split=split, stop=stop, **options)
 
-        with ThreadPoolExecutor(max_workers=len(parts)) as pool:
-            futures = [pool.submit(find_part, note) for note in notes]
-        reports = []
-        for number, future in enumerate(futures, 1):
-            try:
-                reports.append(future.result())
-            except ReviewWithheld:
-                raise
-            except RuntimeError as exc:
-                raise RuntimeError(f"{exc} on part {number} of {len(parts)} of packet {index + 1}") from exc
-        return reports
+    def send(parts, effort, of="", stagger=0):
+        sides = []
+        for number, part in enumerate(parts, 1):
+            label = f"part {number} of {len(parts)}{of}"
+            call = detached(find, stagger * (number > 1), effort, len(finder_parts(part)) > 1, part_note(label, part, areas))
+            sides.append(SimpleNamespace(part=part, label=label, effort=effort, call=call))
+        return sides
+
+    if parts:
+        sides = send(parts, part_effort(settings["effort"]), stagger=CACHE_STAGGER_SECONDS)
+    else:
+        halves = finder_parts(areas)
+        try:
+            with places:
+                return [run_agent(ctx, "finder", messages, SUBMIT_FINDINGS, split=len(halves) > 1, **options)]
+        except OutputCapped as exc:
+            capped = exc
+        effort, lower = part_effort(capped.effort), capped.lower
+        if lower and resend:
+            plan = f"retrying at {lower} and, at the same time, "
+            whole = detached(find, 0, lower, True)
+        else:
+            plan = f"skipped the resend at {lower} to stay within {MAX_CONCURRENCY} calls at once; " if lower else ""
+        print(f"{reached} {capped.effort}; {plan}reviewing packet {index + 1} in 2 parts at {effort or '-'}: {'; '.join(map(part_span, halves))}", flush=True)
+        sides = send(halves, effort)
+    try:
+        while True:
+            if whole and whole.done():
+                if not whole.exception():
+                    print(f"Dottore finder: the resend at {lower} answered for packet {index + 1}; its parts are dropped", flush=True)
+                    return [whole.result()]
+                print(f"Dottore finder: the resend at {lower} gave packet {index + 1} no findings ({error_text(whole.exception())}); using its parts", flush=True)
+                whole = None
+            ended = [side for side in sides if side.call.done()]
+            failed = next((side for side in ended if side.call.exception() and not isinstance(side.call.exception(), OutputCapped)), None)
+            again = [side for side in ended if side.call.exception() and not failed]
+            for side in again:
+                capped = side.call.exception()
+                effort, halves = lower_effort(side.effort) or side.effort, finder_parts(side.part)
+                print(f"{reached} {side.effort} on {side.label} of packet {index + 1}; reviewing it in 2 parts at {effort or '-'}: {'; '.join(map(part_span, halves))}", flush=True)
+                at = sides.index(side)
+                sides[at : at + 1] = send(halves, effort, of=f" of {side.label}")
+            answered = not failed and not again and len(ended) == len(sides)
+            # The checker's time starts at the deadline, so from then on the first side with findings is taken.
+            left = deadline - time.monotonic()
+            if whole and answered and left <= 0:
+                print(f"Dottore finder: the resend at {lower} gave packet {index + 1} no findings (still thinking at the finder's deadline); using its parts", flush=True)
+                whole = None
+            if answered and not whole:
+                return [side.call.result() for side in sides]
+            if failed and not whole:
+                error = failed.call.exception()
+                if not isinstance(error, RuntimeError) or isinstance(error, ReviewWithheld):
+                    raise error
+                changed = [area for area in failed.part if area[4]]
+                named = f", {area_line(changed[0])}" if len(changed) == 1 else ""
+                raise RuntimeError(f"{error} on {failed.label} of packet {index + 1}{named}") from error
+            pending = [side.call for side in sides if side not in ended] + ([whole] if whole else [])
+            wait(pending, timeout=left if whole and left > 0 else None, return_when=FIRST_COMPLETED)
+    finally:
+        with ctx.lock:
+            stop.set()
+            running = list(stop.running.values())
+        # A reply closed early returns no usage, though its prompt and what it wrote by then are billed, so each is
+        # counted with the prompt and at the pace of the packet's last capped reply. Before any capped, the prompt is
+        # taken at 2.5 characters a token, as the run logs show, and the pace as the whole cap in the role's box. A side
+        # with no call running, such as one whose reply was charged a moment ago, is not counted again.
+        if capped:
+            prompt, most, seconds = usage_value(capped.usage, "prompt_tokens"), usage_value(capped.usage, "completion_tokens"), max(capped.seconds, 1)
+        else:
+            prompt, most, seconds = sum(len(message["content"]) for message in messages) * 2 // 5, settings["max_tokens"], settings["minutes"] * 60
+        now = time.monotonic()
+        for sent in running:
+            output = round(min(1, (now - sent) / seconds) * most)
+            charge(ctx, "finder", settings, {"prompt_tokens": prompt, "completion_tokens": output, "total_tokens": prompt + output})
 
 
 def run_finders(ctx):
     """Stage 1: the finder copies run over every packet concurrently. Returns the finder reports as (label, packet,
-    report), two for a packet reviewed in parts. A finder failure ends the review.
+    report), one per part for a packet reviewed in parts. A finder failure ends the review.
 
     Each finder gets a worker of its own (up to MAX_CONCURRENCY), not one of DOTTORE_CONCURRENCY's: a finder queued
     behind the others starts with too little time left to think over its packet, then times out or eats the
-    checker's reserve."""
+    checker's reserve. At most MAX_CONCURRENCY of their calls run at once; a call past that waits for one to end."""
     copies = finder_count()
+    plans = plan_finders(ctx)
+    # A finder on a whole packet that caps has three calls running. Where that could pass MAX_CONCURRENCY only its parts go.
+    resend = copies * sum(len(parts) or 3 for _, parts in plans) <= MAX_CONCURRENCY
+    places = threading.BoundedSemaphore(MAX_CONCURRENCY)
     pool = ThreadPoolExecutor(max_workers=max(1, min(len(ctx.packets) * copies, MAX_CONCURRENCY)))
     finders = [
         (
@@ -2399,11 +2898,14 @@ def run_finders(ctx):
                 find_packet,
                 ctx,
                 index,
+                *plans[index],
                 [
                     {"role": "system", "content": ctx.system},
                     {"role": "user", "content": packet},
                     {"role": "user", "content": finder_instructions(ctx)},
                 ],
+                places,
+                resend,
                 deadline=ctx.deadline - CHECKER_RESERVE_SECONDS,
                 cache_key=f"{ctx.cache_key}-p{index}",
             ),
@@ -2575,7 +3077,7 @@ def enclosing_chain(lines, number):
     return chain
 
 
-def value_definitions(touched, sites):
+def value_definitions(touched, sites, tests=False):
     """Where each local value read at the change is defined, then where that definition's inputs are, as
     (path, start, end, name, read_at) spans.
 
@@ -2590,7 +3092,7 @@ def value_definitions(touched, sites):
         readers.setdefault(path, []).extend(range(line, line + SITE_LINES_AFTER + 1))
     found = []
     for path, numbers in sorted(readers.items()):
-        if not path.endswith(CODE_SUFFIXES) or TEST_PATH_RE.search(path):
+        if not quoted_as_code(path, tests):
             continue
         try:
             lines = head_file_text(path).splitlines()
@@ -2741,7 +3243,7 @@ def evidence_grounded(ctx, evidence, base=True):
             if isinstance(line, int) and not isinstance(line, bool) and line > 0:
                 lines = lines[max(0, line - 1 - EVIDENCE_WINDOW) : line + EVIDENCE_WINDOW]
             window = "\n".join(lines)
-            if any(snippet in " ".join(text.split()) for text in (window, redact_for_model(window))):
+            if any(snippet in " ".join(text.split()) for text in (window, redact_for_model(window, prose=True))):
                 return True
     return False
 
@@ -2777,8 +3279,10 @@ def candidate_code(ctx, packet, places):
             touched.setdefault(path, {"RIGHT": set(), "LEFT": set()})["RIGHT"].add(line)
     if not touched:
         return ""
+    # A packet that shows its tests has their code around a candidate shown as well.
+    tests = any(TEST_PATH_RE.search(path) for path in shown)
     try:
-        return bundle_code(touched, [], {}, marked=ctx.allowed, kind="candidate")
+        return bundle_code(touched, [], {}, marked=ctx.allowed, kind="candidate", tests=tests)
     except Exception as exc:
         print(f"Dottore candidate code failed for {', '.join(touched)}: {error_text(exc)}", flush=True)
         return ""
@@ -3605,11 +4109,16 @@ def merge_signal(review_obj, findings, nitpicks, pre_merge):
 
 
 def render_merge_signal(review_obj, defects, notes, pre_merge, head_sha):
-    """The verdict once: in the title, with its one-line reason, and a row of counts."""
+    """The verdict once: in the title, with its one-line reason, the changed code no reviewer read (unread_code) and a
+    row of counts."""
     signal = merge_signal(review_obj, defects, notes, pre_merge)
     controls = control_summary(pre_merge)
     mode = review_obj.get("mode") or "unknown"
     base = review_obj.get("review_base") or review_obj.get("base_ref") or "unknown"
+    unread = review_obj.get("unread_code") or []
+    named = ", ".join(f"`{md_cell(path)}`" for path in unread[:MAX_UNREAD_NAMED])
+    if len(unread) > MAX_UNREAD_NAMED:
+        named += f" and {plural(len(unread) - MAX_UNREAD_NAMED, 'more file')}"
     body = [
         f"## 🎭 Dottore Review: {signal['title']}",
         "",
@@ -3619,6 +4128,7 @@ def render_merge_signal(review_obj, defects, notes, pre_merge, head_sha):
         f"> [!{signal['admonition']}]",
         f"> {signal['detail']}",
         ">",
+        *([f"> **The changed code was not read** in {named}: none of it could be quoted, so the verdict does not cover it.", ">"] if unread else []),
         f"> *{dottore_remark(signal['label'], head_sha)}*",
         "",
         "| Defects | Notes | Controls | Mode | Head | Base |",
@@ -4325,7 +4835,7 @@ def dottore_threads(pr_num):
                 "body": latest.get("body") or "",
                 "resolved": bool(node.get("isResolved")),
                 "answered": any((comment.get("author") or {}).get("login") != author.get("login") for comment in comments[1:]),
-                "reply": compact_state_text(redact_for_model(replies[-1].get("body") or "")) if replies else "",
+                "reply": compact_state_text(redact_for_model(replies[-1].get("body") or "", prose=True)) if replies else "",
             }
         )
     return threads
@@ -4379,7 +4889,7 @@ def threads_to_check(threads, files, prior_contracts):
                 **{key: thread[key] for key in ("thread_id", "comment_id", "id", "path", "line", "original_line", "side")},
                 "ids": thread.get("ids") or [thread["id"]],
                 "title": contract.get("title") or (heading.group(1).strip() if heading else "Prior Dottore finding"),
-                "finding": redact_for_model(FINDING_MARKER_RE.sub("", body).strip()),
+                "finding": redact_for_model(FINDING_MARKER_RE.sub("", body).strip(), prose=True),
                 "contract": contract.get("repair_contract"),
             }
         )
@@ -4729,11 +5239,30 @@ def git_out(args):
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
+def base_side_merge(now, base):
+    """The tree of `base` with `now`, the base branch, merged in and the base branch's side taken inside each conflict,
+    and how many paths that settled. ("", 0) when a conflict is not between lines of text (a file changed on one side
+    and deleted on the other, a rename to two names, a binary file, a submodule) or when git fails."""
+    merge = ["git", "merge-tree", "--write-tree", "-z", "--name-only"]
+    try:
+        # `now` comes first, so it is "ours". The option also settles a binary file, so the kinds come from a merge without it.
+        settled = run([*merge, "-X", "ours", now, base])
+        fields = run([*merge, now, base]).stdout.split("\0") if settled.returncode == 0 else []
+    except (subprocess.SubprocessError, UnicodeDecodeError):  # a timeout, or a path that is not UTF-8
+        return "", 0
+    # The tree, the conflicted paths, an empty field, then each message with its kind as a field of its own.
+    kinds = {field for field in fields if field.startswith("CONFLICT (") and field.endswith(")")}
+    if kinds != {"CONFLICT (contents)"}:
+        return "", 0
+    return settled.stdout.split("\0", 1)[0], fields.index("") - 1
+
+
 def review_base_commit(base, base_ref, mode):
     """The commit the diff runs from, and the mode. A full review diffs from where the PR left its base branch. An
     incremental one diffs from the last reviewed head; when the base branch was merged into the PR since, it diffs
-    from that head with the same base merged into it, so only the PR's own changes show. If that merge conflicts,
-    the review is full."""
+    from that head with the same base merged into it, so only the PR's own changes show. Where that merge conflicts
+    it takes the base branch's side, so inside a conflict the diff shows what the head has that the base branch does
+    not. The review is full when a conflict cannot be settled that way."""
     target = f"origin/{base_ref}"
     if mode != "incremental":
         return git_out(["merge-base", target, "HEAD"]) or base, mode
@@ -4741,13 +5270,16 @@ def review_base_commit(base, base_ref, mode):
     if not now or not then or now == then:
         return base, mode
     merged = run(["git", "merge-tree", "--write-tree", "--no-messages", now, base])
-    tree = merged.stdout.split("\n", 1)[0].strip()
-    if merged.returncode == 0 and tree:
+    tree, settled = merged.stdout.split("\n", 1)[0].strip() if merged.returncode == 0 else "", 0
+    if merged.returncode == 1:  # 1 is a conflict; anything higher is a failure
+        tree, settled = base_side_merge(now, base)
+    if tree:
         commit = git_out(
             ["-c", "user.name=Dottore", "-c", "user.email=dottore@localhost", "commit-tree", tree, "-p", base, "-p", now, "-m", "Dottore review base"]
         )
         if commit:
-            print(f"Dottore review base: {base[:12]} with {target} at {now[:12]} merged in", flush=True)
+            sides = f"; {plural(settled, 'conflicted path')} took {target}'s side" if settled else ""
+            print(f"Dottore review base: {base[:12]} with {target} at {now[:12]} merged in{sides}", flush=True)
             return commit, mode
     print(f"Dottore review base: the base branch merged since {base[:12]} conflicts; reviewing in full", flush=True)
     return git_out(["merge-base", target, "HEAD"]) or target, "full"
@@ -4935,6 +5467,7 @@ def produce_review(args):
     review_obj.setdefault("review_base", base)
     review_obj.setdefault("base_ref", base_ref)
     review_obj.setdefault("mode", effective_mode)
+    review_obj["unread_code"] = unread_code(ctx)
     if effective_mode == "incremental":
         try:
             review_obj["prior_summary"] = prior_walkthrough_summary(pr_num)

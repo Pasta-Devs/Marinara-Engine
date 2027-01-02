@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,7 +84,17 @@ async function main() {
   }
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+// The same test as in protect-launcher-data.mjs, which says why it resolves folder links (#11741).
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) return true;
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   await main();
 }

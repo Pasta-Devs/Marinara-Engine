@@ -81,6 +81,10 @@ export function CustomEmojiTagButton({
           message: namePromptMessage,
           defaultValue: image.customName ?? "",
           placeholder: localizeUi("ui.ui.customemojitagbutton.namePlaceholder"),
+          confirmLabel:
+            kind === "emoji"
+              ? localizeUi("ui.ui.customemojitagbutton.makeEmoji")
+              : localizeUi("ui.ui.customemojitagbutton.makeSticker"),
         });
         if (input === null) return; // cancelled
         name = input;
@@ -104,6 +108,7 @@ export function CustomEmojiTagButton({
       message: namePromptMessage,
       defaultValue: image.customName ?? "",
       placeholder: localizeUi("ui.ui.customemojitagbutton.namePlaceholder"),
+      confirmLabel: localizeUi("ui.chat.chatbranchselector.rename"),
     });
     if (input === null) return;
     const slug = slugifyCustomName(input);
@@ -121,6 +126,10 @@ export function CustomEmojiTagButton({
       message: localizeUi("ui.ui.customemojitagbutton.backgroundPlacesPrompt"),
       defaultValue: image.customKind === "background" ? (image.customName ?? "") : "",
       placeholder: localizeUi("ui.ui.customemojitagbutton.backgroundPlacesPlaceholder"),
+      confirmLabel:
+        image.customKind === "background"
+          ? localizeUi("ui.ui.customemojitagbutton.savePlaces")
+          : localizeUi("ui.ui.customemojitagbutton.useAsBackground"),
     });
     if (input === null) return;
     onApply({ customKind: "background", customName: normalizeGalleryBackgroundPlaces(input) || null });
@@ -133,6 +142,7 @@ export function CustomEmojiTagButton({
       message: localizeUi("ui.ui.customemojitagbutton.descriptionPrompt"),
       defaultValue: image.description ?? "",
       placeholder: localizeUi("ui.ui.customemojitagbutton.descriptionPlaceholder"),
+      confirmLabel: localizeUi("ui.ui.customemojitagbutton.saveDescription"),
       previewImageUrl: image.url,
     });
     if (input === null) return;

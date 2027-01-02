@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { PNGTUBER_DEFAULT_MOTION } from "@marinara-engine/shared";
 import { tripoMadeVrm } from "../scripts/regressions/fixtures/avatar-3d-fixtures.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseOption } from "./select-field.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -320,6 +321,7 @@ for (const mode of ["roleplay", "game"] as const) {
           // The owner field opens the shared Personas picker (#8763).
           await setup.getByLabel("Character or persona").click();
           const ownerPicker = page.getByRole("dialog", { name: "Personas", exact: true });
+          await waitForPickerWindow(ownerPicker);
           await ownerPicker.getByRole("searchbox").fill(profileOnly);
           await ownerPicker.getByTitle(profileOnly, { exact: true }).click();
           await expect(ownerPicker).toHaveCount(0);
@@ -421,7 +423,7 @@ async function drag(page: Page, avatar: Locator, canvas: Locator, dx: number, dy
 }
 
 for (const mode of ["roleplay", "game"] as const) {
-  test(`2D and 3D avatars are arranged, resized and framed from Chat Settings in ${mode}`, async ({
+  test(`2D and 3D avatars are arranged, resized and framed from Chat settings in ${mode}`, async ({
     page,
     request,
     isMobile,
@@ -552,7 +554,7 @@ for (const mode of ["roleplay", "game"] as const) {
         await expect(avatars.getByRole("combobox", { name: "Avatar" })).toBeVisible();
       };
       const closeDrawer = async () => {
-        await drawer.getByRole("button", { name: "Close Chat Settings" }).first().click();
+        await drawer.getByRole("button", { name: "Close Chat settings" }).first().click();
         await expect(drawer).toHaveCount(0);
       };
       const pick = (ownerId: string) =>

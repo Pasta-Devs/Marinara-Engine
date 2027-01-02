@@ -4,6 +4,7 @@ import {
   COMFYUI_SAMPLER_OPTIONS,
   COMFYUI_SCHEDULER_OPTIONS,
 } from "../packages/shared/src/constants/image-generation-defaults.js";
+import { waitForModelEditor } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -62,6 +63,7 @@ test("filled-in ComfyUI Sampler, Scheduler and LoRA fields list every option", a
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, connection.id);
+    await waitForModelEditor(page);
     const editor = page.locator(".mari-editor-shell");
     await editor.getByRole("button", { name: /ComfyUI generation setup/ }).click();
 

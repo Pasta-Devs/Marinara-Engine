@@ -13,6 +13,7 @@ import { TRACKER_FEATURED_CHARACTER_META_KEY, TRACKER_SECTION_AGENT_TYPES } from
 import { normalizeMaybeJsonStringArray, normalizeStringArray, parseRecord } from "../lib/tracker-metadata";
 import { resolveSpriteExpressionState } from "../../../lib/sprite-expression-state";
 import { isSpriteLookupCharacterId } from "../lib/sprite-expressions";
+import { useShownTrackers } from "./use-shown-trackers";
 import { useTrackerSpriteLookup } from "./use-tracker-sprite-lookup";
 
 interface UseTrackerPanelModelOptions {
@@ -38,22 +39,14 @@ export function useTrackerPanelModel({
     [chat],
   );
   const chatPersonaId = chat?.personaId?.trim() || null;
-  const enabledAgentTypes = useMemo(() => {
-    const set = new Set<string>();
-    if (!chatMeta.enableAgents) return set;
-    const activeAgentIds = Array.isArray(chatMeta.activeAgentIds) ? chatMeta.activeAgentIds : [];
-    for (const id of activeAgentIds) {
-      if (typeof id === "string") set.add(id);
-    }
-    return set;
-  }, [chatMeta]);
+  const { enabledAgentTypes, shownTrackerTypes } = useShownTrackers(activeChatId);
   const expressionAgentEnabled = enabledAgentTypes.has("expression");
   const isSectionEnabled = useCallback(
     (section: TrackerDataPanelSection) => {
       const agentType = TRACKER_SECTION_AGENT_TYPES[section];
-      return !!agentType && enabledAgentTypes.has(agentType);
+      return !!agentType && shownTrackerTypes.has(agentType);
     },
-    [enabledAgentTypes],
+    [shownTrackerTypes],
   );
   const personaTrackerEnabled = isSectionEnabled("persona");
   const characterTrackerEnabled = isSectionEnabled("characters");

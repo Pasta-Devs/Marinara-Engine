@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
@@ -55,6 +56,7 @@ test("greeting picker previews safely and keeps its reading action reachable", a
   await expect(rows).toHaveCount(24);
   const filters = modal.getByRole("button", { name: "Filters", exact: true });
   await expect(filters).toHaveAttribute("aria-expanded", "false");
+  await waitForPickerWindow(modal);
   await filters.click();
   await modal.getByRole("button", { name: /^Chapter 2/ }).click();
   await expect(rows).toHaveCount(12);

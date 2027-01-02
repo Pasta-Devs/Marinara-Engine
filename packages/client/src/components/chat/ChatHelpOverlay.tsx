@@ -35,6 +35,7 @@ import {
   Star,
   Trash2,
   Unlock,
+  UserPen,
   Volume2,
   X,
   type LucideIcon,
@@ -99,6 +100,7 @@ const ACTIONS_BY_MODE: Record<ChatMode, HelpActionDefinition[]> = {
     { icon: Volume2, labelKey: "ui.chat.chatmessage.speak" },
     { icon: RefreshCw, labelKey: "chat.help.actions.regenerate" },
     { icon: ChevronsLeftRight, labelKey: "chat.help.actions.swipes" },
+    { icon: UserPen, labelKey: "chat.help.actions.changeSpeaker" },
     { icon: EyeOff, labelKey: "chat.help.actions.aiVisibility" },
     { icon: Search, labelKey: "chat.help.actions.prompt" },
     { icon: GitBranch, labelKey: "chat.help.actions.branch" },
@@ -116,6 +118,7 @@ const ACTIONS_BY_MODE: Record<ChatMode, HelpActionDefinition[]> = {
     { icon: RefreshCw, labelKey: "chat.help.actions.regenerateOrRestart" },
     { icon: ChevronsLeftRight, labelKey: "chat.help.actions.swipes" },
     { icon: Flag, labelKey: "chat.help.actions.conversationStart" },
+    { icon: UserPen, labelKey: "chat.help.actions.changeSpeaker" },
     { icon: EyeOff, labelKey: "chat.help.actions.aiVisibility" },
     { icon: Search, labelKey: "chat.help.actions.prompt" },
     { icon: ScrollText, labelKey: "chat.help.actions.guidance" },
@@ -495,7 +498,7 @@ function getMobileDetailStyle(rootRect: Rect): CSSProperties {
   return {
     left: Math.max(12, rootRect.left + 12),
     right: Math.max(12, window.innerWidth - rootRect.left - rootRect.width + 12),
-    bottom: Math.max(12, window.innerHeight - rootRect.top - rootRect.height + 12),
+    bottom: `max(${Math.max(12, window.innerHeight - rootRect.top - rootRect.height + 12)}px, var(--mari-bottom-clearance))`,
     maxHeight: "min(44dvh, 22rem)",
   };
 }

@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 
@@ -51,6 +52,14 @@ async function openChat(page: Page, chatId: string, theme: "light" | "dark") {
     },
   });
   await page.goto("/");
+}
+
+/** On a phone the plus menu is a sheet, which takes a press only once it has slid up. */
+async function openPlusMenu(page: Page) {
+  await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Attach and more", exact: true });
+  const menu = page.getByRole("menu", { name: "Attach and more", exact: true });
+  await waitForPickerWindow(sheet.or(menu).first());
 }
 
 test("Roleplay DM and influence cards link the two chats", async ({ page, request }, info) => {
@@ -155,6 +164,7 @@ test("Roleplay DM and influence cards link the two chats", async ({ page, reques
     const passedToDelete = page.locator('[data-linked-chat-card="passed-to"]');
     await expect(passedToDelete).toBeVisible();
     await passedToDelete.getByRole("button", { name: "Remove passed-on influence" }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Remove influence?", exact: true }));
     await page.getByRole("button", { name: "Remove influence", exact: true }).click();
     await expect(passedToDelete).toHaveCount(0);
     await openChat(page, roleplay.id, "dark");
@@ -193,10 +203,10 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     // A new link is out of character: a text to Raven goes to a private chat, so the form has no place to choose, and a
     // text to everyone is an ordinary message in the linked chat that leaves nothing in the story (#11192).
     await openChat(page, roleplay.id, "dark");
-    await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+    await openPlusMenu(page);
     await page.getByRole("menuitem", { name: /Text a character/ }).click();
     const oocForm = page.getByRole("dialog", { name: "Text a character", exact: true });
-    await expect(oocForm).toBeVisible();
+    await waitForPickerWindow(oocForm);
     await expect(oocForm.getByRole("button", { name: "Linked chat", exact: true })).toHaveCount(0);
     const everyone = oocForm.getByRole("button", { name: /Everyone in the linked chat/ });
     await expect(everyone).toContainText("Out of character: it isn't part of the story");
@@ -220,9 +230,10 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     expect(inStory.ok(), await inStory.text()).toBeTruthy();
 
     await openChat(page, roleplay.id, "dark");
-    await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+    await openPlusMenu(page);
     await page.getByRole("menuitem", { name: /Text a character/ }).click();
     const form = page.getByRole("dialog", { name: "Text a character", exact: true });
+    await waitForPickerWindow(form);
     await expect(form.getByRole("button", { name: "Linked chat", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -531,8 +542,8 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
     })
   ).json()) as { id: string };
   const pill = page.locator('[data-chat-help="identity"]');
-  const clock = pill.getByRole("img", { name: "On the roleplay's time: 4:05 PM, Friday" });
-  const panel = page.locator("[data-chat-floating-panel]").filter({ hasText: "Conversation Presence" });
+  const clock = pill.getByRole("img", { name: "Following the roleplay's time: 4:05 PM, Friday" });
+  const panel = page.locator("[data-chat-floating-panel]").filter({ hasText: "Conversation presence" });
   try {
     for (const response of [
       await request.patch(`/api/chats/${conversation.id}`, { data: { connectionId: connection.id } }),
@@ -562,7 +573,7 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
       await expect(clock).toBeVisible();
       await expect(page.getByText("you left your scarf here").last()).toBeVisible();
       await pill.click();
-      await expect(panel).toContainText("On the roleplay's time: 4:05 PM, Friday");
+      await expect(panel).toContainText("Following the roleplay's time: 4:05 PM, Friday");
       await expect(panel).toContainText("For up to 8 more rounds, or 2 once the roleplay hears back.");
       await page.screenshot({ path: info.outputPath(`story-time-${theme}.png`), animations: "disabled" });
       await page.keyboard.press("Escape");
@@ -605,7 +616,7 @@ test("Story phone opens at the tapped text and preserves an older story window",
   const target = "Which platform?";
   const earlier = "Meet me at the station.";
   try {
-    // At 45 per page, the first Load More pins rows 6–85. The five oldest are still on the server.
+    // At 45 per page, the first older page pins rows 6–85. The five oldest are still on the server.
     const texts = new Map([
       [2, earlier],
       [9, "Outbound\n".repeat(650)],
@@ -649,7 +660,14 @@ test("Story phone opens at the tapped text and preserves an older story window",
     page.setDefaultTimeout(10_000);
     await page.goto("/");
     const storyWindow = page.locator("#roleplay-chat-history");
-    await storyWindow.getByRole("button", { name: "Load More", exact: true }).click();
+    await expect(storyWindow.getByRole("button", { name: "Load more", exact: true })).toBeEnabled();
+    // Reaching the top loads the page. A click on Load more would load two: scrolling to the button is the first.
+    await storyWindow.evaluate(async (element) => {
+      element.dispatchEvent(new WheelEvent("wheel", { deltaY: -100 }));
+      element.scrollTop = 300;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      element.scrollTop = 0;
+    });
     await expect(storyWindow.getByRole("button", { name: "Latest", exact: true })).toBeVisible();
     const card = storyWindow.locator('[data-linked-chat-card="you-texted"]').filter({ hasText: target });
     const mounted = () =>
@@ -691,6 +709,7 @@ test("Story phone opens at the tapped text and preserves an older story window",
       },
     );
     try {
+      await waitForPickerWindow(dialog);
       await dialog.getByRole("button", { name: "Delete message", exact: true }).click();
       await expect.poll(async () => (await mounted())[0]).toBe(before[1]);
       await expect(first).toHaveCount(0);

@@ -1,7 +1,7 @@
 // Game: the sighted dice pool's own table
 //
-// A dedicated table rather than a column on the game-state snapshot, and the reasons
-// are all facts about that snapshot rather than preferences:
+// A dedicated table rather than a column on the game-state snapshot, because of how that snapshot
+// works:
 //
 //   - The generate-path snapshot write is gated on a tracker agent result, so with
 //     agents off no row is created at all. The pool has to exist for every pool turn.

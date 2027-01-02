@@ -52,6 +52,7 @@ import {
   type RulesetItemBookSheets,
   type RulesetLayerOptions,
   type RulesetStartingGearSelection,
+  gameInventoryCoinsSaid,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
@@ -490,6 +491,8 @@ export function GameInventory({
         label: string;
         worth: number;
         smallest: string;
+        /** One coin's ref, to ask the item book for the coins this family's prices are written in. */
+        anyItem: string;
         coins: Array<{ name: string; count: number; value: number }>;
       }
     >();
@@ -500,6 +503,7 @@ export function GameInventory({
         label: coin.facts.category,
         worth: 0,
         smallest: coin.name,
+        anyItem: coin.item,
         coins: [],
       };
       if (coin.coin!.value === 1) known.smallest = coin.name;
@@ -512,7 +516,26 @@ export function GameInventory({
     }
     return [...families.values()]
       .filter((family) => family.coins.length > 0)
-      .map((family) => ({ ...family, coins: family.coins.sort((a, b) => b.value - a.value) }));
+      .map((family) => {
+        // The total in the biggest coins ("5 gold 2 silver 8 copper"), not in the smallest (#12216). The family is
+        // the book's coins of this family id; the coins prices are written in come from the book only where its
+        // family is this one.
+        const members = (itemBook?.coins ?? [])
+          .filter((coin) => coin.coin!.family === family.id)
+          .map((coin) => ({
+            item: coin.item,
+            name: coin.name,
+            ...(coin.coin!.one ? { one: coin.coin!.one } : {}),
+            value: coin.coin!.value,
+          }));
+        const named = itemBook?.coinNamed?.(family.anyItem);
+        const usual = named?.family.some((coin) => coin.item === family.anyItem) ? named.usual : undefined;
+        const coins = family.coins.sort((a, b) => b.value - a.value);
+        const total = members.length
+          ? gameInventoryCoinsSaid(family.worth, members, usual)
+          : `${family.worth} ${family.smallest}`;
+        return { ...family, total, coins };
+      });
   }, [itemBook, visibleItems]);
   // The picker is offered only with something to offer; a ruleset that takes only its own items has
   // no typed-in name to add.
@@ -553,10 +576,13 @@ export function GameInventory({
           next === 0 &&
           item.quantity > 1 &&
           !(await showConfirmDialog({
+            title: localizeUi("ui.chat.combinedplayerpanel.removeItem"),
             message: localizeUi("ui.game.gameinventory.removeAllValue1Confirm", {
               count: item.quantity,
               value1: gameInventoryStackLabel(item),
             }),
+            confirmLabel: localizeUi("ui.game.gameinventory.removeAll"),
+            tone: "destructive",
           }))
         ) {
           setAmountDraft(String(item.quantity));
@@ -652,7 +678,7 @@ export function GameInventory({
       role="dialog"
       aria-modal="true"
       aria-label={localizeUi("ui.game.gamecharactersheet.inventory")}
-      className="fixed inset-y-0 z-[80] flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4"
+      className="fixed inset-y-0 z-[80] flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-bottom-clearance),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4"
       style={{
         left: "var(--mari-chat-ui-inset-left, 0px)",
         right: "var(--mari-chat-ui-inset-right, 0px)",
@@ -665,7 +691,6 @@ export function GameInventory({
           "relative flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-white/10 bg-black shadow-[0_0_40px_rgba(0,0,0,0.8)] supports-[height:100dvh]:max-h-[85dvh]",
         )}
       >
-        {/* Header */}
         <div
           data-phone-toast-header
           className="flex items-center justify-between border-b border-white/8 bg-white/[0.02] px-4 py-3"
@@ -676,10 +701,7 @@ export function GameInventory({
               {localizeUi("ui.game.gamecharactersheet.inventory")}
             </h2>
             <span className="rounded bg-white/8 px-1.5 py-0.5 text-[0.6rem] tabular-nums text-white/80">
-              {visibleItems.length}{" "}
-              {visibleItems.length === 1
-                ? localizeUi("ui.game.gameinventory.item")
-                : localizeUi("ui.panels.importsettings.items")}
+              {localizeUi("ui.game.gameinventory.itemCount", { count: visibleItems.length })}
             </span>
           </div>
           <button
@@ -763,13 +785,12 @@ export function GameInventory({
                   key={family.id}
                   className="rounded bg-white/8 px-1.5 py-0.5 text-[0.6rem] tabular-nums text-white/70"
                 >
-                  {localizeUi("ui.game.gameinventory.purse", {
+                  {localizeUi("ui.game.gameinventory.purseTotal", {
                     family: family.label,
                     coins: family.coins
                       .map((coin) => `${coin.name} ${localizeUi("ui.panels.imagedimensionrow.x")}${coin.count}`)
                       .join(", "),
-                    worth: family.worth,
-                    smallest: family.smallest,
+                    total: family.total,
                   })}
                 </span>
               ))}
@@ -1505,6 +1526,7 @@ function RulesetItemDetails({
       {chargesMax !== undefined && (
         <div className="text-[0.65rem] leading-tight text-white/70">
           {localizeUi("ui.game.gameinventory.chargesLeft", {
+            count: chargesMax,
             // Found with rolled charges (1.573) until something changed them.
             now: Math.min(charges ?? rulesetChargesStart(facts.use!.charges!, chargesMax, stackId), chargesMax),
             max: chargesMax,
@@ -1517,6 +1539,7 @@ function RulesetItemDetails({
         return (
           <div key={more.label} className="text-[0.65rem] leading-tight text-white/70">
             {localizeUi("ui.game.gameinventory.usesLeft", {
+              count: most,
               label: more.label,
               now: Math.min(usesLeft?.[String(n + 1)] ?? most, most),
               max: most,
@@ -1530,13 +1553,17 @@ function RulesetItemDetails({
         <div className="text-[0.65rem] leading-tight text-white/70">
           {heldStored?.length
             ? localizeUi("ui.game.gameinventory.stored", {
+                count: details.entry.item.stores.levels,
                 entries: heldStored
                   .map((one) => `${one.label ?? one.entry.slice(one.entry.indexOf("/") + 1)} (${one.level})`)
                   .join(", "),
                 levels: heldStored.reduce((total, one) => total + one.level, 0),
                 max: details.entry.item.stores.levels,
               })
-            : localizeUi("ui.game.gameinventory.storedNone", { max: details.entry.item.stores.levels })}
+            : localizeUi("ui.game.gameinventory.storedNone", {
+                count: details.entry.item.stores.levels,
+                max: details.entry.item.stores.levels,
+              })}
         </div>
       )}
       {details.summary && <div className="text-[0.65rem] leading-tight text-white/55">{details.summary}</div>}

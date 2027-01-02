@@ -24,7 +24,7 @@ try {
     const mari = new MariDbService(db);
     const characterId = "ayrene";
     const drainKeep = async () => {
-      for (const approval of mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
+      for (const approval of await mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
     };
     const readData = async () => {
       const [row] = await db.select().from(characters).where(eq(characters.id, characterId));

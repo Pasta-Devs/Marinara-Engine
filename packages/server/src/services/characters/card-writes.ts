@@ -1,7 +1,10 @@
 // Creating, saving and deleting cards in either library (#10015, one door), the persona route's flat saves, tracker
-// colours and avatar uploads. Moved out of routes/characters.routes.ts (#10605): each function takes the request's
-// parameters and body as the route received them and returns the answer or a refusal; the route sends it.
+// colours and avatar uploads (#10605). Each function takes the request's parameters and body as the route received
+// them and returns the answer or a refusal; the route sends it.
 import {
+  encodePersonaCreate,
+  encodePersonaUpdate,
+  projectPersona,
   base64ToBytes,
   canonicalizeLegacyPersonaInput,
   createCharacterSchema,
@@ -25,7 +28,6 @@ import { createCharacterGalleryStorage } from "../storage/character-gallery.stor
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
 import { createNoodleStorage } from "../storage/noodle.storage.js";
 import { withCardLock } from "../storage/card-library-folders.js";
-import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
 import { normalizeTimestampOverrides } from "../import/import-timestamps.js";
 import { removeAvatarOwner } from "../avatars/storage.js";

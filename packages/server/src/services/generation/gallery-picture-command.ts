@@ -1,6 +1,6 @@
 // Gallery pictures a character sends (#10889). An opt-in command lists each character's own Gallery pictures by
 // their descriptions; a reply that names one gets that picture attached, the way a selfie is.
-import { groupChatImageVariants, normalizeGalleryDescription, shortGalleryDescription } from "@marinara-engine/shared";
+import { groupChatImageVariants, normalizeGalleryDescription } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
 import type { CharacterCommand } from "../conversation/character-commands.js";
@@ -9,7 +9,6 @@ import type { CharacterCommand } from "../conversation/character-commands.js";
 export const GALLERY_PICTURE_OFFER_MAX = 20;
 /** The start of a picture's id the list names it by: short to copy, stable while the Gallery changes. */
 const GALLERY_PICTURE_HANDLE_LENGTH = 6;
-const GALLERY_PICTURE_DESCRIPTION_MAX = 160;
 
 type GalleryPictureRow = {
   id: string;
@@ -43,7 +42,7 @@ function sendableGalleryPictures(rows: readonly GalleryPictureRow[]): GalleryPic
     .filter((row) => row.customKind !== "emoji" && row.customKind !== "sticker")
     .map((row) => ({
       handle: row.id.slice(0, GALLERY_PICTURE_HANDLE_LENGTH),
-      description: shortGalleryDescription(row.description, GALLERY_PICTURE_DESCRIPTION_MAX),
+      description: normalizeGalleryDescription(row.description) ?? "",
       row,
     }))
     .filter((picture) => picture.description)

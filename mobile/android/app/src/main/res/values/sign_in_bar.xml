@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colors of the sign-in bar in the phone's light scheme; res/values-night has the dark ones. -->
+<resources>
+    <color name="sign_in_bar">#F6F3F0</color>
+    <color name="sign_in_bar_text">#1F1B18</color>
+    <color name="sign_in_bar_cancel">#8A3F08</color>
+</resources>

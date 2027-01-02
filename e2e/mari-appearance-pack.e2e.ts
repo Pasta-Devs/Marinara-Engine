@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
@@ -160,6 +162,23 @@ async function advanceToLocalTime(page: Page, time: string) {
 // Noon keeps the browser on October 31, inside Halloween, in any CI time zone up to ±11 hours.
 const HALLOWEEN_NOON = new Date(2026, 9, 31, 12, 0);
 
+/** Opens Settings → Appearance → App Style and returns its "Seasonal themes" switch. */
+async function openSeasonalSwitch(page: Page) {
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().setSettingsTab("appearance");
+    useUIStore.getState().openRightPanel("settings");
+  });
+  await waitForSidebar(page);
+  await page.locator("#settings-topic-app-style").click();
+  // The topic scrolls to its section two animation frames later, later still on WebKit. A click before then lands
+  // where the switch was before that scroll (run 49740429114).
+  await expect(page.locator("#settings-section-app-style")).toBeFocused();
+  return page
+    .locator("#settings-control-disable-seasonal-themes")
+    .getByRole("switch", { name: "Seasonal themes", exact: true });
+}
+
 test("Halloween picks Raccoon temporarily and remembers a manual switch for the event", async ({ page }) => {
   await page.clock.install({ time: HALLOWEEN_NOON });
   const homePortrait = await openSeasonalHome(page, {
@@ -172,17 +191,10 @@ test("Halloween picks Raccoon temporarily and remembers a manual switch for the 
   await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
 
-  await page.evaluate(async () => {
-    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-    useUIStore.getState().setSettingsTab("appearance");
-    useUIStore.getState().openRightPanel("settings");
-  });
-  await page.locator("#settings-topic-app-style").click();
-  // The topic scrolls to its section two animation frames later, later still on WebKit. A click before then lands
-  // where the switch was before that scroll (run 49740429114).
-  await expect(page.locator("#settings-section-app-style")).toBeFocused();
-  const seasonalToggle = page.locator("#settings-control-disable-seasonal-themes").getByRole("switch");
+  const seasonalToggle = await openSeasonalSwitch(page);
+  await expect(seasonalToggle).toBeChecked();
   await seasonalToggle.click();
+  await expect(seasonalToggle).not.toBeChecked();
   await expect(root).not.toHaveAttribute("data-seasonal-theme");
   await expect(trim).toHaveCount(0);
   await expect(homePortrait("office")).toHaveCount(1);
@@ -235,6 +247,13 @@ for (const usual of ["raccoon", "safari"] as const) {
     await page.reload();
     await expect(homePortrait(usual)).toHaveCount(1);
     await expect(greeting).toHaveCount(0);
+
+    // The switch reads off for this year's Halloween (#11998), and turning it on brings the theme back.
+    const seasonalToggle = await openSeasonalSwitch(page);
+    await expect(seasonalToggle).not.toBeChecked();
+    await seasonalToggle.click();
+    await expect(seasonalToggle).toBeChecked();
+    await expect(page.locator("html")).toHaveAttribute("data-seasonal-theme", "halloween");
   });
 }
 
@@ -437,6 +456,7 @@ test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved",
   await page.clock.install({ time: new Date(2026, 5, 15, 12) });
   const homePortrait = await openSeasonalHome(page, {}, "/?seasonalPreview=halloween");
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
+  await waitForPickerWindow(greeting);
   await greeting.getByRole("button", { name: "Keep it" }).click();
   await expect(greeting).toBeHidden();
   await page

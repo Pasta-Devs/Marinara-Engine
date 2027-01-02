@@ -6,14 +6,16 @@ import { spawn } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { MariDependencyTarget } from "@marinara-engine/shared";
+import { temporaryPathFor } from "./atomic-write.js";
 import { getMariPendingDir } from "./mari-pending-files.js";
 import {
   fileSystemName,
   isServerSecretName,
   MARI_WRITABLE_DATA_FOLDERS,
   PACKAGE_CONTROL_FILES,
+  PACKAGE_STORE_DIR_NAMES,
   PUBLIC_NPM_REGISTRY,
   ROOT_LAUNCHER_FILES,
 } from "../services/professor-mari/workspace-change-policy.js";
@@ -136,10 +138,27 @@ function dataDirRest(dataDir: string, absolutePath: string, exact = false): stri
  * path asks this about each path it would really touch: the requested one and, through links, the real one.
  */
 export function isBuildOutputPath(workspaceRoot: string, absolutePath: string): boolean {
-  const rel = relative(resolve(workspaceRoot), resolve(absolutePath));
-  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return false;
-  const [top, , output] = normalizeRelativePath(rel).split("/").map(fileSystemName);
+  const [top, , output] = namesBelowWorkspace(workspaceRoot, absolutePath);
   return top === "packages" && output !== undefined && /^dist(?:-|$)/u.test(output);
+}
+
+/**
+ * Whether a path is a folder that libraries are installed into (PACKAGE_STORE_DIR_NAMES), at any depth, or inside one.
+ * A file changed there by hand runs with the server, shows in no diff of the source and is lost with the next install.
+ * Every write path asks this about the same paths as isBuildOutputPath.
+ */
+export function isPackageStorePath(workspaceRoot: string, absolutePath: string): boolean {
+  return namesBelowWorkspace(workspaceRoot, absolutePath).some((name) => PACKAGE_STORE_DIR_NAMES.has(name));
+}
+
+/**
+ * The names from the workspace down to `absolutePath`, folded as the file system reads them; none for a path outside
+ * it. The workspace's own path is not in them: it may itself lie in a folder named node_modules.
+ */
+function namesBelowWorkspace(workspaceRoot: string, absolutePath: string): string[] {
+  const rel = relative(resolve(workspaceRoot), resolve(absolutePath));
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return [];
+  return normalizeRelativePath(rel).split("/").map(fileSystemName);
 }
 
 // #6984: where a write to `path` lands: its folder's real path, through any links, then the rest. The file name
@@ -338,7 +357,7 @@ export function removeWorkspaceFile(path: string) {
 /** Writes an approved file through a temporary file beside it, keeping the mode of the file it replaces. */
 export async function writeApprovedFile(absolutePath: string, reviewId: string, content: string) {
   await mkdir(dirname(absolutePath), { recursive: true });
-  const temporaryPath = join(dirname(absolutePath), `.${basename(absolutePath)}.${reviewId}.tmp`);
+  const temporaryPath = temporaryPathFor(`${absolutePath}.${reviewId}`);
   const existingMode = existsSync(absolutePath) ? (await stat(absolutePath)).mode : 0o644;
   await writeFile(temporaryPath, content, { encoding: "utf8", mode: existingMode });
   await chmod(temporaryPath, existingMode);

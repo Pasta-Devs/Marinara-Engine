@@ -1,11 +1,12 @@
 // Stages a profile import's asset files, then promotes, rolls back or cleans them up, so a failed import leaves the
 // data folder as it was. Which paths may restore lives in services/import/profile-import-assets.ts.
 import { createWriteStream, existsSync } from "node:fs";
-import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { spriteCatalogSchema } from "@marinara-engine/shared";
 import { dirname, join } from "node:path";
 import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { logger } from "../lib/logger.js";
 import { finishCrc32, updateCrc32State } from "../utils/crc32.js";
 import { resolveInside } from "../utils/security.js";
 import { validateImageAssetFile, validateVideoAssetFile } from "../utils/media-file-security.js";
@@ -15,6 +16,13 @@ import {
   profileImportAssetCheck,
   safeRelativeAssetParts,
 } from "../services/import/profile-import-assets.js";
+import {
+  BACKGROUND_PICTURE_PATH,
+  CHAT_BACKGROUND_INDEX_PATHS,
+  parseChatBackgroundIndex,
+  restoreChatBackgroundIndex,
+} from "../services/game/chat-background-indexes.js";
+import { parseManifest, restoreManifest } from "../services/mari-db/mari-preview-list.js";
 
 export type ProfileImportAssetStream = {
   stream: Readable;
@@ -37,6 +45,8 @@ type StagedProfileImportAsset = {
   backupPath: string;
   hadExistingOutput: boolean;
   promotionAttempted: boolean;
+  /** An empty index the import adds for the pictures it replaces. It isn't counted as a file of the profile. */
+  emptyIndex?: true;
 };
 
 export type StagedProfileImportAssets = {
@@ -46,6 +56,33 @@ export type StagedProfileImportAssets = {
   totalBytes: number;
 };
 
+/**
+ * The staging folders of this version. An import whose stop leaves one has every original it replaced in its safety
+ * copy, so the next start deletes it. Older versions' folders (`.profile-import-` and six characters) stay: they may
+ * hold the only originals.
+ */
+const STAGING_PREFIX = ".profile-import-staging-";
+/** In a staging folder: the originals an import has replaced so far. It is made with the first of them. */
+const ROLLBACK_FOLDER = "rollback";
+
+/**
+ * At start, before any import can run: deletes what an import or undo that was stopped had staged. Without a safety copy
+ * to undo from (`canUndo`), a folder that holds originals stays: on a filesystem without fsync, a power cut can lose the
+ * copy and keep what came after it.
+ */
+export async function removeLeftoverStagedAssets(dataDir: string, canUndo: boolean): Promise<void> {
+  for (const name of await readdir(dataDir).catch(() => [] as string[])) {
+    if (!name.startsWith(STAGING_PREFIX)) continue;
+    if (!canUndo && existsSync(join(dataDir, name, ROLLBACK_FOLDER))) {
+      logger.warn("[backup] Kept %s: it holds files a stopped import replaced, and no safety copy has them", name);
+      continue;
+    }
+    await rm(join(dataDir, name), { recursive: true, force: true }).catch((error: unknown) =>
+      logger.warn(error, "[backup] Could not remove the staged files of a stopped import in %s", name),
+    );
+  }
+}
+
 async function validateProfileImportAsset(path: string, stagedPath: string, stagedRoot: string): Promise<void> {
   const check = profileImportAssetCheck(path);
   if (check.kind === "sprite-catalog") {
@@ -53,6 +90,20 @@ async function validateProfileImportAsset(path: string, stagedPath: string, stag
       spriteCatalogSchema.parse(JSON.parse(await readFile(stagedPath, "utf8")));
     } catch {
       throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a valid sprite catalog.`);
+    }
+    return;
+  }
+  if (check.kind === "mari-picture-list") {
+    if (!parseManifest(await readFile(stagedPath, "utf8"))) {
+      throw new ProfileImportAssetValidationError(
+        `Profile asset ${path} is not a valid list of Professor Mari's pictures.`,
+      );
+    }
+    return;
+  }
+  if (check.kind === "background-index") {
+    if (!parseChatBackgroundIndex(await readFile(stagedPath, "utf8"))) {
+      throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a valid index of the backgrounds.`);
     }
     return;
   }
@@ -130,12 +181,20 @@ export async function stageProfileImportAssets(
   totalByteLimit = Number.MAX_SAFE_INTEGER,
 ): Promise<StagedProfileImportAssets> {
   await mkdir(dataDir, { recursive: true });
-  const rootDir = await mkdtemp(join(dataDir, ".profile-import-"));
+  const rootDir = await mkdtemp(join(dataDir, STAGING_PREFIX));
   const stagedDataDir = join(rootDir, "staged");
-  const rollbackDataDir = join(rootDir, "rollback");
+  const rollbackDataDir = join(rootDir, ROLLBACK_FOLDER);
   const assets: StagedProfileImportAsset[] = [];
   const skipped: StagedProfileImportAssets["skipped"] = [];
   const seenPaths = new Set<string>();
+  const assetAt = (path: string, parts: string[]): StagedProfileImportAsset => ({
+    path,
+    stagedPath: resolveInside(stagedDataDir, ...parts),
+    outputPath: resolveInside(dataDir, ...parts),
+    backupPath: resolveInside(rollbackDataDir, ...parts),
+    hadExistingOutput: false,
+    promotionAttempted: false,
+  });
   let totalBytes = 0;
   let declaredBytes = 0;
 
@@ -159,9 +218,8 @@ export async function stageProfileImportAssets(
       }
       declaredBytes += input.expectedSize;
 
-      const stagedPath = resolveInside(stagedDataDir, ...parts);
-      const outputPath = resolveInside(dataDir, ...parts);
-      const backupPath = resolveInside(rollbackDataDir, ...parts);
+      const asset = assetAt(input.path, parts);
+      const { stagedPath } = asset;
       try {
         const contents = await input.read();
         if (!contents) continue;
@@ -191,14 +249,20 @@ export async function stageProfileImportAssets(
         continue;
       }
       totalBytes += input.expectedSize;
-      assets.push({
-        path: input.path,
-        stagedPath,
-        outputPath,
-        backupPath,
-        hadExistingOutput: false,
-        promotionAttempted: false,
-      });
+      assets.push(asset);
+    }
+
+    // What is recorded here about a background goes when the import replaces it with another picture, also when the
+    // profile has no index that can be read: an empty one is then joined with the one here (restoreChatBackgroundIndex).
+    const replacesBackground = assets.some(
+      ({ path, outputPath }) => BACKGROUND_PICTURE_PATH.test(path) && existsSync(outputPath),
+    );
+    for (const path of replacesBackground ? CHAT_BACKGROUND_INDEX_PATHS : []) {
+      const asset = assetAt(path, safeRelativeAssetParts(path));
+      if (assets.some((staged) => staged.path === path) || !existsSync(asset.outputPath)) continue;
+      await mkdir(dirname(asset.stagedPath), { recursive: true });
+      await writeFile(asset.stagedPath, "{}", { mode: 0o600 });
+      assets.push({ ...asset, emptyIndex: true });
     }
 
     return { rootDir, assets, skipped, totalBytes };
@@ -208,9 +272,57 @@ export async function stageProfileImportAssets(
   }
 }
 
-export async function promoteStagedProfileAssets(stage: StagedProfileImportAssets, undo = false): Promise<void> {
-  await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets, undo);
+/**
+ * Checks a safety copy against what the staged files would replace. `missing` are the originals it doesn't hold.
+ * `otherNames` are the names it holds an original under when the profile spells that name in another case or Unicode
+ * form, which macOS and Windows take for the same file.
+ */
+export async function compareOriginalsWithCopy(
+  stage: StagedProfileImportAssets,
+  copied: ReadonlySet<string>,
+): Promise<{ missing: string[]; otherNames: string[] }> {
+  const dataDir = dirname(stage.rootDir);
+  const fold = (path: string) => path.normalize("NFC").toLowerCase();
+  let copiedByFoldedName: Map<string, string[]> | undefined;
+  const missing: string[] = [];
+  const otherNames: string[] = [];
   for (const asset of stage.assets) {
+    if (copied.has(asset.path)) continue;
+    const original = await stat(asset.outputPath).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    });
+    if (!original) continue;
+    if (!copiedByFoldedName) {
+      copiedByFoldedName = new Map();
+      for (const path of copied)
+        copiedByFoldedName.set(fold(path), [...(copiedByFoldedName.get(fold(path)) ?? []), path]);
+    }
+    let copiedAs: string | undefined;
+    for (const name of copiedByFoldedName.get(fold(asset.path)) ?? []) {
+      const named = await stat(join(dataDir, name)).catch(() => null);
+      if (named && original.ino && named.ino === original.ino && named.dev === original.dev) copiedAs = name;
+    }
+    if (copiedAs) otherNames.push(copiedAs);
+    else missing.push(asset.path);
+  }
+  return { missing, otherNames };
+}
+
+export async function promoteStagedProfileAssets(
+  stage: StagedProfileImportAssets,
+  undo = false,
+  /** "Keep my current versions": the staged files are only those missing here. */
+  keepExisting = false,
+): Promise<void> {
+  await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets, undo);
+  // Joined with what is here rather than moved over it, and last: each names pictures that are in place.
+  const isJoined = ({ path }: StagedProfileImportAsset) =>
+    ["mari-picture-list", "background-index"].includes(profileImportAssetCheck(path).kind);
+  const moved = stage.assets.filter((asset) => !isJoined(asset));
+  /** The pictures in place, each with the copy of the one it replaced. */
+  const pictures = new Map<string, string | null>();
+  for (const asset of [...moved, ...stage.assets.filter(isJoined)]) {
     await mkdir(dirname(asset.outputPath), { recursive: true });
     asset.hadExistingOutput = existsSync(asset.outputPath);
     if (asset.hadExistingOutput) {
@@ -219,6 +331,16 @@ export async function promoteStagedProfileAssets(stage: StagedProfileImportAsset
     }
 
     asset.promotionAttempted = true;
+    const check = profileImportAssetCheck(asset.path);
+    if (check.kind === "mari-picture-list") {
+      const first = undo ? "restored" : keepExisting ? "current" : "newest";
+      await restoreManifest(await readFile(asset.stagedPath, "utf8"), first);
+      continue;
+    }
+    if (check.kind === "background-index") {
+      await restoreChatBackgroundIndex(check.index, await readFile(asset.stagedPath, "utf8"), pictures);
+      continue;
+    }
     try {
       await rename(asset.stagedPath, asset.outputPath);
     } catch (error) {
@@ -227,6 +349,7 @@ export async function promoteStagedProfileAssets(stage: StagedProfileImportAsset
       await rm(asset.outputPath, { force: true });
       await rename(asset.stagedPath, asset.outputPath);
     }
+    if (check.kind === "image") pictures.set(asset.path, asset.hadExistingOutput ? asset.backupPath : null);
   }
 }
 

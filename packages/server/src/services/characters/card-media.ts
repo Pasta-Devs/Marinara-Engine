@@ -1,7 +1,7 @@
 // A card's gallery pictures, its clips and its uploaded videos, through either door (#10015): the card door
-// (`/characters/:id/...`) or the persona door (`/characters/personas/:id/...`). Moved out of
-// routes/characters.routes.ts (#10605); the route reads the request, checks the card exists through its door, and
-// answers what these return. The files themselves are in platform/card-media-files.ts.
+// (`/characters/:id/...`) or the persona door (`/characters/personas/:id/...`) (#10605). The route reads the
+// request, checks the card exists through its door, and answers what these return. The files themselves are in
+// platform/card-media-files.ts.
 import {
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
   chatPlayerCardId,

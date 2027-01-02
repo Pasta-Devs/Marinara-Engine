@@ -22,6 +22,7 @@ import { ConnectionSelect } from "../../../components/connections/ConnectionSele
 import { NeedsModelChip, agentModelNeed } from "../../../components/connections/NeedsModelChip";
 import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Select } from "../../../components/ui/Select";
+import { Input } from "../../../components/ui/Input";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
@@ -46,6 +47,7 @@ import {
 } from "./use-chat-agents";
 import { normalizePositiveInteger, type AvailableAgent } from "./agent-add-preview";
 import { formatNumber } from "../../../lib/format";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 
 export const StoryboardChatSettingsPanel = lazy(() => import("./StoryboardChatSettingsPanel"));
 const BeholderChatSettingsPanel = lazy(() => import("./BeholderChatSettingsPanel"));
@@ -407,8 +409,10 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
   const renderCustomMusicLibrarySettings = (surface: "game" | "roleplay") => (
     <div className="space-y-2">
       <MusicFolderScope
+        compact
         target={musicFolderTarget}
-        character={musicFolderCharacter}
+        // A phone plays Game Assets only: a character's folder is offered there just to unlink one a backup brought.
+        character={RUNS_ON_PHONE && !characterMusicFolder ? null : musicFolderCharacter}
         inUse={musicFolderInUse}
         showInUse={effectiveCustomMusicSource === "folder"}
         canUseDefault={!!chatMusicFolder}
@@ -417,7 +421,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
         onUseDefault={() => void saveCustomMusicExternalFolder("chat", "")}
         onUnlink={() => void saveCustomMusicExternalFolder("character", "")}
       />
-      {musicFolderTarget === "default" && (
+      {musicFolderTarget === "default" && (!RUNS_ON_PHONE || customMusicSource === "folder") && (
         <div className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.customMusicSource")}
@@ -430,18 +434,19 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
               { value: "folder", label: localizeUi("ui.chat.musicdjsetupfields.folderOnThisDevice") },
             ]}
             onChange={(value) => void updateCustomMusicLibrary({ customMusicSource: value })}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
         </div>
       )}
 
-      {musicFolderTarget !== "default" || customMusicSource === "folder" ? (
+      {!RUNS_ON_PHONE && (musicFolderTarget !== "default" || customMusicSource === "folder") ? (
         <div className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.agenteditor.musicFolderOnThisDevice")}
           </span>
           <div className="flex flex-col gap-2 @lg:flex-row">
-            <input
+            <Input
+              compact
               key={`${chat.id}-${surface}-custom-music-folder-${musicFolderTarget}-${targetMusicFolder}`}
               defaultValue={targetMusicFolder}
               onBlur={(event) => {
@@ -449,7 +454,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                 if (folder !== targetMusicFolder) void saveCustomMusicExternalFolder(musicFolderTarget, folder);
               }}
               placeholder={localizeUi("ui.agents.agenteditor.noFolderSelected")}
-              className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+              className="min-w-0 flex-1"
             />
             <button
               type="button"
@@ -464,17 +469,18 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
             {localizeUi("ui.chat.musicdjsetupfields.musicDjWillChooseFromAudioFilesInThis")}
           </span>
         </div>
-      ) : (
+      ) : musicFolderTarget !== "default" || customMusicSource === "folder" ? null : (
         <label className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}
           </span>
-          <input
+          <Input
+            compact
             key={`${chat.id}-${surface}-custom-music-${customMusicFolder}`}
             defaultValue={customMusicFolder}
             onBlur={(event) => saveCustomMusicFolder("default", event.target.value)}
             placeholder={localizeUi("ui.agents.agenteditor.music")}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+            className="w-full"
           />
           <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.musicdjsetupfields.readsLocalAudioFromGameAssetsForExample")} <code>music</code>{" "}
@@ -488,12 +494,13 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}
           </span>
-          <input
+          <Input
+            compact
             key={`${chat.id}-${surface}-chat-custom-music-${chatCustomMusicFolder}`}
             defaultValue={chatCustomMusicFolder}
             onBlur={(event) => saveCustomMusicFolder("chat", event.target.value)}
             placeholder={customMusicFolder}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+            className="w-full"
           />
           <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.musicdjsetupfields.gameAssetsMusicFolderForThisChatOnly")}
@@ -598,8 +605,9 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                       {tokenEst != null ? (
                         <span
                           className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]"
-                          title={localizeUi("ui.chat.chatsettingsdrawer.value1TokensOfAgentInstructionsEstimated", {
-                            value1: formatNumber(tokenEst),
+                          title={localizeUi("ui.chat.chatsettingsdrawer.instructionTokens", {
+                            count: tokenEst,
+                            tokens: formatNumber(tokenEst),
                           })}
                         >
                           ~{formatNumber(tokenEst)}
@@ -691,7 +699,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                               void updateCustomAgentBackfillSettings(agent.id, { lorebookBackfillChunkSize })
                             }
                             ariaLabel={localizeUi("ui.agents.agenteditor.backfillChunkSize")}
-                            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] outline-none transition-colors focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+                            className="mari-chrome-field mari-chrome-field--compact w-full tabular-nums"
                           />
                         </label>
                         <button
@@ -718,6 +726,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                       {localizeUi("ui.chat.chatsettingsdrawer.imageConnection")}
                     </span>
                     <ConnectionSelect
+                      compact
                       job={t("connections.picker.job.images")}
                       aria-label={localizeUi("ui.chat.chatsettingsdrawer.imageConnection")}
                       value={agentImageConnectionId || null}
@@ -749,7 +758,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                         ...imageStyleProfiles.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
                       ]}
                       onChange={(value) => updateCustomAgentImageStyle(agent.id, value)}
-                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
+                      className="mari-chrome-field mari-chrome-field--compact w-full"
                     />
                     <AgentDefaultStatus
                       overridden={agentImageStyleProfileId.length > 0 && !agentImageStyleProfileMissing}

@@ -2,6 +2,7 @@
 // there once a Model is added; a Model filed in a folder of its own shows there on a split copy of its card.
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { hideExistingItems, serveEmptyModelLists } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -166,7 +167,7 @@ test("a Model in a folder of its own shows there on a split card, and the accoun
     .click();
   await page.getByRole("menuitem", { name: /^Folder/ }).click();
   const dialog = page.getByRole("dialog", { name: `Put ${account.name} in a folder` });
-  await expect(dialog).toBeVisible();
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: carbon.name }).click();
   await expect(dialog).toHaveCount(0);
   await expect(carbonGroup.locator(`[data-drag-id="${account.id}"]`)).toBeVisible();

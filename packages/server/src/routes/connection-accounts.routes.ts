@@ -23,14 +23,16 @@ import {
   createConnectionAccountsStorage,
   pickLimits,
   readUsageKeys,
+  requestEndpoint,
   toAccountListItem,
   accountAllowsLoadedModel,
   type ConnectionAccountRow,
 } from "../services/storage/connection-accounts.storage.js";
+import { isProviderRefused } from "../services/connections/provider-permission.js";
 import { catalogOf, createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { saveConnectionImage } from "./connections.routes.js";
 import { resetMemoryRecallVectorizerCache } from "../services/memory-recall-embedding.js";
-import { decryptApiKey } from "../utils/crypto.js";
+import { decryptConnectionKey, withCleanKeys } from "../utils/crypto.js";
 import { modelKeepReason } from "../services/connections/model-stars.js";
 import { apiConnections, connectionAccounts } from "../db/schema/index.js";
 import { eq } from "../db/file-query.js";
@@ -50,7 +52,7 @@ const createAccountBodySchema = createConnectionAccountSchema.partial({ name: tr
   model: z.string().trim().max(500).default(""),
   maxContext: z.number().int().min(1).optional(),
   /**
-   * A Music & Sound Effects account's service. Its first Model starts on it: a Model whose service changes later
+   * A Music & sound effects account's service. Its first Model starts on it: a Model whose service changes later
    * leaves the account, since the account's key belongs to the old service.
    */
   audioGenerationSource: generativeAudioSourceSchema.optional(),
@@ -146,15 +148,18 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
 
   // Create the account and its first Model together (the add flow).
   app.post("/", async (req, reply) => {
-    const { model, maxContext, audioGenerationSource, ...input } = createAccountBodySchema.parse(req.body);
+    const { model, maxContext, audioGenerationSource, ...input } = withCleanKeys(
+      createAccountBodySchema.parse(req.body),
+    );
     // An automatic name is told apart from another Connection of the same service by the key's end.
-    const keyless = !input.apiKey?.trim();
+    const keyless = !input.apiKey;
     const label = accountLabel(input, keyless);
     const sibling =
       !input.name &&
       (await accounts.list()).some(
         (account) =>
-          accountSiblingKey(account, !decryptApiKey(account.apiKeyEncrypted)) === accountSiblingKey(input, keyless),
+          accountSiblingKey(account, !decryptConnectionKey(account.apiKeyEncrypted)) ===
+          accountSiblingKey(input, keyless),
       );
     const name = input.name ?? (sibling ? withKeyTail(label, input.apiKey) : label);
     const created = await app.db.transaction(async () => {
@@ -179,9 +184,9 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
-    const input = updateConnectionAccountSchema.parse(req.body);
+    const input = withCleanKeys(updateConnectionAccountSchema.parse(req.body));
     const before = input.apiKey ? await accounts.getById(req.params.id) : null;
-    const oldKey = before ? decryptApiKey(before.apiKeyEncrypted) : "";
+    const oldKey = before ? decryptConnectionKey(before.apiKeyEncrypted) : "";
     const updated = await accounts.update(req.params.id, input);
     if (!updated) return notFound(reply, "Connection not found");
     forgetConnectionBalance(updated.id);
@@ -190,7 +195,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     const sameKey =
       oldKey && oldKey !== input.apiKey
         ? (await accounts.list())
-            .filter((other) => other.id !== updated.id && decryptApiKey(other.apiKeyEncrypted) === oldKey)
+            .filter((other) => other.id !== updated.id && decryptConnectionKey(other.apiKeyEncrypted) === oldKey)
             .map((other) => ({ id: other.id, name: other.name }))
         : [];
     return { ...(await listItem(updated)), ...(sameKey.length ? { sameKeyAccounts: sameKey } : {}) };
@@ -198,15 +203,16 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
 
   /** A Connection's own balance read: its key and address, kept 5 minutes. Null when it has no balance source. */
   function ownBalance(account: ConnectionAccountRow, refresh: boolean) {
-    const apiKey = decryptApiKey(account.apiKeyEncrypted);
+    const apiKey = decryptConnectionKey(account.apiKeyEncrypted);
     const creds = {
       provider: account.provider,
       baseUrl: account.baseUrl,
       apiKey,
-      balanceToken: decryptApiKey(account.managementTokenEncrypted),
+      balanceToken: decryptConnectionKey(account.managementTokenEncrypted),
       balanceUserId: account.balanceUserId,
     };
     if (accountBlocksRows(account) || !connectionBalanceSource({ ...account, apiKey })) return null;
+    if (isProviderRefused(requestEndpoint(account))) return null;
     return readConnectionBalance(account.id, refresh, () => fetchConnectionBalance(creds));
   }
 
@@ -246,11 +252,11 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
         // A deleted Connection, or one of another service, reads as no balance.
         const sameService =
           !!linked &&
-          connectionBalanceSource({ ...linked, apiKey: decryptApiKey(linked.apiKeyEncrypted) }) ===
+          connectionBalanceSource({ ...linked, apiKey: decryptConnectionKey(linked.apiKeyEncrypted) }) ===
             upstreamBalanceSource(upstream);
         return sendBalance(reply, account.id, () => (sameService ? ownBalance(linked!, refresh) : null));
       }
-      const key = decryptApiKey(entry.tokenEncrypted ?? "");
+      const key = decryptConnectionKey(entry.tokenEncrypted ?? "");
       return sendBalance(reply, account.id, () =>
         key
           ? readConnectionBalance(`${account.id}:${upstream}`, refresh, () => fetchUpstreamBalance(upstream, key))
@@ -267,7 +273,10 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     const input = connectionUsageKeySchema.parse(req.body);
     if ("accountId" in input) {
       const linked = input.accountId !== req.params.id ? await accounts.getById(input.accountId) : null;
-      if (!linked || connectionBalanceSource({ ...linked, apiKey: decryptApiKey(linked.apiKeyEncrypted) }) !== source) {
+      if (
+        !linked ||
+        connectionBalanceSource({ ...linked, apiKey: decryptConnectionKey(linked.apiKeyEncrypted) }) !== source
+      ) {
         return reply.status(400).send({ error: "Pick a Connection of the same service" });
       }
     }
@@ -300,8 +309,8 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
       name,
       provider: source.provider as CreateConnectionAccountInput["provider"],
       baseUrl: source.baseUrl,
-      apiKey: decryptApiKey(source.apiKeyEncrypted),
-      managementToken: decryptApiKey(source.managementTokenEncrypted),
+      apiKey: decryptConnectionKey(source.apiKeyEncrypted),
+      managementToken: decryptConnectionKey(source.managementTokenEncrypted),
       balanceUserId: source.balanceUserId ?? "",
       showUsageWidget: source.showUsageWidget === "true",
       showUsageFiveHour: source.showUsageFiveHour === "true",
@@ -357,7 +366,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     const source = await accounts.getById(req.params.id);
     if (!source) return notFound(reply, "Connection not found");
     const copy = await app.db.transaction(async () => {
-      const created = await copyAccount(source, `${source.name} (Copy)`);
+      const created = await copyAccount(source, `${source.name} (copy)`);
       for (const row of await accounts.linkedRows(source.id)) {
         const duplicate = await connections.duplicate(row.id);
         if (!duplicate) continue;
@@ -377,7 +386,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     if (result === "not_found") return notFound(reply, "Connection not found");
     if (result !== "deleted") {
       return reply.status(409).send({
-        error: "This Connection still has Models. Remove them first.",
+        error: "This connection still has models. Remove them first.",
         models: result.map((row) => ({ id: row.id, name: row.name, model: row.model })),
       });
     }
@@ -408,10 +417,10 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
       return row ? { connectionId: row.id, created: true } : "failed";
     });
     if (result === "not_found") return notFound(reply, "Connection not found");
-    if (result === "not_chat") return reply.status(400).send({ error: "This Connection cannot hold chat Models." });
+    if (result === "not_chat") return reply.status(400).send({ error: "This connection cannot hold chat models." });
     if (result === "failed") return reply.status(500).send({ error: "Could not save the model" });
     if (result === "needs_model")
-      return reply.status(400).send({ error: "This Connection's server needs a model id. Pick a model." });
+      return reply.status(400).send({ error: "This connection's server needs a model id. Pick a model." });
     if (result.created) reply.status(201);
     return { connectionId: result.connectionId };
   });

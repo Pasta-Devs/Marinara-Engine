@@ -1,5 +1,5 @@
 // ConnectionSelect — picks a Model, grouped by Connection: a field (or a Settings label/value row) that opens
-// the searchable ConnectionPicker.
+// the searchable ModelPicker.
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -8,9 +8,10 @@ import { useConnections } from "../../hooks/use-connections";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { groupModelsByAccount, viaName, type ConnectionModelRow } from "../../lib/connection-groups";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
-import { FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
+import { defaultRowOf, FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
 import type { JobKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { ModelTile } from "./ModelRow";
 
@@ -55,10 +56,17 @@ export const inheritLabel = (
 
 /**
  * The Models one slot offers, grouped by Connection, with their states and the texts of "Default" and the
- * current value. ConnectionSelect and ConnectionPicker share it.
+ * current value. ConnectionSelect and ModelPicker share it.
  */
 /** A value that is not a saved Model (such as "random" or an on-device engine); the picker may show a line 2 and an icon. */
-export type ConnectionExtraOption = { value: string; label: string; subtitle?: string; icon?: ReactNode };
+export type ConnectionExtraOption = {
+  value: string;
+  label: string;
+  subtitle?: string;
+  icon?: ReactNode;
+  /** Why it can't be picked here: the row stays in the list, announced as unavailable, and says this. */
+  unavailable?: string;
+};
 
 export function useConnectionChoices({
   kind,
@@ -106,9 +114,7 @@ export function useConnectionChoices({
     const all = groupModelsByAccount(allRows, accounts ?? []);
     const groups = all.groups.map((group) => ({ ...group, rows: group.rows.filter(offered) }));
     const standalone = all.standalone.filter(offered);
-    // Each kind defaults through its job's flag: Main for chat, the agents flag for media.
-    const defaultFlag = FLAG_JOBS.find((job) => job.kind === kind)?.flag ?? "isDefault";
-    const resolved = rows.find((row) => isConnectionFlagTrue(row[defaultFlag])) ?? null;
+    const resolved = defaultRowOf(rows, kind);
     const resolvedAccount = resolved ? accountOf(resolved) : undefined;
     return { rows, groups, standalone, resolved, resolvedAccount, accountOf, accountIdOf };
   }, [accounts, kind, rawRows, rowFilter, value]);
@@ -148,7 +154,7 @@ export function useConnectionChoices({
           : t("connections.select.default")));
 
   // The on-device Local Model answers chat-shaped helper calls only.
-  const local = includeLocalSidecar && kind === "chat";
+  const local = includeLocalSidecar && kind === "chat" && !RUNS_ON_PHONE;
   const loading = connections.isLoading || accountsQuery.isLoading;
   const accountsKnown = accounts !== undefined;
 
@@ -192,7 +198,18 @@ export function useConnectionChoices({
                 .join(" · "),
             }
           : // Until the lists arrive an unknown id is not "missing" yet.
-            { label: loading ? value : t("connections.select.missing", { id: value }), hint: "" };
+            {
+              label: loading
+                ? value
+                : t("connections.select.missing", {
+                    // A computer's backup can still name the built-in model on a phone.
+                    id:
+                      RUNS_ON_PHONE && value === LOCAL_SIDECAR_CONNECTION_ID
+                        ? t("connections.select.localModel")
+                        : value,
+                  }),
+              hint: "",
+            };
 
   return {
     ...view,
@@ -229,6 +246,7 @@ export function ConnectionSelect({
   job,
   jobKey,
   showJobSettings,
+  compact,
   className,
   scope,
   embedding,
@@ -273,6 +291,8 @@ export function ConnectionSelect({
   /** The picker's last row opens the job's own settings (Image reading). */
   showJobSettings?: boolean;
   title?: string;
+  /** The field in the small size, for side panels, chat settings and popovers. */
+  compact?: boolean;
   className?: string;
   /** Where a picked Model is set, so the field can say so ("Set for this chat"). */
   scope?: "chat" | "agent";
@@ -374,7 +394,8 @@ export function ConnectionSelect({
         <button
           {...trigger}
           className={cn(
-            "mari-chrome-field flex h-9 w-full min-w-0 items-center gap-1.5 px-2 py-0 text-left text-[0.6875rem] max-sm:text-[13px] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+            "mari-chrome-field flex w-full min-w-0 items-center gap-1.5 text-left max-md:min-h-11 pointer-coarse:min-h-11",
+            compact && "mari-chrome-field--compact",
             className,
           )}
         >

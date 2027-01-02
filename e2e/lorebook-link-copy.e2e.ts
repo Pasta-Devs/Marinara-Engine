@@ -39,7 +39,7 @@ test("lorebook links copy across editors, merge without duplicates, and save nor
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     };
     await open(source.name);
-    await page.getByText("Linked Characters", { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText("Linked characters", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("lorebook-links.png"), animations: "disabled" });
     await expect(page.getByRole("button", { name: "Paste links", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Copy links", exact: true }).click();
@@ -69,7 +69,7 @@ test("lorebook links copy across editors, merge without duplicates, and save nor
     await open(target.name);
     await expect(page.getByRole("main").getByText(persona.name, { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Paste links", exact: true })).toBeDisabled();
-    await page.getByText("Linked Characters", { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText("Linked characters", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("lorebook-links-saved.png"), animations: "disabled" });
   } finally {
     await page.close();
@@ -98,11 +98,12 @@ for (const kind of ["character", "persona"] as const) {
       await request.post("/api/lorebooks", { data: { name: "Empty links" }, failOnStatusCode: true })
     ).json();
     try {
-      // Both libraries are card lists in pages (#9114, #10015); `library=persona` tells them apart.
+      // The character picker reads the catalog. The persona list reads persona cards.
       await page.route(
         (url) =>
           (url.pathname === "/api/characters" &&
             (url.searchParams.get("library") === "persona") === (kind === "character")) ||
+          (kind === "persona" && url.pathname === "/api/characters/catalog") ||
           (kind === "character" && url.pathname === "/api/characters/personas/list"),
         (route) => route.fulfill({ status: 503, json: { error: "Unrelated library unavailable" } }),
       );

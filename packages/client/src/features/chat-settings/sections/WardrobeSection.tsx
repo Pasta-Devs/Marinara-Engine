@@ -32,9 +32,6 @@ interface WardrobeSectionProps {
   rememberSettingsReturn: () => void;
 }
 
-const SELECT_CLASS =
-  "mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40";
-
 function characterEntity(character: { id: string; data: unknown }): Entity {
   let data: Record<string, unknown> = {};
   try {
@@ -231,7 +228,7 @@ export function WardrobeSection({
                           ]}
                           onChange={(value) => choose(entity, slot, value)}
                           label={t("ui.chatSettings.wardrobe.selectLabel", { slot: slotLabel, name: entity.name })}
-                          className={SELECT_CLASS}
+                          className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
                         />
                         {/* The worn item in full, without leaving the chat (#10157). */}
                         {worn && (

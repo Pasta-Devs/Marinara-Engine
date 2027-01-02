@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -90,6 +91,7 @@ for (const theme of ONE_THEME) {
         await picker.locator("[data-pick-row]").nth(row).click();
         await expect(picker).toHaveCount(0);
       };
+      await waitForPickerWindow(page.getByRole("dialog", { name: connection.name, exact: true }));
       await editor.getByRole("button", { name: /Atlas Cloud.*setup/i }).click();
       await editor.getByRole("textbox", { name: /prototype/ }).fill("cinematic");
       await pickShotType(2);

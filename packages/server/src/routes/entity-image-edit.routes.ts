@@ -173,7 +173,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
           reply,
           { id: entity.id, mode: "roleplay", metadata: {}, connectionId: null },
           rewriteGalleryImagePromptSchema.parse(req.body),
-          record?.connectionId,
+          record,
         );
       },
     );
@@ -204,7 +204,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
           "roleplay",
           {},
           input.connectionId,
-          record?.connectionId,
+          input.editMode ? { connectionId: record?.connectionId } : record,
         );
         if (!connection) return reply.status(400).send({ error: "Choose an available image connection first." });
         const target = resolveGalleryImageTarget(connection);

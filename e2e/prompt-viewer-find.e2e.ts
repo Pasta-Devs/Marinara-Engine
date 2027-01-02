@@ -79,9 +79,9 @@ for (const mode of ["roleplay", "conversation"] as const) {
       if (info.project.name.includes("mobile")) await row.getByText("The notebook is ready.", { exact: true }).tap();
       else await row.hover();
       await row.getByRole("button", { name: "Peek prompt", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Assembled Prompt", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Assembled prompt", exact: true })).toBeVisible();
       await page.screenshot({ path: info.outputPath(`${mode}-initial.png`), animations: "disabled" });
-      const viewer = page.getByRole("dialog", { name: "Assembled Prompt", exact: true });
+      const viewer = page.getByRole("dialog", { name: "Assembled prompt", exact: true });
       const find = viewer.getByRole("searchbox", { name: "Find in prompt", exact: true });
       await expect(find).toBeVisible();
       await expect(find).not.toBeFocused();
@@ -209,7 +209,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       }
       await find.fill("");
       await expect(viewer.locator("[data-prompt-search-message]")).toHaveCount(0);
-      await expect(viewer.getByRole("button", { name: /Chat History/ })).toBeVisible();
+      await expect(viewer.getByRole("button", { name: /Chat history/ })).toBeVisible();
       await viewer.getByRole("button", { name: "Copy assembled prompt", exact: true }).click();
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(copied);
       await expectCopiedToastClearsHeader();
@@ -219,7 +219,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await composer.fill("{{prompt}}");
       await composer.press("Enter");
       await expect(viewer).toBeVisible();
-      await expect(viewer.getByText("Live Preview", { exact: true })).toBeVisible();
+      await expect(viewer.getByText("Live preview", { exact: true })).toBeVisible();
       await expect(find).toHaveValue("");
       await find.fill("find_target");
       await expect(viewer.getByRole("status")).toHaveText("1 of 3");

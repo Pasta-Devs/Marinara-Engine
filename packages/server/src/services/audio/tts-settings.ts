@@ -14,6 +14,8 @@ import {
   ttsSourceOfConnectionId,
   ttsSourceProfileOf,
   ttsSourceSpeaksOnItsOwn,
+  isMistralBaseUrl,
+  isOpenRouterBaseUrl,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -138,6 +140,24 @@ export async function loadConfig(storage: ReturnType<typeof createAppSettingsSto
 }
 
 /**
+ * Callers pass this sentinel for the TTS card's own choice: its Audio connection when one is
+ * chosen, else its source settings even when audio connections exist.
+ */
+export const LEGACY_TTS_CONFIG_SENTINEL = "";
+
+export const TTS_CONNECTION_UNAVAILABLE = "The audio connection chosen for Text to speech is missing or unavailable.";
+
+type ResolvedAudioConfig = TTSConfig & {
+  connectionName?: string;
+  connectionUnavailable?: true;
+  /** Why, where the chosen voice knows more than that it is unavailable. */
+  unavailableText?: string;
+  audioMusicEndpoint?: string | null;
+  audioSoundEffectsEndpoint?: string | null;
+  audioGenerationFormat?: string;
+};
+
+/**
  * Resolve the effective audio configuration (#5146): an audio CONNECTION —
  * the explicitly requested one, else the one chosen as the TTS card's Source
  * (#7848), else the category default — provides the identity half (source,
@@ -147,22 +167,6 @@ export async function loadConfig(storage: ReturnType<typeof createAppSettingsSto
  * With no audio connection at all, behavior is exactly the legacy blob —
  * pre-migration installs keep working untouched.
  */
-/**
- * Callers pass this sentinel for the TTS card's own choice: its Audio connection when one is
- * chosen, else its source settings even when audio connections exist.
- */
-export const LEGACY_TTS_CONFIG_SENTINEL = "";
-
-export const TTS_CONNECTION_UNAVAILABLE = "The Audio connection chosen for Text to Speech is missing or unavailable.";
-
-type ResolvedAudioConfig = TTSConfig & {
-  connectionName?: string;
-  connectionUnavailable?: true;
-  audioMusicEndpoint?: string | null;
-  audioSoundEffectsEndpoint?: string | null;
-  audioGenerationFormat?: string;
-};
-
 export async function resolveAudioConfig(
   storage: ReturnType<typeof createAppSettingsStorage>,
   connections: ReturnType<typeof createConnectionsStorage>,
@@ -175,7 +179,8 @@ export async function resolveAudioConfig(
   const ownSource = ttsSourceOfConnectionId(requestedConnectionId);
   if (ownSource) {
     if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, localModels.voices.isDownloaded())) {
-      return { ...cfg, apiKey: "", connectionUnavailable: true };
+      const why = ownSource === "builtin" ? localModels.voices.unsupportedText() : null;
+      return { ...cfg, apiKey: "", connectionUnavailable: true, ...(why && { unavailableText: why }) };
     }
     const profile = ttsSourceProfileOf(cfg, ownSource);
     return {
@@ -254,10 +259,12 @@ export async function resolveAudioConfig(
   // ElevenLabs row, defeating the missing-voice guard downstream).
   const profile =
     source === cfg.source && !chosenConnectionId ? cfg : withActiveSourceProfile(cfg).sourceProfiles[source];
+  const namesOwnVoices = isOpenRouterBaseUrl(row.baseUrl ?? "") || isMistralBaseUrl(row.baseUrl ?? "");
   return {
     ...resolved,
     baseUrl: row.baseUrl || profile?.baseUrl || TTS_SOURCE_DEFAULTS[source].baseUrl,
-    voice: row.audioVoice || profile?.voice || "",
+    // The settings' voice belongs to the server they name; OpenRouter and Mistral know none of its voices.
+    voice: row.audioVoice || (namesOwnVoices ? "" : profile?.voice) || "",
     model: row.model || profile?.model || TTS_SOURCE_DEFAULTS[source].model,
   };
 }

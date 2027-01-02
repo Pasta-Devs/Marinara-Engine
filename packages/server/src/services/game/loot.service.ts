@@ -25,7 +25,6 @@ const RARITY_WEIGHTS: Record<string, Record<WorldLootRarity, number>> = {
   brutal: { common: 20, uncommon: 25, rare: 30, epic: 18, legendary: 7 },
 };
 
-/** Pick a weighted random rarity based on difficulty. */
 function pickRarity(difficulty: string, random: () => number): WorldLootRarity {
   const weights = RARITY_WEIGHTS[normalizeGameDifficulty(difficulty)] ?? RARITY_WEIGHTS.normal!;
   const total = Object.values(weights).reduce((s, w) => s + w, 0);
@@ -38,7 +37,6 @@ function pickRarity(difficulty: string, random: () => number): WorldLootRarity {
   return "common";
 }
 
-/** Generate loot appropriate for a combat encounter based on enemy count and difficulty. */
 export function generateCombatLoot(
   enemyCount: number,
   difficulty: string = "normal",

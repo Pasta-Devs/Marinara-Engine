@@ -69,7 +69,7 @@ for (const theme of ["light", "dark"] as const) {
         ),
       ).toHaveCount(0);
       await page.getByRole("button", { name: "Back to topics", exact: true }).click();
-      await page.getByRole("button", { name: "Conversation Presentation", exact: true }).click();
+      await page.getByRole("button", { name: "Conversation presentation", exact: true }).click();
       const presentation = page.locator("#settings-section-chat-display");
       const gradient = presentation.locator("#settings-control-conversation-gradient");
       const veil = page.locator("[data-conversation-background-gradient-veil]");

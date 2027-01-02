@@ -21,8 +21,6 @@ const child = spawn(
   process.execPath,
   [
     join(root, "scripts/run-server.mjs"),
-    "--report-exclude-env",
-    "--report-exclude-network",
     ...(compiled ? [] : ["--import", pathToFileURL(serverRequire.resolve("tsx/esm")).href]),
     join(root, "scripts/regressions/fixtures/restart-server.mjs"),
   ],

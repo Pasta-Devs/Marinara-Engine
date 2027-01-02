@@ -20,7 +20,7 @@ import { useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import {
   useRegexScripts,
   useDeleteRegexScript,
-  useImportRegexScript,
+  useImportRegexScripts,
   useUpdateRegexScript,
   useReorderRegexScripts,
   useSetRegexScriptsEnabled,
@@ -32,6 +32,7 @@ import {
   useUpdateCustomTool,
   useDeleteCustomTool,
   useCustomToolCapabilities,
+  useCustomToolStats,
   useReorderCustomTools,
   useSetCustomToolsEnabled,
   type CustomToolCapabilities,
@@ -58,6 +59,7 @@ import { EmptyState } from "../ui/EmptyState";
 import {
   FileText,
   Trash2,
+  AlertCircle,
   Check,
   Copy,
   Code2,
@@ -87,11 +89,11 @@ import {
 } from "../../lib/panel-sort";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { downloadJsonFile } from "../../lib/download-json";
+import { RegexTookTooLongLabel } from "../agents/RegexTookTooLongLabel";
 import { downloadZipFile } from "../../lib/download-zip";
 import {
   getFolderImportEntries,
   isBuiltInRegexScript,
-  isPatternSafe,
   isStockMarinaraUniversalPreset,
   isTokenSort,
 } from "@marinara-engine/shared";
@@ -105,7 +107,7 @@ import {
 } from "../../lib/custom-tool-transfer";
 import {
   createRegexScriptExport,
-  describeImportError,
+  describeImportProblem,
   getNextRegexOrderBase,
   getRegexImportEntries,
   getUnsupportedStRegexPlacements,
@@ -129,7 +131,7 @@ import {
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
-import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -207,7 +209,7 @@ export function PresetsPanel() {
   const setDefaultPreset = useSetDefaultPreset();
   const uploadPresetImage = useUploadPresetImage();
   const deleteRegex = useDeleteRegexScript();
-  const importRegexScript = useImportRegexScript();
+  const importRegexScripts = useImportRegexScripts();
   const updateRegex = useUpdateRegexScript();
   const reorderRegexScripts = useReorderRegexScripts();
   const createCustomTool = useCreateCustomTool();
@@ -478,12 +480,7 @@ export function PresetsPanel() {
           ? await api.download(`/prompts/${ids[0]}/export`, "preset.marinara.json")
           : await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
       if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.presetspanel.exportedValue1PresetValue2", {
-            value1: ids.length,
-            value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.presetspanel.exportedPresets", { count: ids.length }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToExportPresets"), {
         id: EXPORT_FAILED_TOAST_ID,
@@ -516,12 +513,7 @@ export function PresetsPanel() {
 
       void downloadJsonFile(createRegexScriptExport(scripts), "marinara-regexes.json").then((saveStatus) => {
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.presetspanel.exportedValue1RegexValue2", {
-              value1: scripts.length,
-              value2: scripts.length === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es"),
-            }),
-          );
+          toast.success(localizeUi("regex.library.exportedRegexes", { count: scripts.length }));
       });
     },
     [sortedRegexScripts, localizeUi],
@@ -569,12 +561,17 @@ export function PresetsPanel() {
           if (entries.length === 0) throw new Error(localizeUi("ui.panels.regexsection.noScriptsFound"));
 
           let imported = 0;
+          let lastName = "";
           let maxSavedOrder = orderBase - 1;
           const failed: string[] = [];
           const warnings: string[] = [];
+          const scripts = entries.map((entry, index) => normalizeRegexImportEntry(entry, orderBase + index));
+          const results = await importRegexScripts.mutateAsync({
+            scripts: scripts.filter((script) => script !== null),
+          });
           for (const [index, entry] of entries.entries()) {
             const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-            const normalized = normalizeRegexImportEntry(entry, orderBase + index);
+            const normalized = scripts[index];
             if (!normalized) {
               const skipReason = regexImportSkipReason(entry);
               failed.push(
@@ -585,34 +582,26 @@ export function PresetsPanel() {
               );
               continue;
             }
-            try {
-              await importRegexScript.mutateAsync(normalized);
-              imported++;
-              if (typeof normalized.order === "number" && normalized.order > maxSavedOrder) {
-                maxSavedOrder = normalized.order;
-              }
-              if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-                warnings.push(
-                  localizeUi("ui.regex.importUnsafePatternWarning", {
-                    value1: index + 1,
-                    value2: normalized.name,
-                  }),
-                );
-              }
-              if (unsupportedPlacements.length > 0) {
-                warnings.push(
-                  localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-                    value1: index + 1,
-                    value2: unsupportedPlacements.join(", "),
-                  }),
-                );
-              }
-            } catch (error) {
+            const result = results.shift()!;
+            if ("details" in result) {
               failed.push(
                 localizeUi("ui.panels.regexsection.importEntryFailed", {
                   number: index + 1,
                   name: normalized.name,
-                  error: describeImportError(error),
+                  error: describeImportProblem(result),
+                }),
+              );
+              continue;
+            }
+            imported++;
+            lastName = normalized.name;
+            maxSavedOrder = Math.max(maxSavedOrder, normalized.order);
+            if (unsupportedPlacements.length > 0) {
+              warnings.push(
+                localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                  count: unsupportedPlacements.length,
+                  value1: index + 1,
+                  value2: unsupportedPlacements.join(", "),
                 }),
               );
             }
@@ -626,9 +615,17 @@ export function PresetsPanel() {
               success: true,
               message:
                 failed.length > 0
-                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", { imported, skipped: failed.length })
-                  : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
+                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", {
+                      count: imported,
+                      imported,
+                      skipped: failed.length,
+                    })
+                  : imported === 1
+                    ? localizeUi("ui.modals.importcharactermodal.importedName", { name: lastName })
+                    : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
               details: [...warnings, ...failed],
+              count: imported,
+              partial: warnings.length > 0 || failed.length > 0,
             });
           } else {
             nextResults.push({
@@ -649,7 +646,7 @@ export function PresetsPanel() {
       if (allWarnings.length > 0) setRegexImportWarning(allWarnings.join(" "));
       return nextResults;
     },
-    [importRegexScript, localizeUi, regexScripts],
+    [importRegexScripts, localizeUi, regexScripts],
   );
 
   const handleExportFunctions = useCallback(
@@ -679,12 +676,7 @@ export function PresetsPanel() {
         "marinara-functions.zip",
       ).then((saveStatus) => {
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.presetspanel.exportedValue1FunctionValue2", {
-              value1: tools.length,
-              value2: tools.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.functionssection.exportedFunctions", { count: tools.length }));
       });
     },
     [customToolRows, localizeUi],
@@ -717,15 +709,23 @@ export function PresetsPanel() {
             throw new Error(localizeUi("ui.panels.functionssection.noFunctionsFoundInFile"));
           }
 
-          const { imported, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
+          const { imported, importedNames, failed, skipped, reviews } = await importCustomToolEntries(
+            entries,
+            createCustomTool,
+          );
           allReviews.push(...reviews);
 
           if (imported > 0) {
             nextResults.push({
               filename: file.name,
               success: true,
-              message: localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }),
-              details: failed,
+              message:
+                imported === 1
+                  ? localizeUi("ui.modals.importcharactermodal.importedName", { name: importedNames[0] })
+                  : localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }),
+              details: [...failed, ...skipped],
+              count: imported,
+              partial: failed.length > 0 || skipped.length > 0,
             });
           } else {
             nextResults.push({
@@ -738,6 +738,7 @@ export function PresetsPanel() {
                       error: failed[0],
                     })
                   : localizeUi("ui.panels.functionssection.noValidFunctionsFoundInFile"),
+              details: [...failed.slice(1), ...skipped],
             });
           }
         } catch (error) {
@@ -821,10 +822,7 @@ export function PresetsPanel() {
     const stockPreset = presets?.find(
       (preset) => selectedPresetIds.has(preset.id) && isStockMarinaraUniversalPreset(preset),
     );
-    const message = localizeUi("ui.panels.presetspanel.deleteValue1PresetValue2", {
-      value1: ids.length,
-      value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-    });
+    const message = localizeUi("ui.panels.presetspanel.deleteSelectedPresetsQuestion", { count: ids.length });
 
     if (
       !(await showConfirmDialog({
@@ -844,22 +842,12 @@ export function PresetsPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.presetspanel.deletedValue1PresetValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.presetspanel.deletedPresets", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedPresetIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.presetspanel.failedToDeleteValue1PresetValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.presetspanel.failedToDeletePresets", { count: failedIds.length }));
       return;
     }
 
@@ -1191,10 +1179,10 @@ export function PresetsPanel() {
                 {isStock && defaultBadge}
                 <span className="flex shrink-0 items-center gap-0.5">
                   {wrapFormat === "xml" ? <Code2 size="0.5625rem" /> : <Hash size="0.5625rem" />}
-                  {wrapFormat.toUpperCase()}
+                  {localizeUi(`ui.presets.overviewtab.wrapFormats.${wrapFormat}`)}
                 </span>
                 <span className="shrink-0">
-                  {sectionCount} {localizeUi("ui.presets.sectionstab.sections")}
+                  {localizeUi("ui.chat.peekpromptmodal.sectionCount", { count: sectionCount })}
                 </span>
                 <span
                   className="mari-chrome-text-muted flex shrink-0 items-center gap-1"
@@ -1371,11 +1359,7 @@ export function PresetsPanel() {
           onMove={() => void handleMovePresetFolder(folder)}
           onDelete={() => void handleDeletePresetFolder(folder)}
         />
-        <SmoothFolderContent
-          open={isExpanded}
-          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
-        >
+        <TreeFolderContent open={isExpanded} className="pb-1">
           {subfolders}
           {folderItems.length > 0 ? (
             <VirtualRows
@@ -1391,7 +1375,7 @@ export function PresetsPanel() {
               {localizeUi("ui.panels.presetspanel.dropPresetsHere")}
             </p>
           ) : null}
-        </SmoothFolderContent>
+        </TreeFolderContent>
       </div>
     );
   };
@@ -1473,7 +1457,6 @@ export function PresetsPanel() {
         )}
         <div className="flex flex-col gap-0.5">{presetFolderTree.roots.map(renderPresetFolder)}</div>
 
-        {/* Loading */}
         {isLoading && (
           <div className="flex flex-col gap-2 py-2">
             {[1, 2, 3].map((i) => (
@@ -1482,7 +1465,6 @@ export function PresetsPanel() {
           </div>
         )}
 
-        {/* Empty state */}
         {!isLoading && filteredPresets.length === 0 && (
           <EmptyState
             icon={<FileText size="1.25rem" />}
@@ -1528,7 +1510,7 @@ export function PresetsPanel() {
         {activeChat && !selectionMode && (
           <p className="px-1 text-[0.625rem] text-[var(--muted-foreground)]/60">
             {canAssignToActiveChat
-              ? localizeUi("ui.panels.presetspanel.clickAPresetToEditHoverUseToAssign")
+              ? localizeUi("ui.panels.presetspanel.clickToEditIconAddsToChat")
               : localizeUi("ui.panels.presetspanel.clickAPresetToEdit")}
           </p>
         )}
@@ -1584,7 +1566,7 @@ export function PresetsPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
-      {/* One long button split by "|", the same height as the other panels' Download | Open Library. */}
+      {/* One long button split by "|", the same height as the other panels' Download. */}
       <SegmentedButtons
         groupLabel={localizeUi("navigation.topbar.presets")}
         buttons={(
@@ -1682,7 +1664,6 @@ export function PresetsPanel() {
         />
       </div>
 
-      {/* Choice selection modal */}
       {activeChat && (
         <ChoiceSelectionModal
           open={!!choiceModalPresetId}
@@ -2096,6 +2077,7 @@ function RegexSection({
                 <span>{localizeUi("regex.library.pausedByFolder")}</span>
               </span>
             )}
+            <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1">
             <span
@@ -2470,6 +2452,7 @@ function FunctionsSection({
   const [movingSelected, setMovingSelected] = useState(false);
   const [functionsImportOpen, setFunctionsImportOpen] = useState(false);
   const [functionsImportExportOpen, setFunctionsImportExportOpen] = useState(false);
+  const toolStats = useCustomToolStats(tabActive);
   const busy = deleting || setToolsEnabled.isPending || moveTools.isPending || movingSelected;
   const flat = showManualOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2646,6 +2629,10 @@ function FunctionsSection({
     const scriptUnavailable =
       tool.executionType === "script" && customToolCapabilities?.scriptExecutionEnabled === false;
     const parameterCount = getFunctionParameterCount(tool.parametersSchema);
+    const stats = toolStats?.find((entry) => entry.toolId === tool.id);
+    const failedCalls = stats?.failures
+      ? localizeUi("ui.panels.functionssection.failedCalls", { count: stats.calls, failed: stats.failures })
+      : null;
 
     return (
       <div
@@ -2735,12 +2722,21 @@ function FunctionsSection({
               {formatFunctionExecutionType(tool.executionType)}
             </span>
             <span className="shrink-0 rounded bg-[var(--secondary)] px-1 py-0.5 text-[0.5rem] text-[var(--muted-foreground)]">
-              {parameterCount} {localizeUi("ui.panels.functionssection.param")}
-              {parameterCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+              {localizeUi("ui.panels.functionssection.parameterCount", { count: parameterCount })}
             </span>
             {scriptUnavailable && (
               <span className="shrink-0 rounded bg-amber-500/10 px-1 py-0.5 text-[0.5rem] text-amber-400">
                 {localizeUi("ui.panels.functionssection.scriptDisabled")}
+              </span>
+            )}
+            {failedCalls && (
+              <span
+                role="img"
+                title={failedCalls}
+                aria-label={failedCalls}
+                className="shrink-0 text-[var(--destructive)]"
+              >
+                <AlertCircle size="0.6875rem" />
               </span>
             )}
           </div>
@@ -3110,9 +3106,9 @@ function FunctionsSection({
 }
 
 function formatFunctionExecutionType(executionType: string) {
-  if (executionType === "webhook") return "Webhook";
-  if (executionType === "script") return "Script";
-  return "Static";
+  if (executionType === "webhook") return translate("ui.panels.functionssection.webhook");
+  if (executionType === "script") return translate("ui.panels.functionssection.script");
+  return translate("ui.panels.functionssection.static");
 }
 
 function getFunctionParameterCount(parametersSchema: string) {

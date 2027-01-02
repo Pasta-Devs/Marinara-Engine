@@ -94,7 +94,7 @@ export function CombatAiControls({
               value={member.id === leader ? "manual" : (member.controller ?? defaultController)}
               disabled={locked || member.id === leader || member.hp <= 0 || member.hasActed}
               onChange={(next) => onChange(member.id, next as CombatController)}
-              className="rounded border border-[var(--border)] bg-[var(--background)] px-2 py-2 disabled:opacity-60"
+              className="mari-chrome-field mari-chrome-field--compact min-h-9"
               options={[
                 { value: "manual", label: t("game.combat.ai.manual") },
                 { value: "ai", label: t("game.combat.ai.automatic") },
@@ -107,7 +107,7 @@ export function CombatAiControls({
                   value={postureOf(member.orders)}
                   disabled={locked}
                   onChange={(next) => ordered(member, { pick: next })}
-                  className="rounded border border-[var(--border)] bg-[var(--background)] px-2 py-2 disabled:opacity-60"
+                  className="mari-chrome-field mari-chrome-field--compact min-h-9"
                   options={[
                     ...COMBAT_POSTURES.filter((posture) => posture !== "protect").map((posture) => ({
                       value: posture as string,

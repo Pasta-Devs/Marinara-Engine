@@ -23,6 +23,7 @@ import {
 } from "react";
 import { ChevronLeft, GripVertical, MoreHorizontal, Paperclip, Pin, Plus, WandSparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { fileInputAccept } from "../../../lib/pick-files";
 import { cn } from "../../../lib/utils";
 import {
   reorderComposerMenuPins,
@@ -184,7 +185,7 @@ export function ComposerMenu({
     pendingFocusRef.current = path.at(-1) ?? null;
     setPath(path.slice(0, -1));
   };
-  // A row with children opens them in place and the menu stays; any other row runs as it always has.
+  // A row with children opens them in place and the menu stays; any other row runs.
   const asRow = (item: ComposerMenuItem, parents: string[]): MenuItem =>
     item.children?.length
       ? { ...item, opensDialog: false, opensSubmenu: true, onSelect: () => openSubmenu([...parents, item.id]) }
@@ -432,7 +433,9 @@ export function ComposerMenu({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml"
+        accept={fileInputAccept(
+          "image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml",
+        )}
         multiple
         className="hidden"
         onChange={onFileChange}

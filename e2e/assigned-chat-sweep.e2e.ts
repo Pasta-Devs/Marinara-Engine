@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page, type Request as PlaywrightRequest } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { chooseCharacter } from "./character-picker.js";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { chooseCharacter, waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 test.use({ actionTimeout: 10000 });
@@ -235,7 +236,7 @@ for (const [mode, style] of [
   });
 }
 
-test("Roleplay omits Reply from message actions and keeps the restored DM control in Connected Chats", async ({
+test("Roleplay omits Reply from message actions and keeps the restored DM control in Connected chats", async ({
   page,
   request,
   isMobile,
@@ -375,8 +376,8 @@ test("Game setup offers library cards in both the GM and party pickers @desktop-
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     const party = wizard.getByRole("button", { name: "Choose a character", exact: true });
     await chooseCharacter(page, party, "Characters", name);
-    await expect(wizard.getByText("Party Members (1 selected)", { exact: true })).toBeVisible();
-    const gm = wizard.getByText("GM Character", { exact: true }).locator("..").getByRole("button");
+    await expect(wizard.getByText("Party members (1 selected)", { exact: true })).toBeVisible();
+    const gm = wizard.getByText("GM character", { exact: true }).locator("..").getByRole("button");
     await chooseCharacter(page, gm, "Characters", name);
     await expect(gm).toContainText(name);
     await expect(page.getByText("No characters found.", { exact: true })).toHaveCount(0);
@@ -428,14 +429,16 @@ test("Character-sheet resolution migrates once and remains independent after a s
       sessionStorage.setItem("sheet-migration-seeded", "true");
     });
     await page.reload();
-    const openImageSettings = async () =>
-      page.evaluate(async () => {
+    const openImageSettings = async () => {
+      await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         const ui = useUIStore.getState();
         ui.openRightPanel("settings");
         ui.setSettingsTab("generations");
         ui.setSettingsTargetControlId("image-character-sheet-size");
       });
+      await waitForSidebar(page);
+    };
     await openImageSettings();
     const sheets = page.locator("#settings-control-image-character-sheet-size input");
     await expect(sheets.nth(0)).toHaveValue("1536");
@@ -473,7 +476,7 @@ test("Character-sheet resolution migrates once and remains independent after a s
   }
 });
 
-test("Conversation Help explains the Reply action", async ({ page, request, isMobile }) => {
+test("Conversation help explains the Reply action", async ({ page, request, isMobile }) => {
   const data = await fixture(request, "conversation");
   try {
     await open(page, data.chat.id);
@@ -905,6 +908,7 @@ test("Agent results for a reply deleted while its stream is live stay turned awa
     if (isMobile) await row.click({ position: { x: 80, y: 24 } });
     else await row.hover();
     await row.getByRole("button", { name: "Delete" }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete message" }));
     await page
       .getByRole("dialog", { name: "Delete message" })
       .getByRole("button", { name: "Delete message", exact: true })

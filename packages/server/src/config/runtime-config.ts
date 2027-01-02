@@ -3,10 +3,12 @@ import { logger as sharedLogger } from "../lib/logger.js";
 import {
   DEFAULT_DATA_DIR,
   detectSteamOs,
+  getOfficialPackagesKey,
   getTlsFilePaths,
   resolveFromRepoRoot,
   resolveFromServerRoot,
   resolvePath,
+  savePhoneSwitches,
 } from "../platform/env.js";
 import { isDisabledFlag, isEnabledFlag, normalizeEnvValue } from "./env-values.js";
 import { DATA_FOLDERS } from "../platform/data-layout.js";
@@ -15,11 +17,15 @@ import { DATA_FOLDERS } from "../platform/data-layout.js";
 // multiplayerAvailable is read. The names that moved there and to env-values.ts stay importable from here.
 export {
   detectSteamOs,
+  getEngineSourceRoot,
   getEnvFilePath,
   getMonorepoRoot,
+  getOfficialPackagesKey,
+  isAppWindowSecret,
   loadMultiplayerTlsOptions,
   loadTlsOptions,
   reloadRuntimeEnv,
+  savePhoneSwitches,
   saveRequestTimeoutSettings,
   type EnvReloadResult,
 } from "../platform/env.js";
@@ -230,12 +236,14 @@ export function getServerProtocol() {
   return getTlsFilePaths() ? "https" : "http";
 }
 
+/** The data folder this server started with: a reload of the .env leaves it and the store's folder alone (START_KEYS). */
 export function getDataDir() {
   const raw = normalizeEnvValue(process.env.DATA_DIR);
   if (raw) return resolveFromServerRoot(raw);
   return DEFAULT_DATA_DIR;
 }
 
+/** The folder of the open store, or of the one a start will open. */
 export function getFileStorageDir() {
   const raw = normalizeEnvValue(process.env.FILE_STORAGE_DIR ?? process.env.MARINARA_FILE_STORAGE_DIR);
   if (raw) return resolveFromServerRoot(raw);
@@ -399,16 +407,16 @@ export function isProviderLocalUrlsEnabled() {
 }
 
 /**
- * Opt-in: keep the full text of activated lorebook entries only on the newest generated message of a chat (its row
- * and its swipes) and store older messages' scans without it. Off by default, which keeps today's storage shape.
- * Read per call, so a `.env` change applies on the next generation.
+ * Opt-in: keep the full text of activated lorebook entries only on the newest generated message of a chat (its
+ * row and its swipes) and store older messages' scans without it. Off by default, so every message keeps its scan
+ * whole. Read per call, so a `.env` change applies on the next generation.
  */
 export function isLorebookScanCompactionEnabled() {
   return isEnabledFlag(process.env.LOREBOOK_COMPACT_STORED_SCANS);
 }
 
-// Robustness settings. Every one is off by default, which keeps today's behaviour exactly, and each can be turned on
-// by itself. Read per call unless noted, so a `.env` change applies without a restart where the code path allows it.
+// Robustness settings. Every one is off by default, and each can be turned on by itself. Read per call unless noted,
+// so a `.env` change applies without a restart where the code path allows it.
 
 // LOREBOOK_STABLE_GROUP_WINNERS and PROVIDER_RETRY_TRANSIENT_ERRORS are feature switches now
 // (stableLorebookGroupPicks, providerRetry): services/features/feature-settings.ts reads them with
@@ -504,31 +512,22 @@ export function getGameDynamicImagePromptTimeoutMs() {
 /**
  * SteamOS ships games that claim most of the Deck's 16 GiB of shared RAM, so
  * unbounded load-and-keep gets the server OOM-killed mid session (#5838). The
- * cap matches the one the Termux launcher exports, but lives engine-side so it
- * covers every launch method (start.sh, systemd units, direct node) and so an
- * explicit MARINARA_MAX_RESIDENT_CHATS - including 0 to disable - always wins
- * at boot AND on .env hot reload. A launcher export could not offer that: the
- * initial .env load never overrides inherited shell variables, while hot
- * reloads do, so the same .env line would flap between boots and reloads.
+ * server chooses the default for both SteamOS and Termux. If a launcher
+ * supplies the default, the server treats it as an explicit limit and
+ * skips idle release.
  */
 const CONSTRAINED_PLATFORM_DEFAULT_MAX_RESIDENT_CHATS = 8;
 /**
- * Desktop default. Load-and-keep used to be the desktop default, so every chat opened since launch,
- * and every chat a sweep such as the theme row previews touched, stayed in memory until a restart.
- * On large libraries that alone filled Node's heap (about 2 GiB on an 8 GiB Windows PC) and the
- * server died with "JavaScript heap out of memory". 32 is far more chats than anyone switches
- * between, and an evicted chat reloads from its own shard files in milliseconds.
+ * Desktop default. Without one every chat opened since launch, and every chat a sweep such as the
+ * theme row previews touches, stays in memory until a restart. On large libraries that alone fills
+ * Node's heap (about 2 GiB on an 8 GiB Windows PC) and the server dies with "JavaScript heap out of
+ * memory". 32 is far more chats than anyone switches between, and an evicted chat reloads from its
+ * own shard files in milliseconds.
  */
 const DESKTOP_DEFAULT_MAX_RESIDENT_CHATS = 32;
 
 let cachedSteamOsDetection: boolean | null = null;
 
-/**
- * Android means Termux - the only way this server runs there. Its launcher
- * already exports 8 when the variable is unset, so this engine-side default
- * matters for launcher-less launches and for invalid values, which bash's
- * ${VAR:-8} substitution passes through verbatim.
- */
 function constrainedPlatformDetected(): boolean {
   if (process.platform === "android") return true;
   if (cachedSteamOsDetection === null) cachedSteamOsDetection = detectSteamOs();
@@ -550,11 +549,11 @@ export function platformDefaultMaxResidentChatUnits(constrained = constrainedPla
  */
 let lastInvalidMaxResidentChats: string | null = null;
 
-export function getMaxResidentChatUnits() {
+export function getChatResidencyPolicy() {
   const raw = normalizeEnvValue(process.env.MARINARA_MAX_RESIDENT_CHATS);
   if (!raw) {
     lastInvalidMaxResidentChats = null;
-    return platformDefaultMaxResidentChatUnits();
+    return { limit: platformDefaultMaxResidentChatUnits(), releaseIdle: true };
   }
   const parsed = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
   if (!Number.isSafeInteger(parsed) || parsed < 0) {
@@ -572,11 +571,15 @@ export function getMaxResidentChatUnits() {
         platformDefaultMaxResidentChatUnits(),
       );
     }
-    return platformDefaultMaxResidentChatUnits();
+    return { limit: platformDefaultMaxResidentChatUnits(), releaseIdle: true };
   }
   lastInvalidMaxResidentChats = null;
-  if (parsed === 0) return 0;
-  return Math.max(2, Math.min(parsed, 10_000));
+  // An explicit limit keeps the previous cap-only behavior, even when it equals the default.
+  return { limit: parsed === 0 ? 0 : Math.max(2, Math.min(parsed, 10_000)), releaseIdle: false };
+}
+
+export function getMaxResidentChatUnits() {
+  return getChatResidencyPolicy().limit;
 }
 
 export function getMaxToolRounds() {
@@ -672,12 +675,17 @@ export function getProfileExportJsonLimitSetting() {
   return Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
 }
 
+export function getProfileImportJsonLimitSetting() {
+  return Number(process.env.PROFILE_IMPORT_JSON_LIMIT_BYTES);
+}
+
 export function getMarinaraNoticesUrlSetting() {
   return process.env.MARINARA_NOTICES_URL?.trim();
 }
 
+/** The iPhone app reads the official catalog whatever address is set (#11634). */
 export function getAgentCatalogUrlSetting() {
-  return process.env.MARINARA_AGENT_CATALOG_URL;
+  return getOfficialPackagesKey() === null ? process.env.MARINARA_AGENT_CATALOG_URL : undefined;
 }
 
 export function getDocsI18nBaseUrlSetting() {
@@ -755,6 +763,13 @@ export function isWebhookLocalUrlsEnabled() {
 
 export function isCustomToolScriptEnabled() {
   return isEnabledFlag(process.env.CUSTOM_TOOL_SCRIPT_ENABLED);
+}
+
+/** Says that script tools are off. A phone's own Engine has a switch in Settings where a computer has a line in its .env. */
+export function customToolScriptsOffMessage(onComputer: string) {
+  return savePhoneSwitches
+    ? "Script custom tools are off. Turn on Run custom script tools in Settings, under Advanced, only for trusted isolated script tools."
+    : onComputer;
 }
 
 /** Overworld games (setting kits and generated worlds) are not ready for everyone yet: off unless set. */

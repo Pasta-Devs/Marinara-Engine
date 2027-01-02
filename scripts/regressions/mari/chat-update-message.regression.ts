@@ -57,7 +57,7 @@ try {
     // Keep: the fix stays applied; both swipes remain (the broken original stays reachable).
     await mari.keepAppliedReview(keepReviewId);
     assert.ok(
-      !mari.getPendingApprovals().some((approval) => approval.id === keepReviewId),
+      !(await mari.getPendingApprovals()).some((approval) => approval.id === keepReviewId),
       "Keep resolves the review",
     );
     const afterKeep = await chats.getMessage(messageId);
@@ -88,14 +88,18 @@ try {
     const restored = await mari.restoreAppliedReview(restoreReviewId);
     assert.ok(restored && "history" in restored, "Restore should resolve the review, not report a state change");
     assert.ok(
-      !mari.getPendingApprovals().some((approval) => approval.id === restoreReviewId),
+      !(await mari.getPendingApprovals()).some((approval) => approval.id === restoreReviewId),
       "Restore resolves the review",
     );
     const afterRestore = await chats.getMessage(secondMessageId);
     assert.equal(afterRestore?.content, "The storm rolled in ac", "Restore puts the old reply back as active");
     assert.equal(afterRestore?.activeSwipeIndex, 0, "Restore sets the old swipe active, through chat storage");
     const swipesAfterRestore = await chats.getSwipes(secondMessageId);
-    assert.equal(swipesAfterRestore.length, 1, "Restore removes the fixed swipe through chat storage, not a raw row restore");
+    assert.equal(
+      swipesAfterRestore.length,
+      1,
+      "Restore removes the fixed swipe through chat storage, not a raw row restore",
+    );
     assert.equal(swipesAfterRestore[0]?.content, "The storm rolled in ac");
 
     // #L7 review finding #1: a missing/false `apply` must stay a dry-run preview, even in
@@ -128,7 +132,11 @@ try {
       messageId: thirdMessageId,
       content: "The lantern flickered once and died.",
     });
-    assert.equal(missingApplyRun.mode, "dry-run", "a missing apply must default to dry-run, like every other app_data write");
+    assert.equal(
+      missingApplyRun.mode,
+      "dry-run",
+      "a missing apply must default to dry-run, like every other app_data write",
+    );
     assert.equal((await chats.getSwipes(thirdMessageId)).length, 1, "a missing apply must not add a new swipe either");
 
     // A message-search row id `message:<chatId>:<n>` (post number) resolves to that post.
@@ -183,11 +191,20 @@ try {
     assert.match(String(gameChatResult.error), /non-game chats/);
 
     // Raw mari db writes to messages/message_swipes are refused outright.
-    const rawPatch = await mari.executeCli({ argv: ["db", "patch", "messages", messageId, "--json", '{"content":"hacked"}', "--apply"] });
+    const rawPatch = await mari.executeCli({
+      argv: ["db", "patch", "messages", messageId, "--json", '{"content":"hacked"}', "--apply"],
+    });
     assert.equal(rawPatch.ok, false, "a raw mari db patch to messages must fail");
     assert.match(String(rawPatch.error), /chat\.updateMessage/);
     const rawInsert = await mari.executeCli({
-      argv: ["db", "insert", "message_swipes", "--json", JSON.stringify({ messageId, index: 99, content: "hacked" }), "--apply"],
+      argv: [
+        "db",
+        "insert",
+        "message_swipes",
+        "--json",
+        JSON.stringify({ messageId, index: 99, content: "hacked" }),
+        "--apply",
+      ],
     });
     assert.equal(rawInsert.ok, false, "a raw mari db insert to message_swipes must fail");
     assert.match(String(rawInsert.error), /chat\.updateMessage/);

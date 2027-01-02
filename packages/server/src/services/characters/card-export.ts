@@ -1,8 +1,10 @@
 // Card exports (#10015, one door: a card exports in its own library's format): the native file with its avatar,
-// sprites and gallery streamed in, the Compatible V2 card, the PNG card, and the files of a bulk ZIP. Moved out of
-// routes/characters.routes.ts (#10605); the route sets the download headers and sends what these build.
+// sprites and gallery streamed in, the Compatible V2 card, the PNG card, and the files of a bulk ZIP (#10605). The
+// route sets the download headers and sends what these build.
 import { z } from "zod";
 import {
+  encodePersonaCreate,
+  projectPersona,
   parseChatImageGenerationRecord,
   personaCreateInputSchema,
   personaLocalPaintSchema,
@@ -15,7 +17,6 @@ import type { DB } from "../../db/connection.js";
 import { createCharactersStorage, flatPersonaRow, type PersonaCardRow } from "../storage/characters.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
-import { encodePersonaCreate, projectPersona } from "../personas/persona-projector.js";
 import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
 import { readOptionalSpriteCatalog } from "../sprites/sprite-catalog.js";
@@ -158,6 +159,19 @@ async function buildNativeCharacterExport(
 }
 
 /**
+ * A Compatible card carries the Title / comment under Marinara's own extension key, which other apps ignore (#11584).
+ * It is kept beside the card, so `comment` from the row is the only value sent: one left in the extensions is dropped.
+ */
+export function putCompatibleCardComment(extensions: Record<string, unknown>, comment: string | null | undefined) {
+  const { comment: _stored, ...marinara } = parseJsonRecord(extensions.marinara);
+  if (comment) marinara.comment = comment;
+  if (Object.keys(marinara).length > 0) extensions.marinara = marinara;
+  else delete extensions.marinara;
+}
+
+/**
+ * `comment` is the Title / comment of the card's row.
+ *
  * `keepOnboarding` is for the Compatible PNG route only. The PNG is the file
  * authors hand around, so a Marinara user importing it should still get the
  * card's onboarding; other front-ends ignore the unknown extension key. The
@@ -166,7 +180,11 @@ async function buildNativeCharacterExport(
 export function buildCompatibleCharacterExport(
   data: any,
   sprites: Array<{ filename: string; data: string }> = [],
-  { keepOnboarding = false, spriteCatalog }: { keepOnboarding?: boolean; spriteCatalog?: unknown } = {},
+  {
+    comment,
+    keepOnboarding = false,
+    spriteCatalog,
+  }: { comment?: string | null; keepOnboarding?: boolean; spriteCatalog?: unknown } = {},
 ) {
   // Compatible cards carry no gallery, so baked greeting images go back to their web links.
   data = data ? restoreBakedGreetingImages(data) : data;
@@ -189,6 +207,7 @@ export function buildCompatibleCharacterExport(
   stripScheduleRunState(extensions);
   if (!keepOnboarding) delete extensions.onboarding;
   extensions.useCharacterSheetAsReference = false;
+  putCompatibleCardComment(extensions, comment);
   if (sprites.length > 0 || spriteCatalog !== undefined) {
     extensions.marinara = {
       ...parseJsonRecord(extensions.marinara),
@@ -331,6 +350,10 @@ function canonicalizePersonaForExport(stored: PersonaCardRow): {
   // (#7053): `row` is spread from the raw row above, so without this the export
   // carries "false" and the re-import fails schema validation.
   row.imageAppearanceEnabled = parsed.data.imageAppearanceEnabled ?? false;
+  // The tracker fields as a list; a card without them exports no key.
+  if (parsed.data.trackerCustomFieldDefaults?.length)
+    row.trackerCustomFieldDefaults = parsed.data.trackerCustomFieldDefaults;
+  else delete row.trackerCustomFieldDefaults;
   // The wardrobe as an object, not the storage column's JSON string (#10239); the callers embed its pictures.
   row.wardrobe = parsed.data.wardrobe ?? { items: [] };
   // Never restore raw rejected top-level paint over the repaired export copy.
@@ -352,6 +375,7 @@ export async function buildCardPngBuffer(
   if (!sprites) return { limitExceeded: true };
   const charData = await embedCardReferenceImages(JSON.parse(char.data), budget);
   const v2Envelope = buildCompatibleCharacterExport(charData, sprites, {
+    comment: char.comment,
     keepOnboarding: true,
     spriteCatalog: await readOptionalSpriteCatalog(char.id),
   });
@@ -388,7 +412,9 @@ async function characterExportFile(
     return {
       stem: toSafeExportName(String(charData.name ?? "character"), `character-${index + 1}`),
       extension: "json",
-      content: singleChunk(JSON.stringify(buildCompatibleCharacterExport(charData), null, 2)),
+      content: singleChunk(
+        JSON.stringify(buildCompatibleCharacterExport(charData, [], { comment: char.comment }), null, 2),
+      ),
     };
   }
   const charData = await embedCardReferenceImages(JSON.parse(char.data), budget);
@@ -397,7 +423,7 @@ async function characterExportFile(
     extension: format === "compatible" ? "json" : "marinara.json",
     content:
       format === "compatible"
-        ? singleChunk(JSON.stringify(buildCompatibleCharacterExport(charData), null, 2))
+        ? singleChunk(JSON.stringify(buildCompatibleCharacterExport(charData, [], { comment: char.comment }), null, 2))
         : streamNativeExport(
             await buildNativeCharacterExport(db, char, charData, createCharacterGalleryStorage(db)),
             2,
@@ -473,7 +499,8 @@ export async function cardExportDownload(
   }
   const charData = await embedCardReferenceImages(JSON.parse(char.data));
   const filename = `${encodeURIComponent(charData.name || "character")}.${compatible ? "json" : "marinara.json"}`;
-  if (compatible) return { filename, compatible: buildCompatibleCharacterExport(charData) };
+  if (compatible)
+    return { filename, compatible: buildCompatibleCharacterExport(charData, [], { comment: char.comment }) };
   return { filename, native: () => buildNativeCharacterExport(db, char, charData, createCharacterGalleryStorage(db)) };
 }
 

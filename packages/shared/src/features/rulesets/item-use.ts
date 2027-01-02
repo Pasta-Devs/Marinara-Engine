@@ -198,7 +198,7 @@ type RulesetItemUseInput = {
  * `build` their sheet; `roll` throws one die of the given sides. Nothing is changed on a refusal. An
  * item drawn as it is used (1.808) is put on first, as a free swap that puts away the fewest other
  * such items holding its slots, and the use is made with it on; where nothing may be put away to make
- * room it is refused as `slots-full` (a carried Longbow was never offered).
+ * room it is refused as `slots-full`.
  */
 export function useRulesetItemOutsideFight(input: RulesetItemUseInput): RulesetItemUseOutcome {
   const stack = input.stacks.find((each) => each.id === input.stackId);
@@ -243,8 +243,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     if (!rulesetItemNeedsMet(definition, user.build, bare, item.userNeeds, item.userNeedsAny))
       return { ok: false, reason: "needs-unmet" };
   }
-  // Nor by the dead, unless it brings them back (a Potion of Healing stood
-  // up a hero with every death save failed).
+  // Nor by the dead, unless it brings them back.
   if (
     !use.revives &&
     rulesetSheetDead(
@@ -923,7 +922,7 @@ export function rulesetItemUseLine(said: RulesetItemUseSaid): string {
     if (part.kind === "heal") return `heals ${part.amount}${now}`;
     if (part.kind === "temporary") return `${part.amount} temporary points${now}`;
     if (part.kind === "restore") return `restores ${part.amount} ${part.label}${now}`;
-    if (part.kind === "raise") return `raises ${part.label} by ${part.amount} for good${now}`;
+    if (part.kind === "raise") return `raises ${part.label} by ${part.amount} permanently${now}`;
     if (part.kind === "harm")
       return `${part.save ? `${part.save}, ` : ""}${part.amount ? `takes ${part.amount}${part.label ? ` ${part.label}` : ""}${now}` : "takes nothing"}`;
     return `${part.label}`;
@@ -938,7 +937,7 @@ export function rulesetItemUseLine(said: RulesetItemUseSaid): string {
     : "";
   const does =
     said.gate?.success === false
-      ? "it is used up for nothing"
+      ? "it is used up with no effect"
       : said.aimed
         ? `aimed at somebody else, so nothing was applied: ${said.aimed}`
         : parts.length > 0 || said.made
@@ -946,11 +945,11 @@ export function rulesetItemUseLine(said: RulesetItemUseSaid): string {
           : "nothing changed";
   const left =
     said.broke !== undefined
-      ? `Its last charge spent, it breaks (a ${said.broke} on its die).`
+      ? `It spent its last charge and broke (rolled ${said.broke}).`
       : said.becomes
-        ? `Its last charge spent, it becomes ${said.becomes.name} (a ${said.becomes.roll} on its die).`
+        ? `It spent its last charge and became ${said.becomes.name} (rolled ${said.becomes.roll}).`
         : said.recharged
-          ? `Its last charge spent, it gets ${said.recharged.amount} back (a ${said.recharged.roll} on its die).`
+          ? `It spent its last charge and got ${said.recharged.amount} back (rolled ${said.recharged.roll}).`
           : "charges" in said.left
             ? `${said.left.charges} of ${said.left.max} charges left.`
             : "uses" in said.left

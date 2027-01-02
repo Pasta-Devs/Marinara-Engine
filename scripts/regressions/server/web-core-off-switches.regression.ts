@@ -33,7 +33,6 @@ const coreHelpers: Record<string, Module> = {
 await import(`${SERVER_SRC}platform-web/host-path.js`);
 
 const MODULES = [
-  "archive",
   "background-remover",
   "capability-native-dependencies.service",
   "capability-runtime-snapshots",
@@ -41,7 +40,7 @@ const MODULES = [
   "claude-code-download",
   "codex-auth-file",
   "compress-json",
-  "env-file-watcher",
+  "desktop-shell",
   "ffmpeg-gif",
   "grok-cli",
   "import-folders",
@@ -55,7 +54,6 @@ const MODULES = [
   "server-restart",
   "session-postmortem",
   "shutdown-deadline",
-  "taskbar-shortcut-migration",
   "update-checkout",
   "workspace-change-files",
   "workspace-paths",
@@ -126,8 +124,6 @@ const sentinels = {
   grokPrompt: join(store.dir, "grok-prompt.txt"),
   music: join(store.dir, "music", "song.mp3"),
   claudeCode: join(store.dir, "claude-code", "claude-agent-sdk-darwin-arm64-1.0.0", "package.json"),
-  mariDbHistory: join(store.dir, "storage", "journal", "mari-db-history.jsonl"),
-  mariPendingReview: join(store.dir, "storage", "journal", "pending", "review1.json"),
   runtimeSnapshot: join(dataPath(store.dir, "capabilityRuntimeSnapshots"), "pkg-1.0.0-copy", "server.mjs"),
   workspaceFile: join(store.dir, "workspace", "notes.txt"),
 };
@@ -240,10 +236,6 @@ const EMPTY_SNAPSHOT = {
 };
 
 const CHECKS: Record<string, Record<string, Check>> = {
-  archive: {
-    extractArchive: acts(join(store.dir, "a.zip"), store.dir, { timeoutMs: 1 }),
-    extractNpmTarball: acts(join(store.dir, "a.tgz"), store.dir),
-  },
   "background-remover": {
     // node itself is on PATH, so the computer's version finds it.
     findExecutableOnPath: asks(null, "node"),
@@ -271,11 +263,18 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // The computer's version removes the copy left in the sentinel folder.
     sweepCapabilityRuntimeSnapshots: asks({ removed: 0, bytes: 0 }, dataPath(store.dir, "capabilityRuntimeSnapshots")),
     linkCapabilityRuntimeDependencies: quiet(),
+    // A package with a phone server file runs there: capability-packages/package-files-and-web-routes.regression.ts.
     createVerifiedRuntimeSnapshot: acts(
-      { id: "pkg", version: "1.0.0", manifest: { entrypoints: {} } },
+      { id: "pkg", version: "1.0.0", manifest: { name: "Pkg", entrypoints: { server: "server.mjs" } } },
       { entrypoint: "server.mjs", files: new Map([["server.mjs", new Uint8Array(1)]]) },
     ),
-    importRuntimeEntrypoint: acts(sentinels.runtimeSnapshot),
+    importRuntimeEntrypoint: (value) => assert.rejects(value(sentinels.runtimeSnapshot), /No phone server file waits/u),
+    // An install of a version without a phone server file: web-core-first-boot.regression.ts.
+    packageServerIssue: asks("Pkg 1.0.0 has no phone version yet, so it can't be installed on this device.", {
+      name: "Pkg",
+      version: "1.0.0",
+      entrypoints: { server: "server.mjs" },
+    }),
   },
   "claude-code-cli": {
     CLAUDE_CODE_DOWNLOADS: repeated,
@@ -320,13 +319,10 @@ const CHECKS: Record<string, Record<string, Check>> = {
       assert.deepEqual(calls, [[null, payload]]);
     },
   },
-  "env-file-watcher": {
-    startEnvWatcher: (value) => {
-      const handle = value();
-      // Node's reload with no .env file and no keys loaded from one; null would claim the reload failed.
-      assert.deepEqual(handle.reloadNow(), { added: [], updated: [], removed: [], unchanged: [] });
-      assert.equal(handle.stop(), undefined);
-    },
+  "desktop-shell": {
+    hasDesktopShell: asks(false),
+    askDesktopShell: asks("not-available", "source-mode:state", undefined, 10_000),
+    saidToDesktopShell: quiet("an id"),
   },
   "ffmpeg-gif": {
     resolveFfmpegCommand: acts(),
@@ -355,8 +351,8 @@ const CHECKS: Record<string, Record<string, Check>> = {
     openUnchangedMusicFile: asks(null, sentinels.music, async (path: string) => path),
   },
   "mari-db-files": {
-    // The repository has git, a package.json with a version and a file to read; the data folder has a history and a
-    // pending review, which the computer's version would read, empty, rename or remove.
+    // The repository has git, a package.json with a version and a file to read. The journal, history and review files
+    // are platform/mari-journal-files.ts's, which a phone runs unchanged (web-core-file-features.regression.ts).
     runProcess: acts(process.execPath, ["--version"], { cwd: ROOT, timeoutMs: 1_000 }),
     runGit: acts(["--version"], ROOT),
     readPackageVersion: asks(null, ROOT),
@@ -364,22 +360,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
     mariCommandCwd: acts(),
     resolveMariCommandPath: acts(ROOT, "package.json"),
     readMariCommandFile: acts(ROOT, "package.json"),
-    mariDbJournalDir: acts(),
-    mariDbStorageFolderName: acts(),
-    mariDbHistoryExists: asks(false),
-    readMariDbHistory: acts(),
-    clearMariDbHistory: quiet(),
-    appendMariDbHistory: acts("{}\n"),
-    writeMariDbJournal: acts("operation.jsonl", "{}\n"),
-    pendingSidecarPath: acts("review1"),
-    writePendingSidecarFile: acts(join(sentinels.mariPendingReview, "..", "review2.json"), "{}"),
-    safeRm: quiet(sentinels.mariPendingReview),
-    retirePendingSidecar: asks(null, "review1"),
-    reactivatePendingSidecarFile: acts(`${sentinels.mariPendingReview}.done`, "review1"),
-    listPendingSidecarFiles: asks(null),
-    pendingSidecarFilePath: acts("review1.json"),
-    pendingSidecarFileId: acts("review1.json"),
-    readPendingSidecarFile: acts(sentinels.mariPendingReview),
   },
   "mari-transform-sandbox": {
     runMariTransformSandbox: acts({
@@ -439,10 +419,36 @@ const CHECKS: Record<string, Record<string, Check>> = {
       { connectionDeadlineMs: 60_000, forceExitDeadlineMs: 60_000, exitCode: 3 },
     ),
   },
-  "taskbar-shortcut-migration": { migrateTaskbarShortcuts: quiet(store.dir) },
   "update-checkout": {
     UPDATE_REMOTE: repeated,
     UPDATE_CHANNELS: repeated,
+    // A phone follows no branch: the two built-in channels, and no list read from GitHub.
+    getUpdateChannels: async (value) =>
+      assert.deepEqual(
+        (value() as Array<{ id: string }>).map((channel) => channel.id),
+        ["stable", "staging"],
+      ),
+    refreshUpdateChannels: async (value) => {
+      const realFetch = globalThis.fetch;
+      let reads = 0;
+      globalThis.fetch = (async () => {
+        reads += 1;
+        throw new Error("no network in this regression");
+      }) as typeof fetch;
+      try {
+        assert.deepEqual(
+          ((await value()) as Array<{ id: string }>).map((channel) => channel.id),
+          ["stable", "staging"],
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+      assert.equal(reads, 0, "a phone reads no list of channels from GitHub");
+    },
+    findUpdateChannel: async (value) => {
+      assert.equal((value("staging") as { id: string } | null)?.id, "staging");
+      assert.equal(value("overhaul"), null);
+    },
     DEFAULT_PNPM_DESCRIPTOR: repeated,
     STALE_SOURCE_CLEAN_PATHS: repeated,
     // This regression runs in a git checkout, which the computer's version would read.
@@ -456,6 +462,10 @@ const CHECKS: Record<string, Record<string, Check>> = {
       assert.equal((await value(ROOT, "main")).id, "stable");
       assert.equal((await value(ROOT, null)).id, "stable");
     },
+    // A phone has no checkout, so nothing it followed can be dropped from the list.
+    isDelistedCheckout: asks(false, ROOT, "ui/kolacheee"),
+    // Nothing to remember, so the list may be refreshed.
+    rememberFollowedBranch: asks(true, ROOT),
     resolveGitRef: asks(null, ROOT, "HEAD"),
     getCommitsBehind: asks(null),
     checkTargetStorageFormat: asks(
@@ -463,6 +473,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
       ROOT,
       "HEAD",
     ),
+    targetSupportsLauncher: asks(null, ROOT, "HEAD", "start.sh"),
     getPinnedPnpmDescriptor: async (value) =>
       assert.equal(value(ROOT), web["update-checkout"]!.DEFAULT_PNPM_DESCRIPTOR),
     getPinnedPnpmVersion: async (value) =>
@@ -482,6 +493,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     isProtectedDataPath: acts(store.dir, join(store.dir, "storage")),
     isMariDataFolderPath: acts(store.dir, join(store.dir, "fonts")),
     isBuildOutputPath: acts(ROOT, join(ROOT, "packages", "server", "dist", "index.js")),
+    isPackageStorePath: acts(ROOT, join(ROOT, "node_modules", "left-pad", "index.js")),
     workspaceRelativePath: acts(ROOT, join(ROOT, "package.json")),
     realWriteTarget: acts(sentinels.workspaceFile),
     realWorkspacePath: acts(ROOT),
@@ -504,7 +516,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // Windows' answer is a message about its cmd shell; every other system's is null.
     windowsShellCompatibilityIssue: asks(null, "cat notes.txt | grep mari"),
     isWithin: acts("/data", "/data/fonts"),
-    parseDirectMariArgv: acts("mari db --json-file package.json", ROOT),
+    workspacePlaceOf: acts(ROOT, join(ROOT, "package.json")),
     workspaceMutationTargetForPath: acts(ROOT, "package.json", { readOnly: true }),
   },
   "workspace-shell-sandbox": {
@@ -525,6 +537,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
     workspacePolicyPaths: acts(ROOT),
     snapshotSensitiveWorkspaceFiles: acts(join(sentinels.workspaceFile, "..")),
     restoreReplacedStoreLinks: acts(EMPTY_SNAPSHOT),
+    quarantineByRename: acts(sentinels.workspaceFile),
     quarantineNewRootSecrets: acts(EMPTY_SNAPSHOT),
     detectUnreviewedSensitiveChanges: acts(join(sentinels.workspaceFile, ".."), EMPTY_SNAPSHOT),
     buildMacosWorkspaceShellProfile: acts(ROOT, {}, store.dir),
@@ -608,6 +621,9 @@ const CHECKS: Record<string, Record<string, Check>> = {
     normalizeBuiltinTtsVoice: from("voices"),
     builtinTtsService: service({
       isSupported: asks(false),
+      unsupportedText: asks(
+        "This device can't run the local model for this. Choose a connection to a voice service instead.",
+      ),
       getActiveModel: asks(null),
       isDownloaded: asks(false),
       getStatus: asks({
@@ -709,6 +725,10 @@ const CHECKS: Record<string, Record<string, Check>> = {
   },
   "local-models/local-embedder": {
     resolveOnnxRuntimeBindingPath: asks(null),
+    smallModelsUnsupportedReason: asks("device"),
+    smallModelsUnsupportedText: (value) => {
+      assert.equal(value("Use a service."), "This device can't run the local model for this. Use a service.");
+    },
     localEmbed: async (value) => {
       assert.deepEqual(await value([]), []);
       assert.equal(await value(["a sentence"]), null);

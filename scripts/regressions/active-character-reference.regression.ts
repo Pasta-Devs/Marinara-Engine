@@ -27,9 +27,8 @@ try {
   const characters = createCharactersStorage(db);
   const mira = await characters.create(characterDataSchema.parse({ name: "Mira", description: "MIRA_CARD_TEXT" }));
   const kaelen = await characters.create(characterDataSchema.parse({ name: "Kaelen", description: "KAELEN_CARD" }));
-  const susie = await characters.create(
-    characterDataSchema.parse({ name: "Susie", description: `SUSIE_CARD_TEXT, a friend of {{${mira.id}}}.` }),
-  );
+  const susieDescription = `SUSIE_CARD_TEXT, a friend of {{${mira.id}}}. ${"She paints the harbour. ".repeat(600)}SUSIE_CARD_END`;
+  const susie = await characters.create(characterDataSchema.parse({ name: "Susie", description: susieDescription }));
   const loreOnly = await characters.create(characterDataSchema.parse({ name: "Jules", description: "JULES_CARD" }));
   const inactiveLore = await characters.create(characterDataSchema.parse({ name: "Nara" }));
   const lorebooks = createLorebooksStorage(db);
@@ -89,6 +88,7 @@ try {
   });
   assert.deepEqual(mixed.references, { [mira.id]: "Mira", [susie.id]: "Susie" });
   assert.match(mixed.content, /SUSIE_CARD_TEXT, a friend of Mira\./u, "a referenced card names chat characters too");
+  assert.match(mixed.content, /SUSIE_CARD_END/u, "a long card is added whole");
   assert.doesNotMatch(mixed.content, /MIRA_CARD_TEXT/u, "a chat character's card is not added a second time");
 
   // #10251: a Public Face's `{{<card ID>.field}}` counts as a reference, so a single-responder turn still resolves it.
@@ -109,7 +109,7 @@ try {
     includeLorebooks: false,
     namesOnly: true,
   });
-  assert.equal(faceReference.profiles[susie.id]?.description, `SUSIE_CARD_TEXT, a friend of {{${mira.id}}}.`);
+  assert.equal(faceReference.profiles[susie.id]?.description, susieDescription);
 
   const withoutPreset = await buildPromptMacroContext({
     db,

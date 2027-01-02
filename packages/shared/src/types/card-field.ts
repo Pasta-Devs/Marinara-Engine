@@ -12,6 +12,8 @@ export const CARD_FIELD_KEYS = [
 ] as const;
 
 export type CardFieldKey = (typeof CARD_FIELD_KEYS)[number];
+/** Fields an alternative can be written for. No model reads Summary; a stored alternative of it stays, unused. */
+export const CARD_FIELD_ALTERNATIVE_KEYS = CARD_FIELD_KEYS.filter((key) => key !== "summary");
 /** Current editor values, including unsaved text used as generation guidance. */
 export type CardFieldDraft = { name: string } & Record<CardFieldKey, string>;
 
@@ -22,3 +24,12 @@ export type CardFieldDraft = { name: string } & Record<CardFieldKey, string>;
 export const CARD_FIELD_GENERATION_KEYS = [...CARD_FIELD_KEYS, "first_mes", "imageAppearance"] as const;
 export type CardFieldGenerationKey = (typeof CARD_FIELD_GENERATION_KEYS)[number];
 export type CardFieldGenerationDraft = CardFieldDraft & { first_mes?: string; imageAppearance?: string };
+/** What a wand sends beside the card, so the text it writes differs from what the card already has. */
+export type CardFieldGenerationContext = {
+  /** The first message and the other greetings, for an alternate greeting whose box is empty. */
+  otherGreetings?: string[];
+  /** The label of the alternative field being written. */
+  variantLabel?: string;
+  /** The original field and its other alternatives, for an alternative with neither label nor text. */
+  otherVersions?: string[];
+};

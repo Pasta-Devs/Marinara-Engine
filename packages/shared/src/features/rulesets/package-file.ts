@@ -1,4 +1,4 @@
-// Ruleset package files (RM): a ruleset with its catalog files as one plain JSON file,
+// Ruleset package files: a ruleset with its catalog files as one plain JSON file,
 // `<name>.ruleset.json`, in place of a package zip. Nothing in it is compressed, so what it holds is never
 // more than the file itself, and it carries no code: its manifest and its ruleset and catalog documents,
 // each kept as its exact bytes (base64), named, sized and hashed in the manifest.

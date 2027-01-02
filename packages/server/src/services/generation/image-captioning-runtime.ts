@@ -103,7 +103,6 @@ function unavailableImageCaptioning(reason: string): ImageCaptioningRuntime {
   return { ...DISABLED_IMAGE_CAPTIONING, enabled: true, unavailableReason: reason };
 }
 
-const IMAGE_CAPTION_MAX_CHARS = 4_000;
 const IMAGE_CAPTION_MAX_GENERATIONS = 8;
 const IMAGE_CAPTION_CONCURRENCY = 2;
 
@@ -312,8 +311,7 @@ function normalizeImageCaptionText(value: unknown): string | null {
     .replace(/^```(?:\w+)?\s*/i, "")
     .replace(/```\s*$/i, "")
     .trim();
-  if (!text) return null;
-  return text.length > IMAGE_CAPTION_MAX_CHARS ? `${text.slice(0, IMAGE_CAPTION_MAX_CHARS).trim()}...` : text;
+  return text || null;
 }
 
 /** The chat's own prompt, then the engine-wide Image reading prompt, then the built-in one. */

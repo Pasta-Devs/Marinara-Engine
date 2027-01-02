@@ -630,6 +630,66 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Manual Illustrator over a small window leaves out its oldest turns and keeps the newest whole",
+    async run() {
+      const capture = makeCapturingProvider("not json");
+      const turns = Array.from({ length: 6 }, (_, index) => ({
+        role: index % 2 === 0 ? ("user" as const) : ("assistant" as const),
+        content: `TURN_${index} ${"word ".repeat(1_200)}END_${index}`,
+      }));
+      await assert.rejects(
+        writeManualIllustratorPromptPlan({
+          illustratorAgent: {
+            ...makeRegressionAgentConfig({ type: "illustrator", settings: { contextSize: 6, maxTokens: 256 } }),
+            provider: { ...capture.provider, maxContextValue: 8_192 },
+            model: "regression-model",
+          } as any,
+          context: makeRegressionAgentContext({ recentMessages: turns } as any),
+        }),
+        /Illustrator returned an invalid manual illustration prompt/u,
+      );
+      assert.equal(capture.calls.length, 2, "the request and its repair both fit");
+      for (const messages of capture.calls) {
+        const sent = messages.map((message: any) => message.content).join("\n");
+        assert.doesNotMatch(sent, /TURN_0/u, "the oldest turn is left out");
+        assert.match(sent, /TURN_5[\s\S]*END_5/u, "the newest reply is whole");
+        assert.match(sent, /TURN_4[\s\S]*END_4/u, "the turn before it is whole");
+        assert.match(sent, /<manual_gallery_illustration_request>/u);
+      }
+
+      // A chat that ends on the user, with author's notes between that turn and the request: the turn is the scene, so
+      // it stays, and a request that cannot hold it stops with the clear error.
+      for (const maxContextValue of [8_192, 2_048]) {
+        const scene = makeCapturingProvider("not json");
+        await assert.rejects(
+          writeManualIllustratorPromptPlan({
+            illustratorAgent: {
+              ...makeRegressionAgentConfig({
+                type: "illustrator",
+                settings: { contextSize: 6, maxTokens: 256, contextSources: { chatHistory: true, authorNotes: true } },
+              }),
+              provider: { ...scene.provider, maxContextValue },
+              model: "regression-model",
+            } as any,
+            context: makeRegressionAgentContext({
+              recentMessages: turns.slice(0, 5),
+              authorNotes: "NOTES_AT_ZERO",
+              authorNotesDepth: 0,
+            } as any),
+          }),
+          maxContextValue === 2_048
+            ? /Manual Illustrator request exceeds the connection context limit/u
+            : /Illustrator returned an invalid manual illustration prompt/u,
+        );
+        assert.equal(scene.calls.length, maxContextValue === 2_048 ? 0 : 2);
+        for (const messages of scene.calls) {
+          const sent = messages.map((message: any) => message.content).join("\n");
+          assert.match(sent, /TURN_4[\s\S]*END_4[\s\S]*NOTES_AT_ZERO/u, "the user's newest turn is the scene");
+        }
+      }
+    },
+  },
+  {
     name: "Manual Illustrator call goes through the agent call core: debug events, retry, keepalive-only tokens",
     async run() {
       const events: any[] = [];
@@ -850,7 +910,7 @@ const cases: RegressionCase[] = [
       assert.ok(
         finalTurn.indexOf("</assistant_response>") < finalTurn.indexOf("<manual_gallery_illustration_request>"),
       );
-      // Older turns keep the agents' history cap, like the automatic Illustrator.
+      // Older turns are whole, like the automatic Illustrator's history.
       const olderLongMessages = buildManualIllustratorPromptMessages({
         context: {
           ...sharedWriterContext,
@@ -863,7 +923,7 @@ const cases: RegressionCase[] = [
         contextSize: 4,
       });
       const oldTurn = olderLongMessages.find((message) => message.content.includes("OLD_TURN"))!;
-      assert.ok(oldTurn.content.length < 2_100, "older history keeps the agents' 2,000-char cap");
+      assert.ok(oldTurn.content.endsWith("y".repeat(5_000)), "an older turn is sent whole");
       // A merged group reply keeps each line's speaker in <assistant_response>.
       const mergedReplyTurn = buildManualIllustratorPromptMessages({
         context: {
@@ -1257,10 +1317,6 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/client/src/components/chat/ChatArea.tsx", import.meta.url),
         "utf8",
       );
-      const backgroundsRoutesSource = readFileSync(
-        new URL("../../../packages/server/src/routes/backgrounds.routes.ts", import.meta.url),
-        "utf8",
-      );
       assert.match(
         roleplayAgentsSource,
         /label=\{localizeUi\("ui\.chat\.chatsettingsdrawer\.generateSceneBackgrounds"\)\}/u,
@@ -1296,11 +1352,6 @@ const cases: RegressionCase[] = [
         /const cachedStyleInstruction = args\.agentContext\.memory\._illustratorImageStyleInstruction/u,
       );
       assert.match(retryAgentsSource, /typeof cachedStyleInstruction === "string"\s*\?\s*cachedStyleInstruction/u);
-      assert.doesNotMatch(backgroundsRoutesSource, /getByType\("background"\)/u);
-      assert.match(
-        backgroundsRoutesSource,
-        /Choose an image generation connection for the Illustrator agent, or mark one as the default image connection\./u,
-      );
     },
   },
   {
@@ -1457,6 +1508,83 @@ const cases: RegressionCase[] = [
       assert.match(gameRequestText, /GAME_IMAGE_STYLE_SENTINEL/u);
       assert.doesNotMatch(gameRequestText, /<illustrator_image_style>/u);
       assert.doesNotMatch(gameRequestText, /GENERIC_PROFILE_STYLE_SENTINEL/u);
+    },
+  },
+  {
+    name: "Illustrator leaves looks and style to the pictures the image model gets (#11992)",
+    async run() {
+      const auto = createDefaultImageStyleProfileSettings().profiles.find((entry) => entry.id === "auto")!.styleText;
+      const referenceLine = (names: string) =>
+        `The image model gets a reference picture of: ${names}. Leave out their body, hair and face.`;
+      const styleLine = "A style picture sets the art style. Leave style empty.";
+      const cards = [
+        { id: "cora", name: "Cora Vale", description: "" },
+        { id: "dane", name: "Dane Holt", description: "", appearance: "short black hair" },
+        {
+          id: "esme",
+          name: "Esme",
+          description: "",
+          appearance: "Outfit (Coat): a red coat",
+          outfit: "Outfit (Coat): a red coat",
+        },
+      ];
+      /** The automatic writer's request, then the manual one's, both logged with the rest of their prompt. */
+      const bothWriters = async (memory: Record<string, unknown>, chatMode = "roleplay") => {
+        const context = makeRegressionAgentContext({ chatMode: chatMode as never, characters: cards as never, memory });
+        const capture = makeCapturingProvider(`{"shouldGenerate":false,"prompt":"","style":"","characters":[]}`);
+        const config = makeRegressionAgentConfig({ type: "illustrator", name: "Illustrator", promptTemplate: "Draw." });
+        await executeAgent(config as any, context, capture.provider as any, "regression-model");
+        const manual = makeCapturingProvider(`{"prompt":"A quiet street.","characters":[]}`);
+        const logged: string[] = [];
+        await writeManualIllustratorPromptPlan({
+          illustratorAgent: { ...config, provider: manual.provider, model: "regression-model" } as any,
+          context,
+          styleInstruction: memory._illustratorImageStyleInstruction as string,
+          debugLog: (message, ...values) => logged.push([message, ...values].join(" ")),
+        });
+        const text = (messages: Array<{ content: string }>) => messages.map((message) => message.content).join("\n");
+        const manualText = text(manual.calls[0]!);
+        const pictureLines = (request: string) =>
+          request.match(
+            /The image model gets a reference picture of: .+? Leave out .+?\.|A style picture sets .+?empty\./gu,
+          );
+        assert.deepEqual(pictureLines(logged[0]!), pictureLines(manualText), "the debug log shows the lines sent");
+        return [text(capture.calls[0]!), manualText];
+      };
+      const pictures = { names: ["Cora Vale", "Dane Holt", "Esme"], stylePicture: true };
+      for (const prompt of await bothWriters({
+        _imageModelPictures: pictures,
+        _illustratorImageStyleInstruction: auto,
+      })) {
+        assert.ok(prompt.includes(referenceLine("Cora Vale, Dane Holt, Esme")));
+        assert.ok(prompt.includes(styleLine));
+        assert.doesNotMatch(prompt, /<illustrator_image_style>/u, "nobody chose a style, so none is inferred either");
+      }
+      // Without pictures nothing changes.
+      for (const prompt of await bothWriters({ _illustratorImageStyleInstruction: auto })) {
+        assert.doesNotMatch(prompt, /reference picture of|A style picture/u);
+        assert.ok(prompt.includes(buildIllustratorImageStyleInstructionBlock(auto)));
+      }
+      // Attach Card Appearance with NovelAI captions has the writer copy the card's looks, so those people stay out.
+      for (const prompt of await bothWriters({
+        _imageModelPictures: pictures,
+        _illustratorCharacterPromptInstruction: "CAPTION_RULES",
+        _illustratorCaptionAppearanceReference: true,
+      })) {
+        assert.ok(prompt.includes(referenceLine("Cora Vale, Esme")), "a worn outfit says nothing of Esme's looks");
+      }
+      // A style the person chose, in a profile or as the game's art style, stays.
+      for (const prompt of await bothWriters({
+        _imageModelPictures: pictures,
+        _illustratorImageStyleInstruction: "Loose ink wash.",
+      })) {
+        assert.ok(prompt.includes(buildIllustratorImageStyleInstructionBlock("Loose ink wash.")));
+        assert.ok(!prompt.includes(styleLine));
+      }
+      for (const prompt of await bothWriters({ _imageModelPictures: pictures, _gameImageStylePrompt: "ink" }, "game")) {
+        assert.ok(prompt.includes(buildGameImageInstructionsBlock("ink")));
+        assert.ok(!prompt.includes(styleLine));
+      }
     },
   },
   {

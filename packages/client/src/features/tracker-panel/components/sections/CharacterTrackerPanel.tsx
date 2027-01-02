@@ -9,7 +9,7 @@ import type {
 } from "../../../../stores/ui.store";
 import { cn } from "../../../../lib/utils";
 import type { StatIconLookup } from "../../hooks/use-stat-icons";
-import { getCharacterFeatureKey } from "../../lib/character-tracker-data";
+import { getCharacterFeatureKey, getCharacterRowKey } from "../../lib/character-tracker-data";
 import { getSpriteExpressionForCharacter } from "../../lib/sprite-expressions";
 import type { TrackerProfileColors } from "../../lib/tracker-profile-style";
 import { AddRowButton, EmptySection, SectionHeader, TRACKER_SECTION_SHELL_CLASS } from "../controls/SectionControls";
@@ -112,7 +112,7 @@ export function CharacterTrackerPanel({
     const featuredEntries = characterEntries.filter((entry) => entry.featured);
     const compactEntries = characterEntries.filter((entry) => !entry.featured);
     const getCharacterEntryKey = (entry: (typeof characterEntries)[number]) =>
-      `${activeChatId}-${entry.character.characterId}-${entry.index}`;
+      `${activeChatId}-${getCharacterRowKey(characters, entry.index)}`;
     const useCompactCardColumns = trackerPanelSizeProfile !== "compact";
     const shouldRenderCompactGhostSlot = useCompactCardColumns && compactEntries.length % 2 === 1;
     const renderCompactCharacterCard = (entry: (typeof characterEntries)[number]) => (

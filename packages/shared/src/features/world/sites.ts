@@ -1,4 +1,4 @@
-// Sites on the overworld (design-game-overworld-sites.md): a cave, a mine, a crypt, a ruin or any place
+// Sites on the overworld (docs/development/overworld-games.md): a cave, a mine, a crypt, a ruin or any place
 // with a map made for it, out in the world rather than in a town. A site is worked out from the world,
 // never stored: a place with its own cell that is not a settlement, not in one and holds none, and is one
 // to go into, with a cell of its own out of its settlement's (a cave a few steps out of a village). Trips to
@@ -100,7 +100,7 @@ export function worldTrip(game: GameWorld, fromId: string, toId: string): WorldR
   return { path: path.filter((id, index) => index === 0 || id !== path[index - 1]), legs, days };
 }
 
-/** Where the party is on the overworld: a site, when the place in force is one; else as before, the
+/** Where the party is on the overworld: a site, when the place in force is one; else the
  *  settlement of the place in force (`worldOverworldHere`). */
 export function worldOverworldSpot(
   game: GameWorld,

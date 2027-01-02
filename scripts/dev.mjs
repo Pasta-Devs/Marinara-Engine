@@ -13,10 +13,9 @@ function parseIntegerEnv(name, fallback) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-// Resolve PORT the way the server does: an exported value wins (dotenv never
-// overrides it), otherwise the server's .env file decides, parsed like getPort().
-// Reading the environment alone polled the 7860 default whenever PORT lived only
-// in .env, so another install on 7860 passed the health check as this server.
+// Resolve PORT the way the server does: an exported value wins (dotenv never overrides it), otherwise the server's .env
+// file decides, parsed like getPort(). With the environment alone, another install on the 7860 default could pass the
+// health check as this server.
 function resolveServerPort() {
   let raw = process.env.PORT;
   if (raw === undefined) {
@@ -49,8 +48,8 @@ process.env.UPDATES_APPLY_DISABLED = "true";
 const children = new Set();
 let shuttingDown = false;
 
-function spawnPnpm(args, options = {}) {
-  const child = spawn(pnpmRunner.command, [...pnpmRunner.args, ...args], {
+function spawnChild(command, args, options = {}) {
+  const child = spawn(command, args, {
     stdio: "inherit",
     windowsHide: true,
     detached: process.platform !== "win32",
@@ -58,6 +57,10 @@ function spawnPnpm(args, options = {}) {
   });
   children.add(child);
   return child;
+}
+
+function spawnPnpm(args) {
+  return spawnChild(pnpmRunner.command, [...pnpmRunner.args, ...args]);
 }
 
 function runPnpm(args) {
@@ -190,9 +193,17 @@ try {
         "Reusing it and starting the client.",
     );
   } else {
-    const server = spawnPnpm(["--filter", "@marinara-engine/server", "dev"]);
+    // The watcher stays up when its server ends and says nothing about it. The browser tests turn it off and run Node
+    // itself, so their log names the signal or the exit code.
+    const server =
+      process.env.DEV_SERVER_WATCH === "false"
+        ? spawnChild(process.execPath, ["--import", "tsx", "src/index.ts"], {
+            cwd: resolve(import.meta.dirname, "../packages/server"),
+          })
+        : spawnPnpm(["--filter", "@marinara-engine/server", "dev"]);
     server.once("exit", (code, signal) => {
       if (!shuttingDown) {
+        console.error(`[dev] The server ended by itself (${signal ?? `exit code ${code}`}).`);
         stopChildren();
         process.exitCode = code ?? (signal ? 1 : 0);
       }

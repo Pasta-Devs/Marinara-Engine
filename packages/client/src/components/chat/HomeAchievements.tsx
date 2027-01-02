@@ -96,7 +96,7 @@ function AchievementBadge({ achievement, locked }: { achievement: AchievementDef
 }
 
 /** Engine badges first, then one section per package that contributed any. A profile with no
- *  package achievements gets a single unlabelled group, which renders exactly as it always has. */
+ *  package achievements gets a single unlabelled group. */
 function groupBySource(definitions: AchievementDefinition[]) {
   const engine = definitions.filter((definition) => !definition.source);
   const groups: Array<{ key: string; label: string | null; items: AchievementDefinition[] }> = [];

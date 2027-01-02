@@ -1,12 +1,18 @@
-// #10473: the Quick Switcher's Now row gives the model name the room (it wraps instead of cutting the end, the jobs
+// #10473: the Quick switcher's Now row gives the model name the room (it wraps instead of cutting the end, the jobs
 // are words on line 2, no pills), Follow Main, Shuffle and More actions sit in a footer row, the current model's row
 // is marked by its tint and bar instead of a check, and the Now row and footer stay while a pane is open on a phone.
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { hideExistingItems } from "./connections-panel.js";
-import { chatSettingsModelChooser, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import {
+  chatSettingsModelChooser,
+  drawerToggle,
+  openChatSettings,
+  waitForChatSettingsModelChooser,
+} from "./chat-settings-tools.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -104,8 +110,9 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
   try {
     await page.goto("/");
     const openMenu = async () => {
-      await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
+      await page.getByRole("button", { name: phone ? "Quick switcher" : /^Model:/, exact: phone }).click();
       const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick switcher", exact: true }).or(menu).first());
       await expect(menu).toBeVisible();
       return menu;
     };
@@ -244,7 +251,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     await expect(menu.locator('[data-switcher-section="now"] [data-connection-badges]')).toHaveText("Main");
     await page.screenshot({ path: `${shots}/follows-main-${testInfo.project.name}.png` });
 
-    // Chat Settings hosts the same chooser: More works there too, and picking an item leaves the chooser open. Show
+    // Chat settings hosts the same chooser: More works there too, and picking an item leaves the chooser open. Show
     // cost badges is turned back off, so no later test inherits a changed setting.
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
@@ -261,6 +268,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     await field.locator("button[aria-expanded]").click();
     const chooser = chatSettingsModelChooser(page);
     await expect(chooser).toBeVisible();
+    await waitForChatSettingsModelChooser(page);
     const fieldBack = chooser.locator("[data-switcher-back]");
     if (await fieldBack.isVisible()) await fieldBack.click();
     const fieldMore = chooser.locator("[data-switcher-actions] [data-switcher-more]");

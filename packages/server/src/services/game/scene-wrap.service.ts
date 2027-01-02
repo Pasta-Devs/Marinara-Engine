@@ -33,11 +33,9 @@ import { createGameStateStorage } from "../storage/game-state.storage.js";
 import {
   compactImagePromptInstructions,
   type SceneAnalyzerContext,
-  buildSceneAnalyzerSystemPrompt,
-  buildSceneAnalyzerUserPrompt,
+  buildSceneAnalyzerMessages,
 } from "../sidecar/scene-analyzer.js";
 import { currentGameSessionNumber, isIllustrationAllowed } from "./game-illustration-assets.js";
-import type { ChatMessage } from "../llm/base-provider.js";
 import { type PostProcessContext, postProcessSceneResult } from "../sidecar/scene-postprocess.js";
 import { getAssetManifest } from "./asset-manifest.service.js";
 import {
@@ -114,13 +112,7 @@ export function createSceneWrap(db: DB) {
       worldOverview: input.context.worldOverview ?? ((meta.gameWorldOverview as string | undefined) || null),
     };
 
-    const systemPrompt = buildSceneAnalyzerSystemPrompt(sceneCtx);
-    const userPrompt = buildSceneAnalyzerUserPrompt(input.narration, input.playerAction, sceneCtx);
-
-    const messages: ChatMessage[] = [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ];
+    const messages = buildSceneAnalyzerMessages(input.narration, input.playerAction, sceneCtx);
 
     if (debugLogsEnabled) {
       debugLog(
@@ -138,8 +130,8 @@ export function createSceneWrap(db: DB) {
         !!sceneCtx.canGenerateBackgrounds,
         !!sceneCtx.canGenerateIllustrations,
       );
-      debugLog("[debug/game/scene-analysis:connection] system prompt:\n%s", systemPrompt);
-      debugLog("[debug/game/scene-analysis:connection] user prompt:\n%s", userPrompt);
+      debugLog("[debug/game/scene-analysis:connection] system prompt:\n%s", messages[0].content);
+      debugLog("[debug/game/scene-analysis:connection] user prompt:\n%s", messages[1].content);
     }
 
     const provider = await createGameMainProvider(connections, conn, baseUrl);
@@ -233,9 +225,8 @@ export function createSceneWrap(db: DB) {
       if (input.context.useSpotifyMusic) {
         parsed.music = null;
       } else {
-        // Scoring runs even with music generation enabled (#5161): generated
-        // context tracks are ordinary scoreable library entries now, and the
-        // analyzer no longer writes free-text music prompts.
+        // Scoring runs even with music generation enabled (#5161): generated context tracks are
+        // ordinary scoreable library entries.
         const scoredMusic = scoreMusic({
           state: (input.context.currentState as GameActiveState) ?? "exploration",
           weather: parsed.weather ?? input.context.currentWeather,
@@ -279,11 +270,9 @@ export function createSceneWrap(db: DB) {
       // When sprite generation is enabled, scene-wrap may resolve cheap local
       // assets such as character-library portraits.
       //
-      // Keep image generation out of /scene-wrap. This route is the scene-analysis
-      // response path; if an image provider stalls here, the client can hit its
-      // scene-analysis timeout even though the analyzer already returned valid JSON.
-      // Missing/generated assets are handled by the follow-up /game/generate-assets
-      // request, which reports asset failures separately.
+      // Keep image generation out of /scene-wrap. If an image provider stalls here, the client can
+      // hit its scene-analysis timeout even though the analyzer already returned valid JSON. The
+      // follow-up /game/generate-assets request makes missing assets.
       if (!enableGen) {
         logger.debug("[game/scene-wrap] asset-gen skipped: enableSpriteGeneration=false");
       } else if (!enableAutoGen) {
@@ -327,10 +316,8 @@ export function createSceneWrap(db: DB) {
 
             // NPC portrait generation
             // First, try to resolve avatars from the character library (cheap, in-memory).
-            // Actual image generation for NPCs missing portraits is deferred to the client's
-            // follow-up POST /game/generate-assets so it doesn't block scene-wrap — which
-            // would otherwise keep the "Preparing the scene…" spinner waiting (or hit the
-            // client-side safety timeout and let the user play before assets are ready).
+            // Generating images for NPCs without portraits is left to the client's follow-up POST
+            // /game/generate-assets, so it doesn't block scene-wrap.
             const stateStore = createGameStateStorage(db);
             const latestState = await stateStore.getLatest(input.chatId);
             const npcs = buildSceneAssetNpcCandidates(

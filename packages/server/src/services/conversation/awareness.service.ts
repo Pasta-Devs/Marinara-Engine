@@ -3,7 +3,12 @@
 // Pulls recent messages from OTHER chats that share a character,
 // so the character naturally "remembers" what's happening elsewhere.
 
-import type { DaySummaryEntry, WrapFormat } from "@marinara-engine/shared";
+import {
+  estimateTextTokens,
+  sliceTextToTokenBudget,
+  type DaySummaryEntry,
+  type WrapFormat,
+} from "@marinara-engine/shared";
 
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -157,8 +162,8 @@ function groupIntoBursts(msgs: MessageRow[]): MessageRow[][] {
 
 /** Summaries take at most this share of the awareness budget, so the newest messages keep most of it. */
 const SUMMARY_BUDGET_SHARE = 4;
-/** Below this many characters of text a day summary is too cut down to be worth its place. */
-const MIN_SUMMARY_TEXT = 60;
+/** Below this many tokens of text a day summary is too cut down to be worth its place. */
+const MIN_SUMMARY_TOKENS = 15;
 
 const AWARENESS_INTRODUCTION =
   "These are your other active conversations. You naturally remember what happens in them — reference or react to them as a real person would.";
@@ -176,16 +181,9 @@ export function formatAwarenessContextBlock(conversationBlocks: string[], wrapFo
 }
 
 /**
- * Build the <awareness> context block for a specific chat.
- *
- * @param db - Database connection
- * @param currentChatId - The chat we're currently generating for (excluded)
- * @param characterIds - Character IDs in the current chat
- * @param characterNames - Map of characterId → display name
- * @param userName - The user/persona name
- * @param userMessage - The user's latest message (for temporal keyword scanning)
- * @param maxTokenEstimate - Rough token budget (chars / 4). Default ~1500 tokens.
- * @param wrapFormat - Structural format selected by the active prompt preset.
+ * Build the <awareness> context block for a specific chat: `currentChatId` itself is left out,
+ * `userMessage` is scanned for temporal keywords, and `maxTokenEstimate` is what the model's window has room for
+ * (`linkedTextBudget`). Past it the oldest messages are left out.
  */
 export async function buildAwarenessBlock(
   db: DB,
@@ -194,7 +192,7 @@ export async function buildAwarenessBlock(
   characterNames: Map<string, string>,
   userName: string,
   userMessage: string,
-  maxTokenEstimate = 1500,
+  maxTokenEstimate: number,
   timeZone?: string,
   wrapFormat: WrapFormat = "xml",
 ): Promise<string | null> {
@@ -357,7 +355,6 @@ export async function buildAwarenessBlock(
   // 4. Format into the awareness block using the active preset's structure.
   // The budget is filled newest first: the most recently active chat goes first, and inside each chat bursts are
   // taken from the newest backwards, so what gets dropped when the window is too big is the oldest part of it.
-  const maxChars = maxTokenEstimate * 4; // rough token → char estimate
   const conversationBlocks: string[] = [];
   const renderAwareness = (blocks: string[]) => formatAwarenessContextBlock(blocks, wrapFormat);
   const lastMessageTime = (data: { messages: MessageRow[] }) =>
@@ -376,55 +373,79 @@ export async function buildAwarenessBlock(
     const safeChatName = sanitizePromptLeaf(data.chatName, wrapFormat);
     const safeMembers = data.members.map((member) => sanitizePromptLeaf(member, wrapFormat)).join(", ");
     const chatHeader = `Chat: ${safeChatName} (${safeMembers})`;
-    const fits = (lines: string[]) =>
-      renderAwareness([...conversationBlocks, formatAwarenessConversationBlock([chatHeader, ...lines], wrapFormat)])
-        .length <= maxChars;
+    const headerBlock = formatAwarenessConversationBlock([chatHeader], wrapFormat);
+    const room = maxTokenEstimate - estimateTextTokens(renderAwareness([...conversationBlocks, headerBlock]));
+    if (room < 0) break;
 
-    if (!fits([])) break;
+    // A line takes the same room wherever it stands, so each is measured once: a full window can hold thousands.
+    const headerTokens = estimateTextTokens(renderAwareness([headerBlock]));
+    const lineTokens = (line: string) =>
+      estimateTextTokens(renderAwareness([formatAwarenessConversationBlock([chatHeader, line], wrapFormat)])) -
+      headerTokens +
+      1;
+    const measured = new Map<MessageRow, { line: string; tokens: number; dateHeader: string[]; dateTokens: number }>();
+    const measure = (msg: MessageRow) => {
+      let found = measured.get(msg);
+      if (!found) {
+        const line = `[${fmtTime(msg.createdAt, timeZone)}] ${data.lines.get(msg)!}`;
+        const dateHeader = dateHeaderFor(msg);
+        found = {
+          line,
+          tokens: lineTokens(line),
+          dateHeader,
+          dateTokens: dateHeader[0] ? lineTokens(dateHeader[0]) : 0,
+        };
+        measured.set(msg, found);
+      }
+      return found;
+    };
 
     // Fill newest first, keeping at most `limit` messages.
     const fill = (limit = Infinity) => {
       // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
       let bodyLines: string[] = [];
       let kept = 0;
+      let used = 0;
       let reachedBudget = false;
       for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
         const burst = bursts[burstIndex]!;
-        const messageLines = burst.map((msg) => `[${fmtTime(msg.createdAt, timeZone)}] ${data.lines.get(msg)!}`);
 
         // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
         // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
-        let keptLines: string[] = [];
+        const newestFirst: string[] = [];
+        let burstTokens = 0;
         let dateHeader: string[] = [];
-        for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
-          if (kept + keptLines.length >= limit) break;
-          const candidate = [messageLines[messageIndex]!, ...keptLines];
-          const candidateHeader = dateHeaderFor(burst[messageIndex]!);
-          if (!fits([...candidateHeader, ...candidate, ...bodyLines])) break;
-          keptLines = candidate;
-          dateHeader = candidateHeader;
+        let dateTokens = 0;
+        for (let messageIndex = burst.length - 1; messageIndex >= 0; messageIndex--) {
+          if (kept + newestFirst.length >= limit) break;
+          const message = measure(burst[messageIndex]!);
+          if (used + burstTokens + message.tokens + message.dateTokens > room) break;
+          newestFirst.push(message.line);
+          burstTokens += message.tokens;
+          ({ dateHeader, dateTokens } = message);
         }
 
         // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.
-        if (keptLines.length === 0) {
+        if (newestFirst.length === 0) {
           reachedBudget = true;
           break;
         }
-        bodyLines = [...dateHeader, ...keptLines, ...bodyLines];
-        kept += keptLines.length;
-        if (keptLines.length < messageLines.length) {
+        bodyLines = [...dateHeader, ...newestFirst.reverse(), ...bodyLines];
+        used += burstTokens + dateTokens;
+        kept += newestFirst.length;
+        if (newestFirst.length < burst.length) {
           reachedBudget = true;
           break;
         }
       }
-      return { bodyLines, kept, reachedBudget };
+      return { bodyLines, kept, used, reachedBudget };
     };
 
     // When older messages are cut, the chat's stored day summaries stand in for the days they came from, above the
     // kept messages. They cost no model call and are written into the room the messages leave, newest cut day first,
     // up to a quarter of the budget. If not even the newest cut day's summary fits, the oldest kept message gives way,
     // one at a time, until it does or until a quarter of the budget is free. Today never has a summary yet.
-    const summaryCap = Math.floor(maxChars / SUMMARY_BUDGET_SHARE);
+    const summaryCap = Math.floor(maxTokenEstimate / SUMMARY_BUDGET_SHARE);
     const dayKeyOf = (msg: MessageRow, zone: string | undefined) =>
       formatZonedConversationDate(new Date(msg.createdAt), zone, data.rolloverHour);
     const todayKey = formatZonedConversationDate(today, data.summaryTimeZone, data.rolloverHour);
@@ -492,27 +513,24 @@ export async function buildAwarenessBlock(
       }
       return days;
     };
-    const summarizeCutDays = (cutCount: number, bodyLines: string[]) => {
-      const days = cutDaySummaries(cutCount);
+    const summarizeCutDays = (cutCount: number, bodyTokens: number) => {
       const lines: string[] = [];
-      let capLeft = summaryCap;
-      for (const [key, entry] of days) {
+      let used = 0;
+      for (const [key, entry] of cutDaySummaries(cutCount)) {
         const keyDetails = entry.keyDetails.length > 0 ? ` Key details: ${entry.keyDetails.join("; ")}` : "";
         const text = `${entry.summary.trim()}${keyDetails}`.replace(/\s+/g, " ");
         const prefix = `[${key}] Summary of that day: `;
-        const emptyLength = renderAwareness([
-          ...conversationBlocks,
-          formatAwarenessConversationBlock([chatHeader, prefix, ...lines, ...bodyLines], wrapFormat),
-        ]).length;
         // The prefix counts against the summaries' share too.
-        const room = Math.min(capLeft - prefix.length, maxChars - emptyLength);
-        // A summary that fits whole is kept however short; one that must be cut keeps at least MIN_SUMMARY_TEXT.
-        if (room < Math.min(MIN_SUMMARY_TEXT, text.length)) break;
-        const fitted = text.length <= room ? text : `${text.slice(0, room - 1)}…`;
+        const textRoom = Math.min(summaryCap, room - bodyTokens) - used - lineTokens(prefix);
+        const textTokens = estimateTextTokens(text);
+        // A summary that fits whole is kept however short; one that must be cut keeps at least MIN_SUMMARY_TOKENS.
+        if (textRoom < Math.min(MIN_SUMMARY_TOKENS, textTokens)) break;
+        const fitted = textTokens <= textRoom ? text : `${sliceTextToTokenBudget(text, textRoom - 1)}…`;
         const line = prefix + sanitizePromptLeaf(fitted, wrapFormat);
-        if (!fits([line, ...lines, ...bodyLines])) break;
+        const tokens = lineTokens(line);
+        if (bodyTokens + used + tokens > room) break;
         lines.unshift(line);
-        capLeft -= line.length;
+        used += tokens;
       }
       return lines;
     };
@@ -526,19 +544,13 @@ export async function buildAwarenessBlock(
       cutDaySummaries(data.messages.length).size > 0;
     for (let limit = result.kept; canSummarize && limit > 0 && limit < data.messages.length; limit--) {
       const body = limit === result.kept ? result : fill(limit);
-      const lines = summarizeCutDays(data.messages.length - body.kept, body.bodyLines);
+      const lines = summarizeCutDays(data.messages.length - body.kept, body.used);
       if (lines.length > 0) {
         summaryLines = lines;
         result = { ...body, reachedBudget: true };
         break;
       }
-      const free =
-        maxChars -
-        renderAwareness([
-          ...conversationBlocks,
-          formatAwarenessConversationBlock([chatHeader, ...body.bodyLines], wrapFormat),
-        ]).length;
-      if (free >= summaryCap) break;
+      if (room - body.used >= summaryCap) break;
     }
 
     if (result.bodyLines.length === 0) break;

@@ -1,7 +1,11 @@
-import { normalizeAgentPromptTemplateOptions, type AgentPromptTemplateOption } from "@marinara-engine/shared";
+import {
+  escapeXmlAttribute,
+  normalizeAgentPromptTemplateOptions,
+  type AgentPromptTemplateOption,
+} from "@marinara-engine/shared";
 import { buildStoryboardCharacterPromptInstruction } from "../image/character-prompts.js";
 import type { ChatMessage } from "../llm/base-provider.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
+import { systemMessageWithTexts, userMessageWithTexts } from "../generation/prompt-texts.js";
 import { renderTemplate } from "../prompt-overrides/index.js";
 import type { RoleplayStoryboardEpisodeSection } from "./storyboard-episode.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
@@ -87,11 +91,15 @@ export function buildRoleplayStoryboardMessages(args: {
   return {
     systemPrompt,
     messages: [
-      { role: "system", content: systemPrompt },
-      {
-        role: "user",
-        content: [args.continuityContextBlock?.trim() ?? "", episodeBlock, task].filter(Boolean).join("\n\n"),
-      },
+      systemMessageWithTexts(systemPrompt, args.characterAppearanceContextBlock?.split("\n") ?? []),
+      userMessageWithTexts(
+        [args.continuityContextBlock?.trim() ?? "", episodeBlock, task].filter(Boolean).join("\n\n"),
+        [
+          ...args.sections.map((section) => section.content),
+          // The Character Tracker's state is as long as the tracker keeps it.
+          ...(args.continuityContextBlock?.split("\n") ?? []),
+        ],
+      ),
     ],
     selectedTemplateIds: [episodeTemplate.id, styleTemplate.id, animationTemplate?.id, outputTemplate.id].filter(
       (id): id is string => Boolean(id),

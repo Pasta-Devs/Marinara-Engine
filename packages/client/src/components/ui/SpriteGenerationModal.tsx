@@ -13,7 +13,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
-import { readBlobAsDataUrl } from "../../lib/read-file";
+import { imageUrlToDataUrl, readBlobAsDataUrl } from "../../lib/read-file";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import {
   imageConnectionMakesTransparentPicture,
@@ -26,9 +26,16 @@ import { Spinner } from "./Spinner";
 import { clampPercent, cropSpriteDataUrl, percentToPixels } from "./SpriteFrameEditor";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
+import { Input, Textarea } from "./Input";
+import {
+  CharacterSheetReferenceRow,
+  useLikenessReferences,
+  type CharacterSheetReference,
+} from "./character-sheet-reference";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 import { pickFiles } from "../../lib/pick-files";
+import { translate } from "../../localization/i18n";
 
 // Types
 
@@ -45,6 +52,8 @@ interface SpriteGenerationModalProps {
   defaultAppearance?: string;
   /** Pre-filled avatar (base64 data URL) for reference */
   defaultAvatarUrl?: string | null;
+  /** The card's character sheet, offered as a reference beside the avatar. */
+  characterSheet?: CharacterSheetReference | null;
   /** Callback after sprites are saved, with the label each was saved as and the face it was drawn as */
   onSpritesGenerated?: (saved: Array<{ label: string; drawnAs?: string }>) => void;
   /** Expressions offered instead of the full list, in order; grids larger than the list are hidden. The
@@ -125,6 +134,8 @@ type GenerationConnectionOption = {
   imageGenerationSource?: string | null;
   imageService?: string | null;
   imageTransparency?: "supported" | "unsupported" | null;
+  takesReferencePictures?: boolean;
+  referencePicturesDrawnBy?: string | null;
 };
 
 interface SliceAdjustments {
@@ -155,7 +166,7 @@ type SpriteFrameAdjustmentKey = keyof SpriteFrameAdjustments;
 
 class SpritePromptReviewCancelledError extends Error {
   constructor() {
-    super("Sprite generation cancelled");
+    super(translate("ui.ui.spritegenerationmodal.spriteGenerationCancelled"));
     this.name = "SpritePromptReviewCancelledError";
   }
 }
@@ -166,7 +177,7 @@ function isSpritePromptReviewCancelled(error: unknown): error is SpritePromptRev
 
 class SpriteGenerationAbortedError extends Error {
   constructor() {
-    super("Sprite generation cancelled");
+    super(translate("ui.ui.spritegenerationmodal.spriteGenerationCancelled"));
     this.name = "SpriteGenerationAbortedError";
   }
 }
@@ -373,12 +384,12 @@ const SLICE_GRID_CONTROLS: Array<{
   max: number;
   step: number;
 }> = [
-  { key: "marginX", label: "Side margin", min: 0, max: 18, step: 0.1 },
-  { key: "marginY", label: "Top/bottom margin", min: 0, max: 18, step: 0.1 },
-  { key: "gapX", label: "Column gap", min: 0, max: 24, step: 0.1 },
-  { key: "gapY", label: "Row gap", min: 0, max: 24, step: 0.1 },
-  { key: "offsetX", label: "Nudge X", min: -12, max: 12, step: 0.1 },
-  { key: "offsetY", label: "Nudge Y", min: -12, max: 12, step: 0.1 },
+  { key: "marginX", label: "ui.ui.spritegenerationmodal.sideMargin", min: 0, max: 18, step: 0.1 },
+  { key: "marginY", label: "ui.ui.spritegenerationmodal.topBottomMargin", min: 0, max: 18, step: 0.1 },
+  { key: "gapX", label: "ui.ui.spritegenerationmodal.columnGap", min: 0, max: 24, step: 0.1 },
+  { key: "gapY", label: "ui.ui.spritegenerationmodal.rowGap", min: 0, max: 24, step: 0.1 },
+  { key: "offsetX", label: "ui.ui.spritegenerationmodal.nudgeX", min: -12, max: 12, step: 0.1 },
+  { key: "offsetY", label: "ui.ui.spritegenerationmodal.nudgeY", min: -12, max: 12, step: 0.1 },
 ];
 
 const SLICE_EDGE_CONTROLS: Array<{
@@ -388,20 +399,20 @@ const SLICE_EDGE_CONTROLS: Array<{
   max: number;
   step: number;
 }> = [
-  { key: "cropTop", label: "Crop top", min: 0, max: 40, step: 0.5 },
-  { key: "cropBottom", label: "Crop bottom", min: 0, max: 40, step: 0.5 },
-  { key: "cropLeft", label: "Crop left", min: 0, max: 40, step: 0.5 },
-  { key: "cropRight", label: "Crop right", min: 0, max: 40, step: 0.5 },
+  { key: "cropTop", label: "ui.ui.spritegenerationmodal.cropTop", min: 0, max: 40, step: 0.5 },
+  { key: "cropBottom", label: "ui.ui.spritegenerationmodal.cropBottom", min: 0, max: 40, step: 0.5 },
+  { key: "cropLeft", label: "ui.ui.spritegenerationmodal.cropLeft", min: 0, max: 40, step: 0.5 },
+  { key: "cropRight", label: "ui.ui.spritegenerationmodal.cropRight", min: 0, max: 40, step: 0.5 },
 ];
 
 const SPRITE_FRAME_CONTROLS: Array<{
   key: SpriteFrameAdjustmentKey;
   label: string;
 }> = [
-  { key: "top", label: "Top" },
-  { key: "bottom", label: "Bottom" },
-  { key: "left", label: "Left" },
-  { key: "right", label: "Right" },
+  { key: "top", label: "settings.notifications.position.top" },
+  { key: "bottom", label: "ui.ui.spriteframeeditor.bottom" },
+  { key: "left", label: "settings.appearance.sidebarSideLeft" },
+  { key: "right", label: "settings.appearance.sidebarSideRight" },
 ];
 
 const SPRITE_FRAME_MAX_PAIR_CROP = 90;
@@ -441,7 +452,7 @@ function getGenerationErrorMessage(err: unknown): string {
   ) {
     return (err as { message: string }).message;
   }
-  return "Image generation failed";
+  return translate("ui.game.gamesurfacecomponent.imageGenerationFailed");
 }
 
 function isAbortError(err: unknown): boolean {
@@ -483,8 +494,8 @@ async function postSpriteGenerationRequest<T>(
       }
       throw new SpriteGenerationRequestTimeoutError(
         timeoutMs > SPRITE_GENERATION_REQUEST_TIMEOUT_MS
-          ? "Animated expression generation timed out. The video provider may still be busy; try again with fewer expressions or a faster video connection."
-          : "Sprite generation timed out after about 5 minutes. The image provider may still be busy; try again or use a faster image connection.",
+          ? translate("ui.ui.spritegenerationmodal.animatedTimedOut")
+          : translate("ui.ui.spritegenerationmodal.generationTimedOut"),
       );
     }
     throw err;
@@ -591,6 +602,7 @@ export function SpriteGenerationModal({
   existingExpressionSprites = [],
   defaultAppearance,
   defaultAvatarUrl,
+  characterSheet = null,
   onSpritesGenerated,
   expressionChoices,
   expressionGroups,
@@ -610,7 +622,6 @@ export function SpriteGenerationModal({
   // Config state
   const [appearance, setAppearance] = useState(defaultAppearance ?? "");
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
-  const [useCurrentAvatarReference, setUseCurrentAvatarReference] = useState(false);
   // On by default: a saved sprite keeps new art looking like the art the character already has.
   const [useSavedSpriteReference, setUseSavedSpriteReference] = useState(true);
   const [preset, setPreset] = useState<PresetKey>(DEFAULT_SPRITE_PRESET);
@@ -674,7 +685,7 @@ export function SpriteGenerationModal({
       .sort((a, b) => Number(isDefaultGenerationConnection(b)) - Number(isDefaultGenerationConnection(a)));
   }, [connectionsList]);
   const spriteGenerationUnavailable = spriteCapabilities?.spriteGenerationAvailable === false;
-  const spriteGenerationReason = spriteCapabilities?.reason ?? "Sprite generation is unavailable on this platform.";
+  const spriteGenerationReason = spriteCapabilities?.reason ?? localizeUi("ui.cards.sprites.generationUnavailable");
   const existingPortraitSprites = useMemo(() => {
     const seen = new Set<string>();
     return existingExpressionSprites.flatMap((sprite) => {
@@ -777,39 +788,6 @@ export function SpriteGenerationModal({
   // Pictures still showing the solid background a see-through Model sent back (not cleaned yet).
   const opaqueCellCount = cells.filter((cell) => cell.opaque && cell.dataUrl === cell.rawDataUrl).length;
   const activeFrameCell = activeFrameIndex === null ? null : (cells[activeFrameIndex] ?? null);
-  const hasCurrentAvatarReference = !!defaultAvatarUrl;
-  // The saved face the character rests on (neutral when there is one), drawn from as a reference.
-  const savedSpriteReferenceUrl = useMemo(
-    () =>
-      (
-        existingPortraitSprites.find((sprite) => sprite.expression === "neutral") ??
-        existingPortraitSprites.find((sprite) => ["idle", "default", "calm", "normal"].includes(sprite.expression)) ??
-        existingPortraitSprites[0]
-      )?.url ?? null,
-    [existingPortraitSprites],
-  );
-  const savedSpriteReferenceOn = useSavedSpriteReference && !!savedSpriteReferenceUrl;
-  const avatarReferenceOn = useCurrentAvatarReference && hasCurrentAvatarReference;
-  const maxUploadedReferenceImages = 4 - Number(avatarReferenceOn) - Number(savedSpriteReferenceOn);
-  // The saved sprite can turn on after uploads (its list loads late): never keep an upload that would not be sent.
-  useEffect(() => {
-    setReferenceImages((prev) =>
-      prev.length > maxUploadedReferenceImages ? prev.slice(0, Math.max(0, maxUploadedReferenceImages)) : prev,
-    );
-  }, [maxUploadedReferenceImages, referenceImages.length]);
-  const effectiveReferenceImages = useMemo(
-    () =>
-      [
-        avatarReferenceOn ? defaultAvatarUrl : null,
-        savedSpriteReferenceOn ? savedSpriteReferenceUrl : null,
-        ...referenceImages,
-      ]
-        .filter((img): img is string => !!img)
-        .slice(0, 4),
-    [avatarReferenceOn, defaultAvatarUrl, referenceImages, savedSpriteReferenceOn, savedSpriteReferenceUrl],
-  );
-
-  // Auto-select first image connection
   const defaultImageConnectionId = imageConnections.find(isDefaultGenerationConnection)?.id ?? null;
   const defaultVideoConnectionId = videoConnections.find(isDefaultGenerationConnection)?.id ?? null;
   const effectiveConnectionId = animatedExpressionMode
@@ -823,25 +801,103 @@ export function SpriteGenerationModal({
         : (imageConnections.find((connection) => connection.id === effectiveConnectionId) ?? null),
     [animatedExpressionMode, effectiveConnectionId, imageConnections],
   );
-  const selectedImageModel = selectedImageConnection?.model?.trim().toLowerCase() ?? "";
-  // Whether the chosen Model draws see-through pictures (its Transparent backgrounds setting, or a known model).
-  const selectedConnectionDrawsTransparency = selectedImageConnection
+  // Whether a connection takes a picture depends on its service, model and workflow (an animated one takes one).
+  const sheetUnsupported =
+    activeGenerationConnections.find((connection) => connection.id === effectiveConnectionId)
+      ?.takesReferencePictures === false;
+  const {
+    avatarTicked,
+    sheetTicked,
+    setAvatarTicked,
+    setSheetTicked,
+    reset: resetLikeness,
+  } = useLikenessReferences(characterSheet, sheetUnsupported);
+  const hasCurrentAvatarReference = !!defaultAvatarUrl;
+  // The saved face the character rests on (neutral when there is one), drawn from as a reference.
+  const savedSpriteReferenceUrl = useMemo(
+    () =>
+      (
+        existingPortraitSprites.find((sprite) => sprite.expression === "neutral") ??
+        existingPortraitSprites.find((sprite) => ["idle", "default", "calm", "normal"].includes(sprite.expression)) ??
+        existingPortraitSprites[0]
+      )?.url ?? null,
+    [existingPortraitSprites],
+  );
+  const savedSpriteReferenceOn = useSavedSpriteReference && !!savedSpriteReferenceUrl;
+  const avatarReferenceOn = avatarTicked && hasCurrentAvatarReference;
+  const maxUploadedReferenceImages =
+    4 - Number(avatarReferenceOn) - Number(sheetTicked) - Number(savedSpriteReferenceOn);
+  // The saved sprite can turn on after uploads (its list loads late): never keep an upload that would not be sent.
+  useEffect(() => {
+    setReferenceImages((prev) =>
+      prev.length > maxUploadedReferenceImages ? prev.slice(0, Math.max(0, maxUploadedReferenceImages)) : prev,
+    );
+  }, [maxUploadedReferenceImages, referenceImages.length]);
+  const effectiveReferenceImages = useMemo(
+    () =>
+      [
+        avatarReferenceOn ? defaultAvatarUrl : null,
+        sheetTicked ? characterSheet?.url : null,
+        savedSpriteReferenceOn ? savedSpriteReferenceUrl : null,
+        ...referenceImages,
+      ]
+        .filter((img): img is string => !!img)
+        .slice(0, 4),
+    [
+      avatarReferenceOn,
+      characterSheet?.url,
+      defaultAvatarUrl,
+      referenceImages,
+      savedSpriteReferenceOn,
+      savedSpriteReferenceUrl,
+      sheetTicked,
+    ],
+  );
+  /** What a request says of the character: the appearance and the references, the sheet read here because the server
+   *  reads avatar and sprite addresses itself, but no gallery picture's. */
+  const requestLikeness = useCallback(
+    async () => ({
+      appearance,
+      ...(sheetTicked ? { characterSheetReference: true } : {}),
+      referenceImages:
+        effectiveReferenceImages.length > 0
+          ? await Promise.all(
+              effectiveReferenceImages.map((image) =>
+                image === characterSheet?.url
+                  ? imageUrlToDataUrl(image, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed"))
+                  : image,
+              ),
+            )
+          : undefined,
+    }),
+    [appearance, characterSheet?.url, effectiveReferenceImages, localizeUi, sheetTicked],
+  );
+
+  // The server hands a request with reference pictures to the connection the chosen one names for them.
+  const referenceImageConnection =
+    effectiveReferenceImages.length > 0 && selectedImageConnection?.referencePicturesDrawnBy
+      ? imageConnections.find((connection) => connection.id === selectedImageConnection.referencePicturesDrawnBy)
+      : undefined;
+  const drawingImageConnection = referenceImageConnection ?? selectedImageConnection;
+  const drawingImageModel = drawingImageConnection?.model?.trim().toLowerCase() ?? "";
+  // Whether the Model that draws makes see-through pictures (its Transparent backgrounds setting, or a known model).
+  const drawsTransparency = drawingImageConnection
     ? imageConnectionMakesTransparentPicture({
-        source: selectedImageConnection.imageGenerationSource || selectedImageConnection.model || "",
-        baseUrl: selectedImageConnection.baseUrl || "https://image.pollinations.ai",
+        source: drawingImageConnection.imageGenerationSource || drawingImageConnection.model || "",
+        baseUrl: drawingImageConnection.baseUrl || "https://image.pollinations.ai",
         serviceHint:
-          selectedImageConnection.imageService ||
-          selectedImageConnection.imageGenerationSource ||
-          selectedImageConnection.model ||
+          drawingImageConnection.imageService ||
+          drawingImageConnection.imageGenerationSource ||
+          drawingImageConnection.model ||
           "",
-        model: selectedImageConnection.model || "",
-        imageTransparency: selectedImageConnection.imageTransparency,
+        model: drawingImageConnection.model || "",
+        imageTransparency: drawingImageConnection.imageTransparency,
       })
     : false;
   // Older GPT Image models draw every face as its own image, so each request asks for one face: it stays within
   // the request timeout and past the server's eight-face limit.
   const oneFacePerRequest =
-    isOpenAIGptImageModel(selectedImageModel) && !supportsOpenAIImageCustomSize(selectedImageModel);
+    isOpenAIGptImageModel(drawingImageModel) && !supportsOpenAIImageCustomSize(drawingImageModel);
   const faceBatches = useMemo(
     () => (faceBatchMode ? chunkItems(cappedSelectedExpressions, oneFacePerRequest ? 1 : generationCapacity) : []),
     [cappedSelectedExpressions, faceBatchMode, generationCapacity, oneFacePerRequest],
@@ -928,7 +984,7 @@ export function SpriteGenerationModal({
     setNoBackground(true);
     setAppearance(defaultAppearance ?? "");
     setReferenceImages([]);
-    setUseCurrentAvatarReference(!!defaultAvatarUrl);
+    resetLikeness();
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -949,7 +1005,7 @@ export function SpriteGenerationModal({
   }, [
     abortActiveGeneration,
     defaultAppearance,
-    defaultAvatarUrl,
+    resetLikeness,
     entityId,
     expressionChoices,
     initialExpressions,
@@ -964,7 +1020,7 @@ export function SpriteGenerationModal({
     abortActiveGeneration();
     setAppearance(defaultAppearance ?? "");
     setReferenceImages([]);
-    setUseCurrentAvatarReference(!!defaultAvatarUrl);
+    resetLikeness();
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -980,7 +1036,7 @@ export function SpriteGenerationModal({
     setNativeTransparentPng(true);
     setNoBackground(true);
     setError(null);
-  }, [abortActiveGeneration, defaultAppearance, defaultAvatarUrl, entityId]);
+  }, [abortActiveGeneration, defaultAppearance, resetLikeness, entityId]);
 
   useEffect(() => {
     if (activeFrameIndex !== null && activeFrameIndex >= cells.length) {
@@ -1073,10 +1129,14 @@ export function SpriteGenerationModal({
   );
 
   const sheetRequestBody = useCallback(
-    (expressions: string[], grid: SpriteGrid, matchedFullBodyMode: boolean, neutralFullBodyReference?: string) => ({
+    async (
+      expressions: string[],
+      grid: SpriteGrid,
+      matchedFullBodyMode: boolean,
+      neutralFullBodyReference?: string,
+    ) => ({
       connectionId: effectiveConnectionId,
-      appearance,
-      referenceImages: effectiveReferenceImages.length > 0 ? effectiveReferenceImages : undefined,
+      ...(await requestLikeness()),
       expressions,
       cols: grid.cols,
       rows: grid.rows,
@@ -1095,9 +1155,8 @@ export function SpriteGenerationModal({
       ...(checkExpressions && decisionReadsPictures && spriteType === "expressions" ? { checkExpressions: true } : {}),
     }),
     [
-      appearance,
+      requestLikeness,
       effectiveConnectionId,
-      effectiveReferenceImages,
       nativeTransparentPng,
       noBackground,
       cleanupStrength,
@@ -1117,11 +1176,11 @@ export function SpriteGenerationModal({
       neutralFullBodyReference?: string,
       reviewedPrompts?: ImagePromptOverride[],
     ): Promise<GenerateSheetResult> => {
-      if (!effectiveConnectionId) throw new Error("Image generation connection is required");
+      if (!effectiveConnectionId) throw new Error(localizeUi("ui.ui.spritegenerationmodal.imageConnectionRequired"));
       const signal = generationControllerRef.current?.signal;
       if (signal?.aborted) throw new SpriteGenerationAbortedError();
 
-      const payload = sheetRequestBody(expressions, grid, matchedFullBodyMode, neutralFullBodyReference);
+      const payload = await sheetRequestBody(expressions, grid, matchedFullBodyMode, neutralFullBodyReference);
 
       // Prompts already reviewed with the run's other pictures; the server picks this picture's by id.
       if (reviewedPrompts) {
@@ -1159,19 +1218,18 @@ export function SpriteGenerationModal({
 
       return postSpriteGenerationRequest<GenerateSheetResult>("/sprites/generate-sheet", payload, signal);
     },
-    [effectiveConnectionId, openPromptReview, reviewImagePromptsBeforeSend, sheetRequestBody],
+    [effectiveConnectionId, openPromptReview, reviewImagePromptsBeforeSend, sheetRequestBody, localizeUi],
   );
 
   const requestGeneratedAnimatedExpressions = useCallback(
     async (expressions: string[]): Promise<GenerateSheetResult> => {
-      if (!effectiveConnectionId) throw new Error("Video generation connection is required");
+      if (!effectiveConnectionId) throw new Error(localizeUi("ui.ui.spritegenerationmodal.videoConnectionRequired"));
       const signal = generationControllerRef.current?.signal;
       if (signal?.aborted) throw new SpriteGenerationAbortedError();
 
       const payload = {
         connectionId: effectiveConnectionId,
-        appearance,
-        referenceImages: effectiveReferenceImages.length > 0 ? effectiveReferenceImages : undefined,
+        ...(await requestLikeness()),
         expressions,
         nativeTransparentPng,
         noBackground,
@@ -1215,13 +1273,13 @@ export function SpriteGenerationModal({
       );
     },
     [
-      appearance,
+      requestLikeness,
       effectiveConnectionId,
-      effectiveReferenceImages,
       nativeTransparentPng,
       noBackground,
       openPromptReview,
       reviewImagePromptsBeforeSend,
+      localizeUi,
     ],
   );
 
@@ -1237,7 +1295,7 @@ export function SpriteGenerationModal({
     ) => {
       const matched = neutralFullBodyReference !== undefined;
       const grid = matched ? getMatchedFullBodyBatchGrid(batchExpressions.length) : generationGrid;
-      let lastError = "Image generation failed";
+      let lastError = localizeUi("ui.game.gamesurfacecomponent.imageGenerationFailed");
 
       for (let attempt = 0; attempt < 2; attempt += 1) {
         if (generationControllerRef.current?.signal.aborted) throw new SpriteGenerationAbortedError();
@@ -1269,13 +1327,13 @@ export function SpriteGenerationModal({
             throw new Error(result.failedExpressions.map((entry) => `${entry.expression}: ${entry.error}`).join("; "));
           }
           if (result.cells.length < batchExpressions.length) {
-            throw new Error("The provider returned fewer sprites than requested");
+            throw new Error(localizeUi("ui.ui.spritegenerationmodal.theProviderReturnedFewerSpritesThanRequested"));
           }
           return createGeneratedSpritesFromResult(
             result,
             grid,
             matched
-              ? `Sprite ${batchIndex + 1}`
+              ? localizeUi("ui.ui.spritegenerationmodal.spriteNumber", { number: batchIndex + 1 })
               : localizeUi("ui.spriteGeneration.batch.pictureLabel", { number: batchIndex + 1 }),
           );
         } catch (err) {
@@ -1295,7 +1353,7 @@ export function SpriteGenerationModal({
   );
 
   const generateNeutralFullBodyCandidate = useCallback(async () => {
-    let lastError = "Image generation failed";
+    let lastError = localizeUi("ui.game.gamesurfacecomponent.imageGenerationFailed");
     const grid = { cols: 1, rows: 1 };
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -1312,9 +1370,13 @@ export function SpriteGenerationModal({
           throw new Error(result.failedExpressions.map((entry) => `${entry.expression}: ${entry.error}`).join("; "));
         }
         if (result.cells.length < 1) {
-          throw new Error("The provider did not return the neutral full-body sprite");
+          throw new Error(localizeUi("ui.ui.spritegenerationmodal.neutralMissing"));
         }
-        return createGeneratedSpritesFromResult(result, grid, "Neutral full-body");
+        return createGeneratedSpritesFromResult(
+          result,
+          grid,
+          localizeUi("ui.ui.spritegenerationmodal.neutralFullBody"),
+        );
       } catch (err) {
         if (
           isSpritePromptReviewCancelled(err) ||
@@ -1453,7 +1515,7 @@ export function SpriteGenerationModal({
         const generated = createGeneratedSpritesFromResult(
           result,
           { cols: 1, rows: result.cells.length },
-          "Animated expressions",
+          localizeUi("ui.ui.spritegenerationmodal.animatedExpressions"),
         );
 
         setGeneratedSheet(null);
@@ -1464,7 +1526,7 @@ export function SpriteGenerationModal({
 
         if (result.failedExpressions?.length) {
           const names = result.failedExpressions.map((f) => f.expression).join(", ");
-          setError(`Some animated expressions failed to generate: ${names}. You can save the successful GIFs.`);
+          setError(localizeUi("ui.ui.spritegenerationmodal.animatedPartlyFailed", { names }));
         } else {
           setError(null);
         }
@@ -1475,7 +1537,7 @@ export function SpriteGenerationModal({
         const generated = await generateNeutralFullBodyCandidate();
         if (controller.signal.aborted) throw new SpriteGenerationAbortedError();
         const candidate = generated.cells[0];
-        if (!candidate) throw new Error("The provider did not return the neutral full-body sprite");
+        if (!candidate) throw new Error(localizeUi("ui.ui.spritegenerationmodal.neutralMissing"));
         setNeutralFullBodyCandidate(candidate);
         setGeneratedSheet(generated.sheet?.dataUrl ?? null);
         setGeneratedSheets(generated.sheet ? [generated.sheet] : []);
@@ -1496,7 +1558,7 @@ export function SpriteGenerationModal({
           for (const [index, batch] of faceBatches.entries()) {
             const preview = await api.post<GenerateSheetPreviewResult>(
               "/sprites/generate-sheet/preview",
-              sheetRequestBody(batch, generationGrid, false),
+              await sheetRequestBody(batch, generationGrid, false),
               { signal: controller.signal },
             );
             // The pictures share a grid, so the server's titles match; name each card after its faces. The ids
@@ -1525,7 +1587,11 @@ export function SpriteGenerationModal({
 
       const result = await requestGeneratedSheet(cappedSelectedExpressions, generationGrid, false);
       if (controller.signal.aborted) throw new SpriteGenerationAbortedError();
-      const generated = createGeneratedSpritesFromResult(result, generationGrid, "Generated sheet");
+      const generated = createGeneratedSpritesFromResult(
+        result,
+        generationGrid,
+        localizeUi("ui.ui.spritegenerationmodal.generatedSheet"),
+      );
 
       setGeneratedSheet(generated.sheet?.dataUrl ?? null);
       setGeneratedSheets(generated.sheet ? [generated.sheet] : []);
@@ -1538,8 +1604,8 @@ export function SpriteGenerationModal({
         const names = result.failedExpressions.map((f) => f.expression).join(", ");
         warnings.push(
           spriteType === "full-body"
-            ? `Some poses failed to generate: ${names}. You can regenerate them individually.`
-            : `Some expressions failed to generate: ${names}. You can regenerate them individually.`,
+            ? localizeUi("ui.ui.spritegenerationmodal.posesPartlyFailed", { names })
+            : localizeUi("ui.ui.spritegenerationmodal.expressionsPartlyFailed", { names }),
         );
       }
       setError(warnings.length > 0 ? warnings.join(" ") : null);
@@ -1705,7 +1771,7 @@ export function SpriteGenerationModal({
     try {
       const preview = await api.post<GenerateSheetPreviewResult>(
         "/sprites/generate-sheet/preview",
-        sheetRequestBody(batch, generationGrid, false),
+        await sheetRequestBody(batch, generationGrid, false),
         { signal: controller.signal },
       );
       if (generationRunIdRef.current !== runId) return;
@@ -1718,8 +1784,8 @@ export function SpriteGenerationModal({
           title,
           details: [
             item.width && item.height ? `${item.width}x${item.height}` : "",
-            selectedImageConnection?.name,
-            selectedImageConnection?.model,
+            drawingImageConnection?.name,
+            drawingImageConnection?.model,
           ]
             .filter(Boolean)
             .join(" | "),
@@ -1762,7 +1828,7 @@ export function SpriteGenerationModal({
     generationGrid,
     localizeUi,
     openPromptReview,
-    selectedImageConnection,
+    drawingImageConnection,
     sheetRequestBody,
     spriteGenerationUnavailable,
   ]);
@@ -1813,11 +1879,11 @@ export function SpriteGenerationModal({
       );
       setCleanupApplied(true);
     } catch (err: any) {
-      setError(err?.message || "Failed to apply background cleanup");
+      setError(err?.message || localizeUi("ui.ui.spritegenerationmodal.failedToApplyBackgroundCleanup"));
     } finally {
       setCleanupApplying(false);
     }
-  }, [cells, noBackground, performCleanup]);
+  }, [cells, noBackground, performCleanup, localizeUi]);
 
   const handleUseOriginal = useCallback(() => {
     setCells((prev) => prev.map((cell) => ({ ...cell, dataUrl: cell.rawDataUrl })));
@@ -1881,11 +1947,11 @@ export function SpriteGenerationModal({
       );
       handleCloseCellFrame();
     } catch (err: any) {
-      setError(err?.message || "Failed to frame sprite");
+      setError(err?.message || localizeUi("ui.ui.spriteframeeditor.failedToFrameSprite"));
     } finally {
       setFrameApplying(false);
     }
-  }, [activeFrameCell, activeFrameIndex, frameAdjustments, handleCloseCellFrame]);
+  }, [activeFrameCell, activeFrameIndex, frameAdjustments, handleCloseCellFrame, localizeUi]);
 
   const handleSliceAdjustmentChange = useCallback((key: NumericSliceAdjustmentKey, value: number) => {
     setSliceAdjustments((prev) => ({ ...prev, [key]: value }));
@@ -1916,7 +1982,8 @@ export function SpriteGenerationModal({
         const promise = new Promise<HTMLImageElement>((resolve, reject) => {
           const image = new Image();
           image.onload = () => resolve(image);
-          image.onerror = () => reject(new Error("Generated sheet could not be loaded"));
+          image.onerror = () =>
+            reject(new Error(localizeUi("ui.ui.spritegenerationmodal.generatedSheetCouldNotBeLoaded")));
           image.src = src;
         });
         imageCache.set(src, promise);
@@ -1962,7 +2029,7 @@ export function SpriteGenerationModal({
           const cellWidth = ex - sx;
           const cellHeight = ey - sy;
           if (cellWidth <= 0 || cellHeight <= 0) {
-            throw new Error("Slice settings leave no usable cell area");
+            throw new Error(localizeUi("ui.ui.spritegenerationmodal.sliceSettingsLeaveNoUsableCellArea"));
           }
 
           sx += percentToPixels(cellWidth, sliceAdjustments.cropLeft);
@@ -1977,14 +2044,14 @@ export function SpriteGenerationModal({
           const outputWidth = ex - sx;
           const outputHeight = ey - sy;
           if (outputWidth <= 0 || outputHeight <= 0) {
-            throw new Error("Slice settings leave no usable cell area");
+            throw new Error(localizeUi("ui.ui.spritegenerationmodal.sliceSettingsLeaveNoUsableCellArea"));
           }
 
           const canvas = document.createElement("canvas");
           canvas.width = outputWidth;
           canvas.height = outputHeight;
           const ctx = canvas.getContext("2d");
-          if (!ctx) throw new Error("Canvas is unavailable");
+          if (!ctx) throw new Error(localizeUi("ui.ui.canvasUnavailable"));
           ctx.drawImage(image, sx, sy, outputWidth, outputHeight, 0, 0, outputWidth, outputHeight);
           const dataUrl = canvas.toDataURL("image/png");
 
@@ -2009,7 +2076,7 @@ export function SpriteGenerationModal({
           }));
           reappliedCleanup = true;
         } catch (cleanupError: any) {
-          setError(cleanupError?.message || "Slices were adjusted, but background cleanup could not be reapplied");
+          setError(cleanupError?.message || localizeUi("ui.ui.spritegenerationmodal.cleanupNotReapplied"));
         }
       }
 
@@ -2019,7 +2086,7 @@ export function SpriteGenerationModal({
       setFrameAdjustments(DEFAULT_SPRITE_FRAME_ADJUSTMENTS);
       setFramePreviewUrl(null);
     } catch (err: any) {
-      setError(err?.message || "Failed to adjust sprite slices");
+      setError(err?.message || localizeUi("ui.ui.spritegenerationmodal.failedToAdjustSpriteSlices"));
     } finally {
       setSliceApplying(false);
     }
@@ -2032,6 +2099,7 @@ export function SpriteGenerationModal({
     performCleanup,
     singleImageMode,
     sliceAdjustments,
+    localizeUi,
   ]);
 
   const handleCellToggle = useCallback((idx: number) => {
@@ -2057,7 +2125,7 @@ export function SpriteGenerationModal({
       return { cell, expression };
     });
     if (saveTargets.some(({ expression }) => !expression || expression === "full_")) {
-      setError("Each selected sprite needs a valid expression label before saving.");
+      setError(localizeUi("ui.ui.spritegenerationmodal.labelNeeded"));
       return;
     }
     const counts = new Map<string, number>();
@@ -2069,9 +2137,11 @@ export function SpriteGenerationModal({
       .map(([expression]) => expression);
     if (duplicateExpressions.length > 0) {
       setError(
-        `Each selected sprite needs a unique expression label. Duplicate: ${duplicateExpressions
-          .map((expression) => expression.replace(/^full_/, "").replace(/_/g, " "))
-          .join(", ")}.`,
+        localizeUi("ui.ui.spritegenerationmodal.labelsNotUnique", {
+          names: duplicateExpressions
+            .map((expression) => expression.replace(/^full_/, "").replace(/_/g, " "))
+            .join(", "),
+        }),
       );
       return;
     }
@@ -2118,13 +2188,20 @@ export function SpriteGenerationModal({
           }),
         );
         setError(
-          `Saved ${saved.length} sprite${saved.length === 1 ? "" : "s"}, failed ${failed.length}: ${failed
-            .slice(0, 3)
-            .map(({ target, result }) => {
-              const message = result.reason instanceof Error ? result.reason.message : "Save failed";
-              return `${target.expression.replace(/^full_/, "").replace(/_/g, " ")} (${message})`;
-            })
-            .join("; ")}${failed.length > 3 ? "; ..." : ""}`,
+          localizeUi("ui.ui.spritegenerationmodal.savedPartly", {
+            count: saved.length,
+            failed: failed.length,
+            details: `${failed
+              .slice(0, 3)
+              .map(({ target, result }) => {
+                const message =
+                  result.reason instanceof Error
+                    ? result.reason.message
+                    : localizeUi("ui.ui.spritegenerationmodal.saveFailed");
+                return `${target.expression.replace(/^full_/, "").replace(/_/g, " ")} (${message})`;
+              })
+              .join("; ")}${failed.length > 3 ? "; ..." : ""}`,
+          }),
         );
         return;
       }
@@ -2140,11 +2217,11 @@ export function SpriteGenerationModal({
       setGenerationProgress(null);
       handleCloseCellFrame();
     } catch (err: any) {
-      setError(err?.message || "Failed to save sprites");
+      setError(err?.message || localizeUi("ui.ui.spritegenerationmodal.failedToSaveSprites"));
     } finally {
       setSaving(false);
     }
-  }, [cells, entityId, handleCloseCellFrame, onSpritesGenerated, onClose, spriteType]);
+  }, [cells, entityId, handleCloseCellFrame, onSpritesGenerated, onClose, spriteType, localizeUi]);
 
   const handleReset = useCallback(() => {
     // A failed picture's review still loading is dropped with the run it belongs to.
@@ -2194,7 +2271,7 @@ export function SpriteGenerationModal({
                   generationUnavailable ||
                   !effectiveConnectionId ||
                   cappedSelectedExpressions.length === 0 ||
-                  !appearance.trim()
+                  (!appearance.trim() && !sheetTicked)
                 }
                 title={generationUnavailable ? generationUnavailableReason : undefined}
                 className={SHEET_BUTTON_PRIMARY}
@@ -2242,11 +2319,12 @@ export function SpriteGenerationModal({
                 ) : (
                   <>
                     <Check size={14} />
-                    {localizeUi("ui.noodle.noodlehome.save")} {selectedCount}{" "}
-                    {animatedExpressionMode
-                      ? localizeUi("ui.ui.spritegenerationmodal.gifSprite")
-                      : localizeUi("ui.ui.spritegenerationmodal.sprite")}
-                    {selectedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+                    {localizeUi(
+                      animatedExpressionMode
+                        ? "ui.ui.spritegenerationmodal.saveGifSprites"
+                        : "ui.ui.spritegenerationmodal.saveSprites",
+                      { count: selectedCount },
+                    )}
                   </>
                 )}
               </button>
@@ -2333,7 +2411,6 @@ export function SpriteGenerationModal({
               </label>
             )}
 
-            {/* Generation Connection */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {animatedExpressionMode
@@ -2348,12 +2425,10 @@ export function SpriteGenerationModal({
                   kind={animatedExpressionMode ? "video" : "image"}
                   value={effectiveConnectionId}
                   onChange={animatedExpressionMode ? setVideoConnectionId : setConnectionId}
-                  className="rounded-lg px-3 py-2 text-xs"
                 />
               )}
             </div>
 
-            {/* Reference Image */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.referenceImages")}{" "}
@@ -2364,10 +2439,10 @@ export function SpriteGenerationModal({
               {hasCurrentAvatarReference && (
                 <label className="mb-2 flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
                   <Checkbox
-                    checked={useCurrentAvatarReference}
+                    checked={avatarTicked}
                     onChange={(e) => {
                       const enabled = e.target.checked;
-                      setUseCurrentAvatarReference(enabled);
+                      setAvatarTicked(enabled);
                       // Keep the uploads within what is left of the four, so every shown reference is sent.
                       if (enabled) {
                         setReferenceImages((prev) => prev.slice(0, Math.max(0, 3 - Number(savedSpriteReferenceOn))));
@@ -2384,6 +2459,16 @@ export function SpriteGenerationModal({
                     {localizeUi("ui.ui.spritegenerationmodal.useCurrentAvatarAsAReferenceImage")}
                   </span>
                 </label>
+              )}
+              {characterSheet && (
+                <div className="mb-2">
+                  <CharacterSheetReferenceRow
+                    sheet={characterSheet}
+                    checked={sheetTicked}
+                    unsupported={sheetUnsupported}
+                    onChange={setSheetTicked}
+                  />
+                </div>
               )}
               {savedSpriteReferenceUrl && (
                 <label className="mb-2 flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
@@ -2408,7 +2493,7 @@ export function SpriteGenerationModal({
               )}
               <div className="flex items-start gap-3">
                 <div className="flex flex-wrap gap-2">
-                  {useCurrentAvatarReference && defaultAvatarUrl && (
+                  {avatarReferenceOn && defaultAvatarUrl && (
                     <div className="relative">
                       <img
                         src={defaultAvatarUrl}
@@ -2455,17 +2540,16 @@ export function SpriteGenerationModal({
               </div>
             </div>
 
-            {/* Appearance Description */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.appearanceDescription")}
               </label>
-              <textarea
+              <Textarea
                 value={appearance}
                 onChange={(e) => setAppearance(e.target.value)}
                 placeholder={localizeUi("ui.ui.spritegenerationmodal.blueEyesBlondeHairAnimeStyleWearingAHoodie")}
                 rows={3}
-                className="w-full resize-none rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                className="w-full resize-none"
               />
             </div>
 
@@ -2492,10 +2576,10 @@ export function SpriteGenerationModal({
                         "ui.ui.spritegenerationmodal.usesNativeTransparencyWhenAvailableOtherwiseMarinaraChoosesA",
                       )}
                 </span>
-                {!animatedExpressionMode && selectedImageConnection && nativeTransparentPng && (
+                {!animatedExpressionMode && drawingImageConnection && nativeTransparentPng && (
                   <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--muted-foreground)]">
                     {localizeUi(
-                      selectedConnectionDrawsTransparency
+                      drawsTransparency
                         ? "ui.spriteGeneration.transparency.native"
                         : "ui.spriteGeneration.transparency.flatColor",
                     )}
@@ -2559,12 +2643,12 @@ export function SpriteGenerationModal({
                   </div>
                 )}
 
-                {/* Expression Selection */}
                 <div>
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label className="block text-xs font-medium text-[var(--foreground)]">
-                      {localizeUi("ui.ui.spritegenerationmodal.expressions")}
-                      {selectedExpressions.length} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                      {localizeUi("ui.ui.spritegenerationmodal.expressionsSelected", {
+                        count: selectedExpressions.length,
+                      })}
                     </label>
                     {faceBatchMode && (
                       <div className="flex flex-wrap gap-1.5">
@@ -2720,8 +2804,7 @@ export function SpriteGenerationModal({
 
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-                        {localizeUi("ui.ui.spritegenerationmodal.poses")}
-                        {selectedExpressions.length} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                        {localizeUi("ui.ui.spritegenerationmodal.posesSelected", { count: selectedExpressions.length })}
                       </label>
                       <div className="flex flex-wrap gap-1.5">
                         {ALL_FULL_BODY_POSES.map((pose) => (
@@ -2893,8 +2976,8 @@ export function SpriteGenerationModal({
               <details className="group">
                 <summary className="cursor-pointer text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
                   {generatedSheets.length > 1
-                    ? localizeUi("ui.ui.spritegenerationmodal.viewValue1GeneratedBatchSheets", {
-                        value1: generatedSheets.length,
+                    ? localizeUi("ui.ui.spritegenerationmodal.viewBatchSheets", {
+                        count: generatedSheets.length,
                       })
                     : singleImageMode
                       ? localizeUi("ui.ui.spritegenerationmodal.viewGeneratedSourceImage")
@@ -2950,7 +3033,7 @@ export function SpriteGenerationModal({
                       key={key}
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
-                      <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
+                      <span className="w-28 shrink-0 text-[var(--foreground)]">{localizeUi(label)}</span>
                       <Slider
                         min={min}
                         max={max}
@@ -2969,7 +3052,7 @@ export function SpriteGenerationModal({
                       key={key}
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
-                      <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
+                      <span className="w-28 shrink-0 text-[var(--foreground)]">{localizeUi(label)}</span>
                       <Slider
                         min={min}
                         max={max}
@@ -3025,9 +3108,7 @@ export function SpriteGenerationModal({
                   </div>
                 )}
                 <p className="mt-2 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.ui.spritegenerationmodal.useThisWhenTheGeneratedSheetHasBordersGutters")}
-                  {generatedSheets.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-                  {localizeUi("ui.ui.spritegenerationmodal.withoutRegenerating")}
+                  {localizeUi("ui.ui.spritegenerationmodal.sliceAgainHelp", { count: generatedSheets.length })}
                 </p>
               </div>
             )}
@@ -3144,7 +3225,7 @@ export function SpriteGenerationModal({
                       <div className="grid gap-2 sm:grid-cols-2">
                         {SPRITE_FRAME_CONTROLS.map(({ key, label }) => (
                           <label key={key} className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px]">
-                            <span className="w-12 shrink-0 text-[var(--foreground)]">{label}</span>
+                            <span className="w-12 shrink-0 text-[var(--foreground)]">{localizeUi(label)}</span>
                             <Slider
                               min={0}
                               max={80}
@@ -3191,7 +3272,7 @@ export function SpriteGenerationModal({
                     : spriteType === "full-body"
                       ? localizeUi("ui.ui.spritegenerationmodal.poses_bcddeb2")
                       : localizeUi("editor.tabs.sprites")}{" "}
-                ({selectedCount} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                ({localizeUi("ui.selection.selectedCount", { count: selectedCount })})
               </label>
               <p className="mb-3 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.clickAnItemToToggleSelectionAssignOrEdit")}
@@ -3217,7 +3298,6 @@ export function SpriteGenerationModal({
                         cell.selected ? "border-[var(--primary)] shadow-md" : "border-[var(--border)] opacity-50",
                       )}
                     >
-                      {/* Image */}
                       <button onClick={() => handleCellToggle(i)} className="block w-full">
                         <div className="aspect-square bg-[var(--secondary)]">
                           <img src={cell.dataUrl} alt={cell.expression} className="h-full w-full object-contain" />
@@ -3249,12 +3329,11 @@ export function SpriteGenerationModal({
                         {cell.selected ? <Check size={12} /> : <X size={12} />}
                       </div>
 
-                      {/* Expression label */}
                       <div className="space-y-1.5 p-1.5">
                         <Select
                           value={normalizedExpression}
                           onChange={(next) => handleCellRename(i, next)}
-                          className="w-full rounded bg-[var(--secondary)] px-2 py-1 text-center text-[0.6875rem] max-sm:text-[13px] capitalize text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--primary)]/40"
+                          className="mari-chrome-field mari-chrome-field--compact w-full text-center capitalize"
                           label={localizeUi("ui.ui.spritegenerationmodal.assignExpressionForSpriteValue1", {
                             value1: i + 1,
                           })}
@@ -3263,11 +3342,12 @@ export function SpriteGenerationModal({
                             label: option.replace(/_/g, " "),
                           }))}
                         />
-                        <input
+                        <Input
+                          compact
                           value={cell.expression}
                           onChange={(e) => handleCellRename(i, e.target.value)}
                           onBlur={() => handleCellRenameBlur(i)}
-                          className="w-full rounded bg-[var(--secondary)]/70 px-2 py-1 text-center text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)] outline-none focus:text-[var(--foreground)] focus:ring-1 focus:ring-[var(--primary)]/40"
+                          className="w-full text-center"
                           aria-label={localizeUi("ui.ui.spritegenerationmodal.spriteFilenameForValue1", {
                             value1: cell.expression,
                           })}

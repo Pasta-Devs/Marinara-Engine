@@ -1,5 +1,5 @@
 /**
- * A fake worn or carried (P1-7 follow-up, the user's ruling "true and reveal"):
+ * A fake worn or carried ("true and reveal"):
  *
  *   - The sheet reads what a fake truly does: its worn or carried effects and its stats.
  *   - The first change after which the sheet shows a number (or what a check adds) that the item it

@@ -1,28 +1,23 @@
 /**
- * `settings-registry.ts` control ids the omnibar can flip in place, mapped to the
- * client-store field that backs them. Kept beside `omnibar-settings.ts` rather
- * than inside it, since that file is documented to stay free of store imports.
+ * `settings-registry.ts` control ids the omnibar can flip in place, mapped to the client-store
+ * field that backs them. Beside `omnibar-settings.ts` rather than inside it, since that file stays
+ * free of store imports.
  *
- * Only client-store booleans are bound. Excluded on purpose: anything
- * server-backed (`automatic-backups`, `roleplay-vn-display`, which patches the
- * active chat on the server), anything gated behind an OS permission prompt
- * (`browser-background-notifications`, `mobile-background-notifications`),
- * anything backed by the Android bridge rather than the store
- * (`android-status-bar`), a non-boolean control mislabeled `Toggle` in the
- * registry (`default-dialogue-color`, actually a color picker), and a
- * two-value enum rather than a real boolean (`tracker-temperature-unit`).
+ * Only client-store booleans are bound. Left out on purpose:
+ * - server-backed settings (`automatic-backups`, `roleplay-vn-display`);
+ * - anything behind an OS permission prompt (`browser-background-notifications`,
+ *   `mobile-background-notifications`);
+ * - anything backed by the Android bridge (`android-status-bar`);
+ * - controls labelled `Toggle` in the registry that are no boolean (`default-dialogue-color` is a
+ *   color picker, `tracker-temperature-unit` a two-value enum);
+ * - anything that spends money or changes security: `debug-mode`, `include-private-notes-in-exports`,
+ *   `include-reasoning-in-exports` and `image-prompt-review` open in Settings instead.
  *
- * Also excluded on purpose, per the rule against anything that deletes,
- * spends money, or changes security: `confirm-before-delete`, `debug-mode`,
- * `include-private-notes-in-exports`, `include-reasoning-in-exports`, and
- * `image-prompt-review`. These navigate to Settings instead of flipping in
- * place.
- *
- * `omnibar-settings-toggle-bindings.regression.ts`-style coverage lives in
- * `scripts/regressions/command-center.regression.ts`: every id here must name
- * an actual `Toggle` control in `SETTINGS_SEARCHABLE_CONTROLS`.
+ * `scripts/regressions/command-center.regression.ts` checks that every id here names an actual
+ * `Toggle` control in `SETTINGS_SEARCHABLE_CONTROLS`.
  */
 import { useUIStore } from "../stores/ui.store";
+import { areSeasonalThemesOn } from "./seasonal-themes";
 import { QUICK_REPLIES_SETTINGS_CONTROL_ID } from "./settings-registry";
 
 type UIState = ReturnType<typeof useUIStore.getState>;
@@ -70,17 +65,19 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.omnibarSuggestionsEnabled,
     set: (value) => useUIStore.getState().setOmnibarSuggestionsEnabled(value),
   },
+  // Saved as "hidden", shown as "Chat Help button": on means it is there.
   "hide-chat-help-button": {
-    get: (state) => state.chatHelpButtonHidden,
-    set: (value) => useUIStore.getState().setChatHelpButtonHidden(value),
+    get: (state) => !state.chatHelpButtonHidden,
+    set: (value) => useUIStore.getState().setChatHelpButtonHidden(!value),
   },
   achievements: {
     get: (state) => state.achievementsEnabled,
     set: (value) => useUIStore.getState().setAchievementsEnabled(value),
   },
+  // Saved as "disabled", shown as "Seasonal themes".
   "disable-seasonal-themes": {
-    get: (state) => state.seasonalThemesDisabled,
-    set: (value) => useUIStore.getState().setSeasonalThemesDisabled(value),
+    get: (state) => areSeasonalThemesOn(state),
+    set: (value) => useUIStore.getState().setSeasonalThemesDisabled(!value),
   },
   "mini-mari": {
     get: (state) => state.chibiProfessorMariEnabled,

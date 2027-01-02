@@ -42,7 +42,7 @@ const CreateConnectionModal = lazy(() =>
   import("../modals/CreateConnectionModal").then((module) => ({ default: module.CreateConnectionModal })),
 );
 // The window waits for the Connection editor's code too, so its fields render with it rather than growing it under
-// a tap a moment later (#10105, review of #10108). A failed preload never holds the window back.
+// a tap a moment later (#10105, #10108). A failed preload never holds the window back.
 const JobSettingsWindow = lazy(() =>
   import("../connections/DeviceDetail").then(async (module) => {
     await module.preloadConnectionEditor();
@@ -69,6 +69,9 @@ const AgentWriteApprovalModal = lazy(() =>
 );
 const DocsViewerModal = lazy(() =>
   import("../modals/DocsViewerModal").then((module) => ({ default: module.DocsViewerModal })),
+);
+const ReportProblemModal = lazy(() =>
+  import("../modals/ReportProblemModal").then((module) => ({ default: module.ReportProblemModal })),
 );
 const FaqViewerModal = lazy(() =>
   import("../modals/FaqViewerModal").then((module) => ({ default: module.FaqViewerModal })),
@@ -100,6 +103,9 @@ const ChatStatsModal = lazy(() =>
 );
 const GameStateEditorModal = lazy(() =>
   import("../modals/GameStateEditorModal").then((module) => ({ default: module.GameStateEditorModal })),
+);
+const TrackerBackfillModal = lazy(() =>
+  import("../modals/TrackerBackfillModal").then((module) => ({ default: module.TrackerBackfillModal })),
 );
 const ChatVariablesEditorModal = lazy(() =>
   import("../modals/ChatVariablesEditorModal").then((module) => ({ default: module.ChatVariablesEditorModal })),
@@ -243,6 +249,9 @@ export function ModalRenderer() {
         />
       );
       break;
+    case "report-problem":
+      content = <ReportProblemModal open onClose={closeModal} />;
+      break;
     case "faq-viewer":
       content = (
         <FaqViewerModal
@@ -330,11 +339,21 @@ export function ModalRenderer() {
         />
       );
       break;
+    case "tracker-backfill":
+      content = <TrackerBackfillModal open onClose={closeModal} chatId={(modal?.props?.chatId as string) ?? ""} />;
+      break;
     case "chat-variables-editor":
       content = <ChatVariablesEditorModal open onClose={closeModal} chatId={(modal?.props?.chatId as string) ?? ""} />;
       break;
     case "game-data-editor":
-      content = <GameDataEditorModal open onClose={closeModal} chatId={(modal?.props?.chatId as string) ?? ""} />;
+      content = (
+        <GameDataEditorModal
+          open
+          onClose={closeModal}
+          chatId={(modal?.props?.chatId as string) ?? ""}
+          initialSectionId={(modal?.props?.section as string | undefined) ?? undefined}
+        />
+      );
       break;
     case "game-checkpoints":
       content = (

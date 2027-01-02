@@ -283,7 +283,7 @@ try {
   await refuse(
     { type: "control", unitId: "corwin", controller: "manual" },
     "ruleset_combat_not_yours",
-    "Corwin is Gil's to play.",
+    "Gil controls Corwin.",
   );
   await refuse({ type: "orders", unitId: "corwin", orders: { posture: "guard" } }, "ruleset_combat_not_yours");
   await refuse({ type: "deploy", unitId: "corwin", to: { x: 0, y: 0 } }, "ruleset_combat_not_yours");
@@ -344,7 +344,7 @@ try {
     const control = (unitId: string): DirectedCommand => ({ type: "control", unitId, controller: "ai" });
     assert.equal(rulesetCommandRefusal(state, fight, control("corwin"), guest), null);
     assert.equal(rulesetCommandRefusal(state, fight, control("dace"), guest)?.code, "ruleset_combat_not_yours");
-    assert.equal(rulesetCommandRefusal(state, fight, control("brenna"), guest)?.error, "Brenna is Hana's to play.");
+    assert.equal(rulesetCommandRefusal(state, fight, control("brenna"), guest)?.error, "Hana controls Brenna.");
     assert.equal(rulesetCommandRefusal(state, fight, control("dace"), RULESET_ROOM_HOST), null);
     for (const whole of [
       { type: "continue" },

@@ -10,6 +10,7 @@ import {
   professorMariFacetSendsContentLater,
 } from "../../../lib/professor-mari-presentation";
 import { ProfessorMariWorkspaceDestination } from "../../../lib/professor-mari-workspace-navigation";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { cn } from "../../../lib/utils";
 import { ResultTypeIcon } from "../../command-center/ResultTypeIcon";
 import { facetIcon } from "../MariContextFacetChips";
@@ -54,8 +55,9 @@ export function MariSeesPanel({
 }: MariSeesPanelProps) {
   const { t: localizeUi } = useTranslation();
   const sandboxAvailable = workspaceStatus?.shellSandbox.available ?? null;
-  // The installed desktop app has no program files, so her shell is off there whatever the sandbox could do.
-  const installedApp = workspaceStatus?.sourceCheckout === false;
+  // The installed desktop app has no program files, so her shell is off there whatever the sandbox could do. In source
+  // mode she has the app's copy of the source.
+  const installedApp = workspaceStatus?.sourceCheckout === false && !workspaceStatus.sourceMode;
   const renderSeesRow = ({
     key,
     Icon,
@@ -116,8 +118,9 @@ export function MariSeesPanel({
                   <span>{selected.kind}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {localizeUi("ui.chat.homeprofessormarichat.attachedTokenEstimate", {
-                      count: formatCompactTokenCount(selected.tokenEstimate),
+                    {localizeUi("ui.tokens.estimate", {
+                      count: selected.tokenEstimate,
+                      tokens: formatCompactTokenCount(selected.tokenEstimate),
                     })}
                   </span>
                 </div>
@@ -137,7 +140,7 @@ export function MariSeesPanel({
                     renderSeesRow({
                       key: facet.kind,
                       Icon: facetIcon(facet),
-                      title: facet.text,
+                      title: facet.textKey ? localizeUi(facet.textKey, { defaultValue: facet.text }) : facet.text,
                       meta: localizeUi(
                         professorMariFacetSendsContentLater(facet.kind)
                           ? "ui.chat.homeprofessormarichat.awareOfNameOnly"
@@ -188,8 +191,9 @@ export function MariSeesPanel({
                     <span className="mari-edit__text">
                       <span className="mari-edit__title">{item.label}</span>
                       <span className="mari-edit__meta">
-                        {localizeUi("ui.chat.homeprofessormarichat.attachedTokenEstimate", {
-                          count: formatCompactTokenCount(item.tokenEstimate),
+                        {localizeUi("ui.tokens.estimate", {
+                          count: item.tokenEstimate,
+                          tokens: formatCompactTokenCount(item.tokenEstimate),
                         })}
                       </span>
                     </span>
@@ -222,6 +226,7 @@ export function MariSeesPanel({
                   meta:
                     showContextUsage && contextBudget
                       ? localizeUi("ui.chat.homeprofessormarichat.awareOfContextUse", {
+                          count: contextBudget.maxTokens,
                           used: formatCompactTokenCount(contextBudget.usedTokens),
                           maximum: formatCompactTokenCount(contextBudget.maxTokens),
                         })
@@ -239,32 +244,35 @@ export function MariSeesPanel({
                     </button>
                   ),
                 })}
-                {installedApp
-                  ? renderSeesRow({
-                      key: "sandbox",
-                      Icon: Lock,
-                      title: localizeUi("ui.chat.homeprofessormarichat.installedAppNoProgramFiles"),
-                      meta: localizeUi("ui.chat.homeprofessormarichat.awareOfInstalledAppShellOff"),
-                    })
-                  : renderSeesRow({
-                      key: "sandbox",
-                      Icon: sandboxAvailable === false ? ShieldOff : Lock,
-                      title: localizeUi(
-                        sandboxAvailable === false
-                          ? "ui.chat.homeprofessormarichat.sandboxUnavailable"
-                          : sandboxAvailable === null
-                            ? "ui.chat.homeprofessormarichat.sandboxUnknown"
-                            : "ui.chat.homeprofessormarichat.sandboxAvailable",
-                      ),
-                      meta:
-                        sandboxAvailable === null
-                          ? undefined
-                          : localizeUi(
-                              sandboxAvailable
-                                ? "ui.chat.homeprofessormarichat.awareOfSandboxOn"
-                                : "ui.chat.homeprofessormarichat.awareOfSandboxOff",
-                            ),
-                    })}
+                {/* On a phone she has no shell at all, so there is no sandbox to tell about. */}
+                {RUNS_ON_PHONE
+                  ? null
+                  : installedApp
+                    ? renderSeesRow({
+                        key: "sandbox",
+                        Icon: Lock,
+                        title: localizeUi("ui.chat.homeprofessormarichat.installedAppNoProgramFiles"),
+                        meta: localizeUi("ui.chat.homeprofessormarichat.awareOfInstalledAppShellOff"),
+                      })
+                    : renderSeesRow({
+                        key: "sandbox",
+                        Icon: sandboxAvailable === false ? ShieldOff : Lock,
+                        title: localizeUi(
+                          sandboxAvailable === false
+                            ? "ui.chat.homeprofessormarichat.sandboxUnavailable"
+                            : sandboxAvailable === null
+                              ? "ui.chat.homeprofessormarichat.sandboxUnknown"
+                              : "ui.chat.homeprofessormarichat.sandboxAvailable",
+                        ),
+                        meta:
+                          sandboxAvailable === null
+                            ? undefined
+                            : localizeUi(
+                                sandboxAvailable
+                                  ? "ui.chat.homeprofessormarichat.awareOfSandboxOn"
+                                  : "ui.chat.homeprofessormarichat.awareOfSandboxOff",
+                              ),
+                      })}
               </div>
             </section>
             <p className="px-1 text-xs leading-relaxed text-[var(--muted-foreground)]">

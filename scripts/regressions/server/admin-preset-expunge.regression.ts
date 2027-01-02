@@ -32,6 +32,8 @@ try {
     { createLibraryFoldersStorage },
     { createRegexScriptsStorage },
     { createCustomToolsStorage },
+    { seedDefaultRegexScripts },
+    { CLEAN_HTML_ID },
   ] = await Promise.all([
     import("../../../packages/server/src/app.js"),
     import("../../../packages/server/src/db/connection.js"),
@@ -39,6 +41,8 @@ try {
     import("../../../packages/server/src/services/storage/library-folders.storage.js"),
     import("../../../packages/server/src/services/storage/regex-scripts.storage.js"),
     import("../../../packages/server/src/services/storage/custom-tools.storage.js"),
+    import("../../../packages/server/src/db/seed-regex.js"),
+    import("../../../packages/shared/src/index.js"),
   ]);
 
   app = await buildApp();
@@ -200,6 +204,7 @@ try {
   }
 
   const scopedRegexId = await createRegexFolderFixture();
+  await regexScripts.remove(CLEAN_HTML_ID);
   const automationResponse = await app.inject({
     method: "POST",
     url: "/api/admin/expunge",
@@ -207,6 +212,8 @@ try {
   });
   assert.equal(automationResponse.statusCode, 200);
   assert.equal(await regexScripts.getById(scopedRegexId), null);
+  await seedDefaultRegexScripts(db);
+  assert.ok(await regexScripts.getById(CLEAN_HTML_ID), "a reset brings back a built-in script the user had deleted");
   assert.deepEqual(await folders.list("regex"), [], "automation expunge must clear the regex folders");
   assert.equal(await customTools.getById(toolIds.get(scopedRegexId)!), null);
   assert.deepEqual(await folders.list("functions"), [], "automation expunge must clear the function folders");

@@ -74,7 +74,7 @@ export function MariOmnibarHeaderChrome({
 }: MariOmnibarHeaderChromeProps) {
   const { t } = useTranslation();
   const { t: localizeUi } = useTranslation();
-  // Q5: "Chats · +" is last, so the group sits at the right of the row, under settings and Close.
+  // "Chats · +" is last, so the group sits at the right of the row, under settings and Close.
   const headerDestinations = [
     {
       id: "skills",
@@ -200,7 +200,7 @@ export function MariOmnibarHeaderChrome({
                 ))}
               </div>
               {/* New chat sits right after Chats, one "Chats · +" group; every destination fits the
-                  bar at every width, so the header has no ⋮ menu. Q5: the group closes the row. */}
+                  bar at every width, so the header has no ⋮ menu. */}
               <button
                 type="button"
                 onClick={() => void runRestart()}
@@ -283,6 +283,12 @@ export function MariOmnibarHeaderChrome({
     (questionCardWaiting ? 1 : 0);
   // Names the open editor only when its held change is the one thing waiting.
   const editorWaiting = useUIStore((s) => (needsYouCount === 1 ? s.mariFieldWaitingCount : 0));
+  const needsYouText =
+    needsYouCount === 0
+      ? ""
+      : editorWaiting > 0
+        ? localizeUi("mari.needsYou.editorWaiting", { count: editorWaiting })
+        : localizeUi("mari.needsYou.headerStatus", { count: needsYouCount });
   const scrollToNeedsYou = () => {
     // As a sheet under the editor, her status jumps to the first field waiting for review.
     if (revealWaitingField()) return;
@@ -306,9 +312,7 @@ export function MariOmnibarHeaderChrome({
             ) : needsYouCount > 0 ? (
               // Names the open choices; a tap brings the first card into view.
               <button type="button" className="mari-status-needs-you" onClick={scrollToNeedsYou}>
-                {editorWaiting > 0
-                  ? localizeUi("mari.needsYou.editorWaiting", { count: editorWaiting })
-                  : localizeUi("mari.needsYou.headerStatus", { count: needsYouCount })}
+                {needsYouText}
               </button>
             ) : (
               localizeUi(
@@ -327,6 +331,11 @@ export function MariOmnibarHeaderChrome({
       {omnibarHeaderChrome}
       {omnibarStatusChrome}
       {omnibarMenuChrome}
+      {/* A card leaves the focus where you type (#11482), so this is how a screen reader hears that one came. The top
+          bar has a line for it too, but behind her window, a modal dialog, and the same one for a second card. */}
+      <span role="status" className="sr-only" data-component="HomeProfessorMariChat.NeedsYouAnnouncement">
+        {isBusy ? "" : needsYouText}
+      </span>
     </>
   );
 }

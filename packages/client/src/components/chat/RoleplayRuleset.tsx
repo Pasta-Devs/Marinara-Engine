@@ -196,7 +196,7 @@ export function RoleplayRulesetSettings({ chatId, metadata }: { chatId: string; 
         ]}
         onChange={(value) => void pin(value || null)}
         label={localizeUi("chat.settings.ruleset.label")}
-        className="w-full rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-[var(--ring)]"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
       />
       {resolved.status === "unavailable" && (
         <p className="text-[0.6875rem] text-[var(--destructive)]">{localizeUi("chat.settings.ruleset.unavailable")}</p>

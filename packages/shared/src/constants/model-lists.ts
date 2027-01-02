@@ -1,10 +1,13 @@
 // Known Model Lists per Provider
 // Copied from SillyTavern release branch (public/index.html)
 // https://github.com/SillyTavern/SillyTavern/blob/release/public/index.html
+// Ported code: SillyTavern (see scripts/ported-sources.json)
 import type { GenerationParameters } from "../types/prompt.js";
 import type { APIProvider } from "../types/connection.js";
 import { PROVIDERS } from "./providers.js";
 import { LOCAL_SIDECAR_CONNECTION_ID } from "./defaults.js";
+import { isAtHost } from "../utils/provider-hosts.js";
+import { DEFAULT_KLING_VIDEO_BASE_URL, DEFAULT_KLING_VIDEO_MODEL } from "./video-generation-defaults.js";
 
 export interface KnownModel {
   id: string;
@@ -62,6 +65,30 @@ export function bareCapabilityModelId(model: string): string {
   return capabilityModelId(model).replace(/^.*\//u, "");
 }
 
+/**
+ * Names a service answers with another model, by provider: the request then has to follow that model's rules.
+ * https://ai.google.dev/gemini-api/docs/deprecations (since December 1, 2026)
+ * https://docs.mistral.ai/models
+ */
+const ANSWERED_BY: Record<string, Record<string, string>> = {
+  google: { "gemini-2.5-pro": "gemini-3.8-flash", "gemini-2.5-flash": "gemini-3.5-flash-lite" },
+  mistral: {
+    "mistral-large": "mistral-large-4",
+    "mistral-large-latest": "mistral-large-4",
+    "mistral-medium-latest": "mistral-medium-3-5",
+    "zai-glm-5": "zai-glm-5-3",
+    "zai-glm-latest": "zai-glm-5-3",
+    "glm-5-latest": "zai-glm-5-3",
+    "glm-5-latest-short": "zai-glm-5-3",
+  },
+};
+
+/** The capability id of the model that answers: the id itself, or the model its service sends it to. */
+export function answeringModelId(provider: string | null | undefined, model: string): string {
+  const id = capabilityModelId(model);
+  return ANSWERED_BY[String(provider ?? "").toLowerCase()]?.[id] ?? id;
+}
+
 /** Final assistant turns are rejected independently of sampling/thinking support.
  * https://platform.claude.com/docs/en/build-with-claude/thinking */
 export function rejectsClaudeAssistantPrefill(model: string): boolean {
@@ -73,11 +100,11 @@ export function rejectsClaudeAssistantPrefill(model: string): boolean {
   );
 }
 
-/** https://code.claude.com/docs/en/model-config */
+/** Also behind Bedrock's wrapper (`us.anthropic.claude-haiku-4-5`). https://code.claude.com/docs/en/model-config */
 export function isClaudeManualThinkingModel(model: string): boolean {
   const id = bareCapabilityModelId(model);
   return (
-    id.startsWith("claude-") &&
+    /^(?:(?:[a-z-]+\.)?anthropic\.)?claude-/u.test(id) &&
     !isClaudeAdaptiveOnlyNoSamplingModel(id) &&
     !/claude-(?:opus|sonnet)-4[.-]6(?:$|-)|claude-haiku-5[.-]5(?:$|-)/u.test(id)
   );
@@ -113,14 +140,25 @@ export function isOpenAIAlwaysNoSamplingModel(model: string): boolean {
   );
 }
 
-/** Fixed samplers error on Kimi; MiMo Pro and MiniMax Flash ignore them.
- * https://platform.kimi.ai/docs/api/models-overview */
-export function hasFixedCompatibleSampling(model: string, provider: string): boolean {
+/** Mistral 5 Flash and Nano, in every spelling Mistral uses. https://docs.mistral.ai/models/mistral-5-flash */
+const MISTRAL_5_RE = /^mistral-(?:5(?:-0)?-(?:flash|nano)|(?:flash|nano)-5-0)(?:-(?:\d+|latest))?(?:$|:)/u;
+/** Kimi K3 to K3.2, with a dot or, on Venice and Volcengine, a dash. https://platform.kimi.ai/docs/api/models-overview */
+const KIMI_K3_RE = /^kimi-k3(?:[.-][12])?(?:$|[-:])/u;
+/** MiniMax M4 and M3.1 Flash always think. https://platform.minimax.io/docs/api-reference/text-openai-api */
+const MINIMAX_ALWAYS_THINKING_RE = /^minimax-m(?:3[.-]1-flash|4(?:-highspeed)?)(?:$|:)/u;
+
+/**
+ * Models with a fixed temperature and top-p. Kimi and Mistral 5 answer any other value with an error ("temperature/top_p
+ * must be omitted or 1.0"); MiMo Pro and MiniMax list both as not supported.
+ */
+export function hasFixedCompatibleSampling(model: string): boolean {
   const id = bareCapabilityModelId(model);
   return (
-    /^kimi-(?:k3|k2\.6)(?:$|[-:])/u.test(id) ||
+    KIMI_K3_RE.test(id) ||
+    /^kimi-k2\.6(?:$|[-:])/u.test(id) ||
     /^mimo-v2\.5-pro(?:$|[-:])/u.test(id) ||
-    (provider === "nanogpt" && isNanoGptMiniMaxM31FlashModel(model))
+    MINIMAX_ALWAYS_THINKING_RE.test(id) ||
+    MISTRAL_5_RE.test(id)
   );
 }
 
@@ -294,19 +332,6 @@ export function isMistralAdjustableReasoningModel(model: string): boolean {
   );
 }
 
-/** GLM 5.3 on Mistral (`zai-glm-5-3`) always reasons and takes only "low", "high" or "max", never "none". */
-export function isMistralGlm53Model(model: string): boolean {
-  return /^zai-glm-5-3(?:$|-)/u.test(capabilityModelId(model));
-}
-
-/**
- * NanoGPT lists low, medium, high, xhigh and max for MiniMax M3.1 Flash.
- * https://nano-gpt.com/models/text/minimax/minimax-m3.1-flash
- */
-export function isNanoGptMiniMaxM31FlashModel(model: string): boolean {
-  return /^minimax\/minimax-m3\.1-flash(?::|$)/u.test(capabilityModelId(model));
-}
-
 export function isOpenAIGpt56Model(model: string): boolean {
   return bareCapabilityModelId(model).startsWith("gpt-5.6");
 }
@@ -338,7 +363,7 @@ export function isOpenAIGpt56OrLaterModel(model: string): boolean {
 }
 
 export function isOpenAIGpt6Model(model: string): boolean {
-  return /^(?:openai\/)?gpt-6(?:-(?:astra|sol|luna)|\.1-sol|\.2-(?:sol|astra)|\.3-astra)(?:$|[-:])/u.test(
+  return /^(?:openai\/)?gpt-6(?:-(?:astra|sol|luna)|\.1-(?:sol|terra)|\.2-(?:sol|astra)|\.3-astra)(?:$|[-:])/u.test(
     capabilityModelId(model),
   );
 }
@@ -385,13 +410,138 @@ export function resolveOpenAIGpt56ModelForRequest(model: string): string {
 export type StoredReasoningEffort = GenerationParameters["reasoningEffort"] | "none" | "max";
 export type ProviderReasoningEffort = Exclude<StoredReasoningEffort, "none" | "maximum">;
 
+/** Which Reasoning Effort settings a model takes. A field that is absent was not reported. */
+export interface AcceptedReasoning {
+  /** Effort levels the model accepts, in Marinara's stored names. Empty: it has no level to choose. */
+  effortLevels?: NonNullable<GenerationParameters["reasoningEffort"]>[];
+  /** Whether the model accepts effort "none", so Off really stops its thinking. */
+  effortOff?: boolean;
+}
+
+/** Services whose model list says which Reasoning Effort settings each model takes. */
+export const REASONING_LIST_PROVIDERS: ReadonlySet<string> = new Set(["openrouter", "nanogpt", "mistral"]);
+
+type EffortLevels = NonNullable<AcceptedReasoning["effortLevels"]>;
+const LOW_TO_MAX: EffortLevels = ["low", "medium", "high", "xhigh", "maximum"];
+const LOW_HIGH_MAX: EffortLevels = ["low", "high", "maximum"];
+
+/**
+ * What the makers document for models no saved list describes: a typed id, the maker's own API, a Custom connection.
+ * Each row: the id without its vendor path, the accepted levels, and whether "none" stops the thinking.
+ */
+const REASONING_FAMILIES: ReadonlyArray<readonly [RegExp, EffortLevels, boolean]> = [
+  [MISTRAL_5_RE, LOW_HIGH_MAX, false],
+  // GLM 5.3 and 5.4 spelled with dashes: Mistral, Venice, Volcengine. https://docs.mistral.ai/models/zai-glm-5-4
+  [/^(?:z-?ai-)?glm-5-[34](?:$|[-:])/u, LOW_HIGH_MAX, false],
+  // https://platform.kimi.ai/docs/guide/use-reasoning-effort
+  [/^kimi-k3[.-]2-flash(?:$|[-:])/u, LOW_TO_MAX, false],
+  [KIMI_K3_RE, LOW_HIGH_MAX, false],
+  [MINIMAX_ALWAYS_THINKING_RE, LOW_TO_MAX, false],
+  // https://api-docs.deepseek.com/guides/thinking_mode
+  [/^deepseek-(?:flash|v4[.-]1-flash)(?:$|[-:])/u, LOW_HIGH_MAX, true],
+  // https://docs.qwencloud.com/models/qwen4-35b-a3b
+  [/^qwen-?4-/u, ["low", "high", "xhigh"], true],
+  // https://docs.volcengine.com/docs/ark/model-release-announcement
+  [/^doubao-seed-2-2(?:$|-)/u, LOW_HIGH_MAX, true],
+  // https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0
+  [/^(?:(?:(?:us|global)\.)?amazon[.-])?ergo-1[.-]0(?:$|:)/u, LOW_TO_MAX, false],
+  // https://dev.meta.ai/docs/reasoning
+  [/^muse-(?:spark-1[.-][12]|spark-open|glimmer)(?:$|[-.:])/u, ["low", "medium", "high", "xhigh"], false],
+  [/^muse-(?:wonder|ember|spark)(?:$|[-.:])/u, LOW_TO_MAX, false],
+  // https://platform.stepfun.ai/docs/en/guides/models/step-5
+  [/^step-5(?:$|:)/u, LOW_TO_MAX, false],
+  // https://huggingface.co/PrimeIntellect/INTELLECT-4
+  [/^intellect-4(?:$|:)/u, LOW_HIGH_MAX, false],
+  // Gemini Helium as NanoGPT spells it. https://nano-gpt.com/api/v1/models?detailed=true
+  [/^gemini-4-helium(?:$|:)/u, ["minimal", ...LOW_TO_MAX.slice(0, -1)], false],
+  // https://console.upstage.ai/docs/models/solar-mini-4-5
+  [/^solar-mini-4-5(?:$|[-:])/u, LOW_TO_MAX, true],
+];
+
+/** The saved model lists' answers by provider and model id, kept current by the connections storage layer. */
+const listedReasoning = new Map<string, { info: AcceptedReasoning | null; fetchedAt: string }>();
+
+const reported = (info: AcceptedReasoning | null | undefined): AcceptedReasoning | null =>
+  info && (info.effortLevels || info.effortOff !== undefined) ? info : null;
+
+/**
+ * Keeps what a saved model list says about a model, for every request to it. The list fetched last (an ISO time) counts,
+ * whichever connection it belongs to, because each of these services has one public list.
+ */
+export function rememberListedReasoning(
+  provider: string,
+  model: string,
+  info: AcceptedReasoning | undefined,
+  fetchedAt: string,
+): void {
+  const key = `${provider}\n${capabilityModelId(model)}`;
+  if (!REASONING_LIST_PROVIDERS.has(provider) || fetchedAt < (listedReasoning.get(key)?.fetchedAt ?? "")) return;
+  listedReasoning.set(key, { info: reported(info), fetchedAt });
+}
+
+/**
+ * The Reasoning Effort settings a model takes: what its service's list says (`listed`, or the saved list the request
+ * side remembers), else what its maker documents. Null when neither says anything.
+ */
+export function acceptedReasoning(
+  provider: string,
+  model: string,
+  listed?: AcceptedReasoning | null,
+): AcceptedReasoning | null {
+  const kind = provider.toLowerCase();
+  // DeepSeek's own API keeps its own mapping (resolveProviderReasoningEffort).
+  if (kind === "deepseek") return null;
+  const id = answeringModelId(kind, model);
+  const list = REASONING_LIST_PROVIDERS.has(kind)
+    ? (reported(listed) ?? listedReasoning.get(`${kind}\n${capabilityModelId(model)}`)?.info)
+    : undefined;
+  const row = REASONING_FAMILIES.find(([pattern]) => pattern.test(bareCapabilityModelId(id)));
+  if (!list && !row) return null;
+  return { effortLevels: list?.effortLevels ?? row?.[1], effortOff: list?.effortOff ?? row?.[2] };
+}
+
+const EFFORT_ORDER = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
+
+/** The accepted level nearest to `effort`, with ties going upwards. */
+function nearestEffort<T extends string>(levels: readonly T[], effort: string): T {
+  const index = (level: string) => (EFFORT_ORDER as readonly string[]).indexOf(level === "maximum" ? "max" : level);
+  return levels.reduce((best, level) =>
+    Math.abs(index(level) - index(effort)) <= Math.abs(index(best) - index(effort)) ? level : best,
+  );
+}
+
+/**
+ * The level a request sends for a saved Reasoning Effort: the nearest one the model accepts. Null sends no level; with a
+ * saved Off, "none" goes out where the service takes it. `listed` is the model's entry in its service's list; without it
+ * the saved list counts, so the panel, the request, the dry run and Peek Prompt agree.
+ */
 export function resolveProviderReasoningEffort(args: {
+  provider: string;
+  model: string;
+  reasoningEffort: StoredReasoningEffort | undefined;
+  listed?: AcceptedReasoning | null;
+}): ProviderReasoningEffort {
+  const builtIn = resolveBuiltInReasoningEffort(args);
+  const accepted =
+    args.reasoningEffort === undefined ? null : acceptedReasoning(args.provider, args.model, args.listed);
+  if (!accepted) return builtIn;
+  const off = !args.reasoningEffort || args.reasoningEffort === "none";
+  if (off && accepted.effortOff) return null;
+  if (off && accepted.effortOff === undefined && !builtIn) return null;
+  if (!accepted.effortLevels) return builtIn;
+  const levels = accepted.effortLevels.map((level) => (level === "maximum" ? "max" : level));
+  if (levels.length === 0) return null;
+  // Off on a model that cannot stop thinking: the level its rule names, such as the maker's default, else the lightest.
+  return nearestEffort(levels, off ? (builtIn ?? "minimal") : args.reasoningEffort!);
+}
+
+function resolveBuiltInReasoningEffort(args: {
   provider: string;
   model: string;
   reasoningEffort: StoredReasoningEffort | undefined;
 }): ProviderReasoningEffort {
   const providerLower = args.provider.toLowerCase();
-  const model = capabilityModelId(args.model);
+  const model = answeringModelId(providerLower, args.model);
   const bare = bareCapabilityModelId(model);
   // A chat can switch away from Helium while keeping its saved Minimal. Start from Low on other models.
   if (args.reasoningEffort === "minimal" && supportsMinimalReasoningEffort(providerLower, model)) return "minimal";
@@ -415,14 +565,7 @@ export function resolveProviderReasoningEffort(args: {
   const nearest = (
     levels: Exclude<ProviderReasoningEffort, null>[],
     defaultLevel: ProviderReasoningEffort = null,
-  ): ProviderReasoningEffort => {
-    if (off) return defaultLevel;
-    const order = ["low", "medium", "high", "xhigh", "max"];
-    const index = order.indexOf(effort === "maximum" ? "max" : effort);
-    return levels.reduce((best, level) =>
-      Math.abs(order.indexOf(level) - index) <= Math.abs(order.indexOf(best) - index) ? level : best,
-    );
-  };
+  ): ProviderReasoningEffort => (off ? defaultLevel : nearestEffort(levels, effort));
   // Generic OpenAI-compatible gateways cap inferred Gemini efforts at high.
   if (providerLower === "custom" && isGeminiHeliumModel(model)) return nearest(["low", "medium", "high"]);
   if (isOpenAIGpt6AlwaysReasoningModel(model)) return nearest(["low", "medium", "high", "xhigh", "max"], "low");
@@ -433,18 +576,12 @@ export function resolveProviderReasoningEffort(args: {
   if (/^gpt-5\.[45]-pro(?:$|-)/u.test(bare))
     return nearest(["medium", "high", "xhigh"], bare.startsWith("gpt-5.5") ? "high" : "medium");
   if (/^gpt-5(?:-(?:mini|nano))?(?:$|-\d)/u.test(bare)) return nearest(["low", "medium", "high"], "medium");
-  // https://platform.kimi.ai/docs/api/models-overview
-  // Always thinks (default max); a saved Off keeps sending the lightest level, low.
-  if (/^kimi-k3(?:$|[-:])/u.test(bare)) return nearest(["low", "high", "max"], "low");
   if (lacksCompatibleReasoningEffort(model)) {
     // Only a thinking switch: NanoGPT gets one "on" level; elsewhere no effort is sent.
     return providerLower === "nanogpt" && !off ? "high" : null;
   }
   if (providerLower === "local_sidecar") return off ? null : "high";
   if (providerLower === "cohere" && isCohereReasoningModel(model)) return off ? null : "high";
-  if (providerLower === "nanogpt" && isNanoGptMiniMaxM31FlashModel(model)) {
-    return effort === undefined ? null : nearest(["low", "medium", "high", "xhigh", "max"], "low");
-  }
   if (providerLower === "google" || providerLower === "google_vertex") {
     if (!supportsGeminiThinking(model)) return null;
     if (supportsGeminiXhighThinking(model)) return nearest(["low", "medium", "high", "xhigh"], "high");
@@ -462,7 +599,7 @@ export function resolveProviderReasoningEffort(args: {
     if (/claude-haiku-5[.-]5(?:$|-)/u.test(model)) return nearest(["low", "medium", "high", "xhigh", "max"], "medium");
     const noOff = isClaudeStrictRequestModel(model) && !(providerLower === "anthropic" && isClaudeSonnet55Model(model));
     if (noOff) return nearest(["low", "medium", "high", "xhigh", "max"], "low");
-    // Off sends the lightest effort, as before: they cannot turn thinking off.
+    // Off sends the lightest effort: they cannot turn thinking off.
     if (/claude-(?:fable|mythos)-5/u.test(model)) return nearest(["low", "medium", "high", "xhigh", "max"], "low");
   }
   // https://docs.x.ai/docs/guides/reasoning
@@ -479,10 +616,13 @@ export function resolveProviderReasoningEffort(args: {
   // https://docs.mistral.ai/capabilities/reasoning
   if (providerLower === "mistral") {
     if (/^mistral-large-4/u.test(bare)) return nearest(["low", "medium", "high"], "high");
-    if (isMistralGlm53Model(model)) return nearest(["low", "high", "max"], "low");
     if (isMistralAdjustableReasoningModel(model)) return off ? null : "high";
   }
   // https://docs.z.ai/api-reference/llm/chat-completion and, for GLM 5.4, https://docs.z.ai/devpack/latest-model
+  if (/^glm-5\.[34](?:$|[-:])/u.test(bare) && (providerLower === "openrouter" || providerLower === "custom")) {
+    // Off is left to each route: OpenRouter refuses a disable, while the open weights on a local server take one (#5765).
+    return nearest(["low", "high", "max"]);
+  }
   if (providerLower === "zai" || providerLower === "nanogpt") {
     if (/^glm-5\.[34](?:$|[-:])/u.test(bare)) return nearest(["low", "high", "max"], "low");
     if (providerLower === "zai" && /^glm-5\.2(?:$|[-:])/u.test(bare)) return nearest(["high", "max"]);
@@ -495,6 +635,7 @@ export function resolveProviderReasoningEffort(args: {
     isOpenAIGpt56Model(model) ||
     ((providerLower === "anthropic" || providerLower === "claude_subscription") &&
       isClaudeAdaptiveOnlyNoSamplingModel(model)) ||
+    ((providerLower === "openrouter" || providerLower === "nanogpt") && isClaudeStrictRequestModel(model)) ||
     providerLower === "deepseek";
   if (effort === "maximum" || effort === "max") return supportsMax ? "max" : supportsXhigh ? "xhigh" : "high";
   if (effort === "xhigh") return supportsXhigh ? "xhigh" : "high";
@@ -532,15 +673,16 @@ export function isGeminiHydrogenOrNeonModel(model: string): boolean {
   return /(?:^|\/)gemini-4-(?:hydrogen|neon)(?:$|-)/u.test(capabilityModelId(model));
 }
 
-/** Helium has no version number in its API id. https://docs.cloud.google.com/gemini/platform/models/guides/gemini-helium */
+/**
+ * Helium has no version number in its API id; NanoGPT calls it `gemini-4-helium`.
+ * https://docs.cloud.google.com/gemini/platform/models/guides/gemini-helium
+ */
 export function isGeminiHeliumModel(model: string): boolean {
-  return /(?:^|\/)gemini-helium(?:$|[-:])/u.test(capabilityModelId(model));
+  return /(?:^|\/)gemini-(?:4-)?helium(?:$|[-:])/u.test(capabilityModelId(model));
 }
 
 export function supportsMinimalReasoningEffort(provider: string, model: string): boolean {
-  return (
-    (provider === "google" || provider === "google_vertex" || provider === "openrouter") && isGeminiHeliumModel(model)
-  );
+  return ["google", "google_vertex", "openrouter", "nanogpt"].includes(provider) && isGeminiHeliumModel(model);
 }
 
 export function supportsGeminiXhighThinking(model: string): boolean {
@@ -561,11 +703,10 @@ export function isGeminiModel(model: string): boolean {
  * https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-6-flash (also 3-7, 3-8)
  */
 export function isGeminiStrictRequestModel(model: string, provider?: string): boolean {
-  if (isGeminiHeliumModel(model)) return true;
-  if (provider === "google" && /^gemini-3\.5-flash(?:$|-preview)/u.test(capabilityModelId(model))) return true;
-  return /(?:^|\/)gemini-(?:4-(?:argon|carbon|hydrogen|neon)|3\.5-flash-lite|3\.[6-8]-flash)(?:$|[-:])/u.test(
-    capabilityModelId(model),
-  );
+  const id = answeringModelId(provider, model);
+  if (isGeminiHeliumModel(id)) return true;
+  if (provider === "google" && /^gemini-3\.5-flash(?:$|-preview)/u.test(id)) return true;
+  return /(?:^|\/)gemini-(?:4-(?:argon|carbon|hydrogen|neon)|3\.5-flash-lite|3\.[6-8]-flash)(?:$|[-:])/u.test(id);
 }
 
 /**
@@ -616,6 +757,7 @@ export const OPENAI_MODELS: KnownModel[] = [
   { id: "gpt-6.2-sol", name: "gpt-6.2-sol", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.2-astra", name: "gpt-6.2-astra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.1-sol", name: "gpt-6.1-sol", context: 1050000, maxOutput: 128000 },
+  { id: "gpt-6.1-terra", name: "gpt-6.1-terra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6-astra", name: "gpt-6-astra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6-sol", name: "gpt-6-sol", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6-luna", name: "gpt-6-luna", context: 1050000, maxOutput: 128000 },
@@ -794,16 +936,20 @@ export const CLAUDE_SUBSCRIPTION_MODELS: KnownModel[] = [
 // The ChatGPT-backed Codex endpoint can return an account-specific model
 // catalog when authenticated. This curated fallback keeps the selector useful
 // before the user has run `codex login`. GPT-6 and GPT-5.6 contexts are Codex's
-// default window from its model catalog (October 2026; GPT-6.2 from November 2026). GPT-5.5 stays first so
-// new connections keep it as their default model.
+// default window from its model catalog (December 2026). New connections start on the first entry: GPT-6.2 Sol, which
+// OpenAI recommends for ChatGPT sign-in since GPT-5.5 left it on October 14, 2026. Free and Go plans use GPT-6 Luna, so
+// it stays among the first three, which adding an account recommends.
+// https://learn.chatgpt.com/docs/models
 export const OPENAI_CHATGPT_MODELS: KnownModel[] = [
-  { id: "gpt-5.5", name: "GPT-5.5", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.2-sol", name: "GPT-6.2-Sol", context: 500000, maxOutput: 128000 },
+  { id: "gpt-6.3-astra", name: "GPT-6.3-Astra", context: 272000, maxOutput: 128000 },
+  { id: "gpt-6-luna", name: "GPT-6-Luna", context: 272000, maxOutput: 128000 },
   { id: "gpt-6.2-astra", name: "GPT-6.2-Astra", context: 272000, maxOutput: 128000 },
-  { id: "gpt-6.1-sol", name: "GPT-6.1-Sol", context: 272000, maxOutput: 128000 },
+  { id: "gpt-6.1-sol", name: "GPT-6.1-Sol", context: 500000, maxOutput: 128000 },
+  { id: "gpt-6.1-terra", name: "GPT-6.1-Terra", context: 500000, maxOutput: 128000 },
   { id: "gpt-6-astra", name: "GPT-6-Astra", context: 272000, maxOutput: 128000 },
   { id: "gpt-6-sol", name: "GPT-6-Sol", context: 272000, maxOutput: 128000 },
-  { id: "gpt-6-luna", name: "GPT-6-Luna", context: 272000, maxOutput: 128000 },
+  { id: "gpt-5.5", name: "GPT-5.5", context: 1050000, maxOutput: 128000 },
   { id: "gpt-5.6-sol", name: "GPT-5.6-Sol", context: 272000, maxOutput: 128000 },
   { id: "gpt-5.6-terra", name: "GPT-5.6-Terra", context: 272000, maxOutput: 128000 },
   { id: "gpt-5.6-luna", name: "GPT-5.6-Luna", context: 272000, maxOutput: 128000 },
@@ -1005,10 +1151,11 @@ export const OPENROUTER_MODELS: KnownModel[] = [];
 export const XAI_MODELS: KnownModel[] = [
   // https://docs.x.ai/developers/grok-4-7 and /grok-4-6: 500k context,
   // no separate output limit; xhigh reasoning is supported on both models.
+  // Grok 4.5 has the same context: https://docs.grok.com/developers/models/grok-4.5
   { id: "grok-4.7", name: "Grok 4.7", context: 500000, maxOutput: 0 },
   { id: "grok-4.6", name: "Grok 4.6", context: 500000, maxOutput: 0 },
-  { id: "grok-4.5", name: "Grok 4.5", context: 1000000, maxOutput: 0 },
-  { id: "grok-4.5-latest", name: "Grok 4.5 Latest", context: 1000000, maxOutput: 0 },
+  { id: "grok-4.5", name: "Grok 4.5", context: 500000, maxOutput: 0 },
+  { id: "grok-4.5-latest", name: "Grok 4.5 Latest", context: 500000, maxOutput: 0 },
   { id: "grok-4.3", name: "Grok 4.3", context: 1000000, maxOutput: 0 },
   { id: "grok-4.3-latest", name: "Grok 4.3 Latest", context: 1000000, maxOutput: 0 },
   { id: "grok-latest", name: "Grok Latest", context: 1000000, maxOutput: 0 },
@@ -1031,6 +1178,12 @@ export const XAI_MODELS: KnownModel[] = [
   { id: "grok-code-fast-1-0825", name: "Grok Code Fast 1 0825", context: 256000, maxOutput: 0 },
   { id: "grok-code-fast-1-0831", name: "Grok Code Fast 1 0831", context: 256000, maxOutput: 0 },
 ];
+
+/**
+ * xAI's text-to-speech models, as https://docs.x.ai/developers/models names them. None of its model endpoints lists
+ * one, and its speech endpoint takes no model, so model discovery adds these to an xAI account's list.
+ */
+export const XAI_SPEECH_MODELS: KnownModel[] = [{ id: "grok-tts", name: "Grok TTS", context: 0, maxOutput: 0 }];
 
 // Grok CLI (Subscription via local Grok Build auth)
 // Account-tier availability is discovered from the installed CLI with
@@ -1095,6 +1248,9 @@ export const PERPLEXITY_MODELS: KnownModel[] = [
 // Moonshot (from #model_moonshot_select)
 export const MOONSHOT_MODELS: KnownModel[] = [
   { id: "kimi-k3", name: "kimi-k3", context: 1_048_576, maxOutput: 131_072 },
+  { id: "kimi-k3.2-flash", name: "kimi-k3.2-flash", context: 1_048_576, maxOutput: 131_072 },
+  { id: "kimi-k3.1-pro", name: "kimi-k3.1-pro", context: 1_048_576, maxOutput: 131_072 },
+  { id: "kimi-k3.1-pro-highspeed", name: "kimi-k3.1-pro-highspeed", context: 1_048_576, maxOutput: 131_072 },
   { id: "kimi-k2.6", name: "kimi-k2.6", context: 262_144, maxOutput: 32_768 },
   { id: "kimi-k2-0711-preview", name: "kimi-k2-0711-preview", context: 256000, maxOutput: 8192 },
   { id: "moonshot-v1-8k", name: "moonshot-v1-8k", context: 8192, maxOutput: 4096 },
@@ -1110,13 +1266,14 @@ export const MOONSHOT_MODELS: KnownModel[] = [
 
 // Z.AI / GLM (from #model_zai_select)
 export const ZAI_MODELS: KnownModel[] = [
+  // Switching a connection to Z.AI fills in the first one and adding a Z.AI account recommends the first three. The
+  // pay-as-you-go address and the GLM Coding Plan both serve these. https://docs.z.ai/guides/llm/glm-5.4
+  { id: "glm-5.4", name: "glm-5.4", context: 1000000, maxOutput: 131_072 },
   { id: "glm-5.3", name: "glm-5.3", context: 1000000, maxOutput: 128000 },
   { id: "glm-5.3-flash", name: "glm-5.3-flash", context: 1000000, maxOutput: 128000 },
+  // Pay-as-you-go only. https://docs.z.ai/guides/llm/glm-5.3-flash
+  { id: "glm-5.3-flashx", name: "glm-5.3-flashx", context: 1000000, maxOutput: 128000 },
   { id: "glm-5.2", name: "glm-5.2", context: 1000000, maxOutput: 128000 },
-  // GLM Coding Plan only, so it stays below the first three. Switching a connection to Z.AI fills in the
-  // first one and adding a Z.AI account recommends all three, both on the pay-as-you-go address, which
-  // does not serve GLM-5.4.
-  { id: "glm-5.4", name: "glm-5.4", context: 1000000, maxOutput: 128000 },
   { id: "glm-5.1", name: "glm-5.1", context: 200_000, maxOutput: 128_000 },
   { id: "glm-5", name: "glm-5", context: 200000, maxOutput: 128000 },
   { id: "glm-4.7", name: "glm-4.7", context: 200000, maxOutput: 8192 },
@@ -1162,6 +1319,10 @@ export interface ImageGenSource {
   description: string;
   defaultBaseUrl: string;
   requiresApiKey: boolean;
+  /** The company's own privacy policy, unless its entry in PROVIDERS has it. */
+  privacyUrl?: string;
+  /** The last day (YYYY-MM-DD) the company itself makes pictures, and the domains it does that on. */
+  picturesEnd?: { date: string; domains: string[] };
 }
 
 export interface VideoGenSource {
@@ -1170,6 +1331,8 @@ export interface VideoGenSource {
   description: string;
   defaultBaseUrl: string;
   requiresApiKey: boolean;
+  /** As for ImageGenSource. */
+  privacyUrl?: string;
 }
 
 export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
@@ -1207,6 +1370,7 @@ export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
     description: "Atlas Cloud image and video models through its asynchronous media API.",
     defaultBaseUrl: "https://api.atlascloud.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://www.atlascloud.ai/privacy",
   },
   {
     id: "seedance",
@@ -1214,6 +1378,14 @@ export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
     description: "Seedance 2.0 video generation with text, first-frame, and first/last-frame modes.",
     defaultBaseUrl: "https://api.seedance2.ai",
     requiresApiKey: true,
+  },
+  {
+    id: "kling",
+    name: "Kling",
+    description: "Kling's own video models, paid with Kling API units.",
+    defaultBaseUrl: DEFAULT_KLING_VIDEO_BASE_URL,
+    requiresApiKey: true,
+    privacyUrl: "https://kling.ai/document-api/guides/protocols/privacy-policy",
   },
   {
     id: "comfyui",
@@ -1248,8 +1420,8 @@ export const IMAGE_SOURCE_VENDOR: Record<string, string> = {
 export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
   {
     id: "openai",
-    name: "OpenAI (DALL-E)",
-    description: "DALL-E 2, DALL-E 3, and GPT Image via the OpenAI API.",
+    name: "OpenAI",
+    description: "GPT Image via the OpenAI API.",
     defaultBaseUrl: "https://api.openai.com/v1",
     requiresApiKey: true,
   },
@@ -1261,6 +1433,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     // token is only ever sent to this fixed URL, never to a stored or edited one.
     defaultBaseUrl: "https://chatgpt.com/backend-api/codex",
     requiresApiKey: false,
+    privacyUrl: "https://openai.com/policies/privacy-policy/",
   },
   {
     id: "stability",
@@ -1268,6 +1441,9 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Stable Diffusion 3, SDXL, and Stable Image via the Stability API.",
     defaultBaseUrl: "https://api.stability.ai/v2beta",
     requiresApiKey: true,
+    privacyUrl: "https://stability.ai/privacypolicy",
+    // https://docs.stability.ai/release-notes.md
+    picturesEnd: { date: "2026-12-10", domains: ["stability.ai"] },
   },
   {
     id: "togetherai",
@@ -1275,6 +1451,9 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "FLUX, Stable Diffusion, and other open-source image models.",
     defaultBaseUrl: "https://api.together.xyz/v1",
     requiresApiKey: true,
+    privacyUrl: "https://www.together.ai/privacy",
+    // https://docs.together.ai/docs/deprecations.md
+    picturesEnd: { date: "2027-01-04", domains: ["together.ai", "together.xyz"] },
   },
   {
     id: "arli",
@@ -1289,6 +1468,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "NovelAI Diffusion anime-style image generation.",
     defaultBaseUrl: "https://image.novelai.net",
     requiresApiKey: true,
+    privacyUrl: "https://novelai.net/privacy",
   },
   {
     id: "openrouter",
@@ -1310,6 +1490,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Private image generation through Venice's native image API.",
     defaultBaseUrl: "https://api.venice.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://venice.ai/legal/privacy-policy",
   },
   {
     id: "zai",
@@ -1324,6 +1505,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Image generation across Atlas Cloud's model catalog.",
     defaultBaseUrl: "https://api.atlascloud.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://www.atlascloud.ai/privacy",
   },
   {
     id: "fal",
@@ -1331,6 +1513,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Text-to-image generation with FLUX and other fal.ai models.",
     defaultBaseUrl: "https://fal.run",
     requiresApiKey: true,
+    privacyUrl: "https://fal.ai/legal/privacy-policy",
   },
   {
     id: "spicyapi",
@@ -1338,6 +1521,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Uncensored image models from SpicyAPI's catalog.",
     defaultBaseUrl: "https://api.spicyapi.ai/api/v1",
     requiresApiKey: true,
+    privacyUrl: "https://spicyapi.ai/legal/privacy",
   },
   {
     id: "pollinations",
@@ -1345,6 +1529,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Free, no-key-needed image generation via Pollinations AI.",
     defaultBaseUrl: "https://image.pollinations.ai",
     requiresApiKey: false,
+    privacyUrl: "https://pollinations.ai/privacy",
   },
   {
     id: "horde",
@@ -1352,6 +1537,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "Crowdsourced distributed image generation. Free with optional API key.",
     defaultBaseUrl: "https://stablehorde.net/api/v2",
     requiresApiKey: false,
+    privacyUrl: "https://aihorde.net/privacy",
   },
   {
     id: "automatic1111",
@@ -1380,6 +1566,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
     description: "RunPod serverless endpoint running a ComfyUI workflow for text-to-image generation.",
     defaultBaseUrl: "https://api.runpod.ai/v2",
     requiresApiKey: true,
+    privacyUrl: "https://www.runpod.io/legal/privacy-policy",
   },
   {
     id: "drawthings",
@@ -1424,6 +1611,10 @@ export const ZAI_IMAGE_MODELS: KnownModel[] = [
 export const FAL_IMAGE_MODELS: KnownModel[] = [
   { id: "fal-ai/flux/schnell", name: "FLUX.1 Schnell (fal.ai)", context: 0, maxOutput: 0 },
   { id: "fal-ai/flux/dev", name: "FLUX.1 Dev (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "blackforestlabs/flux-3.1/text-to-image", name: "FLUX 3.1 (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "blackforestlabs/flux-3.1/fast/text-to-image", name: "FLUX 3.1 Fast (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "google/nano-banana-3", name: "Nano Banana 3 (fal.ai)", context: 0, maxOutput: 0 },
+  { id: "meta/muse-image-2", name: "Muse Image 2 (fal.ai)", context: 0, maxOutput: 0 },
 ];
 
 export const SPICYAPI_IMAGE_MODELS: KnownModel[] = [
@@ -1449,6 +1640,13 @@ export const ATLAS_CLOUD_VIDEO_MODELS: KnownModel[] = [
   },
 ];
 
+export const KLING_VIDEO_MODELS: KnownModel[] = [
+  { id: DEFAULT_KLING_VIDEO_MODEL, name: "Kling 4.5 Preview", context: 0, maxOutput: 0 },
+  { id: "kling-4.0", name: "Kling 4.0", context: 0, maxOutput: 0 },
+  { id: "kling-4.0-flash", name: "Kling 4.0 Flash", context: 0, maxOutput: 0 },
+  { id: "kling-3.0-turbo", name: "Kling 3.0 Turbo", context: 0, maxOutput: 0 },
+];
+
 const IMAGE_GEN_MODELS: KnownModel[] = [
   // OpenAI
   { id: "gpt-image-2.6-flare", name: "GPT Image 2.6 Flare", context: 0, maxOutput: 0 },
@@ -1456,12 +1654,6 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
   { id: "gpt-image-2.5-flare", name: "GPT Image 2.5 Flare", context: 0, maxOutput: 0 },
   { id: "gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst", context: 0, maxOutput: 0 },
   { id: "gpt-image-2", name: "GPT Image 2", context: 0, maxOutput: 0 },
-  { id: "gpt-image-1.5", name: "GPT Image 1.5", context: 0, maxOutput: 0 },
-  { id: "chatgpt-image-latest", name: "ChatGPT Image Latest", context: 0, maxOutput: 0 },
-  { id: "gpt-image-1-mini", name: "GPT Image 1 Mini", context: 0, maxOutput: 0 },
-  { id: "dall-e-3", name: "DALL-E 3", context: 0, maxOutput: 0 },
-  { id: "dall-e-2", name: "DALL-E 2", context: 0, maxOutput: 0 },
-  { id: "gpt-image-1", name: "GPT Image 1", context: 0, maxOutput: 0 },
   // Stability AI
   { id: "stable-image-core", name: "Stable Image Core", context: 0, maxOutput: 0 },
   { id: "stable-image-ultra", name: "Stable Image Ultra", context: 0, maxOutput: 0 },
@@ -1479,21 +1671,11 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
   { id: "stabilityai/stable-diffusion-xl-base-1.0", name: "SDXL Base 1.0", context: 0, maxOutput: 0 },
   // OpenRouter image output models
   { id: "google/gemini-2.5-flash-image", name: "Gemini 2.5 Flash Image (OpenRouter)", context: 0, maxOutput: 0 },
-  {
-    id: "google/gemini-3.1-flash-image-preview",
-    name: "Gemini 3.1 Flash Image Preview (OpenRouter)",
-    context: 0,
-    maxOutput: 0,
-  },
+  { id: "google/gemini-3.1-flash-image", name: "Gemini 3.1 Flash Image (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "google/gemini-nano-banana-3", name: "Nano Banana 3 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-pro", name: "FLUX 2 Pro (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-flex", name: "FLUX 2 Flex (OpenRouter)", context: 0, maxOutput: 0 },
-  {
-    id: "sourceful/riverflow-v2-standard-preview",
-    name: "RiverFlow V2 Standard Preview (OpenRouter)",
-    context: 0,
-    maxOutput: 0,
-  },
+  { id: "sourceful/riverflow-v2.7-pro", name: "Riverflow V2.7 Pro (OpenRouter)", context: 0, maxOutput: 0 },
   {
     id: "bytedance-seed/seedream-4.5",
     name: "Seedream 4.5 (OpenRouter)",
@@ -1519,25 +1701,23 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
   { id: "nai-diffusion-4-5-full", name: "NAI Diffusion 4.5 Full", context: 0, maxOutput: 0 },
   { id: "nai-diffusion-5-curated", name: "NAI Diffusion 5 Curated", context: 0, maxOutput: 0 },
   { id: "nai-diffusion-5-full", name: "NAI Diffusion 5 Full", context: 0, maxOutput: 0 },
+  { id: "nai-diffusion-5-full-medium", name: "NAI Diffusion 5 Full (Medium effort)", context: 0, maxOutput: 0 },
   // Pollinations (model-free, but include as placeholder)
   { id: "pollinations", name: "Pollinations (Auto)", context: 0, maxOutput: 0 },
 ];
 
 const VIDEO_GEN_MODELS: KnownModel[] = [
-  { id: "gemini-omni-flash-preview", name: "Gemini Omni Flash Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.1-generate-preview", name: "Veo 3.1 Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.1-fast-generate-preview", name: "Veo 3.1 Fast Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.1-lite-generate-preview", name: "Veo 3.1 Lite Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.0-generate-preview", name: "Veo 3 Generate Preview", context: 0, maxOutput: 0 },
-  { id: "veo-3.0-fast-generate-preview", name: "Veo 3 Fast Generate Preview", context: 0, maxOutput: 0 },
+  { id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash", context: 0, maxOutput: 0 },
   { id: "grok-imagine-video-1.5", name: "Grok Imagine Video 1.5", context: 0, maxOutput: 0 },
+  { id: "grok-imagine-video-1.5-lite", name: "Grok Imagine Video 1.5 Lite", context: 0, maxOutput: 0 },
   { id: "grok-imagine-video", name: "Grok Imagine Video", context: 0, maxOutput: 0 },
   { id: "google/veo-3.1", name: "Google Veo 3.1 (OpenRouter)", context: 0, maxOutput: 0 },
-  { id: "alibaba/wan-2.7", name: "Alibaba WAN 2.7 (OpenRouter)", context: 0, maxOutput: 0 },
+  { id: "alibaba/wan-3.0", name: "Alibaba WAN 3.0 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "minimax/hailuo-3-max", name: "MiniMax: H3 Max (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "bytedance/seedance-2.5", name: "ByteDance: Seedance 2.5 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "seedance-2-0", name: "Seedance 2.0", context: 0, maxOutput: 0 },
   { id: "seedance-2-0-fast", name: "Seedance 2.0 Fast", context: 0, maxOutput: 0 },
+  ...KLING_VIDEO_MODELS,
   ...ATLAS_CLOUD_VIDEO_MODELS,
 ];
 
@@ -1555,11 +1735,45 @@ const AUDIO_GEN_MODELS: KnownModel[] = [
   // PocketTTS (local)
   { id: "pocket-tts", name: "PocketTTS", context: 0, maxOutput: 0 },
   // xAI
-  { id: "grok-tts", name: "Grok TTS", context: 0, maxOutput: 0 },
+  ...XAI_SPEECH_MODELS,
 ];
 
 function isProviderHost(hostname: string, domain: string): boolean {
   return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+export interface ImageServiceEnd {
+  name: string;
+  /** The last day, YYYY-MM-DD. */
+  date: string;
+  /** False while that day is still to come. */
+  ended: boolean;
+}
+
+/**
+ * When the image service at this address stopped or will stop making pictures; null for a service that goes on. Only
+ * the service's own address counts, or a blank one that stands for it: a server that speaks the same API at an address
+ * of its own keeps working.
+ */
+export function imageServiceEnd(source: string, baseUrl: string, now = Date.now()): ImageServiceEnd | null {
+  const service = IMAGE_GENERATION_SOURCES.find(({ id, picturesEnd }) =>
+    baseUrl.trim() ? picturesEnd?.domains.some((domain) => isAtHost(baseUrl, domain)) : id === source,
+  );
+  if (!service?.picturesEnd) return null;
+  const { date } = service.picturesEnd;
+  return { name: service.name, date, ended: now >= Date.parse(date) + 24 * 60 * 60_000 };
+}
+
+export function imageServiceEndMessage({ name, date, ended }: ImageServiceEnd): string {
+  const day = new Date(date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  return ended
+    ? `${name} ended its image service on ${day}. Add a connection to another image service to keep making pictures.`
+    : `${name} ends its image service on ${day}. Add a connection to another image service before then.`;
 }
 
 export function inferVideoSource(model: string, baseUrl: string): string {
@@ -1579,6 +1793,7 @@ export function inferVideoSource(model: string, baseUrl: string): string {
     return "nanogpt";
   }
   if (m === "openrouter" || isProviderHost(hostname, "openrouter.ai")) return "openrouter";
+  if (m === "kling" || m.startsWith("kling-") || isProviderHost(hostname, "klingai.com")) return "kling";
   if (
     m.includes("/") &&
     (m.includes("veo") || m.includes("wan") || m.startsWith("minimax/hailuo-") || m.startsWith("bytedance/seedance-"))
@@ -1587,6 +1802,8 @@ export function inferVideoSource(model: string, baseUrl: string): string {
   if (m === "google_veo" || m === "veo" || /^veo-[\d.]+/.test(m)) return "google_veo";
   if (m === "xai" || isProviderHost(hostname, "x.ai")) return "xai";
   if (m.includes("grok") && m.includes("imagine") && m.includes("video")) return "xai";
+  // A "maker/model" name is OpenRouter's; Google's own only starts with "models/".
+  if (m.includes("/") && !m.startsWith("models/")) return "openrouter";
   return "gemini_omni";
 }
 
@@ -1638,7 +1855,7 @@ export function inferImageSource(model: string, baseUrl: string): string {
   if (isProviderHost(hostname, "api.z.ai")) return "zai";
   if (isProviderHost(hostname, "atlascloud.ai")) return "atlas";
   if (isProviderHost(hostname, "arliai.com")) return "arli";
-  if (m.startsWith("fal-ai/")) return "fal";
+  if (m.startsWith("fal-ai/") || m.startsWith("blackforestlabs/")) return "fal";
   if (m === "glm-image" || m.startsWith("cogview")) return "zai";
   if (m.startsWith("grok-") && m.includes("image")) return "xai";
   if (m.includes("grok") && m.includes("imagine")) return "xai";
@@ -1654,7 +1871,7 @@ export function inferImageSource(model: string, baseUrl: string): string {
   if (isProviderHost(hostname, "runpod.ai")) return "runpod_comfyui";
   if (u.includes(":7860") && !u.includes("drawthings")) return "automatic1111";
   // Gemini image models generate via chat completions (native or proxy)
-  if (m.includes("gemini") && m.includes("image")) return "gemini_image";
+  if (m.includes("gemini") && (m.includes("image") || m.includes("nano-banana"))) return "gemini_image";
   if (m.includes("imagen")) return "gemini_image";
   // OpenAI-compatible fallback (works for most proxies)
   return "openai";
@@ -1712,7 +1929,7 @@ export function resolveImageBackend(
   return explicitSource;
 }
 
-/** Whether a base URL is ToAPIs, which an "OpenAI (DALL-E)" or Seedance connection reaches as asynchronous media tasks. */
+/** Whether a base URL is ToAPIs, which an "OpenAI" or Seedance connection reaches as asynchronous media tasks. */
 export function isToAPIsMediaUrl(baseUrl: string): boolean {
   try {
     const u = new URL(baseUrl);
@@ -1782,8 +1999,9 @@ const PROXY_MODEL_SUFFIX_RE =
 /**
  * The catalog form of a proxy or gateway id: no tags or modifiers, no namespace path (OpenRouter, Bifrost and
  * LiteLLM `vendor/…`, Chutes `deepseek-ai/…`, CLIProxyAPI `provider://…`), no `:variant` (OpenRouter `:free`, NanoGPT
- * `:thinking`), no Bedrock wrapper (`us.anthropic.…-v1:0`), Vertex date pins as Anthropic's (`@20250805` is
- * `-20250805`), and hyphenated Claude versions (Poe and OpenRouter `claude-opus-4.6`).
+ * `:thinking`), no Bedrock wrapper (`us.anthropic.…-v1:0`; AWS lists newer Claude models without the version, as in
+ * `global.anthropic.…`), Vertex date pins as Anthropic's (`@20250805` is `-20250805`), and hyphenated Claude versions
+ * (Poe and OpenRouter `claude-opus-4.6`).
  */
 export function catalogModelId(modelId: string): string {
   return (
@@ -1792,7 +2010,7 @@ export function catalogModelId(modelId: string): string {
       .pop() ?? ""
   )
     .split(":", 1)[0]!
-    .replace(/^(?:[a-z]+\.)?anthropic\.(claude-.+)-v\d+$/u, "$1")
+    .replace(/^(?:[a-z-]+\.)?anthropic\.(claude-.+?)(?:-v\d+)?$/u, "$1")
     .replace(/^(claude-(?:opus|sonnet|haiku|fable|mythos)-\d+)\.(\d+)/u, "$1-$2");
 }
 
@@ -1920,6 +2138,8 @@ export interface ModelCatalogPricing {
   fetchedAt?: string;
   /** LinkAPI: the base price, because the key's price group is not known. */
   beforeGroupDiscount?: true;
+  /** DeepSeek's own API: these are the half prices. In its peak hours (`deepSeekPriceAt`) the model costs twice as much. */
+  doublesAtPeak?: true;
 }
 
 /** One model of a saved catalog as `GET /connections/:id/models` serves it. */

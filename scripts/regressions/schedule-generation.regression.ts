@@ -667,6 +667,46 @@ try {
   assert.equal(response.statusCode, 200, response.body);
   assert.match(groupPrompt, /Sam plans together with Alex\. What they share: first-alex-note/);
   assert.match(groupPrompt, /Sam plans together with Alex \(2\)\. What they share: second-alex-note/);
+
+  // Long cards, summaries and memories reach the planner to their end. On a window that cannot hold them they give way
+  // and the rules for the answer stay complete.
+  const longText = (name: string) => `${`${name} goes on. `.repeat(600)}${name}-END`;
+  const partner = await chars.create({ name: "Partner", description: longText("ABOUT") } as never);
+  const planner = await chars.create({
+    name: "Planner",
+    description: longText("CARD"),
+    extensions: {
+      conversationSchedule: schedule,
+      conversationScheduleLinks: [{ characterId: partner!.id, kind: "together", note: "same flat" }],
+      characterMemories: [{ from: "Partner", summary: longText("MEMORY"), createdAt: "2026-01-06T00:00:00.000Z" }],
+    },
+  } as never);
+  const longChat = await chats.create({
+    name: "Long schedule chat",
+    mode: "conversation",
+    connectionId: defaultConnection.id,
+    characterIds: [planner!.id],
+  });
+  await chats.patchMetadata(longChat!.id, {
+    daySummaries: { "02.01.2026": { summary: longText("DAY"), keyDetails: [longText("DETAIL")] } },
+  });
+  respond = () => JSON.stringify(schedule);
+  const plannerPrompt = async () => {
+    const drafted = await app.inject({
+      method: "POST",
+      url: "/api/conversation/schedule/generate",
+      payload: { chatId: longChat!.id, characterIds: [planner!.id], forceRefresh: true },
+    });
+    assert.equal(drafted.statusCode, 200, drafted.body);
+    return requests.at(-1)!.messages[0]!.content;
+  };
+  const wholePrompt = await plannerPrompt();
+  for (const name of ["CARD", "ABOUT", "MEMORY", "DAY", "DETAIL"])
+    assert.ok(wholePrompt.includes(`${name}-END`), `${name} arrives whole`);
+  await connections.update(defaultConnection.id, { maxContext: 8192 });
+  const smallPrompt = await plannerPrompt();
+  assert.ok(smallPrompt.length < wholePrompt.length / 2, "shortened for the small window");
+  assert.equal(smallPrompt.slice(-400), wholePrompt.slice(-400), "the rules at the end stay");
   respond = null;
 } finally {
   await provider.close();

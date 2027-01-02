@@ -9,7 +9,7 @@ const directory = mkdtempSync(join(tmpdir(), "marinara-profile-export-agent-sett
 process.env.DATA_DIR = directory;
 process.env.FILE_STORAGE_DIR = join(directory, "storage");
 try {
-  const { sanitizeProfileTableRows } = await import("../../../packages/server/src/routes/backup.routes.js");
+  const { sanitizeProfileTableRows } = await import("../../../packages/server/src/services/backup/profile-rows.js");
 
   const kept = {
     maxTokens: 2048,

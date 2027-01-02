@@ -117,7 +117,7 @@ function readCharacterStatusUpdate(update: CapabilityCharacterStatusUpdate): Sch
   };
 }
 
-const MAX_ROLEPLAY_EVENT_TEXT_CHARS = 1_000;
+/** The package's own data on an event. Its text is story for the model and has no limit. */
 const MAX_ROLEPLAY_EVENT_PAYLOAD_CHARS = 8_000;
 
 function mapBranchMetadata(value: unknown): CapabilityChatRecord["branch"] {
@@ -734,11 +734,11 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
     async appendRoleplayEvent(input: CapabilityRoleplayEventInput): Promise<CapabilityRoleplayEventRecord | null> {
       assertPermission("chat-write");
       const scopedOwner = engineEventOwner(input.chatId);
-      const text = input.text.trim().slice(0, MAX_ROLEPLAY_EVENT_TEXT_CHARS);
+      const text = input.text.trim();
       if (!text || input.idempotencyKey.length === 0) return null;
       const event = { ...input, text };
+      if (JSON.stringify({ ...event, text: "" }).length > MAX_ROLEPLAY_EVENT_PAYLOAD_CHARS) return null;
       const data = JSON.stringify(event);
-      if (data.length > MAX_ROLEPLAY_EVENT_PAYLOAD_CHARS) return null;
       const now = input.createdAt;
       try {
         await db.insert(capabilityDocuments).values({

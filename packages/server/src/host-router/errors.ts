@@ -1,5 +1,6 @@
 // Errors the host router throws: its own refusals, and Fastify's errors with the same code, status and message, so the
 // Engine's error handler (middleware/error-handler.ts) and the routes that read `code` answer as they do on Fastify.
+// Ported code: fastify (see scripts/ported-sources.json)
 
 /** A Fastify feature the host router does not offer. Thrown where the call is made, never ignored. */
 export class HostRouterUnsupportedError extends Error {

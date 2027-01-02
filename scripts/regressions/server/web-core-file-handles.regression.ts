@@ -4,8 +4,9 @@
 // (fixtures/device-files-backend.ts). The same steps run on Node in a real folder and on the phone, and every answer
 // and error must match:
 // - handles: reads and writes at positions, past the end and of zero bytes, at the cursor, truncate longer and shorter,
-//   readFile and writeFile, two handles on one file, a handle that follows its file through a rename, exclusive
-//   creation of a file that exists, flags a handle cannot do, a handle's read stream;
+//   readFile and writeFile, an append to a new file and one that is there, two handles on one file, a handle that
+//   follows its file through a rename, exclusive creation of a file that exists, flags a handle cannot do, a handle's
+//   read stream;
 // - read streams: a range, a range past the end, an empty file, a missing file, a reader that stops early;
 // - write streams: many small writes, one large one, destroy before finish, a second stream on the same path;
 // - copyFile, cp of a folder with a filter, cp's refusals, and mkdtemp.
@@ -20,23 +21,31 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as nodeFs from "node:fs";
+import { crc32 } from "node:zlib";
 import * as nodeFsPromises from "node:fs/promises";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { pipeline as nodePipeline } from "node:stream/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual } from "node:util";
+import { format, isDeepStrictEqual } from "node:util";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 
 type Any = any;
 type Kit = { fs: typeof nodeFs; fsp: typeof nodeFsPromises; pipeline: typeof nodePipeline };
 type DeviceFiles = typeof import("../../../packages/server/src/platform-web/device-files.ts");
-type Phone = Kit & { deviceFiles: DeviceFiles; os: { tmpdir(): string } };
+type Phone = Kit & {
+  writeStoredZipArchive: typeof import("../../../packages/server/src/platform/backup/stored-zip.ts").writeStoredZipArchive;
+  deviceFiles: DeviceFiles;
+  os: { tmpdir(): string };
+  loadLogger(): Promise<{ warn: (...line: unknown[]) => void }>;
+};
 type Outcome = { value: unknown } | { code: string; syscall?: string; message: string };
 type Step = {
   name: string;
@@ -77,6 +86,8 @@ const entry = [
   'export * as fsp from "node:fs/promises";',
   'export * as os from "node:os";',
   'export { pipeline } from "node:stream/promises";',
+  'export { writeStoredZipArchive } from "./packages/server/src/platform/backup/stored-zip.ts";',
+  'export const loadLogger = async () => (await import("./packages/server/src/lib/logger.ts")).logger;',
 ];
 const { result, found } = await bundleWithSwitch(
   {
@@ -88,16 +99,20 @@ const { result, found } = await bundleWithSwitch(
     logLevel: "silent",
     plugins: [handOver],
   },
-  { root, mode: "build" },
+  { root },
 );
 assert.deepEqual(found.missing, []);
 const bundleText = result.outputFiles[0]!.text;
 let instances = 0;
 /** A fresh phone, its files open on `backend`, as after the app starts again. */
-async function openPhone(backend: MemoryBackend): Promise<Phone> {
+async function openPhone(backend: MemoryBackend, warnings?: string[]): Promise<Phone> {
   instances += 1;
   const text = `${bundleText}\n// phone ${instances}\n`;
   const phone = (await import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`)) as Phone;
+  if (warnings) {
+    const logger = await phone.loadLogger();
+    logger.warn = (_error: unknown, ...line: unknown[]) => void warnings.push(format(...line));
+  }
   await phone.deviceFiles.openDeviceFiles(backend, PHONE_DATA);
   return phone;
 }
@@ -311,10 +326,11 @@ const STEPS: Step[] = [
   {
     name: "a folder opened for writing is refused",
     posixOnly: "Windows answers EISDIR or EPERM for other reasons",
-    run: async ({ fsp }, at) => [
+    run: async ({ fs, fsp }, at) => [
       await outcome(() => fsp.open(at("h"), "r+")),
       await outcome(() => fsp.open(at("h"), "w")),
       await outcome(() => fsp.open(at("h"), "wx")),
+      await outcome(() => fsp.open(at("h"), fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_APPEND)),
     ],
   },
   {
@@ -333,6 +349,29 @@ const STEPS: Step[] = [
       const again = (await reader.readFile()).byteLength;
       await reader.close();
       return [size, text, again];
+    },
+  },
+  {
+    // The flags a package's api.files.append opens its file with (platform/folder-file-store.ts).
+    name: "an append handle makes a missing file, keeps one that is there and writes at its end",
+    run: async ({ fs, fsp }, at) => {
+      const { O_WRONLY, O_CREAT, O_APPEND, O_NOFOLLOW } = fs.constants;
+      const flags = O_WRONLY | O_CREAT | O_APPEND | (O_NOFOLLOW ?? 0);
+      const text = () => fsp.readFile(at("h/log.jsonl"), "utf8");
+      const first = await fsp.open(at("h/log.jsonl"), flags, 0o600);
+      const log: unknown[] = [await text()];
+      await first.writeFile("one\n");
+      // Another writer's bytes come first: an append goes to the end of the file as it is when it writes.
+      await fsp.appendFile(at("h/log.jsonl"), "two\n");
+      await first.write(B("three\n"));
+      log.push((await first.stat()).size, await outcome(() => first.read(Buffer.alloc(1), 0, 1, 0)));
+      await first.close();
+      const again = await fsp.open(at("h/log.jsonl"), O_WRONLY | O_CREAT | O_APPEND);
+      await again.chmod(0o600);
+      await again.writeFile("four\n");
+      await again.close();
+      log.push(await text(), await outcome(() => fsp.open(at("h/none/log.jsonl"), flags)));
+      return log;
     },
   },
   {
@@ -908,6 +947,57 @@ await runNamedCases([
     },
   },
   {
+    name: "a temporary folder the storage will not empty or make does not stop the start: the log says what is left, and tmpdir() asks for the folder again",
+    run: async () => {
+      const backend = new MemoryBackend();
+      const temporary = (await openPhone(backend)).deviceFiles.TEMPORARY_FOLDER;
+      const warnings: string[] = [];
+      /** The next warning, which is logged once the logger is loaded. */
+      const warning = async () => {
+        for (let tries = 0; warnings.length === 0 && tries < 500; tries += 1) await sleep(10);
+        return warnings.splice(0).join("\n");
+      };
+      backend.files.set("chat.json", B("a person's chat"));
+      backend.folders.add(`${temporary}/marinara-backup-1`);
+      backend.files.set(`${temporary}/marinara-backup-1/half.zip`, B("half an archive"));
+      // What an earlier run left cannot be removed.
+      backend.refuse = (call) => call.startsWith(`remove ${temporary}`);
+      let phone = await openPhone(backend, warnings);
+      assert.match(await warning(), /refused to empty the temporary folder \/.*phone-temporary: 1 files \(15 bytes\)/u);
+      assert.equal(await phone.fsp.readFile(`${PHONE_DATA}/chat.json`, "utf8"), "a person's chat");
+      assert.deepEqual(phone.fs.readdirSync(PHONE_DATA), ["chat.json"], "nothing walks into what is left");
+      const building = await phone.fsp.mkdtemp(`${phone.os.tmpdir()}/marinara-backup-`);
+      await phone.fsp.writeFile(`${building}/whole.zip`, "an archive", { flag: "wx" });
+      await phone.deviceFiles.flushDeviceFiles();
+      // The next start removes it all, and then the storage has no room for the folder itself.
+      backend.refuse = (call) => call === `makeFolder ${temporary}`;
+      phone = await openPhone(backend, warnings);
+      assert.match(await warning(), /refused to make the temporary folder/u);
+      assert.deepEqual([...backend.files.keys()], ["chat.json"]);
+      assert.ok(!backend.folders.has(temporary));
+      assert.equal(await phone.fsp.readFile(`${PHONE_DATA}/chat.json`, "utf8"), "a person's chat");
+      // While the storage refuses it, what is built there fails, and nothing else.
+      await assert.rejects(phone.fsp.mkdtemp(`${phone.os.tmpdir()}/marinara-backup-`), { code: "ENOENT" });
+      assert.match(await warning(), /refused to make the temporary folder/u);
+      await phone.deviceFiles.flushDeviceFiles();
+      // Once there is room, the next backup makes it, without a restart.
+      backend.refuse = null;
+      const again = await phone.fsp.mkdtemp(`${phone.os.tmpdir()}/marinara-backup-`);
+      await phone.fsp.writeFile(`${again}/whole.zip`, "an archive");
+      assert.ok(backend.files.has(`${temporary}/${basename(again)}/whole.zip`));
+      assert.deepEqual(warnings, []);
+      await assertLayerShowsStorage(phone, backend);
+      // Removed by the storage, which only then refused: nothing is left to say.
+      backend.refuseAfter = (call) => call === `remove ${temporary}`;
+      phone = await openPhone(backend, warnings);
+      backend.refuseAfter = null;
+      assert.deepEqual(phone.fs.readdirSync(phone.os.tmpdir()), []);
+      await sleep(20);
+      assert.deepEqual(warnings, []);
+      await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
     name: "a write stream holds its writer back while storage is slow, and lets it go on once storage took the part",
     run: async () => {
       const backend = new MemoryBackend();
@@ -1016,6 +1106,36 @@ await runNamedCases([
       });
       assert.equal(phone.fs.statSync(`${PHONE_DATA}/full.bin`).size, backend.files.get("full.bin")!.byteLength);
       await handle.close();
+      await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
+    name: "after an append storage half refused, the next one goes to the end storage has, or nowhere",
+    run: async () => {
+      const backend = new MemoryBackend();
+      const phone = await openPhone(backend);
+      const path = `${PHONE_DATA}/log.jsonl`;
+      const { O_WRONLY, O_CREAT, O_APPEND } = phone.fs.constants;
+      const stored = () => Buffer.from(backend.files.get("log.jsonl")!).toString();
+      await phone.fsp.writeFile(path, "old;");
+      const handle = await phone.fsp.open(path, O_WRONLY | O_CREAT | O_APPEND);
+      // Storage takes half of it, fails, and does not say what it left.
+      backend.refuse = (call) => call === "list";
+      backend.refuseWrite = () => true;
+      await assert.rejects(handle.write(B("first;")), { code: "ENOSPC", syscall: "write" });
+      backend.refuseWrite = null;
+      await assert.rejects(handle.write(B("2;")), { code: "EIO", syscall: "write" });
+      assert.equal(stored(), "old;fir");
+      // A write elsewhere in the file does not tell where it ends.
+      const other = await phone.fsp.open(path, "r+");
+      await other.write(B("O"), 0, 1, 0);
+      await assert.rejects(handle.write(B("2;")), { code: "EIO", syscall: "write" });
+      assert.equal(stored(), "Old;fir");
+      backend.refuse = null;
+      await handle.write(B("3;"));
+      await other.close();
+      await handle.close();
+      assert.equal(stored(), "Old;fir3;");
       await assertLayerShowsStorage(phone, backend);
     },
   },
@@ -1457,6 +1577,40 @@ await runNamedCases([
       assert.deepEqual(new Set(backend.calls), new Set(["writePart log.txt", "sync log.txt"]));
       console.log(`# 1,000 appends to a 20 MiB file: ${ms} ms`);
       await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
+    name: "a backup ZIP takes a file that is read whole, also when one read is refused",
+    run: async () => {
+      const backend = new MemoryBackend();
+      backend.files.set("group_0000.jsonl", Buffer.from("one\ntwo\n"));
+      const phone = await openPhone(backend);
+      let reads = 0;
+      backend.refuse = (call) => call === "read group_0000.jsonl" && (reads += 1) === 1;
+      const omitted: string[] = [];
+      await phone.writeStoredZipArchive(
+        `${PHONE_DATA}/backup.zip`,
+        [
+          {
+            entryName: "group_0000.jsonl",
+            filePath: `${PHONE_DATA}/group_0000.jsonl`,
+            // Listed before the file grew.
+            size: 4,
+            tolerateSourceChanges: true,
+            readWhole: true,
+          },
+        ],
+        { skipFailedFileEntries: true, onOmittedEntry: (entry) => omitted.push(entry) },
+      );
+      assert.deepEqual(omitted, []);
+      await phone.deviceFiles.flushDeviceFiles();
+      const bytes = Buffer.from(backend.files.get("backup.zip")!);
+      // The one entry's local header: no data descriptor follows (bit 3), so it holds checksum and size itself.
+      assert.equal(bytes.readUInt16LE(6) & 8, 0);
+      assert.equal(bytes.readUInt32LE(14), crc32(Buffer.from("one\ntwo\n")));
+      assert.deepEqual([bytes.readUInt32LE(18), bytes.readUInt32LE(22)], [8, 8]);
+      const zip = openZipArchive(bytes);
+      assert.equal(zip.getEntry("group_0000.jsonl")!.read(1024).toString(), "one\ntwo\n");
     },
   },
 ]);

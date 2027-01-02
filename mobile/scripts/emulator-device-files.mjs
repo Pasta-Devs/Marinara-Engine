@@ -4,22 +4,18 @@
 //
 //   node mobile/scripts/emulator-device-files.mjs <apk> [--remote http://<an Engine>:7860] [--out <dir>]
 //
-// It installs the app, clears its data and stays on the app's own page (https://localhost, the connect screen), where
-// it loads mobile/core/device-files.mjs and the contract's cases (device-files-cases.mjs) through Chrome DevTools, which
-// debug builds open to adb. Then:
-// 1. the cases against DeviceFilesPlugin, once with contents as ArrayBuffers and once with base64 strings forced;
-// 2. timings: writes and reads of 100 KiB to 20 MiB, and a list of 10,000 files (printed, never pass or fail);
-// 3. parts and copies: 200 MiB written and read in parts of 64 KiB, 1 MiB and 4 MiB, a sync after every part write
-//    against one at the end, a copy by the app against one through the page, setting a size, what opening the file on
-//    every call costs, and the app's memory by process meanwhile (dumpsys meminfo; printed, never pass or fail, but the
-//    bytes are checked by SHA-256 on the device and part by part in the page, never 200 MiB at once in the page);
-// 4. who reaches the files: paths that try to leave the data folder, links planted with run-as, a frame on the app's
-//    own page, and the page of a site the app connects to (and of --remote, a real Engine, when given);
-// 5. crash safety: the app is stopped (am force-stop) while it writes, and the file must be the old one or a new one,
-//    whole, and while it copies, and the target must be the old one, none, or the whole copy, with no temporary file
-//    listed or left after the next start.
-// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the connect screen load
-// the two modules from blob: addresses; the app's own Content-Security-Policy allows only its own files.
+// It installs the app, clears its data and starts the core's web view on the debug build's check page
+// (https://marinara-core.invalid/check.html, adb shell am start ... --es core check, src/debug/), where it loads
+// mobile/core/device-files.mjs and the contract's cases (device-files-cases.mjs) through Chrome DevTools, which debug
+// builds open to adb. The files go over a socket of the page's (CoreSockets.java), as the core's do, or over the web
+// view's object when the sockets are off (adb shell setprop debug.marinara.sockets off).
+//
+// mobile/README.md, "Testing the files", describes the checks: the cases, times, 200 MiB in parts and copies, who
+// reaches the files (--remote adds the page of a real Engine), sockets that end and an app that is stopped while it
+// writes or copies. The times and the memory are printed and never pass or fail.
+//
+// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the check page load the two
+// modules from blob: addresses; the page's own Content-Security-Policy allows only the app's own files.
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -29,10 +25,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pattern } from "./device-files-cases.mjs";
+import { driver, forwardDriver, installApp, passFirstStart, pidOf, ROAD, SOCKETS } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
-const DEVTOOLS_PORT = 9334;
+/** The core's own web view (CoreView.java), where the channel is, and Capacitor's, where the connect screen is. */
+const CORE_ORIGIN = "https://marinara-core.invalid";
+const APP_ORIGIN = "https://localhost";
 const ADB = process.env.ADB ?? "adb";
 const DATA = "files/engine/data";
 const WRITING = "files/engine/writing";
@@ -92,17 +91,20 @@ async function waitFor(what, test, timeoutMs = 90_000) {
 }
 
 /**
- * The app's web view through Chrome DevTools. `hosts` are the calls the page may make to this script
- * (window.qcHost(name)), such as breaking the app's writes for a case.
- * @param {Record<string, () => void>} hosts
+ * The page at `origin` in the app's web views through Chrome DevTools, on a local port of its own. `hosts` are the
+ * calls the page may make to this script (window.qcHost(name)), such as breaking the app's writes for a case.
+ * @param {Record<string, (folder: string) => void>} hosts @param {string} origin @param {number} port
  */
-async function openWebView(hosts) {
-  const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
-  adb("forward", `tcp:${DEVTOOLS_PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
+  const pid = await waitFor("the app's process", pidOf);
+  adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ type: string, webSocketDebuggerUrl: string }} */
-  const target = await waitFor("the web view's page", async () => {
-    const pages = await (await fetch(`http://127.0.0.1:${DEVTOOLS_PORT}/json`)).json();
-    return pages.find((/** @type {{ type: string }} */ page) => page.type === "page");
+  const target = await waitFor(`the page at ${origin}`, async () => {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    return pages.find(
+      (/** @type {{ type: string, url: string }} */ page) =>
+        page.type === "page" && URL.canParse(page.url) && new URL(page.url).origin === origin,
+    );
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -145,10 +147,10 @@ async function openWebView(hosts) {
       host.heard += 1;
       if (!host.open) return;
       host.ran += 1;
-      const { id, name } = JSON.parse(message.params.payload);
+      const { id, name, folder } = JSON.parse(message.params.payload);
       let failure = null;
       try {
-        hosts[name]();
+        hosts[name](folder);
       } catch (error) {
         failure = error instanceof Error ? error.message : String(error);
       }
@@ -178,7 +180,7 @@ async function openWebView(hosts) {
     close() {
       socket.close();
       try {
-        adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`);
+        adb("forward", "--remove", `tcp:${port}`);
       } catch {
         // The app was stopped and adb dropped the forward with it.
       }
@@ -190,35 +192,51 @@ async function openWebView(hosts) {
 
 /**
  * Calls to this script that the cases make from the page: writes and copies fail while files/engine/writing is
- * read-only, and part writes while the data folder and everything in it is.
+ * read-only, and part writes while the data folder and everything in it is. The sync of a folder of the data folder fails
+ * while the app may change it and not open it: the change is made, and then the call is refused.
  */
 const hosts = {
   breakWrites: () => asApp(`chmod 500 ${WRITING} && chmod -R u-w ${DATA}`),
   restoreWrites: () => asApp(`chmod -R u+w ${DATA} && chmod 700 ${WRITING}`),
+  breakFolderSync: (/** @type {string} */ folder) => asApp(`chmod 300 ${inData(folder)}`),
+  // What a folder's refused remove took out of the data folder waits in files/engine/writing for the next start.
+  restoreFolderSync: (/** @type {string} */ folder) => asApp(`chmod 700 ${inData(folder)} && rm -rf ${WRITING}/*`),
 };
+/** A folder the cases made, as a shell command names it. @param {string} folder */
+function inData(folder) {
+  assert.match(folder, /^[a-z0-9-]+(?:\/[a-z0-9-]+)+$/);
+  return `${DATA}/${folder}`;
+}
 
-/** Starts the app on its own page and loads the two modules into it, as window.qcFiles and window.qcCases. */
+/** Starts the core's check page and loads the two modules into it, as window.qcFiles and window.qcCases. */
 async function launch() {
-  adb("shell", "am", "start", "-W", "-n", ACTIVITY);
+  adb("shell", "am", "start", "-W", "-n", ACTIVITY, "--es", "core", "check");
   const page = await openWebView(hosts);
   const ready = () =>
-    page.run("location.origin === 'https://localhost' && document.readyState === 'complete' && !window.qcOld");
-  await waitFor("the app's own page", ready);
+    page.run("location.pathname === '/check.html' && document.readyState === 'complete' && !window.qcOld");
+  await waitFor("the core's check page", ready);
   await page.send("Page.setBypassCSP", { enabled: true });
   await page.run("window.qcOld = true");
   await page.send("Page.reload", { ignoreCache: true });
-  await waitFor("the app's own page after a reload", ready);
+  await waitFor("the core's check page after a reload", ready);
   await page.send("Runtime.enable");
   await page.send("Runtime.addBinding", { name: "qcHostCall" });
   const loaded = await page.run(`(async () => {
     const load = (source) => import(URL.createObjectURL(new Blob([source], { type: "text/javascript" })));
     window.qcFiles = await load(${JSON.stringify(BACKEND_SOURCE)});
     window.qcCases = await load(${JSON.stringify(CASES_SOURCE)});
+    window.qcSockets = await import("${CORE_ORIGIN}/android-sockets.mjs");
+    // Where the core's files go: a socket, or the web view's object when the app has no server.
+    window.qcOpenSocket = async () => {
+      const invitation = await window.qcSockets.askForSockets(window.marinaraDeviceFiles);
+      return invitation && (await window.qcSockets.openSockets(invitation)).files;
+    };
+    window.qcChannel = (await window.qcOpenSocket()) ?? window.marinaraDeviceFiles;
     const waiting = new Map();
     let next = 0;
-    window.qcHost = (name) => new Promise((resolve, reject) => {
+    window.qcHost = (name, folder) => new Promise((resolve, reject) => {
       waiting.set(++next, { resolve, reject });
-      window.qcHostCall(JSON.stringify({ id: next, name }));
+      window.qcHostCall(JSON.stringify({ id: next, name, folder }));
     });
     window.qcHostAnswer = (id, failure) => {
       const call = waiting.get(id);
@@ -238,7 +256,7 @@ async function launch() {
           },
           addEventListener(type, listener) {
             channel.addEventListener(type, (event) => {
-              kinds.heard.add(typeof event.data === "string" ? "string" : event.data.constructor.name);
+              if (type === "message") kinds.heard.add(typeof event.data === "string" ? "string" : event.data.constructor.name);
               listener(event);
             });
           },
@@ -248,16 +266,18 @@ async function launch() {
     return typeof window.qcFiles.openAppFiles + " " + typeof window.qcCases.runCases;
   })()`);
   assert.equal(loaded, "function function");
+  assert.equal(await page.run("window.qcChannel !== window.marinaraDeviceFiles"), SOCKETS, "the files have a socket");
   return page;
 }
 
 /**
- * Opens a backend in the page as window[name], with contents as base64 when `base64`.
+ * Opens a backend in the page as window[name], with contents as base64 when `base64`, over the road the core takes or
+ * the web view's object.
  * @param {Page} page @param {string} name
  */
-async function openBackend(page, name, base64 = false) {
+async function openBackend(page, name, base64 = false, channel = "window.qcChannel") {
   await page.run(`(async () => {
-    const watched = window.qcKinds(window.marinaraDeviceFiles);
+    const watched = window.qcKinds(${channel});
     window.${name} = await window.qcFiles.openAppFiles({ channel: watched.channel, base64: ${base64} });
     window.${name}Kinds = watched.kinds;
     return true;
@@ -425,15 +445,14 @@ async function whileSampling(processes, work) {
 // The run
 
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 let page = await launch();
 const webView = await page.run("navigator.userAgent");
 report.webView = /Chrome\/[\d.]+/.exec(webView)?.[0] ?? webView;
 report.android = adb("shell", "getprop", "ro.build.version.release");
 say(`Android ${report.android}, ${report.webView}`);
 
-say("the app's own page has the channel's object");
+say("the core's web view has the channel's object");
 assert.equal(await page.run("typeof window.marinaraDeviceFiles"), "object");
 // Whether this web view sends ArrayBuffers in messages (WEB_MESSAGE_ARRAY_BUFFER), as the plugin's hello says.
 report.arrayBuffers = await page.run(`new Promise((resolve) => {
@@ -449,8 +468,12 @@ report.arrayBuffers = await page.run(`new Promise((resolve) => {
 })`);
 say(`  the web view ${report.arrayBuffers ? "sends" : "does not send"} ArrayBuffers in messages`);
 await openBackend(page, "files");
+forwardDriver();
 
-say(`the contract's cases, contents as ${report.arrayBuffers ? "ArrayBuffers" : "base64 (the web view's only way)"}`);
+say(
+  `the contract's cases over ${SOCKETS ? "a socket" : "the web view's object"}, contents as ` +
+    (report.arrayBuffers ? "ArrayBuffers" : "base64 (the web view's only way)"),
+);
 /** @param {string} name @param {string} root */
 async function cases(name, root) {
   const result = await page.run(`(async () => {
@@ -458,6 +481,10 @@ async function cases(name, root) {
     const result = await window.qcCases.runCases(window.${name}, {
       root: ${JSON.stringify(root)},
       breakWrites: async () => { await window.qcHost("breakWrites"); return () => window.qcHost("restoreWrites"); },
+      breakFolderSync: async (folder) => {
+        await window.qcHost("breakFolderSync", folder);
+        return () => window.qcHost("restoreFolderSync", folder);
+      },
       log: (line) => lines.push(line),
     });
     return { ...result, lines };
@@ -466,13 +493,24 @@ async function cases(name, root) {
   return result;
 }
 const buffers = await cases("files", "contract-buffers");
+assert.equal((await driver({ cmd: "state" })).roads.files, ROAD, "the road the files took");
 const buffersKinds = await kindsOf(page, "files");
 say(`  messages sent: ${buffersKinds.sent.join(", ")}; heard: ${buffersKinds.heard.join(", ")}`);
 report.cases = { buffers: { ...buffers, kinds: buffersKinds } };
 saveReport();
 
+if (SOCKETS) {
+  say("the contract's cases over the web view's object, which the files fall back to");
+  await openBackend(page, "objectFiles", false, "window.marinaraDeviceFiles");
+  const object = await cases("objectFiles", "contract-object");
+  assert.equal((await driver({ cmd: "state" })).roads.files, "listener", "the road these took");
+  /** @type {any} */ (report.cases).object = { ...object, kinds: await kindsOf(page, "objectFiles") };
+  assert.deepEqual(object.failed, [], "every case passes over the web view's object");
+  assert.deepEqual(object.skipped, [], "no case was skipped");
+}
+
 say("the contract's cases, contents as base64 strings (forced, as on a web view without ArrayBuffer messages)");
-await openBackend(page, "base64Files", true);
+await openBackend(page, "base64Files", true, "window.marinaraDeviceFiles");
 const base64 = await cases("base64Files", "contract-base64");
 const base64Kinds = await kindsOf(page, "base64Files");
 say(`  messages sent: ${base64Kinds.sent.join(", ")}; heard: ${base64Kinds.heard.join(", ")}`);
@@ -726,7 +764,7 @@ if (report.arrayBuffers) {
   // Opening, checking and closing the file on every part write, against a call that touches no file: the same
   // message sent straight on the channel, 1,000 times each, taking turns.
   const perCall = await page.run(`(async () => {
-    const channel = window.marinaraDeviceFiles;
+    const channel = window.qcChannel;
     const encoder = new TextEncoder();
     const waiting = new Map();
     let id = 2e9;
@@ -926,7 +964,7 @@ const RAW_CALLS = [
   [{ op: "setSize", path: "qc-inside.txt", size: 1e300 }, "EINVAL"],
 ];
 const raw = await page.run(`(async () => {
-  const channel = window.marinaraDeviceFiles;
+  const channel = window.qcChannel;
   const calls = ${JSON.stringify(RAW_CALLS.map(([call]) => call))};
   const listed = async () => JSON.stringify([...(await window.files.list())].map((entry) => entry.path).sort());
   const before = await listed();
@@ -962,22 +1000,27 @@ await page.run("window.files.remove('qc-links').then(() => true)");
 assert.match(asApp(`ls -a ${DATA}/qc-links 2>&1 || true`), /No such file/, "the folder is gone");
 assert.equal(asApp(`cat files/qc-canary.txt files/qc-outside/keep.txt; ls -d ${WRITING}`), `canary\nkeep\n${WRITING}`);
 
-say("a frame of the app's own origin gets no answer, and changes nothing");
+say("a frame of the core's origin gets no answer, and changes nothing");
 const refusedFrames = () =>
   adb("logcat", "-d", "-s", "MarinaraFiles:W").split("Refused a call from a frame").length - 1;
 const framesBefore = refusedFrames();
 const frame = await page.run(`(async () => {
   const frame = document.createElement("iframe");
-  frame.src = "/";
+  frame.src = "/check.html";
   document.body.append(frame);
-  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
-  const channel = frame.contentWindow.marinaraDeviceFiles;
+  await new Promise((resolve) => {
+    frame.addEventListener("load", resolve, { once: true });
+    setTimeout(resolve, 5000);
+  });
+  const channel = frame.contentWindow?.marinaraDeviceFiles;
   if (!channel) return { object: false };
   let answers = 0;
   channel.addEventListener("message", () => answers++);
   channel.postMessage(JSON.stringify({ id: 1, op: "hello" }));
   channel.postMessage(JSON.stringify({ id: 2, op: "list" }));
   channel.postMessage(JSON.stringify({ id: 3, op: "makeFolder", path: "qc-from-a-frame" }));
+  // The socket server's port and secret, which would let the frame open a socket.
+  channel.postMessage(JSON.stringify({ id: 0, op: "sockets" }));
   await new Promise((resolve) => setTimeout(resolve, 3000));
   frame.remove();
   const made = [...(await window.files.list())].some((entry) => entry.path === "qc-from-a-frame");
@@ -988,9 +1031,78 @@ report.frame = { ...frame, refusedInLog: refusedFrames() - framesBefore };
 if (frame.object) {
   assert.equal(frame.answers, 0, "no answer to a frame");
   assert.equal(frame.made, false, "a frame's makeFolder made nothing");
-  await waitFor("the app to log the frame's calls as refused", () => refusedFrames() - framesBefore >= 3, 15_000);
+  await waitFor("the app to log the frame's calls as refused", () => refusedFrames() - framesBefore >= 4, 15_000);
 }
 saveReport();
+
+if (SOCKETS) {
+  say("sockets that end while calls are under way, 20 times: every call is made once");
+  // Odd rounds write 8 MiB a time, so that ends fall inside a message and inside the app's write, even ones 100 bytes.
+  /** @type {{ sizes: number, calls: number, afterTheEnd: string[] }[]} */
+  const ends = [];
+  for (let round = 0; round < 20; round++) {
+    const size = round % 2 ? 8 * MiB : 100;
+    const root = `ends-${round}`;
+    const work = page.run(`(async () => {
+      const object = await window.qcFiles.openAppFiles({ channel: window.marinaraDeviceFiles });
+      // What the app said of the call that had no answer when the socket closed.
+      const afterTheEnd = [];
+      const moved = async (call) => {
+        const ran = await object.moved(call).catch((error) => {
+          afterTheEnd.push(String(error));
+          throw error;
+        });
+        afterTheEnd.push(ran ? "it had run" : "it had not run");
+        return ran;
+      };
+      const socket = await window.qcOpenSocket();
+      let open = true;
+      socket.addEventListener("close", () => (open = false));
+      const files = await window.qcSockets.filesOverSocket(socket, { ...object, moved });
+      await files.makeFolder("${root}");
+      window.qcEnding = ${round};
+      let calls = 1;
+      let step = 0;
+      // Each step fails when a call before it was lost or made twice: a folder made twice exists, one renamed or
+      // removed twice is missing.
+      for (let left = 3; left > 0; step += 1) {
+        if (!open) left -= 1;
+        await files.makeFolder("${root}/new");
+        await files.write("${root}/new/file", new Uint8Array(${size}).fill(step));
+        await files.rename("${root}/new", "${root}/" + step);
+        if (step) await files.remove("${root}/" + (step - 1));
+        calls += step ? 4 : 3;
+      }
+      const listed = [...(await files.list())].filter((entry) => entry.path.startsWith("${root}"));
+      const held = await files.read("${root}/" + (step - 1) + "/file");
+      const right = held.length === ${size} && held.every((byte) => byte === ((step - 1) & 255));
+      await files.remove("${root}");
+      return { calls, right, last: step - 1, listed: listed.map((entry) => entry.path).sort(), afterTheEnd };
+    })()`);
+    await Promise.race([work, waitFor("the calls to begin", () => page.run(`window.qcEnding === ${round}`), 30_000)]);
+    await sleep(20 + Math.random() * 300);
+    await driver({ cmd: "endSockets" });
+    const { calls, right, last, listed, afterTheEnd } = await work;
+    assert.deepEqual(listed, [root, `${root}/${last}`, `${root}/${last}/file`], "what the calls leave, and no more");
+    assert.ok(right, "the last write is whole");
+    assert.equal(afterTheEnd.length, 1, "one call had no answer when the socket ended");
+    ends.push({ sizes: size, calls, afterTheEnd });
+  }
+  assert.equal(
+    (await driver({ cmd: "state" })).roads.files,
+    "listener",
+    "the files went on over the web view's object",
+  );
+  const of = (/** @type {string} */ what) => ends.filter(({ afterTheEnd }) => afterTheEnd[0] === what).length;
+  say(
+    `  ${ends.reduce((sum, { calls }) => sum + calls, 0)} calls, none lost and none made twice; of the call each end cut ` +
+      `off, the app said ${of("it had run")} times that it had run and ${of("it had not run")} times that it had not`,
+  );
+  report.ends = ends;
+  saveReport();
+  await page.run("window.qcOpenSocket().then((socket) => ((window.qcChannel = socket), true))");
+  await openBackend(page, "files");
+}
 
 say("crash safety: the app is stopped while it writes");
 /** The names in files/engine/writing. */
@@ -1000,15 +1112,18 @@ const temporaryFiles = () =>
     .filter((name) => name && name !== "." && name !== "..");
 /**
  * Runs `expression` in the page without waiting for it, and stops the app as soon as a temporary file appears in
- * files/engine/writing: a shell on the device, as the app, waits for one with builtins only, then runs am force-stop.
- * Returns `ls -l` of the folder at that moment.
+ * files/engine/writing: a shell on the device, as the app, waits for one with builtins only and ends the app's process
+ * at once. am force-stop, which takes longer to start than a fast machine takes to write 20 MiB, then stops what is left
+ * of the app, so Android does not start it again. Returns `ls -l` of the folder between the two.
  * @param {string} expression
  */
 async function stopWhile(expression) {
+  const pid = pidOf();
+  assert.match(pid, /^\d+$/, "the app runs");
   const stopper = spawn(ADB, [
     "shell",
-    `run-as ${PACKAGE} sh -c 'set -- ${WRITING}/*; until [ -e "$1" ]; do set -- ${WRITING}/*; done; ls -l ${WRITING}'; ` +
-      `am force-stop ${PACKAGE}`,
+    `run-as ${PACKAGE} sh -c 'set -- ${WRITING}/*; until [ -e "$1" ]; do set -- ${WRITING}/*; done; ` +
+      `kill -9 ${pid}; ls -l ${WRITING}'; am force-stop ${PACKAGE}`,
   ]);
   let seen = "";
   stopper.stdout.on("data", (chunk) => (seen += chunk));
@@ -1022,7 +1137,7 @@ async function stopWhile(expression) {
   });
   await Promise.race([stopped, late]).finally(() => clearTimeout(timer));
   page.close();
-  await waitFor("the app's process to end", () => !adb("shell", `pidof ${PACKAGE} || true`), 30_000);
+  await waitFor("the app's process to end", () => !pidOf(), 30_000);
   return seen.trim();
 }
 /** @type {{ round: number, matched: number | null, size: number, stoppedMidWrite: boolean }[]} */
@@ -1154,7 +1269,7 @@ report.copyCrashes = copyCrashes;
 await page.run("window.files.remove('perf').then(() => true)");
 saveReport();
 
-say("a site the app connects to has no channel and cannot reach the app's frames");
+say("the connect screen and a site the app connects to have no channel, nor do the app's frames in the site");
 const site = createServer((request, response) => {
   const path = new URL(request.url ?? "/", "http://site").pathname;
   if (path === "/api/health") return response.writeHead(200, { "Content-Type": "application/json" }).end("{}");
@@ -1175,15 +1290,29 @@ process.once("exit", () => {
   }
 });
 const siteOrigin = `http://127.0.0.1:${sitePort}`;
+// Capacitor's web view: the connect screen, then the sites. It never had the debug binding of the core's page.
+const ui = await openWebView({}, APP_ORIGIN, 9335);
+await waitFor("the connect screen", () =>
+  ui.run("document.readyState === 'complete' && !!document.querySelector('form')"),
+);
+const onConnectScreen = await ui.run(
+  "['marinaraDeviceFiles', 'marinaraHostHttp', 'marinaraCoreRelay'].filter((name) => name in window)",
+);
+say(
+  `  the connect screen has ${onConnectScreen.length ? onConnectScreen.join(", ") : "none of the channels' objects"}`,
+);
+assert.deepEqual(onConnectScreen, [], "the connect screen has no channel's object");
+report.connectScreen = onConnectScreen;
 /** Types an address into the connect screen and connects. @param {string} address */
 async function connect(address) {
-  await page.run(
+  await ui.run(
     `(() => { const field = document.getElementById('address'); field.value = ${JSON.stringify(address)}; ` +
       "document.querySelector('form').requestSubmit(); return true; })()",
   );
 }
-await waitFor("the connect screen's form", () => page.run("!document.querySelector('form').hidden"));
-// The pages from here on are not the app's: this script's own call (breakWrites) closes before they load.
+await passFirstStart(ui);
+await waitFor("the connect screen", () => ui.run("Boolean(document.documentElement.dataset.view)"));
+// The core's page keeps its call to this script (breakWrites) no longer.
 const { heard: heardBefore, ran: ranBefore } = page.host;
 const modeOfWriting = () => asApp(`ls -ld ${WRITING}`).split(/\s+/)[0];
 const writingModeBefore = modeOfWriting();
@@ -1191,11 +1320,11 @@ await page.closeHost();
 await connect(siteOrigin);
 await waitFor(
   "the site's page and its frame",
-  () => page.run(`location.origin === ${JSON.stringify(siteOrigin)} && document.readyState === 'complete'`),
+  () => ui.run(`location.origin === ${JSON.stringify(siteOrigin)} && document.readyState === 'complete'`),
   60_000,
 );
 await sleep(2000);
-const engineSide = await page.run(`({
+const engineSide = await ui.run(`({
   object: typeof window.marinaraDeviceFiles,
   bridge: typeof window.androidBridge + " " + typeof window.Capacitor,
   runner: (() => {
@@ -1218,35 +1347,40 @@ await sleep(1500);
 const writingMode = modeOfWriting();
 say(
   `  on ${siteOrigin}: the object is ${engineSide.object}, the bridge ${engineSide.bridge}, the app's frame gives ` +
-    `${engineSide.frame}; its call to this script (${engineSide.runner}) reached this script ${page.host.heard - heardBefore} times and ran ${page.host.ran - ranBefore} host calls, ` +
+    `${engineSide.frame}; its call to this script (${engineSide.runner}) reached this script ${page.host.heard - heardBefore + ui.host.heard} times and ran ${page.host.ran - ranBefore + ui.host.ran} host calls, ` +
     `and the temporary folder is ${writingMode}`,
 );
 assert.equal(engineSide.object, "undefined");
 assert.equal(engineSide.bridge, "undefined undefined");
-assert.equal(page.host.ran, ranBefore, "a call from the site's page ran nothing in this script");
+assert.equal(page.host.ran + ui.host.ran, ranBefore, "a call from the site's page ran nothing in this script");
 assert.equal(writingMode, writingModeBefore, "the temporary folder's permissions are as they were");
 assert.equal(engineSide.frame, "SecurityError");
 report.siteSide = engineSide;
 if (values.remote) {
   adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
   await waitFor("the connect screen", () =>
-    page.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden"),
+    ui.run("location.origin === 'https://localhost' && Boolean(document.documentElement.dataset.view)"),
   );
   await connect(values.remote);
   const remoteOrigin = new URL(values.remote).origin;
   await waitFor(
     "the Engine's page",
-    () => page.run(`location.origin === ${JSON.stringify(remoteOrigin)} && document.readyState === 'complete'`),
+    () => ui.run(`location.origin === ${JSON.stringify(remoteOrigin)} && document.readyState === 'complete'`),
     120_000,
   );
-  const engine = await page.run("typeof window.marinaraDeviceFiles + ' ' + location.pathname");
-  say(`  on the Engine at ${values.remote}: the object is ${engine}`);
-  assert.match(engine, /^undefined /);
+  const engine = await ui.run(
+    "['marinaraDeviceFiles', 'marinaraHostHttp', 'marinaraCoreRelay'].filter((name) => name in window).join(',') + ' ' + location.pathname",
+  );
+  say(
+    `  on the Engine at ${values.remote}: the channels' objects: "${engine.split(" ")[0]}" (none), at ${engine.split(" ")[1]}`,
+  );
+  assert.match(engine, /^ \//);
   report.engineSide = engine;
 }
 site.close();
 report.finished = new Date().toISOString();
 saveReport();
 writeFileSync(join(out, "device-files-logcat.txt"), adb("logcat", "-d", "-s", "MarinaraFiles:*", "AndroidRuntime:E"));
+ui.close();
 page.close();
 say("passed");

@@ -31,13 +31,15 @@ const Fastify = createRequire(new URL("../../../packages/server/package.json", i
 const { PROVIDERS, apiProviderSchema, createAgentConfigSchema, createConnectionSchema } =
   await import("../../../packages/shared/src/index.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { apiConnections } = await import("../../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const { encryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
-const { sanitizeProfileTableRows } = await import("../../../packages/server/src/routes/backup.routes.js");
+const { sanitizeProfileTableRows } = await import("../../../packages/server/src/services/backup/profile-rows.js");
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
 const { vrmImporter, buildVrmImport } = await import("../../../packages/server/src/services/avatars/formats/vrm.js");
 const { TRIPO_API_KEY_SETTING, migrateTripoConnectionsToApiKey, readTripoApiKey } =

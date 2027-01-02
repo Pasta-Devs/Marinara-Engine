@@ -77,7 +77,12 @@ export async function modelUsage(db: DB, row: ConnectionRow): Promise<ModelUsage
   const settings = createAppSettingsStorage(db);
   const usage: ModelUsage = { chats: [], agents: [], models: [], settings: [] };
   for (const other of (await db.select().from(apiConnections)) as ConnectionRow[]) {
-    if (other.id !== row.id && (other.embeddingConnectionId === row.id || other.credentialsFromConnectionId === row.id))
+    if (
+      other.id !== row.id &&
+      [other.embeddingConnectionId, other.imageReferenceConnectionId, other.credentialsFromConnectionId].includes(
+        row.id,
+      )
+    )
       usage.models.push({ id: other.id, name: other.name });
   }
   if ((await settings.get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY)) === row.id) usage.settings.push("embedding");
@@ -88,7 +93,7 @@ export async function modelUsage(db: DB, row: ConnectionRow): Promise<ModelUsage
   }
   for (const chat of await db.select().from(chats)) {
     // A chat's list of recently used models is history, not use: a chat moved back to Main still lists the old
-    // Model there, and the delete question named it as a user.
+    // Model there, and the delete question must not name it as a user.
     if (chat.connectionId === row.id || names(metadataWithoutPicks(chat.metadata, true), row.id))
       usage.chats.push({ id: chat.id, name: chat.name });
   }

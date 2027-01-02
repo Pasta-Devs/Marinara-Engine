@@ -93,6 +93,7 @@ export function ImportConnectionModal({ open, onClose }: Props) {
         let importedConnections = 0;
         let importedModels = 0;
         let failed = 0;
+        const names: string[] = [];
         // A Connection is one entry: if one of its Models fails, the Connection and its new Models are removed.
         for (const entry of plan.accounts) {
           if (!entry.account) {
@@ -118,6 +119,7 @@ export function ImportConnectionModal({ open, onClose }: Props) {
             if (result.connectionId) await api.delete(`/connections/${result.connectionId}`);
             importedConnections += 1;
             importedModels += added;
+            names.push(entry.account.name);
           } catch {
             for (const id of createdIds) await api.delete(`/connections/${id}`).catch(() => undefined);
             if (accountId) await api.delete(`/connection-accounts/${accountId}`).catch(() => undefined);
@@ -133,6 +135,7 @@ export function ImportConnectionModal({ open, onClose }: Props) {
           try {
             await importModel(model);
             importedModels += 1;
+            names.push(model.connection.name);
           } catch {
             failed += 1;
           }
@@ -141,17 +144,25 @@ export function ImportConnectionModal({ open, onClose }: Props) {
         if (importedConnections === 0 && importedModels === 0) {
           throw new Error(localizeUi("connections.transfer.noEntries"));
         }
+        const summary = [
+          localizeUi("connections.transfer.importedModels", { count: importedModels }),
+          importedConnections > 0 &&
+            localizeUi("connections.transfer.importedConnections", { count: importedConnections }),
+          failed > 0 && localizeUi("connections.transfer.skipped", { count: failed }),
+        ]
+          .filter(Boolean)
+          .join(" ");
         nextResults.push({
           filename: file.name,
           success: true,
-          message: [
-            localizeUi("connections.transfer.importedModels", { count: importedModels }),
-            importedConnections > 0 &&
-              localizeUi("connections.transfer.importedConnections", { count: importedConnections }),
-            failed > 0 && localizeUi("connections.transfer.skipped", { count: failed }),
-          ]
-            .filter(Boolean)
-            .join(" "),
+          ...(names.length === 1
+            ? {
+                message: localizeUi("ui.modals.importcharactermodal.importedName", { name: names[0] }),
+                details: [summary],
+              }
+            : { message: summary }),
+          count: names.length,
+          partial: failed > 0,
         });
       } catch (error) {
         nextResults.push({

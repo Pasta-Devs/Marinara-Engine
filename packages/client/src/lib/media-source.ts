@@ -4,7 +4,11 @@ import {
   IMAGE_GENERATION_SOURCES,
   inferImageSource,
   inferVideoSource,
+  isNanoGptBaseUrl,
+  listsVoicesPerModel,
+  ttsSourceProfileOf,
   VIDEO_GENERATION_SOURCES,
+  type TTSConfigResponse,
   type TTSVoicesResponse,
 } from "@marinara-engine/shared";
 import type { CreateConnectionPayload } from "../hooks/use-connections";
@@ -77,19 +81,60 @@ type Row = MediaSourceRow & {
 };
 
 /**
- * Saves the first voice a voice row's service lists for its model and returns it. When it lists none, the row gets
- * `unlisted`, or stays without a voice (null).
+ * The voice a voice row's service lists for its model, or for another `model` the row does not hold yet: `current` when
+ * it is one of them, else the first. Empty for a listed model that has no voices to choose from, as some of OpenRouter's
+ * do. When the service does not list the model, `unlisted` or null.
+ */
+async function listedVoice(id: string, options: { model?: string; current?: string | null; unlisted?: string }) {
+  const { model, current, unlisted } = options;
+  const query = `connectionId=${encodeURIComponent(id)}${model ? `&model=${encodeURIComponent(model)}` : ""}`;
+  const { voices, fromProvider } = await api.get<TTSVoicesResponse>(`/tts/voices?${query}`);
+  return (current && voices.includes(current) ? current : voices[0]) ?? (fromProvider ? "" : (unlisted ?? null));
+}
+
+/**
+ * Saves the first voice a voice row's service lists for its model and returns it ("" when the model needs none). When
+ * the service does not list the model, the row gets `unlisted`, or stays without a voice (null).
  */
 export async function saveFirstVoice(
   id: string,
   updateRow: (data: { id: string; audioVoice: string }) => Promise<unknown>,
   unlisted?: string,
 ) {
-  const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(id)}`);
-  const voice = voices[0] ?? unlisted;
-  if (!voice) return null;
-  await updateRow({ id, audioVoice: voice });
+  const voice = await listedVoice(id, { unlisted });
+  if (voice) await updateRow({ id, audioVoice: voice });
   return voice;
+}
+
+type VoiceFields = Pick<Row, "model" | "baseUrl" | "audioSource" | "audioVoice">;
+
+/**
+ * The voice to save with an edited voice Model. NanoGPT's and OpenRouter's voices belong to one model, so a Model moved
+ * to another one keeps its voice only when that model has it, and otherwise gets that model's first (#11364). A voice
+ * the person picked in the same edit stays, as does the voice of every other service. Throws when the list does not load.
+ */
+export async function voiceForEditedModel({
+  saved,
+  edited,
+}: {
+  saved: VoiceFields & { id: string };
+  edited: VoiceFields;
+}): Promise<string | null> {
+  const voice = edited.audioVoice || null;
+  const model = edited.model?.trim();
+  if (!model || model === saved.model?.trim() || (voice?.trim() && voice !== saved.audioVoice)) return voice;
+  if (saved.audioSource !== "openai" || edited.audioSource !== "openai") return voice;
+  // As on the server (`resolveAudioConfig`), a Model with no address speaks at the voice settings' OpenAI address,
+  // unless the settings keep a profile for the Model itself.
+  let settingsAddress = "";
+  if (!saved.baseUrl || !edited.baseUrl) {
+    const settings = await api.get<TTSConfigResponse>("/tts/config");
+    if (!settings.connectionProfiles[saved.id]) settingsAddress = ttsSourceProfileOf(settings, "openai")?.baseUrl ?? "";
+  }
+  if (![saved, edited].every((row) => listsVoicesPerModel(row.baseUrl || settingsAddress))) return voice;
+  // As in Add connection, a typed model NanoGPT does not list speaks with "alloy".
+  const unlisted = isNanoGptBaseUrl(edited.baseUrl || settingsAddress) ? "alloy" : undefined;
+  return (await listedVoice(saved.id, { model, current: voice, unlisted })) || null;
 }
 
 /**
@@ -115,14 +160,14 @@ export async function mediaRowFor(
     (row) =>
       row.provider === provider &&
       row.accountId === account.id &&
-      row.model === model &&
+      (row.model ?? "") === model &&
       (kind === "audio" ? row.audioSource === source : rowUsesMediaSource(row, source)),
   );
-  // NanoGPT speaks through the "openai" source at its own address, with voices that differ per model (#11356).
+  // NanoGPT, OpenRouter and Mistral speak through the "openai" source at their own address, with their own voices (#11356).
   const borrowsSource = kind === "audio" && source !== account.provider;
   // Without a voice of its own the Model could not speak, so it is not handed out for Voice.
   const giveVoice = async (id: string) => {
-    if (!(await saveFirstVoice(id, updateRow))) throw new Error(i18n.t("connections.add.mediaCreateFailed"));
+    if ((await saveFirstVoice(id, updateRow)) === null) throw new Error(i18n.t("connections.add.mediaCreateFailed"));
   };
   if (existing) {
     if (borrowsSource && !existing.audioVoice?.trim()) await giveVoice(existing.id);
@@ -133,8 +178,9 @@ export async function mediaRowFor(
   );
   // A chat account's full "/chat/completions" address is not this row's address: it gets the part before it (#10193).
   const accountBaseUrl = chatRequestBaseUrl(account.provider, account.baseUrl ?? "");
+  // Voices of the "openai" source speak where their account's list came from; OpenAI's own address stops speaking.
   const baseUrl =
-    borrowsSource ||
+    (kind === "audio" && source === "openai") ||
     account.provider === "custom" ||
     account.provider === "linkapi" ||
     // The Own speech server's "openai" source names its protocol, not an account of its own.
@@ -145,7 +191,8 @@ export async function mediaRowFor(
         accountBaseUrl);
   const voice = borrowsSource ? undefined : AUDIO_SOURCE_OPTIONS.find((option) => option.id === source)?.defaultVoice;
   const created = (await createRow({
-    name: name ?? model,
+    // A media server's Model can run without an ID; it is named after its service then.
+    name: name ?? (model || sourceDef?.name || source),
     provider,
     apiKey: "",
     accountId: account.id,

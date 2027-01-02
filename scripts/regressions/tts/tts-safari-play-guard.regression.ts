@@ -397,7 +397,7 @@ assert.match(
 // retry a dead element on a revoked object URL.
 assert.match(
   service,
-  /fail\(new Error\("Audio playback failed"\)\);\s*\/\/ Then release the parked gesture listeners\.\s*abortController\.abort\(\);/u,
+  /fail\(new Error\(translate\("[\w.]+"\)\)\);\s*\/\/ Then release the parked gesture listeners\.\s*abortController\.abort\(\);/u,
   "the sequence onerror settles the chunk with the real failure BEFORE the abort can swallow it",
 );
 assert.match(

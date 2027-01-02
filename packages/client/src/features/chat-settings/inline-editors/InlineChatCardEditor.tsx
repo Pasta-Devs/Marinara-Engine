@@ -6,6 +6,7 @@ import { useCharacter, usePersona, useUpdateCharacter, useUpdatePersona } from "
 import { useQuoteFormatter } from "../../../hooks/use-quote-formatter";
 import { cn } from "../../../lib/utils";
 import { ExpandedTextarea } from "../../../components/ui/ExpandedTextarea";
+import { Textarea } from "../../../components/ui/Input";
 
 type InlineCardKind = "character" | "persona";
 type CardTextField = "description" | "personality" | "backstory" | "appearance" | "scenario" | "exampleDialogue";
@@ -132,14 +133,15 @@ function CompactCardTextarea({
           <Maximize2 size="0.6875rem" />
         </button>
       </span>
-      <textarea
+      <Textarea
+        compact
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
         aria-label={label}
         rows={2}
         placeholder={placeholder}
-        className="w-full resize-y rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] px-2.5 py-2 text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-text)] outline-none placeholder:text-[var(--marinara-chat-chrome-panel-muted)]/55 focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-1 focus:ring-[var(--marinara-chat-chrome-focus-ring)]"
+        className="w-full resize-y"
       />
     </label>
   );
@@ -291,7 +293,7 @@ export function InlineChatCardEditor({
   useEffect(() => {
     if (!onFlushChange) return;
     onFlushChange(async () => {
-      // Any save that fails from here on keeps the drawer open, even if a later one succeeds (Dottore on #8937).
+      // Any save that fails from here on keeps the drawer open, even if a later one succeeds (#8937).
       lastSaveFailedRef.current = false;
       // Every field, so an edit still in its box is saved too; unchanged ones queue nothing.
       for (const field of CARD_FIELD_ORDER) commitField(field);

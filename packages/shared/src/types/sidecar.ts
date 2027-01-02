@@ -304,7 +304,12 @@ export interface SceneWidgetUpdate {
 /** A reputation change from scene analysis. */
 export interface SceneReputationChange {
   npcName: string;
-  action: string;
+  /** How far the turn moved the NPC's stance (one of REPUTATION_IMPACTS). */
+  impact?: string;
+  /** A short phrase on why, kept in the NPC's notes. */
+  reason?: string;
+  /** Older analyses: a free-text change, scored only when it is one of the known action words. */
+  action?: string;
 }
 
 // Model Metadata

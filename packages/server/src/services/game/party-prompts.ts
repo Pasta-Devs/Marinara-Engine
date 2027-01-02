@@ -10,12 +10,10 @@ export interface PartyPromptContext {
   gameActiveState: string;
   /** Personal arcs / side-quests for each party member */
   partyArcs?: PartyArc[];
-  /** Available sprite expressions per character */
   characterSprites?: CharacterSpriteInfo[];
   ttsEmotionIndicatorsEnabled?: boolean;
 }
 
-/** Build the system prompt for the Party Player agent. */
 export function buildPartySystemPrompt(ctx: PartyPromptContext): string {
   const sections: string[] = [];
 
@@ -28,7 +26,6 @@ export function buildPartySystemPrompt(ctx: PartyPromptContext): string {
     `</party_agent_role>`,
   );
 
-  // Personal arcs — each party member's side-quest / character arc
   if (ctx.partyArcs?.length) {
     sections.push(
       `<party_personal_arcs>`,
@@ -105,7 +102,7 @@ export function buildPartySystemPrompt(ctx: PartyPromptContext): string {
     `- In dialogue: party members can interject, support, or disagree with the player`,
     `- In travel/rest: focus on character bonding, camp activities, healing, planning`,
     `- In [action] lines describing something happening to or around the player, address the player as "you" (second person). Example: "He gestures vaguely at your entire being."`,
-    `- When a conversation meaningfully shifts a party member's bond with the player (positively or negatively), append: [reputation: npc="Name" action="description"]`,
+    `- When a conversation meaningfully shifts how a party member gets on with the player or with another party member (positively or negatively), append: [bond: a="Party Member" b="${ctx.playerName} or another party member" by="-20 to 20" as="what they are to each other, only when that is new" why="a few words"]. Most conversations change nothing.`,
     ``,
     `Current game state: ${ctx.gameActiveState}`,
     `</party_rules>`,

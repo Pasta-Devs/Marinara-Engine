@@ -46,11 +46,11 @@ try {
       .map((message) => message.content)
       .join("\n");
   const before = prompt(brief);
-  assert.doesNotMatch(before, /got away from an earlier fight/, "a game keeping none is asked as before");
+  assert.doesNotMatch(before, /escaped from an earlier fight/, "a game keeping none is asked as before");
   const text = prompt({ ...brief!, returning: encounterReturningNames(kept) });
   assert.match(
     text,
-    /- Enemies that got away from an earlier fight, which the Engine keeps as they left it: Captain Voss, Cult Thug\. One of them back in this fight is written under exactly that name, never a new one or a new title;/,
+    /- These enemies escaped from an earlier fight, and the Engine saved the state they left in: Captain Voss, Cult Thug\. If one of them returns in this fight, write it under exactly that name, never a new name or a new title\./,
   );
 
   // ── Kept under that name, it comes back as it left ──

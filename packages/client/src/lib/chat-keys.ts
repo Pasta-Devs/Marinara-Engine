@@ -19,6 +19,8 @@ export const chatKeys = {
   /** Under `messages`, so whatever refreshes the transcript refreshes this count too. */
   summaryBacklog: (chatId: string, coverageKey: string) =>
     [...chatKeys.messages(chatId), "summaryBacklog", coverageKey] as const,
+  /** Under `messages`: how many messages a tracker backfill can read. */
+  trackerBackfillCount: (chatId: string) => [...chatKeys.messages(chatId), "trackerBackfillCount"] as const,
   /** Under `messages`, so an edit, swipe or delete rechecks which summaries no longer match their messages. */
   summaryStale: (chatId: string, entriesKey: string) =>
     [...chatKeys.messages(chatId), "summaryStale", entriesKey] as const,
@@ -32,6 +34,8 @@ export const chatKeys = {
   professorMari: () => [...chatKeys.all, "professorMari"] as const,
   personaAttributions: (chatId: string) => [...chatKeys.all, "personaAttributions", chatId] as const,
   memories: (chatId: string) => [...chatKeys.all, "memories", chatId] as const,
+  /** Which model embeds the chat's memories: it follows the chat's connection. */
+  memoryEmbeddingSource: (chatId: string) => [...chatKeys.memories(chatId), "embedding-source"] as const,
   notes: (chatId: string) => [...chatKeys.all, "notes", chatId] as const,
   influences: (chatId: string) => [...chatKeys.all, "influences", chatId] as const,
   /** Every chat group's `group`. */

@@ -327,6 +327,10 @@ export interface AgentCallDebugEvent {
   messages?: AgentCallDebugMessage[];
   tools?: string[];
   round?: number;
+  /** The part of a run that makes several narrow calls which this one is, such as a Beholder lane. */
+  lane?: string;
+  /** The error is of a retry; an answered retry says so by its stage. */
+  retry?: boolean;
   promptTokens?: number;
   completionTokens?: number;
   reasoningTokens?: number;
@@ -338,6 +342,8 @@ export interface AgentCallDebugEvent {
   finishReason?: string | null;
   response?: string;
   responsePreview?: string;
+  /** What the model thought before its answer, bounded; also on the error of a call that failed after thinking. */
+  thinking?: string;
   error?: string;
   batchedAgentTypes?: string[];
 }
@@ -374,6 +380,8 @@ export interface AgentContext {
    * actually holding the sword.
    */
   narrationOverride?: string;
+  /** The messages are one stretch of the story, read in full, and not the history of one reply (a tracker backfill). */
+  isStoryStretch?: boolean;
   chatId: string;
   chatMode: string;
   /** Prompt wrapper format selected for this generation. */
@@ -387,7 +395,8 @@ export interface AgentContext {
     id?: string;
     role: string;
     content: string;
-    characterId?: string;
+    /** Null when the Narrator said it (`messageSpeakerId`). */
+    characterId?: string | null;
     /** Speaker label for agent history; set only when the message has exactly one speaker. */
     speakerName?: string;
     /** Tracker state snapshot for this message (if any). */
@@ -395,6 +404,11 @@ export interface AgentContext {
     /** When the message was sent; Conversation history shows it as the main prompt's `[DD.MM HH:MM]`. */
     createdAt?: string;
   }>;
+  /**
+   * The reply a re-run is for, which `recentMessages` leaves out: agents read it as `mainResponse`, and those that may
+   * edit messages get its ID from here.
+   */
+  retriedReply?: AgentContext["recentMessages"][number];
   /** The main response text (available for post-processing agents) */
   mainResponse: string | null;
   /** Speaker-attributed response segments when Roleplay Name Prefix is enabled. */
@@ -483,7 +497,9 @@ export interface AgentContext {
     scenario?: string;
     /** Sent instead of the card when the agent's Persona source is set to Public Face. */
     publicFace?: string;
-    personaStats?: { enabled: boolean; bars: Array<{ name: string; value: number; max: number; color: string }> };
+    personaStats?: { enabled: boolean; bars: import("./persona.js").PersonaStatBar[] };
+    /** The persona card's tracker custom fields, with the notes only Persona Stats gets (#11940). */
+    customFields?: import("./character.js").CharacterTrackerCustomFieldDefault[];
     /** The persona's Wardrobe outfits and Forms and the worn ones, for Persona Stats changing them (#10465). */
     wardrobe?: PersonaWardrobeChoices;
     rpgStats?: {
@@ -681,7 +697,7 @@ export type AgentModelSource = "agent" | "chat-setting" | "default" | "chat" | "
 
 /** Why the pipeline would skip the agent instead of running it on another model. */
 export type AgentModelUnavailableReason =
-  "deleted" | "no_model" | "no_base_url" | "local_unavailable" | "utility_unavailable";
+  "deleted" | "permission" | "no_model" | "no_base_url" | "local_unavailable" | "utility_unavailable";
 
 export interface AgentModelSummaryConnection {
   connectionId: string;

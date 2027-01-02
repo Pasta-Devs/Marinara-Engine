@@ -508,7 +508,7 @@ try {
       conditions = 0;
     const visit = (node: any): void => {
       if (!node || typeof node !== "object") return;
-      if (node.type === "object" && node.properties?.on && node.properties?.against) {
+      if (node.type === "object" && node.properties?.on?.enum && node.properties?.against) {
         assert.ok(node.properties.on.enum.includes("falls"));
         const rule = node.allOf?.find((one: any) => one.if?.properties?.on?.const === "falls");
         assert.deepEqual(rule?.then, {

@@ -94,7 +94,7 @@ export function reorderConnectionGroups<R extends ConnectionModelRow>(
 /**
  * One group per Connection, in account order (empty Connections included), plus the standalone rows.
  * A Model that borrows credentials (a decision row) sits under its lender's Connection.
- * Chat and image Models of one key share a group (concept decision 20).
+ * Chat and image Models of one key share a group.
  */
 export function groupModelsByAccount<R extends ConnectionModelRow>(
   rows: readonly R[],
@@ -169,30 +169,6 @@ export function subgroupByUpstream<R extends { model?: string | null }>(
   }));
   const bare = groups.get(null);
   if (bare) result.push({ upstream: null, rows: bare });
-  return result;
-}
-
-/**
- * The Models of the most recently updated chats: distinct, newest first, at most `limit`.
- * `currentId` (the Model in use) is left out.
- */
-export function recentModels<R extends ConnectionModelRow>(
-  chats: ReadonlyArray<{ connectionId?: string | null; updatedAt?: string | null }>,
-  rows: readonly R[],
-  limit = 3,
-  currentId?: string | null,
-): R[] {
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  const sorted = [...chats].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
-  const seen = new Set<string>();
-  const result: R[] = [];
-  for (const chat of sorted) {
-    const row = chat.connectionId ? byId.get(chat.connectionId) : undefined;
-    if (!row || row.id === currentId || seen.has(row.id)) continue;
-    seen.add(row.id);
-    result.push(row);
-    if (result.length >= limit) break;
-  }
   return result;
 }
 

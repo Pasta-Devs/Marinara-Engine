@@ -337,7 +337,7 @@ for (const raw of WORLD_STARTER_KITS) {
   refused((value) => (value.snapshotVersion = WORLD_SNAPSHOT_VERSION + 1), /newer version/);
   // A snapshot made before rooms drawn by hand (version 1) still reads.
   assert.ok(readWorldSnapshot({ ...structuredClone(snapshot), snapshotVersion: 1 }).ok, "a version 1 snapshot reads");
-  refused((value) => ((value.compiled as { ground: string }).ground += "0"), /ground does not fill/);
+  refused((value) => ((value.compiled as { ground: string }).ground += "0"), /ground does not cover/);
   refused((value) => (value.extra = true), /extra|Unrecognized/i);
   refused((value) => ((value.kit as { id: unknown }).id = 5), /snapshot\.kit/);
   refused((value) => delete value.history, /history/);
@@ -348,18 +348,18 @@ for (const raw of WORLD_STARTER_KITS) {
     const [first, second] = places(value);
     first!.parentId = second!.id;
     second!.parentId = first!.id;
-  }, /inside no place above it/);
-  refused((value) => ((value.compiled as { startId: string }).startId = "nowhere"), /start is no place/);
+  }, /not inside any place in a layer above/);
+  refused((value) => ((value.compiled as { startId: string }).startId = "nowhere"), /start is not one of the places/);
   refused((value) => {
     const compiled = value.compiled as { ground: string };
     compiled.ground = "z" + compiled.ground.slice(1);
-  }, /terrain it does not have/);
+  }, /terrain that the world does not have/);
   refused((value) => ((value.casts as Record<string, unknown>).zz9 = []), /people of a place/);
   refused((value) => {
     const towns = value.towns as Record<string, unknown>;
     const [key] = Object.keys(towns);
     towns.zz9 = towns[key!];
-  }, /town of no settlement/);
+  }, /town for a settlement that does not exist/);
   assert.equal(readWorldSnapshot(null).ok, false);
 }
 

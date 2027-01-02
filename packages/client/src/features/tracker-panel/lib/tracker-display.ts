@@ -1,4 +1,9 @@
-export function visibleText(value: string | number | null | undefined, fallback = "Unknown") {
+import { translate } from "../../../localization/i18n";
+
+export function visibleText(
+  value: string | number | null | undefined,
+  fallback = translate("commandCenter.values.unknown"),
+) {
   if (value === null || value === undefined) return fallback;
   const text = String(value).trim();
   return text.length > 0 ? text : fallback;

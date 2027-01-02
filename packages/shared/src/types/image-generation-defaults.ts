@@ -57,6 +57,11 @@ export interface NovelAiDefaults {
    *  out, so the prompt's style tags lead). */
   referenceType: NovelAiReferenceType;
   /**
+   * Strength of every Precise Reference picture except the style reference, which has its own. NovelAI takes up to 5 on
+   * V5 and up to 1 on V4.5.
+   */
+  referenceStrength: number;
+  /**
    * Most Precise Reference pictures one image sends, the style reference included (each costs NovelAI 5 Anlas per
    * image). Null: no limit. 0 sends none, not even the style reference.
    */

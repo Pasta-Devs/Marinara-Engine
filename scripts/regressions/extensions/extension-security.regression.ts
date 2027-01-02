@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fsPromises from "node:fs/promises";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -16,7 +17,10 @@ import {
   getPersonalExtensionPolicy,
   setExternalExtensionsEnabled,
 } from "../../../packages/server/src/services/extensions/personal-extension-policy.service.js";
-import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/platform/personal-extension-sandbox.js";
+import {
+  getPersonalExtensionSandboxStatus,
+  spawnSandboxedPersonalExtension,
+} from "../../../packages/server/src/platform/personal-extension-sandbox.js";
 import { createPersonalExtensionSettingsStorage } from "../../../packages/server/src/services/extensions/personal-extension-settings.service.js";
 import { createPersonalExtensionsStorage } from "../../../packages/server/src/services/extensions/personal-extension-storage.service.js";
 import { PersonalServerExtensionRuntime } from "../../../packages/server/src/services/extensions/personal-server-extension-runtime.js";
@@ -73,16 +77,16 @@ const professorMariSource = readSource(
 const localization = JSON.parse(localizationSource) as Record<string, string>;
 assert.equal(
   localization["settings.personalExtensions.safety"],
-  "Marinara runs only approved versions of Personal Extensions.",
+  "Marinara runs only approved versions of personal extensions.",
 );
 assert.match(clientSettingsSource, /t\("settings\.personalExtensions\.safety"\)/u);
 assert.match(
   localization["settings.personalExtensions.approval.browser"]!,
-  /read-only active chat and Character IDs\./u,
+  /read-only active chat and character IDs\./u,
 );
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
-assert.match(localizationSource, /Read active Character cards/u);
-assert.match(localizationSource, /Read active Persona/u);
+assert.match(localizationSource, /Read active character cards/u);
+assert.match(localizationSource, /Read active persona/u);
 assert.match(localizationSource, /Full page access/u);
 assert.match(localizationSource, /call same-origin Marinara APIs with your current session/u);
 assert.match(clientSettingsSource, /mode="personal"/u);
@@ -190,6 +194,14 @@ assert.match(sandboxSource, /--permission/u);
 assert.match(sandboxSource, /--unshare-all/u);
 assert.match(sandboxSource, /macos-seatbelt/u);
 assert.match(sandboxSource, /linux-bubblewrap/u);
+// The macOS profile names the system services it allows instead of allowing all of them, so a server extension
+// cannot reach a service that would act on its behalf outside the sandbox.
+assert.doesNotMatch(sandboxSource, /\(allow mach-lookup\)/u, "no blanket mach-lookup in the extension profile");
+assert.match(sandboxSource, /MACOS_SANDBOX_MACH_SERVICES/u, "the extension profile uses the shared named-service list");
+// On the desktop app's Node the runner first sheds the app's own bindings (which act outside the sandbox) before any
+// extension code loads, using the same shared source as the data-transform runner; plain Node gets the runner unchanged.
+assert.match(sandboxSource, /ELECTRON_LOCKDOWN_SOURCE/u);
+assert.match(sandboxSource, /program\.electron[\s\S]{0,200}ELECTRON_LOCKDOWN_SOURCE/u);
 
 assert.match(professorMariSource, /Never claim to approve, enable, or run an extension/u);
 assert.doesNotMatch(professorMariSource, /personal_extension\.approve|personal_extension\.enable/u);
@@ -407,7 +419,7 @@ try {
   assert.equal(rawApprovalAttempt.ok, false);
   assert.match(
     JSON.stringify(rawApprovalAttempt.validation),
-    /cannot mutate Personal Extensions through raw DB actions/u,
+    /cannot mutate personal extensions through raw DB actions/u,
   );
 
   const sandbox = getPersonalExtensionSandboxStatus();
@@ -506,6 +518,27 @@ try {
       networkBlocked: true,
     });
     console.log(`Server extension sandbox runtime proof passed with ${sandbox.backend}.`);
+
+    // A sandbox whose files cannot be written (a full disk) leaves no folder behind: its caller gets no cleanup handle.
+    const sandboxTemp = join(storageDir, "sandbox-temp");
+    mkdirSync(sandboxTemp);
+    const previousTmpdir = process.env.TMPDIR;
+    const writeFile = fsPromises.writeFile;
+    process.env.TMPDIR = sandboxTemp;
+    fsPromises.writeFile = async (path, ...rest) => {
+      if (String(path).includes("marinara-extension-sandbox-")) throw new Error("no space left");
+      return writeFile(path, ...rest);
+    };
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(spawnSandboxedPersonalExtension(), /no space left/u);
+      assert.deepEqual(readdirSync(sandboxTemp), [], "a sandbox that could not be set up leaves no folder behind");
+    } finally {
+      fsPromises.writeFile = writeFile;
+      syncBuiltinESMExports();
+      if (previousTmpdir === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = previousTmpdir;
+    }
   }
 
   await setExternalExtensionsEnabled(db, false);

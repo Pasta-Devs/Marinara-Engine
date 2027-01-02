@@ -135,6 +135,7 @@ function FeaturedFieldTile({
             textClass,
           )}
           previewLineCount={previewLines}
+          expandTitle={accessibleLabel}
           {...lock}
         />
       )}
@@ -153,6 +154,7 @@ export function FeaturedFieldList({
   sizeProfile: TrackerPanelSizeProfile;
   characterIndex: number;
 }) {
+  const { t: localizeUi } = useUiTranslation();
   const { hiddenTrackerFields, hideMode, onUpdateFieldLocks, onUpdateHiddenFields } = useTrackerLockContext();
   const fieldOn = useCharacterTrackerFieldOn();
   const fieldKey = (field: FeaturedCharacterFieldKey) => characterTrackerLockKey(character, characterIndex, field);
@@ -175,29 +177,29 @@ export function FeaturedFieldList({
   };
   const fields = [
     {
-      accessibleLabel: "Mood",
+      accessibleLabel: localizeUi("ui.chat.combinedplayerpanel.mood"),
       icon: <HeartPulse size="0.75rem" />,
       key: "mood" as const,
       onSave: (mood: string) => onUpdate({ ...character, mood }),
-      placeholder: "Mood",
+      placeholder: localizeUi("ui.trackerPanel.charactertrackercard.mood"),
       hidden: fieldHidden("mood"),
       value: character.mood,
     },
     {
-      accessibleLabel: "Look",
+      accessibleLabel: localizeUi("ui.chat.combinedplayerpanel.look"),
       icon: <Eye size="0.75rem" />,
       key: "appearance" as const,
       onSave: (appearance: string) => onUpdate({ ...character, appearance: appearance || null }),
-      placeholder: "Appearance",
+      placeholder: localizeUi("chat.settings.inlineEditor.fields.appearance"),
       hidden: fieldHidden("appearance"),
       value: character.appearance,
     },
     {
-      accessibleLabel: "Outfit",
+      accessibleLabel: localizeUi("ui.chat.combinedplayerpanel.outfit"),
       icon: <Shirt size="0.75rem" />,
       key: "outfit" as const,
       onSave: (outfit: string) => onUpdate({ ...character, outfit: outfit || null }),
-      placeholder: "Outfit",
+      placeholder: localizeUi("ui.trackerPanel.charactertrackercard.outfit"),
       hidden: fieldHidden("outfit"),
       value: character.outfit,
     },

@@ -5,6 +5,7 @@ import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { REQUEST_TIMEOUTS, type RequestTimeoutSettings as Values } from "@marinara-engine/shared";
 import { api, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { SettingsPrimaryButton } from "./SettingControls";
 
@@ -19,7 +20,7 @@ export function RequestTimeoutSettings() {
     onSuccess: (values) => {
       qc.setQueryData(queryKey, values);
       setDraft(null);
-      toast.success(t("settings.timeouts.saved"));
+      toast.success(t(RUNS_ON_PHONE ? "settings.timeouts.savedReopenApp" : "settings.timeouts.saved"));
     },
     onError: (error) => toast.error(getPrivilegedActionErrorMessage(error, t("settings.timeouts.saveFailed"))),
   });
@@ -45,12 +46,14 @@ export function RequestTimeoutSettings() {
               disabled={save.isPending}
               ariaLabel={t(`settings.timeouts.${key}`)}
               onCommit={(value) => setDraft((current) => ({ ...(current ?? values), [key]: value }))}
-              className="w-24 shrink-0 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
+              className="mari-chrome-field mari-chrome-field--compact w-24 shrink-0"
             />
           </label>
         );
       })}
-      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("settings.timeouts.restart")}</p>
+      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+        {t(RUNS_ON_PHONE ? "settings.timeouts.reopenApp" : "settings.timeouts.restart")}
+      </p>
       <SettingsPrimaryButton disabled={!draft || save.isPending} onClick={() => save.mutate(values)} className="w-full">
         <Save size="0.8125rem" />
         {t("settings.timeouts.save")}

@@ -3,15 +3,18 @@ import { ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react";
 import { compareCapabilityPackageVersions } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { cn } from "../../../lib/utils";
 import { librarySortOption } from "../../../lib/library-sort-options";
 import { Select } from "../../ui/Select";
+import { PackageStartState } from "../PackageStartState";
 import { AgentReleaseNoteList } from "../AgentReleaseNoteList";
 import { AgentUpdateFailure, AgentUpdateStatus, type AgentUpdateResult } from "../AgentUpdateDialog";
 import {
   formatBytes,
   checkReasonOf,
   hasUpdate,
+  runnableFirst,
   sectionHintKey,
   sectionLabelKey,
   typeLabelKey,
@@ -49,12 +52,14 @@ function sortEntries(
   installedAt: (id: string) => string = () => "",
 ): readonly OrganizerEntry[] {
   if (key === "store") return entries;
-  return [...entries].sort((a, b) =>
-    key === "size"
-      ? b.artifact.bytes - a.artifact.bytes
-      : key === "newest"
-        ? installedAt(b.manifest.id).localeCompare(installedAt(a.manifest.id))
-        : (key === "name-desc" ? -1 : 1) * a.manifest.name.localeCompare(b.manifest.name),
+  return runnableFirst(
+    [...entries].sort((a, b) =>
+      key === "size"
+        ? b.artifact.bytes - a.artifact.bytes
+        : key === "newest"
+          ? installedAt(b.manifest.id).localeCompare(installedAt(a.manifest.id))
+          : (key === "name-desc" ? -1 : 1) * a.manifest.name.localeCompare(b.manifest.name),
+    ),
   );
 }
 
@@ -67,7 +72,7 @@ function SortSelect({ value, keys, onChange }: { value: SortKey; keys: SortKey[]
         onChange={(next) => onChange(next as SortKey)}
         title={localizeUi("ui.panels.agentspanel.sortOrder")}
         label={localizeUi("ui.panels.agentspanel.sortOrder")}
-        className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-9 py-0 pl-2.5 pr-7 text-xs [&>svg]:hidden"
+        className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-9 pr-7 [&>svg]:hidden"
         searchable={false}
         options={keys.map((key) =>
           key === "name-asc" || key === "name-desc" || key === "newest"
@@ -157,6 +162,7 @@ export function InstalledPage({ entries }: { entries: readonly OrganizerEntry[] 
                         · {localizeUi("ui.agents.organizer.onInChats", { count: chatCountById.get(entry.manifest.id) })}
                       </>
                     )}
+                    {checkReasonOf(installed) === null && <PackageStartState pkg={installed} />}
                     {checkReasonOf(installed) !== null && (
                       <>
                         {" "}
@@ -299,11 +305,23 @@ export function UpdatesPage({
                 key={entry.manifest.id}
                 entry={entry}
                 action={run ? <AgentUpdateStatus result={result} /> : undefined}
-                meta={`${localizeUi("ui.agents.organizer.versionChange", { from: installedVersion, to: entry.manifest.version })}${
-                  entry.manifest.restartRequired
-                    ? ` · ${localizeUi("ui.agents.agentupdatedialog.restartRequired")}`
-                    : ""
-                }`}
+                meta={
+                  <>
+                    {localizeUi("ui.agents.organizer.versionChange", {
+                      from: installedVersion,
+                      to: entry.manifest.version,
+                    })}
+                    {entry.manifest.restartRequired &&
+                      (RUNS_ON_PHONE ? (
+                        // A line of its own, whole: a phone's row is too narrow for both.
+                        <span className="block whitespace-normal">
+                          {localizeUi("ui.agents.agentupdatedialog.thenReopenApp")}
+                        </span>
+                      ) : (
+                        ` · ${localizeUi("ui.agents.agentupdatedialog.restartRequired")}`
+                      ))}
+                  </>
+                }
               >
                 {result?.status === "failed" && (
                   <AgentUpdateFailure error={result.error} disabled={pending} onRetry={() => onRetry(entry)} />

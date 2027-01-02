@@ -124,10 +124,6 @@ export type RoleplayReplyReaderOptions = {
   keepDm?: (dm: { chatId: string; characterId?: string | null; characterName: string }) => boolean;
   /** Keep this influence the reply used; every one when omitted. */
   keepInfluence?: (influence: RoleplayConnectedInfluence) => boolean;
-  /** Clip each embedded text to this many characters (4000 when omitted). */
-  dmMaxChars?: number;
-  /** Clip the narration around the texts (and its documents) to this many characters in all, so a long scene never cuts off a text. */
-  narrationMaxChars?: number;
 };
 
 export function conversationPromptHistoryContent(
@@ -145,39 +141,24 @@ export function conversationPromptHistoryContent(
     const saved = typeof message.content === "string" ? message.content : "";
     // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is. Brackets,
     // not a tag: the seeded "Clean HTML (Outgoing Prompt)" regex strips tags from history before the model sees it.
-    const dmMaxChars = reader.dmMaxChars ?? 4000;
     const sentDms = getRoleplayDirectMessages(extra)
       .filter(({ dm }) => !reader.keepDm || reader.keepDm(dm))
       .map(({ activity, command, dm, index }) => ({
         index,
         offset: Math.min(getRoleplayCommandContentOffset(saved, activity), saved.length),
-        text: `[${dm.private ? "Private text" : "Text"} message from ${dm.characterName}${typeof dm.groupName === "string" && dm.groupName ? ` in the group chat "${chatNameForHistory(dm.groupName)}"` : ""}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
+        text: `[${dm.private ? "Private text" : "Text"} message from ${dm.characterName}${typeof dm.groupName === "string" && dm.groupName ? ` in the group chat "${chatNameForHistory(dm.groupName)}"` : ""}]\n${command.message}\n[End of text message]`,
       }))
       // In reading order; DMs at the same place in the order they were sent.
       .sort((a, b) => a.offset - b.offset || a.index - b.index);
-    // The narration's share is spent in reading order; past it, the rest of the narration goes and the texts stay.
-    let narrationLeft = reader.narrationMaxChars ?? Number.POSITIVE_INFINITY;
-    const narration = (slice: string) => {
-      if (slice.length <= narrationLeft) {
-        narrationLeft -= slice.length;
-        return slice;
-      }
-      const kept = narrationLeft > 0 ? `${slice.slice(0, narrationLeft).trimEnd()}…` : "";
-      narrationLeft = 0;
-      return kept;
-    };
     // Built from slices of the saved text, so trimming around one DM never moves the place of the next.
     const parts: string[] = [];
     let from = 0;
     for (const { offset, text } of sentDms) {
       const between = saved.slice(from, offset);
-      parts.push(narration(from === 0 ? between.trimEnd() : between.trim()), text);
+      parts.push(from === 0 ? between.trimEnd() : between.trim(), text);
       from = offset;
     }
-    const content =
-      sentDms.length > 0
-        ? [...parts, narration(saved.slice(from).trimStart())].filter(Boolean).join("\n\n")
-        : narration(saved);
+    const content = sentDms.length > 0 ? [...parts, saved.slice(from).trimStart()].filter(Boolean).join("\n\n") : saved;
     if (Array.isArray(documents))
       return [
         // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
@@ -187,11 +168,8 @@ export function conversationPromptHistoryContent(
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")
-          .map((document) => narration(`Document: ${document.title}\n${document.content}`))
-          .filter(Boolean),
-        ...getRoleplayArtifacts(extra)
-          .map(({ artifact }) => narration(`Artifact: ${artifact.memory}`))
-          .filter(Boolean),
+          .map((document) => `Document: ${document.title}\n${document.content}`),
+        ...getRoleplayArtifacts(extra).map(({ artifact }) => `Artifact: ${artifact.memory}`),
       ].join("\n\n");
   }
   if (chatMode === "conversation" && message.role === "assistant") {
@@ -211,8 +189,6 @@ export function conversationPromptHistoryContent(
   }
   return typeof message.content === "string" ? message.content : "";
 }
-
-const SENT_SELFIE_DESCRIPTION_MAX_CHARS = 600;
 
 // A field label starts a line: a word and up to two more words or numbers, then a colon ("camera: …", "Shot_1: …",
 // "Shot 1: …", "Aspect Ratio: …", "OVERALL_SOUNDSCAPE: …"). A link ("https://…") is not one.
@@ -329,17 +305,17 @@ function videoPromptWords(prompt: string, speakerNameParts: ReadonlySet<string>)
   return stripFieldLabels(stripBracketedCues(text), speakerNameParts);
 }
 
+/** A video message a character sent: it names its sender (Roleplay scene clips don't). */
+export function isSentVideoAttachment(attachment: PromptAttachment): boolean {
+  return attachment.type === "video" && !!attachment.characterName?.trim();
+}
+
 /**
  * History notes for video messages a character sent, so the next reply knows a clip went out and
  * what it shows. Only Conversation video messages name a sender; Roleplay scene clips stay hidden
  * like Illustrator images. `speakerNames` are the chat's characters and persona, so a line such as "Alice: …" in
  * the prompt keeps its speaker; the sender always counts.
  */
-/** A video message a character sent: it names its sender (Roleplay scene clips don't). */
-export function isSentVideoAttachment(attachment: PromptAttachment): boolean {
-  return attachment.type === "video" && !!attachment.characterName?.trim();
-}
-
 export function formatSentVideoNotes(
   attachments: PromptAttachment[] | undefined,
   speakerNames: readonly string[] = [],
@@ -356,8 +332,7 @@ export function formatSentVideoNotes(
       nameParts.delete("");
       const description = videoPromptWords(attachment.prompt ?? "", nameParts)
         .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+        .trim();
       return `\n[${attachment.characterName!.trim()} sent a video message${description ? `: ${description}` : ""}]`;
     })
     .join("");
@@ -381,8 +356,7 @@ export function formatSentSelfieNotes(attachments: PromptAttachment[] | undefine
         (typeof attachment.prompt === "string" ? attachment.prompt : "").split(/\n\s*\n/)[0]!
       )
         .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+        .trim();
       // Selfies saved before the sender was recorded have no name; their note stays unattributed.
       const sender = text(attachment.characterName);
       // A group selfie names the others in it; stored extra is unchecked, so keep only the strings.
@@ -405,7 +379,7 @@ export function formatSentGalleryPictureNotes(attachments: PromptAttachment[] | 
     )
     .map((attachment) => {
       const sender = text(attachment.characterName);
-      const description = text(attachment.description).slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+      const description = text(attachment.description);
       return `\n[${sender ? `${sender} sent` : "Sent"} a picture from their Gallery${description ? `: ${description}` : ""}]`;
     })
     .join("");
@@ -436,14 +410,6 @@ export function appendSentMediaNotes(
 }
 
 /**
- * A user message's history text with notes for the selfies the user's persona sent (#10507). Uploaded photos have
- * their own path (vision or captions), so only `selfie_*` pictures get a note here.
- */
-export function appendSentSelfieNotes(content: string, attachments: PromptAttachment[] | undefined): string {
-  return joinMediaNotes(content, formatSentSelfieNotes(attachments));
-}
-
-/**
  * History notes for pictures the user made with Generate a picture. The sender is the persona the message was sent
  * as (`senderName`); without one, `{{user}}` stays literal and the history macro pass turns it into the current
  * persona's name. Pictures without `pictureUse` (older ones, plain uploads) get no note.
@@ -470,10 +436,7 @@ export function formatSentPictureNotes(
         !text(attachment.descriptionGalleryId) || text(attachment.descriptionGalleryId) === text(attachment.galleryId)
           ? text(attachment.description)
           : "";
-      const description = (typed || (text(attachment.prompt).split(/\n\s*\n/)[0] ?? ""))
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+      const description = (typed || (text(attachment.prompt).split(/\n\s*\n/)[0] ?? "")).replace(/\s+/g, " ").trim();
       const suffix = description ? `: ${description}` : "";
       return attachment.pictureUse === "sent"
         ? `\n[${sender} sent a picture${suffix}]`

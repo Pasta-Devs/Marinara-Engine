@@ -35,14 +35,14 @@ export async function fetchBotBrowserJson(url: string | URL, options: BotBrowser
   const target = new URL(url);
   const normalizedHosts = new Set(allowedHosts.map((host) => host.toLowerCase()));
   if (target.protocol !== "https:" || !normalizedHosts.has(target.hostname)) {
-    throw new Error(`Card Browser JSON request rejected untrusted host: ${target.hostname || "(missing)"}`);
+    throw new Error(`Card browser JSON request rejected untrusted host: ${target.hostname || "(missing)"}`);
   }
 
   const controller = new AbortController();
   const abortFromCaller = () => controller.abort(callerSignal?.reason);
   if (callerSignal?.aborted) abortFromCaller();
   else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
-  const timeout = setTimeout(() => controller.abort(new Error("Card Browser request timed out")), timeoutMs);
+  const timeout = setTimeout(() => controller.abort(new Error("Card browser request timed out")), timeoutMs);
   const headers = new Headers(request.headers);
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
   if (!headers.has("User-Agent")) headers.set("User-Agent", `MarinaraEngine/${APP_VERSION}`);

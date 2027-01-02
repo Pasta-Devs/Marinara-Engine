@@ -14,14 +14,7 @@ export function isEditableText(ext?: string) {
   return TEXT_EXTS.has(ext ?? "");
 }
 
-/**
- * Return the appropriate Lucide icon for a file extension.
- *
- * @param ext - Lower-case extension including dot (e.g. ".png", ".mp3")
- * @param className - Optional Tailwind class for styling
- * @param size - Optional icon size
- * @returns A Lucide icon component
- */
+/** The Lucide icon for a file extension (lower case with its dot, such as ".png"). */
 export function FileIcon({ ext, className, size }: { ext?: string; className?: string; size?: string | number }) {
   if (isImage(ext)) {
     return <FileImage className={className} size={size} />;
@@ -36,13 +29,8 @@ export function FileIcon({ ext, className, size }: { ext?: string; className?: s
 }
 
 /**
- * Recursively count files and folders inside a tree node.
- *
- * Used by the delete-confirmation modal to warn how many items
- * a folder contains (including nested sub-folders).
- *
- * @param node - Tree node to count
- * @returns Total number of files + folders under this node
+ * Recursively count files and folders inside a tree node, so the delete confirmation can warn how
+ * many items go with it.
  */
 export function countItems(node: TreeNode): number {
   if (node.type === "file") return 1;

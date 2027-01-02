@@ -61,7 +61,6 @@ import {
   type PersonaFields as StoredPersonaFields,
 } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -123,6 +122,8 @@ export type PromptMacroMessage = {
   id?: string | null;
   content: string;
   characterId?: string | null;
+  /** Whom {{char}} means when the message is no character's own: a Narrator reply keeps the one it is saved under. */
+  macroCharacterId?: string | null;
 };
 
 export type PromptMacroActivityMessage = {
@@ -140,8 +141,6 @@ export interface MacroResolutionTransaction {
 
 export const MAX_REFERENCED_CHARACTERS = 8;
 export const MAX_REFERENCED_PERSONAS = 8;
-const MAX_REFERENCED_FIELD_CHARS = 8_000;
-const MAX_REFERENCED_LOREBOOK_CHARS = 8_000;
 
 export function normalizeChatMacroVariables(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -371,12 +370,6 @@ export async function memberCardSources(db: DB, memberIds: readonly string[], ch
   });
 }
 
-export function extractPersonaReferenceIds(sources: readonly string[], excludeIds?: ReadonlySet<string>): string[] {
-  return [...collectReferenceMentions(sources, PERSONA_REFERENCE_ID_PATTERN).keys()]
-    .filter((id) => !excludeIds?.has(id))
-    .slice(0, MAX_REFERENCED_PERSONAS);
-}
-
 function referencedCharacterSourceFields(data: CharacterData): string[] {
   const depthPrompt = data.extensions?.depth_prompt?.prompt;
   const convoBehavior = data.extensions?.convoBehavior?.instruction;
@@ -421,29 +414,18 @@ function referencedCharacterMacroContext(macroCtx: MacroContext, data: Character
   return { ...scopePromptMacroContextToCharacter(macroCtx, profile), characterProfiles: [profile] };
 }
 
-function clipReferencedText(value: string, limit: number): string {
-  return value.length <= limit ? value : value.slice(0, limit);
-}
-
 function referencedLorebookBlock(lorebookScan: LorebookScanResult | null, wrapFormat: WrapFormat): string[] {
-  const content = clipReferencedText(
-    (lorebookScan?.activatedEntries ?? [])
-      .map((entry) => entry.content.trim())
-      .filter(Boolean)
-      .join("\n\n"),
-    MAX_REFERENCED_LOREBOOK_CHARS,
-  );
+  const content = (lorebookScan?.activatedEntries ?? [])
+    .map((entry) => entry.content.trim())
+    .filter(Boolean)
+    .join("\n\n");
   return content
     ? [wrapContent(sanitizePromptLeaf(content, wrapFormat), "attached_lorebook_context", wrapFormat, 2)]
     : [];
 }
 
 function resolveReferencedField(value: string, macroCtx: MacroContext, wrapFormat: WrapFormat): string {
-  const resolved = resolveMacrosForPreview(
-    clipReferencedText(stripMacroComments(value), MAX_REFERENCED_FIELD_CHARS),
-    macroCtx,
-    { trimResult: false },
-  ).trim();
+  const resolved = resolveMacrosForPreview(stripMacroComments(value), macroCtx, { trimResult: false }).trim();
   return resolved ? sanitizePromptLeaf(resolved, wrapFormat) : "";
 }
 
@@ -1254,7 +1236,8 @@ function macroContextForMessage(
   macroCtx: MacroContext,
   profilesById?: ReadonlyMap<string, CharacterMacroProfile>,
 ): MacroContext {
-  const profile = message.characterId ? profilesById?.get(message.characterId) : undefined;
+  const characterId = message.characterId || message.macroCharacterId;
+  const profile = characterId ? profilesById?.get(characterId) : undefined;
   if (!profile) return macroCtx;
   return scopePromptMacroContextToCharacter(macroCtx, profile);
 }

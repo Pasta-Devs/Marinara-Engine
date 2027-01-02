@@ -581,9 +581,12 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
   };
 
   scheduleNext(SERVER_AUTONOMOUS_INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stop();
-  });
+  // A server that already listens takes no hook, so its caller stops the scheduler.
+  if (!app.server?.listening) {
+    app.addHook("onClose", async () => {
+      stop();
+    });
+  }
 
   logger.info("[autonomous-scheduler] Server-side autonomous scheduler started");
 

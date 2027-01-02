@@ -2,6 +2,7 @@
 // an MRPG game under way, and a Legacy game's upgrade to Classic classes.
 import { z } from "zod";
 import {
+  normalizeCharacterLookupName,
   gameRouteRegenerateCharacterSheetSchema,
   type GameSetupConfig,
   readPersonaFields,
@@ -77,7 +78,6 @@ import {
   marinaraJoinPatch,
   partyLibraryDescriptions,
 } from "./marinara-card-classic.service.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import {
   marinaraLegacyGearOffers,
   marinaraLegacyUpgradeBlock,
@@ -100,6 +100,7 @@ import {
 import { resolveGameRuleset, loadRulesetRegistry } from "./ruleset-registry.service.js";
 import type { Journal } from "./journal.service.js";
 import { buildFallbackGameCharacterCard } from "./game-party-cards.js";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
 import type { DB } from "../../db/connection.js";
 
 export function createGameParty(db: DB) {
@@ -496,7 +497,7 @@ export function createGameParty(db: DB) {
           provider,
           [
             { role: "system", content: prompt.system, contextKind: "prompt" },
-            { role: "user", content: prompt.user, contextKind: "prompt" },
+            userMessageWithTexts(prompt.user, [...descriptions.values()]),
           ],
           requestOptions,
           "Classic upgrade temperaments",
@@ -869,17 +870,12 @@ export function createGameParty(db: DB) {
     }
 
     // Merge this recruit into the freshest committed party/cards/setup-config from inside the
-    // patchMetadata updater, not the pre-LLM `meta` snapshot. The recruit-card LLM call above can
-    // take several seconds, and a concurrent /party/recruit or /party/remove on the same chat may
-    // commit during that window. Re-reading gamePartyCharacterIds / gameCharacterCards /
-    // gameSetupConfig from the queue-serialized `current` metadata keeps that concurrent change
-    // from being reverted by this blob-level write (#2627, residual concurrency facet of #2613).
-    // The denormalized characterIds mirror rides in the same patchMetadataWithCharacterIds critical
-    // section as the metadata patch, so both are written under the per-chat queue and the returned
-    // chat reflects both — a concurrent party op can neither interleave between the two writes nor
-    // leave characterIds out of sync with the queued-final gamePartyCharacterIds.
-    // `added` reflects the fresh party state inside the queue, not the pre-LLM `alreadyInParty`
-    // snapshot, so a concurrent recruit of the same member during the LLM window is reported honestly.
+    // patchMetadata updater, not the pre-LLM `meta` snapshot, so a concurrent /party/recruit or
+    // /party/remove that committed during the recruit-card LLM call is not reverted (#2613, #2627).
+    // The denormalized characterIds mirror is written in the same patchMetadataWithCharacterIds
+    // critical section, so it cannot fall out of sync with gamePartyCharacterIds. `added` reflects
+    // the fresh party state inside the queue, so a concurrent recruit of the same member is reported
+    // honestly.
     let added = false;
     const updatedSession = await chats.patchMetadataWithCharacterIds(chat.id, (current) => {
       const {
@@ -987,14 +983,10 @@ export function createGameParty(db: DB) {
     }
 
     const removed = matches[0]!;
-    // Apply the prune against the freshest committed party inside the patchMetadata updater rather than
-    // the request-time snapshot, so a concurrent /party/recruit (or another /party/remove) committed
-    // during this handler is not reverted by a stale blob write. gameCharacterCards is left untouched —
-    // removing a member never deletes its card — which also preserves a concurrent recruit's freshly
-    // added card (#2627, residual concurrency facet of #2613).
-    // The characterIds mirror rides in the same patchMetadataWithCharacterIds critical section as the
-    // metadata patch, so both writes are serialized under the per-chat queue and the returned chat
-    // reflects both.
+    // Prune the freshest committed party inside the patchMetadata updater, so a concurrent
+    // /party/recruit or /party/remove is not reverted (#2613, #2627). gameCharacterCards is left
+    // untouched, because removing a member never deletes its card. The characterIds mirror is written
+    // in the same patchMetadataWithCharacterIds critical section.
     const updatedSession = await chats.patchMetadataWithCharacterIds(chat.id, (current) => {
       const { patch, mergedChatCharacterIds } = removeMemberFromGameMetadata({
         current,

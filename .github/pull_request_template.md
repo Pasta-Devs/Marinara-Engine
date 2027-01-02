@@ -52,3 +52,7 @@ Closes #
 ## UI evidence (if applicable)
 
 <!-- Add before/after screenshots or recordings for UI changes -->
+
+## Licence
+
+By opening this pull request I agree that my contribution is under AGPL-3.0 with the app store permission in [CONTRIBUTING.md](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/CONTRIBUTING.md#licence-of-your-contribution).

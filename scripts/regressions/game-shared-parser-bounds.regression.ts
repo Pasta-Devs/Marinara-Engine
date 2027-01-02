@@ -4,7 +4,7 @@ import {
   hasVisibleGameNarrationText,
   parseGmTags,
   parseSegmentInventoryUpdates,
-  stripGmTags,
+  stripGmTagsKeepReadables,
 } from "../../packages/shared/src/utils/game-tag-parser.js";
 import { applyGameWidgetUpdate } from "../../packages/shared/src/utils/game-widget-update.js";
 import type { HudWidget } from "../../packages/shared/src/types/game.js";
@@ -37,9 +37,12 @@ for (const opening of ["[qte: Jump | Duck, timer: 5s]", "[qte:\n Jump | Duck,\n 
 }
 assert.equal(parseGmTags("[qte: Bad\nBody, timer: 5s]").qte, null);
 assert.deepEqual(parseGmTags("[qte: Bad [qte:\n Jump, timer: 5s]").qte, { actions: ["Jump"], timer: 5 });
-assert.equal(stripGmTags("İ [COMBAT_RESULT]private[/combat_result] end"), "İ  end");
-assert.equal(stripGmTags("A [COMBAT_RESULT]one[/combat_result] B [combat_result]two[/COMBAT_RESULT] C"), "A  B  C");
-assert.equal(stripGmTags("Before [combat_result]unfinished"), "Before [combat_result]unfinished");
+assert.equal(stripGmTagsKeepReadables("İ [COMBAT_RESULT]private[/combat_result] end"), "İ  end");
+assert.equal(
+  stripGmTagsKeepReadables("A [COMBAT_RESULT]one[/combat_result] B [combat_result]two[/COMBAT_RESULT] C"),
+  "A  B  C",
+);
+assert.equal(stripGmTagsKeepReadables("Before [combat_result]unfinished"), "Before [combat_result]unfinished");
 const inventory = '[inventory: action="add" item="Map" count="1" result="ok" now="1"]';
 assert.deepEqual(
   parseSegmentInventoryUpdates(
@@ -86,7 +89,7 @@ const bounded = (name: string, run: () => void) => {
 };
 const recap = "[combat_result]".repeat(20_000);
 bounded("unclosed combat recaps", () => {
-  assert.equal(stripGmTags(recap), recap);
+  assert.equal(stripGmTagsKeepReadables(recap), recap);
   assert.deepEqual(parseSegmentInventoryUpdates(recap), []);
 });
 for (const tag of [
@@ -109,13 +112,13 @@ for (const tag of [
   const input = `[${tag}:${"\t".repeat(100_000)}`;
   bounded(`unclosed ${tag} with whitespace`, () => {
     assert.equal(parseGmTags(input).cleanContent, `[${tag}:`);
-    assert.equal(stripGmTags(input), `[${tag}:`);
+    assert.equal(stripGmTagsKeepReadables(input), `[${tag}:`);
     assert.deepEqual(parseSegmentInventoryUpdates(input), []);
   });
 }
 bounded("repeated unclosed flat tags", () => {
   const input = "[bg:[ambient:[widget:".repeat(20_000);
-  assert.equal(stripGmTags(input), input);
+  assert.equal(stripGmTagsKeepReadables(input), input);
   assert.equal(parseGmTags(input).cleanContent, input);
 });
 bounded("QTE prefixes before a newline and timer", () => {

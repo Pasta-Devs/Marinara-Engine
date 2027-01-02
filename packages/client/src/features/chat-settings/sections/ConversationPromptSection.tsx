@@ -75,7 +75,7 @@ export function ConversationPromptSection({
                 : localizeUi("ui.chatSettings.conversationpromptsection.defaultConversationPrompt")
             }
             disabled={promptPresets.length === 0}
-            triggerClassName="mari-preset-native-select w-full min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus-visible:ring-[var(--primary)]/40 disabled:cursor-not-allowed disabled:opacity-60"
+            triggerClassName="mari-chrome-field mari-chrome-field--compact w-full min-w-0"
             onChange={(value) => onPromptPresetChange(value || null)}
           />
         </div>
@@ -103,6 +103,7 @@ export function ConversationPromptSection({
 
         <div className="mari-quick-preset-editor">
           <MacroTextarea
+            compact
             showTokenCount
             value={draft}
             onChange={setDraft}
@@ -111,7 +112,7 @@ export function ConversationPromptSection({
             title={localizeUi("ui.chatSettings.conversationpromptsection.editConversationPrompt")}
             placeholder={localizeUi("ui.chatSettings.conversationpromptsection.enterYourCustomConversationPrompt")}
             rows={6}
-            className="mari-editor-field min-h-[9rem] w-full p-3 font-mono text-xs"
+            className="min-h-[9rem] pr-8"
             spellCheck={false}
           />
         </div>

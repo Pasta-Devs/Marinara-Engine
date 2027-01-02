@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  resolveChatPersonaCandidate,
   resolvePersonaStatsFieldSettings,
   type ChatMLMessage,
   nameToXmlTag,
@@ -9,7 +8,6 @@ import {
 import {
   prefixGroupIndividualHistorySpeakers,
   readPersonaSnapshotName,
-  resolveActivePersonaCandidate,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
 import { injectIdentityFallbackMessages } from "../../../packages/server/src/services/generation/character-prompt-context.js";
 import {
@@ -27,7 +25,7 @@ import { wrapContent } from "../../../packages/server/src/services/prompt/format
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import {
   CHARACTERS_REFERENCE_SHEET,
-  listPromptOverrideKeys,
+  getPromptOverrideDef,
 } from "../../../packages/server/src/services/prompt-overrides/index.js";
 import {
   readPreferredCharacterReferenceImage,
@@ -403,27 +401,11 @@ const cases: RegressionCase[] = [
       });
       assert.deepEqual(missingPersonaSheetAndAvatar, { base64: "persona-sprite-bytes", source: "sprite" });
 
-      assert.equal(listPromptOverrideKeys().includes(CHARACTERS_REFERENCE_SHEET.key), true);
+      assert.ok(getPromptOverrideDef(CHARACTERS_REFERENCE_SHEET.key));
       assert.match(
         CHARACTERS_REFERENCE_SHEET.defaultBuilder({ name: "Mira", appearance: "long brown hair" }),
         /production character design sheet for Mira.*Canonical appearance: long brown hair/u,
       );
-    },
-  },
-  {
-    name: "Every chat mode requires an explicit Persona selection",
-    run() {
-      const personas = [
-        { id: "active-persona", isActive: "true" },
-        { id: "selected-persona", isActive: "false" },
-      ];
-
-      for (const mode of ["conversation", "roleplay", "game"]) {
-        assert.equal(resolveChatPersonaCandidate(personas, null, mode), null);
-        assert.equal(resolveActivePersonaCandidate(personas, null, mode), null);
-        assert.equal(resolveChatPersonaCandidate(personas, "missing-persona", mode), null);
-        assert.equal(resolveActivePersonaCandidate(personas, "selected-persona", mode)?.id, "selected-persona");
-      }
     },
   },
   {

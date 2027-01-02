@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, BookOpen, ExternalLink, FileText } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
 import { Modal } from "../ui/Modal";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { renderMarkdownBlocks, applyInlineMarkdown } from "../../lib/markdown";
 import {
@@ -41,7 +42,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "Conexiones",
     conversation: "Conversación",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "Personajes",
     chats: "Chats",
     lorebooks: "Lorebooks",
@@ -62,7 +63,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "Verbindungen",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "Charaktere",
     chats: "Chats",
     lorebooks: "Lorebooks",
@@ -83,7 +84,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "Connexions",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "Personnages",
     chats: "Chats",
     lorebooks: "Lorebooks",
@@ -104,7 +105,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "Conexões",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "Personagens",
     chats: "Chats",
     lorebooks: "Lorebooks",
@@ -125,7 +126,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "Połączenia",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "Postacie",
     chats: "Czaty",
     lorebooks: "Lorebooki",
@@ -146,7 +147,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "Подключения",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "Персонажи",
     chats: "Чаты",
     lorebooks: "Лорбуки",
@@ -167,7 +168,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "接続",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "キャラクター",
     chats: "チャット",
     lorebooks: "ロアブック",
@@ -188,7 +189,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "연결",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "캐릭터",
     chats: "채팅",
     lorebooks: "로어북",
@@ -209,7 +210,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "连接",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "角色",
     chats: "聊天",
     lorebooks: "世界书",
@@ -230,7 +231,7 @@ const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
     connections: "कनेक्शन",
     conversation: "Conversation",
     roleplay: "Roleplay",
-    game: "Game Mode",
+    game: "Game mode",
     characters: "कैरेक्टर",
     chats: "चैट",
     lorebooks: "लोरबुक",
@@ -555,16 +556,12 @@ export function DocsViewerModal({
     if (!heading && packageId && scrollEl) scrollEl.scrollTop = 0;
   };
 
-  // The DOM-augmentation effects below (highlight + Copy buttons) mutate the
-  // committed DOM under `rendered`. That is only safe if React never RECONCILES
-  // the mutated subtree — it must always REMOUNT it. key={selected} alone does
-  // not guarantee that: useDocContent keeps the previous doc as placeholderData,
-  // so `doc` (and therefore `rendered`) can change identity without `selected`
-  // changing — when a newly-selected doc's fetch resolves, or when a refetch
-  // returns changed content. Reconciling against mutated DOM would patch
-  // detached text nodes (stale text) or crash on insertBefore. Keying the
-  // content container by the document revision closes that gap without
-  // mutating render-time refs or relying on React's memo cache semantics.
+  // The DOM-augmentation effects below (highlight + Copy buttons) mutate the committed DOM under
+  // `rendered`, which is only safe if React always REMOUNTS that subtree: reconciling against it
+  // would patch detached text nodes (stale text) or crash on insertBefore. key={selected} alone is
+  // not enough. useDocContent keeps the previous doc as placeholderData, so `doc` can change while
+  // `selected` stays (a new doc's fetch resolves, a refetch returns changed content). Hence the key
+  // by document revision.
   const renderedKey = doc ? `${doc.path}:${doc.updatedAt}` : "no-doc";
 
   // Highlight every occurrence of the live search term in the rendered doc by
@@ -910,7 +907,7 @@ export function DocsViewerModal({
               ))
             )}
           </div>
-          {index && !packageId ? (
+          {index && !packageId && !RUNS_ON_PHONE ? (
             <div className="mt-2 shrink-0 border-t border-[var(--border)]/60 pt-2">
               <p className="text-[0.625rem] text-[var(--muted-foreground)]/70">
                 {localizeUi("ui.modals.docsviewermodal.alsoOnDiskAt")}

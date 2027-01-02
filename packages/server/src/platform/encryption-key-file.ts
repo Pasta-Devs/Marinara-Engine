@@ -1,5 +1,5 @@
 // The saved encryption key, .encryption-key in the data folder (#10605): reading it, saving a new one and keeping it
-// owner-only (key-file-permissions.ts). utils/crypto.ts checks what it holds and makes a new key when none is saved.
+// owner-only (key-file-permissions.ts). secret-cipher.ts checks what it holds and makes a new key when none is saved.
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 

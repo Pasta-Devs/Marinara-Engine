@@ -44,14 +44,13 @@ export function HomeCharacterLibrary({
       {cards.map((card) => (
         <div key={card.id} className="flex min-h-0 min-w-0 flex-col gap-1.5" data-home-library-character={card.id}>
           <CardLibraryPreview
-            compact
             card={{
               ...card,
               title: getCharacterTitle({ name: card.name, comment: card.comment }),
               meta: formatCardLibraryMeta(card.creator, card.version),
               avatarCrop: normalizeAvatarCrop(card.avatarCrop) ?? undefined,
             }}
-            onClick={() => useUIStore.getState().openCharacterLibrary(card.id)}
+            onClick={() => useUIStore.getState().openCharacterDetail(card.id)}
           />
         </div>
       ))}

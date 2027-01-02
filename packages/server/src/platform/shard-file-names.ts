@@ -16,6 +16,8 @@ import { UNASSIGNED_SHARD_KEY, WINDOWS_RESERVED_BASENAMES } from "../db/file-tab
  */
 export function encodeShardKey(rawKey: string): string {
   if (!rawKey) return UNASSIGNED_SHARD_KEY;
+  // Most keys need no encoding, and a grouped table is sorted by these names at every load.
+  if (/^[a-z0-9-]{1,120}$/.test(rawKey) && !WINDOWS_RESERVED_BASENAMES.has(rawKey.toUpperCase())) return rawKey;
   let encoded = "";
   for (const byte of Buffer.from(rawKey, "utf8")) {
     const char = String.fromCharCode(byte);

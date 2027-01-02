@@ -268,9 +268,6 @@ async function findOrCreateRoleplayDmChat(
 
 export class PersonaDmError extends Error {}
 
-/** The longest text a player can send with /dm; longer is refused rather than cut. */
-export const PERSONA_DM_MAX_LENGTH = 4000;
-
 /**
  * The player texts a character from a Roleplay (/dm, #10937). The text goes to the linked Conversation when that link is
  * part of the story, or with `private`, no linked chat or an out-of-character one to a 1:1 chat with the character,
@@ -295,7 +292,6 @@ export async function sendPersonaRoleplayDm(args: {
   // The player typed it: a leading "[12:34]" is theirs, not a copied prompt timestamp.
   const text = args.message.trim();
   if (!text) throw new PersonaDmError("message is required");
-  if (text.length > PERSONA_DM_MAX_LENGTH) throw new PersonaDmError("message is too long");
   const roleplayChat = await args.chats.getById(args.roleplayChatId);
   if (!roleplayChat || roleplayChat.mode !== "roleplay") throw new PersonaDmError("Roleplay chat not found");
 
@@ -352,9 +348,7 @@ export async function sendPersonaRoleplayDm(args: {
   );
   const storyText =
     storySoFar && typeof storySoFar.id === "string"
-      ? stripConversationPromptTimestamps(String(storySoFar.content ?? ""))
-          .trim()
-          .slice(0, 4000)
+      ? stripConversationPromptTimestamps(String(storySoFar.content ?? "")).trim()
       : "";
 
   const linkedChat = args.private || !link?.takesTexts ? null : linkedRow;
@@ -592,9 +586,7 @@ export async function syncPersonaDmReplyCard(
   // holds only commands (a <note>) or nothing is no answer, so a real reply after it is the first.
   const next = rows.slice(textAt + 1).find((row) => row.role === "user" || answersThis(row));
   if (!next || next.role !== "assistant" || next.id !== args.replyMessageId || typeof text.id !== "string") return null;
-  const reply = stripConversationPromptTimestamps(String(next.content ?? ""))
-    .trim()
-    .slice(0, PERSONA_DM_MAX_LENGTH);
+  const reply = stripConversationPromptTimestamps(String(next.content ?? "")).trim();
   if (!reply) return null;
   // Bound to this text before any other write, which may fail, so a saved swipe of it never answers another text later.
   if (requestedExtra.roleplayPersonaDmTextId !== text.id) {
@@ -915,7 +907,7 @@ async function runRoleplayDmCommand(
   command: DirectMessageCommand,
   args: Parameters<typeof handleRoleplayDmCommand>[0],
 ): Promise<void> {
-  const messageText = stripConversationPromptTimestamps(command.message).trim().slice(0, 4000);
+  const messageText = stripConversationPromptTimestamps(command.message).trim();
   const targetCharId = command.resolvedCharacterId ?? null;
   const targetName = command.resolvedCharacterName ?? command.character.trim();
 
@@ -929,9 +921,7 @@ async function runRoleplayDmCommand(
     .reverse()
     .find((message) => message.role === "user" && !isMessageHiddenFromAI(message));
   const sourceUserText = sourceUserMessage
-    ? stripConversationPromptTimestamps(String(sourceUserMessage.content ?? ""))
-        .trim()
-        .slice(0, 4000)
+    ? stripConversationPromptTimestamps(String(sourceUserMessage.content ?? "")).trim()
     : "";
 
   // The DM below then makes the character the last speaker, as before.
@@ -999,8 +989,8 @@ async function runRoleplayDmCommand(
   const inLinkedCast = !!linkedRow && parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId);
   const inStoryCast = inLinkedCast || parseChatCharacterIdsForDm(roleplayNow.characterIds).includes(targetCharId);
   // A private chat is for the story's people only: a library character outside both casts fails (the activity says
-  // so). `to` is new with #10937, so it refuses a stranger with or without a link; so does a linked Roleplay and a
-  // stale link (the Conversation was relinked elsewhere). Only an unlinked Roleplay keeps the old open DM.
+  // so). `to` (#10937) refuses a stranger with or without a link; so does a linked Roleplay and a stale link (the
+  // Conversation was relinked elsewhere). Only an unlinked Roleplay keeps the open DM.
   const staleLink = !linkedRow && typeof roleplayNow.connectedChatId === "string" && !!roleplayNow.connectedChatId;
   if ((command.to === "private" || staleLink || linkedRow) && !inStoryCast) {
     throw new PersonaDmError("private DM target is not in the story or its linked chat");

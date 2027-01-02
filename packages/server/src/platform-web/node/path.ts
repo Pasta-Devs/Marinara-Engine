@@ -2,6 +2,7 @@
 // process.cwd() reports there. utils/posix-path.ts already gives node:path's answers for most calls; this adds the rest
 // the code makes. No path on a phone is a Windows path, so win32 refuses every use: the checks that turn to it for a
 // path that looks like one (utils/security.ts, utils/app-folder.ts) then refuse that path, as they do when it escapes.
+// Ported code: Node.js (see scripts/ported-sources.json)
 import type * as NodePath from "node:path";
 import { basename as lastPart, dirname, extname, join, normalize } from "../../utils/posix-path.js";
 import type { StandsInFor } from "../shape.js";

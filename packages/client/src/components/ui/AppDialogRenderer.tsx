@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
 import { Avatar } from "./Avatar";
 import { Checkbox } from "./Checkbox";
+import { Input } from "./Input";
 import { dismissActiveDialog, resolveActiveDialog } from "../../lib/app-dialogs";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -100,26 +101,26 @@ export function AppDialogRenderer() {
                 />
               </div>
             )}
-            <input
+            <Input
               ref={promptInputRef}
               value={promptValue}
               onChange={(event) => setPromptValue(event.target.value)}
               placeholder={shown.placeholder}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm text-[var(--foreground)] outline-none max-sm:text-base transition-colors focus:border-[var(--primary)]"
+              className="w-full"
             />
             <div className="flex flex-row-reverse items-center justify-start gap-2 max-sm:flex-col max-sm:items-stretch">
               <button
                 type="submit"
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass}`}
               >
-                {shown.confirmLabel ?? "Confirm"}
+                {shown.confirmLabel}
               </button>
               <button
                 type="button"
                 onClick={dismissActiveDialog}
                 className="rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
             </div>
           </form>
@@ -139,7 +140,7 @@ export function AppDialogRenderer() {
                 onClick={() => resolveActiveDialog(shown.option ? { option: optionChecked } : true)}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass} ${chatControlClass}`}
               >
-                {shown.confirmLabel ?? "Confirm"}
+                {shown.confirmLabel}
               </button>
               <button
                 type="button"
@@ -147,7 +148,7 @@ export function AppDialogRenderer() {
                 onClick={dismissActiveDialog}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] ${chatControlClass}`}
               >
-                {shown.cancelLabel ?? "Cancel"}
+                {shown.cancelLabel}
               </button>
             </div>
           </div>
@@ -160,7 +161,7 @@ export function AppDialogRenderer() {
               onClick={() => resolveActiveDialog(undefined)}
               className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass}`}
             >
-              {shown.confirmLabel ?? "OK"}
+              {shown.confirmLabel}
             </button>
           </div>
         )}
@@ -219,7 +220,7 @@ export function AppDialogRenderer() {
               onClick={dismissActiveDialog}
               className="w-full rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
             >
-              {shown.cancelLabel ?? "Cancel"}
+              {shown.cancelLabel}
             </button>
           </div>
         )}

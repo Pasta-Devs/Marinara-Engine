@@ -1,4 +1,4 @@
-// ProviderIcon — a service's tile: its bundled brand icon (decision 34c), else an icon or its initials
+// ProviderIcon — a service's tile: its bundled brand icon, else an icon or its initials
 import { useState, type CSSProperties } from "react";
 import {
   AudioLines,
@@ -87,6 +87,7 @@ const BRANDS: Record<string, string> = {
   togetherai: "together",
   atlas: "atlascloud",
   seedance: "bytedance",
+  kling: "kling",
   elevenlabs: "elevenlabs",
   swarmui: "swarmui",
   spicyapi: "spicyapi",

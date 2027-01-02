@@ -22,6 +22,8 @@ interface MariHoldFigureProps {
   start: { left: number; top: number; height: number };
   pointerRef: RefObject<{ x: number; y: number }>;
   releasing: boolean;
+  /** Reduced motion: she follows the pointer exactly, with no spring, swing or walls. */
+  still: boolean;
   slotRect: () => { left: number; top: number; height: number } | null;
   dizzy: boolean;
   line: string | null;
@@ -39,6 +41,7 @@ export function MariHoldFigure({
   start,
   pointerRef,
   releasing,
+  still,
   slotRect,
   dizzy,
   line,
@@ -80,6 +83,13 @@ export function MariHoldFigure({
     let frame = 0;
 
     const tick = (now: number) => {
+      if (still) {
+        const { x: left, y: top } = pointerRef.current;
+        figure.style.setProperty("--mari-x", `${left}px`);
+        figure.style.transform = `translate3d(${left - width / 2}px, ${top}px, 0)`;
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const dt = mariFrameSeconds(last, now);
       if (dt === null) {
         frame = requestAnimationFrame(tick);

@@ -113,6 +113,12 @@ function parsePlayerStats(raw: unknown): PlayerStats | null {
   }
 }
 
+/** The layers a game turned on, as the ruleset's layer options: what its item book and market read
+ *  their coins and items by. */
+export function gameRulesetLayerOptions(resolved: Extract<ResolvedGameRuleset, { status: "ok" }>): RulesetLayerOptions {
+  return Object.fromEntries(resolved.layers.map((layer) => [rulesetLayerOptionKey(layer.id), true]));
+}
+
 /**
  * The items a game's ruleset lists, for a change that needs them: which names are its items, how
  * many one stack holds, what each weighs and wears, what every character carries and binds (read off
@@ -126,12 +132,6 @@ function parsePlayerStats(raw: unknown): PlayerStats | null {
  * identity when it is not given, as a turn reads it), or the first card when no card has that name,
  * as a check falls back to it. The inventory screen reads it the same way.
  */
-/** The layers a game turned on, as the ruleset's layer options: what its item book and market read
- *  their coins and items by. */
-export function gameRulesetLayerOptions(resolved: Extract<ResolvedGameRuleset, { status: "ok" }>): RulesetLayerOptions {
-  return Object.fromEntries(resolved.layers.map((layer) => [rulesetLayerOptionKey(layer.id), true]));
-}
-
 export async function loadGameInventoryItemBook(
   db: DB,
   source:
@@ -222,11 +222,6 @@ export async function loadGameInventoryItemBook(
 }
 
 /**
- * Whether a game's ruleset turns Game Mode's own items off (`items.native: false`). Then a fight asks
- * no model what the items do and offers none: they have no fight effect until the ruleset says what
- * they do. A game whose ruleset cannot be read keeps Game Mode's own.
- */
-/**
  * The items one of the Engine's own fights (Classic or Tactical) offers in this game, and what each
  * does (#6905): the ruleset's items by their `use`, the rest by `guessed`, and none of the rest where
  * the ruleset turns Game Mode's own items off. A game without ruleset items (`ruleset` false) offers
@@ -276,6 +271,11 @@ export async function loadGameFightUseEffects(
   };
 }
 
+/**
+ * Whether a game's ruleset turns Game Mode's own items off (`items.native: false`). Then a fight asks
+ * no model what the items do and offers none: they have no fight effect until the ruleset says what
+ * they do. A game whose ruleset cannot be read keeps Game Mode's own.
+ */
 export async function gameRulesetTurnsNativeItemsOff(db: DB, metadata: Record<string, unknown>): Promise<boolean> {
   if (metadata.gameRuleset == null) return false;
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));

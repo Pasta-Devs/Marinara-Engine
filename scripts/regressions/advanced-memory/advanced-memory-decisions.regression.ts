@@ -155,7 +155,7 @@ try {
     retrieveMinMessages: 1,
     retrieveMaxMessages: 1,
   });
-  await assert.rejects(memory.updateSettings(chat.id, { decisionConnectionId: helper.id }), /Decision connection/);
+  await assert.rejects(memory.updateSettings(chat.id, { decisionConnectionId: helper.id }), /decision connection/);
   await chats.createMessagesBatch(chat.id, [
     { role: "user", content: "PRIVATE_SECRET", extra: { hiddenFromAICharacterIds: ["reader"] } },
     {
@@ -176,7 +176,7 @@ try {
   await memory.initialize(chat.id);
   assert(requests.some((request) => request.kind === "summary" && request.body.model === "summary"));
   assert(!requests.some((request) => request.kind === "classify"), "Jev handles historical boundaries");
-  // Mari reversed "decision mode needs no archive embeddings" (#7699): the Decision shortlist ranks by meaning too,
+  // The Decision shortlist ranks by meaning (#7699),
   // so archiving in Decision mode embeds what it writes.
   assert(
     requests.some((request) => request.kind === "embedding"),
@@ -595,6 +595,23 @@ try {
   const candidates = Array.from({ length: 70 }, (_, index) => ({ id: `memory-${index}`, text: "A past promise." }));
   assert.equal((await rankDecisionMemories(backend, "Remember it?", ["reader"], candidates))?.size, 70);
   assert(batches > 1);
+  // The latest messages go to the Decision model whole when its window has the room.
+  const longTurn = `TURN-START ${"The tide pulls at the pier. ".repeat(500)}TURN-END`;
+  let askedAbout = "";
+  await rankDecisionMemories(
+    {
+      ...backend,
+      maxStateTokens: 32_000,
+      askMixed: async (state: unknown, questions: Array<{ id: string }>) => {
+        askedAbout = JSON.stringify(state);
+        return { answers: new Map(questions.map((question) => [question.id, 0.9])), choices: new Map() };
+      },
+    } as unknown as DecisionBackend,
+    longTurn,
+    [],
+    candidates.slice(0, 1),
+  );
+  assert(askedAbout.includes(longTurn));
   backend.askMixed = async () => ({ answers: new Map(), choices: new Map() });
   assert.equal(await rankDecisionMemories(backend, "Remember it?", [], candidates), null);
   assert.equal(

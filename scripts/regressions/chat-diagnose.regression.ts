@@ -105,12 +105,13 @@ try {
   const fixes = Object.fromEntries(output.findings.map((f: { code: string; fix: string }) => [f.code, f.fix]));
   assert.match(
     fixes.cut_off,
-    /Max Output Tokens.*preset\.update/u,
-    "a cut-off reply's one fix names the on-screen setting, then the write",
+    /Max output tokens in Chat settings.*Max output tokens override/u,
+    "a cut-off reply's one fix names the chat's setting and the connection's cap on it",
   );
+  assert.doesNotMatch(fixes.cut_off, /preset/u, "generation ignores a preset's token limit, so it is no fix");
   assert.match(
     fixes.history_trimmed,
-    /Advanced Parameters/u,
+    /Advanced parameters/u,
     "a finding without its own write points to Chat Settings",
   );
   // Item 3: on-screen words only, so Mari has no internal key to repeat.
@@ -125,7 +126,8 @@ try {
   assert.equal(output.preset.name, "Vivid Preset");
   assert.deepEqual(
     output.preset.sends.sort(),
-    ["Temperature", "Max Output Tokens", "Top K", "Frequency", "Presence", "Reasoning Effort", "Verbosity"].sort(),
+    ["Temperature", "Top K", "Frequency", "Presence", "Reasoning effort", "Verbosity"].sort(),
+    "Max output tokens is left out: a preset never sends one",
   );
   assert.ok(!output.preset.sends.includes("Top P"), "a sampler disabled on the preset must be excluded");
   const rawKeys = JSON.stringify(output).match(

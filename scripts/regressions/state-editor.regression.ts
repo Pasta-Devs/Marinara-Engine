@@ -3,6 +3,7 @@
 // game-state sections into one PATCH without one playerStats slice undoing another.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import type { GameState } from "@marinara-engine/shared";
 import {
   blankStateArrayItem,
@@ -509,6 +510,14 @@ assert.deepEqual(
   { name: "", value: 0, max: 0, color: "" },
   "an empty list of stats carries the colour the game's stats carry",
 );
+assert.deepEqual(
+  [blankStateArrayItem([], "personaPools"), blankStateArrayItem([], "personaCustomFields")],
+  [
+    { name: "", value: 0, max: 0, color: "" },
+    { name: "", value: "" },
+  ],
+  "Persona Stats pools and custom fields start with the shapes their trackers read",
+);
 assert.deepEqual(blankStateArrayItem([], "anUnknownKey"), {}, "an unknown key still falls back to an empty object");
 assert.deepEqual(
   blankStateArrayItem([{ ...pinnedCustomField, extra: "shape from the entry" }], "worldCustomFields"),
@@ -575,5 +584,34 @@ assert.deepEqual(
   "a list whose key declares no shape is shown exactly as stored",
 );
 assert.equal(shapeStateEntry("plain", "worldCustomFields"), "plain", "a non-record entry is left alone");
+
+// ── The Fields view offers "Add field" where a name can still be added (#11894) ──
+const requireClient = createRequire(new URL("../../packages/client/package.json", import.meta.url));
+const React = requireClient("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server");
+Object.assign(globalThis, { React });
+const { StateFieldsView } = await import("../../packages/client/src/components/ui/state-editor/StateFieldsView.js");
+const addFieldRows = (sectionId: string, value: unknown) =>
+  renderToStaticMarkup(React.createElement(StateFieldsView, { sectionId, value, onChange: () => {} })).split(
+    'aria-label="ui.stateEditor.fields.fieldName"',
+  ).length - 1;
+const characterCard = (customFields: Record<string, string>) => [
+  { name: "Gwen", customFields, stats: [{ name: "HP", value: 3, max: 9, color: "red" }] },
+];
+for (const customFields of [{}, { Rank: "Captain" }] as Array<Record<string, string>>) {
+  assert.equal(
+    addFieldRows("character-tracker", characterCard(customFields)),
+    2,
+    "the character and its custom fields each take another field, whether or not it has a custom one already",
+  );
+}
+assert.equal(
+  addFieldRows("persona-stats", {
+    personaPools: [{ name: "HP", value: 3, max: 9, color: "red" }],
+    personaCustomFields: [{ name: "Reputation", value: "Feared" }],
+  }),
+  1,
+  "rows with a fixed shape offer none; only the section itself does",
+);
 
 console.log("state-editor regression passed");

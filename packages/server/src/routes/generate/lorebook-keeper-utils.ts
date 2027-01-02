@@ -8,6 +8,7 @@ import {
   type LorebookWriterOrder,
   type SourceMessageRef,
   isTrueFlag,
+  isNarratorMessage,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { createLorebooksStorage } from "../../services/storage/lorebooks.storage.js";
@@ -326,7 +327,7 @@ export function buildHistoricalLorebookKeeperContext<T extends LorebookKeeperMes
     recentMessages: messages.slice(0, targetIndex).map((message) => ({
       role: message.role,
       content: message.content,
-      characterId: message.characterId ?? undefined,
+      characterId: isNarratorMessage(message) ? null : (message.characterId ?? undefined),
     })),
     mainResponse: targetMessage.content,
     mainResponseSegments: undefined,
@@ -520,10 +521,9 @@ export async function persistLorebookKeeperUpdates(args: {
     revectorizeEntry,
     signal,
   } = args;
-  // Refs are the anchor; attribution rides along with them. Callers that
-  // pass refs explicitly stamp provenance even when the array is empty (the
-  // entry stays attributed — and snapshotted — just not cascade-reachable);
-  // callers passing nothing keep the old unstamped behavior.
+  // Refs are the anchor; attribution rides along with them. Callers that pass refs explicitly stamp
+  // provenance even when the array is empty (the entry stays attributed — and snapshotted — just
+  // not cascade-reachable); callers passing nothing stamp none.
   const provenance =
     sourceMessageRefs !== undefined
       ? { sourceAgentId: sourceAgentId ?? "lorebook-keeper", sourceMessageRefs }

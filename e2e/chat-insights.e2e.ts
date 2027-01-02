@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { renderTranscriptHtml } from "../packages/server/src/services/chat-insights/transcript-document.js";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { downloadExport } from "./export-save.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { openChatSettingsTool } from "./chat-settings-tools.js";
@@ -140,6 +142,7 @@ test("chat search, stats and story exports work with private content filtered", 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByText("Visible comet phrase for insights search.", { exact: true })).toBeVisible();
 
+    await waitForSidebar(page);
     await page.getByRole("button", { name: "Search all chats", exact: true }).click();
     const searchDialog = page.getByRole("dialog", { name: "Search all chats" });
     const search = page.getByRole("searchbox", { name: "Search messages in all chats" });
@@ -303,6 +306,7 @@ test("exporting a range of messages downloads only that span and leaves the chat
     await expect(dialog).toContainText("Range row 4 line.");
     await page.screenshot({ path: testInfo.outputPath("range-export-dialog.png") });
 
+    await waitForPickerWindow(dialog);
     const download = await downloadExport(page, () =>
       dialog.getByRole("button", { name: "Text", exact: true }).click(),
     );

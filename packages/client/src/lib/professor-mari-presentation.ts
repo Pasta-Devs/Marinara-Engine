@@ -1,5 +1,7 @@
 import {
+  MARI_AUTHORIZATION_ACCEPT_CHIP,
   SETTINGS_TABS,
+  chatIdForMariSession,
   type MariHeldChange,
   type MariSuggestionChip,
   type ProfessorMariAskContext,
@@ -31,16 +33,44 @@ export function countBlockingReviews(reviews: readonly Parameters<typeof isMariR
   return reviews.filter(isMariReviewWaiting).length;
 }
 
+/** The latest requested of these reviews. The server lists database reviews before change reviews, so
+ *  list order is not time order. */
+export function newestReview<T extends { requestedAt: string }>(reviews: readonly T[]): T | undefined {
+  let newest: T | undefined;
+  for (const review of reviews)
+    if (!newest || Date.parse(review.requestedAt) >= Date.parse(newest.requestedAt)) newest = review;
+  return newest;
+}
+
+/** The newest review that waits on you, and the thread that shows its card (null: every thread does). */
+export function mariReviewToOpen(
+  reviews: ReadonlyArray<
+    Parameters<typeof isMariReviewWaiting>[0] & { id: string; requestedAt: string; sessionId: string }
+  >,
+): { id: string; chatId: string | null } | undefined {
+  const review = newestReview(reviews.filter(isMariReviewWaiting));
+  return review && { id: review.id, chatId: chatIdForMariSession(review.sessionId) };
+}
+
+/** Whose card an Accept answers (#11453). A Retry keeps the card it was pressed on: a newer one may be on screen. */
+export function acceptedMariCard(
+  text: string,
+  failed: { acceptedMessageId?: string } | null | undefined,
+  onScreen: string | undefined,
+): string | undefined {
+  return text === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt ? (failed?.acceptedMessageId ?? onScreen) : undefined;
+}
+
 /**
  * What Accept on a held change would do, from the saved commands (never her prose). One
- * command: update (with the fields it sets), create, delete, or a plain change; several: how many and
- * their names. `nameOf` resolves a record id the command named only by id.
+ * command: update (with the fields it sets), create, delete, a shell command, or a plain change; several:
+ * how many and their names. `nameOf` resolves a record id the command named only by id.
  */
 export function describeMariHeldChanges(
   held: readonly MariHeldChange[] | null | undefined,
   nameOf: (id: string) => string | undefined,
 ): {
-  kind: "update" | "create" | "delete" | "change" | "many";
+  kind: "update" | "create" | "delete" | "command" | "change" | "many";
   name: string;
   count: number;
   fields: NonNullable<MariHeldChange["fields"]>;
@@ -53,6 +83,8 @@ export function describeMariHeldChanges(
   }
   const change = list[0];
   if (!change) return { kind: "change", name: "", count: 0, fields: [] };
+  if (change.command !== undefined)
+    return { kind: "command", name: nameFor(change) || change.id || "", count: 0, fields: [] };
   const action = change.action.toLowerCase();
   const fields = change.fields ?? [];
   const kind = /delete|remove/u.test(action)
@@ -114,6 +146,8 @@ export type ProfessorMariContextFacetKind = "resource" | "chat" | "field" | "set
 export interface ProfessorMariContextFacet {
   kind: ProfessorMariContextFacetKind;
   text: string;
+  /** The text key of a settings page's name, which `text` holds in English. */
+  textKey?: string;
   /** What the resource, chat or settings page is, so its chip shows that kind's icon. */
   type?: ResultType;
 }
@@ -136,9 +170,13 @@ export function professorMariContextFacets(
     facets.push({ kind: "chat", text: context.activeChat.label, type: chatResultType(context.activeChat.mode) });
   if (context.field) facets.push({ kind: "field", text: context.field });
   if (context.settingsLocation?.tab) {
-    const tabLabel =
-      SETTINGS_TABS.find((tab) => tab.id === context.settingsLocation!.tab)?.label ?? context.settingsLocation.tab;
-    facets.push({ kind: "settings", text: tabLabel, type: "setting" });
+    const tabId = context.settingsLocation.tab;
+    facets.push({
+      kind: "settings",
+      text: SETTINGS_TABS.find((tab) => tab.id === tabId)?.label ?? tabId,
+      textKey: `settings.tabs.${tabId === "import" ? "imports" : tabId}.label`,
+      type: "setting",
+    });
   }
   if (context.error?.message) facets.push({ kind: "error", text: context.error.message });
   if (context.asideAnswer?.answer) facets.push({ kind: "asideAnswer", text: context.asideAnswer.answer });

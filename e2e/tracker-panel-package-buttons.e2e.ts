@@ -1,6 +1,7 @@
-// Issue #7280: with the Tracker Panel on, a tracker agent's own button (Quartermaster's dock button) showed
+// Issue #7280: with the Tracker panel on, a tracker agent's own button (Quartermaster's dock button) showed
 // nowhere, so its dock could not be opened. The button now sits in the panel's top bar on computers and phones.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 
@@ -55,7 +56,7 @@ const clientModule = `customElements.define("marinara-capability-${PACKAGE_ID}",
 
 const createChat = (request: APIRequestContext) =>
   createApiChat(request, {
-    name: "Tracker Panel package buttons",
+    name: "Tracker panel package buttons",
     mode: "roleplay",
     metadata: { enableAgents: true, activeAgentIds: ["world-state", PACKAGE_ID] },
   });
@@ -80,7 +81,7 @@ async function openChat(page: Page, chatId: string) {
   await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible({ timeout: 30_000 });
 }
 
-test("a tracker agent's own button sits in the Tracker Panel's top bar", async ({ page, request }, info) => {
+test("a tracker agent's own button sits in the Tracker panel's top bar", async ({ page, request }, info) => {
   const chat = await createChat(request);
   try {
     await openChat(page, chat.id);
@@ -90,6 +91,7 @@ test("a tracker agent's own button sits in the Tracker Panel's top bar", async (
       await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
     }
     await expect(panel).toBeVisible();
+    await waitForTrackerPanel(page);
     await expect(panel.getByText("Dock fixture section", { exact: true })).toBeVisible();
 
     const header = panel.locator(".mari-tracker-panel-header");
@@ -114,8 +116,8 @@ test("a tracker agent's own button sits in the Tracker Panel's top bar", async (
   }
 });
 
-test("a narrow docked Tracker Panel gives the button its own row", async ({ page, request }, info) => {
-  test.skip(!info.project.name.includes("desktop"), "The docked Tracker Panel is a computer layout.");
+test("a narrow docked Tracker panel gives the button its own row", async ({ page, request }, info) => {
+  test.skip(!info.project.name.includes("desktop"), "The docked Tracker panel is a computer layout.");
   const chat = await createChat(request);
   try {
     // At this width the panel shrinks to its minimum, where the top bar only fits the panel's own buttons.
@@ -125,17 +127,20 @@ test("a narrow docked Tracker Panel gives the button its own row", async ({ page
     const header = panel.locator(".mari-tracker-panel-header");
     const dockButton = header.getByRole("button", { name: "Open fixture dock", exact: true });
     await expect(dockButton).toBeVisible();
-    const [panelBox, buttonBox, closeBox, settingsBox] = await Promise.all([
-      panel.boundingBox(),
-      dockButton.boundingBox(),
-      header.getByRole("button", { name: "Close tracker panel", exact: true }).boundingBox(),
-      header.getByRole("button", { name: "Open tracker settings", exact: true }).boundingBox(),
-    ]);
-    for (const box of [buttonBox!, closeBox!, settingsBox!]) {
-      expect(box.x).toBeGreaterThanOrEqual(panelBox!.x - 1);
-      expect(box.x + box.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
-    }
-    expect(buttonBox!.y).toBeGreaterThanOrEqual(closeBox!.y + closeBox!.height - 1);
+    // While the chat loads, the panel can be drawn anew between finding a button and measuring it.
+    await expect(async () => {
+      const [panelBox, buttonBox, closeBox, settingsBox] = await Promise.all([
+        panel.boundingBox(),
+        dockButton.boundingBox(),
+        header.getByRole("button", { name: "Close tracker panel", exact: true }).boundingBox(),
+        header.getByRole("button", { name: "Open tracker settings", exact: true }).boundingBox(),
+      ]);
+      for (const box of [buttonBox!, closeBox!, settingsBox!]) {
+        expect(box.x).toBeGreaterThanOrEqual(panelBox!.x - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
+      }
+      expect(buttonBox!.y).toBeGreaterThanOrEqual(closeBox!.y + closeBox!.height - 1);
+    }).toPass({ timeout: 15_000 });
     await dockButton.click();
     await expect(dockButton).toHaveAttribute("aria-pressed", "true");
   } finally {

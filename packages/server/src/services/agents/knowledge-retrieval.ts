@@ -156,13 +156,11 @@ export async function executeKnowledgeRetrieval(
     }
   }
 
-  // Prefer the consolidated output when the final consolidation pass produced text.
-  // Only fall back to concatenating the raw partial extractions when the
-  // consolidation pass itself produced nothing (or never ran) — so we neither drop
-  // earlier results nor double-inject facts the consolidation already merged. This
-  // covers the case where a middle chunk returned "No relevant information found.":
-  // `extractions.length < chunks.length` no longer forces a partial concatenation
-  // that would duplicate the facts the final pass already consolidated.
+  // Prefer the consolidated output when the final consolidation pass produced text. Only fall back
+  // to concatenating the raw partial extractions when the consolidation pass itself produced
+  // nothing (or never ran) — so we neither drop earlier results nor double-inject facts the
+  // consolidation already merged. This covers a middle chunk that returned "No relevant information
+  // found.".
   const finalText =
     consolidatedText && consolidatedText.length > 0 ? consolidatedText : extractions.filter(Boolean).join("\n\n");
   const failedPasses = failures.length;

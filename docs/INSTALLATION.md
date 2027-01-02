@@ -4,59 +4,60 @@ Marinara runs on your own device. Pick the guide for your device below.
 
 ## Choose your platform
 
-| Your device | Guide |
-| --- | --- |
-| Windows | [Windows installation](installation/windows.md) |
-| macOS or Linux | [macOS and Linux installation](installation/macos-linux.md) |
-| Docker or Podman | [Container installation](installation/containers.md) |
-| Android phone or tablet | [Android installation guide](installation/android-termux.md) |
-| iPhone or iPad | [iOS and iPadOS](installation/ios-pwa.md) |
+| Your device             | Guide                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Windows, macOS or Linux | [Desktop app](installation/desktop-app.md)                                              |
+| Android phone or tablet | [Android app](installation/android-app.md)                                              |
+| Docker or Podman        | [Container installation](installation/containers.md)                                    |
+| iPhone or iPad          | [iPhone and iPad app](installation/iphone-app.md), or [Safari](installation/ios-pwa.md) |
 
 ## Which one should I pick?
 
-- **Windows:** use the Windows installer. It sets up everything and adds a desktop shortcut.
-- **Android:** [download the APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). Open the downloaded file, then tap **Install / Start Marinara** in the app.
-- **macOS, Linux or a home server:** pick one. The native guide runs Marinara straight on your computer with a launcher script. Docker needs no Node.js and builds nothing, but you install Docker first.
-- **iPhone or iPad:** Marinara cannot run the server on these devices. Run it on a computer, a home server or an Android device, then open it in Safari. The iOS guide explains how.
-- **You want to edit the code:** run from source. This means you download the code and build the app on your device. The Windows, macOS and Linux, and Android guides all cover it.
+- **Windows, macOS or Linux:** use the desktop app. You download one file, and Marinara opens in its own window. If you already use Marinara on the computer, the app offers to copy your data.
+- **Android:** use the Android app. It runs Marinara on the phone by itself. It can also open a Marinara on another device.
+- **A home server or another computer without a screen:** use Docker or Podman. The container needs no Node.js and builds nothing, but you install Docker first.
+- **iPhone or iPad:** the app runs Marinara on the iPhone or iPad by itself. It can also open a Marinara on another device. The app is in testing and will come to the App Store once Apple has approved it. Until then, run Marinara on a computer or a home server and [open it in Safari](installation/ios-pwa.md).
+- **You want to edit the code:** run from source. This means you download the code and build the app on your computer. See [Windows without the launcher](installation/windows.md#manual-setup-without-the-launcher) or [macOS and Linux without the launcher](installation/macos-linux.md#manual-setup-without-the-launcher).
 
-On Android, Marinara runs inside **Termux**, a free Android app that gives your phone a small Linux system. The APK sets Termux up for you.
+### Earlier ways to install
+
+For a new install, use one of the apps above. These ways will be removed in a later release; see [Move an existing install into an app](UPGRADING.md#move-an-existing-install-into-an-app). Running Marinara headless (without a window), for example on a server, stays supported with Docker or Podman.
+
+| Earlier way                      | Guide                                                              |
+| -------------------------------- | ------------------------------------------------------------------ |
+| Windows installer or `start.bat` | [Windows installation](installation/windows.md)                    |
+| `start.sh` on macOS or Linux     | [macOS and Linux installation](installation/macos-linux.md)        |
+| Termux on Android                | [Android installation with Termux](installation/android-termux.md) |
 
 ## What you need
 
+- For the desktop app: nothing else.
+- For the Android app: Android 8 or newer. To run Marinara on the phone itself, it also needs a recent **Android System WebView**. See [Before you start](installation/android-app.md#before-you-start).
+- For the iPhone and iPad app: iOS 16 or iPadOS 16 or newer. To run Marinara on the device itself, it needs version 17.4 or newer.
 - To run from source: **Node.js** 24, 25 or 26, and **Git**. Node.js runs the app. Git downloads the code and updates it. The platform guides link to both downloads.
 - For Docker or Podman: no Node.js. The recommended Compose setup uses Git once, to download the project files.
 
 ## Open Marinara
 
-When Marinara is running, open this address in a browser on the same device. Do not use it from another device.
+The desktop app and the phone apps show Marinara in their own window. With any other install, open this address in a browser on the same device while Marinara runs. Do not use it from another device.
 
 ```text
 http://127.0.0.1:7860
 ```
 
-`127.0.0.1` means this device. `7860` is the default port, the number the app listens on. The launchers (the scripts that start Marinara) also let other devices on your network reach it, but they stay blocked until you set a login. A Docker or Podman install only answers on this device until you change its port line; see [Containers](installation/containers.md#open-marinara-from-another-device).
+`127.0.0.1` means this device. `7860` is the default port, the number the app listens on.
 
 ## Open Marinara on your phone
 
-1. Install and start Marinara on a computer, home server or Android phone.
-   With Docker or Podman, first follow [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device).
-2. Set a login there. See [Remote Access](REMOTE_ACCESS.md#option-1-login-recommended).
-3. Find that device's IP address. The [FAQ](FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) shows how.
-4. On your phone, open `http://` followed by the IP address and `:7860`.
-
-For an iPhone, see [iOS and iPadOS](installation/ios-pwa.md).
+The [Android app](installation/android-app.md) and the [iPhone and iPad app](installation/iphone-app.md) run Marinara without another device. To open a Marinara that runs on a computer or home server from your phone, see [Access from a phone or tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet). To open it in Safari on an iPhone or iPad, see [iOS and iPadOS](installation/ios-pwa.md).
 
 ## After you install
 
-Read [Getting Started with Marinara Engine](home/welcome.md) to add a connection, make or import a character and start a chat. To update later, see [Upgrading Marinara Engine](UPGRADING.md).
+Read [Getting Started with Marinara Engine](home/welcome.md) to add a connection, make or import a character and start a chat. To update later, see [Upgrading Marinara Engine](UPGRADING.md). To try a pre-release version such as **Staging/UAT** or **ui/kolacheee**, see [Release channels](installation/release-channels.md).
 
 ## Related guides
 
-- [Windows installation](installation/windows.md)
-- [macOS and Linux installation](installation/macos-linux.md)
-- [Container installation](installation/containers.md)
-- [Android (Termux) installation](installation/android-termux.md)
-- [iOS and iPadOS](installation/ios-pwa.md)
 - [Upgrading Marinara Engine](UPGRADING.md)
+- [Remote Access: Login and IP Allowlist](REMOTE_ACCESS.md)
+- [Server Configuration Reference](CONFIGURATION.md)
 - [Getting Started with Marinara Engine](home/welcome.md)

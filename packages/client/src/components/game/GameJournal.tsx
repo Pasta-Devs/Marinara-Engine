@@ -34,6 +34,7 @@ import { cn } from "../../lib/utils";
 import { GAME_WINDOW_CONTENT_CLASS } from "../../lib/chat-widget-colors";
 import { api } from "../../lib/api-client";
 import { toastError } from "../../lib/error-text";
+import { formatNumber } from "../../lib/format";
 import { translate } from "../../localization/i18n";
 import { downloadJsonFile } from "../../lib/download-json";
 import { useWorldJournal } from "../../hooks/use-game";
@@ -49,10 +50,11 @@ import { GameVoicePicker } from "./GameVoicePicker";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 
-import type { GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-engine/shared";
+import type { GameBondPair, GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 
 interface JournalEntry {
@@ -117,14 +119,14 @@ interface GameJournalProps {
 
 type TabId = "all" | "npcs" | "locations" | "inventory" | "library" | "notes" | "world";
 
-const TABS: Array<{ id: TabId; label: string; labelKey?: string; icon: typeof ScrollText }> = [
-  { id: "all", label: "Timeline", icon: ScrollText },
-  { id: "npcs", label: "NPCs", icon: Users },
-  { id: "locations", label: "Map", icon: MapPin },
-  { id: "inventory", label: "Items", icon: Package },
-  { id: "library", label: "Library", icon: BookOpen },
-  { id: "notes", label: "Notes", icon: PenLine },
-  { id: "world", label: "World", labelKey: "ui.game.gamejournal.world", icon: Globe2 },
+const TABS: Array<{ id: TabId; labelKey: string; icon: typeof ScrollText }> = [
+  { id: "all", labelKey: "ui.game.gamejournal.tabTimeline", icon: ScrollText },
+  { id: "npcs", labelKey: "ui.game.gamejournal.tabNpcs", icon: Users },
+  { id: "locations", labelKey: "ui.game.gamejournal.tabMap", icon: MapPin },
+  { id: "inventory", labelKey: "ui.game.gamejournal.tabItems", icon: Package },
+  { id: "library", labelKey: "ui.game.gamejournal.tabLibrary", icon: BookOpen },
+  { id: "notes", labelKey: "ui.game.gamejournal.tabNotes", icon: PenLine },
+  { id: "world", labelKey: "ui.game.gamejournal.world", icon: Globe2 },
 ];
 
 const TYPE_ICONS: Record<string, typeof ScrollText> = {
@@ -248,6 +250,7 @@ export function GameJournal({
   const overworldEnabled = useOverworldGamesEnabled();
   const { t: localizeUi } = useUiTranslation();
   const [journal, setJournal] = useState<Journal | null>(null);
+  const [bonds, setBonds] = useState<GameBondPair[]>([]);
   const [activeTab, setActiveTab] = useState<TabId>("all");
   const [playerNotes, setPlayerNotes] = useState("");
   const [notesSaved, setNotesSaved] = useState(true);
@@ -266,15 +269,35 @@ export function GameJournal({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestNotesRef = useRef("");
 
+  // Only the newest read of the bonds is shown: a slow first read never puts back bonds a turn has moved since.
+  const bondsReadRef = useRef(0);
+
   useEffect(() => {
+    const read = ++bondsReadRef.current;
     api
-      .get<{ journal: Journal; playerNotes?: string }>(`/game/${chatId}/journal`)
+      .get<{ journal: Journal; playerNotes?: string; bonds?: GameBondPair[] }>(`/game/${chatId}/journal`)
       .then((res) => {
         setJournal(res.journal);
+        if (read === bondsReadRef.current) setBonds(Array.isArray(res.bonds) ? res.bonds : []);
         if (res.playerNotes) setPlayerNotes(res.playerNotes);
       })
       .catch((error) => toastError(error, translate("ui.game.gamejournal.loadFailed")));
   }, [chatId]);
+
+  // A turn can move a bond: read the bonds again after each one, leaving the entries and notes being edited alone.
+  // The first read above already has the bonds of the turn the Journal opens on.
+  const openedOnTurnRef = useRef(worldTurnKey);
+  useEffect(() => {
+    if (!worldTurnKey || worldTurnKey === openedOnTurnRef.current) return;
+    openedOnTurnRef.current = worldTurnKey;
+    const read = ++bondsReadRef.current;
+    api
+      .get<{ bonds?: GameBondPair[] }>(`/game/${chatId}/journal`)
+      .then((res) => {
+        if (read === bondsReadRef.current) setBonds(Array.isArray(res.bonds) ? res.bonds : []);
+      })
+      .catch(() => undefined);
+  }, [chatId, worldTurnKey]);
 
   const saveNotes = useCallback(
     (text: string) => {
@@ -471,7 +494,7 @@ export function GameJournal({
                 )}
               >
                 <Icon size={12} />
-                {tab.labelKey ? localizeUi(tab.labelKey) : tab.label}
+                {localizeUi(tab.labelKey)}
               </button>
             );
           })}
@@ -504,6 +527,7 @@ export function GameJournal({
             allEntries={journal.entries}
           />
         )}
+        {activeTab === "npcs" && bonds.length > 0 && <BondsView bonds={bonds} />}
         {activeTab === "npcs" && (
           <NpcsView
             npcLog={journal.npcLog}
@@ -585,24 +609,23 @@ export function GameJournal({
             </div>
             <label className="flex flex-col gap-1 text-xs text-[var(--muted-foreground)]">
               {localizeUi("ui.game.gamejournal.entryTitle")}
-              <input
+              <Input
                 value={editingEntry.title}
                 onChange={(event) =>
                   setEditingEntry((current) => (current ? { ...current, title: event.target.value } : current))
                 }
                 maxLength={500}
-                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
               />
             </label>
             <label className="flex min-h-0 flex-1 flex-col gap-1 text-xs text-[var(--muted-foreground)]">
               {localizeUi("ui.game.gamejournal.entryContent")}
-              <textarea
+              <Textarea
                 value={editingEntry.content}
                 onChange={(event) =>
                   setEditingEntry((current) => (current ? { ...current, content: event.target.value } : current))
                 }
                 maxLength={20_000}
-                className="min-h-48 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
+                className="min-h-48"
               />
             </label>
             {entrySaveFailed && (
@@ -699,13 +722,50 @@ function TimelineView({
 
 // Thresholds must match getReputationTier in packages/server/src/services/game/reputation.service.ts
 function reputationLabel(rep: number): { text: string; color: string } {
-  if (rep >= 80) return { text: "Devoted", color: "text-emerald-300" };
-  if (rep >= 50) return { text: "Allied", color: "text-emerald-400" };
-  if (rep >= 20) return { text: "Friendly", color: "text-green-400" };
-  if (rep >= -20) return { text: "Neutral", color: "text-gray-400" };
-  if (rep >= -50) return { text: "Unfriendly", color: "text-amber-400" };
-  if (rep >= -80) return { text: "Hostile", color: "text-orange-400" };
-  return { text: "Enemy", color: "text-red-400" };
+  if (rep >= 80) return { text: translate("ui.game.gamejournal.reputationDevoted"), color: "text-emerald-300" };
+  if (rep >= 50) return { text: translate("ui.game.gamejournal.reputationAllied"), color: "text-emerald-400" };
+  if (rep >= 20) return { text: translate("ui.game.gamejournal.reputationFriendly"), color: "text-green-400" };
+  if (rep >= -20) return { text: translate("ui.game.gamejournal.reputationNeutral"), color: "text-gray-400" };
+  if (rep >= -50) return { text: translate("ui.game.gamejournal.reputationUnfriendly"), color: "text-amber-400" };
+  if (rep >= -80) return { text: translate("ui.game.gamejournal.reputationHostile"), color: "text-orange-400" };
+  return { text: translate("ui.game.gamejournal.reputationEnemy"), color: "text-red-400" };
+}
+
+// How the party and the player get on (game-bonds.ts), above the people met.
+const BOND_BAND_STYLE: Record<GameBondPair["band"], string> = {
+  devoted: "text-emerald-300",
+  close: "text-emerald-400",
+  friendly: "text-green-400",
+  new: "text-gray-400",
+  wary: "text-amber-400",
+  odds: "text-orange-400",
+  feuding: "text-red-400",
+};
+
+function BondsView({ bonds }: { bonds: GameBondPair[] }) {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <div className="mb-3 flex flex-col gap-1.5">
+      <div className="text-[0.65rem] font-semibold uppercase tracking-wide text-white/50">
+        {localizeUi("ui.game.gamejournal.bondsTitle")}
+      </div>
+      {bonds.map((bond) => (
+        <div key={`${bond.a}|${bond.b}`} className="rounded-lg border border-white/5 bg-white/3 px-3 py-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-white/85">
+              {bond.a} &amp; {bond.b}
+              {bond.word ? <span className="text-white/50"> · {bond.word}</span> : null}
+            </span>
+            <span className={cn("shrink-0 text-[0.65rem]", BOND_BAND_STYLE[bond.band])}>
+              {localizeUi(`ui.game.gamejournal.bond.${bond.band}`)} ({bond.value > 0 ? "+" : ""}
+              {formatNumber(bond.value)})
+            </span>
+          </div>
+          {bond.why ? <div className="mt-0.5 text-[0.65rem] text-white/45">{bond.why}</div> : null}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function NpcsView({
@@ -894,7 +954,7 @@ function NpcsView({
               <div className="mt-2 flex flex-col gap-1.5">
                 <label className="flex flex-col gap-1 text-[0.625rem] text-white/50">
                   {localizeUi("ui.game.npcsview.imageAppearance")}
-                  <textarea
+                  <Textarea
                     value={lookDraft.value}
                     onChange={(event) =>
                       setEditingLook((current) => (current ? { ...current, value: event.target.value } : current))
@@ -902,7 +962,7 @@ function NpcsView({
                     disabled={savingLook}
                     rows={3}
                     placeholder={localizeUi("ui.game.npcsview.imageAppearancePlaceholder")}
-                    className="resize-y rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 disabled:opacity-50 max-md:text-base"
+                    compact
                   />
                 </label>
                 <p className="text-[0.6rem] text-white/35">{localizeUi("ui.game.npcsview.imageAppearanceHint")}</p>
@@ -1046,7 +1106,9 @@ function WorldView({ chatId, turnKey }: { chatId: string; turnKey: string | null
                   <span>
                     {each.ago <= 0
                       ? localizeUi("ui.game.worldview.newsToday")
-                      : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
+                      : each.day === "day"
+                        ? localizeUi("ui.game.worldview.newsDaysAgo", { count: each.ago })
+                        : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
                   </span>
                   {each.rumour ? <span className="italic">{localizeUi("ui.game.worldview.rumour")}</span> : null}
                 </div>
@@ -1259,14 +1321,15 @@ function NotesView({ notes, onChange, saved }: { notes: string; onChange: (text:
         </span>
       </div>
       <div className="grid min-h-0 flex-1 gap-2 md:grid-cols-2">
-        <textarea
+        <Textarea
           value={notes}
           onChange={(e) => onChange(e.target.value)}
           placeholder={localizeUi("ui.game.notesview.writeYourNotesHereTrackCluesPlansNpcNames")}
-          className="min-h-44 resize-none rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 md:min-h-0"
+          compact
+          className="min-h-44 resize-none md:min-h-0"
           spellCheck={false}
         />
-        <div className="min-h-44 overflow-auto rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 md:min-h-0">
+        <div className="min-h-44 overflow-auto rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 md:min-h-0">
           {notes.trim() ? (
             <JournalMarkdown text={notes} className="text-xs leading-relaxed text-white/75" />
           ) : (

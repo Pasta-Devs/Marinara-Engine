@@ -9,6 +9,8 @@ import {
 } from "@marinara-engine/shared";
 import { ColorField } from "../ui/ColorPicker";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input } from "../ui/Input";
+import { translate } from "../../localization/i18n";
 
 export const DEFAULT_RPG_STATS: RPGStatsConfig = {
   enabled: false,
@@ -64,9 +66,9 @@ export interface CardRpgFieldsProps {
 function createNewRpgPool(existing: readonly RPGStatPool[]): RPGStatPool {
   const used = new Set(existing.map((pool) => pool.name.trim().toLowerCase()).filter(Boolean));
   let index = existing.length + 1;
-  let name = `Pool ${index}`;
+  let name = translate("ui.cards.cardrpgfields.poolNumber", { number: index });
   while (used.has(name.toLowerCase())) {
-    name = `Pool ${++index}`;
+    name = translate("ui.cards.cardrpgfields.poolNumber", { number: ++index });
   }
   return { name, value: 100, max: 100, color: "#a78bfa" };
 }
@@ -146,7 +148,6 @@ export function CardRpgFields({
 
   return (
     <>
-      {/* Pools */}
       <div className={poolsClassName}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">{labels.pools}</h3>
@@ -176,7 +177,7 @@ export function CardRpgFields({
               />
               {poolIcons?.render(pool, i)}
               {poolNameMode === "draft" ? (
-                <input
+                <Input
                   key={pool.name}
                   defaultValue={pool.name}
                   onChange={onDraftChange}
@@ -186,14 +187,14 @@ export function CardRpgFields({
                     if (name !== pool.name) updatePool(i, { name });
                     onDraftCommit?.();
                   }}
-                  className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                  className="min-w-0"
                   placeholder={labels.name}
                 />
               ) : (
-                <input
+                <Input
                   value={pool.name}
                   onChange={(e) => updatePool(i, { name: e.target.value })}
-                  className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                  className="min-w-0"
                   placeholder={labels.name}
                 />
               )}
@@ -205,10 +206,10 @@ export function CardRpgFields({
                 allowEmpty
                 commitOnValidChange
                 onCommit={(next) => updatePool(i, { value: next ?? 0 })}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
+                className="mari-chrome-field w-full text-center"
                 ariaLabel={labels.poolAria.value(pool.name || labels.poolFallback)}
               />
-              <input
+              <Input
                 type="number"
                 value={maxEdit?.index === i && maxEdit.typed ? maxEdit.text : pool.max}
                 onFocus={() =>
@@ -228,7 +229,7 @@ export function CardRpgFields({
                   updatePool(i, { max: parsed, value: next });
                 }}
                 onBlur={() => setMaxEdit(null)}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
+                className="w-full text-center"
                 min={1}
                 aria-label={labels.poolAria.max(pool.name || labels.poolFallback)}
               />
@@ -245,7 +246,6 @@ export function CardRpgFields({
         </div>
       </div>
 
-      {/* Attributes */}
       <div className={attributesClassName}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">{labels.attributes}</h3>
@@ -265,10 +265,10 @@ export function CardRpgFields({
               key={i}
               className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2"
             >
-              <input
+              <Input
                 value={attr.name}
                 onChange={(e) => updateAttributeName(i, e.target.value)}
-                className="w-20 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                className="w-28"
                 placeholder={labels.name}
               />
               <DraftNumberInput
@@ -276,7 +276,7 @@ export function CardRpgFields({
                 allowEmpty
                 commitOnValidChange
                 onCommit={(next) => updateAttributeValue(i, next ?? 0)}
-                className="w-16 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
+                className="mari-chrome-field w-16 text-center"
               />
               <button
                 type="button"

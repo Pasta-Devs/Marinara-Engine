@@ -2,7 +2,7 @@
 // GameInput): up to 200px on a computer (120px in Game), up to half the height visible above the keyboard on a phone,
 // then it scrolls inside.
 import { expect, test, type Page } from "@playwright/test";
-import { openChat as openSeededChat } from "./chat-fixture.js";
+import { activeGame, createChat, openChat as openSeededChat } from "./chat-fixture.js";
 
 const MODES = ["roleplay", "conversation", "game"] as const;
 
@@ -92,5 +92,52 @@ for (const mode of MODES) {
       expect(await input.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
       await expect(input).toHaveCSS("overflow-y", "auto");
     });
+  });
+}
+
+for (const mode of MODES) {
+  test(`${mode} has one microphone and room to type on a 320px phone`, async ({ page, request, isMobile }) => {
+    test.skip(!isMobile, "Only the narrowest phones run out of room for the microphone (#11678).");
+    const ids: string[] = [];
+    let chatId = "";
+    try {
+      // Two characters: a group's bar also holds the button that picks who answers.
+      for (const name of ["Ada", "Bea"]) {
+        const character = await request.post("/api/characters", { data: { data: { name, first_mes: "" } } });
+        expect(character.ok()).toBeTruthy();
+        ids.push((await character.json()).id);
+      }
+      chatId = (
+        await createChat(request, {
+          name: `Microphone ${mode}`,
+          mode,
+          characterIds: mode === "game" ? [] : ids,
+          messages: [{ role: "assistant", content: "The party waits at the square." }],
+        })
+      ).id;
+      if (mode === "game") await request.patch(`/api/chats/${chatId}/metadata`, { data: activeGame(chatId) });
+      await page.setViewportSize({ width: 320, height: 700 });
+      await openSeededChat(page, chatId, { gameInstantTextReveal: true, speechToTextEnabled: true });
+
+      const microphone = page.getByRole("button", { name: "Dictate message", exact: true });
+      const send = page.getByRole("button", { name: mode === "game" ? "Send game turn" : "Send", exact: true });
+      await expect(microphone).toBeVisible();
+      const microphoneBox = (await microphone.boundingBox())!;
+      const sendBox = (await send.boundingBox())!;
+      expect(microphoneBox.x + microphoneBox.width).toBeLessThanOrEqual(sendBox.x);
+      expect(sendBox.x + sendBox.width).toBeLessThanOrEqual(320);
+      const field = page.locator("textarea[data-chat-composer]").first();
+      expect((await field.boundingBox())!.width).toBeGreaterThan(100);
+
+      if (mode === "conversation") {
+        await page.getByRole("button", { name: "Emoji, GIFs, stickers & tools", exact: true }).click();
+        await page.getByRole("tab", { name: "Tools", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Translate draft", exact: true })).toBeVisible();
+        await expect(microphone).toHaveCount(1);
+      }
+    } finally {
+      if (chatId) await request.delete(`/api/chats/${chatId}?force=true`);
+      for (const id of ids) await request.delete(`/api/characters/${id}`);
+    }
   });
 }

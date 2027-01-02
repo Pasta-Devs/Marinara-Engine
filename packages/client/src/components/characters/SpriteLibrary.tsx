@@ -129,7 +129,7 @@ export function SpriteFolderSelect({
       <span>{t("sprites.library.folder")}</span>
       <Select
         label={t("sprites.library.folder")}
-        className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm"
+        className="mari-chrome-field min-h-11 w-full"
         value={library.folders.some((folder) => folder.id === sprite.folderId) ? sprite.folderId! : "unfiled"}
         disabled={busy || library.mutation.isPending || !library.query.data}
         onChange={(next) =>

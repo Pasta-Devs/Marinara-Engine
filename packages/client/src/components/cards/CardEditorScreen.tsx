@@ -2,7 +2,7 @@
 // Replaces the chat area when editing a character or a persona. This file is the spine both libraries share: the one
 // card read, the draft session, the write lock, dirty state, the leave save, the save state and Prof. Mari's review.
 // What a library does (save rules, avatar, delete, menu, sections) lives in useCharacterCardActions and
-// usePersonaCardActions (#10015 D4d-2b).
+// usePersonaCardActions (#10015).
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import type { CardActions, CardActionsInput } from "./card-editor-actions";
 import { useWardrobeSpriteJumps } from "./use-wardrobe-sprite-jumps";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
+import { WandCardContext } from "../../hooks/use-wand-result";
 import { useCharacter } from "../../hooks/use-characters";
 import { useConnections } from "../../hooks/use-connections";
 import { useEditorSections } from "../../hooks/use-editor-sections";
@@ -20,6 +21,7 @@ import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { useUIStore } from "../../stores/ui.store";
+import { isOpeningDownload } from "../../lib/file-download";
 import { cn } from "../../lib/utils";
 import { MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { CHARACTER_TABS, useCharacterCardActions } from "../characters/use-character-card-actions";
@@ -32,7 +34,7 @@ const LIBRARIES = {
     leaveSaveKey: "characterDetailId",
     keptYourEdits: "ui.characters.charactereditor.changedElsewhereKeptYourEdits",
     useTheNewVersion: "ui.characters.charactereditor.useTheNewVersion",
-    // Revert during a running write is the persona's rule only (decision 7 keeps it per library).
+    // A character may be reverted while a write runs; a persona may not.
     revertWhileWriting: true,
   },
   persona: {
@@ -47,7 +49,7 @@ const LIBRARIES = {
 type CardRow = CardEditorRow & { avatarPath?: string | null };
 
 /**
- * The card editor (#10015 D4d-2b). AppShell mounts one per `${library}:${id}`, so a switch to another card is a
+ * The card editor (#10015). AppShell mounts one per `${library}:${id}`, so a switch to another card is a
  * fresh screen: every in-flight guard must also turn false on unmount.
  */
 export function CardEditorScreen({ library, id }: { library: CardLibrary; id: string }) {
@@ -58,7 +60,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   );
   const closeDetail = useUIStore((s) => (library === "character" ? s.closeCharacterDetail : s.closePersonaDetail));
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
-  // The card read: one door, one query for both libraries (#10015 D4d-2a).
+  // The card read: one door, one query for both libraries (#10015).
   const { data: cardRead, isLoading, refetch: refetchCard } = useCharacter(id);
   const rawCard = cardRead as CardRow | undefined;
   const { data: connectionsList } = useConnections();
@@ -87,7 +89,8 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
       });
     },
   });
-  const { revert: revertSession, saving } = session;
+  const { revert: revertSession, saving, dataRef, setData } = session;
+  const wandCard = useMemo(() => ({ dataRef, setData }), [dataRef, setData]);
   // One write at a time on this card (save, avatar, avatar removal, delete).
   const writeLock = useCardWriteLock(id);
 
@@ -114,10 +117,11 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
   // Reloading or closing the window with unsaved edits asks first, rather than dropping them without a word
-  // (warn on leave). Leaving through the editor saves as before.
+  // (warn on leave). Leaving through the editor saves them.
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
+      if (isOpeningDownload()) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -303,7 +307,10 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   const saveDisabled = !saveState.canSave || !!actions.saveBlocked;
   return (
     <MariFieldReviewProvider value={mariReview.value} entityId={id}>
-      <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
+      <div
+        data-card-editor={id}
+        className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden"
+      >
         {view.modals}
         <CardEditor
           {...view.editor}
@@ -324,7 +331,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
           workingOffscreen={workingOffscreen}
           onRevealWorkingField={revealWorkingField}
         >
-          {view.sections}
+          <WandCardContext.Provider value={wandCard}>{view.sections}</WandCardContext.Provider>
         </CardEditor>
       </div>
     </MariFieldReviewProvider>

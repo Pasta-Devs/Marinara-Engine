@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import {
   ROLEPLAY_COMMAND_KEYS,
   ROLEPLAY_COMMAND_NOTICE_DISPLAY_MODES,
+  ROLEPLAY_MASK_DISPLAY_MODES,
   getRoleplayCommandNoticeDisplay,
+  getRoleplayMaskDisplay,
   getRoleplaySoundSource,
   isRoleplayCommandEnabled,
   roleplayCommandsEnabled,
@@ -35,6 +37,7 @@ export function RoleplayCommandsSettings({
   const enabled = roleplayCommandsEnabled(metadata);
   const noticeDisplay = getRoleplayCommandNoticeDisplay(metadata);
   const soundSource = getRoleplaySoundSource(metadata);
+  const maskDisplay = getRoleplayMaskDisplay(metadata);
   const individual = characters.length > 1 && metadata.groupChatMode === "individual";
   const privateAvailable = characters.length === 1 || individual;
   // The Merged narrator keeps notes for itself and each character, marked with who knows them; whispers need Individual.
@@ -124,7 +127,9 @@ export function RoleplayCommandsSettings({
                       ? "roleplayDocumentAudience"
                       : key === "whisper"
                         ? "roleplayWhisperAudience"
-                        : "roleplayCombatAudience";
+                        : key === "mask"
+                          ? "roleplayMaskAudience"
+                          : "roleplayCombatAudience";
                 const showAudienceWarning = metadata[audienceKey] === "narrator" && (!privateAvailable || !hasNarrator);
                 return (
                   <div key={key} className="flex flex-col gap-2">
@@ -174,7 +179,7 @@ export function RoleplayCommandsSettings({
                         labelClassName="text-[0.6875rem] font-medium"
                       />
                     )}
-                    {checked && (key === "roll" || key === "combat" || key === "document" || key === "whisper") && (
+                    {checked && ["roll", "combat", "document", "whisper", "mask"].includes(key) && (
                       <div className="flex flex-col gap-1.5 text-xs">
                         <label htmlFor={`${chat.id}:${key}-audience`}>{t(`roleplay.commands.${key}.audience`)}</label>
                         <Select
@@ -187,7 +192,7 @@ export function RoleplayCommandsSettings({
                             { value: "narrator", label: t("roleplay.commands.audience.narrator") },
                           ]}
                           onChange={(value) => update.mutate({ id: chat.id, [audienceKey]: value })}
-                          className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 focus-visible:outline focus-visible:outline-[var(--primary)]"
+                          className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-11"
                         />
                         {showAudienceWarning && (
                           <span
@@ -201,6 +206,31 @@ export function RoleplayCommandsSettings({
                                 : "roleplay.commands.narrator.required",
                             )}
                           </span>
+                        )}
+                        {key === "mask" && (
+                          <>
+                            <label htmlFor={`${chat.id}:mask-display`}>
+                              {t("roleplay.commands.mask.display.label")}
+                            </label>
+                            <Select
+                              id={`${chat.id}:mask-display`}
+                              aria-describedby={`${chat.id}:mask-display-hint`}
+                              label={t("roleplay.commands.mask.display.label")}
+                              value={maskDisplay}
+                              options={ROLEPLAY_MASK_DISPLAY_MODES.map((mode) => ({
+                                value: mode,
+                                label: t(`roleplay.commands.mask.display.${mode}`),
+                              }))}
+                              onChange={(value) => update.mutate({ id: chat.id, roleplayMaskDisplay: value })}
+                              className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-11"
+                            />
+                            <span
+                              id={`${chat.id}:mask-display-hint`}
+                              className="text-[0.6875rem] text-[var(--muted-foreground)]"
+                            >
+                              {t(`roleplay.commands.mask.display.${maskDisplay}Hint`)}
+                            </span>
+                          </>
                         )}
                         {key === "roll" && (
                           <>
@@ -217,7 +247,7 @@ export function RoleplayCommandsSettings({
                                 { value: "outcome-crits", label: t("roleplay.commands.roll.outcomeTone.outcomeCrits") },
                               ]}
                               onChange={(value) => update.mutate({ id: chat.id, roleplayRollOutcomeTone: value })}
-                              className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 focus-visible:outline focus-visible:outline-[var(--primary)]"
+                              className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-11"
                             />
                           </>
                         )}
@@ -246,7 +276,7 @@ export function RoleplayCommandsSettings({
                     ...characters.map((character) => ({ value: character.id, label: character.name })),
                   ]}
                   onChange={(value) => update.mutate({ id: chat.id, roleplayCommandNarratorId: value || null })}
-                  className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 focus-visible:outline focus-visible:outline-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-11"
                 />
                 <span
                   id={`${chat.id}:command-narrator-description`}
@@ -274,7 +304,7 @@ export function RoleplayCommandsSettings({
                     { value: "library", label: t("roleplay.commands.sound.source.library") },
                   ]}
                   onChange={(value) => update.mutate({ id: chat.id, roleplaySoundSource: value })}
-                  className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 focus-visible:outline focus-visible:outline-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-11"
                 />
                 <span
                   id={`${chat.id}:command-sound-source-description`}
@@ -294,6 +324,7 @@ export function RoleplayCommandsSettings({
                   {t("roleplay.commands.sound.connection")}
                 </label>
                 <ConnectionSelect
+                  compact
                   job={t("connections.picker.job.roleplaySounds")}
                   id={`${chat.id}:command-sound-connection`}
                   aria-describedby={`${chat.id}:command-sound-description`}
@@ -309,7 +340,6 @@ export function RoleplayCommandsSettings({
                   kind="all"
                   rowFilter={(row) => audioConnections.some((connection) => connection.id === row.id)}
                   defaultLabel={t("roleplay.commands.sound.defaultConnection")}
-                  className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 focus-visible:outline focus-visible:outline-[var(--primary)]"
                 />
                 <span
                   id={`${chat.id}:command-sound-description`}

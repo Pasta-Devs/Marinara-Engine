@@ -9,6 +9,8 @@ The guides in `docs/` are the manual for people who use Marinara Engine: hobbyis
 
 These rules are additive. `AGENTS.md`, `CONTRIBUTING.md` and the maintainer's latest request win when they conflict.
 
+These rules apply only to the guides in `docs/`. Their short common words and the [word list](#word-list) are for readers of those guides. Do not carry them anywhere else. In UI copy and locale files, keep the terms the app already uses (`en.json`) and do not swap a precise word for a vaguer one. In code, code comments, commit messages, pull requests, issues, review replies and answers to developers, use the technical names developers and the code use (provider, LLM, endpoint, context size) and write precisely: "checked", not "took a look".
+
 ## Structure
 
 - Open each guide with one or two sentences: what the feature is for and when you would use it. No "In this guide, we will…".
@@ -91,7 +93,7 @@ When code and guide disagree, the code wins; record it in the PR ("Guide said de
 
 ## Word list
 
-Use one term for each thing, matching the app's UI labels (`en.json`). Explain the term in plain words the first time a guide uses it. Left column: the term to use. Middle: words to replace.
+This list is for guides in `docs/` only. Use one term for each thing, matching the app's UI labels (`en.json`). Explain the term in plain words the first time a guide uses it. Left column: the term to use. Middle: words to replace.
 
 | Use | Instead of | Plain meaning |
 | --- | --- | --- |
@@ -106,15 +108,15 @@ Use one term for each thing, matching the app's UI labels (`en.json`). Explain t
 | decision model | helper model, yes/no model | A small model that answers yes-or-no questions for features such as lorebooks. |
 | **OpenAI-compatible** | Custom (OAI-Compatible), custom endpoint | A server or proxy that accepts the OpenAI request format. |
 | chat | conversation (as a noun for any chat), thread | One saved chat in any mode. |
-| Conversation / Roleplay / Game Mode | convo, RP, GM (except as the tab labels **CONVO**, **RP**, **GM**) | The three chat modes. Mode names stay in English. |
-| **Chat Settings** | chat settings drawer, settings panel | The panel of options for the chat you have open. |
+| Conversation / Roleplay / Game mode | convo, RP, GM (except as the tab labels **CONVO**, **RP**, **GM**) | The three chat modes. Mode names stay in English. |
+| **Chat settings** | chat settings drawer, settings panel | The panel of options for the chat you have open. |
 | character | bot, card (alone) | An AI character. Say "character card" for the file that defines one. |
 | persona | user persona, your identity | The character card that stands for you in a chat. |
 | lorebook | world info, lore book | A set of world facts the AI reads when their keywords come up. |
 | entry | lore entry, WI entry | One fact inside a lorebook. |
-| preset (**Prompt Preset**) | prompt template, prompt source | A saved prompt structure and generation values. |
+| preset (**Prompt preset**) | prompt template, prompt source | A saved prompt structure and generation values. |
 | agent | add-on, plugin | A helper that runs alongside replies, such as a tracker or illustrator. |
-| **Agent Organizer** | Agents Manager, agent catalog | Where you install and update optional agents. |
+| **Agent organizer** | Agents Manager, agent catalog | Where you install and update optional agents. |
 | **Commands** | Roleplay Commands, hidden actions | Actions a character can take on its own (illustrations, whispers, selfies). |
 | swipe | alternate reply, version | One of several answers kept on the same message. |
 | **Branch from here** / branch | fork | A copy of a chat up to one message, which you continue separately. |
@@ -123,11 +125,11 @@ Use one term for each thing, matching the app's UI labels (`en.json`). Explain t
 | context window | context size, context length | How much text a model can read at once, counted in tokens. |
 | tokens | — | Small pieces of text that models count; about three-quarters of a word in English. |
 | system prompt | system message | Instructions sent to the model before the chat, which the reader does not see in the chat. |
-| **Download Backup** | backup ZIP, export all | A `.zip` file of all your data and uploaded files. |
-| **Export Profile** / **Import Profile** | profile file, restore | Save or load your account data as a file. |
+| **Download backup** | backup ZIP, export all | A `.zip` file of all your data and uploaded files. |
+| **Export profile** / **Import profile** | profile file, restore | Save or load your account data as a file. |
 | data folder | DATA_DIR (except in configuration steps) | The folder on the server computer where Marinara keeps your data. |
 | login | Basic Auth, remote password | The username and password that protect Marinara when other devices reach it. |
 | admin secret (`ADMIN_SECRET`) | admin password | A second password for risky actions, such as updates, from another device. |
-| **Apply Update** | update button | Updates a git install from the browser, if the server allows it. |
+| **Apply update** | update button | Updates a git install from the browser, if the server allows it. |
 | Termux | Linux terminal | The Android app that runs a small Linux system where Marinara runs on a phone. |
 | PWA | web app, Home Screen app | A website saved to the Home Screen that opens like an app. |

@@ -1,3 +1,4 @@
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseOption, pickerLabels } from "./select-field.js";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -6,6 +7,7 @@ import {
   MARI_PERMISSIONS_MODES,
   MARI_PERMISSIONS_MODE_LABELS,
 } from "@marinara-engine/shared";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../packages/client/src/lib/settings-registry.js";
 
@@ -91,6 +93,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openFromGeneral(page: Page) {
+  await waitForSidebar(page);
   await page.locator("#settings-topic-omnibar").click();
   const sheet = page.locator('[data-component="GlobalOmnibar.Settings"]');
   await expect(sheet.getByRole("button", { name: "Back to Settings", exact: true })).toBeFocused();
@@ -202,7 +205,7 @@ test("Edits are shared through General, Search and Mari and the model picker rem
   await general.locator("#omnibar-setting-quick-answers").getByRole("switch").check();
   await general.locator("#omnibar-setting-quick-answer-model button[aria-haspopup='dialog']").click();
   const picker = page.getByRole("dialog", { name: "Model for Search", exact: true });
-  await expect(picker).toBeVisible();
+  await waitForPickerWindow(picker);
   if (isMobile) await picker.getByRole("button", { name: "All connections", exact: true }).click();
   await expect(picker.getByText("Same as Prof. Mari (Language fixture)", { exact: true })).toBeVisible();
   // Escape goes where focus is. Focus leaves the sheet for the picker, and comes back once it closes, a frame later;

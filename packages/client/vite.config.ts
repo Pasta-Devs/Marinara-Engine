@@ -1,17 +1,16 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { VitePWA } from "vite-plugin-pwa";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import path from "path";
 import { delegateDirectAndroidBuild } from "./scripts/build-heap.mjs";
 import { cssLangSelectorGuard } from "./scripts/css-lang-selectors.mjs";
+import { listModules } from "./scripts/list-modules.mjs";
 import { precompressAssets } from "./scripts/precompress.mjs";
 
 const ENABLE_SOURCE_MAPS = process.env.VITE_ENABLE_SOURCEMAP === "true";
-const PWA_DISABLED = Boolean(process.env.SKIP_PWA);
 const DEV_SERVER_DEFAULT_PORT = 5173;
 const DEV_SERVER_HOST = process.env.VITE_HOST?.trim() || undefined;
 const DEV_SERVER_OPEN = process.env.VITE_OPEN_BROWSER !== "false" && process.env.AUTO_OPEN_BROWSER !== "false";
@@ -137,7 +136,7 @@ function manualChunks(id: string) {
   if (/\/shared\/(?:dist|src)\/features\/world\/experience-file\.(?:js|ts)$/u.test(id)) return "experience-file";
   // So is the world a game is set in (its kit, places, people, history and story), which grows with
   // every part of worldgen, rather than weight on the game tag parser's chunk.
-  if (/\/shared\/(?:dist|src)\/features\/world\//u.test(id)) return "game-world";
+  if (/\/shared\/(?:dist|src)\/features\/world\/(?!game-intro\.)/u.test(id)) return "game-world";
   // So is the sheet a ruleset builds (its fields, derived values and the math behind them), which grows
   // with every part of a sheet a ruleset can describe.
   if (/\/shared\/(?:dist|src)\/features\/rulesets\/(?:sheet-builder|sheet-math)\.(?:js|ts)$/u.test(id))
@@ -152,10 +151,7 @@ function manualChunks(id: string) {
   if (id.endsWith("/components/game/GameRulesetSheet.tsx")) return "game-ruleset-sheet";
   if (/\/lib\/(?:board-art|board-art-cells|art-pack)\.ts$/u.test(id) || id.endsWith("/components/game/ArtIcon.tsx"))
     return "game-art";
-  // Rolldown otherwise coalesces the shared package's unassigned exports into
-  // one chunk. Keep its top-level modules within the same per-chunk budget.
-  const sharedModule = id.match(/\/shared\/(?:dist|src)\/([^/]+)\//u);
-  if (sharedModule) return `shared-${sharedModule[1]}`;
+
   if (!id.includes("/node_modules/")) return undefined;
   // Ignore checkout names, but keep pnpm peer suffixes so React and its consumers stay together.
   // Removing those suffixes splits eager React imports across chunks and creates startup cycles.
@@ -176,6 +172,9 @@ function manualChunks(id: string) {
   if (/\/node_modules\/@pixiv\//u.test(id)) return "vendor-three-vrm";
   if (/\/node_modules\/(?:@takahirox\/three-mmd|mmd-parser)\//u.test(id)) return "vendor-three-mmd";
   if (/\/node_modules\/(?:mesh-avatar|fflate)\//u.test(id)) return "vendor-mesh-avatar";
+
+  // The QR code in Settings (Access) loads with the Settings panel, never in vendor-misc, which the entry imports.
+  if (/\/node_modules\/lean-qr\//u.test(id)) return "vendor-qr";
 
   // Keep dynamically selected Lucide glyphs in small alphabetical chunks
   // instead of pulling the complete icon catalog into one eager vendor file.
@@ -230,6 +229,7 @@ function bundleBudget(): Plugin {
           this.error("Legacy Motion 13 must load only with the dynamic package host");
         if (item.name === "vendor-validation-legacy")
           this.error("Legacy Zod 3 must load only with the dynamic package host");
+        if (item.name === "ruleset-schema") this.error("Opening Home must not load the Game ruleset validator");
         pending.push(...item.imports);
       }
 
@@ -269,21 +269,6 @@ function androidBuildHeap(): Plugin {
   return { name: "android-build-heap", apply: "build", config: () => delegateDirectAndroidBuild() };
 }
 
-/** Stub for virtual:pwa-register when the real PWA plugin is skipped (e.g. Termux). */
-function pwaStub(): Plugin {
-  const id = "virtual:pwa-register";
-  const resolved = "\0" + id;
-  return {
-    name: "pwa-stub",
-    resolveId(source) {
-      if (source === id) return resolved;
-    },
-    load(loadedId) {
-      if (loadedId === resolved) return "export function registerSW() { return () => {}; }";
-    },
-  };
-}
-
 /** Turns off the dev server's keep-alive timeout, for KEEP_IDLE_CONNECTIONS. */
 function keepIdleConnections(): Plugin {
   return {
@@ -305,48 +290,7 @@ export default defineConfig({
     tailwindcss(),
     bundleBudget(),
     cssLangSelectorGuard(),
-    !PWA_DISABLED
-      ? VitePWA({
-          injectRegister: false,
-          registerType: "prompt",
-          devOptions: { enabled: false },
-          manifest: false, // We use the static manifest.json in public/
-          workbox: {
-            importScripts: ["notification-events.js"],
-            // Intentionally exclude html so index.html is not precached and does not interfere with the PWA stale-version/update flow.
-            globPatterns: ["**/*.{js,css,json,png,svg,ico,woff2}"],
-            navigateFallback: null,
-            // Keep the offline shell lean. Large decorative sprites and splash art are fetched on demand, and
-            // avatar renderers and their libraries load only where an avatar agent is used (features/avatars).
-            globIgnores: [
-              "**/sprites/**",
-              "logo.png",
-              "logo-splash.gif",
-              "**/{pngtuber,mesh-avatar,vrm}-renderer-*.js",
-              "**/vendor-three*.js",
-              "**/vendor-mesh-avatar*.js",
-            ],
-            navigateFallbackAllowlist: [],
-            runtimeCaching: [
-              {
-                urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith("/api/"),
-                handler: "NetworkOnly",
-              },
-              // M16: a Mari pack downloads once, on first use, and works offline after that. Sprite URLs
-              // carry MARI_SPRITE_VERSION (mari-work-animations.ts), so replaced art is a new cache key.
-              {
-                urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith("/sprites/mari/"),
-                handler: "CacheFirst",
-                options: {
-                  cacheName: "mari-sprites",
-                  // Every pack's sheets plus the old versions left after a sprite version bump.
-                  expiration: { maxEntries: 200, maxAgeSeconds: 2_592_000 },
-                },
-              },
-            ],
-          },
-        })
-      : pwaStub(),
+    listModules(),
     precompressAssets(),
     KEEP_IDLE_CONNECTIONS && keepIdleConnections(),
   ],
@@ -397,6 +341,8 @@ export default defineConfig({
     rolldownOptions: {
       preserveEntrySignatures: false,
       treeshake: {
+        // The shared entry point re-exports validators for every mode. Only load the modules a screen uses.
+        moduleSideEffects: [{ test: /\/packages\/shared\/(?:dist|src)\//u, sideEffects: false }],
         // Strip debug console.log in production; keep warn/error and argument side effects.
         manualPureFunctions: process.env.NODE_ENV === "production" ? ["console.log"] : [],
       },
@@ -406,7 +352,11 @@ export default defineConfig({
           // Group only the selected modules, keeping each feature's dependencies
           // in their existing vendor/lazy boundaries instead of pulling them in.
           includeDependenciesRecursively: false,
-          groups: [{ name: manualChunks, debugName: "Marinara chunk boundaries" }],
+          groups: [
+            // Every glyph is a dynamic entry. Icons also imported by the app belong together, away from the rest of the catalog.
+            { name: "vendor-icons-shared", test: /lucide-react\/dist\/esm\/icons\//u, minShareCount: 2, priority: 1 },
+            { name: manualChunks, debugName: "Marinara chunk boundaries" },
+          ],
         },
       },
     },

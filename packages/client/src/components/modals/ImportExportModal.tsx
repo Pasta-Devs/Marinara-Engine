@@ -129,7 +129,7 @@ export function CharacterExportPicker({
                 {localizeUi("ui.modals.importExport.selectAll")}
               </label>
               <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                {selectedIds.length} {localizeUi("ui.agents.agenteditor.selected")}
+                {localizeUi("ui.selection.selectedCount", { count: selectedIds.length })}
               </span>
             </div>
           );
@@ -256,6 +256,7 @@ export function ImportExportModal({
           <div className="grid gap-2 sm:grid-cols-2">
             <button
               type="button"
+              data-tour="import-choice"
               aria-disabled={Boolean(importDisabledReason) || undefined}
               title={importDisabledReason}
               onClick={() => {
@@ -370,7 +371,7 @@ export function ImportExportModal({
                     {localizeUi("ui.modals.importExport.selectAll")}
                   </label>
                   <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                    {selectedArray.length} {localizeUi("ui.agents.agenteditor.selected")}
+                    {localizeUi("ui.selection.selectedCount", { count: selectedArray.length })}
                   </span>
                 </div>
               );

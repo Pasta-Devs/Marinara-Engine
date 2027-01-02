@@ -28,19 +28,20 @@ const binDir = join(root, "bin");
 const spawnMarker = join(root, "spawned.log");
 const gpuState = join(root, "gpu-state");
 const noCapability = join(root, "no-compute-capability");
+const slowGpu = join(root, "slow-gpu");
 mkdirSync(dataDir, { recursive: true });
 mkdirSync(binDir, { recursive: true });
 process.env.DATA_DIR = dataDir;
 
-// A slow nvidia-smi, so a start spends a real second in its preflight: the window in
-// which a stop used to find nothing to stop.
+// While the slowGpu file is there, nvidia-smi takes a second, so a start spends that long in its
+// preflight: the window in which a stop used to find nothing to stop. Every other case gets its answer at once.
 // Card size and used memory come from a file, so a case can model a smaller card or
 // a running model's memory without another script.
 writeFileSync(gpuState, "24463 14\n");
 writeFileSync(
   join(binDir, "nvidia-smi"),
   `#!/bin/sh
-sleep 1
+if [ -e "${slowGpu}" ]; then sleep 1; fi
 case "$1" in
   --query-compute-apps*) exit 0 ;;
 esac
@@ -256,6 +257,34 @@ try {
   }) as typeof fetch;
   assert.deepEqual(await inspectDecisionRepo("pasted/model", pastedRevision), { refusal: "listing_failed" });
 
+  // A GGUF is judged by its header before anything downloads. A decision model the pinned llama.cpp is too old for
+  // (Clef 2, Nemotron 3.5 Decision) is refused for that, a chat model for being none.
+  const u32 = (value: number) => Buffer.from(new Uint32Array([value]).buffer);
+  const u64 = (value: number) => Buffer.from(new BigUint64Array([BigInt(value)]).buffer);
+  const str = (value: string) => Buffer.concat([u64(Buffer.byteLength(value)), Buffer.from(value)]);
+  const gguf = (architecture: string, decisionType?: string) => {
+    const keys: Array<[string, Buffer]> = [
+      ["general.architecture", Buffer.concat([u32(8), str(architecture)])],
+      [`${architecture}.context_length`, Buffer.concat([u32(4), u32(4096)])],
+    ];
+    if (decisionType) keys.push([`${architecture}.decision.type`, Buffer.concat([u32(8), str(decisionType)])]);
+    return Buffer.concat([
+      Buffer.from("GGUF"),
+      ...[u32(3), u64(0), u64(keys.length)],
+      ...keys.flatMap(([key, value]) => [str(key), value]),
+    ]);
+  };
+  const ggufRepo = stubRepo(["model-Q4_K_M.gguf"]);
+  const inspectGguf = async (header: Buffer) => {
+    globalThis.fetch = (async (input: string | URL | Request) =>
+      String(input).endsWith(".gguf") ? new Response(new Uint8Array(header)) : ggufRepo(input)) as typeof fetch;
+    return inspectDecisionRepo("pasted/model", pastedRevision);
+  };
+  assert.ok("model" in (await inspectGguf(gguf("clef", "clef"))));
+  assert.deepEqual(await inspectGguf(gguf("clef2", "clef")), { refusal: "needs_newer_runtime" });
+  assert.deepEqual(await inspectGguf(gguf("mistral3", "nvidia-nemotron-decision")), { refusal: "needs_newer_runtime" });
+  assert.deepEqual(await inspectGguf(gguf("mistral3")), { refusal: "not_decision_gguf" });
+
   // ── what gets downloaded is exactly what was described ────────────────────────
 
   const requested: string[] = [];
@@ -456,10 +485,12 @@ exec sleep 30
 
   // ── a stop during a start's preflight cancels the start ───────────────────────
 
+  writeFileSync(slowGpu, "");
   const starting = decisionProcessService.ensureRunning(model);
   await new Promise((resolve) => setTimeout(resolve, 100));
   await decisionProcessService.stop();
   assert.equal(await starting, null, "the start gives up");
+  rmSync(slowGpu);
   assert.equal(existsSync(spawnMarker), false, "nothing was launched after the stop");
   assert.equal(decisionProcessService.getStatus().running, false);
 
@@ -518,7 +549,10 @@ exec sleep 30
   // not wait out its time limit, which the stand-in would hold open for the whole minute.
   await Promise.race([
     decisionProcessService.stop(),
-    new Promise((_, reject) => setTimeout(() => reject(new Error("the stop waited out the warm-up request")), 5000)),
+    new Promise((_, reject) =>
+      // Unref'd, here and below, so a timer that lost its race does not keep the finished file running.
+      setTimeout(() => reject(new Error("the stop waited out the warm-up request")), 5000).unref(),
+    ),
   ]);
   assert.equal(await cancelledDuringWarmUp, null, "a stop during the warm-up cancels the start");
   assert.equal(decisionProcessService.getStatus().running, false);
@@ -539,7 +573,7 @@ exec sleep 30
   const crashResult = await Promise.race([
     crashedDuringWarmUp,
     new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("the start waited out the warm-up after the exit")), 5000),
+      setTimeout(() => reject(new Error("the start waited out the warm-up after the exit")), 5000).unref(),
     ),
   ]);
   assert.equal(crashResult, null, "a process that exits during the warm-up is not published");

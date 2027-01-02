@@ -9,8 +9,9 @@ const APP_VERSION = (
 const APP_FONT = "Prompt Font Fixture";
 
 const fontOf = (field: Locator) => field.evaluate((node) => getComputedStyle(node).fontFamily);
-const expectMonospace = (field: Locator) => expect.poll(() => fontOf(field)).toMatch(/^ui-monospace,/u);
 // The app stack keeps its "Straight Quotes" face first, so ASCII quotes stay straight in prompt fields too.
+const expectDefaultFont = (field: Locator) =>
+  expect.poll(() => fontOf(field)).toMatch(/^["']?Straight Quotes["']?, ["']?Inter/u);
 const expectAppFont = (field: Locator) =>
   expect.poll(() => fontOf(field)).toMatch(/^["']?Straight Quotes["']?, ["']?Prompt Font Fixture["']?,/u);
 const openExpanded = async (page: Page, field: Locator) => {
@@ -34,8 +35,11 @@ async function openDetail(page: Page, kind: "preset" | "character", id: string) 
   return editor;
 }
 
-// #7438: preset prompts and Example Dialogue stayed monospace after the user picked an app font.
-test("prompt fields stay monospace by default and follow the app font once one is set", async ({ page, request }) => {
+// #7438: preset prompts and Example dialogue stayed monospace after the user picked an app font.
+test("prompt fields and their Expand windows use the app font, by default and once one is set", async ({
+  page,
+  request,
+}) => {
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
@@ -71,7 +75,7 @@ test("prompt fields stay monospace by default and follow the app font once one i
       await openEditorSection(page, "Prompts");
       for (const field of promptFields) await expectFont(field);
     };
-    await expectPresetFields(expectMonospace);
+    await expectPresetFields(expectDefaultFont);
 
     await page.evaluate(async (family) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -86,13 +90,12 @@ test("prompt fields stay monospace by default and follow the app font once one i
     const characterEditor = await openDetail(page, "character", character.id);
     await openEditorSection(page, "Greetings & dialogue");
     await expectAppFont(characterEditor.getByPlaceholder("〈START〉 {{user}}: Hello!", { exact: false }));
-    // A field that was never monospace inline keeps its monospace Expand window, as before #7438.
     const firstMessage = characterEditor.getByPlaceholder(
       "What is the character's first message when a new chat starts?",
     );
     const firstMessageExpanded = await openExpanded(page, firstMessage);
-    await expectMonospace(firstMessageExpanded.locator("textarea"));
-    await firstMessageExpanded.getByRole("button", { name: "Close First Message", exact: true }).click();
+    await expectAppFont(firstMessageExpanded.locator("textarea"));
+    await firstMessageExpanded.getByRole("button", { name: "Close First message", exact: true }).click();
   } finally {
     await request.delete(`/api/characters/${character.id}`);
     await request.delete(`/api/prompts/${preset.id}`);

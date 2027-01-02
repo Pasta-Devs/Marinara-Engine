@@ -1,17 +1,26 @@
 import Capacitor
+import DeclaredAgeRange
+import EngineCore
 import Foundation
 import Network
 import WebKit
 
-/// The connect screen's native half (mobile/connect/connect.mjs calls it): what the screen shows when it opens, and the
-/// check of an address before the app saves and opens it. The rules are the Android app's (HostPlugin.java).
+/// The connect screen's native half (mobile/connect/connect.mjs calls it): what the screen shows when it opens, the check
+/// of an address before the app saves and opens it, and the start of the Engine on this phone. The rules are the Android
+/// app's (HostPlugin.java).
 @objc(HostPlugin)
 final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     let identifier = "HostPlugin"
     let jsName = "Host"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ageRangeDue", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ageRange", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "confirmAdult", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "acceptTerms", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startOnPhone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
     ]
 
     private weak var main: MainViewController?
@@ -21,36 +30,149 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         super.init()
     }
 
-    /// The saved address, whether to open it at once, and why the screen shows. The screen opens the address once.
+    /// The saved address, whether to open it at once, and why the screen shows; and, in "phone", the same for the Engine on
+    /// this phone. An app that was built without the Engine leaves "phone" out, and the screen is the connect box alone.
+    /// connect.mjs lists the fields. The screen opens what was chosen last once.
     @objc func state(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
             guard let main = self?.main else { return call.reject("The app has no screen") }
             let saved = main.saved ?? ""
-            var state: [String: Any] = ["address": saved, "autoConnect": main.autoConnect && !saved.isEmpty]
+            let opens = main.engine != nil
+                || main.passedFirstScreen && main.opensLast && (main.choseThisPhone || !saved.isEmpty)
+            var state: [String: Any] = [
+                "address": saved, "autoConnect": main.opensLast && !main.choseThisPhone && !saved.isEmpty,
+                "adult": main.isAdult, "terms": UserDefaults.standard.integer(forKey: "terms"),
+            ]
             if let reason = main.reason { state["error"] = reason }
-            main.autoConnect = false
+            state["change"] = main.change
+            if EngineFiles.app != nil {
+                let unsupported = Self.unsupported
+                var phone: [String: Any] = ["autoStart": main.opensLast && main.choseThisPhone && unsupported == nil]
+                if let unsupported { phone["unsupported"] = unsupported }
+                if let failure = main.phoneFailure {
+                    phone["error"] = failure.code
+                    if let detail = failure.detail { phone["detail"] = detail }
+                }
+                state["phone"] = phone
+            }
+            main.opensLast = false
             main.reason = nil
+            main.change = false
+            main.phoneFailure = nil
+            // The page takes the keyboard's focus only when it waits for a person (ConnectViewController).
+            if !opens { self?.webView?.becomeFirstResponder() }
             call.resolve(state)
         }
     }
 
+    /// Whether the law where the person lives has apps ask Apple for the age range, which iOS knows from the Apple Account.
+    /// Before iOS 26.2 nothing says so, and the connect screen asks by itself.
+    @objc func ageRangeDue(_ call: CAPPluginCall) {
+        guard #available(iOS 26.2, *) else { return call.resolve() }
+        Task {
+            let due: Bool?
+            if #available(iOS 26.4, *) {
+                due = try? await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired)
+            } else {
+                due = try? await AgeRangeService.shared.isEligibleForAgeFeatures
+            }
+            call.resolve(["due": due ?? false])
+        }
+    }
+
+    /// Has iOS ask the person to share the age range, in a sheet of its own, and says whether it is an adult's. It resolves
+    /// with nothing when they do not share it, and the connect screen asks by itself. The app keeps nothing of the range.
+    @objc func ageRange(_ call: CAPPluginCall) {
+        guard #available(iOS 26.2, *) else { return call.resolve() }
+        Task { @MainActor [weak self] in
+            guard let main = self?.main,
+                case let .sharing(range)? = try? await AgeRangeService.shared.requestAgeRange(ageGates: 18, in: main)
+            else { return call.resolve() }
+            if let lowest = range.lowerBound, lowest >= 18 {
+                call.resolve(["adult": true])
+            } else if let highest = range.upperBound, highest < 18 {
+                call.resolve(["adult": false])
+            } else {
+                call.resolve()
+            }
+        }
+    }
+
+    /// The person is 18 or older. Kept for as long as the app is installed, whatever happens to the terms after that. The
+    /// connect screen shows a last word to a person who is not: an app on an iPhone does not close itself (QA1561).
+    @objc func confirmAdult(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(Date(), forKey: "adultAt")
+        call.resolve()
+    }
+
+    /// The person accepted this version of the terms of use. The connect screen opens no Engine before (first-start.mjs).
+    @objc func acceptTerms(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(call.getInt("version") ?? 0, forKey: "terms")
+        UserDefaults.standard.set(Date(), forKey: "termsAcceptedAt")
+        call.resolve()
+    }
+
     /// Checks that an address answers, then saves and opens it. Resolves with an error code when it does not.
     @objc func connect(_ call: CAPPluginCall) {
-        guard let origin = Address.origin(ofTyped: call.getString("address") ?? "") else {
-            return call.resolve(["error": "invalid"])
-        }
+        let origin = Address.origin(ofTyped: call.getString("address") ?? "")
         Task { @MainActor [weak self] in
-            let screen = self?.main?.connectScreens
-            let check = await Address.check(origin)
+            guard let main = self?.main else { return call.reject("The app has no screen") }
+            guard let origin else {
+                main.pick()
+                return call.resolve(["error": "invalid"])
+            }
+            let check = await main.open(origin)
             if let error = check.error {
                 var result: [String: Any] = ["error": error]
                 if check.status != 0 { result["status"] = check.status }
                 return call.resolve(result)
             }
             call.resolve([:])
-            guard let main = self?.main, main.connectScreens == screen else { return }
-            main.openEngine(check.origin)
         }
+    }
+
+    /// Opens the app's page in iOS's settings, where the person can allow the camera they refused.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let page = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(page) }
+            call.resolve()
+        }
+    }
+
+    /// Starts the Engine on this phone, and shows its interface in place of the connect screen once it is ready. Resolves
+    /// then, or with an error code and what the core said when it does not start.
+    ///
+    /// In a release build nothing else starts the core. Capacitor hands the app the calls of its own page's main frame
+    /// alone (WebViewDelegationHandler.swift), and this looks once more where that page is. The pages of an Engine are in
+    /// another web view, which has no Capacitor.
+    @objc func startOnPhone(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let main, let page = webView?.url, let own = bridge?.config.localURL,
+                  page.scheme == own.scheme, page.host == own.host
+            else { return call.reject("Only the connect screen starts the Engine on this phone") }
+            guard #available(iOS 17.4, *), Self.unsupported == nil else {
+                return call.resolve(["error": "start_failed", "detail": "The Engine needs iOS \(EngineFiles.systemFloor)"])
+            }
+            main.startOnPhone { failure in
+                guard let failure else { return call.resolve([:]) }
+                var result: [String: Any] = ["error": failure.code]
+                if let detail = failure.detail { result["detail"] = detail }
+                call.resolve(result)
+            }
+        }
+    }
+
+    /// Why this phone cannot run the Engine, for the connect screen to say, or nil when it can: the system, its version
+    /// and the version it takes.
+    private static var unsupported: [String: Any]? {
+        var tooOld = true
+        if #available(iOS 17.4, *) { tooOld = false }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MARINARA_DRIVER_OLD_SYSTEM"] != nil { tooOld = true }
+        #endif
+        guard tooOld else { return nil }
+        let device = UIDevice.current
+        return ["app": device.systemName, "installed": device.systemVersion, "needed": EngineFiles.systemFloor]
     }
 }
 
@@ -91,8 +213,9 @@ enum Address {
     }
 
     /// Requests <origin>/api/health with 8-second limits. Any answer below 500 counts, a 401 or 403 included. A
-    /// redirect to the same host moves the address there, a redirect within the address counts as an answer, and any
-    /// other redirect is refused: the Engine's first page would open in Safari.
+    /// redirect to the same host moves the address there, and a redirect within the address counts as an answer. So does
+    /// one to another site: a proxy wants a sign-in there first, which the web view shows (EngineViewController). It may
+    /// not leave https for that. A redirect that leads nowhere, or on and on, fails.
     static func check(_ origin: String) async -> Check {
         var current = origin
         var redirects = 0
@@ -106,13 +229,17 @@ enum Address {
                 let http = response as? HTTPURLResponse
                 let status = http?.statusCode ?? 0
                 let isRedirect = (300..<400).contains(status)
-                let moved = isRedirect ? movedOrigin(from: current, to: http?.value(forHTTPHeaderField: "Location")) : nil
+                let location = isRedirect ? http?.value(forHTTPHeaderField: "Location") : nil
+                let moved = movedOrigin(from: current, to: location)
                 if let moved, moved != current, redirects < maxRedirects {
                     current = moved
                     redirects += 1
                     continue
                 }
-                if isRedirect, moved != current { return Check(error: "redirect") }
+                if isRedirect, moved != current {
+                    guard moved == nil, let site = otherSite(from: current, to: location) else { return Check(error: "redirect") }
+                    if current.hasPrefix("https:"), site.scheme?.lowercased() == "http" { return Check(error: "sign_in_insecure") }
+                }
                 if status >= 500 { return Check(error: "server", status: status) }
                 return Check(origin: current)
             } catch {
@@ -204,6 +331,17 @@ enum Address {
         else { return nil }
         let shownHost = host.contains(":") ? "[\(host)]" : host
         return "\(scheme)://\(shownHost)\(to.port.map { ":\($0)" } ?? "")"
+    }
+
+    /// Where a redirect from <origin>/api/health goes when that is a web address on another host; else nil.
+    static func otherSite(from origin: String, to location: String?) -> URL? {
+        guard let location, let base = URL(string: origin + "/api/health"),
+              let to = URL(string: location, relativeTo: base)?.absoluteURL,
+              ["http", "https"].contains(to.scheme?.lowercased() ?? ""),
+              to.user == nil, let host = to.host, !host.isEmpty, let from = base.host,
+              host.caseInsensitiveCompare(from) != .orderedSame
+        else { return nil }
+        return to
     }
 
     /// Whether a URL has an origin's scheme, host and port.

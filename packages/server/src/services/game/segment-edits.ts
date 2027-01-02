@@ -23,14 +23,11 @@ import {
  * are preserved as plain text because the roll result is canonical history.
  */
 export function stripGmCommandTags(content: string): string {
-  // The one-request dice branch delimiters, which NOTHING below reaches. `readGmTagHead`
-  // requires the character after the name to be `:` or `]`, and `[on success]` has a
-  // space there, so the head read returns null and `REMOVABLE_GM_TAGS` is skipped before
-  // it is ever consulted; `[/branch]` is not a `[name:` or `[name]` head at all, and the
-  // dangling-closer sweep only clears lines that are ENTIRELY closers. Adding a name to
-  // the set below does not strip either one — only this literal pass does. The prose
-  // between the delimiters is kept: a block only reaches a stripper when the chance pass
-  // never ran for it, so what this is looking at is narration the player already read.
+  // Only this literal pass strips the one-request dice branch delimiters. `readGmTagHead` requires
+  // the character after the name to be `:` or `]`, so `[on success]` returns null; `[/branch]` is
+  // no `[name]` head; and the dangling-closer sweep only clears lines that are ENTIRELY closers.
+  // The prose between the delimiters is kept: a block only gets here when the chance pass never ran
+  // for it, so the player already read that narration.
   let text = renderOocNotes(stripGameBranchDelimiters(content));
   text = stripSimpleGmTags(preserveResolvedSkillCheckResults(text));
   // Catch-all for unknown [tag: value] (but NOT [Name] or [Note:/Book:])
@@ -448,7 +445,6 @@ function parseSegments(stripped: string): ParsedSegment[] {
       continue;
     }
 
-    // Readable placeholder → segment
     if (READABLE_PLACEHOLDER_RE.test(line)) {
       flushFallback();
       const originalText = readableByPlaceholder.get(line) ?? line;
@@ -456,7 +452,6 @@ function parseSegments(stripped: string): ParsedSegment[] {
       continue;
     }
 
-    // Party dialogue
     const partyMatch = line.match(PARTY_LINE_RE);
     if (partyMatch) {
       flushFallback();
@@ -508,13 +503,9 @@ function parseSegments(stripped: string): ParsedSegment[] {
 }
 
 /**
- * Apply segment history overlays to a game message's content.
- *
- * @param content  Raw message content (with GM tags)
- * @param edits    Map of unfiltered segment index → edited content text
- * @param deletedSegments Set of unfiltered segment indices that should be omitted
- * @returns        Modified content with edits applied (command tags stripped,
- *                 since they've already been processed by the engine)
+ * Apply segment history overlays to a game message's content. `edits` and `deletedSegments` are
+ * keyed by unfiltered segment index. Command tags are stripped from the result, since the engine
+ * has already processed them.
  */
 export function applySegmentEdits(
   content: string,
@@ -607,12 +598,8 @@ export function applyMessageSegmentEdits(
 }
 
 /**
- * Collect segment edit overlays from chat metadata and apply them to the
- * corresponding messages.
- *
- * @param messages   Array of mapped messages (role + content)
- * @param chatMeta   Chat metadata object (contains segmentEdit:* keys)
- * @param allDbMessages  Original DB messages (to map messageId → index in messages array)
+ * Collect segment edit overlays (the `segmentEdit:*` chat metadata keys) and apply them to the
+ * corresponding messages. `allDbMessages` maps a messageId to its index in `messages`.
  */
 export function applyAllSegmentEdits(
   messages: Array<{ role: string; content: string; [k: string]: unknown }>,

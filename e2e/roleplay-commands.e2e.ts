@@ -4,11 +4,15 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
+import { waitForPickerWindow } from "./character-picker.js";
+import { activeGame, createChat } from "./chat-fixture.js";
 import { chooseConnection } from "./connection-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption } from "./select-field.js";
+import { settled } from "./settle.js";
 import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
+import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
 
 const extra = (value: unknown): Record<string, any> => (typeof value === "string" ? JSON.parse(value) : (value ?? {}));
@@ -44,7 +48,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await input.getByRole("button", { name: /^\/help\b/u }).click();
       await expect(composer).toHaveValue("/help ");
       await composer.press("Enter");
-      const help = input.locator("section").filter({ has: page.getByRole("heading", { name: "Available Commands" }) });
+      const help = input.locator("section").filter({ has: page.getByRole("heading", { name: "Available commands" }) });
       await expect(help).toBeVisible();
       await expect(help).toHaveCSS("opacity", "1");
       await page.screenshot({ path: info.outputPath(`${mode}-slash-help.png`) });
@@ -209,6 +213,151 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 
+  test(`A refused command gives its text and file back to correct in ${mode} (#12141)`, async ({
+    page,
+    request,
+  }, info) => {
+    // Nothing here asks the model: the refused lines never reach it, and /as posts what it is given.
+    const fixture = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob"], mode);
+    const { chat, characters, cleanup } = fixture;
+    const other = await createChat(request, {
+      name: "Elsewhere",
+      mode,
+      messages: [{ role: "user", content: "Another place." }],
+    });
+    fixture.resources.push(`/api/chats/${other.id}`);
+    let releaseMessages = () => {};
+    let messagesHeld: Promise<void>;
+    const holdMessages = () => void (messagesHeld = new Promise<void>((resolve) => (releaseMessages = resolve)));
+    try {
+      await openChat(page, chat.id, {
+        chatHelpSeenModes: ["roleplay", "conversation"],
+        enterToSendRP: true,
+        enterToSendConvo: true,
+      });
+      const input = page.locator(".chat-input-container");
+      const composer = page.locator("textarea[data-chat-composer]");
+      const why = (text: RegExp) => input.getByRole("heading", { name: text });
+
+      // Manual Roleplay groups need a character to guide; Conversation refuses only a name it can't find.
+      const guided = `/guided ${mode === "roleplay" ? "" : "respond as Alise "}She hesitates before the door.`;
+      await composer.fill(guided);
+      await composer.press("Enter");
+      await expect(why(/^Usage: \/guided/u)).toBeVisible();
+      await expect(composer).toHaveValue(guided);
+      // It is the chat's draft again: a reload keeps it.
+      await page.reload();
+      await expect(composer).toHaveValue(guided);
+
+      await input.locator('input[type="file"]').setInputFiles({
+        name: "map-note.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("North gate."),
+      });
+      const file = input.getByText("map-note.txt", { exact: true });
+      await expect(file).toBeVisible();
+      await composer.fill("/as Alise Look at this map.");
+      await composer.press("Enter");
+      await expect(why(/"Alise" not found/u)).toBeVisible();
+      await expect(composer).toHaveValue("/as Alise Look at this map.");
+      await expect(file).toHaveCount(1);
+      await settled(why(/"Alise" not found/u));
+      await page.screenshot({ path: info.outputPath(`${mode}-refused.png`) });
+
+      await composer.fill("/as Alice Look at this map.");
+      await expect(why(/"Alise" not found/u)).toHaveCount(0);
+      await composer.press("Enter");
+      await expect
+        .poll(async () =>
+          ((await (await request.get(`/api/chats/${chat.id}/messages`)).json()) as any[])
+            .filter((message) => message.role === "assistant")
+            .map((message) => [
+              message.characterId,
+              message.content,
+              extra(message.extra).attachments?.map((attachment: { name: string }) => attachment.name),
+            ]),
+        )
+        .toEqual([[characters[0].id, "Look at this map.", ["map-note.txt"]]]);
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+
+      // An answer leaves the box empty, and a refusal that takes a moment leaves alone what was typed since.
+      // The Send button: Enter would pick /macros from the list.
+      await composer.fill("/macros");
+      await input.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(why(/^Supported macros/u)).toBeVisible();
+      await expect(composer).toHaveValue("");
+      const isLookup = (url: URL) => url.pathname === `/api/chats/${chat.id}/messages` && !url.search;
+      await page.route(isLookup, async (route) => {
+        await messagesHeld;
+        await route.continue();
+      });
+      holdMessages();
+      let lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 99");
+      await composer.press("Enter");
+      await lookup;
+      await expect(composer).toHaveValue("");
+      await composer.fill("A newer thought");
+      releaseMessages();
+      await expect(why(/^Message 99 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("A newer thought");
+
+      // Refused after the chat was left and opened again: text, file and reason come to the box that is open now.
+      const showChat = async (id: string, text: string) => {
+        await page.evaluate(async (chatId) => {
+          const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+          useChatStore.getState().setActiveChatId(chatId);
+        }, id);
+        await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+      };
+      await input.locator('input[type="file"]').setInputFiles({
+        name: "map-note.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("North gate."),
+      });
+      await expect(file).toBeVisible();
+      holdMessages();
+      lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 98");
+      await composer.press("Enter");
+      await lookup;
+      await showChat(other.id, "Another place.");
+      await showChat(chat.id, "Begin the scene.");
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+      releaseMessages();
+      await expect(why(/^Message 98 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("/unhide 98");
+      await expect(file).toHaveCount(1);
+
+      // With newer text saved in that box, the text stays and the file and the reason still come.
+      holdMessages();
+      lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 97");
+      await composer.press("Enter");
+      await lookup;
+      await showChat(other.id, "Another place.");
+      await showChat(chat.id, "Begin the scene.");
+      await composer.fill("The newest thought");
+      await expect
+        .poll(() =>
+          page.evaluate(async (chatId) => {
+            const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+            return useChatStore.getState().inputDrafts.get(chatId);
+          }, chat.id),
+        )
+        .toBe("The newest thought");
+      releaseMessages();
+      await expect(why(/^Message 97 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("The newest thought");
+      await expect(file).toHaveCount(1);
+    } finally {
+      releaseMessages();
+      await cleanup();
+    }
+  });
+
   test(`With Send on Enter off, Enter adds a line and Ctrl/Cmd+Enter sends in ${mode}`, async ({ page, request }) => {
     const response = await request.post("/api/chats", { data: { name: "Send keys", mode } });
     expect(response.ok(), await response.text()).toBeTruthy();
@@ -239,6 +388,165 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 }
+
+test("Game gives a refused /illustrate and its file back (#12141)", async ({ page, request }) => {
+  // No image connection is set up, so Game refuses to illustrate.
+  const chat = await createChat(request, {
+    name: "Refused illustration",
+    mode: "game",
+    metadata: activeGame("refused-illustration"),
+    messages: [{ role: "assistant", content: "Rain crosses the market square." }],
+  });
+  try {
+    await openChat(page, chat.id, { chatHelpSeenModes: ["game"], gameInstantTextReveal: true });
+    const composer = page.locator("textarea[data-chat-composer]");
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Attach files", exact: true }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "map-note.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("North gate."),
+    });
+    await expect(page.getByText("map-note.txt", { exact: true })).toBeVisible();
+    await composer.fill("/illustrate");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    const refusal = page.getByText("Enable Game Illustrator and choose an image connection first.");
+    await expect(refusal).toBeVisible();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
+
+    // The same where the browser refuses to store the draft. The first notice closes by itself.
+    await expect(refusal).toHaveCount(0, { timeout: 20_000 });
+    await page.evaluate(() => {
+      for (const method of ["getItem", "setItem"] as const) {
+        const original = Storage.prototype[method] as (...args: string[]) => string | null;
+        Storage.prototype[method] = function (this: Storage, ...args: string[]) {
+          if (args[0]!.startsWith("game-input-draft:")) throw new DOMException("Blocked", "SecurityError");
+          return original.apply(this, args);
+        } as never;
+      }
+    });
+    await composer.fill("/ill");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    await expect(refusal).toBeVisible();
+    await expect(composer).toHaveValue("/ill");
+    await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
+
+test("Game gives a failed /illustrate back to the box open after looking back (#12141)", async ({ page, request }) => {
+  const chat = await createChat(request, {
+    name: "Failed illustration",
+    mode: "game",
+    metadata: {
+      ...activeGame("failed-illustration"),
+      gameImageAutoGenerationEnabled: false,
+      enableSpriteGeneration: true,
+      gameImageConnectionId: "e2e-image-connection",
+    },
+    messages: [
+      { role: "assistant", content: "Rain crosses the market square." },
+      { role: "assistant", content: "A bell rings twice." },
+    ],
+  });
+  let failIllustration = () => {};
+  try {
+    let illustrationHeld: Promise<void>;
+    await page.route(/\/api\/game\/generate-assets(\?.*)?$/u, async (route) => {
+      await illustrationHeld;
+      await route.fulfill({ status: 500, json: { error: "Internal Server Error" } });
+    });
+    await openChat(page, chat.id, {
+      chatHelpSeenModes: ["game"],
+      gameInstantTextReveal: true,
+      gameMiddleMouseNav: true,
+      reviewImagePromptsBeforeSend: false,
+    });
+    const composer = page.locator("textarea[data-chat-composer]");
+    const file = page.getByText("map-note.txt", { exact: true });
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Attach files", exact: true }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "map-note.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("North gate."),
+    });
+    await expect(file).toBeVisible();
+
+    // Cancelling the prompt review makes no picture either.
+    const reviewPrompts = (on: boolean) =>
+      page.evaluate(async (reviewImagePromptsBeforeSend) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.setState({ reviewImagePromptsBeforeSend });
+      }, on);
+    await page.route("**/api/game/generate-assets/preview", (route) =>
+      route.fulfill({
+        json: { items: [{ id: "scene", kind: "illustration", title: "Scene", prompt: "A rainy market square" }] },
+      }),
+    );
+    await reviewPrompts(true);
+    await composer.fill("/illustrate");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    const review = page.getByRole("dialog").filter({ hasText: "A rainy market square" });
+    await settled(review);
+    await expect(file).toHaveCount(0);
+    await review.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+    await reviewPrompts(false);
+
+    const illustrateAndLookBack = async () => {
+      illustrationHeld = new Promise<void>((resolve) => (failIllustration = resolve));
+      const started = page.waitForRequest(/\/api\/game\/generate-assets/u);
+      await composer.fill("/illustrate");
+      await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+      await started;
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+      // Looking back takes the message box away, and coming back builds a new one.
+      await page.evaluate(() => document.body.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true })));
+      await expect(composer).toHaveCount(0);
+    };
+    const comeBack = () => page.getByRole("button", { name: "Return to present", exact: true }).click();
+    const failed = () => page.waitForResponse(/\/api\/game\/generate-assets/u);
+
+    // Back before it fails, then it fails while still looking back.
+    await illustrateAndLookBack();
+    await comeBack();
+    await expect(composer).toHaveValue("");
+    failIllustration();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+    await illustrateAndLookBack();
+    let answered = failed();
+    failIllustration();
+    await answered;
+    await comeBack();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+
+    // Newer text keeps the box, here and in the stored draft; the file still comes back.
+    await illustrateAndLookBack();
+    await comeBack();
+    await composer.fill("I follow the bell.");
+    answered = failed();
+    failIllustration();
+    await answered;
+    await expect(file).toHaveCount(1);
+    await expect(composer).toHaveValue("I follow the bell.");
+    await page.reload();
+    await expect(composer).toHaveValue("I follow the bell.");
+  } finally {
+    failIllustration();
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
 
 test("Roleplay interruptions trim the latest message and restore its original safely", async ({
   page,
@@ -297,7 +605,7 @@ test("Roleplay interruptions trim the latest message and restore its original sa
       .poll(async () => extra((await (await request.get(`/api/chats/${chat.id}`)).json()).metadata))
       .toMatchObject({ roleplayCommandToggles: { interrupt: true } });
     await page.screenshot({ path: info.outputPath("interrupt-settings-enabled.png"), animations: "disabled" });
-    await page.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await page.getByRole("button", { name: "Close Chat settings", exact: true }).click();
     await page.locator("textarea[data-chat-composer]").fill(original);
     await page.locator(".mari-chat-send-btn").click();
     const notice = page.locator('[data-roleplay-command="interrupt"]').last();
@@ -564,7 +872,7 @@ for (const responseOrder of ["manual", "smart"] as const) {
       });
       const trigger = page.getByRole("button", { name: "Trigger character response", exact: true });
       await trigger.click();
-      const menu = page.getByText("Trigger Response", { exact: true }).locator("..");
+      const menu = page.getByText("Trigger response", { exact: true }).locator("..");
       const smart = menu.getByRole("button", { name: "Smart", exact: true });
       await expect(menu.getByRole("button").first()).toHaveText("Smart");
       await expect(smart.locator("svg.lucide-users")).toHaveCSS("color", "rgb(56, 189, 248)");
@@ -600,7 +908,7 @@ for (const responseOrder of ["manual", "smart"] as const) {
   });
 }
 
-test("Conversation Trigger Response makes the chosen character reply now, guided by the draft (#10225) @desktop-only", async ({
+test("Conversation Trigger response makes the chosen character reply now, guided by the draft (#10225) @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -649,7 +957,7 @@ test("Conversation Trigger Response makes the chosen character reply now, guided
     await expect(page.getByText("Bob is busy", { exact: false })).toBeVisible();
     await composer.fill("Answer Bob's question.");
     await page.getByRole("button", { name: "Trigger character response (guided)", exact: true }).click();
-    const menu = page.getByText("Trigger Response", { exact: true }).locator("..");
+    const menu = page.getByText("Trigger response", { exact: true }).locator("..");
     // Smart picks for one Roleplay turn only.
     await expect(menu.getByRole("button", { name: "Smart", exact: true })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("conversation-trigger.png"), animations: "disabled" });
@@ -791,7 +1099,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
           roleplayWhisperAudience: "narrator",
           roleplayCommandNarratorId: narrator.id,
         });
-      await page.getByRole("button", { name: /^Close chat settings$/iu }).click();
+      await page.getByRole("button", { name: /^Close Chat settings$/iu }).click();
       const saved = await generate();
       await reload();
       const bubble =
@@ -958,6 +1266,203 @@ for (const presentation of ["classic", "visual-novel"] as const) {
   });
 }
 
+test("Roleplay masks stay unseen when Hidden, open as spoilers, and are edited from the message menu", async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(120_000);
+  const fixture = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob", "Narrator"]);
+  const { chat, characters } = fixture;
+  const [alice, bob, narrator] = characters;
+  const patch = async (path: string, data: unknown) => {
+    const response = await request.patch(path, { data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const preview = async (forCharacterId: string) => {
+    const response = await request.post("/api/generate/dryRun", {
+      data: { chatId: chat.id, forCharacterId, returnPrompt: true },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return contentOf((await response.json()).prompt);
+  };
+  try {
+    await patch(`/api/chats/${chat.id}/metadata`, {
+      roleplayCommandsEnabled: true,
+      roleplayCommandNarratorId: narrator.id,
+    });
+    await openChat(page, chat.id, {
+      trackerPanelEnabled: false,
+      trackerPanelOpen: false,
+      messageActionPins: DEFAULT_MESSAGE_ACTION_PINS,
+    });
+    await page.evaluate(async () => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setShouldOpenSettings(true);
+    });
+    const header = page
+      .locator('[data-chat-settings-section="roleplay-agents"] [role="button"][aria-expanded]')
+      .first();
+    if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
+    const commands = page.locator("[data-roleplay-commands]");
+    await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
+    await expect(commands.getByRole("switch", { name: /^Masks\b/u })).not.toBeChecked();
+    await commands
+      .locator("label")
+      .filter({ hasText: /^Masks$/u })
+      .click();
+    const display = commands.getByRole("combobox", { name: "Masked phrases" });
+    await expect(display).toHaveAttribute("data-value", "hidden");
+    await expect(display).toHaveAccessibleDescription(/^Nothing marks a masked phrase\./u);
+    await expect(commands.getByRole("combobox", { name: "Who can use masks" })).toBeVisible();
+    await display.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("mask-settings.png"), animations: "disabled" });
+
+    const plain = await (
+      await request.post(`/api/chats/${chat.id}/messages`, {
+        data: { role: "assistant", characterId: bob.id, content: "Nobody else is here." },
+      })
+    ).json();
+    const reply = await (
+      await request.post(`/api/chats/${chat.id}/messages`, {
+        data: { role: "assistant", characterId: alice.id, content: "Rain falls." },
+      })
+    ).json();
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content:
+        'Rain falls. "You know [mask: show="the man in a green sweater" truth="Joe Smith, her brother"]," she says, and lifts [mask: show="a *small* box" truth="A bomb"].\n\nThen she leaves.',
+    });
+    await waitForPageFetchesToSettle(page).catch(() => undefined);
+    await page.reload();
+    const message = page.locator(`[data-message-id="${reply.id}"]`);
+    const prose = message.locator(".mari-message-content").first();
+    await expect(prose).toContainText('"You know the man in a green sweater," she says, and lifts a small box.');
+    await expect(page.locator("[data-roleplay-mask]")).toHaveCount(0);
+    await expect(page.locator("[data-roleplay-command], [data-roleplay-command-group]")).toHaveCount(0);
+    for (const secret of ["Joe Smith", "A bomb"]) await expect(page.locator("body")).not.toContainText(secret);
+    await page.screenshot({ path: info.outputPath("mask-hidden.png"), animations: "disabled" });
+
+    // The entry stands in every message's menu and tells nothing before it opens.
+    const openMasks = async (id: string) => {
+      const target = page.locator(`[data-message-id="${id}"]`);
+      await showMessageActions(target);
+      await target.getByRole("button", { name: "More actions", exact: true }).click();
+      const entry = page.getByRole("button", { name: "Masks", exact: true });
+      await expect(entry).toHaveText("Masks");
+      await entry.click();
+      const dialog = page.getByRole("dialog", { name: "Masks", exact: true });
+      await expect(dialog).toBeVisible();
+      return dialog;
+    };
+    const none = await openMasks(plain.id);
+    await expect(none).toContainText("This message has no masks.");
+    await page.keyboard.press("Escape");
+    await expect(none).toHaveCount(0);
+    const dialog = await openMasks(reply.id);
+    const man = dialog.getByRole("region", { name: "the man in a green sweater", exact: true });
+    await expect(man.getByRole("textbox", { name: "Truth", exact: true })).toHaveValue("Joe Smith, her brother");
+    // Alice wrote it and the narrator always knows, so only Bob can be told.
+    await expect(man.getByRole("switch")).toHaveCount(1);
+    await expect(man.getByRole("switch", { name: "Bob", exact: true })).not.toBeChecked();
+    expect(await preview(bob.id)).not.toContain("Joe Smith");
+    await man.locator("label").filter({ hasText: /^Bob$/u }).click();
+    await expect(man.getByRole("switch", { name: "Bob", exact: true })).toBeChecked();
+    await expect.poll(() => preview(bob.id)).toContain('truth="Joe Smith, her brother"');
+    expect(await preview(bob.id)).not.toContain("A bomb");
+    await page.screenshot({ path: info.outputPath("mask-dialog.png"), animations: "disabled" });
+    const truth = man.getByRole("textbox", { name: "Truth", exact: true });
+    await truth.fill("Joe Smith, her husband");
+    await page.route(
+      `**/api/chats/${chat.id}/messages/${reply.id}/extra*`,
+      (route) => route.fulfill({ status: 503, json: { error: "Fixture save failure" } }),
+      { times: 1 },
+    );
+    await man.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("Could not save this change. Please try again.");
+    await expect(truth).toHaveValue("Joe Smith, her husband");
+    await man.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(() => preview(narrator.id)).toContain("Joe Smith, her husband");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Spoiler: the phrase is part of its sentence, reached by keyboard, and opens its truth.
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayMaskDisplay: "spoiler" });
+    await page.reload();
+    await expect(prose).toContainText('"You know the man in a green sweater," she says, and lifts a small box.');
+    const phrase = message.getByRole("button", { name: "the man in a green sweater", exact: true });
+    await expect(phrase).toHaveAccessibleDescription("Masked phrase. Show the truth");
+    await expect(phrase).toHaveText("the man in a green sweater");
+    await expect(message.locator("p").filter({ has: page.locator("[data-roleplay-mask]") })).toHaveCount(1);
+    await expect(page.locator("body")).not.toContainText("Joe Smith");
+    if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches))
+      expect((await phrase.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await phrase.focus();
+    await page.screenshot({ path: info.outputPath("mask-spoiler.png"), animations: "disabled" });
+    await page.keyboard.press("Enter");
+    const popover = page.getByRole("dialog", { name: "Truth", exact: true });
+    await expect(popover).toContainText("Joe Smith, her husband");
+    await expect(popover.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
+    await page.screenshot({ path: info.outputPath("mask-spoiler-open.png"), animations: "disabled" });
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(phrase).toBeFocused();
+    const box = message.getByRole("button", { name: "a small box", exact: true });
+    await expect(box.locator("em")).toHaveText("small");
+    await box.click();
+    await expect(popover).toContainText("A bomb");
+    await popover.getByRole("button", { name: "Edit", exact: true }).click();
+    const boxCard = dialog.getByRole("region", { name: "a small box", exact: true });
+    await expect(boxCard.getByRole("textbox", { name: "Truth", exact: true })).toBeFocused();
+    await boxCard.getByRole("button", { name: "Remove", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .or(page.getByRole("dialog", { name: "Remove this mask?" }))
+      .getByRole("button", { name: "Remove", exact: true })
+      .click();
+    await expect(boxCard).toHaveCount(0);
+    await expect(man).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(prose).toContainText("and lifts a small box.");
+    await expect(message.locator("[data-roleplay-mask]")).toHaveCount(1);
+    expect(await preview(narrator.id)).not.toContain("A bomb");
+    expect(await preview(narrator.id)).toContain("Joe Smith, her husband");
+
+    // A phrase over two paragraphs is marked in each, and Visual novel shows only the current one's part.
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content: 'He is [mask: show="a stranger.\n\nNobody knows him" truth="The king"], it seems.',
+    });
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayDisplayStyle: "visual-novel" });
+    await page.reload();
+    const paragraph = page.getByRole("region", { name: "Current paragraph" });
+    const marked = paragraph.locator("[data-roleplay-mask]");
+    await expect(marked).toHaveText("Nobody knows him");
+    await expect(paragraph).toContainText("Nobody knows him, it seems.");
+    await page.getByRole("button", { name: "Previous paragraph", exact: true }).click();
+    await expect(marked).toHaveText("a stranger.");
+    await expect(marked).toHaveAccessibleName("a stranger.");
+    await expect(paragraph).toContainText("He is a stranger.");
+    await expect(paragraph).not.toContainText("Nobody");
+    await page.screenshot({ path: info.outputPath("mask-vn.png"), animations: "disabled" });
+    await patch(`/api/chats/${chat.id}/metadata`, { roleplayDisplayStyle: "classic" });
+    await page.reload();
+    await expect(message.locator("[data-roleplay-mask]")).toHaveText(["a stranger.", "Nobody knows him"]);
+    // A phrase with a macro or HTML reads as it does unmarked.
+    await patch(`/api/chats/${chat.id}/messages/${reply.id}`, {
+      content:
+        '[mask: show="{{char}}" truth="The queen"] opens [mask: show="<em>a small</em> box" truth="A bomb"] at dawn.',
+    });
+    await page.reload();
+    await expect(message.locator("[data-roleplay-mask]")).toHaveText([/^Alice$/u, /^a small box$/u]);
+    await expect(message.locator("[data-roleplay-mask] em")).toHaveText("a small");
+    await expect(prose).toContainText("Alice opens a small box at dawn.");
+    await expect(message.locator("[data-roleplay-mask]").last()).toHaveAccessibleName("a small box");
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
 test("Roleplay users send and edit private whispers and notes in Manual group chats", async ({
   page,
   request,
@@ -1042,6 +1547,7 @@ test("Roleplay users send and edit private whispers and notes in Manual group ch
     await note.getByRole("button", { name: "Mari used notes command!", exact: true }).click();
     await expect(note).toContainText("USER_NOTE_EDITED");
     await note.getByRole("button", { name: "Delete", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog"));
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await expect.poll(() => preview(narrator.id)).not.toContain("USER_NOTE");
     expect(await preview(bob.id)).toContain("USER_WHISPER_EDITED");
@@ -1339,17 +1845,17 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
     });
     await page.screenshot({ path: testInfo.outputPath("pending-save.png"), animations: "disabled" });
     await expect(documents).toBeEnabled({ timeout: 300 });
-    for (const label of ["Documents", "Personal Notes", "Rolls", "Personal Notes", "Personal Notes"]) {
+    for (const label of ["Documents", "Personal notes", "Rolls", "Personal notes", "Personal notes"]) {
       await toggle(label);
     }
     const audience = commands.getByRole("combobox", { name: "Who can create documents", exact: true });
     await expect(audience).toHaveAttribute("data-value", "all");
     await chooseOption(page, audience, "Narrator");
-    await expect(audience).toHaveAccessibleDescription("Choose a Narrator character below to allow this command.");
+    await expect(audience).toHaveAccessibleDescription("Choose a narrator character below to allow this command.");
     await chooseOption(page, commands.getByRole("combobox", { name: /^Narrator character/u }), "Narrator");
     await expect(audience).not.toHaveAttribute("aria-describedby");
     await expect(documents).toBeChecked();
-    await expect(commands.getByRole("switch", { name: /^Personal Notes\b/u })).toBeChecked();
+    await expect(commands.getByRole("switch", { name: /^Personal notes\b/u })).toBeChecked();
     expect(patches).toHaveLength(1);
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(async (theme) => {
@@ -1384,7 +1890,7 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
       await route.continue();
     });
     try {
-      await toggle("Personal Notes");
+      await toggle("Personal notes");
       await expect.poll(() => failedSaves).toBe(1);
       await toggle("Documents");
       await chooseOption(page, commands.getByRole("combobox", { name: "Who can roll dice", exact: true }), "Narrator");
@@ -1393,7 +1899,7 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
     }
     await expect.poll(() => failedSaves).toBe(2);
     await expect(documents).toBeChecked();
-    await expect(commands.getByRole("switch", { name: /^Personal Notes\b/u })).toBeChecked();
+    await expect(commands.getByRole("switch", { name: /^Personal notes\b/u })).toBeChecked();
     await expect.poll(stored).toMatchObject({
       roleplayRollAudience: "narrator",
       roleplayCommandToggles: { document: true, notes: true, roll: true },
@@ -1488,17 +1994,17 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
     for (const label of [
       "Illustrations",
       "Documents",
-      "Sound Cues",
+      "Sound cues",
       "Soundtrack",
-      "Personal Notes",
+      "Personal notes",
       "Reminders",
       "Rolls",
       "Combat",
-      "Direct Messages",
+      "Direct messages",
     ]) {
       await expect(commands.getByRole("switch", { name: new RegExp(`^${label}\\b`, "u") })).not.toBeChecked();
     }
-    for (const label of ["Personal Notes", "Reminders", "Documents"]) {
+    for (const label of ["Personal notes", "Reminders", "Documents"]) {
       await expect(commands.getByRole("switch", { name: new RegExp(`^${label}\\b`, "u") })).toBeEnabled();
       await commands
         .locator("label")
@@ -1531,7 +2037,7 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
       .toBe("narrator");
     await chooseOption(page, narratorSelect, "None");
     await expect(rollAudience).toHaveAccessibleName("Who can roll dice");
-    await expect(rollAudience).toHaveAccessibleDescription("Choose a Narrator character below to allow this command.");
+    await expect(rollAudience).toHaveAccessibleDescription("Choose a narrator character below to allow this command.");
     await chooseOption(page, narratorSelect, "Narrator");
     await expect(rollAudience).not.toHaveAttribute("aria-describedby");
     expect(await preview(alice)).not.toContain("roll_dice");
@@ -1724,6 +2230,7 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
       const disclosure = notice.getByRole("button", { name: `Alice used ${command} command!`, exact: true });
       if ((await disclosure.getAttribute("aria-expanded")) !== "true") await disclosure.click();
       await notice.getByRole("button", { name: "Delete", exact: true }).click();
+      await waitForPickerWindow(page.getByRole("dialog"));
       await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
       await expect(notice).toContainText("Removed from future context.");
     }
@@ -1825,13 +2332,13 @@ test("Roleplay sound commands reuse cached audio and play the attachment URL", a
     expect(audio.ok()).toBeTruthy();
     const audioId = (await audio.json()).id;
     fixture.resources.unshift(`/api/connections/${audioId}`);
-    // Saving a speech row with sound effects on splits them into their own Music & Sound Effects Model.
+    // Saving a speech row with sound effects on splits them into their own Music & sound effects Model.
     const connections = (await (await request.get("/api/connections")).json()) as Array<{
       id: string;
       audioGenerationLegacyConnectionId?: string | null;
     }>;
     const soundId = connections.find((row) => row.audioGenerationLegacyConnectionId === audioId)?.id;
-    if (!soundId) throw new Error("The speech row was not split into a Music & Sound Effects Model");
+    if (!soundId) throw new Error("The speech row was not split into a Music & sound effects Model");
     fixture.resources.unshift(`/api/connections/${soundId}`);
     await request.patch(`/api/chats/${fixture.chat.id}/metadata`, {
       data: {
@@ -1862,13 +2369,13 @@ test("Roleplay sound commands reuse cached audio and play the attachment URL", a
     if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
     const commands = page.locator("[data-roleplay-commands]");
     await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
-    // The <select> became a ConnectionSelect in #8456. The old speech pick shows as its Music & Sound Effects Model.
-    const soundConnection = commands.getByRole("button", { name: /^Sound effects connection/u });
+    // The <select> became a ConnectionSelect in #8456. The old speech pick shows as its Music & sound effects Model.
+    const soundConnection = commands.getByRole("button", { name: /^Sound effects account/u });
     await expect(soundConnection).toHaveAttribute("data-connection-value", soundId);
     await soundConnection.click();
     const picker = page.locator(".connection-picker-dialog");
     await expect(picker.getByRole("searchbox")).toBeVisible();
-    // It offers the Music & Sound Effects Model, never the speech (TTS) row it came from.
+    // It offers the Music & sound effects Model, never the speech (TTS) row it came from.
     await expect(picker.locator(`[data-switcher-entry="${soundId}"]`).first()).toBeAttached();
     await expect(picker.locator(`[data-switcher-entry="${audioId}"]`)).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -2115,7 +2622,7 @@ for (const [native, targetKind, modifier, dc] of [
           await bubble.getByText("I attempt the lock.", { exact: false }).tap();
         else await bubble.hover();
         await bubble.getByRole("button", { name: "Peek prompt", exact: true }).click();
-        await expect(page.getByText("89,000 reported prompt tokens across 2 requests", { exact: false })).toBeVisible();
+        await expect(page.getByText("89,000 reported prompt tokens · 2 requests", { exact: false })).toBeVisible();
         await expect(
           page.getByText("Last request input: 45,000 tokens (including cached input, excluding output).", {
             exact: true,
@@ -2429,7 +2936,7 @@ test("Roleplay commands require attached agents, enforce combat audience, and fo
     expect(automaticIllustrations).toHaveLength(2);
     expect(imageRequests).toHaveLength(5);
 
-    // This chat's Run Interval wins over the agent's; clearing it goes back to the agent's.
+    // This chat's Run interval wins over the agent's; clearing it goes back to the agent's.
     await metadata({ illustratorRunInterval: 1 });
     await generate(alice);
     expect(automaticIllustrations).toHaveLength(3);
@@ -2470,7 +2977,7 @@ test("Roleplay commands require attached agents, enforce combat audience, and fo
     const commands = page.locator("[data-roleplay-commands]");
     await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
     await expect(commands).toContainText(
-      "Let characters request extra Illustrator images. Automatic runs still follow the agent's Run Interval.",
+      "Let characters request extra Illustrator images. Automatic runs still follow the agent's Run interval.",
     );
     await expect(commands.getByRole("switch", { name: /^Combat\b/u })).toBeChecked();
     await expect(commands.getByRole("switch", { name: /^Illustrations\b/u })).toBeChecked();
@@ -2641,6 +3148,7 @@ test("Render in-line shows each illustrate command's images where the command wa
     const placed = message.locator("[data-roleplay-inline-illustration]");
     await expect(placed).toHaveCount(2);
     await expect(placed.locator("img")).toHaveCount(2);
+    await expect(message.locator("p [data-roleplay-inline-illustration]")).toHaveCount(0);
     // Each image sits after the paragraph its command followed, inside the message text.
     const before = await placed.evaluateAll((elements) =>
       elements.map((element) => {
@@ -2684,8 +3192,11 @@ test("Render in-line shows each illustrate command's images where the command wa
     await page.keyboard.press("Escape");
 
     // Removing one keeps the other in its place.
-    await placed.first().hover();
-    await placed.first().getByRole("button", { name: "Remove image from message" }).click();
+    await placed.first().locator("img").hover();
+    await page.getByRole("button", { name: "Picture options" }).click();
+    await page.getByRole("button", { name: "Remove from message" }).click();
+    await expect(page.getByText("It does not delete the picture from the Gallery.")).toBeVisible();
+    await page.getByRole("button", { name: "Remove picture", exact: true }).click();
     await expect(placed).toHaveCount(1);
     await expect
       .poll(async () => {
@@ -2883,7 +3394,7 @@ test("Roleplay gates Soundtrack and Documents and uses the selected Music DJ sou
 });
 
 for (const theme of ONE_THEME) {
-  test(`Roleplay documents use safe built-in styles in Classic and Visual Novel (${theme})`, async ({
+  test(`Roleplay documents use safe built-in styles in Classic and Visual novel (${theme})`, async ({
     page,
     request,
   }, info) => {
@@ -2998,6 +3509,7 @@ for (const theme of ONE_THEME) {
       const saved = page.waitForResponse(
         (res) => res.request().method() === "PATCH" && res.url().includes("/extra?swipeIndex="),
       );
+      await waitForPickerWindow(page.getByRole("dialog"));
       await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
       expect((await saved).ok()).toBeTruthy();
       await page.reload();

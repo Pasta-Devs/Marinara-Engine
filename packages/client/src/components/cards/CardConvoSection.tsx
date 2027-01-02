@@ -11,8 +11,7 @@ import {
 } from "@marinara-engine/shared";
 import {
   useCharacter,
-  useCharacters,
-  usePersonaCardRows,
+  useScheduleCards,
   useGenerateCharacterConvoProfile,
   useUpdateCharacter,
 } from "../../hooks/use-characters";
@@ -92,8 +91,8 @@ export function CardConvoSection({
   const schedule =
     (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
     (ext.conversationSchedule as WeekSchedule | undefined);
-  const { data: characterRows } = useCharacters(!!characterId);
-  const { data: personaCardRows } = usePersonaCardRows(!!characterId);
+  const { data: characterRows } = useScheduleCards(!!characterId);
+  const { data: personaCardRows } = useScheduleCards(!!characterId, "persona");
   const { sharedTimeNames, outOfDateNames } = useMemo(() => {
     if (!characterId) return { sharedTimeNames: [], outOfDateNames: [] };
     const roster = readScheduleLinkRoster(characterRows);
@@ -143,7 +142,14 @@ export function CardConvoSection({
                   .mutateAsync({
                     id: characterId,
                     target,
-                    draft,
+                    draft: {
+                      ...draft,
+                      // Left out of the check below: writing Behavior while About me is generated keeps both.
+                      mes_example: stringOrEmpty(data.mes_example),
+                      convoDisplayName: stringOrEmpty(ext.convoDisplayName),
+                      aboutMe: stringOrEmpty(ext.aboutMe),
+                      behavior: stringOrEmpty((ext.convoBehavior as ConvoBehaviorConfig | undefined)?.instruction),
+                    },
                   })
                   .then((result) => {
                     const currentDraft = currentConvoProfileDraftRef.current;

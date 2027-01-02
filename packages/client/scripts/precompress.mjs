@@ -66,7 +66,7 @@ export async function precompressDirectory(dir) {
   return totals;
 }
 
-/** Precompresses the build output after every other plugin, including vite-plugin-pwa's sw.js, has written it. */
+/** Precompresses the build output after every other plugin has written it. */
 export function precompressAssets() {
   let outDir;
   const mb = (bytes) => (bytes / 1024 / 1024).toFixed(2);

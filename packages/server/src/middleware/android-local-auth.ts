@@ -4,6 +4,7 @@ import { isCapabilityInternalRouteRequest } from "../services/capability-package
 import { notFound } from "../utils/not-found.js";
 import { getAndroidSecretSetting } from "../config/runtime-config.js";
 import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
+import type { PeerAddress } from "./ip-allowlist.js";
 import { LOGIN_PAGE_RATE_LIMIT } from "./rate-limit.js";
 import { listNetworkInterfaces } from "../platform/host-machine.js";
 
@@ -56,7 +57,8 @@ function normalizeIp(value: string): string {
   return normalized.startsWith("::ffff:") ? normalized.slice("::ffff:".length) : normalized;
 }
 
-function isDeviceLocalIp(value: string): boolean {
+function isDeviceLocalIp(value: PeerAddress): boolean {
+  if (value === undefined) return false;
   if (isLoopbackIp(value)) return true;
   const now = Date.now();
   if (localAddressesExpiresAt <= now) {
@@ -183,7 +185,7 @@ function escapeHtml(value: string): string {
 }
 
 /** A request from the phone itself on an APK-managed install, where the Android session rules apply. */
-export function isAndroidDeviceRequest(request: Pick<FastifyRequest, "ip">): boolean {
+export function isAndroidDeviceRequest(request: { ip: PeerAddress }): boolean {
   return isAndroidAuthConfigured() && isDeviceLocalIp(request.ip);
 }
 

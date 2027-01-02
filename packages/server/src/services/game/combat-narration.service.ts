@@ -12,7 +12,9 @@ import { debugJson, logDebugOverride } from "../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
+import type { ChatMessage } from "../llm/base-provider.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
 import { resolveStoredChatOptions } from "../generation/generation-parameters.js";
 import { withAlwaysOnThinkingHeadroom } from "../generation/agent-generation-parameters.js";
 import { resolveGameConnection } from "./connection.service.js";
@@ -38,23 +40,23 @@ function beatLine(beat: CombatNarrationBeat, index: number): string {
   const on = beat.target ? (beat.outcome === "heal" ? ` on ${beat.target}` : ` against ${beat.target}`) : "";
   const result =
     beat.outcome === "miss"
-      ? "it MISSES, no harm done"
+      ? "it MISSES and does no harm"
       : beat.outcome === "heal"
         ? "it heals"
         : beat.outcome === "critical"
-          ? "a CRITICAL hit, devastating"
+          ? "it is a devastating CRITICAL hit"
           : "it hits";
   const extras = [
     beat.element ? `element: ${beat.element}` : "",
-    beat.reaction ? `sets off the reaction "${beat.reaction}"` : "",
+    beat.reaction ? `triggers the reaction "${beat.reaction}"` : "",
     beat.effect === "strong"
-      ? "the target is weak to it (super effective)"
+      ? "the target is weak to this attack (super effective)"
       : beat.effect === "weak"
-        ? "the target resists it (not very effective)"
+        ? "the target resists this attack (not very effective)"
         : beat.effect === "immune"
           ? "the target is unaffected"
           : "",
-    beat.ko ? `${beat.target ?? "the target"} is DEFEATED by it` : "",
+    beat.ko ? `${beat.target ?? "the target"} is DEFEATED by this attack` : "",
   ].filter(Boolean);
   return `${index + 1}. ${beat.actor} ${what}${on}: ${result}${extras.length ? `; ${extras.join("; ")}` : ""}.`;
 }
@@ -63,20 +65,21 @@ export function buildCombatNarrationPrompt(
   beats: CombatNarrationBeat[],
   context: { language?: string; genre?: string; setting?: string },
 ) {
-  const scene = [context.genre, context.setting].filter(Boolean).join(" — ").slice(0, 400);
+  const scene = [context.genre, context.setting].filter(Boolean).join(" — ");
   const system = [
-    "You are the narrator of a turn-based battle. Each numbered beat below is one blow that already happened.",
-    "For each beat write ONE vivid sentence (at most 30 words) showing how it looks and lands: motion, impact, the target's reaction.",
+    "You are the narrator of a turn-based battle. Each numbered beat below is one action that already happened.",
+    "For each beat write ONE vivid sentence (at most 30 words) describing how the action looks and connects, including motion, impact and the target's reaction.",
     "Rules:",
     "- Never write any number, damage amount, HP, dice roll, multiplier or percentage. The game shows those itself.",
     "- Keep every outcome exactly as given: a miss misses, a critical hit is devastating, a defeated target goes down.",
     "- Use the names exactly as written. Present tense, third person. No dialogue, no questions.",
-    "- Draw on what the combatants and moves are known to look like.",
+    "- Use what is known about how the combatants and their moves look.",
     `- Write in ${languageName(context.language)}.`,
     `Reply with JSON {"lines": [...]} holding exactly ${beats.length} strings, one per beat, in order.`,
   ].join("\n");
   const user = [scene ? `Setting: ${scene}` : "", "Beats:", ...beats.map(beatLine)].filter(Boolean).join("\n");
-  return { system, user };
+  const messages: ChatMessage[] = [{ role: "system", content: system }, userMessageWithTexts(user, [scene])];
+  return { system, user, messages };
 }
 
 export function parseCombatNarration(raw: string, beats: CombatNarrationBeat[]): Array<string | null> {
@@ -123,7 +126,7 @@ export async function narrateCombatBeats(
   if (!chat) throw new Error("Chat not found");
   const meta = JSON.parse(chat.metadata || "{}") as Record<string, unknown>;
   const setup = (meta.gameSetupConfig ?? {}) as Record<string, unknown>;
-  const { system, user } = buildCombatNarrationPrompt(input.beats, {
+  const { system, user, messages } = buildCombatNarrationPrompt(input.beats, {
     language: input.language,
     genre: typeof setup.genre === "string" ? setup.genre : undefined,
     setting: typeof setup.setting === "string" ? setup.setting : undefined,
@@ -139,7 +142,7 @@ export async function narrateCombatBeats(
       system,
       user,
     );
-    const raw = await runShortJsonPrompt(system, user, {
+    const raw = await runShortJsonPrompt(messages, {
       name: "battle_narration",
       schema: narrationSchema(input.beats.length),
       maxTokens,
@@ -172,10 +175,6 @@ export async function narrateCombatBeats(
     conn.defaultParameters,
     conn.id,
   );
-  const messages = [
-    { role: "system" as const, content: system },
-    { role: "user" as const, content: user },
-  ];
   logDebugOverride(debug, "[debug/game/combat:narrate] model=%s prompt:\n%s", conn.model, debugJson(messages));
   const stored = resolveStoredChatOptions(conn.defaultParameters, conn.provider, conn.model);
   const response = await provider.chatComplete(messages, {

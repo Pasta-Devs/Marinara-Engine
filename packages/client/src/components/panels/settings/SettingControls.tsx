@@ -13,6 +13,9 @@ import {
   type LocalNotificationPermission,
   type NativeNotificationPermission,
 } from "../../../lib/local-notifications";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
+import { isInPhoneApp } from "../../../lib/phone-app";
+import { hasSetting } from "../../../lib/settings-registry";
 import { playNotificationPing, setCustomNotificationSoundUrl } from "../../../lib/notification-sound";
 import {
   describeCustomSoundError,
@@ -48,9 +51,7 @@ export function SettingsPrimaryButton({ className, ...props }: Omit<ButtonProps,
 // one-of-N choice card is `Button variant="card"` with `text-xs`.
 // The next four class lists draw the same looks on a link, a label or another component's trigger, which cannot be one
 // of these buttons; scripts/regressions/ui/shared-controls.regression.ts keeps them in step.
-/** SettingsButton's classes. */
 export const SETTINGS_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
-/** SettingsPrimaryButton's classes. */
 const SETTINGS_PRIMARY_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--primary text-xs";
 /** SettingsPrimaryButton with `className="w-full"`. */
 export const SETTINGS_PRIMARY_FULL_BUTTON_CLASS = `${SETTINGS_PRIMARY_BUTTON_CLASS} w-full`;
@@ -59,17 +60,8 @@ export const SETTINGS_ICON_BUTTON_CLASS = "mari-chrome-control mari-chrome-contr
 /** A small label with its field under it (Push notifications, Access). */
 export const SETTINGS_FIELD_LABEL_CLASS =
   "flex flex-col gap-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)]";
-/** The text field inside SETTINGS_FIELD_LABEL_CLASS. */
-export const SETTINGS_FIELD_INPUT_CLASS =
-  "w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]";
 /** A short note under a setting or a field. */
 export const SETTINGS_HINT_CLASS = "text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]";
-/**
- * A full-width chrome field at body size (the voice cards: Text to Speech, Speech to Text): `Input` with this class.
- */
-export const SETTINGS_CHROME_INPUT_CLASS = "w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
-/** The same field's classes for a control that is not an `Input`, such as `Select` or `DraftNumberInput`. */
-export const SETTINGS_CHROME_FIELD_CLASS = `mari-chrome-field ${SETTINGS_CHROME_INPUT_CLASS}`;
 
 /** Focus changes visibility only: existing controls and their draft state stay mounted. */
 export const SettingsFocusContext = createContext<string | null>(null);
@@ -209,13 +201,46 @@ export function ConversationSoundSetting() {
   const [nativePermission, setNativePermission] = useState<NativeNotificationPermission>(() =>
     getNativeNotificationPermission(),
   );
+  const inPhoneApp = isInPhoneApp();
+  const hasBrowserColumn = hasSetting("browser-background-notifications");
+  // The last column is the phone app's own on either phone, and the Termux app's everywhere else.
+  const native = inPhoneApp
+    ? {
+        column: localizeUi("settings.notifications.thisApp"),
+        automatic: localizeUi("settings.notifications.automaticReplies.title"),
+        automaticOn: localizeUi("settings.notifications.thisApp.autonomousEnabled"),
+        completion: localizeUi("settings.notifications.completion.title"),
+        completionOn: localizeUi("settings.notifications.thisApp.generationEnabled"),
+        unavailable: localizeUi("settings.notifications.thisApp.updateRequired"),
+        refused: localizeUi("settings.notifications.thisApp.blocked"),
+        failed: localizeUi("settings.notifications.thisApp.askFailed"),
+      }
+    : {
+        column: localizeUi("settings.notifications.android"),
+        automatic: localizeUi("settings.search.mobileBackgroundNotifications.label"),
+        automaticOn: localizeUi("settings.notifications.androidAutonomousEnabled"),
+        completion: localizeUi("settings.search.mobileGenerationNotifications.label"),
+        completionOn: localizeUi("settings.notifications.androidGenerationEnabled"),
+        unavailable: localizeUi("ui.panels.conversationsoundsetting.mobileNotificationsRequireTheMarinaraAndroidApp"),
+        refused: localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionWasNotGranted"),
+        failed: localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionCouldNotBeRequested"),
+      };
+  const nativeHelp = !inPhoneApp
+    ? !nativeNotificationsAvailable && localizeUi("settings.notifications.android.help")
+    : !nativeNotificationsAvailable
+      ? native.unavailable
+      : nativePermission === "denied"
+        ? native.refused
+        : RUNS_ON_PHONE
+          ? localizeUi("settings.notifications.thisApp.help")
+          : localizeUi("settings.notifications.thisApp.helpOtherDevice");
   const browserNotificationHelp =
     browserPermission === "insecure"
-      ? "Browser notifications require HTTPS or localhost."
+      ? localizeUi("ui.panels.conversationsoundsetting.browserNeedsHttps")
       : browserPermission === "denied"
-        ? "Browser notifications are blocked. Reset this site's notification permission, then try again."
+        ? localizeUi("ui.panels.conversationsoundsetting.browserNotificationsAreBlockedResetThisSiteSNotification")
         : browserPermission === "unsupported"
-          ? "Browser notifications are not available in this environment."
+          ? localizeUi("ui.panels.conversationsoundsetting.browserNotificationsAreNotAvailableInThisEnvironment")
           : undefined;
 
   useEffect(() => {
@@ -301,15 +326,11 @@ export function ConversationSoundSetting() {
           return;
         }
         setPreference(false);
-        toast.error(
-          permission === "unsupported"
-            ? localizeUi("ui.panels.conversationsoundsetting.mobileNotificationsRequireTheMarinaraAndroidApp")
-            : localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionWasNotGranted"),
-        );
+        toast.error(permission === "unsupported" ? native.unavailable : native.refused);
       })
       .catch(() => {
         setPreference(false);
-        toast.error(localizeUi("ui.panels.conversationsoundsetting.androidNotificationPermissionCouldNotBeRequested"));
+        toast.error(native.failed);
       });
   };
 
@@ -368,16 +389,18 @@ export function ConversationSoundSetting() {
             {localizeUi("settings.notifications.system.title")}
           </span>
         </div>
-        <SettingsSwitch
-          anchorId="settings-control-notifications-when-focused"
-          label={localizeUi("settings.notifications.showWhenFocused")}
-          checked={notificationsWhenFocused}
-          onChange={setNotificationsWhenFocused}
-          help={localizeUi("settings.notifications.showWhenFocused.help")}
-          labelPosition="start"
-          labelClassName="text-xs"
-          className="justify-between px-0 py-1.5"
-        />
+        {hasSetting("notifications-when-focused") && (
+          <SettingsSwitch
+            anchorId="settings-control-notifications-when-focused"
+            label={localizeUi("settings.notifications.showWhenFocused")}
+            checked={notificationsWhenFocused}
+            onChange={setNotificationsWhenFocused}
+            help={localizeUi("settings.notifications.showWhenFocused.help")}
+            labelPosition="start"
+            labelClassName="text-xs"
+            className="justify-between px-0 py-1.5"
+          />
+        )}
         <table className="mt-3 w-full table-fixed text-xs">
           <caption className="sr-only">{localizeUi("settings.notifications.system.title")}</caption>
           <thead>
@@ -385,18 +408,18 @@ export function ConversationSoundSetting() {
               <th scope="col" className="pb-2 text-left font-medium">
                 {localizeUi("settings.notifications.events.label")}
               </th>
+              {hasBrowserColumn && (
+                <th scope="col" className="w-16 pb-2 text-center font-medium">
+                  <span className="inline-flex flex-wrap items-center justify-center gap-1">
+                    <span>{localizeUi("settings.notifications.browser")}</span>
+                    {browserNotificationHelp && <HelpTooltip text={localize(browserNotificationHelp)} />}
+                  </span>
+                </th>
+              )}
               <th scope="col" className="w-16 pb-2 text-center font-medium">
                 <span className="inline-flex flex-wrap items-center justify-center gap-1">
-                  <span>{localizeUi("settings.notifications.browser")}</span>
-                  {browserNotificationHelp && <HelpTooltip text={localize(browserNotificationHelp)} />}
-                </span>
-              </th>
-              <th scope="col" className="w-16 pb-2 text-center font-medium">
-                <span className="inline-flex flex-wrap items-center justify-center gap-1">
-                  <span>{localizeUi("settings.notifications.android")}</span>
-                  {!nativeNotificationsAvailable && (
-                    <HelpTooltip text={localizeUi("settings.notifications.android.help")} />
-                  )}
+                  <span>{native.column}</span>
+                  {nativeHelp && <HelpTooltip text={nativeHelp} />}
                 </span>
               </th>
             </tr>
@@ -409,33 +432,31 @@ export function ConversationSoundSetting() {
                   <HelpTooltip text={localizeUi("settings.notifications.automaticReplies.help")} />
                 </span>
               </th>
-              <td>
-                <SettingsSwitch
-                  anchorId="settings-control-browser-background-notifications"
-                  ariaLabel={localizeUi("settings.search.browserBackgroundNotifications.label")}
-                  checked={conversationBrowserNotifications && browserPermission === "granted"}
-                  onChange={(enabled) =>
-                    handleBrowserNotificationToggle(
-                      enabled,
-                      setConversationBrowserNotifications,
-                      "Browser notifications enabled for autonomous messages.",
-                    )
-                  }
-                  className="min-h-11 justify-center p-0"
-                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
-                />
-              </td>
+              {hasBrowserColumn && (
+                <td>
+                  <SettingsSwitch
+                    anchorId="settings-control-browser-background-notifications"
+                    ariaLabel={localizeUi("settings.search.browserBackgroundNotifications.label")}
+                    checked={conversationBrowserNotifications && browserPermission === "granted"}
+                    onChange={(enabled) =>
+                      handleBrowserNotificationToggle(
+                        enabled,
+                        setConversationBrowserNotifications,
+                        localizeUi("ui.panels.conversationsoundsetting.browserOnForAutonomousMessages"),
+                      )
+                    }
+                    className="min-h-11 justify-center p-0"
+                    switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                  />
+                </td>
+              )}
               <td>
                 <SettingsSwitch
                   anchorId="settings-control-mobile-background-notifications"
-                  ariaLabel={localizeUi("settings.search.mobileBackgroundNotifications.label")}
+                  ariaLabel={native.automatic}
                   checked={conversationMobileNotifications && nativePermission === "granted"}
                   onChange={(enabled) =>
-                    handleMobileNotificationToggle(
-                      enabled,
-                      setConversationMobileNotifications,
-                      localizeUi("settings.notifications.androidAutonomousEnabled"),
-                    )
+                    handleMobileNotificationToggle(enabled, setConversationMobileNotifications, native.automaticOn)
                   }
                   disabled={!nativeNotificationsAvailable}
                   className="min-h-11 justify-center p-0"
@@ -450,33 +471,31 @@ export function ConversationSoundSetting() {
                   <HelpTooltip text={localizeUi("settings.help.generationCompletionNotifications")} />
                 </span>
               </th>
-              <td>
-                <SettingsSwitch
-                  anchorId="settings-control-browser-generation-notifications"
-                  ariaLabel={localizeUi("settings.search.browserGenerationNotifications.label")}
-                  checked={generationBrowserNotifications && browserPermission === "granted"}
-                  onChange={(enabled) =>
-                    handleBrowserNotificationToggle(
-                      enabled,
-                      setGenerationBrowserNotifications,
-                      "Browser notifications enabled for generation completions.",
-                    )
-                  }
-                  className="min-h-11 justify-center p-0"
-                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
-                />
-              </td>
+              {hasBrowserColumn && (
+                <td>
+                  <SettingsSwitch
+                    anchorId="settings-control-browser-generation-notifications"
+                    ariaLabel={localizeUi("settings.search.browserGenerationNotifications.label")}
+                    checked={generationBrowserNotifications && browserPermission === "granted"}
+                    onChange={(enabled) =>
+                      handleBrowserNotificationToggle(
+                        enabled,
+                        setGenerationBrowserNotifications,
+                        localizeUi("ui.panels.conversationsoundsetting.browserOnForGenerations"),
+                      )
+                    }
+                    className="min-h-11 justify-center p-0"
+                    switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                  />
+                </td>
+              )}
               <td>
                 <SettingsSwitch
                   anchorId="settings-control-mobile-generation-notifications"
-                  ariaLabel={localizeUi("settings.search.mobileGenerationNotifications.label")}
+                  ariaLabel={native.completion}
                   checked={generationMobileNotifications && nativePermission === "granted"}
                   onChange={(enabled) =>
-                    handleMobileNotificationToggle(
-                      enabled,
-                      setGenerationMobileNotifications,
-                      localizeUi("settings.notifications.androidGenerationEnabled"),
-                    )
+                    handleMobileNotificationToggle(enabled, setGenerationMobileNotifications, native.completionOn)
                   }
                   disabled={!nativeNotificationsAvailable}
                   className="min-h-11 justify-center p-0"
@@ -591,6 +610,7 @@ export function ToggleSetting({
   description,
   endAction,
   disabled = false,
+  describedBy,
   anchorId,
   switchClassName,
 }: {
@@ -601,6 +621,8 @@ export function ToggleSetting({
   description?: ReactNode;
   endAction?: ReactNode;
   disabled?: boolean;
+  /** The id of a note beside the setting that a screen reader reads with the switch. */
+  describedBy?: string;
   anchorId?: string;
   switchClassName?: string;
 }) {
@@ -613,6 +635,7 @@ export function ToggleSetting({
       help={help}
       description={description}
       disabled={disabled}
+      describedBy={describedBy}
       labelPosition="start"
       className="justify-between gap-3 p-1.5"
       labelClassName="text-xs"
@@ -748,6 +771,7 @@ type SettingsSwitchProps = SettingsSwitchAccessibleLabel & {
   helpPosition?: "control" | "label";
   endAction?: ReactNode;
   disabled?: boolean;
+  describedBy?: string;
   labelPosition?: "start" | "end";
   anchorId?: string;
   className?: string;
@@ -767,6 +791,7 @@ export function SettingsSwitch({
   helpPosition = "control",
   endAction,
   disabled = false,
+  describedBy,
   labelPosition = "end",
   anchorId,
   className,
@@ -786,6 +811,7 @@ export function SettingsSwitch({
       disabled={disabled}
       title={localizedTitle}
       aria-label={!label && ariaLabel ? localize(ariaLabel) : undefined}
+      aria-describedby={describedBy}
       className={switchClassName}
     />
   );

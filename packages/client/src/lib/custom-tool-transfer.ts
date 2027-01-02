@@ -1,5 +1,6 @@
 import { getFolderManifestConfig, isJsonRecord, isStoredSecretMask } from "@marinara-engine/shared";
 import type { CustomToolRow } from "../hooks/use-custom-tools";
+import { translate } from "../localization/i18n";
 import type { ZipFileInput } from "./download-zip";
 import {
   reservePackageFolderSegment,
@@ -200,13 +201,6 @@ export function prepareCustomToolImportEntry(
   };
 }
 
-export function normalizeCustomToolImportEntry(
-  entry: unknown,
-  resolveTextFile?: (path: unknown) => string | null,
-): CustomToolTransferConfig | null {
-  return prepareCustomToolImportEntry(entry, resolveTextFile)?.config ?? null;
-}
-
 export function createCustomToolFolderPackageEntries(
   tools: CustomToolTransferConfig[],
   folderName = "Function Calls",
@@ -280,23 +274,33 @@ export function createCustomToolFolderPackageFiles(tools: CustomToolTransferConf
   ];
 }
 
+/** Creates each entry. What did not come in has a line for the reader: `failed` when it was refused, else `skipped`. */
 export async function importCustomToolEntries(
   entries: FolderPackageImportEntry[],
   createCustomTool: { mutateAsync: (data: Record<string, unknown>) => Promise<unknown> },
 ) {
-  let imported = 0;
+  const importedNames: string[] = [];
   const failed: string[] = [];
+  const skipped: string[] = [];
   const reviews: CustomToolImportReview[] = [];
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
+    const number = index + 1;
     const prepared = prepareCustomToolImportEntry(entry.raw, entry.resolveTextFile);
-    if (!prepared) continue;
+    if (!prepared) {
+      const reason = translate("ui.panels.functionssection.importEntryMissingFields");
+      skipped.push(translate("ui.regex.importEntryRejected", { number, reason }));
+      continue;
+    }
     try {
       await createCustomTool.mutateAsync(prepared.config);
-      imported++;
+      importedNames.push(prepared.config.name);
       if (prepared.review) reviews.push(prepared.review);
     } catch (error) {
-      failed.push(error instanceof Error ? error.message : `Failed to import ${prepared.config.name}`);
+      const { name } = prepared.config;
+      const reason =
+        error instanceof Error ? error.message : translate("ui.panels.functionssection.importFailed", { name });
+      failed.push(translate("ui.panels.regexsection.importEntryFailed", { number, name, error: reason }));
     }
   }
-  return { imported, failed, reviews };
+  return { imported: importedNames.length, importedNames, failed, skipped, reviews };
 }

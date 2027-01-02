@@ -21,6 +21,7 @@ const imageHosts = [
 const videoHosts = [
   ["atlascloud.ai", "atlas"],
   ["seedance2.ai", "seedance"],
+  ["klingai.com", "kling"],
   ["openrouter.ai", "openrouter"],
   ["x.ai", "xai"],
   ["nano-gpt.com", "nanogpt"],
@@ -53,4 +54,6 @@ assert.equal(inferImageSource("arli", "http://localhost:1234"), "arli");
 assert.equal(inferImageSource("", "http://127.0.0.1:7801"), "swarmui");
 assert.equal(inferImageSource("", "http://localhost:8188"), "comfyui");
 assert.equal(inferVideoSource("seedance-2", ""), "seedance");
+assert.equal(inferVideoSource("kling-4.0", ""), "kling");
+assert.equal(inferVideoSource("kling-4.0", "https://nano-gpt.com/api/v1"), "nanogpt", "Kling through NanoGPT stays");
 console.log("Image/video provider inference accepts real hosts and rejects misleading URLs.");

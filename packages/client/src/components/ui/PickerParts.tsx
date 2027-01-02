@@ -2,11 +2,12 @@
 // headers, "Add all" and the keyboard. CharacterPickerList (personas, characters) and
 // PickerFolderList (presets, lorebooks) only bring their data; a change here reaches all of them.
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, X } from "lucide-react";
 import type { FolderTreeItem } from "@marinara-engine/shared";
 import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";
 import { folderIndentStyle, folderTreeRows, type FolderTree } from "../../lib/folder-tree";
+import { SearchInput } from "./SearchInput";
 
 /** Items in no folder get their own "Ungrouped" folder only from this many; fewer sit loose under the folders. */
 export const UNGROUPED_FOLDER_MIN = 8;
@@ -71,21 +72,17 @@ export function PickerSearch({
   autoFocus?: boolean;
 }) {
   return (
-    <label className="mx-2 mt-2 flex items-center gap-2 rounded-lg border border-foreground/10 bg-foreground/[0.04] px-2.5 py-2 text-foreground/55 focus-within:border-foreground/25">
-      <Search size="0.875rem" className="shrink-0" />
-      <span className="sr-only">{label}</span>
-      <input
-        type="search"
-        ref={inputRef}
-        aria-controls={listId}
-        value={value}
-        autoFocus={autoFocus}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={onKeyDown}
-        placeholder={label}
-        className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-foreground/40 max-md:text-base"
-      />
-    </label>
+    <SearchInput
+      className="mx-2 mt-2"
+      inputRef={inputRef}
+      aria-controls={listId}
+      label={label}
+      value={value}
+      autoFocus={autoFocus}
+      onChange={onChange}
+      onKeyDown={onKeyDown}
+      placeholder={label}
+    />
   );
 }
 

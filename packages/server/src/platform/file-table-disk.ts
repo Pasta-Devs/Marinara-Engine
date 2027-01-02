@@ -2,7 +2,7 @@
 // chat is first touched, saves dirty shards and the manifest, runs the storage-format migrations and holds the writer
 // lease. The rows, queries and transactions are in db/file-table-store.ts, which FileTableDiskStore extends;
 // db/file-backed-store.ts opens the store and passes it STORAGE_VERSION.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { chmod, copyFile, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -19,6 +19,7 @@ import {
 } from "../db/persona-library-migration.js";
 import { assertFreeSpaceForMigration } from "../db/migration-free-space.js";
 import { isRecord } from "../utils/large-json.js";
+import { isPackedVector } from "../utils/packed-vector.js";
 import {
   atomicWriteFile,
   corruptionTimestamp,
@@ -34,7 +35,25 @@ import {
   unlinkIgnoringMissing,
 } from "./durable-file.js";
 import { acquireWriterLease, releaseWriterLease, type ActiveStorageWriterLease } from "./writer-lease.js";
+import {
+  MESSAGE_INDEX_CACHE_FILENAME,
+  readMessageIndexCache,
+  writeMessageIndexCache,
+  type FileStamp,
+  type HarvestedRows,
+  type HarvestedShard,
+} from "./message-index-cache.js";
 import { decodeShardKey, encodeShardKey } from "./shard-file-names.js";
+import type { ShardFileRef } from "../db/shard-file-wait.js";
+import { storageCopyRunning, unlessCopyingStorage } from "../db/storage-copy-hold.js";
+import {
+  CONVERSION_FILE,
+  GROUP_COUNT,
+  GROUP_FILE_NAME,
+  GroupedTableFiles,
+  isGroupKey,
+  LAYOUT_MARKER_FILES,
+} from "./grouped-table-files.js";
 import {
   fileBackedRowNeedsMigration,
   FileTableStore,
@@ -49,16 +68,21 @@ import {
   FILE_BACKED_TABLES,
   getFileTableShardStrategy,
   getMeta,
+  getRegisteredFileTable,
   normalizeRow,
+  PACKAGE_TABLE_SET,
+  tableNameOf,
   RETIRED_FILE_BACKED_TABLES,
   serializeTableRows,
   SHARDED_TABLE_SET,
   SHARDED_TABLES,
+  drain,
   UNASSIGNED_SHARD_KEY,
   unpackVectorColumns,
   VECTOR_TEXT_COLUMNS,
   type FileBackedTable,
   type Row,
+  type Table,
   type TableMeta,
 } from "../db/file-table-rows.js";
 
@@ -76,11 +100,6 @@ const SAFETY_SAVE_MS = 10_000;
 /** Sentinel file marking an in-progress monolith->shard migration (#4708). */
 const SHARD_MIGRATION_SENTINEL = ".migrating";
 
-/**
- * Copy a shard's primary and .bak byte-for-byte to `.pre-v11` before the format-11 rewrite.
- * Never clobbers: an identical copy (a crash before the first flush) is skipped, a different
- * one gets a timestamped name. Returns the copies made.
- */
 /** What one shard file costs on disk at least: one allocation block. */
 const MIGRATION_SHARD_FILE_MIN_BYTES = 4096;
 
@@ -99,6 +118,50 @@ function existingFileBytes(...paths: string[]): number {
 
 function tableFilePath(rootDir: string, table: string) {
   return join(rootDir, "tables", `${table}.json`);
+}
+
+/** The one row file a grouped table keeps: rows without a text key, written whole. */
+const ORPHAN_ROWS_FILE = `${UNASSIGNED_SHARD_KEY}.json`;
+/**
+ * The name the restore steps give a copied archive. No key can have it: encodeShardKey never writes "_".
+ * It is read only when the folder has no marker and no row files.
+ */
+const RESTORED_ARCHIVE_FILE = "restored_archive.json";
+/** Row files handled before requests get a turn, and deleted before the next chance for a backup to start. */
+const ROW_FILES_PER_STRETCH = 100;
+const ROWS_PER_STEP = 1000;
+
+/** How a package table's folder is laid out. The folder decides; `groupRows` only starts a conversion. */
+function tableFolderLayout(entries: string[]) {
+  const rowFiles = discoverShardPrimaries(entries).filter((name) => name !== ORPHAN_ROWS_FILE);
+  const marker = LAYOUT_MARKER_FILES.some((name) => entries.includes(name));
+  const groupFiles = entries.some((name) => GROUP_FILE_NAME.test(name));
+  // Group files alone, with no conversion under way, lost their marker: they are the rows, not an empty table.
+  const archive = entries.includes(RESTORED_ARCHIVE_FILE);
+  // Beside a restored archive and nothing else, group files are a restore that did not finish.
+  const restore = archive && !marker && rowFiles.length === 0;
+  const grouped = restore || marker || (groupFiles && rowFiles.length === 0 && !entries.includes(CONVERSION_FILE));
+  return { rowFiles, marker, groupFiles, archive, restore, grouped };
+}
+
+/** Read strictly: an archive taken for empty would be written over the table and then deleted. */
+function readRestoredArchive(path: string): Row[] {
+  const text = readFileSync(path, "utf8");
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON.`, { cause: error });
+  }
+  if (!Array.isArray(value)) throw new Error(`${path} is not a JSON array of rows.`);
+  return value.filter(isRecord) as Row[];
+}
+
+/** A JSON array written row by row, so a large table needs no single giant string. */
+function* jsonArrayPieces(rows: readonly string[]) {
+  yield "[";
+  for (let index = 0; index < rows.length; index += 1) yield index > 0 ? `,${rows[index]}` : rows[index]!;
+  yield "]";
 }
 
 /** Thrown when on-disk data was written by a newer storage format (#4708). */
@@ -128,7 +191,7 @@ function shardFilePath(rootDir: string, table: string, encodedKey: string) {
 
 /** Shard data files only — never .bak/.tmp/.corrupt/.pre-shard/sentinel/artifact names. */
 function isShardDataFileName(name: string) {
-  return /^[^.][^\\/]*\.json$/.test(name);
+  return name !== RESTORED_ARCHIVE_FILE && /^[^.][^\\/]*\.json$/.test(name);
 }
 
 /**
@@ -174,7 +237,7 @@ function yieldToEventLoop(): Promise<void> {
 /**
  * Byte-identical to serializeTableRows, but serializes row by row and yields
  * to the event loop whenever a slice exceeds SERIALIZE_YIELD_BUDGET_MS, so a
- * large shard no longer blocks requests while it is flushed. Small shards
+ * large shard does not block requests while it is flushed. Small shards
  * finish inside one slice and never yield. The content fingerprint is hashed
  * incrementally in the same slices. Safe to interleave: the caller hands over
  * a private bucket array and stored rows are immutable (every mutation
@@ -194,7 +257,7 @@ async function serializeTableRowsYielding(
     let row = rows[index]!;
     if (vectorColumns) {
       for (const key of vectorColumns) {
-        if (row[key] instanceof Float64Array) {
+        if (isPackedVector(row[key])) {
           row = unpackVectorColumns(table, { ...row });
           break;
         }
@@ -228,16 +291,73 @@ function contentFingerprint(content: string): string {
  * fingerprint plus the file's size and mtime right after the rename, so a
  * file changed or removed behind the store's back is never treated as current.
  */
-type WrittenFileFingerprint = { fingerprint: string; size: number; mtimeMs: number };
+type WrittenFileFingerprint = FileStamp & { fingerprint: string };
 
-function fileStillMatches(path: string, written: WrittenFileFingerprint): boolean {
+function fileStillMatches(path: string, stamp: FileStamp): boolean {
   try {
     const stats = statSync(path);
-    return stats.isFile() && stats.size === written.size && stats.mtimeMs === written.mtimeMs;
+    return stats.isFile() && stats.size === stamp.size && stats.mtimeMs === stamp.mtimeMs;
   } catch {
     // Missing or unreadable: not a match, so the flush writes it again.
     return false;
   }
+}
+
+/** A file's size and time now, or null when it is missing or its storage reports no time for it. */
+function fileStamp(path: string): FileStamp | null {
+  try {
+    const { size, mtimeMs } = statSync(path);
+    return mtimeMs > 0 ? { size, mtimeMs } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How long a message file must have been left alone before the start keeps what it read from it for the next one. A
+ * file written again within one step of the file system's clock can keep its time, and its size can come out the same.
+ * The coarsest clock in use is FAT's, with steps of 2 s; every later write then lands in a later step.
+ */
+const SETTLED_FILE_MS = 3_000;
+
+/** The ids in a `messages` file's rows, with the chat that owns each. */
+function harvestMessageRows(rows: readonly Row[]): HarvestedRows {
+  const ids: string[] = [];
+  const owners: Array<[number, string]> = [];
+  let lastKey: string | null = null;
+  for (const row of rows) {
+    if (typeof row.id !== "string") continue;
+    // A hand-edited or externally produced shard may carry the
+    // column's dbName form, `chat_id`. A row whose chatId is
+    // unusable still gets an index entry (its owning unit is the
+    // unassigned shard, same rule as shardKeyForRow), so the
+    // index is total over every string-id row on disk and an
+    // id-scope miss EXACTLY means "no such message anywhere".
+    const chatId = typeof row.chatId === "string" ? row.chatId : row.chat_id;
+    const owningKey = typeof chatId === "string" && chatId ? chatId : UNASSIGNED_SHARD_KEY;
+    if (owningKey !== lastKey) owners.push([ids.length, owningKey]);
+    lastKey = owningKey;
+    ids.push(row.id);
+  }
+  return { ids, owners };
+}
+
+/** Whether a shard file's text is a list, as parseJsonFile asks of it before it turns to the file's .bak. */
+function holdsRows(text: string): boolean {
+  try {
+    return Array.isArray(JSON.parse(text));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * For a waiting host: reads what parseJsonFile will recover from, so that a refused read throws here. Refused
+ * inside parseJsonFile, it would count as damage and move both files aside.
+ */
+function throwIfRefused(path: string) {
+  const damaged = !existsSync(path) || !holdsRows(readFileSync(path, "utf8"));
+  if (damaged && existsSync(`${path}.bak`)) readFileSync(`${path}.bak`, "utf8");
 }
 
 export class FileTableDiskStore extends FileTableStore {
@@ -255,12 +375,28 @@ export class FileTableDiskStore extends FileTableStore {
    * serialized content matches, while the file on disk still has the recorded
    * size and mtime, skips the tmp + fsync + rename and the .bak refresh: a
    * dirty mark that changed nothing (an update that set the same values, a
-   * re-marked shard) no longer rewrites a multi-megabyte chat.
+   * re-marked shard) does not rewrite a multi-megabyte chat.
    */
   private writtenFingerprints = new Map<string, WrittenFileFingerprint>();
   private safetyTimer: ReturnType<typeof setTimeout> | null = null;
   private beforeExitHandler: (() => void) | null = null;
   private writerLease: ActiveStorageWriterLease | null = null;
+  /** What this start read or found unchanged in the `messages` files, while the kept message index lacks some of it. */
+  private messageIndexToKeep: HarvestedShard[] | null = null;
+  private messageIndexSave: Promise<void> | null = null;
+  /** Package tables whose group files are the truth (#12231). */
+  private grouped = new Map<string, GroupedTableFiles>();
+  /** Grouped tables with no marker yet, written before their next group file. */
+  private markerPending = new Set<string>();
+  /** Tables loaded from a restored archive, which stays the truth until a save has written the marker. */
+  private readonly restoring = new Set<string>();
+  /**
+   * Tables being converted, still saved as row files. `noted` holds every key saved since, to be added to the
+   * group files at the switch, which a save does once `ready`.
+   */
+  private conversions = new Map<string, { files: GroupedTableFiles; noted: Set<string>; ready: boolean }>();
+  /** Conversions and leftover deletions, one at a time, in the background. */
+  private conversionRun: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly rootDir: string,
@@ -275,6 +411,8 @@ export class FileTableDiskStore extends FileTableStore {
   }
 
   private async releaseWriterLease() {
+    // Another process may own the folder once the lease is gone.
+    await this.messageIndexSave;
     await releaseWriterLease(this.writerLease);
     this.writerLease = null;
   }
@@ -344,6 +482,7 @@ export class FileTableDiskStore extends FileTableStore {
       })();
       this.closePromise = cleanup.catch(() => undefined);
       try {
+        await this.conversionRun;
         await cleanup;
       } catch (releaseError) {
         throw new AggregateError([err, releaseError], "Storage initialization and writer-lease cleanup failed");
@@ -721,12 +860,22 @@ export class FileTableDiskStore extends FileTableStore {
       this.beforeExitHandler = null;
     }
     try {
-      await this.transactionQueue;
-      if (this.activeFlush) await this.activeFlush;
-      while (this.dirty || this.dirtyTables.size > 0) {
-        await this.flush(true, false, true);
-        if (this.lastFlushError) throw this.lastFlushError;
+      const saveAll = async () => {
+        await this.transactionQueue;
+        if (this.activeFlush) await this.activeFlush;
+        while (this.dirty || this.dirtyTables.size > 0) {
+          await this.flush(true, false, true);
+          if (this.lastFlushError) throw this.lastFlushError;
+        }
+      };
+      // Pending rows first: the process may be ended while a conversion finishes its step. The conversion
+      // stops after the file it is writing, and nothing may write once the lease is gone.
+      try {
+        await saveAll();
+      } finally {
+        await this.conversionRun;
       }
+      await saveAll();
     } catch (err) {
       try {
         await this.releaseWriterLease();
@@ -738,27 +887,79 @@ export class FileTableDiskStore extends FileTableStore {
     await this.releaseWriterLease();
   }
 
+  /** The names in a sharded table's folder, none before its first shard. */
+  private shardDirEntries(table: string): string[] {
+    try {
+      return readdirSync(shardDirPath(this.rootDir, table));
+    } catch {
+      return [];
+    }
+  }
+
+  protected packageTableFiles(table: string): ShardFileRef[] {
+    const entries = this.shardDirEntries(table);
+    const layout = tableFolderLayout(entries);
+    if (layout.grouped) {
+      const orphans = discoverShardPrimaries(entries).includes(ORPHAN_ROWS_FILE);
+      return [
+        ...(orphans ? [{ table, name: UNASSIGNED_SHARD_KEY }] : []),
+        ...(layout.restore ? [RESTORED_ARCHIVE_FILE] : entries)
+          .filter((file) => file === RESTORED_ARCHIVE_FILE || (file.startsWith("group_") && file.endsWith(".jsonl")))
+          .map((file) => ({ table, name: file, file })),
+      ];
+    }
+    return discoverShardPrimaries(entries).map((fileName) => ({
+      table,
+      name: fileName.slice(0, -".json".length),
+    }));
+  }
+
+  protected override packageTableBackups(table: string): ShardFileRef[] {
+    const layout = tableFolderLayout(this.shardDirEntries(table));
+    if (!layout.grouped || layout.restore) return [];
+    return this.groupedFiles(table, "")
+      .backupsNeeded()
+      .map((file) => ({ table, name: file, file }));
+  }
+
+  private groupedFiles(table: string, primaryKey: string): GroupedTableFiles {
+    const dir = shardDirPath(this.rootDir, table);
+    return new GroupedTableFiles(dir, table, primaryKey, this.testHooks?.beforeTableWrite);
+  }
+
   /**
-   * Reads a newly registered table's existing shards. Deliberately thinner than
+   * Reads a package table's existing shards, before the table is registered. Deliberately thinner than
    * the boot loader: the self-heal machinery there (re-home detection, duplicate
    * arbitration, malformed-row quarantine) exists to repair histories of format
    * migrations and interrupted flushes that a table the Engine has never written
    * cannot have. Corrupt-file recovery still applies, because that comes from
    * parseJsonFile and applies to any file on disk.
+   *
+   * With waitForShardFiles, a file the host's storage refuses to read, or a damaged file's .bak it refuses, throws out
+   * of here before anything is moved or marked. Without the step such a file is recovered from its .bak or moved aside,
+   * as a damaged one is with or without it: on a phone the refusal may be over by the next start, and nobody there can
+   * put a moved file back.
    */
-  protected loadRegisteredTableRows(meta: TableMeta): Row[] {
+  protected *loadRegisteredTableRows(meta: TableMeta): Generator<void, Row[]> {
+    // Rows, dirty marks and shard bookkeeping change only after the last yield. A dropped read can still leave
+    // what it did to files (damaged copies, an archive set aside) and its quarantine entries.
     const dir = shardDirPath(this.rootDir, meta.name);
-    let entries: string[] = [];
-    try {
-      entries = readdirSync(dir);
-    } catch {
-      return []; // no shard dir yet — first run with this package installed
+    const entries = this.shardDirEntries(meta.name);
+    yield;
+    const layout = tableFolderLayout(entries);
+    if (layout.archive && !layout.restore) this.setArchiveAside(meta.name);
+    if (layout.grouped) return yield* this.loadGroupedTableRows(meta);
+    const primaries = discoverShardPrimaries(entries);
+    if (this.waitForShardFiles) {
+      for (const fileName of primaries) throwIfRefused(join(dir, fileName));
     }
     const known = new Set<string>();
     const rows: Row[] = [];
     const recoveredKeys = new Set<string>();
     const staleFiles = new Set<string>();
-    for (const fileName of discoverShardPrimaries(entries)) {
+    const healed: string[] = [];
+    for (const fileName of primaries) {
+      yield;
       const encoded = fileName.slice(0, -".json".length);
       const path = join(dir, fileName);
       const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
@@ -791,10 +992,12 @@ export class FileTableDiskStore extends FileTableStore {
         // are now the good copy, so rewrite this shard from memory on the next
         // flush, with .bak refresh suppressed for that write so a corrupt
         // primary is never copied over the recovery source.
-        this.backupRecoveredPaths.add(path);
-        this.dirty = true;
-        this.dirtyTables.add(meta.name);
-        for (const row of normalized) recoveredKeys.add(this.shardKeyForRow(meta.name, row));
+        healed.push(path);
+        for (const row of normalized) {
+          // shardKeyForRow knows only registered tables; a package table's shard key is its primary key.
+          const key = row[meta.primaryKey!];
+          recoveredKeys.add(typeof key === "string" && key ? key : UNASSIGNED_SHARD_KEY);
+        }
         // A shard that recovered to NO usable rows yields no key to dirty, and a
         // flush only visits shards by key — so the corrupt pair would survive
         // every boot, be re-recovered, and re-log forever. Mark the physical
@@ -821,6 +1024,11 @@ export class FileTableDiskStore extends FileTableStore {
       // boot loader: counting a quarantined shard would report a phantom file.
       if (!quarantinedAway && existsSync(path)) known.add(encoded);
     }
+    for (const path of healed) this.backupRecoveredPaths.add(path);
+    if (healed.length > 0) {
+      this.dirty = true;
+      this.dirtyTables.add(meta.name);
+    }
     this.knownShardFiles.set(meta.name, known);
     if (entries.length > 0) this.shardDirsCreated.add(meta.name);
     if (recoveredKeys.size > 0) {
@@ -834,6 +1042,395 @@ export class FileTableDiskStore extends FileTableStore {
       this.staleShardFiles.set(meta.name, stale);
     }
     return rows;
+  }
+
+  /** The group files, and the orphaned rows beside them. Row files still there are leftovers, never read. */
+  private *loadGroupedTableRows(meta: TableMeta): Generator<void, Row[]> {
+    const files = this.groupedFiles(meta.name, meta.primaryKey!);
+    const { restore } = tableFolderLayout(this.shardDirEntries(meta.name));
+    const stored = restore
+      ? readRestoredArchive(join(files.dir, RESTORED_ARCHIVE_FILE))
+      : yield* files.load(this.quarantinedTables);
+    const rows: Row[] = [];
+    for (const row of stored) {
+      if (rows.length % ROWS_PER_STEP === 0) yield;
+      rows.push(normalizeRow(meta, row));
+    }
+    yield;
+    this.grouped.set(meta.name, files);
+    // Damage found by the load is repaired by the next save, not only once a row of the group changes.
+    if (restore) this.restoring.add(meta.name);
+    // A restore is written without waiting for an edit.
+    if (restore || files.needsRewrite) {
+      this.dirty = true;
+      this.dirtyTables.add(meta.name);
+    }
+    const orphans = join(files.dir, ORPHAN_ROWS_FILE);
+    if (existsSync(orphans) || existsSync(`${orphans}.bak`)) {
+      if (this.waitForShardFiles) throwIfRefused(orphans);
+      const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
+        orphans,
+        [],
+        Array.isArray,
+      );
+      // Repaired at the next save, which must not copy the damaged primary over the .bak it was read from.
+      if (recoveredFromBackup) {
+        this.backupRecoveredPaths.add(orphans);
+        this.dirty = true;
+        this.dirtyTables.add(meta.name);
+        const dirty = this.dirtyShards.get(meta.name) ?? new Set<string>();
+        this.dirtyShards.set(meta.name, dirty.add(UNASSIGNED_SHARD_KEY));
+      }
+      // Both copies damaged: set aside, or the next save would write over them.
+      if (recoveredFromFallback && unreadablePaths.length > 0) {
+        const kept = quarantineUnrecoverableFilesSync(unreadablePaths, `table ${meta.name} orphaned rows`);
+        if (kept.length > 0) this.quarantinedTables.push({ table: meta.name, files: kept });
+      }
+      // Not spread into push: a whole table's rows overflow the call stack.
+      for (const row of value ?? []) if (isRecord(row)) rows.push(normalizeRow(meta, row as Row));
+    }
+    // Key order, as the row files load: a query without an order must not change with the layout.
+    const names = new Map(
+      rows.map((row) => {
+        const key = row[meta.primaryKey!];
+        return [row, `${encodeShardKey(isGroupKey(key) ? key : "")}.json`];
+      }),
+    );
+    rows.sort((a, b) => (names.get(a)! < names.get(b)! ? -1 : names.get(a)! > names.get(b)! ? 1 : 0));
+    if (tableFolderLayout(this.shardDirEntries(meta.name)).marker) {
+      this.queueStorageWork(meta.name, () => this.deleteRowFiles(meta.name));
+    } else if (!restore) {
+      this.markerPending.add(meta.name);
+    }
+    return rows;
+  }
+
+  protected override holdStorageWork(turn: Promise<void>) {
+    this.conversionRun = this.conversionRun.then(() => turn);
+  }
+
+  protected override groupPackageTables(tables: readonly unknown[]) {
+    for (const candidate of tables) {
+      let name: string;
+      try {
+        name = tableNameOf(candidate as Table);
+      } catch {
+        continue; // already reported by the registration
+      }
+      if (!PACKAGE_TABLE_SET.has(name) || getRegisteredFileTable(name) !== candidate) continue;
+      if (!this.tables.has(name) || this.grouped.has(name) || this.conversions.has(name)) continue;
+      const layout = tableFolderLayout(this.shardDirEntries(name));
+      if (layout.rowFiles.length === 0 && !layout.groupFiles) {
+        // Nothing to convert: grouped from the start.
+        this.grouped.set(name, this.groupedFiles(name, getMeta(name).primaryKey!));
+        this.markerPending.add(name);
+      } else {
+        this.queueStorageWork(name, () => this.convertTable(name));
+      }
+    }
+  }
+
+  private queueStorageWork(table: string, work: () => Promise<void>) {
+    // Outside any transaction of the caller's, and after its synchronous stretch.
+    this.outsideTransaction(() => {
+      this.conversionRun = this.conversionRun
+        .then(() => new Promise<void>((resolve) => setImmediate(resolve)))
+        .then(() => (this.writesClosed ? undefined : work()))
+        .catch((error: unknown) => {
+          logger.warn(
+            error,
+            "[file-storage] Background work on package table %s failed; it retries next start.",
+            table,
+          );
+        });
+    });
+  }
+
+  /** Waits for every backup to end. Answers false when the store is closing instead. */
+  private async waitForStorageCopies(): Promise<boolean> {
+    while (storageCopyRunning() && !this.writesClosed) await new Promise((resolve) => setTimeout(resolve, 100));
+    return !this.writesClosed;
+  }
+
+  /** Converts a table from one file per row. Until the switch the row files are the truth and saves write them. */
+  private async convertTable(table: string) {
+    // A second registration queued this before the first conversion switched the table.
+    if (this.grouped.has(table)) return;
+    if (!(await this.waitForStorageCopies())) return;
+    const dir = shardDirPath(this.rootDir, table);
+    const { rowFiles } = tableFolderLayout(this.shardDirEntries(table));
+    const files = this.groupedFiles(table, getMeta(table).primaryKey!);
+    const conversion = { files, noted: new Set<string>(), ready: false };
+    try {
+      let bytes = 0;
+      for (const [index, name] of rowFiles.entries()) {
+        // Requests are served while this runs, and a table has a file per row.
+        if (index % ROW_FILES_PER_STRETCH === 0) await yieldToEventLoop();
+        if (this.writesClosed) return;
+        bytes += existingFileBytes(join(dir, name), `${join(dir, name)}.bak`);
+      }
+      // The archive and both copies of every group go beside the row files.
+      assertFreeSpaceForMigration(
+        this.rootDir,
+        3 * bytes + 2 * GROUP_COUNT * MIGRATION_SHARD_FILE_MIN_BYTES,
+        `the ${table} table`,
+      );
+      // As a save of its own, so no other save writes the manifest at the same time.
+      while (this.activeFlush) await this.activeFlush;
+      const manifest = this.writeManifestVersionToBothCopies();
+      this.activeFlush = manifest
+        .catch(() => undefined)
+        .finally(() => {
+          this.activeFlush = null;
+        });
+      await manifest;
+      mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
+      await atomicWriteFile(join(dir, CONVERSION_FILE), "", { refreshBackup: false, requireFlush: true });
+      await this.archiveRowFiles(table, rowFiles);
+
+      this.conversions.set(table, conversion);
+      // Only committed rows: what changes from here on is noted by the saves.
+      while (this.activeFlush || this.activeTransactionCount > 0) {
+        await this.activeFlush;
+        await this.waitForTransactions();
+      }
+      const rows = this.rows(table).slice();
+      if (!(await files.writeAll(rows, () => this.waitForStorageCopies()))) return;
+      conversion.ready = true;
+      // A save does the switch. One that can't yet (a backup, a transaction) leaves it to the next.
+      while (this.conversions.get(table) === conversion && (await this.waitForStorageCopies())) {
+        await this.flush(true, false, true);
+        // A save that fails elsewhere keeps the switch from happening: force one only as rarely as saves retry.
+        let waited = 0;
+        do await new Promise((resolve) => setTimeout(resolve, 100));
+        while ((waited += 100) < (this.lastFlushError ? SAFETY_SAVE_MS : 100) && !this.writesClosed);
+      }
+    } catch (error) {
+      // Once switched, the group files are the rows: there is nothing left to abandon.
+      if (this.grouped.get(table) !== files) return this.abandonConversion(table, error);
+    }
+    if (this.grouped.get(table) === files) await this.deleteRowFiles(table);
+  }
+
+  private abandonConversion(table: string, error: unknown) {
+    this.conversions.delete(table);
+    logger.warn(error, "[file-storage] Could not convert package table %s; it keeps one file per row for now.", table);
+    const dir = shardDirPath(this.rootDir, table);
+    for (const name of this.shardDirEntries(table)) {
+      if (GROUP_FILE_NAME.test(name)) rmSync(join(dir, name), { force: true });
+    }
+    rmSync(join(dir, CONVERSION_FILE), { force: true });
+  }
+
+  /** Both copies, so that no older build accepts the folder even if one is lost. */
+  private async writeManifestVersionToBothCopies() {
+    const path = manifestPath(this.rootDir);
+    let held: Partial<TableSnapshotManifest> = {};
+    for (const copy of [path, `${path}.bak`]) {
+      try {
+        held = JSON.parse(await readFile(copy, "utf8")) as TableSnapshotManifest;
+        break;
+      } catch {
+        // Missing or damaged: the other copy, or a fresh manifest the next save fills in.
+      }
+    }
+    const content = JSON.stringify(
+      { savedAt: new Date().toISOString(), tables: {}, ...held, backend: "file-native", version: this.storageVersion },
+      null,
+      2,
+    );
+    for (const copy of [path, `${path}.bak`]) {
+      await atomicWriteFile(copy, content, { refreshBackup: false, requireFlush: true });
+    }
+  }
+
+  /**
+   * Keeps the rows of the row files, as they are on disk, in `<table>.json.pre-v14`. To restore, stop the server,
+   * empty the table's folder but keep orphaned-rows.json and orphaned-rows.json.bak, put a copy of the archive in it as restored_archive.json, and start.
+   * ponytail: a file is loaded as one string, so an archive over about 512 MB cannot be restored by copying it.
+   */
+  private async archiveRowFiles(table: string, rowFiles: string[]) {
+    const dir = shardDirPath(this.rootDir, table);
+    const rows: string[] = [];
+    for (const name of rowFiles) {
+      if (this.writesClosed) return;
+      for (const path of [join(dir, name), `${join(dir, name)}.bak`]) {
+        try {
+          const value: unknown = JSON.parse(await readFile(path, "utf8"));
+          if (!Array.isArray(value)) continue;
+          for (const row of value) if (isRecord(row)) rows.push(JSON.stringify(row));
+          break;
+        } catch {
+          // Gone since it was listed, or damaged: the .bak, and failing that the row was never loaded.
+        }
+      }
+    }
+    if (rows.length === 0) return;
+    const name = `${table}.json.pre-v14`;
+    const held = new Set<string>();
+    for (const entry of readdirSync(join(this.rootDir, "tables"))) {
+      if (!entry.startsWith(name) || entry.includes(".tmp-")) continue;
+      // Parsing and writing an archive are each one long step.
+      if (this.writesClosed) return;
+      try {
+        for (const row of JSON.parse(await readFile(join(this.rootDir, "tables", entry), "utf8")) as unknown[]) {
+          held.add(JSON.stringify(row));
+        }
+      } catch (err) {
+        logger.warn(err, "[file-storage] Couldn't read the archive %s; keeping it and writing another", entry);
+      }
+    }
+    // An interrupted conversion finds its rows already kept. An archive is never written over.
+    if (this.writesClosed || rows.every((row) => held.has(row))) return;
+    const path = `${tableFilePath(this.rootDir, table)}.pre-v14`;
+    const target = existsSync(path) ? `${path}-${corruptionTimestamp()}` : path;
+    await this.testHooks?.beforeTableWrite?.(name, "");
+    await atomicWriteFile(target, jsonArrayPieces(rows), { refreshBackup: false, requireFlush: true });
+    logger.info("[file-storage] Kept %d rows of %s as they were in %s", rows.length, table, target);
+  }
+
+  /**
+   * The switch, inside a save with no transaction open: the group files get what was saved since they were
+   * written, then the marker. From the marker on they are the truth. False leaves the table as it was.
+   */
+  private async switchToGroups(table: string, rows: Row[], dirtyKeys: Set<string>): Promise<boolean> {
+    const { files, noted } = this.conversions.get(table)!;
+    let switched = false;
+    await unlessCopyingStorage(async () => {
+      try {
+        await files.save(rows, new Set(noted));
+        await files.writeMarker();
+      } catch (error) {
+        // A marker on disk makes the group files the truth, and they are complete by then.
+        if (!LAYOUT_MARKER_FILES.some((name) => existsSync(join(files.dir, name)))) {
+          this.abandonConversion(table, error);
+          return;
+        }
+        logger.warn(error, "[file-storage] Package table %s is converted, but its marker has no second copy", table);
+      }
+      this.conversions.delete(table);
+      this.grouped.set(table, files);
+      for (const key of dirtyKeys) if (isGroupKey(key)) dirtyKeys.delete(key);
+      rmSync(join(files.dir, CONVERSION_FILE), { force: true });
+      switched = true;
+      logger.info("[file-storage] Package table %s now keeps its rows in %d files", table, GROUP_COUNT);
+    });
+    return switched;
+  }
+
+  /** Row files beside a marker are leftovers. One newer than the marker was put there by someone, and stays. */
+  private async deleteRowFiles(table: string) {
+    const dir = shardDirPath(this.rootDir, table);
+    // A crash just after the marker leaves this, and it would hide the rows if both markers were lost.
+    rmSync(join(dir, CONVERSION_FILE), { force: true });
+    const marked = Math.max(...LAYOUT_MARKER_FILES.map((name) => fileStamp(join(dir, name))?.mtimeMs ?? 0));
+    const paths: string[] = [];
+    let kept = 0;
+    for (const [index, name] of tableFolderLayout(this.shardDirEntries(table)).rowFiles.entries()) {
+      if (index % ROW_FILES_PER_STRETCH === 0) await yieldToEventLoop();
+      if (this.writesClosed) return;
+      const pair = [join(dir, name), `${join(dir, name)}.bak`];
+      if (marked && pair.some((path) => (fileStamp(path)?.mtimeMs ?? 0) > marked)) {
+        kept += 1;
+        continue;
+      }
+      paths.push(...pair);
+    }
+    if (kept) {
+      logger.warn("[file-storage] Kept %d row files of %s that are newer than the converted table.", kept, table);
+    }
+    for (let start = 0; start < paths.length && (await this.waitForStorageCopies());) {
+      await unlessCopyingStorage(async () => {
+        for (const path of paths.slice(start, start + ROW_FILES_PER_STRETCH)) await unlinkIgnoringMissing(path);
+        start += ROW_FILES_PER_STRETCH;
+      });
+    }
+  }
+
+  /**
+   * A copy beside rows is not read. Renamed, so that it can't be restored by itself once the rows are gone: at
+   * once, so that a stop can't come first, and from the queue only while a backup copies or after a failure.
+   */
+  private setArchiveAside(table: string) {
+    const path = join(shardDirPath(this.rootDir, table), RESTORED_ARCHIVE_FILE);
+    const aside = `${path}.unused-${corruptionTimestamp()}`;
+    const warn = () =>
+      logger.warn(
+        "[file-storage] %s already has rows, so the restored archive was not read and is now %s. To restore it, stop the server and empty the folder first, but keep orphaned-rows.json and orphaned-rows.json.bak.",
+        table,
+        aside,
+      );
+    if (!storageCopyRunning()) {
+      try {
+        renameSync(path, aside);
+        return warn();
+      } catch {
+        // Tried again from the queue, which logs why it can't.
+      }
+    }
+    this.queueStorageWork(table, async () => {
+      while (existsSync(path) && (await this.waitForStorageCopies())) {
+        if (await unlessCopyingStorage(() => rename(path, aside))) warn();
+      }
+    });
+  }
+
+  /** The archive of a restore this process has finished: the marker makes the group files the truth. */
+  private async deleteRestoredArchive(table: string) {
+    const path = join(shardDirPath(this.rootDir, table), RESTORED_ARCHIVE_FILE);
+    while (await this.waitForStorageCopies()) {
+      if (await unlessCopyingStorage(() => unlinkIgnoringMissing(path))) return;
+    }
+  }
+
+  private async saveGroupedTable(
+    table: string,
+    rows: Row[],
+    dirtyKeys: Set<string>,
+    recoveredPaths: ReadonlySet<string>,
+  ): Promise<number> {
+    const files = this.grouped.get(table)!;
+    const restoring = this.restoring.has(table);
+    if (dirtyKeys.size === 0 && !files.needsRewrite && !restoring) return GROUP_COUNT;
+    if (restoring) {
+      await this.writeManifestVersionToBothCopies();
+      dirtyKeys.add(UNASSIGNED_SHARD_KEY);
+    }
+    if (this.markerPending.has(table)) {
+      await this.writeManifestVersionToBothCopies();
+      await files.writeMarker();
+      rmSync(join(files.dir, CONVERSION_FILE), { force: true });
+      this.markerPending.delete(table);
+    }
+    if (dirtyKeys.has(UNASSIGNED_SHARD_KEY)) {
+      const orphans = rows.filter((row) => this.shardKeyForRow(table, row) === UNASSIGNED_SHARD_KEY);
+      const path = join(files.dir, ORPHAN_ROWS_FILE);
+      if (orphans.length > 0) {
+        const text = serializeTableRows(table, orphans);
+        await this.writeSnapshotFile(path, text, () => contentFingerprint(text), {
+          recoveredFromBackup: recoveredPaths.has(path),
+          hookLabel: `${table}/${UNASSIGNED_SHARD_KEY}`,
+          skipUnchanged: false,
+        });
+      } else {
+        this.writtenFingerprints.delete(path);
+        await unlinkIgnoringMissing(path);
+        await unlinkIgnoringMissing(`${path}.bak`);
+      }
+      dirtyKeys.delete(UNASSIGNED_SHARD_KEY);
+    }
+    if (!restoring) {
+      await files.save(rows, dirtyKeys);
+      return GROUP_COUNT;
+    }
+    // Every group whole, then the marker. Until it is there the archive is the truth, and a failure starts over.
+    await files.writeAll(rows, async () => true);
+    await files.writeMarker();
+    this.restoring.delete(table);
+    logger.info("[file-storage] Restored package table %s from its archive into %d files", table, GROUP_COUNT);
+    dirtyKeys.clear();
+    this.queueStorageWork(table, () => this.deleteRestoredArchive(table));
+    return GROUP_COUNT;
   }
 
   async peekShardFiles(
@@ -1049,13 +1646,6 @@ export class FileTableDiskStore extends FileTableStore {
   }
 
   /**
-   * Forward version gate, run before the shard migration: a manifest written
-   * by a NEWER storage format means this build cannot read the directory, so
-   * it must not mutate it either. An unparseable or absent manifest falls
-   * through to the existing recovery paths — loadFileSnapshots re-checks the
-   * version with full .bak recovery.
-   */
-  /**
    * Format 11 rewrites persona shards that a format-10 build reads as empty. The manifest is
    * written last in a flush, so a flush failing after the persona shards would leave format-11
    * rows under a format-10 manifest that the downgrade guards approve. Raise the version first;
@@ -1081,6 +1671,13 @@ export class FileTableDiskStore extends FileTableStore {
     await atomicWriteFile(path, JSON.stringify({ backend: "file-native", ...base, version }, null, 2));
   }
 
+  /**
+   * Forward version gate, run before the shard migration: a manifest written
+   * by a NEWER storage format means this build cannot read the directory, so
+   * it must not mutate it either. An unparseable or absent manifest falls
+   * through to the existing recovery paths — loadFileSnapshots re-checks the
+   * version with full .bak recovery.
+   */
   private assertStorageFormatSupported() {
     const path = manifestPath(this.rootDir);
     // A crash can leave only manifest.json.bak — parseJsonFile recovers the
@@ -1262,10 +1859,10 @@ export class FileTableDiskStore extends FileTableStore {
       const path = manifestPath(this.rootDir);
       const result = parseJsonFile<TableSnapshotManifest | null>(path, null);
       // Forward version gate: refuse to load data written by a NEWER storage
-      // format instead of silently misreading it. Honest scope note: this only
-      // protects downgrades ONTO this build and later — the pre-#4708 builds
-      // never read the version at all, which is why the primary downgrade
-      // guard lives in the launcher/updater.
+      // format instead of silently misreading it. This only protects
+      // downgrades ONTO builds since #4708: older ones never read the version
+      // at all, which is why the primary downgrade guard lives in the
+      // launcher/updater.
       const manifestVersion = result.value?.version;
       declaredTableCounts = result.value?.tables;
       if (typeof manifestVersion === "number" && manifestVersion > this.storageVersion) {
@@ -1379,6 +1976,16 @@ export class FileTableDiskStore extends FileTableStore {
         /* no shard dir yet — fresh install or pre-migration */
       }
       const dataFiles = discoverShardPrimaries(entries);
+      // A package table an earlier store of this process registered, grouped on disk.
+      if (PACKAGE_TABLE_SET.has(table) && tableFolderLayout(entries).grouped) {
+        if (this.waitForShardFiles) {
+          await this.waitForShardFiles([...this.packageTableFiles(table), ...this.packageTableBackups(table)]);
+        }
+        const rows = drain(this.loadRegisteredTableRows(meta));
+        this.tables.set(table, rows);
+        counts[table] = rows.length;
+        continue;
+      }
       if (LAZY_UNIT_TABLES.has(table)) {
         // Lazy tier (#5592): boot DISCOVERS shards without loading
         // them. Rows enter memory per chat unit on first touch, through the
@@ -1400,13 +2007,36 @@ export class FileTableDiskStore extends FileTableStore {
           // resolution and query scoping consult it for messages in unloaded
           // chats, so it must cover every shard even though no rows stay
           // resident. Same precedent as buildMigrationIndexFromShards; rows
-          // are dropped right after the ids are read.
+          // are dropped right after the ids are read. A file with the size and
+          // time it had when an earlier start read it is not read again: what
+          // that start learned is kept in the message index cache (#11270).
+          const kept = readMessageIndexCache(
+            () => readFileSync(join(this.rootDir, MESSAGE_INDEX_CACHE_FILENAME), "utf8"),
+            this.storageVersion,
+          );
+          const settledBefore = Date.now() - SETTLED_FILE_MS;
+          const toKeep: HarvestedShard[] = [];
+          let filesRead = 0;
+          let learned = false;
           for (const fileName of dataFiles) {
             const encoded = fileName.slice(0, -".json".length);
             const path = join(dir, fileName);
+            // Taken before the read and compared after it, so content is never kept under an older file's stamp.
+            const stamp = fileStamp(path);
+            const keptShard = kept.get(encoded);
+            if (stamp && keptShard && stamp.size === keptShard.size && stamp.mtimeMs === keptShard.mtimeMs) {
+              this.indexHarvestedRows(encoded, keptShard);
+              toKeep.push(keptShard);
+              continue;
+            }
+            filesRead += 1;
             // A host whose reads are asynchronous makes each shard readable first (#11270); Node never waits here.
             if (this.waitForShardFiles) await this.waitForShardFiles([{ table, name: encoded }]);
-            const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(path, [], Array.isArray);
+            const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
+              path,
+              [],
+              Array.isArray,
+            );
             const parsedRows = Array.isArray(value) ? value : [];
             const usableRows = parsedRows.filter(isRecord);
             if (parsedRows.length > 0 && usableRows.length === 0) {
@@ -1434,27 +2064,19 @@ export class FileTableDiskStore extends FileTableStore {
                 if (!existsSync(path) && !existsSync(`${path}.bak`)) discovered.delete(encoded);
               }
             }
-            for (const row of usableRows) {
-              if (typeof row.id !== "string") continue;
-              // The eager loader normalized rows before indexing, which also
-              // accepted the column's dbName form — a hand-edited or
-              // externally produced shard may carry `chat_id`. A row whose
-              // chatId is unusable still gets an index entry (its owning unit
-              // is the unassigned shard, same rule as shardKeyForRow), so the
-              // index is total over every string-id row on disk and an
-              // id-scope miss EXACTLY means "no such message anywhere".
-              const chatId = typeof row.chatId === "string" ? row.chatId : row.chat_id;
-              const owningKey = typeof chatId === "string" && chatId ? chatId : UNASSIGNED_SHARD_KEY;
-              this.messageShardIndex.set(row.id, owningKey);
-              // A row filed in another unit's shard would be invisible to its
-              // owning unit's loads — record where it physically lives.
-              if (encodeShardKey(owningKey) !== encoded) {
-                const strayFiles = this.messageStrayFilesByUnit.get(owningKey) ?? new Set<string>();
-                strayFiles.add(encoded);
-                this.messageStrayFilesByUnit.set(owningKey, strayFiles);
-              }
+            const harvested = harvestMessageRows(usableRows);
+            this.indexHarvestedRows(encoded, harvested);
+            // Kept only when nothing about the file needed repair, so a file that does is read, and repaired, at
+            // every start until it is sound.
+            const sound = !recoveredFromBackup && !recoveredFromFallback && usableRows.length === parsedRows.length;
+            if (sound && stamp && stamp.mtimeMs < settledBefore && fileStillMatches(path, stamp)) {
+              toKeep.push({ name: encoded, ...stamp, ...harvested });
+              learned = true;
             }
           }
+          // Also when a kept file is gone or changed: its entry goes.
+          if (learned || toKeep.length !== kept.size) this.messageIndexToKeep = toKeep;
+          logger.debug("[file-storage] Read %d of %d message files at start", filesRead, dataFiles.length);
           counts[table] = this.messageShardIndex.size;
         }
         this.tables.set(table, []);
@@ -1576,8 +2198,7 @@ export class FileTableDiskStore extends FileTableStore {
           this.staleShardFiles.set(table, stale);
         }
       }
-      // Belt-and-braces: the monolith preserved one global insertion order;
-      // concatenated shards interleave differently. Normalize the order so
+      // Concatenated shards interleave rows. Normalize the order so
       // consumers without an explicit orderBy see a deterministic sequence.
       combined.sort(
         (a, b) =>
@@ -1668,6 +2289,53 @@ export class FileTableDiskStore extends FileTableStore {
   }
 
   /**
+   * Files one `messages` file's ids in the message index, whether they were just read or kept from an earlier start,
+   * and notes the chats whose rows sit in it although they are another chat's.
+   */
+  private indexHarvestedRows(encoded: string, { ids, owners }: HarvestedRows) {
+    for (const [position, [first, owningKey]] of owners.entries()) {
+      const end = owners[position + 1]?.[0] ?? ids.length;
+      for (let index = first; index < end; index += 1) this.messageShardIndex.set(ids[index]!, owningKey);
+      // A row filed in another unit's shard would be invisible to its
+      // owning unit's loads — record where it physically lives.
+      if (encodeShardKey(owningKey) !== encoded) {
+        const strayFiles = this.messageStrayFilesByUnit.get(owningKey) ?? new Set<string>();
+        strayFiles.add(encoded);
+        this.messageStrayFilesByUnit.set(owningKey, strayFiles);
+      }
+    }
+  }
+
+  /**
+   * Keeps what this start learned from the message files for the next one, when the kept file lacks some of it. The
+   * host calls it once the server answers (startCoreBackgroundWork), never during the start or a save. It writes the
+   * start's own snapshot, not the live index, which changes as people chat. A failed write costs the next start time.
+   */
+  async saveMessageIndexCache(): Promise<void> {
+    const files = this.messageIndexToKeep;
+    this.messageIndexToKeep = null;
+    if (!files || this.writesClosed) return;
+    const startedAt = performance.now();
+    this.messageIndexSave = writeMessageIndexCache(
+      join(this.rootDir, MESSAGE_INDEX_CACHE_FILENAME),
+      this.storageVersion,
+      files,
+    ).then(
+      () => {
+        logger.debug(
+          "[file-storage] Kept the message index of %d files for the next start in %d ms",
+          files.length,
+          Math.round(performance.now() - startedAt),
+        );
+      },
+      (err: unknown) => {
+        logger.warn(err, "[file-storage] Could not keep the message index; the next start reads every message file");
+      },
+    );
+    await this.messageIndexSave;
+  }
+
+  /**
    * Persists one sharded table (#4708): only dirty shards and shards whose
    * file is not yet on disk are written — zero existsSync calls for clean
    * shards, which is the entire point on a 750ms flush cadence. Shards whose
@@ -1682,6 +2350,16 @@ export class FileTableDiskStore extends FileTableStore {
     stale: Set<string> | undefined,
     recoveredPaths: ReadonlySet<string>,
   ): Promise<number> {
+    if (this.grouped.has(table)) return this.saveGroupedTable(table, rows, dirtyKeys, recoveredPaths);
+    const conversion = this.conversions.get(table);
+    if (conversion) {
+      for (const key of dirtyKeys) conversion.noted.add(key);
+      // writesClosed: closing saves row files, and the next start converts again.
+      if (conversion.ready && this.activeTransactionCount === 0 && !this.writesClosed) {
+        if (await this.switchToGroups(table, rows, dirtyKeys))
+          return this.saveGroupedTable(table, rows, dirtyKeys, recoveredPaths);
+      }
+    }
     const known = this.knownShardFiles.get(table) ?? new Set<string>();
     this.knownShardFiles.set(table, known);
     // Nothing dirty and nothing to repair: skip the O(rows) regroup — this
@@ -1730,8 +2408,8 @@ export class FileTableDiskStore extends FileTableStore {
       const encoded = encodeShardKey(key);
       if (!effectiveDirty.has(key) && known.has(encoded)) continue;
       if (unloadedAtGrouping?.has(key) && !effectiveDirty.has(key)) continue;
-      // With skip-unchanged off and yielding set to false this is the plain
-      // serializeTableRows + atomicWriteFile it always was.
+      // With skip-unchanged off and yielding set to false this is a plain
+      // serializeTableRows + atomicWriteFile.
       const saveStartedAt = performance.now();
       const skipUnchanged = isStorageSkipUnchangedWritesEnabled();
       let text: string;
@@ -1754,14 +2432,20 @@ export class FileTableDiskStore extends FileTableStore {
       });
       logStorageStep("save", `${table}/${key}`, performance.now() - saveStartedAt, () => ({ chars: text.length }));
       known.add(encoded);
-      // Register the shard in the lazy discovery index too (#5592):
-      // discovery was boot-only, which was invisible while units never
-      // unloaded — but an EVICTED unit reloads through this index, and a
-      // chat created after boot would otherwise reload permanently empty.
+      // Register the shard in the lazy discovery index too (#5592): an
+      // EVICTED unit reloads through it, so a chat created after boot
+      // would otherwise reload permanently empty.
       if (LAZY_UNIT_TABLES.has(table)) {
         const discovered = this.lazyDiscoveredShards.get(table) ?? new Set<string>();
         discovered.add(encoded);
         this.lazyDiscoveredShards.set(table, discovered);
+        // Its rows are in memory, so the file counts as read. Otherwise the next whole-table load reads a chat's first
+        // file back and brings back every row deleted since this flush took its rows.
+        if (this.fullyResidentTables.has(table) || this.loadedUnits.has(key)) {
+          const read = this.loadedShardEncodings.get(table) ?? new Set<string>();
+          read.add(encoded);
+          this.loadedShardEncodings.set(table, read);
+        }
       }
     }
     if (stale && stale.size > 0) {
@@ -1909,7 +2593,7 @@ export class FileTableDiskStore extends FileTableStore {
 
   /**
    * Durable snapshot write. With `skipUnchanged` off (the default) this is
-   * exactly the atomicWriteFile call it replaces. With it on
+   * a plain atomicWriteFile. With it on
    * (STORAGE_SKIP_UNCHANGED_WRITES), the disk is skipped entirely when the
    * content fingerprint matches this process's last durable write to `path`
    * and the file still carries that write's size and mtime. Crash safety is

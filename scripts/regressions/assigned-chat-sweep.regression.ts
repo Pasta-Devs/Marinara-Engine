@@ -19,7 +19,8 @@ const { connectionsRoutes } = await import("../../packages/server/src/routes/con
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
-const { replaceBuiltInAgentDefinitions } = await import("../../packages/shared/dist/index.js");
+const { PROFESSOR_MARI_ID, readAppError, replaceBuiltInAgentDefinitions } =
+  await import("../../packages/shared/dist/index.js");
 const { handleRoleplayDmCommand } =
   await import("../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
 const { readLocalContextLimit, canRefreshLocalContext } =
@@ -80,10 +81,10 @@ const app = Fastify();
 app.decorate("db", db);
 app.setErrorHandler((await import("../../packages/server/src/middleware/error-handler.js")).errorHandler);
 await app.register(generateRoutes, { prefix: "/api/generate" });
-await app.register(connectionsRoutes, { prefix: "/api/connections" });
-await app.register((await import("../../packages/server/src/routes/prompts.routes.js")).promptsRoutes, {
-  prefix: "/api/prompts",
+await app.register((await import("../../packages/server/src/routes/agents.routes.js")).agentsRoutes, {
+  prefix: "/api/agents",
 });
+await app.register(connectionsRoutes, { prefix: "/api/connections" });
 await app.register((await import("../../packages/server/src/routes/chats.routes.js")).chatsRoutes, {
   prefix: "/api/chats",
 });
@@ -218,11 +219,9 @@ try {
   });
   assert.ok(modelChat);
   await chats.patchMetadata(modelChat.id, { enableAgents: false });
-  for (const url of [`/api/prompts/${modelPreset.id}/preview`, `/api/chats/${modelChat.id}/peek-prompt`]) {
-    const response = await app.inject({ method: "POST", url, payload: { chatId: modelChat.id } });
-    assert.equal(response.statusCode, 200, response.body);
-    assert.ok(response.body.includes(`MODEL_PROOF=${connection.model}`), response.body);
-  }
+  const peek = await app.inject({ method: "POST", url: `/api/chats/${modelChat.id}/peek-prompt`, payload: {} });
+  assert.equal(peek.statusCode, 200, peek.body);
+  assert.ok(peek.body.includes(`MODEL_PROOF=${connection.model}`), peek.body);
   const overrideConnection = await connections.create({
     name: "Model override",
     provider: "custom",
@@ -240,6 +239,68 @@ try {
     assert.equal(generated.statusCode, 200, generated.body);
     assert.ok(prompts.at(-1)!.includes(`MODEL_PROOF=${selected.model}`), prompts.at(-1));
   }
+  // Agent suite's AI edit reads long texts whole. On a small window the reference texts give way, never the excerpt or
+  // the instruction, and an excerpt that cannot fit is refused: the answer replaces it, so a cut would lose text.
+  const largeWindow = (await connections.create({
+    name: "Large window",
+    provider: "custom",
+    baseUrl: connection.baseUrl,
+    model: "large-window",
+    apiKey: "fixture",
+    maxContext: 400_000,
+  }))!;
+  const longText = (mark: string, words: number) => `${mark}-START ${"old harbour ".repeat(words)}${mark}-END`;
+  const rewrite = (connectionId: string, words: number, excerptWords: number) =>
+    app.inject({
+      method: "POST",
+      url: "/api/agents/suite/rewrite",
+      payload: {
+        connectionId,
+        instruction: longText("INSTRUCTION", 400),
+        selectedText: longText("EXCERPT", excerptWords),
+        documentText: longText("DOCUMENT", words),
+        contextSections: [{ label: "Card", content: longText("SECTION", words) }],
+      },
+    });
+  const suiteReply = await rewrite(largeWindow.id, 9_000, 5_000);
+  assert.equal(suiteReply.statusCode, 200, suiteReply.body);
+  for (const [mark, words] of Object.entries({ INSTRUCTION: 400, EXCERPT: 5_000, DOCUMENT: 9_000, SECTION: 9_000 }))
+    assert.ok(prompts.at(-1)!.includes(longText(mark, words)), `${mark} arrives whole`);
+  const smallWindowReply = await rewrite(connection.id, 9_000, 400);
+  assert.equal(smallWindowReply.statusCode, 200, smallWindowReply.body);
+  for (const mark of ["INSTRUCTION", "EXCERPT"]) assert.ok(prompts.at(-1)!.includes(longText(mark, 400)), mark);
+  assert.ok(!prompts.at(-1)!.includes(longText("DOCUMENT", 9_000)));
+  const beforeRefusal = prompts.length;
+  const refused = await rewrite(connection.id, 1, 9_000);
+  assert.equal(refused.statusCode, 400);
+  assert.equal(readAppError(refused.json())?.code, "text_exceeds_context", "the panel can say why");
+  assert.equal(prompts.length, beforeRefusal, "an excerpt larger than the window is not sent cut");
+  // An item Professor Mari fetched in her home chat that is larger than the window still reaches her, shortened.
+  await (await import("../../packages/server/src/db/seed-mari.js")).seedProfessorMari(db);
+  const mariChat = (await chats.create({
+    name: "Professor Mari",
+    mode: "conversation",
+    characterIds: [PROFESSOR_MARI_ID],
+    connectionId: largeWindow.id,
+  }))!;
+  await connections.update(largeWindow.id, { maxContext: 32_768 });
+  await chats.patchMetadata(mariChat.id, {
+    internalAssistant: "professor-mari",
+    enableAgents: false,
+    mariContext: {
+      "character:Mira [id: c1]": longText("SMALL", 10),
+      "preset:Harbour [id: p1]": longText("LARGE", 20_000),
+    },
+  });
+  const askMari = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: mariChat.id, userMessage: "What is in this preset?" },
+  });
+  assert.equal(askMari.statusCode, 200, askMari.body);
+  assert.match(prompts.at(-1)!, /LARGE-START.*\.\.\.\[truncated \d+ chars\]/u);
+  assert.match(prompts.at(-1)!, /1 fetched item\(s\) were too large to include here: character:Mira/u);
+  assert.match(prompts.at(-1)!, /What is in this preset\?/u);
   for (const mode of ["conversation", "roleplay"] as const) {
     const chat = await chats.create({
       name: `Reply fixture ${mode}`,
@@ -256,7 +317,8 @@ try {
       content: "The original passage remains.",
     });
     assert.ok(original);
-    const replyTo = { messageId: original.id, name: "Dottore", content: "Selected snapshot only." };
+    const longQuote = `Selected snapshot only.${" A long passage.".repeat(1_200)} QUOTE-END`;
+    const replyTo = { messageId: original.id, name: "Dottore", content: longQuote };
     const generate = async (payload: Record<string, unknown>) => {
       const response = await app.inject({
         method: "POST",
@@ -268,6 +330,7 @@ try {
     };
     await generate({ userMessage: "My reply.", replyTo });
     assert.match(prompts.at(-1)!, /Selected snapshot only/);
+    assert.match(prompts.at(-1)!, /QUOTE-END/, "a long quote is sent whole");
     assert.match(prompts.at(-1)!, /The original passage remains/);
     const replied = (await chats.listMessages(chat.id)).find((message) => message.role === "user")!;
     assert.equal(replied.content, "My reply.", "the quote is stored separately from editable content");
@@ -286,7 +349,7 @@ try {
     const invalid = await app.inject({
       method: "POST",
       url: "/api/generate/",
-      payload: { chatId: chat.id, userMessage: "Bad", replyTo: { ...replyTo, content: "x".repeat(16001) } },
+      payload: { chatId: chat.id, userMessage: "Bad", replyTo: { ...replyTo, content: "" } },
     });
     assert.equal(invalid.statusCode, 400);
   }

@@ -1,23 +1,23 @@
 ---
-name: Personal Extensions
+name: Personal extensions
 description: Read before drafting, editing or reviewing a personal extension.
 ---
 
-# Personal Extensions
+# Personal extensions
 
-Purpose: build or repair a personal extension — code Marinara runs in a sandboxed browser worker or server sandbox. Every draft stays disabled until the user alone approves its exact code hash in Settings → Addons → Personal Extensions.
+Purpose: build or repair a personal extension — code Marinara runs in a sandboxed browser worker or server sandbox. Every draft stays disabled until the user alone approves its exact code hash in Settings → Addons → Personal extensions.
 
 Actions: reads `personal_extension.list|get|search`; writes `create|update`. No approve, enable, disable, delete, rollback or export action exists — an unknown sub-action returns `Unknown personal extension action "<name>".` and the valid ones: `list`, `get`, `search`, `create`, `update`.
 
 ## Write contract
 
-- **Only extensions you drafted can be edited.** `update` refuses a record whose `source` is not `professor_mari` with `personal_extension.update edits only extensions Professor Mari drafted; "<id>" is an External Extension. Nothing was changed. …`: do not retry it. External rows live under Settings → Addons → **External** Extensions; point the user there.
+- **Only extensions you drafted can be edited.** `update` refuses a record whose `source` is not `professor_mari` with `personal_extension.update edits only extensions Professor Mari drafted; "<id>" is an external extension. Nothing was changed. …`: do not retry it. External rows live under Settings → Addons → **External** extensions; point the user there.
 - Creates apply unless `apply: false`; **updates need `apply: true`**: without `apply` they are refused, and `apply: false` is a preview that renders nothing to the user. Always send `apply: true`.
 - An update merges the fields you send (`textOrFallback`); it does not need the whole payload. Never send an elision marker back as code: after an elided `get`, request the real field first (`field: "js"`) and edit that. `description: null` is a Zod failure, not a clear.
 - `readBack` gives `status` (`"verified"`/`"mismatch"`/`"unavailable"`) and `checkedRows` — it proves the write, not the hash. On `mismatch` it carries the intended and persisted values.
 - Silently dropped: `data.id`, `data.enabled`, `data.source`, `data.approvedHash`, `data.reason`. Take the id from the envelope: 64 characters of `[A-Za-z0-9_-]` (no dot). `app_data` does not pattern-check it, so a dotted id is stored and listed but 404s when the user approves — an unapprovable draft.
 - Changing `runtime` must carry the new runtime's code: `server` nulls `css`/`js`, `client` nulls `serverJs`.
-- Every write carries a one-sentence `reason`; without one the card falls back to `Professor Mari created a Personal Extension draft` or `Professor Mari updated a Personal Extension draft`.
+- Every write carries a one-sentence `reason`; without one the card falls back to `Professor Mari created a personal extension draft` or `Professor Mari updated a personal extension draft`.
 
 ## Workflow
 
@@ -26,7 +26,7 @@ Actions: reads `personal_extension.list|get|search`; writes `create|update`. No 
 3. Create the whole payload in one call, id in the envelope. `name` is not unique-checked; a duplicate quietly makes a second draft.
    When the output limit is small (your workspace rules say so, or a reply was cut at it) and a browser extension has both `css` and `js`: create with one, then send the other in an update (it merges), one per reply. `serverJs` cannot be split.
 4. `get` it: `contentHash`, `approvedHash: null`, `enabled: "false"`, `source: "professor_mari"`, `revisions: []`; request an elided `js`/`css` before describing code.
-5. Quote the hash and capabilities; the draft runs only after "Review and run", then "Run Exact Code". Later edits: `apply: true`, `get`, and state whether the hash moved.
+5. Quote the hash and capabilities; the draft runs only after "Review and run", then "Run exact code". Later edits: `apply: true`, `get`, and state whether the hash moved.
 
 ## The manifest
 
@@ -52,9 +52,9 @@ Legal names: `read_active_characters`, `read_active_persona`, `full_page_access`
 
 - A rename, re-description or version bump leaves the hash: the approval stands.
 - A code edit, `runtime` switch or capability change moves it: `enabled: "false"`, `approvedHash: null`, old executable into `revisions` (max 10). Removing the last capability counts; reordering or repeating one does not.
-- Capabilities normalize to canonical order, unknown names dropped: `["READ_ACTIVE_CHARACTERS"]` requests nothing and hashes differently than you meant.
+- Capabilities normalize to canonical order. An unknown name is refused on create and dropped on update: there `["READ_ACTIVE_CHARACTERS"]` requests nothing and hashes differently than you meant.
 - Reads print within a 24 000-character budget, so large `js`/`css` arrives as `[elided N chars — read this field with app_data { field: "js" }]`; request it. `contentHash` is never elided.
-- Review surface: Settings → Addons → Personal Extensions; button "Review and run"; dialog "Run Personal Browser Code?", "Run Trusted Server Code?" or "Run Code With Full Page Access?"; confirm "Run Exact Code"; heading "Requested access".
+- Review surface: Settings → Addons → Personal extensions; button "Review and run"; dialog "Run personal browser code?", "Run trusted server code?" or "Run code with full page access?"; confirm "Run exact code"; heading "Requested access".
 
 ## Errors and fixes
 
@@ -63,8 +63,8 @@ Legal names: `read_active_characters`, `read_active_persona`, `full_page_access`
 | `No personal extension has the id "<id>". …`                                                                                                                                                | No such row — `list`, then `create`.                                        |
 | `A personal_extensions row with id "…" already exists; a create cannot overwrite it. Use an update instead.`                                                                                | The id is taken; pick another, or `update` that row.                        |
 | `personal_extension.update needs a code or metadata patch`                                                                                                                                  | Send at least one code or metadata field; a misspelled one counts as empty. |
-| `Personal Extensions cannot request "full_page_access"; only External Extensions can. Nothing was changed. …`                                                                               | Resend `capabilities` without it.                                           |
-| `Professor Mari can save Personal Extension drafts but cannot approve or enable them.`                                                                                                      | A raw DB write touched `enabled`/`approvedHash`.                            |
+| `Personal extensions cannot request "full_page_access"; only external extensions can. Nothing was changed. …`                                                                               | Resend `capabilities` without it.                                           |
+| `Professor Mari can save personal extension drafts but cannot approve or enable them.`                                                                                                      | A raw DB write touched `enabled`/`approvedHash`.                            |
 | `Server personal extensions require server JavaScript` / `Server personal extensions cannot request browser context capabilities` / `Browser personal extensions require CSS or JavaScript` | Fix the runtime payload and resend it whole.                                |
 | `Extension content changed before approval. Review the current code and try again.`                                                                                                         | Quote the new `contentHash`; the user reviews again.                        |
 
@@ -85,4 +85,4 @@ The create reads back `contentHash: "sha256:677e787ceec71951f8e9fd14182ad7b3bc87
 
 ## Where the detail lives
 
-`docs_read` takes one heading per call: `docs/extending/personal-extensions.md` — `Review and enable`, `Add a Marinara-rendered panel`; `docs/extending/writing-personal-extensions.md` — `Browser API reference`, `Context capabilities`, `Validation limits`. The security invariants are in a developer page `docs_read` does not open.
+`docs_read` takes one heading per call: `docs/extending/personal-extensions.md` — `Review an extension from Professor Mari`; `docs/extending/writing-personal-extensions.md` — `Add a Marinara-rendered panel`, `Browser API reference`, `Context capabilities`, `Validation limits`. The security invariants are in a developer page `docs_read` does not open.

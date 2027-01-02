@@ -24,6 +24,7 @@ export const backupKeys = {
   all: ["backups"] as const,
   automatic: () => [...backupKeys.all, "automatic"] as const,
   importProfileUndo: () => [...backupKeys.all, "import-profile-undo"] as const,
+  exportProfile: () => [...backupKeys.all, "export-profile"] as const,
 };
 
 /**
@@ -73,6 +74,22 @@ export const homeBrowserKeys = {
   customWidgets: ["home-custom-widgets"] as const,
   agentWidget: (agentId: string, widgetId: string) => ["agent-home-widget", agentId, widgetId] as const,
   noodleRefreshIndicator: (version: string) => ["home-browser", "noodle-refresh-indicator", version] as const,
+};
+
+export const phoneSwitchKeys = {
+  all: ["phone-switches"] as const,
+};
+
+export const sourceModeKeys = {
+  state: ["source-mode"] as const,
+};
+
+export const desktopChannelKeys = {
+  state: ["desktop-channel"] as const,
+};
+
+export const appChannelKeys = {
+  state: ["app-channel"] as const,
 };
 
 export const professorMariKeys = {

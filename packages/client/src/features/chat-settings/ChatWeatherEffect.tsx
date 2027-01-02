@@ -4,9 +4,6 @@ import { useGameStatePatcher } from "../../hooks/use-game-state-patcher";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { Select } from "../../components/ui/Select";
 
-const FIELD_CLASS =
-  "w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 max-sm:!text-base";
-
 /**
  * The weather effect drawn over the chat, picked by hand. It writes the World State weather as an
  * edit in the World State panel does (the kind's own word, which reads back as the same kind), so
@@ -33,7 +30,7 @@ export function ChatWeatherEffect({ chatId }: { chatId: string }) {
         ]}
         onChange={(next) => patchField("weather", next || null)}
         label={t("chat.settings.weatherEffect.label")}
-        className={FIELD_CLASS}
+        className="mari-chrome-field mari-chrome-field--compact w-full min-w-0"
       />
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {t("chat.settings.weatherEffect.help")}

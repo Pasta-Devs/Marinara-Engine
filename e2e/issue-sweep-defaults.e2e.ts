@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
+import { openCardPreview } from "./library-preview.js";
+import { clickTopbarPanel } from "./topbar-navigation.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -36,12 +39,10 @@ for (const mode of ["roleplay", "conversation"] as const) {
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
     try {
       await page.goto("/");
-      await page.evaluate(async (id) => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        useUIStore.getState().openCharacterLibrary(id);
-      }, character.id);
-      const library = page.locator('[data-component="CharacterLibraryView"]');
-      await library.getByRole("button", { name: "Chat Now", exact: true }).click();
+      await clickTopbarPanel(page, "characters");
+      await page.getByPlaceholder("Search characters/tags").fill("Selected from the library");
+      const preview = await openCardPreview(page, "Selected from the library");
+      await preview.getByRole("button", { name: "Chat now", exact: true }).click();
       const created = page.waitForResponse(
         (response) => response.url().endsWith("/api/chats") && response.request().method() === "POST",
       );
@@ -55,13 +56,14 @@ for (const mode of ["roleplay", "conversation"] as const) {
       const wizard = page.locator('[data-component="ChatSetupWizard"]');
       await expect(wizard.locator('input[type="text"]').first()).not.toHaveValue("Saved setup");
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(wizard.getByRole("heading", { name: /^(?:Pick a preset|Prompt preset)$/ })).toBeVisible();
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
-      const choices = page.getByRole("dialog", { name: "Configure Preset Variables" });
+      const choices = page.getByRole("dialog", { name: "Configure preset variables" });
       await expect(
-        choices.or(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })),
+        choices.or(wizard.getByRole("heading", { name: "Persona & characters", exact: true })),
       ).toBeVisible();
       if (await choices.isVisible())
-        await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+        await choices.getByRole("button", { name: "Confirm choices", exact: true }).click();
       await expect
         .poll(async () => {
           const chat = await (await request.get(`/api/chats/${chatId}`)).json();
@@ -195,16 +197,22 @@ for (const theme of ONE_THEME) {
         await expect(wizard).toBeVisible();
       };
       const lastStep = async () => {
+        const heading = wizard.getByRole("heading", { level: 4 }).first();
         for (let i = 0; i < (mode === "roleplay" ? 4 : 3); i++) {
+          const previous = await heading.innerText();
           await wizard.getByRole("button", { name: "Next", exact: true }).click();
           if (mode === "roleplay" && i === 1) {
-            const choices = page.getByRole("dialog", { name: "Configure Preset Variables" });
+            const choices = page.getByRole("dialog", { name: "Configure preset variables" });
             await expect(
-              choices.or(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })),
+              choices.or(wizard.getByRole("heading", { name: "Persona & characters", exact: true })),
             ).toBeVisible();
-            if (await choices.isVisible())
-              await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+            if (await choices.isVisible()) {
+              await waitForPickerWindow(choices);
+              await choices.getByRole("button", { name: "Confirm choices", exact: true }).click();
+            }
           }
+          // The step just left stays for its fade, and a press on its Next button then can get lost.
+          await expect(heading).not.toHaveText(previous);
           await expect(wizard.getByRole("button", { name: "Close setup", exact: true })).toBeVisible();
         }
       };
@@ -227,7 +235,7 @@ for (const theme of ONE_THEME) {
         const save = wizard.getByRole("button", { name: "Save as default", exact: true });
         await expect(save).toBeVisible();
         if (mode === "roleplay") {
-          const profile = wizard.getByRole("button", { name: /^(Use a )?Profile$/ });
+          const profile = wizard.getByRole("button", { name: /^(?:Use a profile|Profile)$/ });
           await expect(profile).toBeVisible();
           const a = await save.boundingBox();
           const b = await profile.boundingBox();
@@ -251,7 +259,7 @@ for (const theme of ONE_THEME) {
         await wizard.getByRole("button", { name: "Close setup", exact: true }).click();
         // Closing setup opens the lazy settings drawer. Let its imports finish
         // before WebKit navigates away and cancels the old document's requests.
-        await expect(page.getByRole("button", { name: "Close chat settings", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Close Chat settings", exact: true })).toBeVisible();
         const nextId = await create("Fresh setup");
         await page.evaluate((id) => localStorage.setItem("marinara-active-chat-id", id), nextId);
         await page.goto(`/?chat=${nextId}`);

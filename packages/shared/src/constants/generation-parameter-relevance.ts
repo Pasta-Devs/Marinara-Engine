@@ -1,5 +1,8 @@
 import { REASONING_EFFORT_LEVELS } from "../types/prompt.js";
 import {
+  REASONING_LIST_PROVIDERS,
+  acceptedReasoning,
+  answeringModelId,
   capabilityModelId,
   supportsMinimalReasoningEffort,
   bareCapabilityModelId,
@@ -16,14 +19,13 @@ import {
   isClaudeTemperatureOnlyModel,
   isGeminiSamplingIgnoredModel,
   isMistralAdjustableReasoningModel,
-  isMistralGlm53Model,
-  isNanoGptMiniMaxM31FlashModel,
   isOpenAIAlwaysReasoningGpt5Model,
   isOpenAIGpt6Model,
   isXaiAutoReasoningModel,
   isXaiConfigurableReasoningModel,
   resolveProviderReasoningEffort,
   shouldSuppressUnknownModelParameters,
+  type AcceptedReasoning,
 } from "./model-lists.js";
 
 /**
@@ -31,15 +33,12 @@ import {
  * choice.
  *
  * The rules mirror the request builders: provider-generation-runtime.ts (route-level clearing) and each provider
- * implementation. They were derived by sending every setting through the real provider code to a local stub, one
- * change at a time, and keeping only the settings that changed the request. The regression
- * `generation-parameter-relevance` repeats that comparison, so a provider change that makes a hidden setting matter
- * fails the focused regression instead of silently hiding a working control.
+ * implementation. The regression `generation-parameter-relevance` sends every setting through the real provider
+ * code to a local stub, so a provider change that makes a hidden setting matter fails it.
  *
  * Live model data (effort levels, verbosity support, OpenRouter's per-model parameter list) only ever narrows the
  * result: a control the request builder would not send stays hidden even if the provider says the model accepts it.
- * Provider ids not listed here are sent through the generic OpenAI-compatible path, so they get its rules and keep
- * nearly every control.
+ * Provider ids not listed here go through the generic OpenAI-compatible path and get its rules.
  */
 
 export type GenerationParameterKey =
@@ -62,9 +61,7 @@ export type StoredEffortLevel = (typeof REASONING_EFFORT_LEVELS)[number];
 export type StoredVerbosityLevel = "low" | "medium" | "high";
 
 /** What a model accepts, as reported live by its provider. Every field is optional: absent means not reported. */
-export interface ModelParameterCapabilities {
-  /** Effort levels the model accepts, in Marinara's stored names. */
-  effortLevels?: StoredEffortLevel[];
+export interface ModelParameterCapabilities extends AcceptedReasoning {
   /** The provider's own name for each accepted level, shown as reported. */
   effortLabels?: Partial<Record<StoredEffortLevel, string>>;
   /** The provider's own description of each level, when it gives one. */
@@ -268,23 +265,26 @@ export function relevantGenerationParameters(context: GenerationParameterContext
   const rawProvider = String(context.provider ?? "").trim();
   if (!rawProvider) return new Set(ALL.filter((key) => key !== "serviceTier"));
   const provider = KNOWN_PROVIDERS.has(rawProvider) ? rawProvider : "custom";
-  const model = capabilityModelId(String(context.model ?? ""));
+  const model = answeringModelId(provider, String(context.model ?? ""));
   const bare = bareCapabilityModelId(model);
   const caps = context.capabilities ?? null;
-  const effortActive =
-    hasActiveEffort(context.reasoningEffort) ||
-    !!resolveProviderReasoningEffort({ provider, model, reasoningEffort: context.reasoningEffort });
+  const accepted = acceptedReasoning(provider, String(context.model ?? ""), caps);
+  const sentEffort = resolveProviderReasoningEffort({
+    provider,
+    model: String(context.model ?? ""),
+    reasoningEffort: context.reasoningEffort,
+    listed: caps,
+  });
+  const effortActive = hasActiveEffort(context.reasoningEffort) || !!sentEffort;
   // Claude thinking: an unset effort sends none, so only a stored level (or one the provider resolves) counts.
-  const thinkingSent =
-    context.reasoningEffort != null ||
-    !!resolveProviderReasoningEffort({ provider, model, reasoningEffort: context.reasoningEffort });
+  const thinkingSent = context.reasoningEffort != null || !!sentEffort;
   const hidden = new Set<GenerationParameterKey>(NEVER_SENT[provider] ?? []);
   const hide = (...keys: GenerationParameterKey[]) => keys.forEach((key) => hidden.add(key));
 
   if (model) {
     // Providers with a built-in catalog send only max tokens and custom parameters for a model they do not know.
     // OpenRouter still sends effort for unknown models.
-    if (shouldSuppressUnknownModelParameters(provider, model)) {
+    if (shouldSuppressUnknownModelParameters(provider, capabilityModelId(String(context.model ?? "")))) {
       hide(...SAMPLING);
       if (provider !== "openrouter") hide("reasoningEffort");
       hide("verbosity");
@@ -325,7 +325,7 @@ export function relevantGenerationParameters(context: GenerationParameterContext
         hide(...SAMPLING);
     }
 
-    if (hasFixedCompatibleSampling(model, provider)) {
+    if (hasFixedCompatibleSampling(model)) {
       hide("temperature", "topP");
       if (/^kimi-/u.test(bare)) hide("frequencyPenalty", "presencePenalty");
     }
@@ -376,8 +376,7 @@ export function relevantGenerationParameters(context: GenerationParameterContext
             // Z.AI's own API: thinking starts with GLM 4.5.
             ((isNativeGlmHost(context.baseUrl) || provider === "zai") &&
               /(?:^|\/)glm-(?:4\.[5-9]|[5-9])/u.test(model)));
-        const mistralReasoning =
-          provider === "mistral" && (isMistralAdjustableReasoningModel(model) || isMistralGlm53Model(model));
+        const mistralReasoning = provider === "mistral" && isMistralAdjustableReasoningModel(model);
         // DeepSeek takes reasoning_effort for all of its chat models, so effort stays whatever the model id is.
         const deepseekReasoning = provider === "deepseek";
         // Pro uses top_p without thinking; Flash uses it while thinking.
@@ -393,7 +392,7 @@ export function relevantGenerationParameters(context: GenerationParameterContext
           !glm &&
           !mistralReasoning &&
           !(provider === "cohere" && isCohereReasoningModel(model)) &&
-          !/^kimi-k3(?:$|[-:])/u.test(bare)
+          !accepted?.effortLevels
         ) {
           hide("reasoningEffort");
         }
@@ -402,7 +401,7 @@ export function relevantGenerationParameters(context: GenerationParameterContext
   }
 
   if (caps?.samplingRejected) hide("temperature", "topP", "topK");
-  if (caps?.effortLevels && caps.effortLevels.length === 0) hide("reasoningEffort");
+  if ((caps?.effortLevels ?? accepted?.effortLevels)?.length === 0) hide("reasoningEffort");
   if (caps?.verbosity && !caps.verbosity.supported) hide("verbosity");
   if (caps?.supportedParameters && caps.supportedParameters.length > 0) {
     const listed = new Set(caps.supportedParameters);
@@ -439,7 +438,7 @@ function effortChoicesFor(
   context: GenerationParameterContext & { selected?: StoredEffortLevel | null },
 ): Array<GenerationParameterChoice<StoredEffortLevel | null>> {
   const provider = String(context.provider ?? "").trim();
-  const model = capabilityModelId(String(context.model ?? ""));
+  const model = answeringModelId(provider, String(context.model ?? ""));
   const caps = context.capabilities ?? null;
   // ChatGPT (Codex) has no off level; sending nothing keeps the model's own default.
   const minimalDefault = (provider === "google" || provider === "google_vertex") && usesGeminiMinimalDefault(model);
@@ -456,10 +455,17 @@ function effortChoicesFor(
         }
       : { value: null, label: null };
 
+  const sentFor = (reasoningEffort: StoredEffortLevel | null) =>
+    resolveProviderReasoningEffort({ provider, model: String(context.model ?? ""), reasoningEffort, listed: caps });
+
   if (caps?.effortLevels && caps.effortLevels.length > 0) {
     const groups = new Map<string, GenerationParameterChoice<StoredEffortLevel>>();
-    for (const level of caps.effortLevels) {
-      const sent = resolveProviderReasoningEffort({ provider, model, reasoningEffort: level }) ?? level;
+    // A saved level this model's list lacks stays selected on the button of the level it is sent as.
+    const saved = REASONING_LIST_PROVIDERS.has(provider) ? context.selected : null;
+    for (const level of saved && !caps.effortLevels.includes(saved)
+      ? [...caps.effortLevels, saved]
+      : caps.effortLevels) {
+      const sent = sentFor(level) ?? level;
       const unchanged = sent === level || (level === "maximum" && sent === "max");
       if (!groups.has(sent) || context.selected === level)
         groups.set(sent, {
@@ -469,13 +475,10 @@ function effortChoicesFor(
         });
     }
     const levels = [...groups.values()];
-    const offSendsLevel = !!resolveProviderReasoningEffort({ provider, model, reasoningEffort: null });
+    const offSendsLevel = !!sentFor(null);
     if (provider === "openai_chatgpt") return offSendsLevel ? levels : [off, ...levels];
     // Adaptive-only Claude models keep thinking on; "off" only works where the model can disable it.
-    const offWorks =
-      !offSendsLevel &&
-      !(provider === "nanogpt" && isNanoGptMiniMaxM31FlashModel(model)) &&
-      (!caps.adaptiveThinking || supportsClaudeThinkingDisable(model));
+    const offWorks = !offSendsLevel && (!caps.adaptiveThinking || supportsClaudeThinkingDisable(model));
     return offWorks ? [off, ...levels] : levels;
   }
 
@@ -489,13 +492,13 @@ function effortChoicesFor(
 
   const groups = new Map<string, StoredEffortLevel[]>();
   for (const level of levels) {
-    const sent = resolveProviderReasoningEffort({ provider, model, reasoningEffort: level }) ?? level;
+    const sent = sentFor(level) ?? level;
     const group = groups.get(sent) ?? [];
     group.push(level);
     groups.set(sent, group);
   }
   // Models that map Off to an active level only offer their supported effort levels.
-  const offSendsLevel = !!resolveProviderReasoningEffort({ provider, model, reasoningEffort: null });
+  const offSendsLevel = !!sentFor(null);
   const choices: Array<GenerationParameterChoice<StoredEffortLevel | null>> = offSendsLevel ? [] : [off];
   for (const [sent, levels] of groups) {
     const keep = context.selected && levels.includes(context.selected) ? context.selected : levels[0]!;

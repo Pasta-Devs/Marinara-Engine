@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, List, ListFilter, Search, Shuffle, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, List, ListFilter, Shuffle, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
+import { SearchInput } from "../ui/SearchInput";
 import { useMessageSwipes } from "../../hooks/use-chats";
 import {
   GREETING_LIST_MIN,
@@ -10,6 +11,10 @@ import {
   parseGreeting,
   parseGreetings,
   type GreetingEntry,
+  compareGreetingTags,
+  greetingTagSlot,
+  hasGreetingTag,
+  matchesGreetingTags,
 } from "../../lib/character-greetings";
 import { cn } from "../../lib/utils";
 import { RoleplayMessagePreview } from "./ChatMessage";
@@ -30,13 +35,6 @@ interface SwipePickerProps {
 }
 
 type Row = GreetingEntry & { index: number; haystack: string; body: string };
-/** Tag positions 4 and later share the last filter group. */
-const tagSlot = (position: number) => Math.min(position, 3);
-const byTag = (a: string, b: string) =>
-  Number(a === "Any") - Number(b === "Any") || a.localeCompare(b, undefined, { numeric: true });
-const hasTag = (row: Row, slot: number, value: string) =>
-  slot < 3 ? row.tags[slot] === value : row.tags.slice(3).includes(value);
-
 /**
  * Swipe picker for any message. On the chat's first message every alternate greeting is a swipe,
  * so this is also the greeting picker; leading `[tag]` groups in the text become filter chips.
@@ -87,16 +85,13 @@ export function SwipePicker({
 
   const groups = useMemo(() => {
     const values = [new Set<string>(), new Set<string>(), new Set<string>(), new Set<string>()];
-    for (const row of rows) row.tags.forEach((tag, position) => values[tagSlot(position)]!.add(tag));
-    return values.map((set) => [...set].sort(byTag));
+    for (const row of rows) row.tags.forEach((tag, position) => values[greetingTagSlot(position)]!.add(tag));
+    return values.map((set) => [...set].sort(compareGreetingTags));
   }, [rows]);
 
   const needle = query.trim().toLowerCase();
   const matches = (row: Row, skipSlot: number) =>
-    (!needle || row.haystack.includes(needle)) &&
-    filters.every(
-      (picked, slot) => slot === skipSlot || !picked.length || picked.some((value) => hasTag(row, slot, value)),
-    );
+    (!needle || row.haystack.includes(needle)) && matchesGreetingTags(row.tags, filters, skipSlot);
 
   // Sections by the first tag in card order; keyboard order follows the visual order.
   const bySection = new Map<string, Row[]>();
@@ -105,7 +100,7 @@ export function SwipePicker({
     const key = row.tags[0] ?? "";
     bySection.set(key, [...(bySection.get(key) ?? []), row]);
   }
-  const sections = [...bySection.entries()].sort(([a], [b]) => Number(!a) - Number(!b) || byTag(a, b));
+  const sections = [...bySection.entries()].sort(([a], [b]) => Number(!a) - Number(!b) || compareGreetingTags(a, b));
   const visible = sections.flatMap(([, sectionRows]) => sectionRows);
   // On wide screens the pane next to the list reads the active row; on phones it replaces the list while reading.
   const reader = visible[activeRow];
@@ -190,7 +185,7 @@ export function SwipePicker({
   const chips = groups.map((values, slot) =>
     values.map((value) => {
       const on = filters[slot]!.includes(value);
-      const count = rows.filter((row) => matches(row, slot) && hasTag(row, slot, value)).length;
+      const count = rows.filter((row) => matches(row, slot) && hasGreetingTag(row.tags, slot, value)).length;
       return (
         <button
           key={`${slot}-${value}`}
@@ -270,55 +265,32 @@ export function SwipePicker({
               )}
             >
               {large && (
-                <div className="relative">
-                  <Search
-                    size="1rem"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--marinara-chat-chrome-panel-muted)]"
-                  />
-                  <input
-                    ref={searchRef}
-                    type="search"
-                    role="combobox"
-                    aria-expanded="true"
-                    aria-controls={`greetings-${messageId}`}
-                    aria-activedescendant={visible[activeRow] ? optionId(visible[activeRow]!) : undefined}
-                    aria-label={localizeUi(
-                      greeting ? "ui.chat.swipepicker.searchLabel" : "ui.chat.swipepicker.searchLabelSwipes",
-                    )}
-                    placeholder={localizeUi("ui.chat.swipepicker.searchPlaceholder")}
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.target.value);
-                      setActiveRow(0);
-                      listRef.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
-                      listRef.current?.parentElement?.scrollTo({ top: 0 });
-                    }}
-                    onKeyDown={onListKeyDown}
-                    className="h-10 w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] pr-9 pl-9 text-base text-[var(--marinara-chat-chrome-panel-text)] placeholder:text-[var(--marinara-chat-chrome-panel-muted)] focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)] focus:outline-none sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      aria-label={localizeUi("ui.chat.swipepicker.clearSearch")}
-                      onClick={() => {
-                        setQuery("");
-                        searchRef.current?.focus();
-                      }}
-                      className="absolute top-1/2 right-1 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[var(--marinara-chat-chrome-panel-muted)] hover:bg-[var(--marinara-chat-message-action-bg-hover)]"
-                    >
-                      <X size="0.9rem" aria-hidden="true" />
-                    </button>
+                <SearchInput
+                  inputRef={searchRef}
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls={`greetings-${messageId}`}
+                  aria-activedescendant={visible[activeRow] ? optionId(visible[activeRow]!) : undefined}
+                  label={localizeUi(
+                    greeting ? "ui.chat.swipepicker.searchLabel" : "ui.chat.swipepicker.searchLabelSwipes",
                   )}
-                </div>
+                  placeholder={localizeUi("ui.chat.swipepicker.searchPlaceholder")}
+                  value={query}
+                  onChange={(value) => {
+                    setQuery(value);
+                    setActiveRow(0);
+                    listRef.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
+                    listRef.current?.parentElement?.scrollTo({ top: 0 });
+                  }}
+                  onKeyDown={onListKeyDown}
+                />
               )}
               <div className="flex items-center gap-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
                 <span className="mr-auto tabular-nums" aria-live="polite">
                   {needle || pickedCount
                     ? localizeUi("ui.chat.swipepicker.countFiltered", { shown: visible.length, total: rows.length })
                     : localizeUi(greeting ? "ui.chat.swipepicker.count" : "ui.chat.swipepicker.countSwipes", {
+                        count: swipeCount,
                         total: swipeCount,
                       })}
                 </span>

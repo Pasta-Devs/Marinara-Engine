@@ -5,6 +5,7 @@ import { Minimize2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { handleTextareaTab } from "../../lib/textarea-editing";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { Textarea } from "./Input";
 import {
   NEUTRAL_PANEL_HEADER,
   NEUTRAL_PANEL_SCROLL_AREA,
@@ -36,11 +37,12 @@ export function ExpandedTextarea({
   readOnly = false,
   placeholder,
   surface = "default",
-  closeLabel = "Collapse",
+  closeLabel: closeLabelProp,
   footer,
   overlayStyle,
 }: ExpandedTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
+  const closeLabel = closeLabelProp ?? localizeUi("ui.ui.expandedtextarea.collapse");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isChatSurface = surface === "chat";
 
@@ -49,7 +51,6 @@ export function ExpandedTextarea({
   // outside it, and it never closed on Back.
   useDismiss(overlayRef, open, onClose, { outsideClick: false, back: false });
 
-  // Focus textarea when opened
   useEffect(() => {
     if (open) {
       requestAnimationFrame(() => textareaRef.current?.focus());
@@ -75,7 +76,7 @@ export function ExpandedTextarea({
             ...overlayStyle,
           }}
           className={cn(
-            "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-[var(--sidebar)] pr-(--mari-safe-area-inset-right) pl-(--mari-safe-area-inset-left) max-md:pt-[env(safe-area-inset-top)]",
+            "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-[var(--sidebar)] pr-(--mari-safe-area-inset-right) pl-(--mari-safe-area-inset-left) max-md:pt-[env(safe-area-inset-top)] pb-(--mari-bottom-clearance) [html[data-mari-software-keyboard-open]_&]:pb-0",
             isChatSurface && `text-[var(--marinara-chat-chrome-panel-text)] ${NEUTRAL_SURFACE_VARIABLES}`,
           )}
           initial={{ opacity: 0 }}
@@ -83,7 +84,6 @@ export function ExpandedTextarea({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
         >
-          {/* Header */}
           <div
             className={cn(
               "flex shrink-0 items-center justify-between",
@@ -93,7 +93,10 @@ export function ExpandedTextarea({
             <h2 className={isChatSurface ? NEUTRAL_PANEL_TITLE : "text-sm font-semibold"}>{title}</h2>
             <div className="flex items-center gap-2">
               <span className="text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
-                {value.length} {localizeUi("ui.noodle.noodlehome.characters")}
+                {localizeUi("ui.characters.descriptionsplitdialog.characters", {
+                  count: value.length,
+                  length: value.length,
+                })}
               </span>
               <button
                 onClick={onClose}
@@ -116,7 +119,7 @@ export function ExpandedTextarea({
           {/* Keep a readable editing area when the keyboard leaves less room than the header and footer need.
               The overlay scrolls to the field and still lets the user reach both sets of controls. */}
           <div className={cn("min-h-32 flex-1 p-4 md:p-6", isChatSurface && NEUTRAL_PANEL_SCROLL_AREA)}>
-            <textarea
+            <Textarea
               ref={textareaRef}
               aria-label={title}
               value={value}
@@ -124,13 +127,7 @@ export function ExpandedTextarea({
               readOnly={readOnly}
               onKeyDown={readOnly ? undefined : handleTextareaTab}
               placeholder={placeholder}
-              className={cn(
-                "h-full w-full resize-none rounded-xl bg-[var(--sidebar)] p-5 text-sm leading-relaxed outline-none transition-colors",
-                isChatSurface
-                  ? "border border-[var(--marinara-chat-chrome-input-border)] text-[var(--marinara-chat-chrome-panel-text)] placeholder:text-[var(--marinara-chat-chrome-panel-muted)] focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-1 focus:ring-[var(--marinara-chat-chrome-focus-ring)]"
-                  : "border border-[var(--border)] placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20",
-                readOnly && "cursor-text text-[var(--muted-foreground)]",
-              )}
+              className={cn("h-full w-full resize-none", readOnly && "cursor-text !text-[var(--muted-foreground)]")}
             />
           </div>
           {footer ? (

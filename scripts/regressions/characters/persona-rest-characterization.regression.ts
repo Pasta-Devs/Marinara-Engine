@@ -147,6 +147,10 @@ try {
     },
     avatarCrop: { srcX: 0.1, srcY: 0.2, srcWidth: 0.5, srcHeight: 0.5 },
     personaStats: { enabled: true, bars: richBars, rpgStats: richRpgStats, rulesetSheets: richRulesetSheets },
+    trackerCustomFieldDefaults: [
+      { name: "Injuries", value: "None", trackingNote: "Only what still hurts." },
+      { name: "Oath", value: "" },
+    ],
     tags: ["a", "b"],
     savedStatusOptions: ["Available", "Busy"],
     nameAliases: ["Richie", "R"],
@@ -287,7 +291,7 @@ try {
     duplicated,
     {
       ...rich,
-      name: "Rich Persona (Copy)",
+      name: "Rich Persona (copy)",
       cardFieldAlternatives: richAlternatives.map((alternative) => ({ ...alternative, chatIds: [] })),
       characterSheetImageId: null,
       useCharacterSheetAsReference: false,
@@ -837,7 +841,7 @@ try {
     assert.equal(row.comment, "Rich comment");
     assert.equal(row.isActive, "false");
     const card = JSON.parse(row.data) as Json;
-    assert.equal(card.name, "Rich Persona (Copy)");
+    assert.equal(card.name, "Rich Persona (copy)");
     assert.equal(card.description, "Rich description");
     assert.equal(card.character_version, "2.3");
     assert.equal(card.creator_notes, "Rich creator notes");

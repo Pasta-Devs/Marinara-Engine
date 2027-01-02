@@ -18,6 +18,7 @@ import type {
   TrackerStatDisplayMode,
   TrackerThoughtBubbleDisplay,
 } from "../../../../stores/ui.store";
+import { isInsideOpenLayer } from "../../../../lib/layer-stack";
 import { cn } from "../../../../lib/utils";
 import type { StatIconLookup } from "../../hooks/use-stat-icons";
 import { trackerEditableText } from "../../lib/tracker-display";
@@ -209,7 +210,9 @@ export function FeaturedCharacterTrackerCard({
       return !!(
         thoughtAnchorRef.current?.contains(target) ||
         thoughtBubbleRef.current?.contains(target) ||
-        thoughtControlRef.current?.contains(target)
+        thoughtControlRef.current?.contains(target) ||
+        // The large editor for the thoughts, and the button that opens it.
+        (target instanceof Element && isInsideOpenLayer(target))
       );
     };
     const closeAfterCurrentBlur = () => {
@@ -225,7 +228,9 @@ export function FeaturedCharacterTrackerCard({
       if (!isInsideThoughtSurface(event.target)) setThoughtsOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setThoughtsOpen(false);
+      if (event.key === "Escape" && !(event.target instanceof Element && isInsideOpenLayer(event.target))) {
+        setThoughtsOpen(false);
+      }
     };
 
     trackerDocument.addEventListener("pointerdown", handlePointerDown, true);
@@ -242,7 +247,10 @@ export function FeaturedCharacterTrackerCard({
   const addCharacterStat = () => {
     onUpdate({
       ...character,
-      stats: [...characterStats, { name: "New Stat", value: 0, max: 100, color: "var(--primary)" }],
+      stats: [
+        ...characterStats,
+        { name: localizeUi("ui.cards.cardstatssection.newStat"), value: 0, max: 100, color: "var(--primary)" },
+      ],
     });
   };
   const addCustomField = () => {
@@ -460,7 +468,7 @@ export function FeaturedCharacterTrackerCard({
                 value={name}
                 onSave={(nextName) => updateCustomField(name, nextName, rawValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.field")}
-                ariaLabel={`${name} field name`}
+                ariaLabel={localizeUi("ui.trackerPanel.charactertrackercard.fieldName", { name })}
                 className="min-w-0 px-0.5 py-0 font-medium"
                 scrollOnHover
                 locked={isTrackerFieldLocked(
@@ -479,7 +487,8 @@ export function FeaturedCharacterTrackerCard({
                 value={displayValue}
                 onSave={(nextValue) => updateCustomField(name, name, nextValue)}
                 placeholder={localizeUi("ui.trackerPanel.charactertrackercard.value")}
-                ariaLabel={`${name} value`}
+                ariaLabel={localizeUi("ui.trackerPanel.charactertrackercard.fieldValue", { name })}
+                expandTitle={name}
                 className="min-w-0 px-0.5 py-0"
                 scrollOnHover
                 locked={isTrackerFieldLocked(

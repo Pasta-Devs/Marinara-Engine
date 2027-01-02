@@ -3,11 +3,14 @@
 // up, and on the router; status, headers and body bytes must match. Then the Engine's whole route table registers on
 // the router, and real requests get the same answers from both hosts.
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import nodeFs, { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { Readable } from "node:stream";
+import { fileURLToPath } from "node:url";
+import { multipartReaderCases } from "../fixtures/multipart-reader-cases.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -1080,7 +1083,24 @@ async function routeTable(app: Any) {
   return routes.sort();
 }
 
-const engineFastify = (await buildApp()) as Any;
+/**
+ * app.ts's own app, without the client: it serves packages/client/dist when the checkout has a build there, and then
+ * answers a path no route has with the client's own 404. The router serves no client, so none is found here either.
+ */
+async function buildApiOnlyApp() {
+  const clientIndex = fileURLToPath(new URL("../../../packages/client/dist/index.html", import.meta.url));
+  const findsFile = existsSync;
+  nodeFs.existsSync = (path) => path !== clientIndex && findsFile(path);
+  syncBuiltinESMExports();
+  try {
+    return await buildApp();
+  } finally {
+    nodeFs.existsSync = findsFile;
+    syncBuiltinESMExports();
+  }
+}
+
+const engineFastify = (await buildApiOnlyApp()) as Any;
 await engineFastify.ready();
 const engineRouter = await buildHostApp();
 // x-request-id is a new UUID on every request; both hosts count against one rate limit; @fastify/cors's headers are
@@ -1478,11 +1498,11 @@ async function slowReaderCases() {
     written += Buffer.byteLength(chunk as string);
     return write.call(this, chunk, ...rest);
   };
-  const within = async (what: string, condition: () => boolean | Promise<boolean>) => {
+  const within = async (what: string, condition: () => boolean | Promise<boolean>, everyMs = 20) => {
     const deadline = Date.now() + 15_000;
     while (!(await condition())) {
       assert.ok(Date.now() < deadline, `${what} within 15 s`);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => setTimeout(resolve, everyMs));
     }
   };
   try {
@@ -1508,7 +1528,9 @@ async function slowReaderCases() {
         const leaving = new AbortController();
         const request = {
           method: "POST",
-          headers: JSON_BODY,
+          // A connection of its own: Linux lets one that has carried a fast reply hold tens of megabytes of the next
+          // one, and the Engine reads no more than 50 MiB of a provider's reply. It then ended the flood itself.
+          headers: { ...JSON_BODY, connection: "close" },
           body: JSON.stringify(
             route === "/api/generate/raw"
               ? { connectionId: connection.id, messages: [{ role: "user", content: FLOOD }], streaming: true }
@@ -1547,7 +1569,13 @@ async function slowReaderCases() {
         flood.enough = ending !== "stops";
         const floodText = () => Array.from({ length: flood.pieces }, (_, piece) => floodPiece(piece)).join("");
 
-        const idle = async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false;
+        // Asked twice a second: the generate routes answer 60 requests a minute, and every case here shares them.
+        const runEnds = () =>
+          within(
+            `${label}: the run ends`,
+            async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false,
+            500,
+          );
         if (ending === "reads on") {
           while (await take());
           const events = text
@@ -1559,14 +1587,14 @@ async function slowReaderCases() {
           assert.equal(events.at(-1).type, "done", label);
         } else if (ending === "stops") {
           assert.equal((await ask("POST", "/api/generate/abort", { chatId: chat.id })).aborted, true, label);
-          await within(`${label}: the run ends`, idle);
+          await runEnds();
           await within(`${label}: the provider is let go`, () => flood.ended !== "");
           assert.equal(flood.ended, "cut off", label);
           while (await take());
         } else {
           // A client that goes away is not a Stop: the reply is finished and saved for it.
           leaving.abort();
-          await within(`${label}: the run ends`, idle);
+          await runEnds();
           assert.equal(flood.ended, "finished", label);
           const reply = (await ask("GET", `/api/chats/${chat.id}/messages`)).at(-1);
           assert.ok(reply.content === floodText().trimEnd(), `${label}: the whole reply is saved`);
@@ -1629,15 +1657,123 @@ async function stalledReaderCases() {
   }
 }
 
+// A reply that never ends by itself: the stand-in counts the requests it got and the ones the Engine let go of.
+const ENDLESS = "[endless]";
+const endless = { asked: 0, letGo: 0 };
+
+/**
+ * A dry run whose client leaves (#11270): the provider is told to stop, streamed or not. A client that left while the
+ * run was still being prepared counts too.
+ */
+async function leavingDryRunCases() {
+  const { RawResponse } = await import("../../../packages/server/src/host-router/raw.js");
+  if (!engineFastify.server.listening) await engineFastify.listen({ host: "127.0.0.1", port: 0 });
+  const origin = `http://127.0.0.1:${(engineFastify.server.address() as AddressInfo).port}`;
+  const db = (await getDB()) as Any;
+  const select = db.select;
+  const connection = await createConnectionsStorage(db).create({
+    name: "Endless fixture",
+    provider: "custom",
+    baseUrl: `${provider.origin}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+  });
+  // The Engine ends a response once its run is over, also when nobody is there to read it.
+  let ended = 0;
+  const countEnds = (response: Any) => {
+    const end = response.end;
+    response.end = function (...args: unknown[]) {
+      ended += 1;
+      return end.apply(this, args);
+    };
+    return () => (response.end = end);
+  };
+  const seeResponse = (_request: unknown, response: http.ServerResponse) => void countEnds(response);
+  engineFastify.server.on("request", seeResponse);
+  const restoreEnd = countEnds(RawResponse.prototype);
+  const within = async (what: string, condition: () => boolean) => {
+    const deadline = Date.now() + 15_000;
+    while (!condition()) {
+      assert.ok(Date.now() < deadline, `${what} within 15 s: ${JSON.stringify({ ...endless, ended })}`);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
+  try {
+    for (const host of ["fastify", "router"] as const) {
+      const engine = host === "fastify" ? engineFastify : engineRouter;
+      for (const streaming of [true, false]) {
+        for (const leaves of ["while the model writes", "while the run is prepared"] as const) {
+          const label = `${host}, ${streaming ? "streamed" : "not streamed"}, the client leaves ${leaves}`;
+          const made = await engine.inject({
+            method: "POST",
+            url: "/api/chats",
+            payload: { name: label, mode: "roleplay", connectionId: connection.id },
+          });
+          assert.equal(made.statusCode, 200, made.body);
+          Object.assign(endless, { asked: 0, letGo: 0 });
+          const leaving = new AbortController();
+          const request = {
+            method: "POST",
+            headers: JSON_BODY,
+            body: JSON.stringify({ chatId: made.json().id, userMessage: ENDLESS, streaming }),
+            signal: leaving.signal,
+          };
+          if (leaves === "while the run is prepared") {
+            // The route's first look at the store, once it has the request.
+            db.select = (...args: unknown[]) => {
+              db.select = select;
+              leaving.abort();
+              return select.apply(db, args);
+            };
+          }
+          ended = 0;
+          const answer: Promise<Response> =
+            host === "fastify"
+              ? fetch(`${origin}/api/generate/dryRun`, request)
+              : engineRouter.handle(new Request("http://localhost/api/generate/dryRun", request));
+          const left = answer.then((response) => response.text()).catch(() => "left");
+          if (leaves === "while the model writes") {
+            await within(`${label}: the provider is asked`, () => endless.asked === 1);
+            assert.equal(endless.letGo, 0, `${label}: a client that stays keeps its reply coming`);
+            leaving.abort();
+            await within(`${label}: the provider is let go`, () => endless.letGo === 1);
+          }
+          await within(`${label}: the run ends`, () => ended > 0);
+          // On Node the provider can be asked before the Engine hears that the client left. The Engine then takes that
+          // request back and ends the run, and the stand-in may read it only after that. A request of the test's own on
+          // a new connection is answered after it, so from here on `asked` counts all this run sent.
+          await new Promise((resolve, reject) => {
+            http
+              .get(provider.origin, { agent: false }, (answer) => answer.resume().on("end", resolve))
+              .on("error", reject);
+          });
+          await within(`${label}: no request is left at the provider`, () => endless.letGo === endless.asked);
+          assert.equal(await left, "left", label);
+        }
+      }
+    }
+  } finally {
+    db.select = select;
+    restoreEnd();
+    engineFastify.server.off("request", seeResponse);
+  }
+}
+
 const provider = await startFakeProvider((_request, response, body) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
   if (body.includes(FLOOD)) return sendFlood(response);
+  if (body.includes(ENDLESS)) {
+    endless.asked += 1;
+    response.on("close", () => (endless.letGo += 1));
+    return response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "On and on." } }] })}\n\n`);
+  }
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "Streamed reply." } }] })}\n\n`);
   response.end(
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
   );
 });
 
+const uploads = await multipartReaderCases({ Fastify, multipart, HostRouter });
 const cases = [
   {
     name: "probe routes answer alike with app.ts's error handler",
@@ -1777,6 +1913,7 @@ const cases = [
       await multipartCases(bare.fastify, bare.router);
     },
   },
+  ...uploads.cases,
   {
     name: "a stream arrives event by event and a client leaving mid-stream closes it",
     run: () => streamCases(bare.fastify, bare.router),
@@ -1787,7 +1924,9 @@ const cases = [
       const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
       const start = async (make: () => Any) => {
         const app = make();
+        let readied = 0;
         app.register(async (late: Any) => {
+          late.addHook("onReady", async () => void readied++);
           await tick();
           late.get("/late", async () => ({ late: true }));
         });
@@ -1813,6 +1952,7 @@ const cases = [
           body: answer.payload,
           first,
           second,
+          readied,
         };
       };
       const onFastify = await start(() => Fastify());
@@ -1823,6 +1963,7 @@ const cases = [
         body: '{"late":true}',
         first: "plugin failed",
         second: "plugin failed",
+        readied: 1,
       });
     },
   },
@@ -1849,6 +1990,10 @@ const cases = [
   {
     name: "a reply read slowly waits at the provider and not in the Engine, until it is read, stopped or left",
     run: slowReaderCases,
+  },
+  {
+    name: "a dry run whose client leaves lets go of the provider",
+    run: leavingDryRunCases,
   },
   {
     name: "a reader that takes nothing holds a reply for a limited time",
@@ -1910,6 +2055,7 @@ try {
     bare.router.close(),
     engineRouter.close(),
     provider.close(),
+    uploads.close(),
   ]);
   // Last: its onClose closes the database the router shares.
   await engineFastify.close();

@@ -68,7 +68,7 @@ try {
     baseUrl: `http://127.0.0.1:${address.port}/v1`,
     model: "fixture",
     apiKey: "fixture",
-    maxContext: 8192,
+    maxContext: 32768,
     maxContextSource: "server",
   });
   assert.ok(connection);
@@ -93,11 +93,13 @@ try {
   assert.ok(roleplay && conversation);
   await chats.connectChats(roleplay.id, conversation.id);
   await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: true });
+  // Longer than any text the player may send: the story line goes along whole.
+  const storyLine = `*The café is quiet. ${"Rain runs down the window. ".repeat(200)}Raven left an hour ago.*`;
   const narration = await chats.createMessage({
     chatId: roleplay.id,
     role: "assistant",
     characterId: null,
-    content: "*The café is quiet. Raven left an hour ago.*",
+    content: storyLine,
   });
   assert.ok(narration);
 
@@ -121,7 +123,7 @@ try {
   assert.deepEqual(
     rows.map(({ role, content }) => ({ role, content })),
     [
-      { role: "system", content: "*The café is quiet. Raven left an hour ago.*" },
+      { role: "system", content: storyLine },
       { role: "user", content: "Where are you?" },
     ],
   );
@@ -476,13 +478,14 @@ try {
     "the summary anchor on the deleted card is trimmed",
   );
 
-  // Longer than 4000 characters: refused with nothing written, not cut.
-  const beforeLong = { linked: (await ids(conversation.id)).length, story: (await ids(roleplay.id)).length };
-  const tooLong = await send({ characterId: raven.id, message: "x".repeat(4001) });
-  assert.equal(tooLong.statusCode, 400, tooLong.body);
-  assert.equal((await ids(conversation.id)).length, beforeLong.linked);
-  assert.equal((await ids(roleplay.id)).length, beforeLong.story);
-  assert.equal((await send({ characterId: raven.id, message: "y".repeat(4000) })).statusCode, 200, "4000 still fits");
+  // A long text is sent as it was written, however long it is.
+  const longText = `Dear Raven, ${"the road was long. ".repeat(600)}Yours.`;
+  const longSent = await send({ characterId: raven.id, message: longText });
+  assert.equal(longSent.statusCode, 200, longSent.body);
+  assert.ok(
+    (await chats.listMessages(longSent.json().chatId)).some((message) => message.content.endsWith(longText)),
+    "the whole text reaches the character",
+  );
 
   // A failed or empty receipt write takes the text, its story card and a chat this send created back out.
   const newbie = await characters.create(characterDataSchema.parse({ name: "Newbie" }));

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isOpenAiBaseUrl } from "../utils/provider-hosts.js";
 
 export const ttsSourceSchema = z.enum(["openai", "elevenlabs", "pockettts", "xai", "builtin"]);
 export type TTSSource = z.infer<typeof ttsSourceSchema>;
@@ -26,6 +27,18 @@ export const TTS_SOURCE_DEFAULTS: Record<TTSSource, { baseUrl: string; model: st
     model: "kokoro-82m",
   },
 };
+
+/** The day OpenAI switches its speech models off (https://developers.openai.com/api/docs/deprecations). */
+export const OPENAI_TTS_END = Date.UTC(2027, 0, 6);
+
+/**
+ * Whether OpenAI itself speaks with this model, which it switches off on `OPENAI_TTS_END` with nothing in its place at
+ * `/audio/speech`. Other servers use the same names for models of their own, so theirs do not count.
+ */
+export function isEndingOpenAiTtsModel(baseUrl: string, model: string): boolean {
+  return isOpenAiBaseUrl(baseUrl) && /^(?:tts-1|gpt-4o-mini-tts)(?:-|$)/i.test(model.trim());
+}
+
 export const TTS_SOURCES: readonly TTSSource[] = ["openai", "elevenlabs", "pockettts", "xai", "builtin"];
 
 /**
@@ -46,6 +59,9 @@ export type TTSAudioFormat = z.infer<typeof ttsAudioFormatSchema>;
 
 export const ttsVoiceModeSchema = z.enum(["single", "per-character"]);
 export type TTSVoiceMode = z.infer<typeof ttsVoiceModeSchema>;
+
+/** Text read aloud is cut into pieces of at most this many characters, one speech request each. */
+export const TTS_CHUNK_CHAR_LIMIT = 900;
 
 export const TTS_DIALOGUE_PAUSE_MIN_SECONDS = 1;
 export const TTS_DIALOGUE_PAUSE_MAX_SECONDS = 60;
@@ -442,11 +458,17 @@ export function elevenLabsModelSupportsSpeed(model: string): boolean {
 }
 
 // Eleven v3 and v4 act on bracketed audio tags (ElevenLabs' v3/v4 prompting guide). Every other ElevenLabs model reads
-// a bracket aloud as words. NanoGPT names Eleven v3 "Elevenlabs-V3".
-const ELEVENLABS_AUDIO_TAG_MODELS = new Set(["eleven_v3", "eleven_v4", "elevenlabs-v3"]);
+// a bracket aloud as words.
+const ELEVENLABS_AUDIO_TAG_MODELS = new Set(["eleven_v3", "eleven_v3_conversational", "eleven_v4", "eleven_v4_turbo"]);
 
 export function elevenLabsModelSupportsAudioTags(model: string): boolean {
-  return ELEVENLABS_AUDIO_TAG_MODELS.has(normalizeElevenLabsTtsModelId(model).toLowerCase());
+  // NanoGPT and OpenRouter write the same IDs as "Elevenlabs-V3" and "elevenlabs/eleven-v4-turbo".
+  const id = model
+    .trim()
+    .toLowerCase()
+    .replace(/^elevenlabs\//, "")
+    .replaceAll("-", "_");
+  return ELEVENLABS_AUDIO_TAG_MODELS.has(normalizeElevenLabsTtsModelId(id));
 }
 
 /** The sprite expressions Game mode resolves each spoken line to (GameNarration sends one as the line's tone). */
@@ -495,6 +517,9 @@ export const ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION: Record<GameTtsEmotion, strin
   sleepy: null,
 };
 
+/** The tone of a Roleplay whisper to the user's persona (#11880). */
+export const TTS_WHISPER_TONE = "whispered";
+
 export const ttsRoleplaySpeakerSegmentSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("narration"),
@@ -505,6 +530,8 @@ export const ttsRoleplaySpeakerSegmentSchema = z.discriminatedUnion("kind", [
     speaker: z.string().trim().min(1).max(120),
     text: z.string().trim().min(1).max(100_000),
     tone: z.string().trim().min(1).max(80).optional(),
+    /** A whisper to the user's persona, which is not in the message text: where it is, and its command (#11880). */
+    whisper: z.object({ offset: z.number().int().min(0), index: z.number().int().min(0) }).optional(),
   }),
 ]);
 export type TTSRoleplaySpeakerSegment = z.infer<typeof ttsRoleplaySpeakerSegmentSchema>;
@@ -547,8 +574,13 @@ export interface TTSModelsResponse {
 
 /** App-settings key for the speech-to-text server that Calls can use instead of Local Whisper. */
 export const SPEECH_TO_TEXT_SETTINGS_KEY = "speech-to-text";
-/** Sent when no model is set: the name the OpenAI transcription API and most compatible servers accept. */
-export const SPEECH_TO_TEXT_DEFAULT_MODEL = "whisper-1";
+/**
+ * Sent when no model is set: OpenAI's current model at its own address, which switches whisper-1 off on February 26,
+ * 2027, and the name most compatible servers accept everywhere else.
+ */
+export function defaultSpeechToTextModel(baseUrl: string): string {
+  return isOpenAiBaseUrl(baseUrl) ? "gpt-transcribe" : "whisper-1";
+}
 
 /**
  * An OpenAI-compatible speech-to-text server (POST `<baseUrl>/audio/transcriptions`), such as a

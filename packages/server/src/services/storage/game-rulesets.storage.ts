@@ -9,9 +9,9 @@
 // up on other arithmetic, which is the one outcome the pin exists to prevent. The author raises the
 // version number instead.
 //
-// A ruleset imported from a package file (RM) may keep its catalogs as files: their texts are stored
-// once each in `game_ruleset_catalogs`, by content, and the row names them `{ <id>: <sha256> }`. The
-// map is part of the version: the same ruleset text with other catalogs is another version.
+// A ruleset imported from a package file may keep its catalogs as files: their texts are stored once each
+// in `game_ruleset_catalogs`, by content, and the row names them `{ <id>: <sha256> }`. The map is part of
+// the version: the same ruleset text with other catalogs is another version.
 //
 // Its translation is kept the same way, `{ <language>: <sha256> }`, but is display only and so no part of
 // the version: the import keeps the one in the Engine's language (1.811), and importing the same version
@@ -459,7 +459,7 @@ export function createGameRulesetsStorage(db: DB) {
     async removeAll(rulesetId: string): Promise<number> {
       // Counted and deleted in one transaction, so the number is the number that went.
       return db.transaction(async (tx) => {
-        const removed = tx.count(gameRulesets, eq(gameRulesets.rulesetId, rulesetId));
+        const removed = await tx.count(gameRulesets, eq(gameRulesets.rulesetId, rulesetId));
         await tx.delete(gameRulesets).where(eq(gameRulesets.rulesetId, rulesetId));
         await pruneCatalogs(tx);
         return removed;

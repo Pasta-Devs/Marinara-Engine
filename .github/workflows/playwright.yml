@@ -8,7 +8,7 @@ on:
   schedule:
     # The default-branch scheduler dispatches testing in staging's own cache scope.
     # The matrix starts 56 shard jobs at once and holds the runners for about half an hour, so it runs in the hours with
-    # the fewest pull request pushes (08 and 09 UTC, measured 2026-12-05 to 2026-12-12).
+    # the fewest pull request pushes (08 and 09 UTC).
     - cron: "17 8 * * *"
   workflow_dispatch:
     inputs:
@@ -202,23 +202,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Shard counts per lane: 18 desktop Chromium, 14 mobile Chromium, 16 mobile
-  # WebKit, so that each lane's shards hold about the same measured time (16 to
-  # 17 test-minutes each in the five full runs on staging from 2026-12-15 to
-  # 2026-12-17). Matrix wall time is the slowest single shard. The shard action
-  # deals spec files by measured time (scripts/e2e-timings.json, refreshed with
-  # scripts/update-e2e-timings.mjs), because Playwright's own --shard splits by
-  # test count in file order and that lands the slow game-* specs together. At
-  # 10/8/10, run 39258556275 had 7 of 28 shards hit the old 30-minute timeout.
-  # In those five runs, at 16/14/18, the slowest shard job of a run took a
-  # median of 29 min (desktop), 26 (mobile Chromium) and 23 (WebKit), and at
-  # most 38, 32 and 37, image pull included. Replayed on the same runs, 18/14/16
-  # brings each lane's slowest shard to about 21, 20 and 20 test-minutes.
-  # The 40-minute budget starts before checkout, after the runner has pulled the
-  # Playwright image, and includes action setup.
-  # Playwright gets only the remaining time, leaving five minutes of the
-  # 45-minute job for reporting and failure evidence.
-  # Re-measure before changing a count.
+  # Shard counts per lane: 18 desktop Chromium, 14 mobile Chromium, 16 mobile WebKit, so that each lane's shards hold
+  # about the same measured time (16 to 17 test-minutes each in five full staging runs). The slowest shard sets the time
+  # for the whole matrix: about 21 test-minutes in a replay of those runs, while 7 of 28 shards took over 30 minutes at
+  # 10/8/10. Re-measure before changing a count. The shard action deals spec files by measured time
+  # (scripts/e2e-timings.json, refreshed with scripts/update-e2e-timings.mjs), because Playwright's own --shard splits
+  # by test count in file order and that lands the slow game-* specs together.
+  # The 40-minute budget starts before checkout, after the runner has pulled the Playwright image, and includes action
+  # setup. Playwright gets only the remaining time, leaving five minutes of the 45-minute job for reporting and failure
+  # evidence.
   desktop-chromium-shards:
     name: desktop-chromium ${{ matrix.shard }}/18
     runs-on: ubuntu-latest

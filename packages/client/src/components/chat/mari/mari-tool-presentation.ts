@@ -56,6 +56,8 @@ export type WorkspaceToolCall = {
   input?: unknown;
   detail: string | null;
   output: string | null;
+  /** It failed because this device lacks what it needs, so trying again cannot work. */
+  notOnDevice?: boolean;
   /** First time we saw this call. Preserved across upserts so a RUNNING step can tick live. */
   startedAt: number;
   /** Server-measured wall time of a finished call. Authoritative - it survives a reload. */
@@ -248,6 +250,7 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
           input: item.tool.input,
           detail: previewValue(item.tool.input),
           output: item.tool.output ?? null,
+          notOnDevice: item.tool.notOnDevice,
           // A replayed step never ticks, so it has no local anchor. Its duration comes from the
           // server-stamped pair; a trace written before those existed stays "—" rather than
           // showing a fabricated 1s.
@@ -306,6 +309,13 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
     }
   }
   return markReplayedNarration(items);
+}
+
+/** Her newest reply as the timeline that stands in for it. Empty when a message of yours is the newest: it has none yet. */
+export function newestReplyTimeline(messages: readonly Message[]): WorkspaceTimelineItem[] {
+  const newest = messages.at(-1);
+  const trace = newest?.role === "assistant" ? getMessageWorkspaceTrace(newest) : null;
+  return newest && trace ? timelineItemsFromTrace(trace, newest) : [];
 }
 
 /**
@@ -949,7 +959,6 @@ export function inferToolPresentation(tool: WorkspaceToolCall): ToolPresentation
   if (appDataAction && /app[ _-]?data/i.test(name)) {
     const actionTitles: Record<string, string> = {
       "chat.get": "Reading chat",
-      // Was the raw action, "Read chat diagnose".
       "chat.diagnose": "Checking the last reply",
       // #10220: was the raw action, "Reading chat effective".
       "chat.effective": translate("mari.workCard.step.chatEffective"),

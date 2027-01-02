@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createDefaultVideoGenerationProfile } from "../packages/shared/src/constants/video-generation-defaults.js";
+import { waitForModelEditor } from "./connections-panel.js";
 import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -55,6 +56,7 @@ for (const theme of ONE_THEME) {
           const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
           useUIStore.getState().openConnectionDetail(connectionId);
         }, id);
+        await waitForModelEditor(page);
         const dialog = page.getByRole("dialog");
         const name = dialog.getByPlaceholder("Model name", { exact: true });
         await expect(name).toHaveValue(/MiniMax 3/);

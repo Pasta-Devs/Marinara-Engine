@@ -142,7 +142,7 @@ assert.ok(checked.ok);
     })),
   });
   assert.equal(tooMany.ok, false);
-  if (!tooMany.ok) assert.ok(tooMany.issues.some((issue) => /At most 1500 people's names in all/.test(issue)));
+  if (!tooMany.ok) assert.ok(tooMany.issues.some((issue) => /At most 1500 people's names in total/.test(issue)));
 }
 
 const inputs = { kit: fantasy, seed: 7, grounding: "expand" as const, brief: checked.brief };
@@ -406,9 +406,9 @@ const thornmere = placeNamed("Thornmere");
 {
   const { buildWorldBriefPrompt } = await import("../../packages/server/src/services/game/world-brief-writer.js");
   const prompt = buildWorldBriefPrompt({ kit: fantasy, genre: "Fantasy", setting: "x", tone: "y" });
-  assert.ok(prompt.system.includes('"groups": the 3 to 12 groups the present day turns on'));
+  assert.ok(prompt.system.includes('"groups": the 3 to 12 groups that matter most in the present day'));
   assert.ok(prompt.system.includes('"peopleNames": for each culture id'));
-  assert.ok(prompt.system.includes("1500 people's names in all"));
+  assert.ok(prompt.system.includes("1500 people's names in total"));
   assert.ok(
     prompt.user.includes("Kinds of group (id: word): household: household; shop: shop; guild: guild"),
     prompt.user,

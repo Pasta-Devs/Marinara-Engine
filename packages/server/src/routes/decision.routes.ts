@@ -77,7 +77,6 @@ import { utilitySidecarService } from "../platform/local-models/utility-sidecar.
 
 import { decisionConnectionUnavailable, readSelectedDecisionModel } from "../services/decision/decision-status.js";
 import { notFound } from "../utils/not-found.js";
-export { decisionConnectionUnavailable } from "../services/decision/decision-status.js";
 
 const slotSchema = z.enum(DECISION_LOCAL_SLOTS);
 const selectSchema = z.object({ id: z.string().trim().max(128).nullable() });
@@ -354,12 +353,6 @@ export async function decisionRoutes(app: FastifyInstance) {
   });
 
   /**
-   * Install a catalog entry: the runtime, then its weights.
-   *
-   * Refuses an entry this machine cannot run rather than letting a download start and
-   * fail at load, which is the whole point of having a preflight.
-   */
-  /**
    * Rebuild a runtime an engine update left behind (new uv, Python or lock) without
    * touching the downloaded model. The running process is stopped first: it still runs
    * from the environment being replaced.
@@ -379,6 +372,12 @@ export async function decisionRoutes(app: FastifyInstance) {
     return { updated: true };
   });
 
+  /**
+   * Install a catalog entry: the runtime, then its weights.
+   *
+   * Refuses an entry this machine cannot run rather than letting a download start and
+   * fail at load, which is the whole point of having a preflight.
+   */
   app.post("/sidecar/install", { config: { rateLimit: DECISION_SIDECAR_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Decision model download" })) return;
     const body = z
@@ -492,11 +491,6 @@ export async function decisionRoutes(app: FastifyInstance) {
   // Outside /sidecar on purpose: that prefix shares one request budget, and the page
   // polls this every second or two for as long as a download runs.
   app.get("/install-progress", async () => ({ progress: installProgress }));
-
-  app.post("/sidecar/stop", { config: { rateLimit: DECISION_SIDECAR_RATE_LIMIT } }, async () => {
-    await decisionProcessService.stop();
-    return { process: decisionProcessService.getStatus() };
-  });
 
   const readSelected = () => readSelectedDecisionModel(app.db);
 
@@ -616,13 +610,6 @@ export async function decisionRoutes(app: FastifyInstance) {
   });
 
   /**
-   * Whether Smart response order asks the Decision model who should speak.
-   *
-   * Off by default. The chat-model selector remains the fallback whenever the Decision
-   * model is unset or does not answer, so turning this on can save a call per turn but
-   * never leaves a turn without a speaker.
-   */
-  /**
    * How many decision statements prompt conditionals may ask per turn. A shared
    * preset or card decides how many it contains, and on a hosted connection each one
    * is billed, so the user sets the ceiling.
@@ -641,6 +628,13 @@ export async function decisionRoutes(app: FastifyInstance) {
     return { limit };
   });
 
+  /**
+   * Whether Smart response order asks the Decision model who should speak.
+   *
+   * Off by default. The chat-model selector remains the fallback whenever the Decision
+   * model is unset or does not answer, so turning this on can save a call per turn but
+   * never leaves a turn without a speaker.
+   */
   app.get("/smart-order", async () => ({
     enabled: (await settings.get(DECISION_SMART_ORDER_SETTINGS_KEY)) === "true",
   }));
@@ -664,8 +658,8 @@ export async function decisionRoutes(app: FastifyInstance) {
     const resolution = await resolveDecisionSlot(slot);
     if (!resolution.resolved)
       return reply.status(200).send({ success: false, errorCode: resolution.failure.reason, latencyMs: 0 });
-    // A System One slot answers a fixed Noul question, not a chat prompt. Testing it
-    // the chat way is what made this return "no answer" against a healthy server.
+    // A System One slot answers a fixed Noul question, not a chat prompt, so testing it the chat
+    // way returns "no answer" against a healthy server.
     if (resolution.resolved.protocol === "system_one") {
       const { baseUrl, serverSlots } = resolution.resolved;
       // Timed from when the model takes it: a Test clicked during a busy turn reports the

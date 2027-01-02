@@ -1,19 +1,18 @@
-// Avatar agents: downloading and running the local emotion model (lane: director)
+// Avatar agents: downloading and running the local emotion model
 // Horizon-Labs/multilingual-emotions-small (Apache-2.0): mmBERT-small trained on GoEmotions and its 35-language
 // translation, with GoEmotions' 28 labels. The four files it needs are pinned by commit, size and SHA-256 and
 // downloaded straight from Horizon into DATA_DIR/models/avatar-emotion/<commit>, through the sidecars' checked
 // download (a fixed `.download` temp name, so an interrupted download is replaced, never piled up). The model then
 // loads from that folder alone, so it works offline once downloaded. It runs in a worker thread
 // (emotion-model.worker.ts): loading and inference never block the server while a reply streams.
-import { existsSync, rmSync, statSync } from "node:fs";
+import { rmSync, statSync } from "node:fs";
 import { totalmem } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
-import { resolveOnnxRuntimeBindingPath } from "./local-embedder.js";
+import { smallModelsUnsupportedReason } from "./local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
-import { getHostCapabilities } from "../host.js";
 
 export const AVATAR_EMOTION_MODEL_ID = "Horizon-Labs/multilingual-emotions-small";
 export const AVATAR_EMOTION_MODEL_REVISION = "1bc9627f189e5aa08b00cf525c3c86052067b81e";
@@ -60,9 +59,8 @@ function availableMemoryBytes(): number {
 
 /** Why this server keeps the keyword tier, or null when it can run the model. */
 export function localEmotionModelUnsupportedReason(): "lite" | "no-runtime" | "low-memory" | null {
-  if (!getHostCapabilities().localModels) return "lite";
-  const bindingPath = resolveOnnxRuntimeBindingPath();
-  if (bindingPath === null || !existsSync(bindingPath)) return "no-runtime";
+  const reason = smallModelsUnsupportedReason();
+  if (reason) return reason === "lite" ? "lite" : "no-runtime";
   if (availableMemoryBytes() < AVATAR_EMOTION_MODEL_MIN_MEMORY_BYTES) return "low-memory";
   return null;
 }

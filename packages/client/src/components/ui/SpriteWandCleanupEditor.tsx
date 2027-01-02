@@ -45,6 +45,7 @@ import { Spinner } from "./Spinner";
 import { Checkbox } from "./Checkbox";
 import { ColorField } from "./ColorPicker";
 import { formatNumber } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 interface SpriteWandCleanupEditorProps {
   imageUrl: string;
@@ -151,10 +152,10 @@ const previewBackgroundStyles: Record<PreviewBackground, CSSProperties> = {
 };
 
 const previewBackgroundOptions: Array<{ key: PreviewBackground; label: string }> = [
-  { key: "dark", label: "Dark" },
-  { key: "checker", label: "Grid" },
-  { key: "light", label: "Light" },
-  { key: "pink", label: "Pink" },
+  { key: "dark", label: "ui.ui.spritewandcleanupeditor.backgroundDark" },
+  { key: "checker", label: "ui.ui.spritewandcleanupeditor.backgroundGrid" },
+  { key: "light", label: "ui.ui.spritewandcleanupeditor.backgroundLight" },
+  { key: "pink", label: "ui.ui.spritewandcleanupeditor.backgroundPink" },
 ];
 
 const cleanupToolOptions: Array<{
@@ -163,19 +164,44 @@ const cleanupToolOptions: Array<{
   title: string;
   Icon: LucideIcon;
 }> = [
-  { tool: "wand", label: "Wand", title: "Select connected pixels", Icon: Wand2 },
-  { tool: "clean", label: "Clean", title: "Brush away pixels matching the sampled color", Icon: Crosshair },
-  { tool: "erase", label: "Erase", title: "Paint pixels transparent", Icon: Eraser },
-  { tool: "brush", label: "Brush", title: "Paint color or restore original pixels", Icon: Brush },
-  { tool: "blur", label: "Blur", title: "Paint alpha smoothing over jagged edges", Icon: Blend },
+  {
+    tool: "wand",
+    label: "ui.ui.spritewandcleanupeditor.toolWand",
+    title: "ui.ui.spritewandcleanupeditor.toolWandTitle",
+    Icon: Wand2,
+  },
+  {
+    tool: "clean",
+    label: "ui.ui.spritewandcleanupeditor.toolClean",
+    title: "ui.ui.spritewandcleanupeditor.toolCleanTitle",
+    Icon: Crosshair,
+  },
+  {
+    tool: "erase",
+    label: "ui.ui.spritewandcleanupeditor.toolErase",
+    title: "ui.ui.spritewandcleanupeditor.toolEraseTitle",
+    Icon: Eraser,
+  },
+  {
+    tool: "brush",
+    label: "ui.ui.spritewandcleanupeditor.toolBrush",
+    title: "ui.ui.spritewandcleanupeditor.toolBrushTitle",
+    Icon: Brush,
+  },
+  {
+    tool: "blur",
+    label: "ui.ui.spritewandcleanupeditor.toolBlur",
+    title: "ui.ui.spritewandcleanupeditor.toolBlurTitle",
+    Icon: Blend,
+  },
 ];
 
-const brushActionLabels: Record<BrushMode, string> = {
-  clean: "target-cleaned",
-  erase: "erased",
-  paint: "painted",
-  restore: "restored",
-  blur: "edge-blurred",
+const BRUSHED_PIXELS_KEYS: Record<BrushMode, string> = {
+  clean: "ui.ui.spritewandcleanupeditor.pixelsCleaned",
+  erase: "ui.ui.spritewandcleanupeditor.pixelsErased",
+  paint: "ui.ui.spritewandcleanupeditor.pixelsPainted",
+  restore: "ui.ui.spritewandcleanupeditor.pixelsRestored",
+  blur: "ui.ui.spritewandcleanupeditor.pixelsBlurred",
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -202,22 +228,22 @@ function usesOpacityHardnessControls(tool: CleanupTool): boolean {
 function brushOpacityTitle(mode: BrushMode | null): string {
   switch (mode) {
     case "paint":
-      return "How much color each brush stroke applies";
+      return translate("ui.ui.spritewandcleanupeditor.paintOpacityTitle");
     case "restore":
-      return "How strongly each stroke restores the original sprite";
+      return translate("ui.ui.spritewandcleanupeditor.restoreOpacityTitle");
     default:
-      return "How much alpha each eraser stroke removes";
+      return translate("ui.ui.spritewandcleanupeditor.eraseOpacityTitle");
   }
 }
 
 function brushHardnessTitle(mode: BrushMode | null): string {
   switch (mode) {
     case "paint":
-      return "How crisp the brush edge should be";
+      return translate("ui.ui.spritewandcleanupeditor.paintHardnessTitle");
     case "restore":
-      return "How crisp the restore brush edge should be";
+      return translate("ui.ui.spritewandcleanupeditor.restoreHardnessTitle");
     default:
-      return "How crisp the eraser edge should be";
+      return translate("ui.ui.spritewandcleanupeditor.eraseHardnessTitle");
   }
 }
 
@@ -350,7 +376,7 @@ function ToggleControl({ label, checked, disabled, onChange, title }: ToggleCont
 
 async function loadImageToCanvas(imageUrl: string, canvas: HTMLCanvasElement): Promise<ImageData> {
   const response = await fetch(imageUrl, { cache: "no-store" });
-  if (!response.ok) throw new Error("Sprite image could not be loaded");
+  if (!response.ok) throw new Error(translate("ui.ui.spritewandcleanupeditor.imageNotLoaded"));
 
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
@@ -359,16 +385,17 @@ async function loadImageToCanvas(imageUrl: string, canvas: HTMLCanvasElement): P
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("Sprite image could not be decoded"));
+      img.onerror = () => reject(new Error(translate("ui.ui.spritewandcleanupeditor.imageNotDecoded")));
       img.src = objectUrl;
     });
 
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
-    if (canvas.width <= 0 || canvas.height <= 0) throw new Error("Sprite image has no usable size");
+    if (canvas.width <= 0 || canvas.height <= 0)
+      throw new Error(translate("ui.ui.spritewandcleanupeditor.imageNoSize"));
 
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) throw new Error("Canvas is unavailable");
+    if (!ctx) throw new Error(translate("ui.ui.canvasUnavailable"));
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0);
@@ -487,7 +514,7 @@ export function SpriteWandCleanupEditor({
         })
         .catch((err: any) => {
           if (cancelled) return;
-          setError(err?.message || "Sprite image could not be loaded");
+          setError(err?.message || translate("ui.ui.spritewandcleanupeditor.imageNotLoaded"));
           setLoading(false);
         });
     };
@@ -554,7 +581,7 @@ export function SpriteWandCleanupEditor({
       });
 
       if (result.removed === 0) {
-        setStatus("No opaque pixels selected");
+        setStatus(localizeUi("ui.ui.spritewandcleanupeditor.noOpaquePixelsSelected"));
         return;
       }
 
@@ -562,11 +589,22 @@ export function SpriteWandCleanupEditor({
       currentImageRef.current = next;
       putCurrentImage();
       setHasChanges(true);
-      const modeLabel = `${wandStrong ? "strong " : ""}wand (${wandSoftness}% softness, ${wandFeather}% feather)`;
-      setStatus(`${formatNumber(result.removed)} px removed with ${modeLabel} from ${formatRgba(result.target)}`);
+      setStatus(
+        localizeUi(
+          wandStrong
+            ? "ui.ui.spritewandcleanupeditor.pixelsRemovedStrong"
+            : "ui.ui.spritewandcleanupeditor.pixelsRemoved",
+          {
+            pixels: formatNumber(result.removed),
+            softness: wandSoftness,
+            feather: wandFeather,
+            color: formatRgba(result.target),
+          },
+        ),
+      );
       setError(null);
     },
-    [pushHistory, putCurrentImage, wandTolerance, wandFeather, wandSoftness, wandStrong],
+    [pushHistory, putCurrentImage, wandTolerance, wandFeather, wandSoftness, wandStrong, localizeUi],
   );
 
   const commitBrushGesture = useCallback(
@@ -580,17 +618,16 @@ export function SpriteWandCleanupEditor({
       }
 
       if (gesture.changedPixels === 0) {
-        setStatus("No pixels changed");
+        setStatus(localizeUi("ui.ui.spritewandcleanupeditor.noPixelsChanged"));
         return;
       }
 
       pushHistory(gesture.before);
       setHasChanges(true);
-      const actionLabel = brushActionLabels[gesture.options.mode];
-      setStatus(`${formatNumber(gesture.changedPixels)} px ${actionLabel}`);
+      setStatus(localizeUi(BRUSHED_PIXELS_KEYS[gesture.options.mode], { pixels: formatNumber(gesture.changedPixels) }));
       setError(null);
     },
-    [pushHistory],
+    [pushHistory, localizeUi],
   );
 
   const commitPanGesture = useCallback((canvas: HTMLCanvasElement | null, pointerId: number) => {
@@ -624,7 +661,7 @@ export function SpriteWandCleanupEditor({
           startScrollTop: stage.scrollTop,
         };
         canvas.setPointerCapture(event.pointerId);
-        setStatus("Panning");
+        setStatus(localizeUi("ui.ui.spritewandcleanupeditor.panning"));
         return;
       }
 
@@ -638,7 +675,7 @@ export function SpriteWandCleanupEditor({
         const sampledColor = rgbaAt(current, point);
         setBrushColor(rgbaToHex(sampledColor));
         setPickingBrushColor(false);
-        setStatus(`Brush color picked: ${formatRgba(sampledColor)}`);
+        setStatus(localizeUi("ui.ui.spritewandcleanupeditor.brushColorPicked", { color: formatRgba(sampledColor) }));
         setError(null);
         return;
       }
@@ -697,6 +734,7 @@ export function SpriteWandCleanupEditor({
       putCurrentImage,
       tool,
       updateHoverPoint,
+      localizeUi,
     ],
   );
 
@@ -775,29 +813,29 @@ export function SpriteWandCleanupEditor({
       restoreImageData(previous);
       const nextHistory = prev.slice(0, -1);
       setHasChanges(!imageDataEquals(previous, originalImageRef.current));
-      setStatus("Undo applied");
+      setStatus(localizeUi("ui.ui.spritewandcleanupeditor.undoApplied"));
       setError(null);
       return nextHistory;
     });
-  }, [restoreImageData]);
+  }, [restoreImageData, localizeUi]);
 
   const handleReset = useCallback(() => {
     if (!originalImageRef.current) return;
     restoreImageData(originalImageRef.current);
     setHistory([]);
     setHasChanges(false);
-    setStatus("Reset");
+    setStatus(localizeUi("ui.ui.spritewandcleanupeditor.statusReset"));
     setError(null);
-  }, [restoreImageData]);
+  }, [restoreImageData, localizeUi]);
 
   const handleResetWandDefaults = useCallback(() => {
     setWandTolerance(DEFAULT_WAND_TOLERANCE);
     setWandStrong(DEFAULT_WAND_STRONG);
     setWandSoftness(DEFAULT_WAND_SOFTNESS);
     setWandFeather(DEFAULT_WAND_FEATHER);
-    setStatus("Wand settings reset");
+    setStatus(localizeUi("ui.ui.spritewandcleanupeditor.wandSettingsReset"));
     setError(null);
-  }, []);
+  }, [localizeUi]);
 
   const handleSelectTool = useCallback((nextTool: CleanupTool) => {
     setTool(nextTool);
@@ -816,11 +854,15 @@ export function SpriteWandCleanupEditor({
   const handleToggleBrushColorPicker = useCallback(() => {
     setPickingBrushColor((value) => {
       const next = !value;
-      setStatus(next ? "Click the sprite to pick a brush color" : "Brush color picker canceled");
+      setStatus(
+        next
+          ? localizeUi("ui.ui.spritewandcleanupeditor.clickTheSpriteToPickABrushColor")
+          : localizeUi("ui.ui.spritewandcleanupeditor.brushColorPickerCanceled"),
+      );
       setError(null);
       return next;
     });
-  }, []);
+  }, [localizeUi]);
 
   const handleApply = useCallback(async () => {
     const canvas = canvasRef.current;
@@ -830,9 +872,9 @@ export function SpriteWandCleanupEditor({
       setError(null);
       await onApply(canvas.toDataURL("image/png"));
     } catch (err: any) {
-      setError(err?.message || "Failed to save sprite cleanup");
+      setError(err?.message || localizeUi("ui.ui.spritewandcleanupeditor.failedToSaveSpriteCleanup"));
     }
-  }, [onApply]);
+  }, [onApply, localizeUi]);
 
   const handleStageWheel = useCallback((event: WheelEvent<HTMLDivElement>) => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -891,7 +933,7 @@ export function SpriteWandCleanupEditor({
 
   const hoverReadout = hoverPoint
     ? `x ${hoverPoint.x}, y ${hoverPoint.y} · ${formatRgba(hoverPoint.color)}`
-    : "Move over the sprite to sample pixels";
+    : localizeUi("ui.ui.spritewandcleanupeditor.moveOverTheSpriteToSamplePixels");
 
   return (
     <Modal
@@ -929,10 +971,10 @@ export function SpriteWandCleanupEditor({
               disabled={loading || applying}
               className={toolButtonClass(tool === optionTool)}
               aria-pressed={tool === optionTool}
-              title={title}
+              title={localizeUi(title)}
             >
               <Icon size="0.875rem" />
-              {optionLabel}
+              {localizeUi(optionLabel)}
             </button>
           ))}
           <div className="ml-auto flex flex-wrap items-center gap-1 rounded-lg bg-[var(--secondary)] px-1.5 py-1">
@@ -1212,7 +1254,7 @@ export function SpriteWandCleanupEditor({
                 ].join(" ")}
                 aria-pressed={previewBackground === option.key}
               >
-                {option.label}
+                {localizeUi(option.label)}
               </button>
             ))}
           </div>
@@ -1266,7 +1308,11 @@ export function SpriteWandCleanupEditor({
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1 space-y-0.5 text-xs text-[var(--muted-foreground)]">
             <div>
-              {error ? <span className="text-[var(--destructive)]">{error}</span> : (status ?? "Cleanup ready")}
+              {error ? (
+                <span className="text-[var(--destructive)]">{error}</span>
+              ) : (
+                (status ?? localizeUi("ui.ui.spritewandcleanupeditor.cleanupReady"))
+              )}
             </div>
             <div className="font-mono text-[0.6875rem] text-[var(--muted-foreground)]/85">{hoverReadout}</div>
           </div>

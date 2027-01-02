@@ -26,7 +26,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.Proxy;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
@@ -47,12 +49,14 @@ import org.json.JSONObject;
  * of the saved Engine origin: the same origin rules that keep Capacitor's bridge on the app's own origin. The app reads
  * messages from the main frame alone. attach() makes the channel again whenever the saved Engine changes.
  *
- * <p>What the page can do with it: answer the app's question about a download the web view reported, and say whether
- * it is light or dark. A file is saved only after the web view reports a download and the page says it started it:
- * a blob: or data: file then comes over the channel in pieces, and an http(s) file on the Engine's origin the app
- * requests itself with the web view's cookies. Every file is new in the Downloads folder, under a name that is never a
- * path. A main-frame page load under /api/ on the Engine's origin the app requests itself too, once, and saves a file
- * it answers with: the Engine's backup link works only once, so the web view's own request would use it up.
+ * <p>What the page can do with it: answer the app's question about a download the web view reported, say whether it is
+ * light or dark, ask for the screen that Change server shows, after a tap on its link for that, ask for the permission
+ * to notify, and say that a reply is ready (HostPlugin.replyReady() decides whether the person hears of it). A file is saved
+ * only after the web view reports a download and the page says it started it: a blob: or data: file then comes over the
+ * channel in pieces, and an http(s) file on the Engine's origin the app requests itself with the web view's cookies.
+ * Every file is new in the Downloads folder, under a name that is never a path. A main-frame page load under /api/ on
+ * the Engine's origin the app requests itself too, once, and saves a file it answers with: the Engine's backup link
+ * works only once, so the web view's own request would use it up.
  */
 final class EngineChannel {
 
@@ -152,12 +156,31 @@ final class EngineChannel {
             // A new document: the old one's downloads cannot finish.
             leave();
             page = reply;
+            host.tellNotifications();
+            tellIcon();
             return;
         }
         if (type.equals("bars")) {
             boolean light = data.optBoolean("light");
             Log.i(TAG, light ? "The Engine page is light" : "The Engine page is dark");
             host.setLightBars(light);
+            return;
+        }
+        if (type.equals("change")) {
+            host.changeEngine();
+            return;
+        }
+        if (type.equals("icon")) {
+            AppIcon.choose(host.getContext(), data.optString("icon"));
+            tellIcon();
+            return;
+        }
+        if (type.equals("ask")) {
+            host.askForNotifications(() -> tellNotifications(host.notificationPermission(), true));
+            return;
+        }
+        if (type.equals("notify")) {
+            host.replyReady(data.optString("title"), data.optString("tag"));
             return;
         }
         String id = data.optString("id");
@@ -205,12 +228,37 @@ final class EngineChannel {
         }
     }
 
-    private void tell(String type, String id) {
+    /**
+     * Tells the page whether the app may notify: "granted", "denied", or "default" while the person was not asked.
+     * `asked` is for the answer to the page's own question. UI thread.
+     */
+    void tellNotifications(String permission, boolean asked) {
+        if (page == null) return;
+        try {
+            page.postMessage(
+                new JSONObject().put("type", "notifications").put("permission", permission).put("asked", asked).toString()
+            );
+        } catch (JSONException ignored) {
+            // A string and a boolean always make JSON.
+        }
+    }
+
+    /** Tells the page which icons the app has and which one is the person's (Settings > Appearance). UI thread. */
+    private void tellIcon() {
+        try {
+            page.postMessage(AppIcon.state(host.getContext()).toString());
+        } catch (JSONException ignored) {
+            // Strings always make JSON.
+        }
+    }
+
+    /** Tells the page something, about the download `id` unless that is null. UI thread. */
+    void tell(String type, String id) {
         if (page == null) return;
         try {
             page.postMessage(new JSONObject().put("type", type).put("id", id).toString());
         } catch (JSONException ignored) {
-            // A string and a string always make JSON.
+            // Strings always make JSON.
         }
     }
 
@@ -463,7 +511,11 @@ final class EngineChannel {
 
     /** A GET to the Engine with the web view's cookies and sign-in. It follows no redirect, which could take them elsewhere. */
     private HttpURLConnection request(String url, Map<String, String> headers, String userAgent) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        URL address = new URL(url);
+        // The interface's own server is on this phone and its cookie is a secret: no proxy of the network's sees either.
+        boolean toInterface = HostPlugin.sameOrigin(Uri.parse(url), InterfaceServer.openedAt());
+        URLConnection opened = toInterface ? address.openConnection(Proxy.NO_PROXY) : address.openConnection();
+        HttpURLConnection connection = (HttpURLConnection) opened;
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(15_000);
         connection.setReadTimeout(60_000);
@@ -473,6 +525,9 @@ final class EngineChannel {
         }
         if (userAgent != null) connection.setRequestProperty("User-Agent", userAgent);
         String cookies = CookieManager.getInstance().getCookie(url);
+        // A save that another Engine at 127.0.0.1 started may get here as the interface opens, and the store hands the
+        // interface's secret to every port.
+        if (cookies != null && !toInterface) cookies = InterfaceServer.withoutSecret(cookies);
         if (cookies != null) connection.setRequestProperty("Cookie", cookies);
         String[] credentials = signIn;
         if (credentials != null && credentials[0].equalsIgnoreCase(Uri.parse(url).getHost())) {

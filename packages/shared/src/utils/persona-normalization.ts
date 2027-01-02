@@ -1,5 +1,5 @@
 import { convoBehaviorInsertionStrategySchema } from "../schemas/character.schema.js";
-import { capImportedRulesetSheets } from "../schemas/ruleset.schema.js";
+import { capImportedRulesetSheets } from "../schemas/ruleset-storage.js";
 import { normalizeStatIcon } from "../constants/stat-icons.js";
 import type { ConvoBehaviorConfig, RPGStatPool, RPGStatsConfig } from "../types/character.js";
 import type {
@@ -10,6 +10,7 @@ import type {
   TrackerCardPortraitStageBackground,
 } from "../types/persona.js";
 import { isJsonRecord } from "./json-record.js";
+import { normalizePersonaStatBarParts } from "./persona-stat-bars.js";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -191,7 +192,7 @@ export function normalizePersonaStats(value: unknown): (PersonaStatsConfig & Unk
   if (typeof enabled !== "boolean" || !Array.isArray(rawBars)) return undefined;
   const bars = rawBars.flatMap((bar) => {
     const normalized = normalizeStatBar(bar);
-    return normalized ? [normalized] : [];
+    return normalized ? [normalizePersonaStatBarParts(normalized)] : [];
   });
   const rpgStats = normalizeRpgStats(config.rpgStats);
   const result: UnknownRecord = { ...config, enabled, bars };

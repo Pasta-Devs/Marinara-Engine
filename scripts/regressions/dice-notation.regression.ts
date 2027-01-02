@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import "./fixtures/english-ui.js";
 import {
   clampParsedDiceToLimits,
-  isDiceNotation as sharedIsDiceNotation,
+  isDiceNotation,
   isWithinDiceLimits,
   formatKeptRolls,
   isDicePoolNotation,
@@ -15,7 +16,6 @@ import {
   MAX_DICE_SIDES,
 } from "../../packages/shared/dist/index.js";
 import {
-  isDiceNotation,
   isRollableDiceNotation,
   parseRollDiceToolResult,
   rollDice,
@@ -100,7 +100,7 @@ const CASES: NotationCase[] = [
 for (const testCase of CASES) {
   const parsed = parseDiceNotation(testCase.notation);
   assert.equal(parsed !== null, testCase.grammar, `shared grammar disagrees on ${JSON.stringify(testCase.notation)}`);
-  assert.equal(sharedIsDiceNotation(testCase.notation), testCase.grammar);
+  assert.equal(isDiceNotation(testCase.notation), testCase.grammar);
   if (parsed) {
     assert.equal(parsed.notation, testCase.notation.trim());
     assert.ok(parsed.count >= 1 && parsed.sides >= 1);
@@ -125,8 +125,7 @@ assert.deepEqual(
 // ── Entry 2: the /roll service ──
 
 for (const testCase of CASES) {
-  // The route's zod refine and the grammar are the same predicate.
-  assert.equal(isDiceNotation(testCase.notation), testCase.grammar);
+  assert.equal(isRollableDiceNotation(testCase.notation), testCase.grammar);
 
   if (!testCase.grammar) {
     assert.throws(() => rollDice(testCase.notation), /Invalid dice notation/);
@@ -458,7 +457,7 @@ const MODIFIER_CASES: ModifierCase[] = [
 for (const testCase of MODIFIER_CASES) {
   const parsed = parseDiceNotation(testCase.notation);
   assert.equal(parsed !== null, testCase.accepted, `shared grammar: ${testCase.note}`);
-  assert.equal(sharedIsDiceNotation(testCase.notation), testCase.accepted);
+  assert.equal(isDiceNotation(testCase.notation), testCase.accepted);
   if (parsed) {
     assert.ok(Number.isSafeInteger(parsed.modifier), `an accepted modifier is always exact: ${testCase.note}`);
     assert.ok(

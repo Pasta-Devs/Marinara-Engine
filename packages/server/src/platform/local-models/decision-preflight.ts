@@ -213,8 +213,8 @@ async function ggufPlatformReason(
 }
 
 /**
- * Which CUDA device the sidecar will use: the panel's choice, then the environment
- * variable that was the only way to choose before the panel had one, then device 0.
+ * Which CUDA device the sidecar will use: the panel's choice, then the environment variable, then
+ * device 0.
  *
  * The launcher and the preflight both read this, so the verdict is always about the
  * card the process will land on. Never read from the Vulkan variable the llama.cpp

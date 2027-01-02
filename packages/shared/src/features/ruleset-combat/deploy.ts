@@ -84,10 +84,9 @@ function nearestOpen(target: Cell, open: Set<string>, held: Set<string>): Cell |
 }
 
 /**
- * The placements with each opponent at home in water begun in it (four reef sharks
- * "in the deep water" stood on the plains and bit from there): one that swims at least as fast as it
- * walks and does not fly starts in the free water cell nearest where it was put, when the board has
- * one. The party, and everybody else, stays where they are.
+ * The placements with each opponent at home in water begun in it: one that swims at least as fast as
+ * it walks and does not fly starts in the free water cell nearest where it was put, when the board
+ * has one. The party, and everybody else, stays where they are.
  */
 export function rulesetWaterStarts(
   grid: TacticalGrid,
@@ -98,8 +97,7 @@ export function rulesetWaterStarts(
   if (!grid.tiles.some((row, y) => row.some((_, x) => wet(x, y)))) return placements;
   const next = { ...placements };
   const spanOf = (id: string) => Math.max(1, Math.min(6, swimmers.find((one) => one.id === id)?.span ?? 1));
-  // Every cell somebody stands on, a large one's whole square (Large crocodiles
-  // were left on the shore).
+  // Every cell somebody stands on, a large one's whole square.
   const footprint = (at: Cell, span: number) =>
     Array.from({ length: span * span }, (_, i) => ({ x: at.x + (i % span), y: at.y + Math.floor(i / span) }));
   const key = (cell: Cell) => `${cell.x},${cell.y}`;
@@ -151,15 +149,13 @@ export function rulesetStartPlacements(
     const length = Math.max(1, Math.hypot(dx, dy));
     return { x: dx / length, y: dy / length };
   };
-  // How far its rear or a flank is, by the board (laptop party A: archers and a wight started
-  // "rear" 3 cells from the party on a 40-wide board): 3 and 4 on a small one, more on a big one.
+  // How far its rear or a flank is, by the board: 3 and 4 on a small one, more on a big one.
   const span = Math.max(grid.width, grid.height);
   const back = Math.max(3, Math.round(span * 0.15));
   const wide = Math.max(4, Math.round(span * 0.1));
   // A flank each kind keeps: the second kind takes the other one, the third the first again. The only
-  // kind sent to the flanks, more than one of it, is split between both (four
-  // zombies sent to the flanks bunched on one side), the first half on its own flank and the rest on the
-  // other.
+  // kind sent to the flanks, more than one of it, is split between both, the first half on its own flank
+  // and the rest on the other.
   const flanks = new Map<string, number>();
   const flankers = new Map<string, string[]>();
   for (const one of stands)
@@ -216,8 +212,7 @@ export function rulesetStartPlacements(
               ? { x: own.x + d.x * 5, y: own.y + d.y * 5 }
               : place === "flank"
                 ? // Off to its side, and held back as far toward its own side where the
-                  // sides stand apart (on a defense board, flanking skeletons
-                  // began two cells from a hero); in an ambush's ring, straight out to the side.
+                  // sides stand apart; in an ambush's ring, straight out to the side.
                   {
                     x: other.x + side.x * wide * sign - (apart ? d.x * Math.max(back, wide) : 0),
                     y: other.y + side.y * wide * sign - (apart ? d.y * Math.max(back, wide) : 0),
@@ -227,13 +222,9 @@ export function rulesetStartPlacements(
                   : place === "among"
                     ? other
                     : null;
-      // One on a flank starts out of the other side's reach (a zombie began
-      // beside a hero), well back where the sides stand apart and a step clear of it in a ring (laptop
-      // 0706 Party B: bandits sent round both flanks began beside the party's line).
-      // So does one sent behind the other side, a step clear of its back (a wolf
-      // sent "behind" a party standing in defense began beside two heroes, with no ambush in the scene), and
-      // one at its rear; one at its front is out of the other side's reach (a
-      // hero started "rear" in a skirmish began beside three husks, two of them started "front").
+      // One on a flank starts out of the other side's reach, well back where the sides stand apart and a
+      // step clear of it in a ring. So does one sent behind the other side, a step clear of its back, and
+      // one at its rear; one at its front is out of the other side's reach.
       if (target)
         move(
           one,
@@ -270,7 +261,7 @@ export function rulesetStartPlacements(
     if (!role || !from) continue;
     const ranged = role === "marksman" || role === "spellcaster" || role === "supporter" || role === "controller";
     const by = ranged ? -2 : role === "bruiser" || role === "bulwark" ? 1 : 0;
-    // One that fights from afar begins out of the other side's reach where the board leaves room (two goblin archers began beside the wizard).
+    // One that fights from afar begins out of the other side's reach where the board leaves room.
     if (by !== 0) move(one, { x: from.x + d.x * by, y: from.y + d.y * by }, ranged ? 1 : 0);
   }
   return out;

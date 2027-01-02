@@ -175,4 +175,53 @@ assert.deepEqual(
   ["nazuna-theme"],
   "a device folder still wins over a chat's Game Assets subfolder",
 );
+
+// DJ Mari's playlist request carries whole cards and messages; a window that is too small loses the oldest messages,
+// never the instructions, and the request stays valid JSON.
+const { buildDjMariMessages } =
+  await import("../../../packages/server/src/services/spotify/dj-mari-playlist.service.js");
+const { measureContextBudget } = await import("../../../packages/server/src/services/llm/base-provider.js");
+const longText = (mark: string) => `${"She hums an old sea song. ".repeat(300)}${mark}`;
+const djContext = {
+  playlistName: "Harbour nights",
+  desiredTrackCount: "25-50",
+  persona: { name: "Ada", description: longText("PERSONA-END"), personality: "", appearance: "" },
+  characterNames: ["Mira"],
+  recentChats: [
+    {
+      mode: "roleplay" as const,
+      chatName: "Harbour",
+      updatedAt: "2026-01-01",
+      characterNames: ["Mira"],
+      context: {},
+      latestMessages: ["FIRST", "SECOND", "NEWEST"].map((mark) => ({
+        role: "user" as const,
+        speaker: "Ada",
+        text: longText(`${mark}-END`),
+      })),
+    },
+  ],
+  likedSongExamples: [{ name: "Sea Song", artist: "Robert Wyatt" }],
+  optionalSuggestionSeed: { name: "Mira", description: longText("CARD-END"), personality: "", chatCount: 3 },
+};
+type DjContext = Parameters<typeof buildDjMariMessages>[0];
+const djMessages = buildDjMariMessages(djContext as DjContext, 128_000);
+assert.deepEqual(JSON.parse(djMessages[1]!.content), JSON.parse(JSON.stringify(djContext)));
+const fittedDjMessages = buildDjMariMessages(djContext as DjContext, 16_384);
+assert.equal(fittedDjMessages[0]!.content, djMessages[0]!.content, "the instructions stay whole");
+const fittedDjContext = JSON.parse(fittedDjMessages[1]!.content);
+const keptTexts = fittedDjContext.recentChats[0].latestMessages.map((message: { text: string }) => message.text);
+assert.ok(keptTexts.length < 3 && keptTexts.at(-1)!.endsWith("NEWEST-END"), "the oldest messages go first");
+assert.deepEqual(fittedDjContext.likedSongExamples, djContext.likedSongExamples);
+assert.deepEqual(fittedDjContext.persona, djContext.persona, "cards stay whole while leaving out messages is enough");
+// Cards that are too long on their own are shortened, the longest most, and the reply keeps its room.
+const hugePersona = { ...djContext.persona, description: longText("PERSONA-END").repeat(10), personality: "Patient." };
+const hugeDjMessages = buildDjMariMessages({ ...djContext, persona: hugePersona } as DjContext, 16_384);
+assert.ok(measureContextBudget(hugeDjMessages, { maxContext: 16_384, maxTokens: 8_192 }).fits);
+assert.equal(hugeDjMessages[0]!.content, djMessages[0]!.content);
+const hugeDjContext = JSON.parse(hugeDjMessages[1]!.content);
+assert.ok(hugeDjContext.persona.description.length > 5_000, "what fits of the longest text stays");
+assert.ok(hugePersona.description.startsWith(hugeDjContext.persona.description));
+assert.equal(hugeDjContext.persona.personality, "Patient.");
+assert.deepEqual(hugeDjContext.likedSongExamples, djContext.likedSongExamples);
 console.info("Music DJ local library regression passed");

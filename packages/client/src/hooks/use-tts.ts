@@ -12,6 +12,7 @@ import type {
 } from "@marinara-engine/shared";
 import type { ConnectionModelRow } from "../lib/connection-groups";
 import { voiceJobMigration, voiceRowOf } from "../lib/connection-jobs";
+import { connectionAccountKeys } from "./use-connection-accounts";
 import { useConnections, useUpdateConnection } from "./use-connections";
 import { ttsKeys } from "../lib/query-keys";
 
@@ -37,6 +38,7 @@ export function getCachedTTSConfig(qc: QueryClient): TTSConfigResponse | undefin
 function invalidateTTSSettings(qc: QueryClient) {
   const catalogKeys = [ttsKeys.voicesRoot, ttsKeys.modelsRoot] as const;
   for (const queryKey of catalogKeys) void qc.invalidateQueries({ queryKey, refetchType: "none" });
+  void qc.invalidateQueries({ queryKey: connectionAccountKeys.providerPermissions() });
   // Catalogs with no Audio connection use the source from the saved config.
   void qc.invalidateQueries({ queryKey: ttsKeys.config, exact: true }, { throwOnError: true }).then(
     () => {

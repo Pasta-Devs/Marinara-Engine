@@ -83,11 +83,14 @@ export function toRuntimeAgentSectionType(
 export function buildRuntimeAgentSectionEligibleTypes(input: {
   enableAgents: boolean;
   activeAgentIds: string[];
+  /** Trackers the chat's custom agents stand in for (#11762): their saved state fills the section, installed or not. */
+  customAgentTrackers?: readonly string[];
   chatMode?: ChatMode;
   configuredAgents?: Array<{ type: string; phase: string; settings?: unknown }>;
 }): Set<RuntimeAgentSectionType> {
   const eligible = new Set<RuntimeAgentSectionType>();
   if (!input.enableAgents || input.activeAgentIds.length === 0) return eligible;
+  for (const tracker of input.customAgentTrackers ?? []) eligible.add(tracker);
 
   const activeAgentIds = new Set(input.activeAgentIds);
 
@@ -122,8 +125,6 @@ export function buildRuntimeAgentSectionEligibleTypes(input: {
 
   return eligible;
 }
-
-export const buildRuntimeAgentSectionEligibleTypesForTest = buildRuntimeAgentSectionEligibleTypes;
 
 export function makeRuntimeAgentSectionTokens(
   agentType: RuntimeAgentSectionType,
@@ -180,8 +181,6 @@ export function splitRuntimeHandledAgentInjections(
   return { fallbackInjections, omittedInjections };
 }
 
-export const splitRuntimeHandledAgentInjectionsForTest = splitRuntimeHandledAgentInjections;
-
 export function clearUnusedRuntimeAgentSections(
   messages: Array<{ content: string }>,
   tokenEntries: Iterable<[RuntimeAgentSectionType, RuntimeAgentSectionTokens]>,
@@ -213,8 +212,6 @@ export function clearUnusedRuntimeAgentSections(
     pruneEmptyPromptWrappers(messages);
   }
 }
-
-export const clearUnusedRuntimeAgentSectionsForTest = clearUnusedRuntimeAgentSections;
 
 export function pruneEmptyPromptWrappers(
   messages: Array<{ content: string; images?: readonly unknown[] | null; files?: readonly unknown[] | null }>,

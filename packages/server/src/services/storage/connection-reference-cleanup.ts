@@ -1,26 +1,19 @@
 // Storage: dangling connection reference cleanup
 //
-// Deleting a connection currently leaves every stored reference to its id
-// untouched: chat.connectionId, agentConfig.connectionId,
-// connection.embeddingConnectionId, and the large family of *ConnectionId
-// keys stored inside chat.metadata (illustratorPromptConnectionId,
-// gameImageConnectionId, gameSceneConnectionId, sceneVideoConnectionId,
-// imageGenConnectionId, agentOverrides.<type>.imageConnectionId, …).
+// A connection's id is stored in chat.connectionId, agentConfig.connectionId,
+// connection.embeddingConnectionId, connection.imageReferenceConnectionId, and the large family of *ConnectionId keys stored inside
+// chat.metadata (illustratorPromptConnectionId, gameImageConnectionId, gameSceneConnectionId,
+// sceneVideoConnectionId, imageGenConnectionId, agentOverrides.<type>.imageConnectionId, …).
 //
-// Some resolution paths handle a dangling id gracefully (skip the affected
-// feature with a warning); others do not, and a dangling id can silently
-// misroute a request to an unrelated connection or hang far longer than a
-// normal request. Rather than hardening every individual resolution path
-// (and every future one that stores a new *ConnectionId field), this module
-// removes the dangling reference at the source, the moment the connection
-// is deleted.
+// Some resolution paths handle a dangling id gracefully (skip the affected feature with a warning);
+// others can silently misroute a request to an unrelated connection or hang far longer than a
+// normal request. This module removes the dangling reference at the source, the moment the
+// connection is deleted.
 //
-// The sweep over chat.metadata and agentConfig.settings is generic rather
-// than a hardcoded field list: any JSON key ending in "ConnectionId" is
-// treated as a connection reference, at any nesting depth. This matches the
-// naming convention already used consistently for every such field in this
-// codebase, and stays correct as new *ConnectionId settings are added
-// without requiring this file to be updated in lockstep.
+// The sweep over chat.metadata and agentConfig.settings is generic rather than a hardcoded field
+// list: any JSON key ending in "ConnectionId" is treated as a connection reference, at any nesting
+// depth. Every such field in this codebase follows that naming, so new *ConnectionId settings need
+// no change here.
 
 import {
   CHAT_FOLLOWS_MAIN_KEY,
@@ -75,8 +68,8 @@ function serializeNullifiedConnectionIdReferences(raw: unknown, deletedConnectio
 
 /**
  * Clears every stored reference to `deletedConnectionId`: the direct
- * `connectionId` columns on chats and agent configs, `embeddingConnectionId`
- * on other connections, the app-wide default embedding connection, and any `*ConnectionId` key inside chat metadata or
+ * `connectionId` columns on chats and agent configs, `embeddingConnectionId` and
+ * `imageReferenceConnectionId` on other connections, the app-wide default embedding connection, and any `*ConnectionId` key inside chat metadata or
  * agent settings (however deeply nested). Call this once the connection
  * itself has been removed (or is about to be); it is a no-op if nothing
  * references the id.
@@ -94,16 +87,14 @@ export async function sweepDanglingConnectionReferences(
   const result: ConnectionReferenceCleanupResult = { chatsUpdated: 0, agentsUpdated: 0, connectionsUpdated: 0 };
   if (!deletedConnectionId) return result;
 
-  const danglingEmbeddingRefs = await db
-    .select()
-    .from(apiConnections)
-    .where(eq(apiConnections.embeddingConnectionId, deletedConnectionId));
-  if (danglingEmbeddingRefs.length > 0) {
+  for (const column of ["embeddingConnectionId", "imageReferenceConnectionId"] as const) {
+    const dangling = await db.select().from(apiConnections).where(eq(apiConnections[column], deletedConnectionId));
+    if (dangling.length === 0) continue;
     await db
       .update(apiConnections)
-      .set({ embeddingConnectionId: null, updatedAt: now() })
-      .where(eq(apiConnections.embeddingConnectionId, deletedConnectionId));
-    result.connectionsUpdated = danglingEmbeddingRefs.length;
+      .set({ [column]: null, updatedAt: now() })
+      .where(eq(apiConnections[column], deletedConnectionId));
+    result.connectionsUpdated += dangling.length;
   }
 
   const appSettings = createAppSettingsStorage(db);

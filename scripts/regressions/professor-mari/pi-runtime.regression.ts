@@ -2,7 +2,7 @@
 // Covers the tool-call round trip through WorkspaceCommands, the Permissions Mode floors, abort, the classic
 // default and fallback, the closed tool set, replay metadata, the per-turn review and the real prompt builder.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ import {
   getMessageWorkspaceTrace,
   timelineItemsFromTrace,
 } from "../../../packages/client/src/components/chat/mari/mari-tool-presentation.js";
+import { encodeShardKey } from "../../../packages/server/src/platform/shard-file-names.js";
 import {
   parseTextualToolCalls,
   stripTextualToolCalls,
@@ -1679,6 +1680,388 @@ try {
     }
   }
 
+  // #11470: a lookup sent beside a change that waits for Accept runs first, once in a run, and the change is held when
+  // she sends it again. Both runtimes.
+  {
+    const target = makeService(false);
+    const look = (id: string): Call => ({ id, name: "read", args: { path: "hello.txt" } });
+    const change = (id: string, path: string, content = "a guess"): Call => ({
+      id,
+      name: "write",
+      args: { path, content, reason: "test" },
+    });
+    const answer = (runtime: "pi" | "classic", text: string, calls: Call[] = []) =>
+      runtime === "pi"
+        ? reply(text, calls)
+        : reply(
+            JSON.stringify({
+              say: text,
+              commands: calls.map((call) => ({ name: call.name, arguments: call.args })),
+              stop: calls.length === 0,
+            }),
+          );
+    const sent = (index: number) => JSON.stringify(requests[index]?.messages);
+    const never = () => reply("This must never be requested.");
+    const wrote = (path: string) => existsSync(join(workspaceDir, path));
+    const shown = (events: Array<{ type: string; data?: unknown }>) =>
+      events.flatMap((event) => (event.type === "token" ? [String(event.data)] : [])).join("");
+
+    for (const runtime of ["pi", "classic"] as const) {
+      mode = "manual";
+      const file = `looked-${runtime}.txt`;
+      const first = "The change to the file waits for your Accept.";
+      const second = "The file says hi, so I will write hi. Shall I go ahead?";
+      const mixed = await start(
+        `lookup first ${runtime}`,
+        [
+          answer(runtime, first, [change("mix-1", file), look("mix-2")]),
+          answer(runtime, second, [change("mix-3", file, "hi")]),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await mixed.done;
+      assert.equal(requests.length, 2, `${runtime}: one more round for the change`);
+      assert.match(sent(1), /hi from the workspace file/u, `${runtime}: the result reaches her before the hold`);
+      assert.match(sent(1), /The change beside them is not held and not applied/u);
+      const held = await lastAssistant(mixed.chat.id);
+      assert.equal(held?.content, second);
+      assert.ok(!shown(mixed.events).includes(first), `${runtime}: no word of a change that does not wait yet`);
+      assert.ok(!JSON.stringify(held?.extra).includes(first), `${runtime}: nor in the saved reply`);
+      assert.deepEqual(
+        (held?.extra.mariHeldCalls as Call[]).map(({ name, arguments: args }: any) => [name, args.content]),
+        [["write", "hi"]],
+        `${runtime}: only the change she sent after the lookup is held`,
+      );
+      assert.equal(wrote(file), false, `${runtime}: nothing runs before Accept`);
+      const accepted = await start(
+        "unused",
+        [never()],
+        runtime,
+        target,
+        mixed.chat.id,
+        "I accept the proposed change.",
+      );
+      await accepted.done;
+      assert.equal(requests.length, 0);
+      assert.equal(readFileSync(join(workspaceDir, file), "utf8"), "hi", `${runtime}: Accept applies what was held`);
+
+      // A model that mixes them every time ends: the second round is held, and its lookup waits for her next turn.
+      const always = `always-${runtime}.txt`;
+      writeFileSync(join(workspaceDir, "second.txt"), "the second lookup\n");
+      const mixes = await start(
+        `always mixes ${runtime}`,
+        [
+          answer(runtime, "I will write it.", [look("always-1"), change("always-2", always)]),
+          answer(runtime, "I will write it.", [
+            { id: "always-3", name: "read", args: { path: "second.txt" } },
+            change("always-4", always),
+          ]),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await mixes.done;
+      assert.equal(requests.length, 2, `${runtime}: at most one more round in a run`);
+      const saved = await lastAssistant(mixes.chat.id);
+      assert.equal(saved?.extra.mariDeferredMutations, true);
+      assert.equal((saved?.extra.mariHeldCalls as unknown[]).length, 1, `${runtime}: the lookup is not held`);
+      assert.equal(wrote(always), false);
+      const next = await start("unused", [answer(runtime, "Noted.")], runtime, target, mixes.chat.id, "Wait.");
+      await next.done;
+      assert.match(sent(0), /the second lookup/u, `${runtime}: her next turn has the result`);
+
+      // A change on its own is held at once, with no request more.
+      const alone = await start(
+        `change alone ${runtime}`,
+        [answer(runtime, "I will write it.", [change("alone-1", `alone-${runtime}.txt`)]), never()],
+        runtime,
+        target,
+      );
+      await alone.done;
+      assert.equal(requests.length, 1, `${runtime}: a round without a lookup makes no extra request`);
+      assert.equal((await lastAssistant(alone.chat.id))?.extra.mariDeferredMutations, true);
+
+      // She says the change waits and sends none: one repair, then an honest line.
+      const vain = await start(
+        `lookup then claim ${runtime}`,
+        [
+          answer(runtime, first, [look("vain-1"), change("vain-2", `vain-${runtime}.txt`)]),
+          answer(runtime, "The change is waiting for your approval."),
+          answer(runtime, "The change is waiting for your approval."),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await vain.done;
+      assert.equal(requests.length, 3);
+      assert.match(sent(2), /Nothing is held and no change card exists/u);
+      const claimed = await lastAssistant(vain.chat.id);
+      assert.equal(claimed?.content, "I did not make or hold any change. Ask me again if you want it made.");
+      assert.equal(claimed?.extra.mariDeferredMutations, undefined);
+
+      // Outside Manual she held the change by asking, so it cannot follow without words after the lookup either.
+      mode = "auto";
+      const quiet = `quiet-${runtime}.txt`;
+      const asked = await start(
+        `lookup after asking ${runtime}`,
+        [
+          answer(runtime, "Shall I save it now?", [look("quiet-1"), change("quiet-2", quiet)]),
+          answer(runtime, "", [change("quiet-3", quiet)]),
+          answer(runtime, "Shall I save it now?", [change("quiet-4", quiet)]),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await asked.done;
+      assert.equal(requests.length, 3);
+      assert.match(sent(1), /hi from the workspace file/u);
+      assert.match(sent(2), /already asked the user for approval/u);
+      assert.equal(wrote(quiet), false, `${runtime}: the change still waits for the answer`);
+      assert.equal((await lastAssistant(asked.chat.id))?.extra.mariDeferredMutations, true);
+
+      // Plan mode refuses the change and runs the lookup beside it.
+      mode = "plan";
+      const planned = `planned-${runtime}.txt`;
+      const plan = await start(
+        `lookup in plan ${runtime}`,
+        [
+          answer(runtime, "I look first.", [change("plan-1", planned), look("plan-2")]),
+          answer(runtime, "I would write hi."),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await plan.done;
+      assert.equal(requests.length, 2);
+      assert.match(sent(1), /Plan mode is active/u);
+      assert.match(sent(1), /hi from the workspace file/u, `${runtime}: Plan mode runs the lookup`);
+      assert.equal(wrote(planned), false);
+      assert.equal((await lastAssistant(plan.chat.id))?.extra.mariDeferredMutations, undefined);
+    }
+  }
+
+  // #11453: what the card says about a held shell command, and which held calls Accept may run.
+  {
+    const acceptPrompt = "I accept the proposed change.";
+    const target = makeService(false);
+    const rows = async (chatId: string) => await chats.listMessages(chatId);
+    const holdCall = async (
+      runtime: "pi" | "classic",
+      call: { name: string; args: Record<string, unknown> },
+      chatId?: string,
+    ) => {
+      const say = "This is the change. Shall I go ahead?";
+      const run = await start(
+        `card ${runtime}`,
+        [
+          runtime === "pi"
+            ? reply(say, [{ id: "card-1", ...call }])
+            : reply(JSON.stringify({ say, commands: [{ name: call.name, arguments: call.args }], stop: false })),
+        ],
+        runtime,
+        target,
+        chatId,
+      );
+      await run.done;
+      const saved = await lastAssistant(run.chat.id);
+      assert.equal(saved?.extra.mariDeferredMutations, true, `${runtime}: held`);
+      return { chatId: run.chat.id, id: (await rows(run.chat.id)).at(-1)!.id, saved: saved! };
+    };
+    const holdFile = (runtime: "pi" | "classic", path: string, chatId?: string) =>
+      holdCall(runtime, { name: "write", args: { path, content: "x", reason: "test" } }, chatId);
+    const exists = (path: string) => existsSync(join(workspaceDir, path));
+    const accept = async (chatId: string, options: Record<string, unknown>, service = target) => {
+      requests = [];
+      script = [reply("This must never be requested.")];
+      await service.prompt({ chatId, text: acceptPrompt, onEvent: () => {}, ...options });
+      assert.equal(requests.length, 0, "Accept makes no model request");
+      return (await lastAssistant(chatId))!;
+    };
+
+    for (const runtime of ["pi", "classic"] as const) {
+      mode = "manual";
+      const command = "mari presets delete-section nobody --apply";
+      const held = await holdCall(runtime, { name: "bash", args: { command } });
+      assert.deepEqual(
+        held.saved.extra.mariHeldChanges,
+        [{ action: "presets delete-section", id: "nobody", command }],
+        `${runtime}: the card's entry carries the line Accept will run`,
+      );
+
+      // Accept on a card another window has moved past runs nothing, and the change that waits now stays on offer.
+      const old = await holdFile(runtime, `card-old-${runtime}.txt`);
+      await holdFile(runtime, `card-new-${runtime}.txt`, old.chatId);
+      const stale = await accept(old.chatId, { acceptedMessageId: old.id });
+      assert.match(stale.content, /^Nothing was applied\..* The change that waits for you now is below\.$/u);
+      assert.equal(exists(`card-old-${runtime}.txt`), false, `${runtime}: the older change is not applied`);
+      assert.equal(exists(`card-new-${runtime}.txt`), false, `${runtime}: nor the newer one nobody accepted`);
+      assert.match(JSON.stringify(stale.extra.mariHeldChanges), /card-new/u, `${runtime}: its card shows again`);
+      const moved = (await rows(old.chatId)).filter((row) => /card-new/u.test(JSON.stringify(row.extra)));
+      assert.deepEqual(
+        moved.map((row) => /"mariHeldCallsUsed\\?":true/u.test(JSON.stringify(row.extra))),
+        [true, false],
+        `${runtime}: only the new card can run it`,
+      );
+      const now = await accept(old.chatId, { acceptedMessageId: (await rows(old.chatId)).at(-1)!.id });
+      assert.equal(now.content, "Done. I applied the change you accepted.");
+      assert.equal(exists(`card-new-${runtime}.txt`), true);
+      assert.equal(exists(`card-old-${runtime}.txt`), false);
+      const answered = await accept(old.chatId, { acceptedMessageId: old.id });
+      assert.match(answered.content, /^Nothing was applied\./u, `${runtime}: a card already answered elsewhere`);
+      assert.equal(answered.extra.mariDeferredMutations, undefined, `${runtime}: nothing waits, so no card`);
+    }
+
+    // The waiting change leaves its old card only once the new one is saved, so a failed save cannot lose it.
+    const older = await holdFile("classic", "card-unsaved-old.txt");
+    const newer = await holdFile("classic", "card-unsaved-new.txt", older.chatId);
+    const insert = Object.getOwnPropertyDescriptor(db, "insert");
+    try {
+      await assert.rejects(
+        accept(older.chatId, {
+          acceptedMessageId: older.id,
+          onEvent: (event: { type: string }) => {
+            if (event.type !== "token") return;
+            Object.defineProperty(db, "insert", {
+              configurable: true,
+              value: () => {
+                throw new Error("The disk is full.");
+              },
+            });
+          },
+        }),
+        /The disk is full/u,
+      );
+    } finally {
+      if (insert) Object.defineProperty(db, "insert", insert);
+      else Reflect.deleteProperty(db, "insert");
+    }
+    const kept = await accept(older.chatId, { acceptedMessageId: newer.id });
+    assert.equal(kept.content, "Done. I applied the change you accepted.");
+    assert.equal(exists("card-unsaved-new.txt"), true);
+    assert.equal(exists("card-unsaved-old.txt"), false);
+
+    // A held command that only previews saves nothing, so Accept does not say it was applied.
+    for (const command of [
+      "mari characters create --name Nobody",
+      "mari characters create --name Nobody --apply; echo done",
+    ]) {
+      const held = await holdCall("classic", { name: "bash", args: { command } });
+      const preview = await accept(held.chatId, { acceptedMessageId: held.id });
+      assert.match(preview.content, /^I could not apply .*\n- .*no changes were saved/u, command);
+    }
+
+    // An Accept that a crash cut off is never run twice: the mark is on her message, so a new process reads it.
+    const crashed = await holdFile("classic", "card-crashed.txt");
+    await accept(crashed.chatId, { acceptedMessageId: crashed.id });
+    assert.equal(exists("card-crashed.txt"), true);
+    const [accepted, answer] = (await rows(crashed.chatId)).slice(-2);
+    await chats.removeMessages([answer!.id], crashed.chatId);
+    rmSync(join(workspaceDir, "card-crashed.txt"));
+    await assert.rejects(
+      accept(crashed.chatId, { existingUserMessageId: accepted!.id }, makeService(false)),
+      /^Error: This change was already accepted/u,
+    );
+    assert.equal(exists("card-crashed.txt"), false, "a restart does not run the accepted change again");
+
+    // The mark reaches the disk before the call starts. When that save fails, or Stop comes during it, nothing ran, so
+    // the same Accept can be sent again.
+    for (const [name, atSave] of [
+      ["saved", async () => {}],
+      ["save-failed", async () => Promise.reject(new Error("The disk is full."))],
+      ["save-stopped", async () => void target.abort()],
+    ] as const) {
+      const path = `card-${name}.txt`;
+      const held = await holdFile("classic", path);
+      const isMarked = async () => {
+        const row = (await rows(held.chatId)).find(({ id }) => id === held.id);
+        return /"mariHeldCallsUsed\\?":true/u.test(JSON.stringify(row!.extra));
+      };
+      const store = db._fileStore;
+      const flush = store.flush;
+      let saves = 0;
+      store.flush = async () => {
+        if (await isMarked()) {
+          assert.equal(exists(path), saves > 0, `${name}: the mark is saved before the call starts`);
+          saves += 1;
+          if (saves === 1) await atSave();
+        }
+        return await flush.call(store);
+      };
+      try {
+        await accept(held.chatId, { acceptedMessageId: held.id });
+      } finally {
+        store.flush = flush;
+      }
+      assert.ok(saves > 0, `${name}: the mark is saved`);
+      const ran = name === "saved";
+      assert.equal(exists(path), ran, name);
+      assert.equal(await isMarked(), ran, `${name}: only a change that started is used up`);
+      const markedOnDisk = ["messages", "message_swipes"].some((table) => {
+        const file = join(storageDir, "tables", table, `${encodeShardKey(held.chatId)}.json`);
+        return existsSync(file) && /"mariHeldCallsUsed\\?":true/u.test(readFileSync(file, "utf8"));
+      });
+      assert.equal(markedOnDisk, ran, `${name}: the files already say so, in case the app stops here`);
+      if (ran) continue;
+      const [asked, unanswered] = (await rows(held.chatId)).slice(-2);
+      if (name === "save-failed") {
+        // A Retry after a partial reply of hers goes to the model, which reads what happened. The card is not out of date.
+        await chats.updateMessageExtra(unanswered!.id, { mariRunError: { message: "The run was cut off." } });
+        requests = [];
+        script = [reply(JSON.stringify({ say: "The save failed. Try again?", commands: [], stop: true }))];
+        await target.prompt({
+          chatId: held.chatId,
+          text: acceptPrompt,
+          existingUserMessageId: asked!.id,
+          acceptedMessageId: held.id,
+          onEvent: () => {},
+        });
+        assert.ok(requests.length > 0, "a Retry after her reply goes to the model");
+        await chats.removeMessages([(await rows(held.chatId)).at(-1)!.id], held.chatId);
+      }
+      const retried = await accept(held.chatId, {
+        acceptedMessageId: held.id,
+        existingUserMessageId: asked!.id,
+        replacement: { editRevision: null, replyIds: [unanswered!.id] },
+      });
+      assert.equal(retried.content, "Done. I applied the change you accepted.", name);
+      assert.equal(exists(path), true, name);
+    }
+
+    // One that was stopped before its first call started ran nothing, so it can be sent again.
+    const stopped = await holdFile("classic", "card-stopped.txt");
+    let release = () => {};
+    const { commands } = target as unknown as {
+      commands: { serializeWorkspaceMutation(operation: () => Promise<void>): Promise<void> };
+    };
+    const blocked = commands.serializeWorkspaceMutation(() => new Promise((resolve) => (release = resolve)));
+    const waiting = new Promise<void>((resolve) => {
+      const run = accept(stopped.chatId, {
+        acceptedMessageId: stopped.id,
+        onEvent: (event: { type: string }) => {
+          if (event.type !== "tool_start") return;
+          void target.abort().then(release);
+        },
+      });
+      void run.finally(resolve);
+    });
+    await waiting;
+    await blocked;
+    assert.equal(exists("card-stopped.txt"), false, "a stopped Accept ran nothing");
+    const [question, cancelled] = (await rows(stopped.chatId)).slice(-2);
+    const again = await accept(stopped.chatId, {
+      existingUserMessageId: question!.id,
+      replacement: { editRevision: null, replyIds: [cancelled!.id] },
+    });
+    assert.equal(again.content, "Done. I applied the change you accepted.");
+    assert.equal(exists("card-stopped.txt"), true);
+  }
+
   // Classic parity: empty-answer retries, Gemini malformed calls, internal names, truncated changes, duplicates.
   {
     mode = "auto";
@@ -1766,7 +2149,7 @@ try {
     const saved = await lastAssistant(partialRun.chat.id);
     assert.ok(saved);
     assert.match(saved.content, /^I found the first record and\n\n/u);
-    assert.match(saved.content, /Raise Max Output Tokens/u);
+    assert.match(saved.content, /Raise Max output tokens/u);
     assert.deepEqual(
       await replayedAssistantText(partialRun.chat.id),
       [saved.content],

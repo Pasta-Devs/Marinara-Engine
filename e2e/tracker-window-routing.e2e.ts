@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
@@ -66,13 +67,13 @@ for (const theme of ["dark", "light"] as const) {
       await page.goto("/");
       await page.locator('.mari-window-bubble[data-window="trackers"]').click();
       const trackers = page.locator('.mari-window[data-window="trackers"]');
-      await trackers.getByRole("button", { name: "Open Present Characters in its own window", exact: true }).click();
+      await trackers.getByRole("button", { name: "Open Present characters in its own window", exact: true }).click();
       const detached = page.locator(`.mari-window[data-window="${characterWindowId}"]`);
       await expect(detached).toBeVisible();
       await detached.locator('[data-window-control="pin"]').click();
-      await trackers.getByRole("button", { name: "Close Trackers", exact: true }).click();
+      await trackers.getByRole("button", { name: "Close trackers", exact: true }).click();
       await page.screenshot({ path: info.outputPath(`detached-characters-${theme}.png`), animations: "disabled" });
-      await expect(detached.getByText("Present Characters", { exact: true })).toHaveCount(1);
+      await expect(detached.getByText("Present characters", { exact: true })).toHaveCount(1);
       await expect(detached.getByText("stocky dwarf with a braided beard", { exact: true })).toBeVisible();
       await expect(detached.getByText("leather apron, heavy boots, iron bracers", { exact: true })).toBeVisible();
       const cards = detached.locator("article[data-tracker-size-profile]");
@@ -115,7 +116,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 
   // #7689: lock mode on the readable cards shows what it can lock, and a locked name is saved.
-  test(`Present Characters lock mode marks each field with a padlock (${theme})`, async ({
+  test(`Present characters lock mode marks each field with a padlock (${theme})`, async ({
     page,
     request,
     isMobile,
@@ -306,7 +307,10 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       };
     });
     await page.goto("/");
-    if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+    if (isMobile) {
+      await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+      await waitForTrackerPanel(page);
+    }
     const picturesRead = () => page.evaluate(() => Number(document.documentElement.dataset.picturesRead ?? 0));
     const panel = page.locator('[data-component="TrackerDataSidebar"]:visible');
     const picker = page.getByRole("dialog", { name: /^Choose a picture for (Elara|Thrum)$/ });
@@ -617,3 +621,162 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await Promise.all(bookIds.map((id) => request.delete(`/api/lorebooks/${id}`)));
   }
 });
+
+// #11895: a tracker text too long for its row opens in the large editor, over the tracker.
+test("a long tracker text is edited in the large editor and saved into its field", async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const chat = await createChat(request);
+  try {
+    await prepare(page, chat.id, { trackerPanelEnabled: false, trackerPanelOpen: false });
+    await page.goto("/");
+    await page
+      .locator(isMobile ? '[aria-label="Open Player & tracker"]' : '.mari-window-bubble[data-window="trackers"]')
+      .click();
+    const field = (text: string) => page.getByRole("button", { name: text }).filter({ visible: true }).first();
+    const expand = page.getByRole("button", { name: "Expand editor", exact: true }).filter({ visible: true });
+    const editor = page.locator('[data-component="ExpandedMacroEditor"]');
+    const text = editor.getByRole("textbox");
+    // What a finished reply does to the trackers: the characters change places, and so do some of their texts.
+    const reply = (thrum: Record<string, string>) =>
+      page.evaluate(async (changes) => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const { current, setGameState } = useGameStateStore.getState();
+        const presentCharacters = current.presentCharacters
+          .map((character: { name: string }) => (character.name === "Thrum" ? { ...character, ...changes } : character))
+          .reverse();
+        setGameState({ ...current, presentCharacters });
+      }, thrum);
+
+    // Hovering swaps a phone row's text, and WebKit drops a click whose press landed on text that is gone (#11901).
+    if (isMobile) {
+      const pressed = await field("stocky dwarf with a braided beard").evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return document.elementFromPoint(x + width / 2, y + height / 2) === button;
+      });
+      expect(pressed).toBe(true);
+    }
+    await field("stocky dwarf with a braided beard").click();
+    await expect(expand).toBeVisible();
+    if (isMobile) {
+      const button = await expand.boundingBox();
+      expect(Math.min(button!.width, button!.height)).toBeGreaterThanOrEqual(44);
+    }
+    await expand.click();
+    await expect(text).toHaveValue("stocky dwarf with a braided beard");
+    await expect(text).toBeFocused();
+    if (isMobile) expect((await editor.boundingBox())!.width).toBe(page.viewportSize()!.width);
+
+    // Typed text outlives a reply that writes to the same field, and Escape closes only the editor.
+    await text.fill("Stocky dwarf.\nHalf his beard is burnt.");
+    await reply({ appearance: "clean shaven", mood: "startled" });
+    await expect(text).toHaveValue("Stocky dwarf.\nHalf his beard is burnt.");
+    await text.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect(field("Half his beard is burnt.")).toBeFocused();
+    await expect
+      .poll(async () => {
+        const saved = await (await request.get(`/api/chats/${chat.id}/game-state`)).json();
+        const thrum = saved.presentCharacters.find((character: { name: string }) => character.name === "Thrum");
+        return [thrum.appearance, thrum.mood];
+      })
+      .toEqual(["Stocky dwarf.\nHalf his beard is burnt.", "startled"]);
+
+    // An untouched field keeps the reply's text.
+    await field("leather apron").click();
+    await expand.click();
+    await expect(text).toHaveValue("leather apron, heavy boots, iron bracers");
+    await reply({ outfit: "a borrowed cloak" });
+    await editor.getByRole("button", { name: "Close Outfit", exact: true }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(field("a borrowed cloak")).toBeVisible();
+
+    // A one-line box would drop the line break, so this text opens in the large editor at once.
+    await field("Half his beard is burnt.").click();
+    await expect(text).toHaveValue("Stocky dwarf.\nHalf his beard is burnt.");
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
+
+// A quest objective has no id, so only its text tells whether a reply put another one into the row being edited.
+for (const trackerPanelEnabled of [false, true]) {
+  const surface = trackerPanelEnabled ? "Tracker panel" : "Trackers";
+  test(`an edited objective gets the focus back, and never lands in another objective (${surface})`, async ({
+    page,
+    request,
+    isMobile,
+  }) => {
+    const chat = await createApiChat(request, {
+      name: "Quest objectives",
+      mode: "roleplay",
+      metadata: { enableAgents: true, activeAgentIds: ["quest"] },
+    });
+    try {
+      const objectives = ["Find the brewery key", "Search the cellar"].map((text) => ({ text, completed: false }));
+      const quest = {
+        questEntryId: "brewery",
+        name: "The Lost Brewery",
+        currentStage: 0,
+        objectives,
+        completed: false,
+      };
+      const playerStats = { stats: [], attributes: null, skills: {}, inventory: [], activeQuests: [quest], status: "" };
+      const state = await request.patch(`/api/chats/${chat.id}/game-state`, { data: { manual: true, playerStats } });
+      expect(state.ok(), await state.text()).toBeTruthy();
+      await prepare(page, chat.id, {
+        trackerPanelEnabled,
+        trackerPanelOpen: trackerPanelEnabled,
+        trackerPanelOpenByChatId: { [chat.id]: trackerPanelEnabled },
+      });
+      await page.goto("/");
+      if (!trackerPanelEnabled) {
+        await page
+          .locator(isMobile ? '[aria-label="Open Player & tracker"]' : '.mari-window-bubble[data-window="trackers"]')
+          .click();
+      } else {
+        if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+        await waitForTrackerPanel(page);
+      }
+      const objective = (text: string) =>
+        page.getByRole("button", { name: text, exact: true }).filter({ visible: true });
+      const editor = page.locator('[data-component="ExpandedMacroEditor"]');
+      const text = editor.getByRole("textbox");
+      const expand = async (name: string) => {
+        await objective(name).click();
+        await page.getByRole("button", { name: "Expand editor", exact: true }).filter({ visible: true }).click();
+        await expect(text).toHaveValue(name);
+      };
+
+      await expand("Find the brewery key");
+      await text.fill("Find the spare key");
+      await text.press("Escape");
+      await expect(editor).toHaveCount(0);
+      await expect(objective("Find the spare key")).toBeFocused();
+
+      // What a finished reply does to the tracker: here it lists the objectives the other way round.
+      await expand("Find the spare key");
+      await text.fill("Ask the brewer");
+      await page.evaluate(async () => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const { current, setGameState } = useGameStateStore.getState();
+        const [quest] = current.playerStats.activeQuests;
+        const activeQuests = [{ ...quest, objectives: [...quest.objectives].reverse() }];
+        setGameState({ ...current, playerStats: { ...current.playerStats, activeQuests } });
+      });
+      await expect(editor).toHaveCount(0);
+      await expect(objective("Search the cellar")).toBeVisible();
+      await expect(objective("Find the spare key")).toBeVisible();
+      await expect
+        .poll(async () => {
+          const saved = await (await request.get(`/api/chats/${chat.id}/game-state`)).json();
+          return saved.playerStats.activeQuests[0].objectives.map((entry: { text: string }) => entry.text);
+        })
+        .toEqual(["Find the spare key", "Search the cellar"]);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}?force=true`);
+    }
+  });
+}

@@ -9,11 +9,11 @@ import { cn } from "../../lib/utils";
 import { chatKeys, useUpdateMessageExtra } from "../../hooks/use-chats";
 import { useGenerate } from "../../hooks/use-generate";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Textarea } from "../ui/Input";
 import type { AgentConfigRow } from "../../hooks/use-agents";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
-const CACHED_INJECTIONS_HELP =
-  "Troubleshooting view for text that certain writer agents added before the current reply, usually Prose Guardian, Narrative Director, or custom injected text. Edits and re-runs are only used if you regenerate this same assistant message. Re-runs use the original transcript slice and tracker snapshot, not newer chat.";
+const CACHED_INJECTIONS_HELP = "ui.agents.contextinjectionpanel.injectionsHelp";
 const NON_REROLLABLE_INJECTION_AGENTS = new Set(["knowledge-retrieval", "knowledge-router"]);
 
 function parseExtra(raw: Message["extra"]): Record<string, unknown> {
@@ -36,7 +36,7 @@ function findLastAssistant(messages: Message[] | undefined): Message | null {
   return null;
 }
 
-function agentLabel(agentType: string, agentName?: string): string {
+export function agentLabel(agentType: string, agentName?: string): string {
   return agentName?.trim() || BUILT_IN_AGENTS.find((agent) => agent.id === agentType)?.name || agentType;
 }
 
@@ -164,7 +164,7 @@ export function ContextInjectionPanel({
         </button>
         <span className="flex shrink-0 items-center gap-1.5">
           <HelpTooltip
-            text={CACHED_INJECTIONS_HELP}
+            text={localizeUi(CACHED_INJECTIONS_HELP)}
             wide
             side="left"
             size="0.75rem"
@@ -297,7 +297,8 @@ export function ContextInjectionPanel({
                   </div>
                   {expanded && (
                     <div className="border-t border-[var(--border)] px-1.5 pb-1.5">
-                      <textarea
+                      <Textarea
+                        compact
                         value={drafts[inj.agentType] ?? ""}
                         onChange={(e) =>
                           setDrafts((d) => ({
@@ -306,7 +307,7 @@ export function ContextInjectionPanel({
                           }))
                         }
                         rows={4}
-                        className="mt-1.5 min-h-24 w-full resize-y rounded-md border border-[var(--input)] bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+                        className="mt-1.5 min-h-24 w-full"
                         spellCheck={false}
                       />
                     </div>

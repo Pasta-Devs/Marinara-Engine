@@ -332,6 +332,63 @@ try {
   const none = await resolveFor({});
   assert.deepEqual(none.referenceNames, ["Raven"], "nothing worn, as before");
 
+  // #11975: with Send Avatar References off, only the sheet of a card that sends its own goes. A worn Form's picture
+  // stands in for the sheet, so on its own the sheet would show the wrong shape.
+  const sheetBytes = Buffer.concat([png, Buffer.from("sheet")]);
+  await mkdir(join(getDataDir(), "gallery"), { recursive: true });
+  await writeFile(join(getDataDir(), "gallery", "sheet.png"), sheetBytes);
+  const sheetFields = { characterSheetImageId: "raven-sheet", useCharacterSheetAsReference: true };
+  const sheetGallery = {
+    getById: async (id: string) =>
+      id === "raven-sheet"
+        ? { characterId: "raven", filePath: "sheet.png" }
+        : { personaId: "fel", filePath: "sheet.png" },
+  };
+  const sheetsFor = async (pick: { formId?: string; outfitId?: string }, sendsSheet = true) => {
+    const rows = [
+      {
+        id: "raven",
+        data: applyCardWardrobe(
+          {
+            ...ravenCard,
+            extensions: {
+              ...ravenCard.extensions,
+              ...sheetFields,
+              useCharacterSheetAsReference: sendsSheet,
+            },
+          },
+          pick,
+        ),
+        avatarPath: "/api/avatars/file/wardrobe-raven.png",
+      },
+      { id: "kai", data: { name: "Kai", extensions: {} }, avatarPath: "/api/avatars/file/wardrobe-kai.png" },
+    ];
+    return resolveIllustratorCharacterReferences({
+      charactersStore: { list: async () => rows },
+      chatCharacters: rows.map((row) => ({ id: row.id, name: row.data.name, avatarPath: row.avatarPath })),
+      persona: {
+        id: "fel",
+        name: "Fel",
+        avatarPath: "/api/avatars/file/wardrobe-kai.png",
+        characterSheetImageId: "fel-sheet",
+        useCharacterSheetAsReference: sendsSheet,
+      },
+      requestedNames: ["Raven", "Kai", "Fel"],
+      promptText: "",
+      includeReferenceImages: "sheets",
+      characterGallery: sheetGallery as never,
+      personaGallery: sheetGallery as never,
+    });
+  };
+  const sheets = await sheetsFor({ outfitId: "coat" });
+  assert.deepEqual(sheets.referenceNames, ["Raven", "Fel"], "Kai's avatar and Raven's outfit picture stay home");
+  assert.deepEqual(
+    sheets.referenceImages,
+    [sheetBytes, sheetBytes].map((bytes) => bytes.toString("base64")),
+  );
+  assert.deepEqual((await sheetsFor({ formId: "demon" })).referenceNames, ["Fel"], "not while a pictured Form is worn");
+  assert.deepEqual((await sheetsFor({}, false)).referenceNames, [], "the card's switch is off: nothing goes");
+
   const personaForm = await resolveIllustratorCharacterReferences({
     charactersStore: { list: async () => [] },
     chatCharacters: [],
@@ -424,11 +481,12 @@ try {
   // Lorebook pictures follow "Reference pictures go to" to the writer too; wardrobe pictures ride along.
   const writerFor = (
     target: string,
+    avatarReferences = true,
     entries = [{ id: "e1", name: "Fel's apartment", content: "", position: 0, images: [{ ...coat, caption: "door" }] }],
   ) =>
     collectWriterReferencePictures({
       agentSettings: null,
-      chatMeta: { illustratorUseAvatarReferences: true, illustratorReferencePictureTarget: target },
+      chatMeta: { illustratorUseAvatarReferences: avatarReferences, illustratorReferencePictureTarget: target },
       imageConnection: { model: "gpt-image-1", imageService: "openai" },
       writer: { visionKey: `wardrobe-regression-${target}`, connectionId: "writer", imageInput: "reads" },
       namedCards: ["Raven"],
@@ -443,10 +501,14 @@ try {
           characterIds: ["raven"],
           getById: async () => ({
             id: "raven",
-            data: applyCardWardrobe(ravenCard, { outfitId: "coat" }),
+            data: applyCardWardrobe(
+              avatarReferences ? ravenCard : { ...ravenCard, extensions: { ...ravenCard.extensions, ...sheetFields } },
+              { outfitId: "coat" },
+            ),
             avatarPath: "/api/avatars/file/wardrobe-raven.png",
           }),
         },
+        characterGallery: sheetGallery as never,
       },
       lorebookImageEntries: async () => entries,
     });
@@ -457,6 +519,12 @@ try {
     "the writer gets the cast, the worn outfit and the activated entry's picture",
   );
   assert.equal(await writerFor("image"), null, '"Image model" keeps every picture away from the writer');
+  const sheetToWriter = await writerFor("writer", false);
+  assert.deepEqual(
+    sheetToWriter?.pictures.map((picture) => picture.label),
+    ["Raven"],
+    "Send Avatar References off: only the sheet, when pictures go to the writer",
+  );
 
   console.info("Wardrobe reference picture schema, projection, upload, export/import and sending regressions passed");
 } finally {

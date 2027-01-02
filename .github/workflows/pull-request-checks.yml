@@ -77,8 +77,7 @@ jobs:
     permissions:
       contents: read
 
-    # Skip onnxruntime-node's CUDA 12 download from api.nuget.org: checks only
-    # need the bundled CPU binding, and a NuGet timeout fails the install.
+    # No CUDA add-on for onnxruntime-node, as in validate-check.
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
 
@@ -139,8 +138,7 @@ jobs:
     permissions:
       contents: read
 
-    # Skip onnxruntime-node's CUDA 12 download from api.nuget.org: checks only
-    # need the bundled CPU binding, and a NuGet timeout fails the install.
+    # No CUDA add-on for onnxruntime-node, as in validate-check.
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
 

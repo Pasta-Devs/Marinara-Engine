@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { logger } from "../../../packages/server/src/lib/logger.js";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { eq } from "../../../packages/server/src/db/file-query.js";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
@@ -19,6 +20,7 @@ import { createChatsStorage } from "../../../packages/server/src/services/storag
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
 import { localEmbed } from "../../../packages/server/src/platform/local-models/local-embedder.js";
 import { DATA_DIR } from "../../../packages/server/src/utils/data-dir.js";
+import { shortVector } from "../../../packages/server/src/utils/short-vector.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-memory-revectorize-"));
 process.env.FILE_STORAGE_DIR = dir;
@@ -158,6 +160,80 @@ try {
     "test:new-768:plain-v1",
     "rebuilt memory chunks persist the active provider/model/profile identity",
   );
+
+  // A model on this machine gives 32-bit floats. They are saved with the digits they need, and other numbers as they are.
+  {
+    const float32 = [0.1, -0.05, 1e-9, 1e-20, 2 ** -149, 0, 1, 1 / 3, -Math.PI / 100].map(Math.fround);
+    assert.deepEqual(
+      shortVector(float32).map(Math.fround),
+      float32,
+      "every number reads back as the same 32-bit float",
+    );
+    assert.deepEqual(shortVector([Math.fround(0.1), -Math.fround(0.05), 0, 0.5]), [0.1, -0.05, 0, 0.5]);
+    const mixed = [Math.fround(0.1), 0.1];
+    assert.deepEqual(shortVector(mixed), mixed, "one number that is no 32-bit float leaves the whole vector alone");
+
+    const saveVector = async (chatId: string, vector: number[]) => {
+      await db.insert(chats).values({ id: chatId, name: chatId, mode: "conversation" });
+      for (let index = 0; index < 5; index += 1) {
+        await db.insert(messages).values({
+          id: `${chatId}-${index}`,
+          chatId,
+          role: "user",
+          content: `Turn ${index}`,
+          createdAt: `2026-08-10T10:00:0${index}.000Z`,
+        });
+      }
+      const options = {
+        embeddingSource: { spaceId: "test:digits", label: "digits", embed: async () => [vector] },
+      };
+      await chunkAndEmbedMessages(db, chatId, { userName: "User", characterNames: {} }, options);
+      const [recalled] = await recallMemories(db, "query", [chatId], options);
+      assert.ok(recalled && Math.abs(recalled.similarity - 1) < 1e-7, "the saved vector still matches its query");
+      const [row] = await db.select().from(memoryChunks).where(eq(memoryChunks.chatId, chatId));
+      return row!.embedding as string;
+    };
+    const local = Array.from({ length: 384 }, (_, index) => Math.fround(Math.sin(index + 1) / 14));
+    const savedLocal = await saveVector("digits-local", local);
+    assert.deepEqual((JSON.parse(savedLocal) as number[]).map(Math.fround), local);
+    assert.ok(savedLocal.length < JSON.stringify(local).length * 0.65, "a 32-bit vector takes much less text");
+    const remote = Array.from({ length: 384 }, (_, index) => Math.sin(index + 1) / 14);
+    assert.equal(await saveVector("digits-remote", remote), JSON.stringify(remote));
+  }
+
+  // Imported messages can share both timestamps at the edges of a chunk. Count every one of them.
+  await db.insert(chats).values({ id: "ties", name: "Ties", mode: "conversation" });
+  for (const [index, second] of [0, 0, 1, 2, 2].entries()) {
+    await db.insert(messages).values({
+      id: `tie-${index}`,
+      chatId: "ties",
+      role: "user",
+      content: `Turn ${index}`,
+      createdAt: `2026-08-10T10:00:0${second}.000Z`,
+    });
+  }
+  const checkTies = async () => {
+    await chunkAndEmbedMessages(
+      db,
+      "ties",
+      { userName: "User", characterNames: {} },
+      {
+        embeddingSource: {
+          spaceId: "test:ties",
+          label: "ties",
+          async embed(texts) {
+            return texts.map(() => [1]);
+          },
+        },
+      },
+    );
+    return db.select().from(memoryChunks).where(eq(memoryChunks.chatId, "ties"));
+  };
+  const initialTies = await checkTies();
+  assert.equal(initialTies.length, 1);
+  assert.deepEqual(await checkTies(), initialTies, "equal timestamps at both ends leave the original chunk intact");
+  await db.delete(messages).where(eq(messages.id, "tie-1"));
+  assert.deepEqual(await checkTies(), [], "losing one message invalidates the chunk even when both anchors remain");
 
   for (let index = 5; index < 35; index += 1) {
     await db.insert(messages).values({
@@ -651,6 +727,40 @@ try {
       partial.map((chunk) => chunk.sourceChatId),
       ["other-chat"],
     );
+
+    // Change speaker while the embedder works (#11891): the chunk prepared under the earlier name is not saved.
+    const spoken = (await chatsStorage.create({ name: "Speakers", mode: "roleplay", characterIds: ["bea", "cal"] }))!;
+    await chatsStorage.createMessagesBatch(
+      spoken.id,
+      Array.from({ length: 5 }, (_, index) => ({
+        role: "assistant" as const,
+        characterId: "bea",
+        content: `Turn ${index}`,
+        createdAt: at(index),
+      })),
+    );
+    const [firstLine] = await chatsStorage.listMessages(spoken.id);
+    let speakerChanged = false;
+    await chunkAndEmbedMessages(
+      db,
+      spoken.id,
+      { userName: "User", characterNames: { bea: "Bea" } },
+      {
+        embeddingSource: {
+          ...installSource,
+          async embed(texts) {
+            if (!speakerChanged) await chatsStorage.setMessageSpeaker(firstLine!.id, null);
+            speakerChanged = true;
+            return texts.map(() => [0, 1]);
+          },
+        },
+      },
+    );
+    assert.deepEqual(
+      (await stored(spoken.id)).map((chunk) => chunk.content.split("\n\n").slice(0, 2)),
+      [["Narrator: Turn 0", "Bea: Turn 1"]],
+      "the chunk names the speaker the message has now",
+    );
   } finally {
     await app.close();
     await embedder.close();
@@ -662,7 +772,9 @@ try {
 
 // #10197: by default ONNX Runtime pins a spinning thread to every core, so the embeddings made after each reply could
 // hold every core of a small board. The local embedder asks for at most half the cores, with idle threads asleep. A
-// stand-in model (unless one is already downloaded) and a stub session: no network, no inference. The stand-in goes
+// stand-in model (unless one is already downloaded) and a stub session: no network, no inference. The embedder runs in
+// a process of its own (#11698), which starts with this one's Node arguments, so the stub is loaded there with
+// --import and writes down the options it was asked for. The stand-in goes
 // only into a throwaway data folder, as scripts/run-regressions.mjs gives each file: an interrupted run would leave an
 // empty model behind, and the embedder never downloads over it.
 const modelDir = join(DATA_DIR, "models", "Xenova", "all-MiniLM-L6-v2");
@@ -673,7 +785,6 @@ if (!existsSync(modelDir) && !DATA_DIR.startsWith(tmpdir())) {
     intraOpNumThreads?: number;
     extra?: { session?: { intra_op?: { allow_spinning?: string } } };
   };
-  const ort = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("onnxruntime-node");
   const standIn = !existsSync(modelDir);
   if (standIn) {
     const model = { type: "WordLevel", vocab: { "[UNK]": 0 }, unk_token: "[UNK]" };
@@ -694,16 +805,30 @@ if (!existsSync(modelDir) && !DATA_DIR.startsWith(tmpdir())) {
     for (const [name, json] of Object.entries(files)) writeFileSync(join(modelDir, name), JSON.stringify(json));
     writeFileSync(join(modelDir, "onnx", "model_quantized.onnx"), "");
   }
-  const create = ort.InferenceSession.create;
-  const sessions: SessionOptions[] = [];
-  ort.InferenceSession.create = async (_model: unknown, options: SessionOptions) => {
-    sessions.push(options);
-    throw new Error("stub session");
-  };
+  const stubDir = mkdtempSync(join(tmpdir(), "marinara-onnx-stub-"));
+  const asked = join(stubDir, "sessions.jsonl");
+  const stub = join(stubDir, "stub.mjs");
+  writeFileSync(
+    stub,
+    `import { appendFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const server = ${JSON.stringify(new URL("../../../packages/server/package.json", import.meta.url).href)};
+createRequire(server)("onnxruntime-node").InferenceSession.create = async (_model, options) => {
+  appendFileSync(${JSON.stringify(asked)}, JSON.stringify(options) + "\\n");
+  throw new Error("stub session");
+};
+`,
+    "utf8",
+  );
+  process.execArgv.push("--import", pathToFileURL(stub).href);
   const priorWarn = logger.warn;
   logger.warn = (() => undefined) as typeof logger.warn;
   try {
     assert.equal(await localEmbed(["memory chunk"]), null, "the stub session never embeds");
+    const sessions = readFileSync(asked, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as SessionOptions);
     assert.equal(sessions.length, 1, "the local embedder opens one ONNX Runtime session");
     const threads = sessions[0]!.intraOpNumThreads ?? 0;
     assert.ok(
@@ -712,8 +837,9 @@ if (!existsSync(modelDir) && !DATA_DIR.startsWith(tmpdir())) {
     );
     assert.equal(sessions[0]!.extra?.session?.intra_op?.allow_spinning, "0", "idle ONNX threads sleep, not spin");
   } finally {
-    ort.InferenceSession.create = create;
+    process.execArgv.splice(-2);
     logger.warn = priorWarn;
+    rmSync(stubDir, { recursive: true, force: true });
     if (standIn) rmSync(modelDir, { recursive: true, force: true });
   }
 }

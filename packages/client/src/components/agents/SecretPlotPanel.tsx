@@ -13,8 +13,7 @@ import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const AGENT_TYPE = "director";
-const SECRET_PLOT_HELP =
-  "Hidden Narrative Director arc memory. It is injected into prompts only when the secret plot toggle is on.";
+const SECRET_PLOT_HELP = "ui.agents.secretplotpanel.secretPlotHelp";
 
 function findLastAssistant(messages: Message[] | undefined): Message | null {
   if (!messages?.length) return null;
@@ -90,12 +89,12 @@ export function SecretPlotPanel({
   const hasArcMemory =
     !!draft && !!(draft.arcDescription.trim() || draft.arcProtagonist.trim() || draft.arcCharacter.trim());
   const saveLabel = !draft
-    ? "Secret plot unavailable"
+    ? localizeUi("ui.agents.secretplotpanel.secretPlotUnavailable")
     : saved && !hasUnsavedChanges
-      ? "Secret plot saved"
+      ? localizeUi("ui.agents.secretplotpanel.secretPlotSaved")
       : hasUnsavedChanges
-        ? "Save secret plot"
-        : "Secret plot unchanged";
+        ? localizeUi("ui.agents.secretplotpanel.saveSecretPlot")
+        : localizeUi("ui.agents.secretplotpanel.secretPlotUnchanged");
 
   useEffect(() => {
     draftRef.current = draft;
@@ -170,7 +169,7 @@ export function SecretPlotPanel({
       title: localizeUi("ui.agents.secretplotpanel.regenerateSecretPlot_75a6ece"),
       message: localizeUi("ui.agents.secretplotpanel.replaceTheCurrentHiddenNarrativeDirectorArcForThis"),
       confirmLabel: localizeUi("ui.agents.secretplotpanel.regenerate"),
-      cancelLabel: "Keep Current Arc",
+      cancelLabel: localizeUi("ui.agents.secretplotpanel.keepCurrentArc"),
       tone: "destructive",
     });
     if (!ok) return;
@@ -206,7 +205,7 @@ export function SecretPlotPanel({
           {hasUnsavedChanges && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--primary)]" />}
         </button>
         <HelpTooltip
-          text={SECRET_PLOT_HELP}
+          text={localizeUi(SECRET_PLOT_HELP)}
           wide
           side="left"
           size="0.75rem"
@@ -295,7 +294,7 @@ export function SecretPlotPanel({
                       ariaLabel={localizeUi("ui.agents.secretplotpanel.arcDescription")}
                       spellCheck={false}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field resize-y !rounded-md bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed"
+                      compact
                     />
                   </label>
                   <label className="block">
@@ -313,7 +312,7 @@ export function SecretPlotPanel({
                       ariaLabel={localizeUi("ui.agents.secretplotpanel.protagonistArc")}
                       spellCheck={false}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field resize-y !rounded-md bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed"
+                      compact
                     />
                   </label>
                   <label className="block">
@@ -331,7 +330,7 @@ export function SecretPlotPanel({
                       ariaLabel={localizeUi("ui.agents.secretplotpanel.characterArc")}
                       spellCheck={false}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field resize-y !rounded-md bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed"
+                      compact
                     />
                   </label>
                   <SettingsSwitch

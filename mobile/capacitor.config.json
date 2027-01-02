@@ -3,6 +3,9 @@
   "appName": "Marinara Engine",
   "webDir": "connect",
   "backgroundColor": "#121114",
+  "android": {
+    "appendUserAgent": "MarinaraEngineApp"
+  },
   "plugins": {
     "SystemBars": {
       "style": "DARK",

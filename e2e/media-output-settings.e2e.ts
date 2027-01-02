@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createDefaultVideoGenerationProfile } from "../packages/shared/src/constants/video-generation-defaults.js";
+import { waitForModelEditor } from "./connections-panel.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { pickerLabels } from "./select-field.js";
 
@@ -61,6 +63,7 @@ for (const theme of ONE_THEME) {
         useUIStore.getState().setSettingsTab("generations");
         useUIStore.getState().openRightPanel("settings");
       });
+      await waitForSidebar(page);
       // Settings opens on its topics (#10553).
       await page.locator("#settings-topic-overall-generations").click();
     };
@@ -68,7 +71,7 @@ for (const theme of ONE_THEME) {
     await open();
     const toggle = page.getByRole("switch", { name: "Save generated images as WebP", exact: true });
     await expect(toggle).not.toBeChecked();
-    await page.getByText("Overall Generations", { exact: true }).scrollIntoViewIfNeeded();
+    await page.getByText("Overall generations", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("png-default.png"), animations: "disabled" });
     await page.getByText("Save generated images as WebP", { exact: true }).click();
     await expect(toggle).toBeChecked();
@@ -95,10 +98,35 @@ for (const theme of ONE_THEME) {
 
   test(`OpenRouter H3 Max and Seedance 2.5 selections persist in ${theme}`, async ({ page, request }, info) => {
     await seed(page, theme);
+    // The server passes on what OpenRouter's own list says each model takes.
+    const seconds = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+    await page.route("**/api/connections/*/models", (route) =>
+      route.fulfill({
+        json: {
+          models: [
+            {
+              id: "minimax/hailuo-3-max",
+              name: "MiniMax: H3 Max",
+              videoLimits: { durations: seconds(5, 15), resolutions: ["480p", "768p"] },
+            },
+            {
+              id: "bytedance/seedance-2.5",
+              name: "ByteDance: Seedance 2.5",
+              videoLimits: { durations: seconds(4, 30), resolutions: ["480p", "720p", "1080p"] },
+            },
+            {
+              id: "google/veo-3.1",
+              name: "Google: Veo 3.1",
+              videoLimits: { durations: [4, 6, 8], resolutions: ["720p", "1080p", "4K"] },
+            },
+          ],
+        },
+      }),
+    );
     await page.goto("/");
     for (const model of [
       { id: "minimax/hailuo-3-max", resolution: "768p", duration: "15", resolutions: ["480p", "768p"] },
-      { id: "bytedance/seedance-2.5", resolution: "720p", duration: "30", resolutions: ["480p", "720p"] },
+      { id: "bytedance/seedance-2.5", resolution: "720p", duration: "30", resolutions: ["480p", "720p", "1080p"] },
     ]) {
       const response = await request.post("/api/connections", {
         data: {
@@ -114,11 +142,13 @@ for (const theme of ONE_THEME) {
       });
       expect(response.ok()).toBe(true);
       const { id } = await response.json();
-      const open = () =>
-        page.evaluate(async (connectionId) => {
+      const open = async () => {
+        await page.evaluate(async (connectionId) => {
           const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
           useUIStore.getState().openConnectionDetail(connectionId);
         }, id);
+        await waitForModelEditor(page);
+      };
       const pickModel = async (modelId: string) => {
         const picker = page.locator("[data-connection-model-picker]");
         await picker.locator("[data-model-search]").fill(modelId);

@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CapabilityStoreKit } from "@marinara-engine/shared";
+import { packageRunsHere } from "../../../hooks/use-capability-packages";
 import { cn } from "../../../lib/utils";
 import {
   featuredEntries,
@@ -86,7 +87,7 @@ export function OrganizerHome({
 }) {
   const { installedById, go, pending } = useOrganizer();
   const { t: localizeUi } = useUiTranslation();
-  const featured = featuredEntries(entries).slice(0, 3);
+  const featured = featuredEntries(entries.filter(packageRunsHere)).slice(0, 3);
   const updates = entries.filter((entry) => hasUpdate(entry, installedById.get(entry.manifest.id)));
 
   return (

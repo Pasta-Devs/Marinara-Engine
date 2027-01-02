@@ -615,10 +615,11 @@ export class BuiltinEmbeddingService {
     return typeof cut.content === "string" && cut.content ? cut.content : text.slice(0, limit);
   }
 
-  /** Embed texts (already carrying any query/document prefix) with the active model. */
   /**
-   * `expectedModelId`: the model the caller prepared the texts for (prefixes) and files the vectors under. A switch
-   * in between fails the request instead of returning vectors from another embedding space.
+   * Embed texts (already carrying any query/document prefix) with the active model.
+   *
+   * `expectedModelId`: the model the caller prepared the texts for (prefixes) and files the vectors under. A
+   * switch in between fails the request instead of returning vectors from another embedding space.
    */
   async embed(texts: string[], signal?: AbortSignal, expectedModelId?: BuiltinEmbeddingModelId): Promise<number[][]> {
     if (texts.length === 0) return [];

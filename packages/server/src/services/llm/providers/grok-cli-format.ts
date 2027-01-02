@@ -3,11 +3,10 @@
 import type { ChatMessage, LLMUsage } from "../base-provider.js";
 
 const GROK_ERROR_PREVIEW_CHARS = 2000;
-// 32k stays the DEFAULT window: very large roleplay prompts can make the
-// local CLI hit its own turn limit, so the conservative floor is kept for
-// connections that never touched the setting. It is no longer a hard cap —
-// prompts travel via --prompt-file (the inline `-p` argv ceiling is gone),
-// so an explicitly configured Max Context Window is honored as-is.
+// 32k stays the DEFAULT window: very large roleplay prompts can make the local CLI hit its own turn
+// limit, so the conservative floor is kept for connections that never touched the setting. It is
+// not a hard cap: prompts travel via --prompt-file, past the argv limits, so an explicitly
+// configured Max Context Window is honored as-is.
 const GROK_CLI_DEFAULT_CONTEXT_TOKENS = 32_000;
 export const GROK_CLI_MAX_TURNS = 8;
 export const GROK_CLI_SAFE_HEADLESS_MODEL_ID = "grok-composer-2.5-fast";

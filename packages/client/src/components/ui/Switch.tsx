@@ -7,6 +7,7 @@ interface SwitchProps {
   id?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  "aria-describedby"?: string;
   title?: string;
   className?: string;
 }

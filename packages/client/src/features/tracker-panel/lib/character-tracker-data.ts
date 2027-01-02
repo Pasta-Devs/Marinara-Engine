@@ -35,21 +35,15 @@ export function getCharacterFeatureKey(character: PresentCharacter, index: numbe
 /**
  * Resolve which live tracked character a UI edit/remove/avatar action targets.
  *
- * Present-character `characterId`s are produced by the LLM character-tracker
- * agent and are not guaranteed unique — the agent prompt allows "ID or name",
- * so several present characters can share (or omit) an id. Resolving the target
- * with a plain `findIndex` by id therefore collapses every action onto the
- * first character that shares that id. Follow the same rule the other tracker
- * list mutations use (`findUniqueNamedIndex`): trust the id only when it
- * uniquely identifies one character.
+ * The LLM character-tracker agent produces the `characterId`s, and they are not guaranteed unique:
+ * several present characters can share (or omit) an id. As in `findUniqueNamedIndex`, the id is
+ * trusted only when it names exactly one character.
  *
  * Resolution order:
  * - exactly one id match → that index (reorder-safe);
- * - the id was provided but no longer exists in live state → return -1 so the
- *   caller drops the action, matching the previous `findIndex(...) < 0` guard
- *   (the named character is gone; a positional write would hit the wrong row);
- * - a duplicate (ambiguous) or absent id → fall back to the rendered index the
- *   UI passed in.
+ * - the id was provided but no longer exists in live state → -1, so the caller drops the action (a
+ *   positional write would hit the wrong row);
+ * - a duplicate (ambiguous) or absent id → the rendered index the UI passed in.
  */
 export function resolveCharacterTargetIndex(
   liveCharacters: PresentCharacter[],
@@ -71,4 +65,10 @@ export function resolveCharacterTargetIndex(
     if (matchCount === 0) return -1;
   }
   return fallbackIndex >= 0 && fallbackIndex < liveCharacters.length ? fallbackIndex : -1;
+}
+
+/** Row key that stays with a character when others come and go, so an open edit does too. */
+export function getCharacterRowKey(characters: PresentCharacter[], index: number) {
+  const id = characters[index]?.characterId;
+  return resolveCharacterTargetIndex(characters, id, -1) === index ? `id-${id}` : `row-${index}`;
 }

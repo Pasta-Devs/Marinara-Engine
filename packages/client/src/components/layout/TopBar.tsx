@@ -184,8 +184,6 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const personaDetailId = useUIStore((s) => s.personaDetailId);
   const regexDetailId = useUIStore((s) => s.regexDetailId);
-  const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
-  const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
   const headerRef = useRef<HTMLElement | null>(null);
   const leftControlsRef = useRef<HTMLDivElement | null>(null);
   const rightNavRef = useRef<HTMLElement | null>(null);
@@ -199,15 +197,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
 
-  const isCharactersPanelActive =
-    (rightPanelOpen && rightPanel === "characters") ||
-    Boolean(characterDetailId) ||
-    (characterLibraryOpen && cardLibraryKind === "characters");
+  const isCharactersPanelActive = (rightPanelOpen && rightPanel === "characters") || Boolean(characterDetailId);
   const panelContextActive: Record<RightPanelButtonPanel, boolean> = {
-    lorebooks:
-      (rightPanelOpen && rightPanel === "lorebooks") ||
-      Boolean(lorebookDetailId) ||
-      (characterLibraryOpen && cardLibraryKind === "lorebooks"),
+    lorebooks: (rightPanelOpen && rightPanel === "lorebooks") || Boolean(lorebookDetailId),
     presets:
       (rightPanelOpen && rightPanel === "presets") ||
       Boolean(presetDetailId) ||
@@ -216,10 +208,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       Boolean(toolDetailId),
     connections: (rightPanelOpen && rightPanel === "connections") || Boolean(connectionDetailId),
     agents: (rightPanelOpen && rightPanel === "agents") || Boolean(agentDetailId),
-    personas:
-      (rightPanelOpen && rightPanel === "personas") ||
-      Boolean(personaDetailId) ||
-      (characterLibraryOpen && cardLibraryKind === "personas"),
+    personas: (rightPanelOpen && rightPanel === "personas") || Boolean(personaDetailId),
   };
   const isHomeSurface = useUIStore((s) => selectIsHomeSurfaceVisible(s, activeChatId, mobileTopbarNavigation));
   const isHomeActive = homeTab === "home" && isHomeSurface;
@@ -246,10 +235,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     [prepareMobileTopbarNavigation, toggleSidebar],
   );
 
-  const handleOmnibarClick = useCallback(() => {
-    prepareMobileTopbarNavigation();
-    setOmnibarOpen(true);
-  }, [prepareMobileTopbarNavigation, setOmnibarOpen]);
+  // The search opens over the screen, so an open editor stays: its rows and Mari are about what is on screen, and its
+  // unsaved changes are kept.
+  const handleOmnibarClick = useCallback(() => setOmnibarOpen(true), [setOmnibarOpen]);
 
   const clearHomeLongPress = useCallback(() => {
     if (homeLongPressTimerRef.current !== null) {
@@ -271,8 +259,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const handlePullOpen = useCallback(
     (target: PullTarget) => {
       if (target === "search") return handleOmnibarClick();
-      // The same door as Home's "Ask Professor Mari": the omnibar, straight in Mari's pane. The open editor
-      // stays open, because she arrives with what is on screen.
+      // The same door as Home's "Ask Professor Mari": the omnibar, straight in Mari's pane.
       requestProfessorMariOpen();
     },
     [handleOmnibarClick],
@@ -516,6 +503,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       onPointerCancel={clearHomeLongPress}
       onPointerLeave={clearHomeLongPress}
       aria-pressed={isHomeActive}
+      data-tour="topbar-home"
       data-topbar-pull-control={compactAppHeader ? "" : undefined}
       data-topbar-hover-key="home"
       className={cn(
@@ -554,6 +542,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     <header
       ref={headerRef}
       data-component="TopBar"
+      data-tour="topbar"
       data-sidebar-side={sidebarOnLeft ? "left" : undefined}
       {...(portaledBarControls ? { [pull.zoneAttribute]: "" } : pull.handlers)}
       data-compact-app-header={compactAppHeader ? "" : undefined}
@@ -706,7 +695,6 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           );
         })}
 
-        {/* Settings */}
         <button
           onClick={(event) => handleRightPanelClick("settings", event)}
           // Dragged, a floating panel's button hands you its window (#10047); a click still toggles it.
@@ -939,6 +927,7 @@ function TopbarMoreMenu({
         ref={triggerRef}
         type="button"
         data-topbar-more=""
+        data-tour="topbar-more"
         onClick={() => (open ? setOpen(false) : openMenu(null))}
         onKeyDown={handleTriggerKeyDown}
         aria-haspopup="menu"

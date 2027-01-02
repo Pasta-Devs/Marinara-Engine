@@ -22,7 +22,7 @@ export const REFUSABLE_PARAMETER_FIELDS: Readonly<Record<string, GenerationParam
 
 /** Wording that refuses a field outright, as opposed to a value out of range. */
 const REFUSAL_WORDING =
-  /\b(?:not supported|unsupported|(?:does|do|is|are)\s*(?:not|n't)\s+(?:support(?:ed)?|allowed|permitted|accepted|available)|not (?:allowed|permitted|accepted|available)|unrecognized|unrecognised|unknown (?:parameter|field|argument|name|key)|extra (?:inputs?|fields?|arguments?)|unexpected (?:keyword|parameter|field|argument|key)|cannot be (?:used|set|specified|sent)|can't be (?:used|set|specified|sent)|deprecated|only the default)/iu;
+  /\b(?:not supported|unsupported|(?:does|do|is|are)\s*(?:not|n't)\s+(?:support(?:ed)?|allowed|permitted|accepted|available)|not (?:allowed|permitted|accepted|available)|unrecognized|unrecognised|unknown (?:parameter|field|argument|name|key)|extra (?:inputs?|fields?|arguments?)|unexpected (?:keyword|parameter|field|argument|key)|cannot be (?:used|set|specified|sent)|can't be (?:used|set|specified|sent)|must be omitted|deprecated|only the default)/iu;
 /** Wording that bounds a value ("must be between 0 and 1"): the value was refused, not the setting. */
 const RANGE_WORDING =
   /\b(?:between\s+-?\d|out of (?:the )?(?:\w+ )?range|ranges? (?:is|of|from)|(?:greater|less|more|lower|higher) than(?: or equal to)?\s+-?\d|at (?:least|most)\s+-?\d)|[<>]=\s*-?\d/iu;

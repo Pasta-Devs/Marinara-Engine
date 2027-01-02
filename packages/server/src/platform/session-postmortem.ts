@@ -7,13 +7,11 @@
 // "alive at T with this much memory" every tick, and any DELIBERATE ending
 // stamps how it ended.
 //
-// The stamp rides process.on("exit") rather than individual shutdown paths:
-// every deliberate ending (signal shutdown, in-app update, Advanced Settings
-// restart, an app-level crash exiting non-zero) fires that event and our
-// writes are synchronous, while SIGKILL - the thing we are here to detect -
-// by definition fires nothing. A per-path stamp would silently rot the first
-// time someone adds a fifth exit path (an adversarial review caught exactly
-// that: the update and restart paths were classified as Android kills).
+// The stamp rides process.on("exit") rather than individual shutdown paths: every deliberate ending
+// (signal shutdown, in-app update, Advanced Settings restart, an app-level crash exiting non-zero)
+// fires that event and our writes are synchronous, while SIGKILL, the thing we are here to detect,
+// by definition fires nothing. A per-path stamp would silently rot the first time someone adds a
+// fifth exit path.
 //
 // Honesty rules, in priority order:
 //   1. Never claim a clean shutdown nobody observed. Missing, corrupt, or

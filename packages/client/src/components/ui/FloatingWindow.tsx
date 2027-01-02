@@ -52,7 +52,13 @@ import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { CHAT_VISUAL_VIEWPORT_CHANGE_EVENT } from "../../hooks/use-visual-viewport-chat-bottom";
 import { BUBBLE_SNAP_GAP_PX } from "../../lib/window-bubble-snap";
 import { DrawerHostContext, type DrawerHost } from "./drawer-host";
-import { DetachedWindow, closeDetachedWindow, openDetachedWindow, type DetachedWindowTarget } from "./DetachedWindow";
+import {
+  DetachedWindow,
+  canOpenDetachedWindow,
+  closeDetachedWindow,
+  openDetachedWindow,
+  type DetachedWindowTarget,
+} from "./DetachedWindow";
 import { WindowBubble } from "./WindowBubble";
 import { useChatToolsMenuStore } from "../../stores/chat-tools-menu.store";
 import {
@@ -107,7 +113,7 @@ export interface FloatingWindowProps {
    * The window can pop out into a separate browser window beside the app (`[data-popped-out="true"]`),
    * where it fills that window: no move, resize, pin or lock, and Escape leaves it be. The same button
    * puts it back; closing the browser window counts as its close button. `title` names it in the
-   * browser's frame. Not offered on phones or with `minimizable`.
+   * browser's frame. Not offered on phones, in the apps (`canOpenDetachedWindow()`) or with `minimizable`.
    */
   poppable?: { title: string };
   /**
@@ -1043,7 +1049,7 @@ export function FloatingWindow({
         </span>
         <div className="mari-window__controls flex shrink-0 items-center">
           {headerControls}
-          {poppable && !minimizable && !sheet && (
+          {poppable && !minimizable && !sheet && canOpenDetachedWindow() && (
             <button
               type="button"
               data-window-control="pop-out"

@@ -53,6 +53,7 @@ import {
 import {
   mergedChatSummaryReaders,
   prefixGroupIndividualHistorySpeakers,
+  promptHistorySpeaker,
   readPersonaSnapshotName,
   resolveActiveCharacterIds,
   resolveCharacterNameMap,
@@ -69,15 +70,13 @@ import {
   selectAdvancedMemoryMessages,
   selectAdvancedMemoryWhisperOnlyIds,
 } from "../../advanced-memory.js";
-import {
-  loadCharacterTrackerFieldsOff,
-  loadPersonaStatsFieldSettings,
-  resolveLivePromptPools,
-} from "../../agents/agent-tracker-context.js";
+import { loadCharacterTrackerFieldsOff, resolveLivePromptPools } from "../../agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../../agents/beholder-state.js";
+import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
+import { linkedTextBudget } from "../../conversation/prompt-window.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { collectStoryTexts } from "../../conversation/story-texts.js";
@@ -156,7 +155,10 @@ import {
   buildCommittedTrackerContextBlock,
   COMMITTED_TRACKER_AGENT_TYPES,
   injectCommittedTrackerContext,
+  personaStatEffectReader,
+  shownPersonaStatEffects,
 } from "../committed-tracker-context.js";
+import { loadShownTrackers } from "../shown-trackers.js";
 import { withConnectionAdmissionProvider } from "../connection-admission.js";
 import { decodeDeferredRelocationConditionals } from "../conversation-context-macros.js";
 import {
@@ -188,6 +190,7 @@ import {
 } from "../lorebook-generation-runtime.js";
 import { appendLorebookImageMessages, type LorebookImageEntry } from "../lorebook-image-prompt.js";
 import {
+  createPromptHistoryReader,
   getMessageConversationStartCharacterIds,
   getMessageHiddenFromAICharacterIds,
   isMessageHiddenFromAI,
@@ -376,7 +379,7 @@ export async function prepareDryRun(
   const advancedMemorySettings = normalizeAdvancedMemorySettings(chatMeta.advancedMemory);
   const advancedMemoryEnabled = chatMode === "roleplay" && advancedMemorySettings.enabled;
   // Prompt inspection previews the main reply; auxiliary dry-run generations
-  // (including extension/agent calls) never perform or receive Advanced Recall.
+  // (including extension/agent calls) never perform or receive Advanced recall.
   const advancedMemoryService = advancedMemoryEnabled && returnPrompt ? createAdvancedMemoryService(db) : null;
   let advancedMemoryPlacements: AdvancedMemoryPlacement[] = [];
   const dryRunActiveAgentIds = Array.isArray(chatMeta.activeAgentIds) ? (chatMeta.activeAgentIds as string[]) : [];
@@ -385,11 +388,15 @@ export async function prepareDryRun(
     impersonate,
     impersonateBlockAgents: false,
   });
-  const personaFieldSettings = await loadPersonaStatsFieldSettings(agentsStore);
+  const shownTrackers = await loadShownTrackers(db, {
+    chatMode: chatMode as ChatMode,
+    activeAgentIds: dryRunActiveAgentIds,
+  });
   const supportsHiddenFromAI = chatMode === "conversation" || chatMode === "roleplay";
+  const { historyExtra, promptRow } = createPromptHistoryReader();
   let startIdx = 0;
   for (let i = allChatMessages.length - 1; i >= 0; i--) {
-    const extra = parseExtra(allChatMessages[i]!.extra);
+    const extra = historyExtra(allChatMessages[i]!);
     if (extra.isConversationStart) {
       startIdx = i;
       break;
@@ -397,7 +404,7 @@ export async function prepareDryRun(
   }
   const scopedMessages = !advancedMemoryEnabled && startIdx > 0 ? allChatMessages.slice(startIdx) : allChatMessages;
   let chatMessages = supportsHiddenFromAI
-    ? scopedMessages.filter((message: any) => !isMessageHiddenFromAI(message))
+    ? scopedMessages.filter((message: any) => !isMessageHiddenFromAI({ extra: historyExtra(message) }))
     : scopedMessages;
   const regenerateMessageId =
     typeof body.regenerateMessageId === "string" && body.regenerateMessageId.trim()
@@ -458,8 +465,7 @@ export async function prepareDryRun(
   // A dry run without tracker injection sends no live values, so the cards keep theirs.
   const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
     agentsEnabled: dryRunChatEnableAgents && resolvedInjectTrackers,
-    activeAgentIds: dryRunActiveAgentIds,
-    personaFieldSettings,
+    ...shownTrackers,
     characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
     readSnapshot: readGameSnapshot,
   });
@@ -607,7 +613,7 @@ export async function prepareDryRun(
     ...visionCaptionSettings(await readFeatureModelConnections(db)),
   };
   const imageCaptioning = chatMessages.some(
-    (m: any) => extractImageAttachmentDataUrls(parseExtra(m.extra).attachments as PromptAttachment[]).length,
+    (m: any) => extractImageAttachmentDataUrls(historyExtra(m).attachments as PromptAttachment[]).length,
   )
     ? await resolveImageCaptioningRuntime(imageCaptioningArgs)
     : DISABLED_IMAGE_CAPTIONING;
@@ -616,23 +622,25 @@ export async function prepareDryRun(
   const chatSpeakerNames =
     chatMode === "conversation" &&
     chatMessages.some((m: any) =>
-      (parseExtra(m.extra).attachments as PromptAttachment[] | undefined)?.some(isSentVideoAttachment),
+      (historyExtra(m).attachments as PromptAttachment[] | undefined)?.some(isSentVideoAttachment),
     )
       ? await resolveChatSpeakerNames(chars, chat)
       : [];
   let mappedMessages: DryRunPromptMessage[] = [];
   for (const m of chatMessages as any[]) {
-    const extra = parseExtra(m.extra);
+    const row = promptRow(m);
+    const { extra } = row;
     const personaSnapshotName = m.role === "user" ? readPersonaSnapshotName(extra) : null;
     const attachments = extra.attachments as PromptAttachment[] | undefined;
     const { content, images, files } = await resolvePromptAttachmentInputs({
-      content: chatMode === "roleplay" ? conversationPromptHistoryContent(m, chatMode) : ((m.content as string) ?? ""),
+      content:
+        chatMode === "roleplay" ? conversationPromptHistoryContent(row, chatMode) : ((m.content as string) ?? ""),
       attachments,
       imageCaptioning,
       signal: captionSignal,
     });
-    const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(m);
-    const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(m);
+    const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(row);
+    const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(row);
     const providerMetadata = pastReasoning.get(m.id);
     mappedMessages.push({
       id: typeof m.id === "string" ? m.id : null,
@@ -647,7 +655,7 @@ export async function prepareDryRun(
         m.role === "user" && m.id === latestReplyUserMessageId,
       ),
       contextKind: "history" as const,
-      characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
+      ...promptHistorySpeaker({ role: m.role, characterId: m.characterId, extra }),
       ...(personaSnapshotName ? { personaSnapshotName } : {}),
       ...(hiddenFromAICharacterIds.length ? { hiddenFromAICharacterIds } : {}),
       ...(conversationStartForCharacterIds.length ? { conversationStartForCharacterIds } : {}),
@@ -664,7 +672,6 @@ export async function prepareDryRun(
     applyAllSegmentEdits(mappedMessages, chatMeta, chatMessages);
   }
 
-  // Build prompt messages
   let finalMessages: DryRunPromptMessage[] = [];
   // Blocks injected at a depth (World Info @depth, the Author's Note). Post-processing can merge them into a
   // nearby user message; Peek prompt uses these to name them inside it. Never sent to the provider.
@@ -698,7 +705,7 @@ export async function prepareDryRun(
     dryRunGroupChatMode === "individual" &&
     Boolean(promptTargetCharacterId) &&
     !impersonate;
-  // #9425: the responder's prompt also gets the others' Public Faces, after scoping like a generation.
+  // #9425: the responder's prompt also gets the others' Public faces, after scoping like a generation.
   const sendOtherPublicFaces = deferGroupPromptRegex && chatMeta.groupPublicFacesEnabled === true;
   // What each character's card adds to this preview, so scoping drops exactly the others' (#9904).
   const promptCardTexts = createPromptCardTexts();
@@ -719,12 +726,13 @@ export async function prepareDryRun(
       ? whisperTargetId
       : null;
   // Like the live route, only messages from the latest conversation start on can keep a whisper.
+  const promptHistory = chatMode === "roleplay" ? chatMessages.map(promptRow) : chatMessages;
   const conversationStart = chatMessages
-    .map((message) => parseExtra(message.extra).isConversationStart === true)
+    .map((message) => historyExtra(message).isConversationStart === true)
     .lastIndexOf(true);
   const hiddenWhisperIds =
     whisperViewerId && audienceCharacterIds.length === 1 && audienceCharacterIds[0] === whisperViewerId
-      ? roleplayHiddenWhisperMessageIds(chatMessages.slice(Math.max(0, conversationStart)), whisperViewerId)
+      ? roleplayHiddenWhisperMessageIds(promptHistory.slice(Math.max(0, conversationStart)), whisperViewerId)
       : new Set<string>();
   if (advancedMemoryEnabled) {
     // Impersonation reads memory as its owner, without one character's knowledge range, as the live route does.
@@ -746,7 +754,11 @@ export async function prepareDryRun(
     ]);
     // A hidden message keeps its whisper inside the same window as in the live prompt,
     // where only messages shown before memory selection can end it.
-    const globallyHidden = new Set(chatMessages.filter(isMessageHiddenFromAI).map((message) => message.id));
+    const globallyHidden = new Set(
+      chatMessages
+        .filter((message) => isMessageHiddenFromAI({ extra: historyExtra(message) }))
+        .map((message) => message.id),
+    );
     const windowStart = keptWindowStart(
       mappedMessages,
       (message) => !!message.id && allowedIds.has(message.id),
@@ -952,6 +964,14 @@ export async function prepareDryRun(
             ? parameters.reasoningEffort
             : (parsePresetParameters(effectivePreset.parameters).reasoningEffort ?? null),
   });
+  const personaStatBars = configuredPersonaStatBars(persona?.personaStats);
+  const personaStatEffects = shownPersonaStatEffects({
+    chatEnableAgents:
+      dryRunChatEnableAgents && (promptParts ? promptParts.includeTrackers === true : resolvedInjectTrackers),
+    ...shownTrackers,
+    latestGameState: await readGameSnapshot(),
+    personaStatBars,
+  });
   const promptMacroContext = await buildPromptMacroContext({
     db,
     worldState: await readGameSnapshot(),
@@ -983,6 +1003,7 @@ export async function prepareDryRun(
       // Author's notes, a chat's own system or Game prompt, and the preset's mode prompts.
       JSON.stringify(chatMeta),
       effectivePreset ? JSON.stringify(effectivePreset) : "",
+      ...personaStatEffects,
     ],
     nameCharacterReferences: !(
       !promptParts &&
@@ -1047,6 +1068,7 @@ export async function prepareDryRun(
       presetRecord: effectivePresetRecord,
       promptParts,
       activeChatSummary,
+      personaStatEffects,
     });
   // Same claim as the live route: preset variables outrank chat variables but
   // their values arrive with the assembler, after history is resolved.
@@ -1063,6 +1085,7 @@ export async function prepareDryRun(
     messages: T[],
   ): T[] => resolvePromptMessageMacros(messages, promptMacroContext, historyMacroProfilesById);
   const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
+  const readPersonaStatEffect = personaStatEffectReader(resolvePromptMacros);
   // The Conversation prompt and its {{outlet::…}} placeholders, filled after a lorebook step below (#10934).
   const conversationPromptTemplate =
     chatMode === "conversation"
@@ -1202,13 +1225,14 @@ export async function prepareDryRun(
         return buildCommittedTrackerContextBlock({
           presentRange,
           chatEnableAgents: includeTrackers && dryRunChatEnableAgents,
-          activeAgentIds: dryRunActiveAgentIds,
+          ...shownTrackers,
           latestGameState: snap,
           beholderState: dryRunBeholderState,
           chatMetadata: chatMeta,
           wrapFormat: trackerWrapFormat,
           characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
-          personaFieldSettings,
+          personaStatBars,
+          readPersonaStatEffect,
         });
       },
       advancedMemoryEnabled,
@@ -1226,6 +1250,7 @@ export async function prepareDryRun(
     const eligibleTypes = buildRuntimeAgentSectionEligibleTypes({
       enableAgents: dryRunChatEnableAgents,
       activeAgentIds: dryRunActiveAgentIds,
+      customAgentTrackers: shownTrackers.customAgentTrackers,
       chatMode: chatMode as "roleplay" | "conversation" | "game",
       configuredAgents: (await agentsStore.list()).filter((agent) => !isAgentConfigDeleted(agent.settings)),
     });
@@ -1271,7 +1296,10 @@ export async function prepareDryRun(
       individualGroupTurns: deferGroupPromptRegex,
       cardTexts: promptCardTexts,
       // Injected below, after assembly.
-      sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
+      sharedReferenceSources: [
+        ...(typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : []),
+        ...personaStatEffects,
+      ],
       personaId,
       personaName,
       personaDescription,
@@ -1355,6 +1383,7 @@ export async function prepareDryRun(
   if (modePresetParameters) applyDryRunParameterOverrides(parameters, modelAccessPolicy, modePresetParameters);
   applyDryRunParameterOverrides(parameters, modelAccessPolicy, connectionParams);
   applyDryRunParameterOverrides(parameters, modelAccessPolicy, chatParams);
+  const promptWindow = { maxContext: parameters.effectiveMaxContext, maxTokens: parameters.maxTokens };
 
   if (!finalMessages.length) {
     // No (or skipped) preset: fall back to raw mapped messages without any agent/tool behavior.
@@ -1363,6 +1392,7 @@ export async function prepareDryRun(
       role: m.role,
       content: m.content,
       characterId: m.characterId,
+      ...(m.name ? { name: m.name } : {}),
       ...(m.contextKind ? { contextKind: m.contextKind } : {}),
       ...(m.whisperSourceId ? { whisperSourceId: m.whisperSourceId } : {}),
       ...(m.providerMetadata ? { providerMetadata: m.providerMetadata } : {}),
@@ -1386,8 +1416,12 @@ export async function prepareDryRun(
         deferConditionalOperand: (operand) => isContextConditionOperand(operand) || isOutletConditionOperand(operand),
       },
     );
+    const conversationSystemPrompt = formatConversationInstructionsForWrap(
+      `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+      wrapFormat,
+    );
     // The story this chat belongs to, the time its characters go by and the other chats they are in, as the live route
-    // reads them (#10961). The unsaved message counts as sent.
+    // reads them (#10961), within the room it has for them. The unsaved message counts as sent.
     const { connectedChatBlock, contextBlock, storyCommands } = await resolveConversationPreviewContext({
       chat,
       chatMeta,
@@ -1405,6 +1439,10 @@ export async function prepareDryRun(
       impersonate:
         impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
       wrapFormat,
+      messageBudget: linkedTextBudget(
+        [{ role: "system", content: conversationSystemPrompt }, ...finalMessages],
+        promptWindow,
+      ),
     });
     previewContextBlock = contextBlock;
     const awarenessBlock =
@@ -1421,20 +1459,17 @@ export async function prepareDryRun(
             ),
             personaName,
             userMessage,
-            1500,
+            linkedTextBudget(
+              [{ role: "system", content: `${conversationSystemPrompt}${connectedChatBlock ?? ""}` }, ...finalMessages],
+              promptWindow,
+            ),
             resolveConversationTimeZone(chatMeta),
             wrapFormat,
           )
         : null;
     if (awarenessBlock) insertBeforeFirstTurn(finalMessages, { role: "system" as const, content: awarenessBlock });
     finalMessages = [
-      {
-        role: "system" as const,
-        content: formatConversationInstructionsForWrap(
-          `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
-          wrapFormat,
-        ),
-      },
+      { role: "system" as const, content: conversationSystemPrompt },
       ...finalMessages,
       ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
     ];
@@ -1570,6 +1605,7 @@ export async function prepareDryRun(
     personaName,
     characterName: characterNameLookup(chars),
     regenerateMessageId: regenerateMessageId ?? null,
+    window: promptWindow,
   });
 
   // Optional injection: tracker context (read-only snapshot)
@@ -1588,9 +1624,10 @@ export async function prepareDryRun(
       beholderState: dryRunBeholderState,
       chatMetadata: chatMeta,
       chatEnableAgents: resolvedInjectTrackersForRun && dryRunChatEnableAgents,
-      activeAgentIds: dryRunActiveAgentIds,
+      ...shownTrackers,
       characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
-      personaFieldSettings,
+      personaStatBars,
+      readPersonaStatEffect,
       presentRange,
       placeSection: (agentType, content) => {
         const tokens = trackerSectionTokens.get(agentType);
@@ -1617,7 +1654,10 @@ export async function prepareDryRun(
     },
     db,
     trackerSectionTokens,
-    { claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions) },
+    {
+      claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions),
+      window: promptWindow,
+    },
   );
   lorebookImageEntries = [
     ...lorebookImageEntries,
@@ -1655,7 +1695,7 @@ export async function prepareDryRun(
       promptCardTexts,
     );
     // #9425: the same block a generation adds for this responder, after scoping like there. #10253: in the
-    // preset's Others' Public Faces slot when it has one.
+    // preset's Others' public faces slot when it has one.
     if (sendOtherPublicFaces && promptTargetCharacterId) {
       placeOtherPublicFacesBlock(
         finalMessages,
@@ -1713,7 +1753,7 @@ export async function prepareDryRun(
   if (chatMode === "roleplay") {
     appendRoleplayWhispers(
       finalMessages,
-      chatMessages,
+      promptHistory,
       impersonate
         ? { id: persona?.id ?? "user", kind: "persona" }
         : whisperViewerId
@@ -1722,11 +1762,12 @@ export async function prepareDryRun(
       characterIds.includes(chatMeta.roleplayCommandNarratorId as string)
         ? (chatMeta.roleplayCommandNarratorId as string)
         : null,
+      !impersonate && (allCharacterIds.length <= 1 || dryRunGroupChatMode !== "individual"),
     );
     if (!impersonate) {
       appendRoleplayMessageNotes(
         finalMessages,
-        chatMessages,
+        promptHistory,
         whisperViewerId ? { id: whisperViewerId, kind: "character" } : null,
       );
     }
@@ -1815,7 +1856,7 @@ export async function prepareDryRun(
   await appendLorebookImageMessages(finalMessages, lorebookImageEntries, {
     rememberImage: (dataUrl) => referenceImages.add(dataUrl),
   });
-  // Mirror the real send path: the prompt ends on the Assistant Prefill, after everything above.
+  // Mirror the real send path: the prompt ends on the Assistant prefill, after everything above.
   const prefillTurn = endPromptOnAssistantPrefill(
     finalMessages,
     !impersonate && parameters.assistantPrefill.trim()
@@ -1895,7 +1936,7 @@ export async function prepareDryRun(
       });
     }
   } catch (err) {
-    logger.error(err, "[dryRun] Advanced Memory preparation failed");
+    logger.error(err, "[dryRun] Advanced memory preparation failed");
     return { status: 500, error: err instanceof Error ? err.message : "Dry run memory preparation failed" };
   }
   const fitPreview = () =>
@@ -1969,6 +2010,8 @@ export async function prepareDryRun(
     complete: async (signal, onToken) => {
       if (advancedContext)
         await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
+      // The client may have left while the run was prepared; then the provider is not asked at all.
+      signal.throwIfAborted();
       return provider.chatComplete(
         providerMessages as any,
         dryRunChatOptions({

@@ -2,7 +2,7 @@
 // State Editor and Agent Suite. Lines never wrap, so each number stays beside
 // its line; the gutter scrolls with the textarea.
 // Tokens are coloured by a highlight layer behind a transparent textarea, so
-// typing, the caret, selection and the line numbers behave exactly as before.
+// typing, the caret, selection and the line numbers stay the textarea's own.
 import { useMemo, useRef, type RefObject } from "react";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
@@ -73,19 +73,14 @@ export function StateJsonField({
   const tokens = useMemo(() => tokenizeStateJson(value), [value]);
   // Touch devices bump textareas to 1rem (no iOS zoom, see globals.css); the gutter follows so the
   // numbers stay on their lines.
-  const typeClass = cn(
-    "font-mono leading-relaxed [@media(pointer:coarse)]:text-base",
-    compact ? "text-[0.625rem]" : "text-xs",
-  );
+  const typeClass = cn("font-mono leading-relaxed [@media(pointer:coarse)]:text-base", compact ? "text-xs" : "text-sm");
 
   return (
     <div
       className={cn(
-        "grid overflow-hidden rounded-lg bg-[var(--background)] ring-1 focus-within:ring-2",
+        "mari-chrome-field grid overflow-hidden p-0",
         compact ? "grid-cols-[2.25rem_minmax(0,1fr)]" : "grid-cols-[2.75rem_minmax(0,1fr)]",
-        invalid
-          ? "ring-[var(--marinara-app-accent-static)]/50 focus-within:ring-[var(--marinara-app-accent-static)]/70"
-          : "ring-[var(--border)] focus-within:ring-[var(--ring)]",
+        invalid && "!border-[var(--destructive)]",
         disabled && "opacity-60",
         className,
       )}
@@ -94,7 +89,8 @@ export function StateJsonField({
         ref={gutterRef}
         aria-hidden="true"
         className={cn(
-          "select-none overflow-hidden border-r border-[var(--border)]/60 bg-[var(--secondary)]/40 py-2 pr-2 pl-1 text-right text-[var(--muted-foreground)]/70",
+          // Its numbers never make the field taller than the textarea, or the layers stop scrolling together.
+          "select-none overflow-hidden [contain:size] border-r border-[var(--border)]/60 bg-[var(--secondary)]/40 py-2 pr-2 pl-1 text-right text-[var(--muted-foreground)]/70",
           typeClass,
         )}
       >

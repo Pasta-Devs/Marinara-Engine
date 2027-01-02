@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CapabilityPackageUpdate } from "@marinara-engine/shared";
 import { useCapabilityCatalog } from "../../hooks/use-capability-packages";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
@@ -76,17 +77,20 @@ export function AgentUpdateDialog({
         updated > 0 && localizeUi("ui.agents.agentupdatedialog.updatedCount", { count: updated }),
         failed > 0 && localizeUi("ui.agents.agentupdatedialog.failedCount", { count: failed }),
         restartNames.length > 0 &&
-          localizeUi("ui.agents.agentupdatedialog.namesNeedRestart", {
-            names: restartNames.join(", "),
-            count: restartNames.length,
-          }),
+          localizeUi(
+            RUNS_ON_PHONE
+              ? "ui.agents.agentupdatedialog.namesReopenApp"
+              : "ui.agents.agentupdatedialog.namesNeedRestart",
+            { names: restartNames.join(", "), count: restartNames.length },
+          ),
       ]
     : [
         localizeUi("ui.agents.agentupdatedialog.updateCount", { count: updates.length }),
         updates.some((update) => update.restartRequired) &&
-          localizeUi("ui.agents.agentupdatedialog.restartCount", {
-            count: updates.filter((update) => update.restartRequired).length,
-          }),
+          localizeUi(
+            RUNS_ON_PHONE ? "ui.agents.agentupdatedialog.reopenAppCount" : "ui.agents.agentupdatedialog.restartCount",
+            { count: updates.filter((update) => update.restartRequired).length },
+          ),
       ];
 
   return (
@@ -173,7 +177,11 @@ export function AgentUpdateDialog({
                       <span className="text-sm font-semibold text-[var(--foreground)]">{update.name}</span>
                       {update.restartRequired && (
                         <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                          {localizeUi("ui.agents.agentupdatedialog.restartTag")}
+                          {localizeUi(
+                            RUNS_ON_PHONE
+                              ? "ui.agents.agentupdatedialog.reopenAppTag"
+                              : "ui.agents.agentupdatedialog.restartTag",
+                          )}
                         </span>
                       )}
                     </span>

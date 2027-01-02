@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { runInNewContext } from "node:vm";
 import { PERSONAL_EXTENSION_DICE_LIMITS } from "../../../packages/shared/dist/index.js";
 import type {

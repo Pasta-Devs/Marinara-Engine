@@ -294,7 +294,6 @@ export async function saveSpriteUpload(
     }
     if (expression.length > 160) throw new SpriteRequestError(400, "Expression label must be at most 160 characters");
 
-    // Parse base64
     let base64 = body.image;
     let ext = "png";
     if (base64.startsWith("data:")) {

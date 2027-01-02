@@ -207,15 +207,11 @@ function waitForPlaybackDelay(delayMs: number | undefined, signal: AbortSignal):
   });
 }
 
-// #5889: Safari rejects play() with NotAllowedError when there is no live
-// user activation - autoplay firing after generation, and even manual play
-// once the awaited synthesis fetch has left the click's synchronous window.
-// The old loop treated that as "wait until the tab is visible and focused",
-// which it already was, so it retried with zero backoff forever: a promise
-// and DOMException per iteration until the tab froze and WebKit killed it.
-// No retry can succeed without a NEW gesture, so a blocked visible tab now
-// waits for one - the retried play() then lands inside that gesture's
-// transient activation and is allowed.
+// #5889: Safari rejects play() with NotAllowedError when there is no live user activation -
+// autoplay firing after generation, and even manual play once the awaited synthesis fetch has left
+// the click's synchronous window. No retry can succeed without a NEW gesture, and retrying without
+// backoff freezes the tab, so a blocked visible tab waits for one: the retried play() then lands
+// inside that gesture's transient activation and is allowed.
 const MAX_PLAY_ATTEMPTS = 20;
 const PLAY_RETRY_FLOOR_MS = 250;
 
@@ -323,7 +319,7 @@ export async function playWhenAvailable(
     } catch (err) {
       attempts += 1;
       if (attempts >= MAX_PLAY_ATTEMPTS) {
-        throw err instanceof Error ? err : new Error("Browser blocked audio playback");
+        throw err instanceof Error ? err : new Error(translate("tts.errors.blocked"));
       }
       // Only the autoplay-policy rejection is retryable - a decode or
       // not-supported failure does not heal by waiting or foregrounding.
@@ -406,7 +402,7 @@ class TTSService {
   }
 
   private async readError(res: Response): Promise<string> {
-    const fallback = `TTS request failed (${res.status})`;
+    const fallback = translate("tts.errors.requestFailedStatus", { status: res.status });
     const raw = await res.text().catch(() => "");
     if (!raw.trim()) return fallback;
 
@@ -419,6 +415,10 @@ class TTSService {
           ? translate("tts.errors.timeoutConnection", { seconds, name: data.connectionName })
           : translate("tts.errors.timeout", { seconds });
       }
+      if (data.code === "tts_voice_not_found" && typeof data.voice === "string") {
+        return translate("tts.errors.voiceNotFound", { voice: data.voice });
+      }
+      if (data.code === "tts_openai_model_ended") return translate("tts.openAiModelEnds");
       const error = typeof data.error === "string" ? data.error : "";
       const detail = typeof data.detail === "string" ? data.detail : "";
       const message = typeof data.message === "string" ? data.message : "";
@@ -590,7 +590,7 @@ class TTSService {
         this.setState("idle");
         return;
       }
-      const error = err instanceof Error ? err : new Error("TTS request failed");
+      const error = err instanceof Error ? err : new Error(translate("tts.errors.requestFailed"));
       this.lastError = error.message;
       this.setState("error");
       if (options.throwOnError) throw error;
@@ -637,7 +637,7 @@ class TTSService {
       // decode error with the abort message.
       this.audio = null;
       this.cleanup();
-      this.lastError = "Audio playback failed";
+      this.lastError = translate("tts.errors.playbackFailed");
       this.setState("error");
       // A decode error can land while playWhenAvailable is parked waiting for
       // a user gesture; aborting (not merely dropping) the controller is what
@@ -659,7 +659,7 @@ class TTSService {
         this.abortController = null;
       }
       this.cleanup();
-      const error = err instanceof Error ? err : new Error("Browser blocked audio playback");
+      const error = err instanceof Error ? err : new Error(translate("tts.errors.blocked"));
       this.lastError = error.message;
       this.setState("error");
       if (options.throwOnError) throw error;
@@ -729,7 +729,7 @@ class TTSService {
         });
         return { ok: true, blob, request, index };
       } catch (err) {
-        return { ok: false, error: toError(err, "TTS request failed"), request, index };
+        return { ok: false, error: toError(err, translate("tts.errors.requestFailed")), request, index };
       }
     };
 
@@ -818,7 +818,7 @@ class TTSService {
             // abort synchronously rejects the parked playWhenAvailable, and a
             // fail() after that would hit an already-settled promise, letting
             // the sequence continue as if the decode error never happened.
-            fail(new Error("Audio playback failed"));
+            fail(new Error(translate("tts.errors.playbackFailed")));
             // Then release the parked gesture listeners.
             abortController.abort();
           }
@@ -840,7 +840,7 @@ class TTSService {
             runChunkStart();
             this.setState("playing", request.activeId ?? id ?? null);
           })
-          .catch((err) => fail(toError(err, "Browser blocked audio playback")));
+          .catch((err) => fail(toError(err, translate("tts.errors.blocked"))));
       });
     };
 
@@ -1062,7 +1062,7 @@ class TTSService {
       .catch((err) => {
         if (this.audio !== audio || this.currentObjectUrl !== objectUrl) return;
         this.cleanup();
-        const error = err instanceof Error ? err : new Error("Browser blocked audio playback");
+        const error = err instanceof Error ? err : new Error(translate("tts.errors.blocked"));
         this.lastError = error.message;
         this.setState("error");
       });
@@ -1084,7 +1084,7 @@ class TTSService {
       .catch((err) => {
         if (this.audio !== audio || this.currentObjectUrl !== objectUrl) return;
         this.cleanup();
-        const error = err instanceof Error ? err : new Error("Browser blocked audio playback");
+        const error = err instanceof Error ? err : new Error(translate("tts.errors.blocked"));
         this.lastError = error.message;
         this.setState("error");
       });

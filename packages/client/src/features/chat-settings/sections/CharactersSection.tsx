@@ -38,7 +38,6 @@ interface CharactersSectionProps {
   getCharacterInfo: (c: CastCardLike) => CharacterDisplayInfo;
   charName: (c: CastCardLike) => string;
   charTitle: (c: CastCardLike) => string | null;
-  onboardingByCharacterId: Map<string, CardOnboarding>;
   onboardingCardQuestionsById: Map<string, { character: CastCharacter; cardOnboarding: CardOnboarding }>;
   setOnboardingQuestionsCharacterId: (characterId: string) => void;
   rememberSettingsReturn: () => void;
@@ -70,7 +69,6 @@ export function CharactersSection({
   getCharacterInfo,
   charName,
   charTitle,
-  onboardingByCharacterId,
   onboardingCardQuestionsById,
   setOnboardingQuestionsCharacterId,
   rememberSettingsReturn,
@@ -99,8 +97,8 @@ export function CharactersSection({
     const isInactive = inactiveCharacterIds.includes(charId);
     if (!isInactive && activeCharacterIds.length <= 1) {
       void showAlertDialog({
-        title: "Keep one character active",
-        message: "At least one character needs to stay active so the chat has someone to respond.",
+        title: t("ui.chat.chatsettingsdrawer.keepOneCharacterActive"),
+        message: t("ui.chat.chatsettingsdrawer.keepOneCharacterActiveMessage"),
       });
       return;
     }
@@ -279,7 +277,6 @@ export function CharactersSection({
         </div>
       )}
 
-      {/* Add character picker */}
       <button
         ref={addCharBtnRef}
         onClick={() => setShowCharPicker((open) => !open)}
@@ -298,18 +295,7 @@ export function CharactersSection({
         onChange={toggleChangedCharacter}
         exclude={PICKER_EXCLUDED_IDS}
         busy={updateChat.isPending || roomRosterPending}
-        badge={(id) =>
-          onboardingByCharacterId.has(id) ? (
-            <span
-              role="img"
-              aria-label={localizeUi("ui.characters.onboarding.hasOnboarding")}
-              title={localizeUi("ui.characters.onboarding.hasOnboarding")}
-              className="shrink-0 text-[var(--primary)]"
-            >
-              <UserPlus size="0.75rem" />
-            </span>
-          ) : null
-        }
+        badge="onboarding"
         onPickGroup={(ids) => {
           if (hostedRoom) void changeRoomCharacters(ids, []);
           else updateChat.mutate({ id: chat.id, characterIds: [...chatCharIds, ...ids] });

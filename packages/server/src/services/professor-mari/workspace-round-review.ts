@@ -88,6 +88,31 @@ export function shouldDeferRoundMutations(args: {
   );
 }
 
+/**
+ * #11470: a round that sends a change beside lookups wrote the change before it knew what they return. The first time
+ * in a run only the lookups run, and she is told this. What she sends next is held as any change is.
+ */
+export const CHANGE_AFTER_LOOKUPS_PROMPT =
+  "Only the lookups in your last response ran. The change beside them is not held and not applied, because you wrote it before you saw their results. Read the results now. If the change is still right, send it again, corrected where the results call for it, with your words for the user in the same response. It waits for their Accept then.";
+/** The trace's line for such a round. Its words are not shown: they can speak of a change that waits, and none does. */
+export const CHANGE_AFTER_LOOKUPS_STATUS =
+  "Ran the lookups first. The change sent beside them was neither held nor applied.";
+/** A final answer that says a change waits when none does is sent back with this once, then replaced. */
+export const NOTHING_HELD_PROMPT =
+  "Nothing is held and no change card exists. Either make the change now with the tools, or say plainly that it was not made.";
+export const NOTHING_HELD = "I did not make or hold any change. Ask me again if you want it made.";
+
+/** Not after an applied change: a summary of real work must not be replaced by "nothing changed". */
+export function claimsHeldChangeInVain(text: string, results: readonly WorkspaceCommandResult[]): boolean {
+  return (
+    workspaceTextClaimsHeldChange(text) &&
+    !results.some(
+      (result) =>
+        result.success && isMutatingWorkspaceCommand({ id: result.id, name: result.name, arguments: result.input }),
+    )
+  );
+}
+
 export type RoundClaimDecision =
   | { kind: "continue" }
   /** #8711: keep the round's words; the reply carries the notice that nothing was changed (closingAnswerGetsNotice). */

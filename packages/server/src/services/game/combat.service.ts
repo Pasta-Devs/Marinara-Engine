@@ -103,9 +103,7 @@ export interface AttackResult {
   /** True when the action restored HP instead of damaging the target */
   isHeal?: boolean;
   skillName?: string;
-  /** Elemental reaction triggered (if any) */
   reaction?: ReactionResult | null;
-  /** Element used in the attack (if any) */
   element?: string;
 }
 
@@ -456,7 +454,6 @@ export function rollInitiative(combatants: CombatantStats[]): InitiativeEntry[] 
   return entries.sort((a, b) => b.total - a.total);
 }
 
-/** Calculate a single attack from attacker against defender. */
 export function resolveAttack(
   attacker: CombatantStats,
   defender: CombatantStats,
@@ -464,7 +461,6 @@ export function resolveAttack(
   elementPreset?: string | WorldElementSet,
   weather?: CombatWeather,
 ): AttackResult {
-  // Attack roll: 1d20 + attack stat modifier
   const attackMod = classicAttackModifier(attacker.attack, weather, attacker);
   const rawAttackD20 = rollDice("1d20").total;
   const attackRoll = rawAttackD20 + attackMod;
@@ -475,15 +471,11 @@ export function resolveAttack(
 
   const isMiss = attackRoll < defenseRoll;
 
-  // Critical hit check (natural 20 or attack roll exceeds defense by 10+)
   const isCritical = !isMiss && (rawAttackD20 === 20 || attackRoll - defenseRoll >= 10);
 
-  // Damage calculation
   let rawDamage = 0;
   if (!isMiss) {
-    // Base damage: attack stat scaled by level
     const baseDamage = Math.max(1, Math.floor(attacker.attack * (1 + attacker.level * 0.1)));
-    // Dice component: scales with level
     const damageDice = rollDice(`${Math.max(1, Math.floor(attacker.level / 2))}d6`).total;
     rawDamage = baseDamage + damageDice;
 
@@ -494,14 +486,12 @@ export function resolveAttack(
   const mitigated = Math.min(rawDamage, mitigation);
   let finalDamage = Math.max(0, rawDamage - mitigated);
 
-  // Difficulty scaling
   if (attacker.side === "enemy")
     finalDamage = Math.floor(finalDamage * ENEMY_DAMAGE_MULTIPLIERS[normalizeGameDifficulty(difficulty)]);
   finalDamage = Math.floor(
     finalDamage * weatherDamageMultiplier(weather, attacker.element, elementSetOf(elementPreset)),
   );
 
-  // Apply status effect modifiers
   if (attacker.statusEffects) {
     for (const effect of attacker.statusEffects) {
       if (effect.stat === "attack") finalDamage = Math.max(0, finalDamage + effect.modifier);
@@ -513,7 +503,6 @@ export function resolveAttack(
     }
   }
 
-  // Elemental reaction chain
   let reaction: ReactionResult | null = null;
   if (attacker.element && !isMiss) {
     const { reaction: r, newAura } = resolveElementApplication(
@@ -738,7 +727,6 @@ export function resolveCombatRound(
   const defendingIds = directed?.defendingIds ?? new Set<string>();
   const controlledPlayerId = controlledId ?? combatants.find((c) => c.hp > 0 && c.side === "player")?.id ?? null;
 
-  // Each combatant acts in initiative order
   for (const entry of initiative) {
     const attacker = combatants.find((c) => c.id === entry.id);
     if (!attacker || attacker.hp <= 0) continue;
@@ -928,7 +916,6 @@ export function resolveCombatRound(
 
     target.defense = originalDefense;
 
-    // Collect reactions for narration
     if (result.reaction) {
       reactions.push({
         attackerId: attacker.id,
@@ -938,7 +925,6 @@ export function resolveCombatRound(
       });
     }
 
-    // Apply damage
     target.hp = result.remainingHp;
   }
 

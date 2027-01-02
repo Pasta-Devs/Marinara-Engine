@@ -2,7 +2,7 @@ import { eq, desc, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, chats, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
+import { decryptConnectionKey, encryptApiKey, withCleanKeys } from "../../utils/crypto.js";
 import { maskConnectionHeaderSecrets, sealConnectionHeaderSecrets } from "../../utils/stored-secrets.js";
 import {
   MAX_PINNED_MODELS,
@@ -17,7 +17,10 @@ import {
   parsePinnedModels,
   rankModelMoveCandidates,
   relevantGenerationParameters,
+  rememberListedReasoning,
+  REASONING_LIST_PROVIDERS,
   supportsSubscriptionUsageWidget,
+  type AcceptedReasoning,
   type CreateConnectionInput,
   type GenerationParameterContext,
   type GenerationParameterKey,
@@ -35,6 +38,7 @@ import {
   getConnectionAccount,
   hasForeignEmbeddingHost,
   isBlockedByAccount,
+  requestEndpoint,
   linkConnectionAccounts,
   mirrorToAccountPeers,
   syncAccountBudget,
@@ -42,6 +46,12 @@ import {
   type ConnectionAccountRow,
   type ConnectionRow,
 } from "./connection-accounts.storage.js";
+import {
+  isProviderRefused,
+  maySendTo,
+  mayUseConnectionAt,
+  requireProviderPermission,
+} from "../connections/provider-permission.js";
 import { clearConnectionRateLimit, setConnectionRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { logger } from "../../lib/logger.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -72,7 +82,7 @@ function withDecryptedKey<
   return {
     ...row,
     ...(own ? { baseUrl: own, connectionBaseUrl: row.baseUrl } : {}),
-    apiKey: decryptApiKey(row.apiKeyEncrypted),
+    apiKey: decryptConnectionKey(row.apiKeyEncrypted),
   };
 }
 
@@ -134,6 +144,8 @@ const SAVED_MODEL_EXTRA_FIELDS = [
   "capabilities",
   "subscriptionIncluded",
   "inputTokenMultiplier",
+  "workers",
+  "queued",
   "pricing",
   "inputModalities",
   "outputModalities",
@@ -223,6 +235,29 @@ export function catalogOf(
 ): SavedConnectionModelList | null {
   const shared = row.accountId && account?.id === row.accountId ? readAccountCatalogs(account)[row.provider] : null;
   return shared ?? readSavedModelList(row);
+}
+
+/** The saved lists the request side already knows, by Model, so an unchanged list is not parsed again. */
+const knownReasoningLists = new Map<string, readonly unknown[]>();
+
+/**
+ * Tell the request side which Reasoning Effort settings the row's saved model list reports, the same ones the parameter
+ * panel shows. The whole list, because a chat may run another model of the Connection.
+ */
+function syncListedReasoning(
+  row: { id: string; provider?: string; accountId?: string | null; savedModels?: unknown },
+  account: ConnectionAccountRow | null,
+): void {
+  const provider = row.provider ?? "";
+  if (!REASONING_LIST_PROVIDERS.has(provider)) return;
+  const raw = [provider, account?.modelCatalogs, row.savedModels];
+  const known = knownReasoningLists.get(row.id);
+  if (known && raw.every((value, index) => value === known[index])) return;
+  knownReasoningLists.set(row.id, raw);
+  const list = catalogOf({ ...row, provider }, account);
+  for (const model of list?.models ?? []) {
+    rememberListedReasoning(provider, model.id, model.capabilities as AcceptedReasoning | undefined, list!.fetchedAt);
+  }
 }
 
 /** What a Model takes from the Connection it moves to: the key, the usage settings and the review state. */
@@ -477,7 +512,6 @@ function cachesByDefault(provider: unknown): boolean {
   return provider === "openrouter";
 }
 
-/** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 /**
  * Whether a saved Model has settings of its own: a name, tuning or limits the user set. Such a Model
  * stays in "Your models" without its star; a Model with only catalog values goes when its star is removed.
@@ -514,6 +548,7 @@ export function hasOwnModelSettings(
   return false;
 }
 
+/** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 export function withoutSavedModels<T extends Record<string, unknown>>(row: T): Omit<T, "savedModels"> {
   const { savedModels: _savedModels, ...rest } = row;
   return rest;
@@ -557,11 +592,11 @@ export function createConnectionsStorage(db: DB) {
   >(
     row: T,
   ) => {
-    await syncAccountBudget(db, row);
+    const account = await syncAccountBudget(db, row);
+    syncListedReasoning(row, account);
     const keyed = withDecryptedKey(row);
     // A decision Model speaks the protocol of its Connection's vendor (resolveDecisionConnection).
     if (row.provider !== "decision" || !row.accountId) return keyed;
-    const account = await getConnectionAccount(db, row.accountId);
     if (!account) return { ...keyed, account: null };
     return {
       ...keyed,
@@ -605,24 +640,42 @@ export function createConnectionsStorage(db: DB) {
 
     /** Get connection with decrypted API key (for internal use only). */
     async getWithKey(id: string) {
+      const conn = await this.getForKeyCheck(id);
+      return conn && mayUseConnectionAt(requestEndpoint(conn)) ? conn : null;
+    },
+
+    /**
+     * The same for a request that sends the key and nothing a person wrote (a key test, a model list): on a phone it
+     * may go out before the person allowed the provider, but not once they said no.
+     */
+    async getForKeyCheck(id: string) {
       if (id === LOCAL_SIDECAR_CONNECTION_ID) return createLocalSidecarGenerationConnection() as never;
       const conn = await this.getById(id);
       if (!conn || conn.profileImportReviewRequired === "true" || (await isBlockedByAccount(db, conn))) return null;
-      return withKey(conn);
+      return isProviderRefused(requestEndpoint(conn)) ? null : withKey(conn);
     },
 
-    /** Why `getWithKey` returns null for this id: the Model is gone, under review, or its Connection blocks it. */
+    /** Why `getWithKey` returns null for this id: the Model is gone, under review, its Connection blocks it, or a
+     *  phone holds it back until the person allows its provider. */
     async unavailableReason(id: string): Promise<{
-      reason: "deleted" | "review" | "off" | "needs_key";
+      reason: "deleted" | "review" | "off" | "needs_key" | "permission";
       row: ConnectionRow | null;
     } | null> {
       const row = (await this.getById(id)) as ConnectionRow | null;
       if (!row) return { reason: "deleted", row: null };
       if (row.profileImportReviewRequired === "true") return { reason: "review", row };
       const account = row.accountId ? await getConnectionAccount(db, row.accountId) : null;
-      if (!account || !accountBlocksRows(account)) return null;
+      if (!account || !accountBlocksRows(account)) {
+        return maySendTo(requestEndpoint(row)) ? null : { reason: "permission", row };
+      }
       if (account.enabled === "false") return { reason: "off", row };
       return { reason: account.profileImportReviewRequired === "true" ? "review" : "needs_key", row };
+    },
+
+    /** After `getWithKey` returned null: throws the refusal when a phone only waits for the person's permission. */
+    async throwIfHeldBack(id: string): Promise<void> {
+      const unavailable = await this.unavailableReason(id);
+      if (unavailable?.reason === "permission") requireProviderPermission(requestEndpoint(unavailable.row!));
     },
 
     /**
@@ -633,8 +686,8 @@ export function createConnectionsStorage(db: DB) {
     async getManagementToken(id: string) {
       const conn = await this.getById(id);
       if (!conn || conn.profileImportReviewRequired === "true" || (await isBlockedByAccount(db, conn))) return null;
-      if (conn.provider !== "nanogpt") return null;
-      const token = decryptApiKey(conn.managementTokenEncrypted ?? "");
+      if (conn.provider !== "nanogpt" || isProviderRefused(requestEndpoint(conn))) return null;
+      const token = decryptConnectionKey(conn.managementTokenEncrypted ?? "");
       return token ? token : null;
     },
 
@@ -812,7 +865,8 @@ export function createConnectionsStorage(db: DB) {
             ne(apiConnections.profileImportReviewRequired, "true"),
           ),
         );
-      return rows[0] ? withDecryptedKey(rows[0]) : null;
+      const row = rows.find((candidate) => mayUseConnectionAt(requestEndpoint(candidate)));
+      return row ? withDecryptedKey(row) : null;
     },
 
     async getFallbackForAudioGeneration() {
@@ -826,7 +880,8 @@ export function createConnectionsStorage(db: DB) {
             ne(apiConnections.profileImportReviewRequired, "true"),
           ),
         );
-      return rows[0] ? withDecryptedKey(rows[0]) : null;
+      const row = rows.find((candidate) => mayUseConnectionAt(requestEndpoint(candidate)));
+      return row ? withDecryptedKey(row) : null;
     },
 
     /** An old Game or Roleplay profile can retain its former TTS connection ID. */
@@ -841,7 +896,8 @@ export function createConnectionsStorage(db: DB) {
             ne(apiConnections.profileImportReviewRequired, "true"),
           ),
         );
-      return rows[0] ? withDecryptedKey(rows[0]) : null;
+      const row = rows.find((candidate) => mayUseConnectionAt(requestEndpoint(candidate)));
+      return row ? withDecryptedKey(row) : null;
     },
 
     /** Decision defaults are independent of chat, agent, and media defaults. */
@@ -861,6 +917,7 @@ export function createConnectionsStorage(db: DB) {
     },
 
     async create(input: CreateConnectionInput) {
+      input = withCleanKeys(input);
       const id = newId();
       const timestamp = now();
       const providerCategory = defaultCategoryForProvider(input.provider);
@@ -908,6 +965,7 @@ export function createConnectionsStorage(db: DB) {
         imageService: input.imageService ?? null,
         imageEndpointId: input.imageEndpointId ?? null,
         imagePromptInstructions: input.imagePromptInstructions ?? null,
+        imageReferenceConnectionId: input.imageReferenceConnectionId ?? null,
         imageGenerationQuality: input.imageGenerationQuality ?? "auto",
         videoGenerationSource: input.videoGenerationSource ?? null,
         videoService: input.videoService ?? null,
@@ -971,7 +1029,6 @@ export function createConnectionsStorage(db: DB) {
         logger.warn("[connections] Model endpoint is outside account %s: creating a standalone Model", account.id);
       }
       await db.transaction(async (tx) => {
-        // If this is set as default, unset others.
         if (input.isDefault && takesMainDefaults(input.provider)) {
           await tx.update(apiConnections).set({ isDefault: "false" });
           values.fallbackForMain = "false";
@@ -1054,6 +1111,7 @@ export function createConnectionsStorage(db: DB) {
     },
 
     async update(id: string, input: Partial<CreateConnectionInput>) {
+      input = withCleanKeys(input);
       const existing = await this.getById(id);
       if (!existing) return null;
       // A linked row takes its credentials from the account: those fields are ignored here, and the account
@@ -1064,7 +1122,7 @@ export function createConnectionsStorage(db: DB) {
       // chooses that address for this row and it keeps its own key, so the address is saved on the row.
       const keepsKeyOnMove =
         existing.provider === "decision" && (data.decisionSource ?? existing.decisionSource) === "typesafe";
-      // A Music & Sound Effects Model switched to another service (ElevenLabs, SunoAPI, a custom server) takes
+      // A Music & sound effects Model switched to another service (ElevenLabs, SunoAPI, a custom server) takes
       // that service's address and leaves its account below: the account's key is the old service's.
       const audioServiceChanged =
         existing.provider === "audio_generation" &&
@@ -1146,7 +1204,7 @@ export function createConnectionsStorage(db: DB) {
       // keeps only what this save sends.
       if (movedOffAccount) {
         updateFields.apiKeyEncrypted = encryptApiKey(
-          input.apiKey ?? (keepsKeyOnMove ? decryptApiKey(existing.apiKeyEncrypted) : ""),
+          input.apiKey ?? (keepsKeyOnMove ? decryptConnectionKey(existing.apiKeyEncrypted) : ""),
         );
         updateFields.managementTokenEncrypted = encryptApiKey(
           effectiveProvider === "nanogpt" ? (input.managementToken ?? "") : "",
@@ -1161,7 +1219,7 @@ export function createConnectionsStorage(db: DB) {
       if (
         (data.provider !== undefined && data.provider !== existing.provider) ||
         (data.baseUrl !== undefined && data.baseUrl !== existing.baseUrl) ||
-        (data.apiKey !== undefined && data.apiKey !== decryptApiKey(existing.apiKeyEncrypted))
+        (data.apiKey !== undefined && data.apiKey !== decryptConnectionKey(existing.apiKeyEncrypted))
       ) {
         updateFields.savedModels = null;
       }
@@ -1233,6 +1291,9 @@ export function createConnectionsStorage(db: DB) {
       }
       if (data.imagePromptInstructions !== undefined) {
         updateFields.imagePromptInstructions = data.imagePromptInstructions;
+      }
+      if (data.imageReferenceConnectionId !== undefined) {
+        updateFields.imageReferenceConnectionId = data.imageReferenceConnectionId;
       }
       if (data.imageGenerationQuality !== undefined) {
         updateFields.imageGenerationQuality = data.imageGenerationQuality;
@@ -1391,7 +1452,7 @@ export function createConnectionsStorage(db: DB) {
       const timestamp = now();
       await db.insert(apiConnections).values({
         id: newConnId,
-        name: `${source.name} (Copy)`,
+        name: `${source.name} (copy)`,
         provider: source.provider,
         baseUrl: source.baseUrl,
         apiKeyEncrypted: source.apiKeyEncrypted,
@@ -1425,6 +1486,7 @@ export function createConnectionsStorage(db: DB) {
         imageService: source.imageService,
         imageEndpointId: source.imageEndpointId,
         imagePromptInstructions: source.imagePromptInstructions,
+        imageReferenceConnectionId: source.imageReferenceConnectionId,
         imageGenerationQuality: source.imageGenerationQuality,
         videoGenerationSource: source.videoGenerationSource,
         videoService: source.videoService,
@@ -1683,7 +1745,7 @@ export function createConnectionsStorage(db: DB) {
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
         const sameServer =
           !!representative &&
-          decryptApiKey(row.apiKeyEncrypted) === decryptApiKey(account.apiKeyEncrypted) &&
+          decryptConnectionKey(row.apiKeyEncrypted) === decryptConnectionKey(account.apiKeyEncrypted) &&
           sameEndpoint(row, representative);
         // Another key can serve another model list. Without a same-kind peer the Model's catalog still applies when
         // key and address are unchanged (the same server), so it becomes the Connection's catalog for that provider.

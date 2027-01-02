@@ -4,17 +4,18 @@ import { BookOpen, Check } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { useTranslation } from "react-i18next";
-import { readCardOnboarding } from "@marinara-engine/shared";
+import { chatPlayerCardId, personaViewOfCard, readCardOnboarding } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { readCharacterGreetings } from "../../lib/character-greetings";
 import { parseChatMetadata } from "../../lib/chat-display";
-import { resolveGreetingPreview } from "../../lib/chat-macros";
+import { getChatCharacterIds, resolveGreetingPreview } from "../../lib/chat-macros";
 import { readCardWithQuestions } from "../../lib/onboarding-add-card";
 import { cardAnswerValues } from "../../lib/onboarding-preview-highlight";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { useCreateMessage, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { useCharacter, useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCardDetails } from "../../hooks/use-chat-cards";
+import { CardDetailsError } from "../characters/CardDetailsError";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
@@ -55,21 +56,31 @@ export function ChatCharacterDropOptions({
   const createMessage = useCreateMessage(chatId);
   const updateMetadata = useUpdateChatMetadata();
   const needsCharacter = askGreeting || askQuestions;
-  const { data: character, isLoading: characterLoading } = useCharacter(needsCharacter ? characterId : null);
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
-  const { data: personas } = usePersonas();
   // Read live, so the previews show the answers just saved once the chat refreshes. After the
   // drop's `updateChat.mutateAsync` resolved, its onSuccess has already put the server's chat (with
   // the answers it seeded for this card) in the store, and this component mounts after that.
   const activeChat = useChatStore((state) => state.activeChat);
   const chat = activeChat?.id === chatId ? activeChat : null;
+  const playerId = askGreeting ? chatPlayerCardId(chat) : null;
+  const {
+    data: allCharacters,
+    isLoading: cardsLoading,
+    failed,
+  } = useCardDetails(
+    needsCharacter
+      ? [characterId, ...(askGreeting ? getChatCharacterIds(chat) : []), ...(playerId ? [playerId] : [])]
+      : [],
+  );
+  const player = allCharacters.find((card) => card.id === playerId);
+  const personas = player?.library === "persona" ? [personaViewOfCard(player)] : undefined;
   const chatVariables = useMemo(() => readChatVariables(chat?.metadata), [chat?.metadata]);
   const { data: lorebooks = [], isLoading: lorebooksLoading } = useQuery({
     queryKey: lorebookKeys.byCharacter(characterId),
     queryFn: () => api.get<CharacterLorebook[]>(`/lorebooks?characterId=${encodeURIComponent(characterId)}`),
   });
 
-  const characterData = (character as { data?: unknown } | undefined)?.data;
+  const character = allCharacters.find((card) => card.id === characterId);
+  const characterData = character?.data;
   const { greetings, dialogueColor } = useMemo(
     () => (askGreeting ? readCharacterGreetings(characterData) : { greetings: [] }),
     [askGreeting, characterData],
@@ -88,14 +99,17 @@ export function ChatCharacterDropOptions({
   const [saving, setSaving] = useState(false);
   const [questionsDone, setQuestionsDone] = useState(false);
 
-  const loading = (needsCharacter && characterLoading) || lorebooksLoading;
-  const questionsOpen = !loading && cardQuestions !== null && !questionsDone;
-  const hasSomethingToAsk = questionsOpen || greetings.length > 0 || lorebooks.length > 0;
+  const needsCards = needsCharacter && (!character || greetings.length > 0);
+  // The other cards help preview macros. Only the dropped card supplies the greeting and questions.
+  const failedCharacter = failed.find((card) => card.id === characterId);
+  const cardsUnavailable = needsCards && (cardsLoading || !!failedCharacter);
+  const questionsOpen = !lorebooksLoading && cardQuestions !== null && !questionsDone;
+  const hasSomethingToAsk = cardsUnavailable || questionsOpen || greetings.length > 0 || lorebooks.length > 0;
 
   // Nothing to ask about once the character/lorebook data lands: get out of the way.
   useEffect(() => {
-    if (!loading && !hasSomethingToAsk) onClose();
-  }, [loading, hasSomethingToAsk, onClose]);
+    if (!lorebooksLoading && !hasSomethingToAsk) onClose();
+  }, [lorebooksLoading, hasSomethingToAsk, onClose]);
 
   // Save and Back both move on to the greeting and lorebook options below. A failed save keeps the
   // window (and the answers it holds) open, as in Chat Settings.
@@ -175,7 +189,7 @@ export function ChatCharacterDropOptions({
         />
       )}
       <Modal
-        open={!loading && hasSomethingToAsk && !questionsOpen}
+        open={!lorebooksLoading && hasSomethingToAsk && !questionsOpen}
         onClose={onClose}
         title={t("ui.chat.chatcharacterdropoptions.title", { name: characterName })}
         width="max-w-md"
@@ -183,7 +197,12 @@ export function ChatCharacterDropOptions({
         closeButtonClassName="max-sm:hidden"
         footer={
           <>
-            <button type="button" onClick={() => void confirm()} disabled={saving} className={SHEET_BUTTON_PRIMARY}>
+            <button
+              type="button"
+              onClick={() => void confirm()}
+              disabled={saving || cardsUnavailable}
+              className={SHEET_BUTTON_PRIMARY}
+            >
               {saving ? t("ui.chat.chatsettingsdrawer.adding") : t("ui.chat.chatcharacterdropoptions.done")}
             </button>
             <button type="button" onClick={onClose} disabled={saving} className={SHEET_BUTTON_QUIET}>
@@ -193,7 +212,13 @@ export function ChatCharacterDropOptions({
         }
       >
         <div className="flex flex-col gap-4">
-          {greetings.length > 0 && (
+          {failedCharacter && <CardDetailsError onRetry={() => void failedCharacter.refetch()} />}
+          {cardsUnavailable && cardsLoading && (
+            <p role="status" className="text-xs text-[var(--muted-foreground)]">
+              {t("ui.chat.characterswidget.loadingCharacters")}
+            </p>
+          )}
+          {!cardsUnavailable && greetings.length > 0 && (
             <div className="flex flex-col gap-2">
               <label className="flex items-center gap-2 text-sm font-semibold">
                 <Checkbox
@@ -216,7 +241,7 @@ export function ChatCharacterDropOptions({
                     const preview = resolveGreetingPreview(greeting.text, {
                       character: { id: characterId, data: characterData },
                       chat,
-                      characters: allCharacters as Array<{ id: string; data: unknown }> | undefined,
+                      characters: allCharacters,
                       personas,
                       chatVariables,
                     });
@@ -255,6 +280,7 @@ export function ChatCharacterDropOptions({
                           selfCharacterId={characterId}
                           answerValues={answerValues}
                           answerTemplate={greeting.text}
+                          controls={false}
                         />
                       </button>
                     );

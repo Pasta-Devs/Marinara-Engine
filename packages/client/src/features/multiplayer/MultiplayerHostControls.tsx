@@ -8,9 +8,10 @@ import { characterKeys } from "../../hooks/use-characters";
 import { ChatSettingsSection } from "../chat-settings/ChatSettingsSection";
 import { copyToClipboard } from "../../lib/utils";
 import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
-import { MULTIPLAYER_BUTTON_CLASS, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
+import { MULTIPLAYER_BUTTON_CLASS } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { Input } from "../../components/ui/Input";
 import { uiLocale } from "../../lib/format";
 
 export type MultiplayerGameStart = Extract<MultiplayerHostAction, { type: "startGame" }>;
@@ -41,6 +42,7 @@ export function MultiplayerHostControls({
       const confirmed = await showConfirmDialog({
         title,
         message,
+        confirmLabel: title,
         tone: value.type === "pass" ? "default" : "destructive",
       });
       if (!confirmed) return;
@@ -342,7 +344,7 @@ export function MultiplayerHostControls({
         </label>
         <label className="block space-y-1 text-xs">
           <span>{t("multiplayer.host.generationLimit")}</span>
-          <input
+          <Input
             type="number"
             min={1}
             max={1000}
@@ -350,7 +352,7 @@ export function MultiplayerHostControls({
             value={limit}
             disabled={!canConfigure || action.isPending}
             onChange={(event) => setLimit(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
           />
         </label>
         <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.host.configureHelp")}</p>
@@ -451,6 +453,7 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
     const confirmed = await showConfirmDialog({
       title: t(`multiplayer.host.${value.type}`),
       message: t(`multiplayer.host.${value.type}Confirm`),
+      confirmLabel: t(`multiplayer.host.${value.type}`),
       tone: value.type === "pass" ? "default" : "destructive",
     });
     if (confirmed) action.mutate(value);
@@ -484,9 +487,8 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
   );
 }
 
-/** A Game that could not reach its Game Master, said where the host plays (a 503
- *  left the host with Submit and Pass only, and a failed Start game with nothing on screen). An
- *  interrupted round is tried again with its actions as they were. */
+/** A Game that could not reach its Game Master, said where the host plays. An interrupted round is
+ *  tried again with its actions as they were. */
 export function MultiplayerGenerationFailed({ host }: { host: MultiplayerHostState }) {
   const { t } = useTranslation();
   const action = useMultiplayerMutation<unknown, MultiplayerHostAction>("/multiplayer/host/actions");

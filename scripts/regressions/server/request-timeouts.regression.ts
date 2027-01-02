@@ -28,6 +28,15 @@ app.addHook("onRequest", rateLimitHook);
 await app.register(adminRoutes, { prefix: "/api/admin" });
 try {
   const originalEnv = readFileSync(process.env.MARINARA_ENV_FILE, "utf8");
+  // The switches of a phone's own Engine (#11607): a computer keeps its .env as the only place for them.
+  for (const method of ["GET", "PUT"] as const) {
+    const answer = await app.inject({
+      method,
+      url: "/api/admin/phone-switches",
+      ...(method === "PUT" && { payload: {} }),
+    });
+    assert.equal(answer.statusCode, 404, `${method}: ${answer.body}`);
+  }
   const defaults = (await app.inject({ url: "/api/admin/request-timeouts" })).json();
   assert.equal(defaults.chat, 420);
   assert.equal(defaults.comfyui, 2400);

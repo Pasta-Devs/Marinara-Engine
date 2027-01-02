@@ -6,6 +6,8 @@ import {
   PROFESSOR_MARI_ID,
   SPEECH_TO_TEXT_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
+  providerPermissionAnswerSchema,
+  type PhoneSwitches,
   type RestoredStockPreset,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -31,7 +33,17 @@ import {
   SERVER_LOGS_RATE_LIMIT,
 } from "../middleware/rate-limit.js";
 import { bootId, logger } from "../lib/logger.js";
-import { getRequestTimeoutSettings, saveRequestTimeoutSettings } from "../config/runtime-config.js";
+import {
+  getRequestTimeoutSettings,
+  isCustomToolScriptEnabled,
+  isMarinaraNoticesEnabled,
+  isModelCatalogRefreshDisabled,
+  savePhoneSwitches,
+  saveRequestTimeoutSettings,
+} from "../config/runtime-config.js";
+import { providerPermissions } from "../platform/provider-permissions.js";
+import { listAiProviders } from "../services/connections/ai-providers.js";
+import { providerHostOf } from "../services/connections/provider-permission.js";
 import { isRestartPending, restartExitCode, scheduleRestart } from "../platform/server-restart.js";
 import { getServerLogSnapshot } from "../lib/log-buffer.js";
 import { collectRuntimeDiagnostics } from "../lib/runtime-diagnostics.js";
@@ -45,6 +57,7 @@ import {
 } from "../services/image/avatar-file-lifecycle.js";
 import { removeAvatarOwnersOfType } from "../services/avatars/storage.js";
 import { TRIPO_API_KEY_SETTING } from "../services/avatars/generation/tripo-key.js";
+import { DELETED_BUILT_IN_REGEXES_KEY } from "../services/storage/regex-scripts.storage.js";
 import { LOREBOOK_ITEM_SCOPES } from "../services/storage/library-folders.storage.js";
 
 type ExpungeScope =
@@ -122,6 +135,39 @@ export async function adminRoutes(app: FastifyInstance) {
     return saveRequestTimeoutSettings(req.body);
   });
 
+  // The switches of a phone's own Engine (#11607). A computer has its .env for them, so it has no such route.
+  const save = savePhoneSwitches;
+  if (save) {
+    const phoneSwitches = (): PhoneSwitches => ({
+      notices: isMarinaraNoticesEnabled(),
+      modelListRefresh: !isModelCatalogRefreshDisabled(),
+      customToolScripts: isCustomToolScriptEnabled(),
+    });
+    app.get("/phone-switches", phoneSwitches);
+    app.put("/phone-switches", { config: { rateLimit: REQUEST_TIMEOUT_SETTINGS_RATE_LIMIT } }, async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Settings of this phone" })) return;
+      await save(req.body);
+      return phoneSwitches();
+    });
+  }
+
+  // Which AI providers may get what the person writes (#11270). A computer asks nobody, so it has no such route.
+  const permissions = providerPermissions;
+  if (permissions) {
+    app.get("/provider-permissions", () => listAiProviders(app.db));
+    app.put(
+      "/provider-permissions",
+      { config: { rateLimit: REQUEST_TIMEOUT_SETTINGS_RATE_LIMIT } },
+      async (req, reply) => {
+        if (!requirePrivilegedAccess(req, reply, { feature: "Settings of this phone" })) return;
+        const { host, allowed } = providerPermissionAnswerSchema.parse(req.body);
+        if (providerHostOf(`https://${host}`) !== host) return reply.code(400).send({ error: "Unknown provider" });
+        await permissions.save(host, allowed);
+        return listAiProviders(app.db);
+      },
+    );
+  }
+
   // Read-only runtime detail for support, beyond what /api/health serves:
   // storage residency and whether each capability package runtime is live.
   // Counts and states only, never row content or settings values.
@@ -192,11 +238,10 @@ export async function adminRoutes(app: FastifyInstance) {
     },
   );
 
-  // One clear at a time, run in the background. The old single request did everything in one go:
-  // deleting "all messages" pulled every chat's history into memory at once (a crash on big
-  // libraries), and the client only saw a spinner until the request ended or died. Now each
-  // category is deleted in small, flushed chunks with progress the client polls, and a marker file
-  // records an unfinished clear so running it again finishes the rest.
+  // One clear at a time, run in the background: each category is deleted in small, flushed chunks
+  // with progress the client polls, and a marker file records an unfinished clear so running it
+  // again finishes the rest. One request for everything would pull every chat's history into memory
+  // at once and leave the client on a spinner until it ended or died.
   let expungeJob: ExpungeJobStatus | null = null;
 
   const runExpungeJob = async (job: ExpungeJobStatus) => {
@@ -483,6 +528,10 @@ export async function adminRoutes(app: FastifyInstance) {
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "functions")).run(),
       );
       await runDelete("regex_scripts", () => db.delete(schema.regexScripts).run());
+      // The built-in scripts come back at the next start, also those the user had deleted.
+      await runDelete("app_settings", () =>
+        db.delete(schema.appSettings).where(eq(schema.appSettings.key, DELETED_BUILT_IN_REGEXES_KEY)).run(),
+      );
       await runDelete("library_folders:regex", () =>
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "regex")).run(),
       );
@@ -552,8 +601,6 @@ export async function adminRoutes(app: FastifyInstance) {
     logger.info("Clearing data: %s", scopes.join(", "));
     const finished = runExpungeJob(job)
       .then(async () => {
-        job.state = "done";
-        job.finishedAt = new Date().toISOString();
         const leftover = interrupted?.scopes.filter((scope) => !scopes.includes(scope)) ?? [];
         try {
           if (leftover.length > 0) {
@@ -566,6 +613,10 @@ export async function adminRoutes(app: FastifyInstance) {
         } catch {
           // The marker only drives a reminder; a stale one is harmless.
         }
+        // Only now: while the marker of a finished clear is there, a status request reads it as one that was
+        // interrupted, and the next clear takes over its scopes and can lose its own marker to the removal above.
+        job.state = "done";
+        job.finishedAt = new Date().toISOString();
         logger.info("Data clear finished: %s", scopes.join(", "));
       })
       .catch((err: unknown) => {

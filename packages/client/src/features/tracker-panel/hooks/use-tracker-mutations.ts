@@ -26,6 +26,7 @@ import { trackerDeleteReloads } from "../../../hooks/use-chats";
 import { patchNpcPortrait, type GameStatePatchField } from "../../../hooks/use-game-state-patcher";
 import { getCharacterFeatureKey, resolveCharacterTargetIndex } from "../lib/character-tracker-data";
 import { useTrackerFieldLockUpdater } from "./use-tracker-field-lock-updater";
+import { translate } from "../../../localization/i18n";
 
 /** Marks a character added by hand, whose pictures are theirs alone, as the server does too. */
 const MANUAL_ID_PREFIX = "manual-";
@@ -530,7 +531,7 @@ export function useTrackerMutations({
       ...liveCharacters,
       {
         characterId: makeManualTrackerId(),
-        name: "New Character",
+        name: translate("ui.chat.roleplayhudpanels.newCharacter"),
         emoji: "?",
         mood: "",
         appearance: null,
@@ -588,9 +589,9 @@ export function useTrackerMutations({
       ...liveQuests,
       {
         questEntryId: makeManualTrackerId(),
-        name: "New Quest",
+        name: translate("ui.chat.roleplayhudpanels.newQuest"),
         currentStage: 0,
-        objectives: [{ text: "Objective 1", completed: false }],
+        objectives: [{ text: translate("ui.trackerPanel.questrow.firstObjective"), completed: false }],
         completed: false,
       },
     ]);
@@ -607,7 +608,7 @@ export function useTrackerMutations({
   const addPersonaStat = useCallback(() => {
     patchField("personaStats", [
       ...readPersonaStats(),
-      { name: "New Stat", value: 0, max: 100, color: "var(--primary)" },
+      { name: translate("ui.cards.cardstatssection.newStat"), value: 0, max: 100, color: "var(--primary)" },
     ]);
   }, [patchField, readPersonaStats]);
 

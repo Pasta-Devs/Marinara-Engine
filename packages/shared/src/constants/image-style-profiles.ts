@@ -241,7 +241,7 @@ export function normalizeImageStyleProfileSettings(raw: unknown): ImageStyleProf
 /**
  * An id for a copy of `sourceId` that no profile in `profiles` uses, in the exact form normalization stores.
  * Copies are numbered from the original id ("anime-custom", "anime-custom-2"), so a copy of a copy never grows
- * past the 80-character id limit, where cut-off ids used to collide and replace an existing profile.
+ * past the 80-character id limit, where cut-off ids collide and replace an existing profile.
  */
 export function createImageStyleProfileId(sourceId: string, profiles: readonly ImageStyleProfile[]): string {
   const taken = new Set(profiles.map((profile) => profile.id));

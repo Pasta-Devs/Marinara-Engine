@@ -11,6 +11,7 @@ import {
   resolveDecisionConnection,
   type DecisionConnectionRow,
 } from "../../../packages/server/src/services/decision/decision-connection.js";
+import { normalizeModelsResponse } from "../../../packages/server/src/services/connections/model-catalog.js";
 
 const row = (fields: Partial<DecisionConnectionRow>): DecisionConnectionRow => ({
   id: "or-decision",
@@ -96,5 +97,19 @@ const nano = await resolveDecisionConnection(
   noLinks,
 );
 assert.equal(nano.connection?.endpoint, "https://nano-gpt.com/api/v1/decisions");
+
+// The model list leaves out Lyria, a music model behind the chat API, and Prism, which answers one fixed question.
+const listed = normalizeModelsResponse("openrouter", {
+  data: [
+    { id: "cloudflare/clef-2", architecture: { output_modalities: ["decisions"] } },
+    { id: "morph/prism", architecture: { output_modalities: ["decisions"] } },
+    { id: "google/lyria-4", architecture: { output_modalities: ["text", "audio"] } },
+    { id: "prism-ml/ternary-bonsai-2-9b", architecture: { output_modalities: ["text"] } },
+  ],
+});
+assert.deepEqual(
+  listed.map((model) => model.id),
+  ["cloudflare/clef-2", "prism-ml/ternary-bonsai-2-9b"],
+);
 
 console.log("decision-openrouter: ok");

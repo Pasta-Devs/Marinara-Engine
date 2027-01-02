@@ -20,7 +20,6 @@ import type { DB } from "../../db/connection.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -118,7 +117,7 @@ export function marinaraJoinPatch(
   const card = matches[0];
   if (!card || (participantId && (matches.length !== 1 || card.multiplayerParticipantId !== participantId)))
     return { refusal: "No party member has that name." };
-  if (readMarinaraCardProgression(card.marinara)) return { refusal: "They already have their MRPG level." };
+  if (readMarinaraCardProgression(card.marinara)) return { refusal: "This party member already has an MRPG level." };
   const name = String(card.name);
   const growths = readMarinaraStatAmounts(input.growths);
   const stats = readMarinaraStatAmounts(input.stats);

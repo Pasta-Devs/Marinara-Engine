@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -93,7 +94,7 @@ test("shell panel focus returns to its opener and profile import is keyboard rea
 
   await page.getByRole("tab", { name: "Data", exact: true }).click();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
-  const importProfile = page.getByRole("button", { name: "Import Profile (JSON/ZIP)", exact: true });
+  const importProfile = page.getByRole("button", { name: "Import profile (JSON/ZIP)", exact: true });
   await expect(importProfile).toBeVisible();
   // Its file input exists only while the picker is open, so there is no hidden input to tab to.
   await expect(page.locator('input[type="file"][accept=".json,.zip,application/json,application/zip"]')).toHaveCount(0);
@@ -312,6 +313,7 @@ test("recent statuses can be removed individually and stay removed after a reloa
   const reading = sidebar.getByRole("button", { name: "Reading", exact: true });
   const cooking = sidebar.getByRole("button", { name: "Cooking", exact: true });
   const action = testInfo.project.name.includes("mobile") ? "tap" : "click";
+  await waitForSidebar(page);
   await activity[action]();
   await expect(coffee).toBeVisible();
   await expect(cooking).toHaveCount(0);
@@ -339,6 +341,7 @@ test("recent statuses can be removed individually and stay removed after a reloa
     .toEqual(["Reading", "Walking", "Cooking"]);
 
   await page.reload();
+  await waitForSidebar(page);
   await activity[action]();
   await expect(coffee).toHaveCount(0);
   await reading[action]();

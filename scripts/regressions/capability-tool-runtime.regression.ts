@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { capabilityPackageManifestSchema } from "../../packages/shared/src/index.js";
+import { createToolArgumentsValidator } from "../../packages/server/src/services/tools/tool-arguments-validator.js";
 import { executeToolCalls } from "../../packages/server/src/services/tools/tool-executor.js";
 import {
   capabilityToolDefs,
@@ -107,6 +108,15 @@ const enumError = validateCapabilityToolArguments("world_clock_set_time", { acti
 assert.match(String(enumError), /advance, rewind/, "a rejected enum must name the values that would have worked");
 assert.match(String(validateCapabilityToolArguments("world_clock_set_time", { action: "advance" })), /minutes/);
 assert.equal(validateCapabilityToolArguments("unregistered_tool", {}), null);
+const nameValues = createToolArgumentsValidator({
+  type: "object",
+  properties: { size: { enum: ["small", 2, null, { custom: true }] } },
+});
+assert.match(
+  String(nameValues({ size: "big" })),
+  /\(small, 2, null, \{"custom":true\}\)$/,
+  "allowed values that are not text must be named too",
+);
 
 // ── Execution reaches the handler, with the chat it belongs to ──
 assert.deepEqual(await executeCapabilityTool("world_clock_set_time", { action: "advance", minutes: 30 }, "chat-7"), {

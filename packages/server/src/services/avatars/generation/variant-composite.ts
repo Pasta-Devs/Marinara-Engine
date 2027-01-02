@@ -1,6 +1,6 @@
-// Avatar generation: blink and talk pictures change only the eyes or the mouth (lane: generation)
+// Avatar generation: blink and talk pictures change only the eyes or the mouth
 // Image models never give a picture back exactly where it went in: they pad it, move it a few pixels or scale
-// it a little, add noise, and redraw lines everywhere. Pasting their whole picture back onto a face showed as
+// it a little, add noise, and redraw lines everywhere. Pasted back whole, their picture shows as
 // white bars along a bust cut at the canvas bottom and slightly wrong pixels all over. So a blink or talk
 // picture is made in two steps, on plain RGBA pixels (no image library, so the regressions can drive it):
 //   1. alignAvatarPicture lines the model's picture up with the face it was drawn from, undoing the padding,

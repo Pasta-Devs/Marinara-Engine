@@ -23,7 +23,8 @@ const {
   SEARCH_ALIASES,
   SERVICE_GROUPS,
 } = await import("../../packages/client/src/components/modals/create-connection/shared.js");
-const { mediaRowFor, saveFirstVoice } = await import("../../packages/client/src/lib/media-source.js");
+const { mediaRowFor, saveFirstVoice, voiceForEditedModel } =
+  await import("../../packages/client/src/lib/media-source.js");
 const { mergeConnectionModelOptions } = await import("../../packages/client/src/lib/connection-model-selection.js");
 hooks.deregister();
 
@@ -86,7 +87,7 @@ const created: Array<Record<string, unknown>> = [];
 const updated: Array<Record<string, unknown>> = [];
 const deleted: string[] = [];
 const rowFor = (
-  kind: "image" | "audio",
+  kind: "image" | "video" | "audio",
   account: { provider: string; baseUrl: string },
   model: string,
   knownSource?: string,
@@ -111,21 +112,45 @@ assert.equal(
   "http://127.0.0.1:1234/v1",
   "A Custom account's image Model gets the address before /chat/completions",
 );
+// OpenAI's own address stops speaking on January 6, 2027, so a voice found in another server's list speaks there.
 assert.equal(
   await rowFor("audio", { provider: "openai", baseUrl: "https://proxy.example/v1/chat/completions" }, "tts-1"),
-  "https://api.openai.com/v1",
-  "An OpenAI key's voice Model keeps OpenAI's speech address",
+  "https://proxy.example/v1",
+  "An OpenAI account at another address speaks at that address",
 );
+assert.ok(!kindsOf("openai").includes("voice"), "OpenAI itself is no longer offered for Voice");
+for (const service of ["openrouter", "mistral", "nanogpt", "xai"] as const)
+  assert.ok(kindsOf(service).includes("voice"), service);
 assert.equal(
   await rowFor("image", { provider: "image_generation", baseUrl: "http://gpu.lan:8188" }, "sdxl", "comfyui"),
   "http://gpu.lan:8188",
   "A server you run keeps its typed address",
 );
 
+// #12010: a media server runs without a model ID (its workflow decides). Its Video Model is then named after the
+// service, and Images uses the empty Model that Connect already made instead of a second one.
+const comfy = { provider: "image_generation", baseUrl: "http://gpu.lan:8188" };
+for (const [source, name] of [
+  ["comfyui", "ComfyUI"],
+  ["swarmui", "SwarmUI"],
+] as const) {
+  await rowFor("video", comfy, "", source);
+  assert.equal(created.at(-1)?.name, name, "the server refuses a Model without a name");
+  assert.equal(created.at(-1)?.model, "");
+  assert.equal(created.at(-1)?.videoGenerationSource, source);
+}
+const createdWithoutId = created.length;
+await rowFor("image", comfy, "", "comfyui", [
+  { id: "held", accountId: `account-${createdWithoutId}`, provider: "image_generation", imageService: "comfyui" },
+]);
+assert.equal(created.length, createdWithoutId, "the empty Images Model is used again");
+
 // #11356: NanoGPT's voice Model speaks at NanoGPT's address, not OpenAI's, and starts on its own model's first voice.
 const askedVoicesOf: string[] = [];
 let voiceList = () => Response.json({ voices: ["Rachel", "Adam"], voiceOptions: [], fromProvider: true });
+let voiceSettings = {};
 const voicesFetch = mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
+  if (String(url) === "/api/tts/config") return Response.json(voiceSettings);
   askedVoicesOf.push(String(url));
   return voiceList();
 });
@@ -175,6 +200,79 @@ try {
     { id: "typed", audioVoice: "alloy" },
     { id: "listed", audioVoice: "af_bella" },
   ]);
+
+  // Some of OpenRouter's models have no voices to choose from: they are used as they are, without one.
+  voiceList = () => Response.json({ voices: [], voiceOptions: [], fromProvider: true });
+  const openRouter = { provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1" };
+  const [updatesBefore, deletedBefore] = [updated.length, deleted.length];
+  assert.equal(await rowFor("audio", openRouter, "fish-audio/s3-pro"), "https://openrouter.ai/api/v1");
+  assert.equal(created.at(-1)?.audioVoice, undefined);
+  assert.deepEqual([updated.length, deleted.length], [updatesBefore, deletedBefore]);
+  const openRouterVoice = { ...openRouter, id: "row", audioSource: "openai", model: "a/tts", audioVoice: "voice_1" };
+  assert.equal(
+    await voiceForEditedModel({ saved: openRouterVoice, edited: { ...openRouterVoice, model: "fish-audio/s3-pro" } }),
+    null,
+    "a voice of the old model does not go to one without voices",
+  );
+
+  // The editor of a saved NanoGPT voice Model saves a voice its new model has (#11364).
+  const nanoVoice = {
+    id: "nano",
+    audioSource: "openai",
+    baseUrl: "https://nano-gpt.com/api/v1",
+    model: "Elevenlabs-V3",
+    audioVoice: "Rachel" as string | null,
+  };
+  type Edit = Partial<Omit<typeof nanoVoice, "id">>;
+  const asksBefore = askedVoicesOf.length;
+  const editedVoice = (edit: Edit, saved: Edit = {}) =>
+    voiceForEditedModel({ saved: { ...nanoVoice, ...saved }, edited: { ...nanoVoice, ...saved, ...edit } });
+  const toKokoro = { model: "Kokoro-82m" };
+  voiceList = () => Response.json({ voices: ["af_alloy", "af_bella"], voiceOptions: [], fromProvider: true });
+  assert.equal(await editedVoice(toKokoro), "af_alloy", "the new model's first voice");
+  assert.equal(
+    askedVoicesOf.at(-1),
+    "/api/tts/voices?connectionId=nano&model=Kokoro-82m",
+    "asked for the model not saved yet",
+  );
+  assert.equal(await editedVoice(toKokoro, { audioVoice: "af_bella" }), "af_bella", "a voice both models have is kept");
+  assert.equal(await editedVoice(toKokoro, { audioVoice: null }), "af_alloy", "a Model without a voice gets one");
+  voiceList = () => Response.json({ voices: [], voiceOptions: [], fromProvider: false });
+  assert.equal(await editedVoice({ model: "typed-model" }), "alloy", "a typed model NanoGPT does not list");
+  voiceList = () => Response.json({ error: "Could not load NanoGPT voices." }, { status: 502 });
+  await assert.rejects(editedVoice(toKokoro), /Could not load NanoGPT voices/, "the save stops with the reason");
+  assert.equal(askedVoicesOf.length, asksBefore + 5);
+  // Nothing is looked up for the same model, a voice picked in the same edit, or a service whose voices fit every model.
+  assert.equal(await editedVoice({}), "Rachel");
+  assert.equal(await editedVoice({ ...toKokoro, audioVoice: "af_sky" }), "af_sky");
+  assert.equal(await editedVoice({ audioVoice: "" }), null);
+  for (const [audioSource, baseUrl] of [
+    ["openai", "https://api.openai.com/v1"],
+    ["openai", "https://nano-gpt.com.example/api/v1"],
+    ["elevenlabs", "https://nano-gpt.com/api/v1"],
+    ["xai", "https://api.x.ai/v1"],
+  ]) {
+    assert.equal(await editedVoice({ model: "other" }, { audioSource, baseUrl, audioVoice: "ash" }), "ash");
+  }
+  assert.equal(askedVoicesOf.length, asksBefore + 5);
+  // A Model with no address of its own speaks at the voice settings' one, unless it has saved voices of its own there.
+  voiceList = () => Response.json({ voices: ["af_alloy"], voiceOptions: [], fromProvider: true });
+  const noAddress = { baseUrl: "" };
+  const settingsAt = (baseUrl: string) => ({ source: "openai", connectionId: "", baseUrl, connectionProfiles: {} });
+  voiceSettings = settingsAt(nanoVoice.baseUrl);
+  assert.equal(await editedVoice(toKokoro, noAddress), "af_alloy", "NanoGPT from the settings' active source");
+  voiceSettings = {
+    ...settingsAt(""),
+    connectionId: "another",
+    sourceProfiles: { openai: { baseUrl: nanoVoice.baseUrl } },
+  };
+  assert.equal(await editedVoice(toKokoro, noAddress), "af_alloy", "NanoGPT from the settings' OpenAI profile");
+  assert.equal(askedVoicesOf.length, asksBefore + 7);
+  voiceSettings = { ...settingsAt(nanoVoice.baseUrl), connectionProfiles: { nano: { voice: "" } } };
+  assert.equal(await editedVoice(toKokoro, noAddress), "Rachel", "its own profile means OpenAI's address");
+  voiceSettings = settingsAt("http://127.0.0.1:8880/v1");
+  assert.equal(await editedVoice(toKokoro, noAddress), "Rachel", "another server's voices fit every model");
+  assert.equal(askedVoicesOf.length, asksBefore + 7);
 } finally {
   voicesFetch.mock.restore();
 }

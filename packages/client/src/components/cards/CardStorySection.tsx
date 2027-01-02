@@ -10,37 +10,28 @@ import {
   type CharacterData,
   stringOrEmpty,
 } from "@marinara-engine/shared";
-import { MariFieldReview } from "../characters/MariFieldReview";
 import { EditorSection } from "../ui/EditorShell";
-import { MacroTextarea } from "../ui/MacroTextarea";
+import { useCharacterSheetReference } from "../ui/character-sheet-reference";
 import { CardColorsSection } from "./CardColorsSection";
 import { CardFieldsTab, type CardFieldsTabField, type CardFieldsTabFieldContext } from "./CardFieldsTab";
-import { CardProseSectionHeader } from "./CardProse";
 import type { CardWardrobeJumps } from "./use-wardrobe-sprite-jumps";
 import { VariableChip } from "./VariableChip";
-import { extensionsOf } from "./card-editor-fields";
+import { cardFieldDraft, extensionsOf } from "./card-editor-fields";
 
 const HELP = {
   character: {
-    description:
-      "The character's general identity and role. This is sent in every prompt as part of who the character is.",
-    personality: "A concise summary of temperament, behavior, speech habits, preferences, and emotional patterns.",
-    backstory:
-      "History, origin, important relationships, and formative events that explain how the character became who they are.",
-    appearance:
-      "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.",
-    scenario:
-      "The default setting or situation for new interactions. Use it to establish where the scene starts and what is already happening.",
+    description: "ui.cards.cardstorysection.characterDescriptionHelp",
+    personality: "ui.cards.cardstorysection.characterPersonalityHelp",
+    backstory: "ui.cards.cardstorysection.characterBackstoryHelp",
+    appearance: "ui.cards.cardstorysection.appearanceHelp",
+    scenario: "ui.cards.cardstorysection.characterScenarioHelp",
   },
   persona: {
-    description:
-      "Your persona's general identity and role. This is sent in prompts so the AI knows who you are in the scene.",
-    personality: "Your temperament, behavior, speech habits, preferences, and emotional patterns.",
-    backstory: "History, origin, important relationships, and formative events that explain your persona.",
-    appearance:
-      "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.",
-    scenario:
-      "Your default situation or context for roleplays. Use it to establish where your persona starts and what is already true.",
+    description: "ui.cards.cardstorysection.personaDescriptionHelp",
+    personality: "ui.cards.cardstorysection.personaPersonalityHelp",
+    backstory: "ui.cards.cardstorysection.personaBackstoryHelp",
+    appearance: "ui.cards.cardstorysection.appearanceHelp",
+    scenario: "ui.cards.cardstorysection.personaScenarioHelp",
   },
 };
 
@@ -61,19 +52,17 @@ type Translate = (key: string) => string;
 
 function characterFields(
   localizeUi: Translate,
-  renderSummary: (context: CardFieldsTabFieldContext) => ReactNode,
   renderDialogue: (context: CardFieldsTabFieldContext) => ReactNode,
 ): CardFieldsTabField[] {
   const seedHint = localizeUi("ui.cardFields.seedPlaceholder");
   const help = HELP.character;
   return [
-    { key: "summary", sectionId: "character-card-summary", render: renderSummary },
     {
       key: "description",
       sectionId: "character-card-description",
       title: localizeUi("chat.settings.inlineEditor.fields.description"),
       subtitle: localizeUi("ui.characters.characterdescriptiontab.theCharacterSGeneralDescriptionThisIsSentIn"),
-      helpText: help.description,
+      helpText: localizeUi(help.description),
       placeholder:
         localizeUi("ui.characters.characterdescriptiontab.describeWhoThisCharacterIsTheirRoleAndTheir") +
         " " +
@@ -85,7 +74,7 @@ function characterFields(
       mariField: "personality",
       title: localizeUi("chat.settings.inlineEditor.fields.personality"),
       subtitle: localizeUi("ui.characters.charactercardtab.aConciseSummaryOfTheCharacterSPersonalityTraits"),
-      helpText: help.personality,
+      helpText: localizeUi(help.personality),
       placeholder:
         localizeUi("ui.characters.charactercardtab.energeticCuriousAndFiercelyLoyalSpeaksInShortBursts") +
         " " +
@@ -98,7 +87,7 @@ function characterFields(
       mariField: "extensions.backstory",
       title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
       subtitle: localizeUi("ui.characters.charactercardtab.theCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: help.backstory,
+      helpText: localizeUi(help.backstory),
       placeholder: localizeUi("ui.characters.charactercardtab.bornInASmallVillageOnTheOutskirtsOf") + " " + seedHint,
       rows: 12,
     },
@@ -110,7 +99,7 @@ function characterFields(
       subtitle: localizeUi(
         "ui.characters.charactercardtab.detailedPhysicalDescriptionHeightBuildHairEyesClothingDistinguishing",
       ),
-      helpText: help.appearance,
+      helpText: localizeUi(help.appearance),
       placeholder:
         localizeUi("ui.characters.charactercardtab.tallAndWillowyWithSilverStreakedDarkHairWears") + " " + seedHint,
       rows: 8,
@@ -121,7 +110,7 @@ function characterFields(
       mariField: "scenario",
       title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
       subtitle: localizeUi("ui.characters.charactercardtab.theDefaultSettingOrSituationWhereInteractionsTakePlace"),
-      helpText: help.scenario,
+      helpText: localizeUi(help.scenario),
       placeholder:
         localizeUi("ui.characters.charactercardtab.aBustlingPortCityDuringATradeFestivalThe") + " " + seedHint,
       rows: 8,
@@ -146,20 +135,11 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
   const help = HELP.persona;
   return [
     {
-      key: "summary",
-      sectionId: "persona-card-summary",
-      mariField: "summary",
-      title: localizeUi("ui.characters.summary.label"),
-      subtitle: localizeUi("ui.cardFields.personaSummaryHelp"),
-      placeholder: localizeUi("ui.characters.summary.placeholder") + " " + seedHint,
-      rows: 4,
-    },
-    {
       key: "description",
       sectionId: "persona-card-description",
       title: localizeUi("chat.settings.inlineEditor.fields.description"),
       subtitle: localizeUi("ui.personas.descriptiontab.yourGeneralDescriptionThisIsSentInEveryPrompt"),
-      helpText: help.description,
+      helpText: localizeUi(help.description),
       placeholder: localizeUi("ui.personas.descriptiontab.describeWhoYouAreYourRoleInTheStory") + " " + seedHint,
     },
     {
@@ -168,7 +148,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       mariField: "personality",
       title: localizeUi("chat.settings.inlineEditor.fields.personality"),
       subtitle: localizeUi("ui.personas.personacardtab.yourPersonalityTraitsTemperamentAndBehavioralPatterns"),
-      helpText: help.personality,
+      helpText: localizeUi(help.personality),
       placeholder: localizeUi("ui.personas.personacardtab.calmAndAnalyticalButQuickToActWhenSomeone") + " " + seedHint,
       rows: 8,
     },
@@ -178,7 +158,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       mariField: "backstory",
       title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
       subtitle: localizeUi("ui.personas.personacardtab.yourCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: help.backstory,
+      helpText: localizeUi(help.backstory),
       placeholder: localizeUi("ui.personas.personacardtab.grewUpInAFrontierTownApprenticedUnderA") + " " + seedHint,
       rows: 12,
     },
@@ -190,7 +170,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       subtitle: localizeUi(
         "ui.personas.personacardtab.physicalDescriptionHeightBuildHairEyesClothingDistinguishingFeatures",
       ),
-      helpText: help.appearance,
+      helpText: localizeUi(help.appearance),
       placeholder:
         localizeUi("ui.personas.personacardtab.averageHeightDarkHairWornLoosePrefersPracticalClothing") +
         " " +
@@ -203,7 +183,7 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
       mariField: "scenario",
       title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
       subtitle: localizeUi("ui.personas.personacardtab.yourDefaultSituationOrContextWithinRoleplays"),
-      helpText: help.scenario,
+      helpText: localizeUi(help.scenario),
       placeholder:
         localizeUi("ui.personas.personacardtab.aWanderingAdventurerSeekingAnswersAboutAMysteriousArtifact") +
         " " +
@@ -232,55 +212,10 @@ function personaFields(localizeUi: Translate): CardFieldsTabField[] {
   ];
 }
 
-/** The character summary: a token count and the card's own macros, which the generic field lacks. */
-function CharacterSummary({
-  cardId,
-  value,
-  onChange,
-  actions,
-  footer,
-}: {
-  cardId: string | null;
-  value: string;
-  onChange: (value: string) => void;
-  actions: ReactNode;
-  footer?: ReactNode;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <div className="mari-editor-panel space-y-3 p-3" data-mari-field="summary">
-      <div className="flex items-start justify-between gap-3">
-        <CardProseSectionHeader
-          title={localizeUi("ui.characters.summary.label")}
-          subtitle={localizeUi("ui.characters.summary.help")}
-        />
-        {actions}
-      </div>
-      <MariFieldReview field="summary">
-        <MacroTextarea
-          value={value}
-          onChange={onChange}
-          rows={4}
-          title={localizeUi("ui.characters.summary.label")}
-          ariaLabel={localizeUi("ui.characters.summary.label")}
-          placeholder={
-            localizeUi("ui.characters.summary.placeholder") + " " + localizeUi("ui.cardFields.seedPlaceholder")
-          }
-          showMarkdownPreview
-          showTokenCount
-          selfCharacterId={cardId}
-          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-        />
-      </MariFieldReview>
-      {footer}
-    </div>
-  );
-}
-
 /**
  * The card's prose (the "card", "appearance", "colors" and "greetings" sections: one Prof. Mari draft covers them all),
- * for either library. Characters add the summary's token count, variable chips from the card's onboarding questions,
- * and their greetings and onboarding as the dialogue body (`renderDialogue`).
+ * for either library. Characters add variable chips from the card's onboarding questions, and their greetings and
+ * onboarding as the dialogue body (`renderDialogue`). Summary is not prompt text, so it lives in Card details.
  */
 export function CardStorySection({
   library,
@@ -310,16 +245,8 @@ export function CardStorySection({
   const { t: localizeUi } = useUiTranslation();
   const isCharacter = library === "character";
   const ext = extensionsOf(data);
-  const values: Record<CardFieldKey, string> = {
-    summary: stringOrEmpty(data.summary),
-    description: stringOrEmpty(data.description),
-    personality: stringOrEmpty(data.personality),
-    backstory: stringOrEmpty(ext.backstory),
-    appearance: stringOrEmpty(ext.appearance),
-    scenario: stringOrEmpty(data.scenario),
-    publicFace: stringOrEmpty(ext.publicFace),
-    mes_example: stringOrEmpty(data.mes_example),
-  };
+  const characterSheet = useCharacterSheetReference(library, cardId, ext);
+  const values = cardFieldDraft(data);
   const updateCardField = (key: CardFieldKey, value: string) => {
     if (EXTENSION_FIELDS.has(key)) updateExtension(key, value);
     else updateField(key, value);
@@ -381,21 +308,7 @@ export function CardStorySection({
     );
   };
 
-  const fields = isCharacter
-    ? characterFields(
-        localizeUi,
-        ({ actions, footer }) => (
-          <CharacterSummary
-            cardId={cardId}
-            value={values.summary}
-            onChange={(value) => updateField("summary", value)}
-            actions={actions}
-            footer={footer}
-          />
-        ),
-        renderDialogue ?? (() => null),
-      )
-    : personaFields(localizeUi);
+  const fields = isCharacter ? characterFields(localizeUi, renderDialogue ?? (() => null)) : personaFields(localizeUi);
 
   return (
     <CardFieldsTab
@@ -403,6 +316,7 @@ export function CardStorySection({
       entityId={cardId}
       name={data.name}
       values={values}
+      firstMessage={isCharacter ? stringOrEmpty(data.first_mes) : undefined}
       onFieldChange={updateCardField}
       fields={fields}
       imageAppearance={{
@@ -421,6 +335,7 @@ export function CardStorySection({
       onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
       wardrobeJumps={wardrobeJumps}
       avatarUrl={avatarUrl}
+      characterSheet={characterSheet}
       renderFooter={chipsFor}
       onTextareaRef={(key, element) => {
         fieldRefs.current[key] = element;
@@ -431,7 +346,7 @@ export function CardStorySection({
         <>
           <EditorSection id="card">
             <div className="mari-editor-stack">
-              {renderFields("summary", "description", "personality", "backstory", "scenario", "publicFace")}
+              {renderFields("description", "personality", "backstory", "scenario", "publicFace")}
             </div>
           </EditorSection>
           <EditorSection id="appearance">

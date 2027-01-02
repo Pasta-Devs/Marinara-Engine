@@ -1,3 +1,4 @@
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { openGame } from "./game-ruleset-fight-fixture.js";
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -7,7 +8,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
 /**
- * Classic Game Mode or the Overworld RPG, on screen: a new game starts on the Overworld, whose World step
+ * Classic Game mode or the Overworld RPG, on screen: a new game starts on the Overworld, whose World step
  * asks for a setting kit (the chosen genre's until the player picks one) and lays out a world for it;
  * Classic shows neither and starts a game with no kit, no world and tactical turns by side; and the
  * server refuses a Classic game sent with a world.
@@ -81,6 +82,7 @@ async function mountWizard(page: Page, testInfo: TestInfo): Promise<Locator> {
   });
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   await chooseConnection(page, wizard.locator("[data-connection-value]").first(), "wizard-connection");
   return wizard;
 }
@@ -133,11 +135,11 @@ test("a new game starts on the Overworld, with a setting kit for its genre and a
   await expect(wizard.getByRole("button", { name: /No setting kit/ })).toHaveCount(0);
   await expect(wizard.getByRole("button", { name: /^High fantasy/u })).toHaveAttribute("aria-pressed", "true");
   await expect(wizard.getByText("Your world", { exact: true })).toBeVisible();
-  await expect(wizard.getByRole("checkbox", { name: /Make a world/ })).toHaveCount(0);
+  await expect(wizard.getByRole("checkbox", { name: /Generate a world/ })).toHaveCount(0);
   await expect(wizard.getByLabel("World seed", { exact: true })).toHaveValue(/^\d+$/);
   // Another genre, chosen before any kit, brings its own kit.
   await wizard.getByRole("button", { name: "Fantasy", exact: true }).click();
-  await wizard.getByRole("button", { name: "Sci-Fi", exact: true }).click();
+  await wizard.getByRole("button", { name: "Sci-fi", exact: true }).click();
   await expect(wizard.getByRole("button", { name: /^Space opera/u })).toHaveAttribute("aria-pressed", "true");
 
   const setup = await start(page, wizard);
@@ -153,7 +155,7 @@ test("a VN game has no setting kit or world, and keeps tactical turns by side", 
   await stepTo(wizard, "World");
   await expect(wizard.getByText("Setting kit", { exact: true })).toHaveCount(0);
   await expect(wizard.getByText("Your world", { exact: true })).toHaveCount(0);
-  await expect(wizard.getByRole("checkbox", { name: /Make a world/ })).toHaveCount(0);
+  await expect(wizard.getByRole("checkbox", { name: /Generate a world/ })).toHaveCount(0);
 
   const setup = await start(page, wizard);
   expect(setup.gameStyle).toBe("classic");
@@ -255,6 +257,7 @@ for (const action of ["selection", "reset"] as const) {
       await openGame(page, chat.id);
       const wizard = page.locator('[data-component="GameSetupWizard"]');
       await expect(wizard).toBeVisible({ timeout: 40_000 });
+      await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
       await stepTo(wizard, "Party");
       await wizard.getByRole("button", { name: "GM voice: nova" }).click();
       if (action === "selection") {
@@ -305,6 +308,7 @@ test("switching unfinished games opens the new campaign's GM voice", async ({ pa
     await openGame(page, first.id);
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(wizard.getByText(/This game's last setup is filled in/)).toBeVisible({ timeout: 40_000 });
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
     await stepTo(wizard, "Party");
     await expect(wizard.getByText("GM voice: nova")).toBeVisible();
     // Warm the destination cache so that a loading screen cannot unmount the previous wizard for us.
@@ -316,6 +320,7 @@ test("switching unfinished games opens the new campaign's GM voice", async ({ pa
       useChatStore.getState().setActiveChatId(row.id);
     }, second);
     await expect(wizard.getByText(/This game's last setup is filled in/)).toBeVisible();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
     await stepTo(wizard, "Party");
     await expect(wizard.getByText("GM voice: Automatic (alloy)")).toBeVisible();
   } finally {

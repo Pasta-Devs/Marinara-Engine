@@ -57,13 +57,11 @@ function ChatChoiceSelectionModal({
   const [saveAsDefault, setSaveAsDefault] = useState(false);
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
 
-  // Parse variables from preset data
   const variables = useMemo<PresetVariableOptionData[]>(
     () => parsePresetChoiceBlocks(data?.choiceBlocks),
     [data?.choiceBlocks],
   );
 
-  // Parse saved default choices from preset
   const defaultChoices = useMemo<PresetChoiceSelections>(() => parsePresetDefaultChoices(data?.preset), [data?.preset]);
 
   const fallbackSelections = useMemo(
@@ -119,7 +117,6 @@ function ChatChoiceSelectionModal({
     // Save selections to chat metadata
     if (onConfirm) onConfirm(selections);
     else if (chatId) updateMetadata.mutate({ id: chatId, presetChoices: selections }, { onSuccess: () => onClose() });
-    // Optionally save as default for this preset
     if (saveAsDefault && presetId) {
       updatePreset.mutate({ id: presetId, defaultChoices: selections });
     }
@@ -218,7 +215,7 @@ function ChatChoiceSelectionModal({
           <div className="flex items-center justify-between gap-2 pt-2">
             <div className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
               <SettingsSwitch
-                ariaLabel={saveAsDefault ? "Do not save choices as default" : "Save choices as default"}
+                ariaLabel={localizeUi("ui.presets.choiceselectionmodal.saveChoicesAsDefault")}
                 checked={saveAsDefault}
                 onChange={setSaveAsDefault}
                 className="p-0 hover:bg-transparent"

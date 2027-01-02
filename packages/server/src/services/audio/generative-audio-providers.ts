@@ -1,3 +1,4 @@
+import { currentElevenLabsAudioModel } from "@marinara-engine/shared";
 import { isTtsLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { PUBLIC_HTTPS_ONLY, publicHttpsFetch, safeFetch, validateOutboundUrl } from "../../utils/security.js";
 import { sleep } from "../../utils/sleep.js";
@@ -5,6 +6,7 @@ import { generateCompatibleGameAudio } from "../game/compatible-audio.js";
 import { detectTTSAudioMimeType } from "./audio-content-type.js";
 import { sanitizeApiError } from "../llm/base-provider.js";
 import { privateErrorLogFields } from "../../lib/logger.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export interface GenerativeAudioProviderConfig {
   source: "elevenlabs" | "sunoapi" | "custom";
@@ -169,9 +171,11 @@ export async function generateAudioBytes(
   if (config.responseFormat && config.responseFormat !== "mp3")
     throw new Error("Audio generation stores MP3 audio only");
   const model =
-    kind === "sfx"
-      ? config.soundEffectsModel || (config.source === "elevenlabs" ? "eleven_text_to_sound_v2" : config.model)
-      : config.model;
+    config.source === "elevenlabs"
+      ? currentElevenLabsAudioModel(
+          kind === "sfx" ? config.soundEffectsModel || "eleven_text_to_sound_v2" : config.model || "music_v1",
+        )
+      : (kind === "sfx" && config.soundEffectsModel) || config.model;
   options.debugLog?.("audio/provider-prompt", { source: config.source, kind, model, prompt });
 
   if (config.source === "custom") {
@@ -205,6 +209,7 @@ export async function generateAudioBytes(
   const api = async (path: string, body?: Record<string, unknown>) => {
     signal.throwIfAborted();
     const url = providerUrl(config, path);
+    requireProviderPermission(url.href);
     const response = await safeFetch(url, {
       method: body ? "POST" : "GET",
       headers,
@@ -234,10 +239,10 @@ export async function generateAudioBytes(
     const response = await api(
       `${kind === "music" ? "/music" : "/sound-generation"}?output_format=mp3_44100_128`,
       kind === "music"
-        ? { prompt, model_id: model || "music_v1", music_length_ms: lengthMs, force_instrumental: true }
+        ? { prompt, model_id: model, music_length_ms: lengthMs, force_instrumental: true }
         : {
             text: prompt,
-            model_id: model || "eleven_text_to_sound_v2",
+            model_id: model,
             ...(lengthMs === undefined ? {} : { duration_seconds: lengthMs / 1000 }),
             prompt_influence: 0.3,
           },
@@ -261,7 +266,8 @@ export async function generateAudioBytes(
         throw new Error("SunoAPI music length must be 10–360 seconds");
       // Older models remain accepted by SunoAPI for compatibility, but cannot
       // take a duration hint. Let those models choose their normal track length.
-      if (/^(V5_5|V6|V6_MINI|V6_WILD)$/.test(String(body.model))) body.duration = options.lengthMs / 1000;
+      if (/^(V5_5|V6|V6_MINI|V6_WILD|V6_1|V6_1_WILD)$/.test(String(body.model)))
+        body.duration = options.lengthMs / 1000;
     }
   }
   const submitted = (await (await api(kind === "music" ? "/generate" : "/generate/sounds", body)).json()) as {

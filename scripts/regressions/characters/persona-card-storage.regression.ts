@@ -8,10 +8,7 @@ import {
   storedPersonaFromRow,
 } from "../../../packages/server/src/services/personas/persona-card-storage.js";
 import { migrateLegacyPersonaRow } from "../../../packages/server/src/db/persona-card-migration.js";
-import {
-  encodePersonaUpdate,
-  projectPersona,
-} from "../../../packages/server/src/services/personas/persona-projector.js";
+import { encodePersonaUpdate, projectPersona } from "../../../packages/shared/src/utils/persona-flat-view.js";
 import type { PersonaStorageRow } from "../../../packages/server/src/services/storage/characters.storage.js";
 
 const minimalRow: PersonaStorageRow = {
@@ -47,6 +44,7 @@ const minimalRow: PersonaStorageRow = {
   boxColor: "",
   trackerCardColors: '{"mode":"chat"}',
   personaStats: "",
+  trackerCustomFieldDefaults: "",
   tags: "[]",
   savedStatusOptions: "[]",
   nameAliases: "[]",
@@ -122,6 +120,10 @@ const canonicalPersona: Persona = {
     rpgStats: { enabled: true, attributes: [{ name: "Intellect", value: 18 }], hp: { value: 3, max: 8 } },
     combatIcon: { source: "initials" },
   },
+  trackerCustomFieldDefaults: [
+    { name: "Injuries", value: "None", trackingNote: "Only what still hurts." },
+    { name: "Oath", value: "" },
+  ],
   tags: ["regression", "persona"],
   savedStatusOptions: ["At the library", "Asleep"],
   nameAliases: ["Countess", "Ada L."],
@@ -257,6 +259,17 @@ for (const gameOnly of [
   );
   assert.deepEqual(JSON.parse(migrated.personaStats), expected, `migration keeps ${Object.keys(gameOnly)[0]}`);
 }
+// #11940: a profile backup writes the flat row, and restoring it goes through the migration.
+const trackerFields = [{ name: "Injuries", value: "None", trackingNote: "Only what still hurts." }];
+const profileRow = personaRowFromStored(
+  storedPersonaFromRow({ ...minimalRow, trackerCustomFieldDefaults: JSON.stringify(trackerFields) }),
+);
+const restoredFields = personaRowFromStored(
+  migrateLegacyPersonaRow(profileRow as unknown as Record<string, unknown>) as unknown as Parameters<
+    typeof personaRowFromStored
+  >[0],
+).trackerCustomFieldDefaults;
+assert.deepEqual(JSON.parse(restoredFields || "[]"), trackerFields, "a restored profile keeps the tracker fields");
 // An empty object and wrong types still mean "no stats".
 for (const none of ["{}", '{"enabled":"yes","bars":[]}', '{"enabled":true,"bars":{}}']) {
   assert.equal(personaRowFromStored(storedPersonaFromRow({ ...minimalRow, personaStats: none })).personaStats, "");

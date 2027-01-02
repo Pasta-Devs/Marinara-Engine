@@ -1,4 +1,4 @@
-// Panel: Connections (concept A, the library). One header row (Search once there are enough Models, Add, ⋯ with
+// Panel: Connections. One header row (Search once there are enough Models, Add, ⋯ with
 // Import, Export, sort and the filters); then the Jobs summary, one folding block per Connection with its Models of
 // every kind, and the engines set up on this device. The Jobs page, a device or the other Models open as a second
 // column on a wide panel; a narrow one drills in. Search narrows the blocks in place: a Connection that matches
@@ -97,6 +97,7 @@ import { DeviceDetail, SMALL_ACTION, useDeviceEngines, useLocalModelUsedBy } fro
 import { ProviderIcon } from "../connections/ProviderIcon";
 import { ServiceTile, type ServiceId } from "../modals/create-connection/shared";
 import { openAddConnection } from "../../lib/add-connection";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { newLocalServers } from "../../lib/local-servers";
 import { useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { PanelSection } from "../ui/PanelSection";
@@ -128,7 +129,9 @@ function readSplitDragId(id: string): { accountId: string; folderId: string | nu
 /** Two columns from this panel width; below it a row drills in. */
 const WIDE_PANEL_PX = 768;
 /** First run: the providers a new user is most likely to know, each one tap from its key step. */
-const FIRST_RUN_SERVICES = ["nanogpt", "openrouter", "openai", "anthropic", "google", "local_model"] as const;
+const FIRST_RUN_SERVICES = (["nanogpt", "openrouter", "openai", "anthropic", "google", "local_model"] as const).filter(
+  (service) => service !== "local_model" || !RUNS_ON_PHONE,
+);
 const FIRST_RUN_TAGS: Partial<Record<ServiceId, string>> = {
   openrouter: "connections.add.tag.free",
   local_model: "connections.add.tag.offline",
@@ -221,7 +224,7 @@ export function ConnectionsPanel() {
   const chooseFolder = useFolderChooser();
   const sort = useUIStore((s) => s.connectionPanelSort);
   const setSort = useUIStore((s) => s.setConnectionPanelSort);
-  const activeTab = useUIStore((s) => s.connectionsPanelTab);
+  const savedTab = useUIStore((s) => s.connectionsPanelTab);
   const setActiveTab = useUIStore((s) => s.setConnectionsPanelTab);
   const reorderFolders = useReorderConnectionFolders();
   const reorderConnections = useReorderConnections();
@@ -259,7 +262,7 @@ export function ConnectionsPanel() {
     return () => observer.disconnect();
   }, []);
 
-  // Rows wait for their Undo while hidden (decision 30).
+  // Rows wait for their Undo while hidden.
   const connectionsList = useMemo(
     () => ((connections as ConnectionRowData[] | undefined) ?? []).filter((row) => !hiddenIds.has(row.id)),
     [connections, hiddenIds],
@@ -267,6 +270,19 @@ export function ConnectionsPanel() {
   const engines = useDeviceEngines();
   const deviceSetup = useDeviceSetup();
   const localModelUsedBy = useLocalModelUsedBy();
+  // Found servers need nothing yet; hidden before both lists load so existing connections aren't duplicated.
+  const servers =
+    !accountsQuery.isSuccess || !connectionsQuery.isSuccess
+      ? []
+      : newLocalServers(localServers ?? [], [
+          ...(accounts ?? []),
+          ...((connections as ConnectionRowData[] | undefined) ?? []),
+        ]);
+  // Nothing is built in on a phone, so its tab shows only for a voice or model server found or in use there, and while
+  // the voice page is open: a half-typed address takes the voice off `engines` for a moment (validKey below).
+  const showBuiltin =
+    !RUNS_ON_PHONE || engines.length > 0 || servers.length > 0 || (selected === "device:tts" && deviceSetup.tts.setUp);
+  const activeTab = savedTab === "builtin" && !showBuiltin ? "accounts" : savedTab;
   const grouped = useMemo(() => {
     const { groups, standalone } = groupModelsByAccount(connectionsList, accounts ?? []);
     const sorted = sortConnectionGroups(groups, sort);
@@ -1064,14 +1080,6 @@ export function ConnectionsPanel() {
   };
   const jobsHasAttention = useJobsHasAttention(connectionsList);
   const deviceTitle = t("connections.accounts.section.device");
-  // Found servers need nothing yet; hidden before both lists load so existing connections aren't duplicated.
-  const servers =
-    !accountsQuery.isSuccess || !connectionsQuery.isSuccess
-      ? []
-      : newLocalServers(localServers ?? [], [
-          ...(accounts ?? []),
-          ...((connections as ConnectionRowData[] | undefined) ?? []),
-        ]);
   const builtinList = (
     <div className="flex flex-col gap-2">
       <div
@@ -1174,7 +1182,7 @@ export function ConnectionsPanel() {
   const list = (
     <div className="flex flex-col gap-2">
       {loadFailed ? (
-        // ERR-1: a failed load never looks like an empty list.
+        // A failed load never looks like an empty list.
         <div className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3" role="alert">
           <div className="flex items-start gap-2.5">
             <CloudOff size="1rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
@@ -1238,6 +1246,7 @@ export function ConnectionsPanel() {
               <button
                 type="button"
                 onClick={() => openModal("create-connection")}
+                data-tour="all-connection-services"
                 className="flex min-h-9 items-center gap-1 text-[0.8125rem] font-medium text-[var(--foreground)] underline-offset-2 hover:underline max-md:min-h-11"
               >
                 {t("connections.list.allProviders")}
@@ -1470,14 +1479,18 @@ export function ConnectionsPanel() {
           attention: jobsHasAttention,
           onClick: () => switchTab("jobs"),
         },
-        {
-          id: "connections-tab-builtin",
-          panelId: "connections-tabpanel-builtin",
-          label: t("connections.tabs.builtin"),
-          icon: HardDrive,
-          pressed: activeTab === "builtin",
-          onClick: () => switchTab("builtin"),
-        },
+        ...(showBuiltin
+          ? [
+              {
+                id: "connections-tab-builtin",
+                panelId: "connections-tabpanel-builtin",
+                label: t("connections.tabs.builtin"),
+                icon: HardDrive,
+                pressed: activeTab === "builtin",
+                onClick: () => switchTab("builtin"),
+              },
+            ]
+          : []),
       ]}
     />
   );

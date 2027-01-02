@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const { roleplayEvents, roleplayRowEvent, formatChatEventLine, chatInfoLookup } =
   await import("../../../packages/server/src/services/conversation/chat-events.js");
-const { storyLinkOf, isStoryChatOf } = await import("../../../packages/server/src/services/conversation/story-link.js");
+const { storyLinkOf, storyChatIdOf } = await import("../../../packages/server/src/services/conversation/story-link.js");
 
 const chatRows: Record<string, { name: string; characterIds: string[] }> = {
   galchat: { name: "GalChat", characterIds: ["jessica", "mia"] },
@@ -174,8 +174,11 @@ const rows = [
     "a DM chat linked since belongs to its link",
   );
   assert.equal(storyLinkOf({ mode: "roleplay", connectedChatId: "c", metadata: {} }), null);
-  assert.equal(isStoryChatOf({ ...dm, metadata: { dmOriginChatId: "rp" } }, "rp"), true);
-  assert.equal(isStoryChatOf({ ...dm, metadata: { dmOriginChatId: "rp" } }, "rp2"), false);
+  assert.equal(
+    storyChatIdOf({ ...dm, metadata: { dmOriginChatId: "rp" } }),
+    "rp",
+    "a DM chat that recorded no character",
+  );
 }
 
 // --- The Connected Roleplay block a private DM chat gets: the story with Raven's texts, never empty of what happened.
@@ -422,12 +425,12 @@ const rows = [
   assert.equal(await roleplayRowEvent(hiddenByHand, thirdReader), null);
 }
 
-// --- A long scene keeps its texts: the narration is clipped around them, each text on its own.
+// --- A long scene goes whole, and so does each text in it.
 {
   const long = {
     id: "long",
     role: "assistant",
-    content: `${"Rain. ".repeat(400)}\n\nShe puts the phone away.`,
+    content: `${"Rain. ".repeat(400)}\n\nShe puts the phone away. END-OF-SCENE`,
     extra: {
       roleplayDocuments: [],
       roleplayCommandActivity: [dmActivity("Raven", "raven", "raven-dm", "late text")],
@@ -441,17 +444,31 @@ const rows = [
   };
   const withText = await roleplayRowEvent(long, ravenReader);
   assert.match(withText!.text, /late text/, "the text after a long scene still reaches the one who sent it");
-  assert.ok(withText!.text.length < 2000, "the narration around it is clipped");
-  // A long sender name and a long text: the text and its closing line are whole, whatever the name's length.
+  assert.match(withText!.text, /END-OF-SCENE/, "with the end of the narration around it");
+  // A long sender name and a long text: the text and its closing line are whole.
   const longName = "Alexandria Montgomery-Featherstonehaugh the Third";
-  const body = "y".repeat(300);
+  const body = `${"y".repeat(6000)} END-OF-TEXT`;
   const named = {
     ...long,
     id: "long-name",
     extra: { ...long.extra, roleplayCommandActivity: [dmActivity(longName, "raven", "raven-dm", body)] },
   };
   const whole = await roleplayRowEvent(named, ravenReader);
-  assert.ok(whole!.text.includes(`${body}\n[End of text message]`), "the text isn't cut by the event's length");
+  assert.ok(whole!.text.includes(`${body}\n[End of text message]`), "the text isn't cut");
+  // The player's own turn, their /dm, the reply to it and a passed-on influence carry their whole text too.
+  const third = {
+    ...context("galchat"),
+    reader: { chatId: "third", characterIds: new Set(["jessica"]), characterNames: new Set(["Jessica"]) },
+  };
+  const reply = { chatId: "galchat", messageId: "g2", personaDmMessageId: "g1", characterId: "jessica" };
+  for (const row of [
+    { id: "turn", role: "user", extra: {} },
+    { id: "reply", role: "system", extra: { roleplayDmReply: { ...reply, characterName: "Jessica", private: false } } },
+    ...rows.filter((row) => row.id === "texted-jessica" || row.id === "influence-card"),
+  ]) {
+    const text = (await roleplayRowEvent({ ...row, content: body }, third))?.text ?? "";
+    assert.ok(text.includes(body), `${row.id} arrives whole`);
+  }
 }
 
 // --- A "From <roleplay>" copy from before #10820 is the story's, not something the persona said.

@@ -31,6 +31,7 @@ import { resolveKnownMaxOutputTokens } from "./output-token-limits.js";
 
 type SummaryConnections = {
   getWithKey(id: string): Promise<any | null>;
+  unavailableReason?(id: string): Promise<{ reason: string } | null>;
   getDefaultForAgents(): Promise<any | null>;
   getFallbackForAgents(): Promise<any | null>;
   getFallbackForMain(): Promise<any | null>;
@@ -191,6 +192,9 @@ export async function summarizeAgentModels(args: {
       };
     }
     const connection = await loadConnection(requested);
+    if (!connection && (await connections.unavailableReason?.(requested))?.reason === "permission") {
+      return unavailableRoute("permission");
+    }
     const unavailable = agentConnectionUnavailableReason(connection, resolveBaseUrl);
     if (unavailable) return unavailableRoute(unavailable, connection ? connectionOf(connection) : undefined);
     const primary = connectionOf(connection);

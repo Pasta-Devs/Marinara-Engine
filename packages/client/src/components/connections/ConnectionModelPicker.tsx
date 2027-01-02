@@ -1,6 +1,6 @@
 // Connection Model Picker — search, type, star and pick a connection's
 // model. Shared by the input-box Connections menu (desktop and phone),
-// Chat Settings → Connection (a pick applies to the chat only), the panel's
+// Chat settings → Connection (a pick applies to the chat only), the panel's
 // Add model and the setup flow (a pick saves a Model).
 import {
   Fragment,
@@ -19,7 +19,7 @@ import { toast } from "sonner";
 import {
   MODEL_LISTS,
   PROVIDERS,
-  catalogModelId,
+  deepSeekPriceAt,
   isChatProvider,
   parsePinnedModels,
   type APIProvider,
@@ -50,9 +50,10 @@ import { BrandMark, ProviderIcon } from "./ProviderIcon";
 import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
 import { ModelRow, ModelTile } from "./ModelRow";
-import { CostBadge, costBadgeShows } from "./CostBadge";
+import { CostBadge, costBadgeShows, usePriceBadge } from "./CostBadge";
 import { cn } from "../../lib/utils";
 import { formatRelativeContact } from "../../lib/relative-time";
+import { useUIStoreAtMinute } from "../../hooks/use-seasonal-theme";
 import { useUIStore } from "../../stores/ui.store";
 import { ApiError } from "../../lib/api-client";
 import { Spinner } from "../ui/Spinner";
@@ -105,21 +106,21 @@ const costKind = (row: PickerRow): CostFilter | null =>
       ? "included"
       : null;
 
-/** Cheapest first: free, in the plan (by multiplier), then listed prices; no price last. */
-function priceKey(row: PickerRow): [number, number] {
+/** Cheapest first: free, in the plan (by multiplier), then prices (`peak`: DeepSeek's peak hours); no price last. */
+function priceKey(row: PickerRow, peak: boolean): [number, number] {
   if (row.cost === "free") return [0, 0];
   if (row.cost === "included") return [1, 1];
   if (row.cost?.startsWith("multiplier:")) return [1, Number(row.cost.slice("multiplier:".length)) || 1];
   const price = (row.pricing?.prompt ?? 0) + (row.pricing?.completion ?? 0);
-  return price > 0 ? [2, price] : [3, 0];
+  return price > 0 ? [2, peak && row.pricing?.doublesAtPeak ? price * 2 : price] : [3, 0];
 }
 
-function sortRows(rows: readonly PickerRow[], sort: ModelSort): readonly PickerRow[] {
+function sortRows(rows: readonly PickerRow[], sort: ModelSort, peak: boolean): readonly PickerRow[] {
   if (sort === "context") return [...rows].sort((a, b) => (b.context ?? 0) - (a.context ?? 0));
   if (sort === "price")
     return [...rows].sort((a, b) => {
-      const [ra, pa] = priceKey(a);
-      const [rb, pb] = priceKey(b);
+      const [ra, pa] = priceKey(a, peak);
+      const [rb, pb] = priceKey(b, peak);
       return ra - rb || pa - pb;
     });
   return rows;
@@ -145,7 +146,6 @@ export function ConnectionModelPicker({
   onUnstar,
   addedIds,
   mainModelId,
-  preselect,
   only,
   builtInModels,
   offerDefault = true,
@@ -163,7 +163,7 @@ export function ConnectionModelPicker({
    * Without it (and without `onChoose`) a pick edits `connection` in place.
    */
   applyPick?: (connectionId: string, modelId: string) => Promise<void>;
-  /** Per-chat pick (decision 26): hands the model with its catalog limits to the host; nothing is saved. */
+  /** Per-chat pick: hands the model with its catalog limits to the host; nothing is saved. */
   onChoose?: (choice: ChatModelChoice) => Promise<void | false>;
   /** The Connection's name, shown in the header with `applyPick` or `onChoose`. */
   accountName?: string | null;
@@ -171,7 +171,7 @@ export function ConnectionModelPicker({
   /** Good first picks shown above Starred (Add connection, vendors with a known list). */
   recommended?: readonly PickerRow[];
   /**
-   * The big Add model screen (decision 30/32): a pick also stars the model and a star adds it; rows show their
+   * The big Add model screen: a pick also stars the model and a star adds it; rows show their
    * context size and group by upstream; the host's heading replaces the title row.
    */
   addMode?: boolean;
@@ -181,11 +181,6 @@ export function ConnectionModelPicker({
   addedIds?: readonly string[];
   /** The model that became the Main model, marked with a badge. */
   mainModelId?: string | null;
-  /**
-   * A model chosen before this screen (the Add window's model search): once the list loads, the one row with that
-   * id or catalog id is picked; with none or several the search shows them instead.
-   */
-  preselect?: string;
   /** Lists only the rows a job can use (the Add window's voice step lists speech models, its Decision tab decision models). */
   only?: (row: PickerRow) => boolean;
   /** Replaces the provider's built-in list (an image service such as NovelAI lists only its own models). */
@@ -205,6 +200,7 @@ export function ConnectionModelPicker({
   const [upstream, setUpstream] = useState<string | null>(null);
   const [costFilter, setCostFilter] = useState<CostFilter | null>(null);
   const [sort, setSort] = useState<ModelSort>("list");
+  const peak = useUIStoreAtMinute((_, now) => sort === "price" && !deepSeekPriceAt(now).half);
   const deferredSearch = useDeferredValue(search);
   const [shownRows, setShownRows] = useState(ROW_BATCH);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -365,7 +361,8 @@ export function ConnectionModelPicker({
   }, [currentModel, options, optionsById, pinnedIds, recommended]);
 
   const { recommendedRows, pinnedRows, otherRows, totalOther } = useMemo(() => {
-    const filteredOthers = sortRows(filterConnectionModelOptions(othersAll.filter(inFilter), deferredSearch), sort);
+    const matching = filterConnectionModelOptions(othersAll.filter(inFilter), deferredSearch);
+    const filteredOthers = sortRows(matching, sort, peak);
     return {
       recommendedRows: filterConnectionModelOptions(recommendedAll.filter(inFilter), deferredSearch),
       pinnedRows: filterConnectionModelOptions(pinnedAll.filter(inFilter), deferredSearch),
@@ -373,7 +370,7 @@ export function ConnectionModelPicker({
       totalOther: filteredOthers.length,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inFilter reads only `only`, upstream and costFilter
-  }, [costFilter, deferredSearch, only, othersAll, pinnedAll, recommendedAll, shownRows, sort, upstream]);
+  }, [costFilter, deferredSearch, only, othersAll, peak, pinnedAll, recommendedAll, shownRows, sort, upstream]);
   // A new search or filter starts again from the first batch.
   useEffect(() => setShownRows(ROW_BATCH), [costFilter, deferredSearch, sort, upstream, connection.id]);
 
@@ -399,7 +396,7 @@ export function ConnectionModelPicker({
   // The typed text can always be used as it is from its own row; Enter uses it only when nothing matches.
   const showTypedRow = !!typedId && (!exactId || (filtering && !inFilter(exactId)));
 
-  // Add mode: what is picked is starred, so it stays in the Connection (decision 30).
+  // Add mode: what is picked is starred, so it stays in the Connection.
   const starPicked = (row: PickerRow) => {
     if (!addMode || pinnedIds.includes(row.id)) return;
     setPinned.mutate(
@@ -456,7 +453,7 @@ export function ConnectionModelPicker({
     }
   };
 
-  // "Default": the Connection's Model with no model id, found or saved like any pick (decision 30), then chosen.
+  // "Default": the Connection's Model with no model id, found or saved like any pick, then chosen.
   const pickDefault = async () => {
     if (saving) return;
     const name = t("connections.loadedModel.name");
@@ -480,20 +477,7 @@ export function ConnectionModelPicker({
     }
   };
 
-  const preselected = useRef(false);
-  useEffect(() => {
-    if (!preselect || preselected.current || modelList.isLoading) return;
-    preselected.current = true;
-    const key = catalogModelId(preselect).toLowerCase();
-    const matches = options.filter((option) => catalogModelId(option.id).toLowerCase() === key);
-    const row = options.find((option) => option.id === preselect) ?? (matches.length === 1 ? matches[0] : undefined);
-    if (row) void pick(row);
-    else setSearch(key);
-    // Runs once, when the list is there; pick reads the latest state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preselect, modelList.isLoading, options]);
-
-  // The star (decision 30): a star saves the model; taking it off removes the saved Model unless something keeps it.
+  // The star: a star saves the model; taking it off removes the saved Model unless something keeps it.
   const toggleStar = (row: PickerRow, starred: boolean) => {
     // Add mode: a star is a pick, so the host counts it (and the first one can become Main).
     if (addMode && starred) return void pick(row, true);
@@ -637,7 +621,7 @@ export function ConnectionModelPicker({
 
   const detailRow: PickerRow | undefined =
     (detailId ? optionsById.get(detailId) : undefined) ?? recommendedRows[0] ?? pinnedRows[0] ?? otherRows[0];
-  const usd = (value: number) => `$${value < 1 ? value.toFixed(3).replace(/0+$/, "") : value.toFixed(2)}`;
+  const detailPrice = usePriceBadge(detailRow?.pricing);
   type Fact = [string, ReactNode];
   const detailFacts: Fact[] = detailRow
     ? [
@@ -647,13 +631,13 @@ export function ConnectionModelPicker({
         ...(detailRow.maxOutput
           ? [[t("connections.modelPicker.detail.maxOutput"), formatCompactTokenCount(detailRow.maxOutput)] as Fact]
           : []),
-        ...(detailRow.pricing?.prompt !== undefined || detailRow.pricing?.completion !== undefined
+        ...(detailPrice && (detailRow.pricing?.prompt !== undefined || detailRow.pricing?.completion !== undefined)
           ? [
               [
                 t("connections.modelPicker.detail.price"),
                 t("connections.modelPicker.detail.priceValue", {
-                  input: usd(detailRow.pricing?.prompt ?? 0),
-                  output: usd(detailRow.pricing?.completion ?? 0),
+                  input: detailPrice.input,
+                  output: detailPrice.output,
                 }),
               ] as Fact,
             ]
@@ -706,7 +690,7 @@ export function ConnectionModelPicker({
         ) : (
           (providerName || showConnectionName) && (
             <span data-model-picker-provider className="min-w-0 truncate text-[0.6875rem] text-foreground/55">
-              {showConnectionName && connection.name && connection.name !== providerName
+              {showConnectionName && connection.name && connection.name.toLowerCase() !== providerName.toLowerCase()
                 ? t("connections.modelPicker.connectionAndProvider", {
                     connection: connection.name,
                     provider: providerName,
@@ -814,7 +798,7 @@ export function ConnectionModelPicker({
                       searchable={false}
                       value={sort}
                       onChange={(next) => setSort(next as ModelSort)}
-                      className="ml-auto h-7 shrink-0 rounded-md bg-foreground/5 px-1.5 text-[0.6875rem] text-foreground/70 outline-none focus-visible:ring-1 focus-visible:ring-foreground/25"
+                      className="mari-chrome-field mari-chrome-field--compact ml-auto shrink-0"
                       options={[
                         { value: "list", label: t("connections.modelPicker.sortList") },
                         { value: "price", label: t("connections.modelPicker.sortPrice") },

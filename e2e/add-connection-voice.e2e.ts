@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openJobSettings, openJobsPage } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -64,7 +65,7 @@ test("Add models for an old ElevenLabs row opens the Voice job picker instead of
   }
 });
 
-test("The Voice job turns Text to Speech on with a built-in source", async ({ page, request }, testInfo) => {
+test("The Voice job turns Text to speech on with a built-in source", async ({ page, request }, testInfo) => {
   const response = await request.post("/api/connections", {
     data: {
       name: "ElevenLabs off regression",
@@ -101,6 +102,7 @@ test("The Voice job turns Text to Speech on with a built-in source", async ({ pa
     const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
     // A phone shows the picker one view at a time and opens straight into a list of models; the built-in choices
     // are on the account list, one step up.
+    await waitForPickerWindow(picker);
     if (testInfo.project.name.includes("mobile"))
       await picker.getByRole("button", { name: "All connections", exact: true }).click();
     await picker
@@ -173,6 +175,7 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
     const jobs = await openJobsPage(page);
     await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
     const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+    await waitForPickerWindow(picker);
     if (testInfo.project.name.includes("mobile"))
       await picker.getByRole("button", { name: "All connections", exact: true }).click();
     await picker
@@ -253,6 +256,7 @@ test("Retrying a Voice selection cancels the older failed save refresh", async (
   const chooseBuiltIn = async () => {
     await openJobSettings(page, "voice");
     await page.getByRole("button", { name: "Choose a model", exact: true }).click();
+    await waitForPickerWindow(picker);
     const all = picker.getByRole("button", { name: "All connections", exact: true });
     if (await all.isVisible()) await all.click();
     await picker
@@ -271,6 +275,7 @@ test("Retrying a Voice selection cancels the older failed save refresh", async (
     });
     // The Jobs tile remains actionable while the failed save refresh is outstanding.
     await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
+    await waitForPickerWindow(picker);
     const all = picker.getByRole("button", { name: "All connections", exact: true });
     if (await all.isVisible()) await all.click();
     await picker.getByRole("button", { name: /^Turn voice off/u }).click();
@@ -337,8 +342,9 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     // As the server does: the first voice of the model the row holds now, and none for a model NanoGPT does not list.
     await page.route("**/api/tts/voices*", async (route) => {
       const model = (await voiceRow())?.[0];
-      const voices = model === "typed-voice" ? [] : [`${model} voice`];
-      await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: true, source: "openai" } });
+      const listed = model !== "typed-voice";
+      const voices = listed ? [`${model} voice`] : [];
+      await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: listed, source: "openai" } });
     });
     await page.route("**/api/tts/speak", async (route) => {
       await speech;
@@ -391,5 +397,71 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     const rows = await added();
     for (const row of rows) await request.delete(`/api/connections/${row.id}`);
     for (const id of new Set(rows.map((row) => row.accountId))) await request.delete(`/api/connection-accounts/${id}`);
+  }
+});
+
+test("A saved NanoGPT voice Model moved to another speech model is saved with a voice that model has", async ({
+  page,
+  request,
+}) => {
+  const response = await request.post("/api/connections", {
+    data: {
+      name: "NanoGPT voice editor",
+      provider: "audio",
+      audioSource: "openai",
+      baseUrl: "https://nano-gpt.com/api/v1",
+      apiKey: "",
+      model: "Elevenlabs-V3",
+      audioVoice: "Rachel",
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const row = (await response.json()) as { id: string; accountId: string };
+  const saved = async () => {
+    const { model, audioVoice } = await (await request.get(`/api/connections/${row.id}`)).json();
+    return [model, audioVoice];
+  };
+  let listLoads = false;
+  try {
+    await page.route("**/api/connections/*/models*", (route) =>
+      route.fulfill({
+        json: {
+          models: [
+            { id: "Elevenlabs-V3", name: "Elevenlabs V3", outputModalities: ["audio"] },
+            { id: "Kokoro-82m", name: "Kokoro", outputModalities: ["audio"] },
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/tts/voices*", (route) => {
+      if (!listLoads) return route.fulfill({ status: 502, json: { error: "Could not load NanoGPT voices." } });
+      const model = new URL(route.request().url()).searchParams.get("model");
+      const voices = model === "Kokoro-82m" ? ["af_alloy", "af_bella"] : ["Rachel"];
+      return route.fulfill({ json: { voices, voiceOptions: [], fromProvider: true, source: "openai" } });
+    });
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+    await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+    await page.goto("/");
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openConnectionDetail(id);
+    }, row.id);
+    const editor = page.getByRole("dialog", { name: "NanoGPT voice editor" });
+    await waitForPickerWindow(editor);
+    await editor.locator('[data-model-id="Kokoro-82m"] [data-model-option]').click();
+    const save = editor.getByRole("button", { name: "Save", exact: true });
+
+    // A voice list that does not load leaves the saved Model as it was.
+    await save.click();
+    await expect(editor.getByText("Could not load NanoGPT voices.")).toBeVisible();
+    expect(await saved()).toEqual(["Elevenlabs-V3", "Rachel"]);
+
+    listLoads = true;
+    await save.click();
+    await expect.poll(saved).toEqual(["Kokoro-82m", "af_alloy"]);
+    await expect(editor.getByLabel("Default voice")).toHaveValue("af_alloy");
+  } finally {
+    await request.delete(`/api/connections/${row.id}`);
+    await request.delete(`/api/connection-accounts/${row.accountId}`);
   }
 });

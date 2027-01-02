@@ -22,12 +22,14 @@ const [
   { createConnectionsStorage },
   { createCharactersStorage },
   { buildWardrobeItemMessages },
+  { fitMessagesToContext },
 ] = await Promise.all([
   import("../../../packages/server/src/db/file-backed-store.js"),
   import("../../../packages/server/src/routes/characters.routes.js"),
   import("../../../packages/server/src/services/storage/connections.storage.js"),
   import("../../../packages/server/src/services/storage/characters.storage.js"),
   import("../../../packages/server/src/services/generation/wardrobe-item-generation.js"),
+  import("../../../packages/server/src/services/llm/base-provider.js"),
 ]);
 const db = await createFileNativeDB();
 const app = Fastify();
@@ -44,7 +46,14 @@ const card = {
   description: "A courier who never sits still; keep {{char}}.",
   appearance: "Short red hair, freckles, wiry build.",
   imageAppearance: "wren_lora, 1girl, red hair",
+  personality: "Restless and generous. END OF PERSONALITY",
+  backstory: "Grew up on a mail barge. END OF BACKSTORY",
+  scenario: "A harbour town in summer. END OF SCENARIO",
 };
+const otherItems = [
+  { name: "Rain gear", mode: "outfit" as const, description: "Yellow coat, boots" },
+  { name: "Gull form", mode: "transformation" as const, description: "" },
+];
 const item = {
   name: "outfit a for beach",
   mode: "outfit" as const,
@@ -69,6 +78,7 @@ try {
     { target: "prose", item: { ...item, mode: "costume" }, card },
     { target: "prose", item },
     { target: "prose", item: { ...item, prose: 5 }, card },
+    { target: "prose", item, card, otherItems: [{ name: "Rain gear" }] },
   ]) {
     assert.equal((await generate(characterPath, payload)).statusCode, 400);
   }
@@ -96,7 +106,7 @@ try {
     prose: "She wears a striped bikini and a wide straw hat, {{char}} squinting into the sun.",
   })}\n\`\`\``;
   for (const url of [characterPath, personaPath]) {
-    const response = await generate(url, { target: "prose", item, card });
+    const response = await generate(url, { target: "prose", item, card, otherItems });
     assert.equal(response.statusCode, 200, response.body);
     const body = response.json();
     assert.equal(body.name, longName.slice(0, WARDROBE_ITEM_NAME_MAX).trim());
@@ -106,19 +116,49 @@ try {
     assert.equal(requests.at(-1)?.model, "default-model");
   }
 
-  // The prompt: the draft-name rule, the outfit's clothing-only rule, the draft and the card as data.
+  // The prompt: the draft-name rule, the outfit's clothing-only rule, the draft, the other items and the card as data.
   const prose = requests.at(-1)!.messages as Array<{ role: string; content: string }>;
   assert.match(prose[0].content, /outfit a for beach/u);
   assert.match(prose[0].content, /Beach bikini set/u);
   assert.match(prose[0].content, /Do not repeat the body/u);
   assert.deepEqual(JSON.parse(prose[1].content), {
     item: { name: item.name, mode: "outfit", description: "", prose: item.prose },
-    card: { name: card.name, description: card.description, appearance: card.appearance },
+    otherItems,
+    card: {
+      name: card.name,
+      description: card.description,
+      appearance: card.appearance,
+      personality: card.personality,
+      backstory: card.backstory,
+      scenario: card.scenario,
+    },
   });
+  assert.match(prose[0].content, /Use the card only as reference for the same identity\./u);
+  const othersLine =
+    "The otherItems field lists what the wardrobe already holds. Do not repeat a name or a look from it.";
+  assert.ok(prose[0].content.split("\n").includes(othersLine));
+  // The first item of a wardrobe has no others, and a client from before this sends none of the new fields.
+  const { personality: _p, backstory: _b, scenario: _s, ...olderCard } = card;
+  assert.equal((await generate(characterPath, { target: "prose", item, card: olderCard })).statusCode, 200);
+  assert.doesNotMatch(requests.at(-1)!.messages[0].content, /otherItems/u);
+  assert.equal(JSON.parse(requests.at(-1)!.messages[1].content).otherItems, undefined);
+  // On a window that is too small the card is shortened, never the instructions.
+  for (const target of ["prose", "imageTags"] as const) {
+    const messages = buildWardrobeItemMessages("character", {
+      target,
+      item,
+      card: { ...card, description: "A long road. ".repeat(4000) },
+      otherItems,
+    });
+    const fitted = fitMessagesToContext(messages, { maxContext: 4096, maxTokens: 1024 });
+    assert.equal(fitted.trimmed, true);
+    assert.equal(fitted.messages[0]!.content, messages[0]!.content, `${target}: the instructions stay whole`);
+  }
   const formPrompt = buildWardrobeItemMessages("character", {
     target: "prose",
     item: { ...item, mode: "transformation" },
     card,
+    otherItems: [],
   })[0].content;
   assert.match(formPrompt, /replaces the card's Appearance/u);
 
@@ -147,8 +187,12 @@ try {
     /beach_lora/u,
   );
   assert.match(
-    buildWardrobeItemMessages("persona", { target: "imageTags", item: { ...item, mode: "transformation" }, card })[0]
-      .content,
+    buildWardrobeItemMessages("persona", {
+      target: "imageTags",
+      item: { ...item, mode: "transformation" },
+      card,
+      otherItems: [],
+    })[0].content,
     /one count tag/u,
   );
 

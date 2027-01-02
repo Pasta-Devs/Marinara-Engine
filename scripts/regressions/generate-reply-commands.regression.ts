@@ -54,7 +54,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   assert.equal(reply('hey\n[Passed to "The "Big" RP": old news]\nyou').text, "hey\nyou", "quotes in the name");
   assert.equal(reply('hey\n[Passed to "RP": Alice sent [[a map]] to Bob.]\nyou').text, "hey\nyou", "two levels");
   assert.equal(reply('hi[Passed to "RP": old news] there').text, "hi there");
-  const selfie = (implicitSelfieText: string) =>
+  const selfieCommands = (implicitSelfieText: string) =>
     parseConversationReplyCommands("see you", {
       chatId: "chat-1",
       chatMeta: selfieMeta,
@@ -62,9 +62,16 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
       targetCharId: "char-1",
       speakerAttribution: false,
       implicitSelfieText,
-    }).commands.length;
+    }).commands;
+  const selfie = (implicitSelfieText: string) => selfieCommands(implicitSelfieText).length;
   assert.equal(selfie("I just took a selfie for you!"), 1);
   assert.equal(selfie('[Passed to "RP": I just took a selfie for you!]'), 0, "a copied line takes no selfie");
+  const scene = `on the pier${" with the harbour lights behind me".repeat(15)} and a red scarf`;
+  assert.deepEqual(
+    selfieCommands(`Sending you a selfie ${scene}`).map((command) => (command as { context?: string }).context),
+    [scene],
+    "what the sentence says about the selfie is kept whole",
+  );
   // Merged group: the next speaker's line stays a line of its own.
   for (const said of ["hey ", ""])
     assert.equal(

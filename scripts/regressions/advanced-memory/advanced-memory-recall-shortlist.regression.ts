@@ -193,7 +193,7 @@ try {
   // Decision recall: one shortlist batch of scene summaries, then messages from the chosen scenes.
   const beforeCalls = calls.length;
   const prepared = await memory.prepare(input);
-  // Mari reversed "Decision mode makes no embeddings" (#7699): the archive has vectors, so the query is embedded once.
+  // The Decision shortlist embeds its query once to search the archive vectors (#7699).
   assert.deepEqual(calls.slice(beforeCalls), ["embedding"], "the Decision shortlist embeds its query once");
   assert.equal(recallRequests.length, 2, "one request picks scenes and one picks their messages");
   const [scenePass, messagePass] = recallRequests.splice(0);

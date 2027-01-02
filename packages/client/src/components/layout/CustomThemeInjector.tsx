@@ -6,7 +6,6 @@ export function CustomThemeInjector() {
   const { data: syncedThemes = [] } = useThemes();
   const activeTheme = syncedThemes.find((theme) => theme.isActive) ?? null;
 
-  // Inject active custom theme CSS
   useEffect(() => {
     const id = "marinara-custom-theme";
     let style = document.getElementById(id) as HTMLStyleElement | null;

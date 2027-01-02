@@ -33,10 +33,8 @@ import { GAME_DIALOG_CLASS } from "../../lib/chat-widget-colors";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { inputClass, labelClass } from "../rulesets/RulesetTypedInput";
 
-const inputClass =
-  "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs text-[var(--foreground)]";
-const labelClass = "text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
 const chipClass =
   "rounded-full border border-[var(--border)] px-1.5 py-0.5 text-[0.625rem] text-[var(--muted-foreground)]";
 
@@ -169,6 +167,7 @@ function rulesetItemAttackLines(facts: RulesetItemFacts, t: TFunction, rt: Rules
       [
         entry.rounds !== undefined
           ? t("ui.game.gameinventory.attackOnHitRounds", {
+              count: entry.rounds,
               condition: entry.condition,
               atLeast: entry.atLeast,
               rounds: entry.rounds,
@@ -279,12 +278,24 @@ export function rulesetItemUseLine(
           amount: use.revives.health,
         })
       : "",
-    use.charges ? t("ui.game.gameinventory.useCharges", { cost: use.charges.cost, max: use.charges.max }) : "",
+    use.charges
+      ? t("ui.game.gameinventory.useCharges", {
+          count: use.charges.max,
+          cost: use.charges.cost,
+          max: use.charges.max,
+        })
+      : "",
     use.charges?.recharge?.after?.days
-      ? t("ui.game.gameinventory.useRechargeAfterDays", { days: use.charges.recharge.after.days })
+      ? t("ui.game.gameinventory.useRechargeAfterDays", {
+          count: use.charges.recharge.after.days,
+          days: use.charges.recharge.after.days,
+        })
       : "",
     use.charges?.recharge?.after?.hours
-      ? t("ui.game.gameinventory.useRechargeAfterHours", { hours: use.charges.recharge.after.hours })
+      ? t("ui.game.gameinventory.useRechargeAfterHours", {
+          count: use.charges.recharge.after.hours,
+          hours: use.charges.recharge.after.hours,
+        })
       : "",
     use.charges?.recharge?.rests.length
       ? use.charges.recharge.amount === "max"

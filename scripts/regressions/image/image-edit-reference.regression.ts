@@ -10,7 +10,8 @@
  *   - SpicyAPI, whose model's input schema decides, refuses an edit before a task is created;
  *   - Stability v2 uploads a reference's own bytes and type, whether it arrives as a data URL or as bare base64;
  *   - AUTOMATIC1111 and Draw Things img2img get the reference as plain base64 in `init_images`, from a data URL
- *     too: Draw Things answers a data URL with 422 "not valid Base64" (#9598).
+ *     too: Draw Things answers a data URL with 422 "not valid Base64" (#9598);
+ *   - a cut-out goes out on white instead of the backdrop colour left in its see-through pixels (#12295).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -247,6 +248,10 @@ const db = await createFileNativeDB();
   const resolved = await resolveAvatarImageConnection(db, gptImage.id);
   assert.equal(resolved.conn.id, gptImage.id, "a connection that edits pictures is used");
   assert.equal(resolved.canEdit, true, "and edits the sprite");
+  // A connection can name another one for its pictures with references (#12129), and an edit is one.
+  await connections.update(pollinations.id, { imageReferenceConnectionId: gptImage.id });
+  const handedOver = await resolveAvatarImageConnection(db, pollinations.id);
+  assert.deepEqual([handedOver.conn.id, handedOver.canEdit], [gptImage.id, true]);
 }
 
 // ── Fallbacks for an edit, and SpicyAPI's per-model check ──
@@ -458,6 +463,56 @@ try {
         assert.deepEqual({ format, width, height }, { format: "png", width: 64, height: 96 }, `${service}, ${label}`);
       }
     }
+  }
+  // A cut-out: green left in its see-through left half, opaque on the right. It goes out as white there, still
+  // see-through, its visible half untouched.
+  const halfGreen = Buffer.alloc(64 * 64 * 4);
+  for (let pixel = 0; pixel < 64 * 64; pixel++) {
+    halfGreen.set(pixel % 64 < 32 ? [0, 177, 64, 0] : [200, 120, 90, 255], pixel * 4);
+  }
+  const cutout = await sharp(halfGreen, { raw: { width: 64, height: 64, channels: 4 } })
+    .png()
+    .toBuffer();
+  const edges = async (file: Buffer) => {
+    const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+    return [[...data.subarray(0, 4)], [...data.subarray((info.width - 1) * 4, info.width * 4)]];
+  };
+  const onWhite = [
+    [255, 255, 255, 0],
+    [200, 120, 90, 255],
+  ];
+  const cutoutUrl = `data:image/png;base64,${cutout.toString("base64")}`;
+  const sentToStability = async (referenceImages: string[]) => {
+    stabilityBodies.length = 0;
+    await generateImage("stability", `${base}/stability`, "fixture-key", "stability", {
+      prompt: "Two people at the lamp.",
+      referenceImages,
+      allowLocalUrls: true,
+    });
+    const { body, type } = stabilityBodies[0]!;
+    const form = await new Response(body, { headers: { "content-type": type } }).formData();
+    return Buffer.from(await (form.get("image") as File).arrayBuffer());
+  };
+  for (const reference of [cutoutUrl, cutout.toString("base64")]) {
+    const sent = await sentToStability([reference]);
+    assert.deepEqual(await edges(sent), onWhite, "Stability: the old backdrop is white");
+    assert.ok((await sentToStability([sent.toString("base64")])).equals(sent), "a clean cut-out keeps its own bytes");
+  }
+  for (const [service, extra] of [
+    ["automatic1111", { referenceImage: cutoutUrl }],
+    ["automatic1111", { sourceImage: cutoutUrl, editMode: "img2img" }],
+    ["drawthings", { referenceImage: cutoutUrl }],
+  ] as const) {
+    sdApiBodies.length = 0;
+    await generateImage("", `${base}/sd`, "", service, {
+      prompt: "A portrait by the window.",
+      width: 128,
+      height: 128,
+      allowLocalUrls: true,
+      ...extra,
+    });
+    const init = Buffer.from((sdApiBodies[0]!.init_images as string[])[0]!, "base64");
+    assert.deepEqual(await edges(init), onWhite, `${service}: the old backdrop is white, resized or not`);
   }
   // Explicit editing uses the source canvas, not reference images or a stale requested size.
   for (const service of ["automatic1111", "drawthings"]) {

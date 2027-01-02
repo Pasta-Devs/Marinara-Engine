@@ -56,7 +56,7 @@ for (const theme of ONE_THEME) {
         useUIStore.getState().openModal("agent-write-approval");
       }, id);
 
-      const lorebook = page.getByRole("dialog", { name: "Review Lorebook Update", exact: true });
+      const lorebook = page.getByRole("dialog", { name: "Review Lorebook update", exact: true });
       await expect(lorebook).toBeVisible();
       await expect.poll(() => lorebook.evaluate((node) => node.contains(document.activeElement))).toBe(true);
       await page.keyboard.press("Space");
@@ -73,7 +73,7 @@ for (const theme of ONE_THEME) {
       await accept.focus();
       await page.keyboard.press("Space");
 
-      const summary = page.getByRole("dialog", { name: "Review Summary Update", exact: true });
+      const summary = page.getByRole("dialog", { name: "Review Summary update", exact: true });
       await expect(summary).toBeVisible();
       await expect(summary.getByText("Pending update", { exact: true }).locator("../..")).toBeFocused();
       await page.keyboard.press("Space");

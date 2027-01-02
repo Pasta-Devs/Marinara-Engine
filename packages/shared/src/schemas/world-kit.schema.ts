@@ -10,7 +10,10 @@ import { promptSafeText } from "./ruleset.schema.js";
 const kitId = z
   .string()
   .max(40)
-  .regex(/^[a-z][a-z0-9_]*$/, "An id is lowercase letters, digits and underscores, starting with a letter");
+  .regex(
+    /^[a-z][a-z0-9_]*$/,
+    "An id must use only lowercase letters, digits and underscores, and must start with a letter",
+  );
 const word = promptSafeText(80);
 /** A word the model picks from a list or reads inside quotes (an element, a scene, a tile): it may not
  *  hold the list's "|" or a double quote. */

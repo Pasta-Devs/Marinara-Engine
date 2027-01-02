@@ -101,7 +101,9 @@ export function FeaturedCharacterNameplate({
     <TrackerProfileNameplate
       value={character.name}
       placeholder={localizeUi("ui.characters.cardlibrarydetailcard.character")}
-      onSave={(name) => onUpdate({ ...character, name: name || "Character" })}
+      onSave={(name) =>
+        onUpdate({ ...character, name: name || localizeUi("commandCenter.values.lorebookCategory.character") })
+      }
       primaryControl={thoughtControl ?? voiceControl}
       primaryControlSide={thoughtControlSide}
       secondaryControls={headerControls}

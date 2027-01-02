@@ -7,6 +7,7 @@ import { lstat, mkdir, open, readdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { renameWithRetry, writeFileAtomic } from "./atomic-write.js";
 import { planFileAnswer } from "../utils/media-file-security.js";
+import { readableStreamFrom } from "../utils/readable-stream-from.js";
 
 export type FolderFileInfo = {
   /** Relative to the store, with "/" between folders. */
@@ -227,23 +228,8 @@ export function openFolderFileStore(options: FolderFileStoreOptions): FolderFile
         const status = plan.range ? 206 : 200;
         if (plan.range) headers.set("Content-Range", `bytes ${start}-${end}/${stats.size}`);
         if (request.method === "HEAD" || stats.size === 0) return new Response(null, { status, headers });
-        // ReadableStream.from(handle.createReadStream(...)) without the call, which the phone build's oldest web views
-        // lack (#11270): a piece is read only when one is asked for, and the stream closes the handle when it ends,
-        // fails or is cancelled.
-        const pieces = handle.createReadStream({ start, end })[Symbol.asyncIterator]();
-        const body = new ReadableStream<Uint8Array>(
-          {
-            async pull(controller) {
-              const next = await pieces.next();
-              if (next.done) controller.close();
-              else controller.enqueue(next.value);
-            },
-            async cancel(reason) {
-              await pieces.return?.(reason);
-            },
-          },
-          { highWaterMark: 0 },
-        );
+        // The stream closes the handle when it ends, fails or is cancelled.
+        const body = readableStreamFrom(handle.createReadStream({ start, end }));
         streaming = true;
         return new Response(body, { status, headers });
       } finally {

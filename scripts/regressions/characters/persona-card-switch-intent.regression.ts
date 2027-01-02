@@ -182,7 +182,7 @@ try {
     assert.notEqual(copy.id, personaId);
     assert.deepEqual(copy.data.extensions.otherTool, { keep: 1 }, "the foreign extension survives");
     assert.equal(copy.data.extensions.backstory, "Intent backstory");
-    assert.equal(copy.data.name, "Intent Persona (Copy)");
+    assert.equal(copy.data.name, "Intent Persona (copy)");
   });
 } finally {
   await app?.close();

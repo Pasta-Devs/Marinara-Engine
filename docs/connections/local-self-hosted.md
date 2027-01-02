@@ -9,11 +9,11 @@ In the app, this kind of account is called **OpenAI-compatible**. It means the s
 Before you start, install a model server, start it, and load a model in it. For example, download Ollama from `ollama.com` and follow its steps to pull a model. Marinara connects to the server and does not start it for you. The server answers requests at a web address on your computer, called an endpoint.
 
 1. Click **Connections** in the top bar, then click **Add**. The **Add account** window opens.
-2. Under **Chat**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These tiles have the tag **Self-hosted**. For any other server, click **OpenAI-compatible address**.
+2. Click your server (type its name in **Search providers** or click the **Text** chip): **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These tiles have the tag **Self-hosted**. For any other server, click **OpenAI-compatible address**.
 3. Check **Server address**. For the four named servers it is filled in. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it.
 4. Leave **API key (optional)** empty. Most local servers need no key. To name the account, type a **Name (optional)**.
 5. Click **Connect**. Marinara tests the address. **Connected** means it reached the server.
-6. What happens next depends on whether you already have a Main model. If you do not, or you opened Add from a new chat, the window shows the models your server reports. Pick one, or type a model ID in **Search or enter model ID…**, then click **Done**. If you already have a Main model, the window closes and a message says the account was added. Then click **⋯** on the account and choose **Add model**.
+6. Under **Found in … — use it for:**, tick the jobs your server should do, such as **Main** (writing your chat replies), and click **Done**. Or click **Skip** to keep the account without giving it a job. When you opened Add from a new chat, the window shows the models your server reports instead: pick one, or type a model ID in **Search or enter model ID…**. To add more models, click **⋯** on the account and choose **Add model**.
 
 The panel now shows the account. Test it before you rely on it (see [Test the connection](#test-the-connection)).
 
@@ -30,10 +30,10 @@ A local or self-hosted server can answer with the model it has loaded, so its ac
 
 - A new account for a server on your computer or network starts with a **Default** model.
 - To add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
-- Use **Default** like any other model: give it a job such as **Main** on the **Jobs** page, or pick it in **Model for this chat**.
+- Use **Default** like any other model: give it a job such as **Main** on the **Jobs** tab, or pick it in **Model for this chat**.
 - Click **Default** in the panel to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
 
-**Default** shows for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.
+**Default** is available for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.
 
 ## Addresses of common local servers
 
@@ -46,19 +46,19 @@ A port is the numbered channel a server uses on your computer. `localhost` means
 | KoboldCpp | `http://localhost:5001/v1` |
 | llama.cpp | `http://localhost:8080/v1` |
 
-In **Edit model**, the address field warns: "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." Enter only an address you set up yourself or fully trust.
+Enter only an address you set up yourself or fully trust. A malicious server could intercept your messages and API keys.
 
 On Windows, a running server can still be blocked. If Marinara does not detect it, Windows Defender Firewall may be blocking it. Open **Windows Security → Firewall & network protection → Allow an app through firewall**, and add Node.js or your server program.
 
 ## Test the connection
 
-**Connect** already checked the address. The model editor has a **Provider tests** card for a second check.
+**Connect** already checked the address. You can test it again, and test the model itself.
 
-1. Click your model in the **Connections** panel. The model editor opens.
-2. Click **Test provider**. It checks that the address is reachable and shows how long it took.
-3. Pick a model if you have not yet, then click **Send test message**. It sends a short message and shows the reply.
+1. In the **Connections** panel, click **⋯** on the account and choose **Test**. It checks that the address is reachable and shows how long it took.
+2. Click your model in the panel. The model editor opens.
+3. In the **Provider tests** card, click **Send test message**. It sends a short message and shows the reply.
 
-If both pass, open a chat and pick the account in **Model for this chat**. See [Choosing a model for one chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
+If both pass, open a chat and pick the model in **Model for this chat**. See [Choosing a model for one chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 
 If a test fails, check that the server is running with a model loaded, and that the address and port match exactly. For a server on another computer, check the steps below.
 
@@ -80,17 +80,17 @@ On Android, this setting is on by default when you do not set it.
 
 ## Use the model for decisions
 
-The same model can answer decision questions, such as agent activation checks, without loading a second copy. Click **⋯** on the model in the panel and choose **Use for…** → **Decision**. It shows for an OpenAI-compatible model that has a model name. See [Decision Models](decision-models.md#on-a-server-you-already-run).
+The same model can answer decision questions, such as agent activation checks, without loading a second copy. Click **⋯** on the model in the panel and choose **Use for…** → **Decision**. The **Decision** choice appears for an OpenAI-compatible model that has a model name. See [Decision Models](decision-models.md#on-a-server-you-already-run).
 
 ## Requests go in task order
 
-A Custom connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
+An **OpenAI-compatible** account for a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
 
-If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, everything goes strictly one at a time, so a reply can wait for a running tracker to finish.
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish. An account for a named service, such as OpenAI, that goes through a proxy on your computer has no limit until you set one here.
 
 ## Treat as local/custom endpoint
 
-In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. It shows only for older models that are not tied to an account. Models you add now never show it.
+In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. The toggle appears only for older models that are not tied to an account. Models you add now never show it.
 
 Turn it on for a proxy or self-hosted server that is not a known service. It makes Marinara always attempt tool calls, and it lets Professor Mari use a backup tool method (a JSON tool protocol) in place of native tool calls only. Turn it on if Professor Mari stops after using a tool, or if your server claims OpenAI compatibility but does not handle tool calls well. If your model works without it, leave it off.
 

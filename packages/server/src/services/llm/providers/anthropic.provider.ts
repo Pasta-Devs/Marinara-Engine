@@ -18,6 +18,7 @@ import {
 import { withHistoryCacheBreakpoint } from "../history-cache-breakpoint.js";
 import {
   capabilityModelId,
+  catalogModelId,
   rejectsClaudeAssistantPrefill,
   resolveProviderReasoningEffort,
   findKnownModel,
@@ -164,6 +165,15 @@ function markAnthropicThinkingEvent(event: { content_block?: { type: string }; d
     markLlmThinking();
 }
 
+/**
+ * The plain ID behind a gateway's form of it, for rules that name exact models: read as the catalog reads it, so
+ * without Bedrock's wrapper (`us.anthropic.…-v1:0`). `capabilityModelId` goes first because it takes a Vertex date pin
+ * (`@20250805`) off, where the catalog keeps the date.
+ */
+function plainClaudeModelId(model: string): string {
+  return catalogModelId(capabilityModelId(model));
+}
+
 export function supportsAnthropicThinkingDisable(model: string): boolean {
   return (
     !isClaudeAlwaysThinkingMediumDefaultModel(model) &&
@@ -294,11 +304,12 @@ function splitAnthropicSystemMessages(messages: ChatMessage[], model: string, th
     [
       "claude-opus-4-8",
       "claude-opus-5",
+      "claude-haiku-5-5",
       "claude-fable-5",
       "claude-fable-5-1",
       "claude-mythos-5",
       "claude-mythos-5-1",
-    ].includes(capabilityModelId(model));
+    ].includes(plainClaudeModelId(model));
   const chatMessages = history.map((message, index): ChatMessage => {
     if (message.role !== "system") return message;
     let start = index;
@@ -338,7 +349,7 @@ export function applyAnthropicToolChoice(
   const model = capabilityModelId(options.model);
   if (
     model.includes("mythos") ||
-    model === "claude-fable-5-1" ||
+    plainClaudeModelId(options.model) === "claude-fable-5-1" ||
     isClaudeStrictRequestModel(model) ||
     impliesProxyThinking(options.model)
   ) {
@@ -486,12 +497,11 @@ function applyCacheControlToPayloadMessage(
 }
 
 /**
- * Anthropic rejects a final assistant turn whose content ends in whitespace
- * (HTTP 400: "final assistant content must not end with trailing whitespace"),
- * which surfaces to users as a refusal/block. The prefill-only fix (#2673 /
- * #2674) trims at the prefill helper, so it misses the no-prefill case where
- * the trailing assistant message is a depth-injected `role:assistant` section
- * or — under markdown/none wrap — the last chat-history assistant message.
+ * Anthropic rejects a final assistant turn whose content ends in whitespace (HTTP 400: "final
+ * assistant content must not end with trailing whitespace"), which surfaces to users as a
+ * refusal/block. Trimming at the prefill helper alone (#2673 / #2674) misses the no-prefill case
+ * where the trailing assistant message is a depth-injected `role:assistant` section or — under
+ * markdown/none wrap — the last chat-history assistant message.
  *
  * Trimming the trailing edge of the last assistant message here, at the point
  * of serialization, covers EVERY trailing-assistant surface (prefill,
@@ -892,7 +902,6 @@ export class AnthropicProvider extends BaseLLMProvider {
       model: options.model,
       ...(systemField !== undefined && { system: systemField }),
       messages: mergedMessages.map((m, i) => {
-        // Build content parts (documents + images + text)
         const parts: Array<Record<string, unknown>> = [...fileContentBlocks(m.files), ...imageContentBlocks(m.images)];
         const isCacheBreakpoint = i === cacheControlMessageIndex;
         if (m.content) {
@@ -1033,7 +1042,6 @@ export class AnthropicProvider extends BaseLLMProvider {
         stop_reason?: string | null;
         usage?: AnthropicUsage;
       };
-      // Extract thinking content if present
       for (const block of json.content) {
         if (block.type === "thinking" && block.thinking && options.onThinking) {
           options.onThinking(block.thinking);
@@ -1092,14 +1100,12 @@ export class AnthropicProvider extends BaseLLMProvider {
         throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
       }
       markAnthropicThinkingEvent(event);
-      // Capture input token count from message_start
       if (event.type === "message_start" && event.message?.usage) {
         inputTokens = event.message.usage.input_tokens ?? 0;
         outputTokens = event.message.usage.output_tokens ?? 0;
         cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
       }
-      // Capture final output token count from message_delta
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {
         outputTokens = event.usage.output_tokens;
       }
@@ -1107,7 +1113,6 @@ export class AnthropicProvider extends BaseLLMProvider {
         finishReason = normalizeAnthropicFinishReason(event.delta.stop_reason);
         sawStopReason = true;
       }
-      // Track block type (thinking vs text)
       if (event.type === "content_block_start" && event.content_block) {
         currentBlockType = event.content_block.type;
       }

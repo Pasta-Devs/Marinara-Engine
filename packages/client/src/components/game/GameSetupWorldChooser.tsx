@@ -322,11 +322,12 @@ export function GameSetupWorldChooser({
         if (into.brief) into.brief = withWorldCanon(into.brief, value.places, value.events) as WorldBriefInput;
       },
       (value) =>
-        t(value.entriesLeft > 0 ? "game.world.setup.loreReadSome" : "game.world.setup.loreRead", {
-          count: value.places.length,
-          read: value.entriesRead,
-          left: value.entriesLeft,
-        }),
+        value.entriesLeft > 0
+          ? [
+              t("game.world.setup.loreFirstEntriesRead", { count: value.entriesRead, places: value.places.length }),
+              t("game.world.setup.loreEntriesLeft", { count: value.entriesLeft }),
+            ].join(" ")
+          : t("game.world.setup.loreEntriesRead", { count: value.entriesRead, places: value.places.length }),
     );
   const writeBrief = () =>
     ask<{ brief: WorldBriefInput; repairs: string[] }>(
@@ -374,7 +375,7 @@ export function GameSetupWorldChooser({
       {draft && (
         <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
           <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-40 flex-1">
               <label htmlFor="world-seed" className={FIELD_LABEL}>
                 {t("game.world.setup.seed")}
               </label>
@@ -458,7 +459,7 @@ export function GameSetupWorldChooser({
                 </label>
               ))}
               <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-52 flex-1">
                   <label htmlFor="world-grounding" className={FIELD_LABEL}>
                     {t("game.world.setup.grounding")}
                   </label>

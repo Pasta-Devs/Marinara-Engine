@@ -1,13 +1,12 @@
 /**
  * Decision requests wait here for a free slot on the model's own server.
  *
- * A time limit is per statement. A local model's server works on only a few requests
- * at once (llama-server's `--parallel`, the decision sidecar's lock) and queues the
- * rest, so a statement sent alongside thirty others used to spend its limit waiting
- * and time out without ever being worked on. Callers start their clock inside `run`,
- * after this hands them a slot. Keyed by server address, so every caller asking the
- * same server shares its slots: activation questions at different scan depths, prompt
- * statements and lorebook entries all queue together.
+ * A time limit is per statement. A local model's server works on only a few requests at once
+ * (llama-server's `--parallel`, the decision sidecar's lock) and queues the rest, so a statement
+ * sent alongside thirty others would spend its limit waiting and time out without ever being worked
+ * on. Callers start their clock inside `run`, after this hands them a slot. Keyed by server
+ * address, so every caller asking the same server shares its slots: activation questions at
+ * different scan depths, prompt statements and lorebook entries all queue together.
  */
 const servers = new Map<string, { active: number; waiting: Array<() => void> }>();
 

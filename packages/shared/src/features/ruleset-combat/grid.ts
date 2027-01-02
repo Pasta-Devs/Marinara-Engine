@@ -1,9 +1,8 @@
 // The board, for a fight the ruleset resolves itself.
 //
-// Pure geometry over the tactical engine's OWN grid: this slice adds no second generator and no
-// second terrain table. What it does add is the way a tabletop grid is actually played, which is
-// not how the Engine's own tactical fights move: eight neighbours at one step each, distance as the
-// larger of the two axis differences, and real burst, cone and line shapes instead of one radius.
+// Tabletop combat uses the tactical map and terrain. Each of the eight neighbours is one step
+// away, so distance is the larger of the two axis differences. Bursts, cones and lines each
+// use their own shape.
 //
 // Every number in here is in CELLS. Turning a ruleset's own distance into cells happens once, when
 // the fight is built, through `rulesetInCells`.
@@ -259,7 +258,7 @@ export function rulesetAirborne(grid: TacticalGrid | undefined, combatant: Rules
 /**
  * How far apart two combatants are, in cells (1.114): the board's own distance, or the height
  * between them when one is up in the air and that is further. Two on the ground are as far apart
- * as their cells, whatever the ground under them, exactly as before anybody flew.
+ * as their cells, whatever the ground under them.
  */
 export function rulesetCombatantDistance(
   state: RulesetEncounterState,
@@ -1058,7 +1057,7 @@ export function rulesetBestWeapon(combatant: RulesetCombatant, kind: "melee" | "
     if (kind === "melee" ? action.reach === undefined && action.range : !action.range || action.toHit === undefined)
       continue;
     // Nor a strike again (1.428); and a blow or a shot is a weapon's, not a spell's: a cult fanatic's
-    // Inflict Wounds is no opportunity attack (playtest).
+    // Inflict Wounds is no opportunity attack.
     if (
       action.strikeAgain ||
       action.catalog ||
@@ -1229,7 +1228,7 @@ export function rulesetReachableCells(
     return apart !== undefined && Math.abs(rank - ownRank) >= apart;
   };
   for (const combatant of state.combatants) {
-    // A prisoner (1.762) is out of the fight but still stands where it gave up (re-test 16).
+    // A prisoner (1.762) is out of the fight but still stands where it gave up.
     const prisoner = !!combatant.away?.surrendered && !!rulesetPositionOf(combatant);
     if (combatant.id === actor.id || (combatant.defeated && !prisoner)) continue;
     // Inside somebody (1.403), they fill none of their own: whoever holds them fills it. Nor does a

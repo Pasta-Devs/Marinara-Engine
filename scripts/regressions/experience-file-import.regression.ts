@@ -238,12 +238,12 @@ const fileText = (manifest: unknown, parts = files) => experienceFileParts(manif
 for (const [text, pattern] of [
   ['{"format":"marinara-experience","version":2,"manifest":{},"files":{}}', /version 2/],
   ['{"format":"marinara-experience","version":01,"manifest":{},"files":{}}', /version 01/],
-  ["PK\u0003\u0004", /not an Experience file/],
+  ["PK\u0003\u0004", /not an experience file/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD","a":"QUJD"}}', /twice/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QU\nJD"}}', /not base64/],
-  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a\\u0062":"QUJD"}}', /does not read/],
-  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD",}}', /do not read/],
-  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD"}}{}', /past its end/],
+  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a\\u0062":"QUJD"}}', /cannot be read/],
+  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD",}}', /cannot be read/],
+  ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD"}}{}', /after its end/],
   ['{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QQ==QUJD"}}', /not base64/],
 ] as const) {
   assert.throws(
@@ -260,7 +260,7 @@ assert.throws(() => {
   const reader = new ExperienceFileReader();
   reader.push(encoder.encode('{"format":"marinara-experience","version":1,"manifest":{},"files":{"a":"QUJD"'));
   reader.finish();
-}, /stops before its end/);
+}, /ends too early/);
 
 // A path is as long in the file as the manifest lets it be: 240 characters, however many bytes each takes.
 {
@@ -406,6 +406,8 @@ assert.throws(() => {
 const leftovers = () =>
   existsSync(packagesRoot) ? readdirSync(packagesRoot).filter((name) => name.startsWith(".import-")) : [];
 {
+  // A start of an earlier version can have marked its state and not saved it yet.
+  capabilityPackageManager.markRuntimeStatus("held-autumn-test", "error", "an earlier version's failure");
   const installed = await capabilityPackageManager.installExperienceFile(stream(fileText(experience(files))));
   assert.equal(installed.id, "held-autumn-test");
   assert.equal(installed.status, "active");
@@ -438,6 +440,7 @@ const leftovers = () =>
   }
   const listed = await capabilityPackageManager.installed();
   assert.ok(listed.some((item) => item.id === "held-autumn-test" && item.manifest.kind[0] === "experience"));
+  assert.equal(listed.find((item) => item.id === "held-autumn-test")!.status, "active", "the import's own state");
   // Its files are served as any package's are.
   const served = await capabilityPackageManager.packageAsset("held-autumn-test", "art/portrait.png");
   assert.deepEqual(Buffer.from(served!.data), cleanPng);
@@ -492,7 +495,7 @@ const refuseImport = async (text: string, pattern: RegExp, message: string) => {
   await refuseImport(withPath("run.js"), /run\.js is not a picture, music or data file/, "A script");
   await refuseImport(
     fileText({ ...experience(files), kind: ["agent"], entrypoints: { client: "client.js" } }),
-    /holds an Experience package only/,
+    /can contain only an experience package/,
     "A package with code",
   );
   const disguised = [files[0]!, files[1]!, { path: "worlds/vale.json", data: encoder.encode("<html>") }];
@@ -502,7 +505,7 @@ const refuseImport = async (text: string, pattern: RegExp, message: string) => {
     "A data file that is not JSON",
   );
   const truncated = fileText(experience(files, { version: "1.0.1" }));
-  await refuseImport(truncated.slice(0, truncated.length - 1000), /stops before its end/, "A cut-off file");
+  await refuseImport(truncated.slice(0, truncated.length - 1000), /ends too early/, "A cut-off file");
   // Nothing refused changed what was installed.
   const listed = await capabilityPackageManager.installed();
   assert.equal(listed.find((item) => item.id === "held-autumn-test")?.version, "1.0.0");

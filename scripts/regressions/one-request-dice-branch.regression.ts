@@ -114,7 +114,7 @@ const {
   selectGameBranchHalf,
   stripGameBranchDelimiters,
 } = await import("../../packages/shared/dist/index.js");
-const { stripGmTags, stripGmTagsKeepReadables } = await import("../../packages/client/src/lib/game-tag-parser.js");
+const { stripGmTagsKeepReadables } = await import("../../packages/client/src/lib/game-tag-parser.js");
 
 // ══ 1. The grammar, scanned rather than matched ══════════════════════════════
 
@@ -165,6 +165,24 @@ for (const [raw, reason] of malformed) {
   assert.equal(blocks.length, 1, raw);
   assert.equal(blocks[0]!.refusal, reason, raw);
   assert.equal(selectGameBranchHalf(blocks[0]!, true), null, "a refused block selects no half");
+}
+
+// A passage for a critical success is optional, stands wherever it is written, and is kept only on one.
+{
+  const [block] = scanGameBranchBlocks(
+    "[branch: a]\n[on success] Up.\n[on critical] Far up.\n[on failure] Down.\n[/branch]",
+  );
+  assert.equal(block!.refusal, null);
+  assert.equal(selectGameBranchHalf(block!, true, true)?.text, "Far up.");
+  assert.equal(selectGameBranchHalf(block!, true)?.text, "Up.");
+  assert.equal(selectGameBranchHalf(block!, false, true)?.text, "Down.");
+  assert.equal(selectGameBranchHalf(scanned[0]!, true, true)?.text, "The guard's gaze slides past.");
+  const [half] = scanGameBranchBlocks("[branch: a]\n[on success] Up.\n[on critical] Far up.\n[/branch]");
+  assert.equal(half!.refusal, "missing-half", "it stands in for no failure");
+  const [open] = scanGameBranchBlocks(
+    "[branch: a]\n[on success] Up.\n\n[on critical] Far.\n\n[on failure] Down.\n\nOn.",
+  );
+  assert.match(open!.raw, /Down\.$/u, "one left open takes all three with it and no more");
 }
 
 // An unterminated block that never wrote a half marker is the opener alone. Bounding it
@@ -300,10 +318,24 @@ for (const [dc, face, outcome, keptHalf, goneHalf] of kept) {
   assert.equal(again.changed, false, "a resolved turn carries no block for a second pass");
 }
 
+// A block with one passage keeps it when that is what happened, and loses nothing when it is not.
+for (const [face, text] of [
+  [15, "Past him."],
+  [3, ""],
+] as const) {
+  const lane = laneSession([face]);
+  const one =
+    'Before. [skill_check: skill="Stealth" dc="10" branch="a"]\n[branch: a]\n[on success] Past him.\n[/branch]\nAfter.';
+  const rewrite = await resolveGameTurnBranches(one, lane.session);
+  assert.equal(rewrite.content.includes("Past him."), !!text, rewrite.content);
+  assert.match(rewrite.content, new RegExp(`rolls="${face}"`));
+  assert.doesNotMatch(rewrite.content, /\[branch:|\[on\s/i);
+  assert.equal(summarizeGameDiceTurn(lane.session)?.branchFailures, undefined, "the dice were rolled");
+}
+
 // Every refusal: neither half kept, the delimiters gone, and the check still answered.
 const refusals: Array<[string, string, boolean]> = [
   // draft, label of the assertion, whether the arm itself rolls the matched check
-  [block("crates", "10", "Past him.", "He turns.").replace("[on failure] He turns.\n", ""), "missing half", true],
   [block("crates", "10", "Past him.", "He turns.").replace("[branch: crates]", "[branch: cellar]"), "unmatched", false],
   [
     block("crates", "10", "Past him.", "He turns.").replace("[on failure]", "[branch: inner]\n[on failure]"),
@@ -402,6 +434,7 @@ const refusedCommands = await resolveGameTurnBranches(
     'Before. [skill_check: skill="Stealth" dc="10" branch="crates"]',
     "[branch: crates]",
     '[on success] Past him. [weather:{"word":"rain"}]',
+    "[on success] Past him again.",
     "[/branch]",
   ].join("\n"),
   laneSession([15]).session,
@@ -440,7 +473,6 @@ assert.equal(summarizeGameDiceTurn(thrownLane.session)?.passFailed, true);
 // stays, which is the opposite call from the pass's own failure sweep and deliberately so.
 for (const [name, strip] of [
   ["server segment editor", stripGmCommandTags],
-  ["client stripGmTags", stripGmTags],
   ["client stripGmTagsKeepReadables", stripGmTagsKeepReadables],
 ] as const) {
   const stripped = strip(wellFormed);
@@ -455,13 +487,12 @@ for (const [name, strip] of [
 
 // THE PIN THAT MATTERS: set membership cannot reach three of the four delimiters, so the
 // literal patterns are the fix and not a belt on top of one. `readGmTagHead` requires the
-// character after the name to be `:` or `]`, and both the client walks require a `:`. A
+// character after the name to be `:` or `]`, and the client walk requires a `:`. A
 // removable name written in the same shape as `[on success]` — a space before the `]` —
-// is therefore NOT stripped by any of them, which is what proves the shape is the barrier
+// is therefore NOT stripped by either of them, which is what proves the shape is the barrier
 // rather than the name.
 for (const [name, strip] of [
   ["server segment editor", stripGmCommandTags],
-  ["client stripGmTags", stripGmTags],
   ["client stripGmTagsKeepReadables", stripGmTagsKeepReadables],
 ] as const) {
   assert.equal(strip("[dice: 3d6]").trim(), "", `${name}: a removable name in tag shape is stripped`);
@@ -630,7 +661,7 @@ try {
   assert.equal(JSON.parse(offSaved.extra).gameDiceTurn, undefined, "and records no dice-turn notice");
   // The strippers still keep the player's view clean, which is the whole reason they
   // learned these four delimiters rather than the arm owning them alone.
-  assert.doesNotMatch(stripGmTags(offSaved.content), /\[branch:|\[on\s|\[\/branch\]/i);
+  assert.doesNotMatch(stripGmTagsKeepReadables(offSaved.content), /\[branch:|\[on\s|\[\/branch\]/i);
 } finally {
   ClaudeSubscriptionProvider.prototype.chat = original;
   removeSpatial();

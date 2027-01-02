@@ -172,7 +172,7 @@ export interface ProfessorMariQuickPromptRequest {
 }
 
 /**
- * Capability words mapped to the official Agent package id(s) that cover them,
+ * Capability words (or two-word names) mapped to the official Agent package id(s) that cover them,
  * so "does Marinara do images/music/maps" questions can point at the real
  * package. Shared so the server (grounding text) and the client (the
  * "Download Agents" chip, computed from the already-typed query, no extra
@@ -197,6 +197,7 @@ export const OMNIBAR_CAPABILITY_AGENT_KEYWORDS: Readonly<Record<string, readonly
   chess: ["chess"],
   poker: ["poker"],
   uno: ["uno"],
+  "last card": ["uno"],
   combat: ["combat"],
   battle: ["combat"],
   haptic: ["haptic"],
@@ -206,9 +207,11 @@ export const OMNIBAR_CAPABILITY_AGENT_KEYWORDS: Readonly<Record<string, readonly
 export function matchOmnibarCapabilityAgentPackageIds(query: string): string[] {
   const words = query.toLowerCase().match(/[a-z]+/g) ?? [];
   const ids = new Set<string>();
-  for (const word of words) {
-    for (const id of OMNIBAR_CAPABILITY_AGENT_KEYWORDS[word] ?? []) ids.add(id);
-  }
+  words.forEach((word, index) => {
+    for (const term of [word, `${word} ${words[index + 1]}`]) {
+      for (const id of OMNIBAR_CAPABILITY_AGENT_KEYWORDS[term] ?? []) ids.add(id);
+    }
+  });
   return [...ids].slice(0, 3);
 }
 
@@ -387,10 +390,15 @@ export interface MariSuggestionChip {
  * targets, its name when the command carries one, and the fields it sets (values cut short).
  */
 export interface MariHeldChange {
+  /** For a `mari` command sent alone, its group and action ("presets delete-section"). */
   action: string;
   id?: string;
   name?: string;
   fields?: Array<{ key: string; value: string }>;
+  /** A held shell command's line, as Accept runs it: cut short, with keys and tokens hidden. */
+  command?: string;
+  /** How many characters of `command` were cut off its end. */
+  commandCut?: number;
 }
 
 /**
@@ -406,10 +414,8 @@ export const MARI_AUTHORIZATION_ACCEPT_CHIP: MariSuggestionChip = {
 };
 
 /**
- * #5820: the matching refusal. Held commands are never executed unless the
- * user accepts, so declining is just a reply - but without a control for it
- * the only way to say no was to compose a sentence, which is why users
- * reported seeing "nowhere to apply or revert".
+ * #5820: the matching refusal. Held commands are never executed unless the user accepts, so
+ * declining is just a reply; this chip sends it, so nobody has to compose a sentence to say no.
  */
 export const MARI_AUTHORIZATION_DECLINE_CHIP: MariSuggestionChip = {
   id: "authorization-decline",
@@ -854,6 +860,8 @@ export interface MariWorkspaceToolTrace {
   status: "running" | "done" | "error";
   input?: unknown;
   output?: string | null;
+  /** It failed because this device lacks what it needs (a phone's own Engine has no files or shell for her). */
+  notOnDevice?: boolean;
   /** Server clock at the first sighting of the call, so a replayed trace still has a duration. */
   startedAt?: number;
   updatedAt?: number;
@@ -1115,7 +1123,7 @@ export interface MariDbHistoryEntry {
 /**
  * #5740: the request/permission phrase Professor Mari reported acting on in
  * her most recent round that carried mutating commands. DIAGNOSTIC ONLY -
- * never validated, never gates anything (#5721's lesson stands). Retention is
+ * never validated, never gates anything (#5721). Retention is
  * deliberately the latest round only: one in-memory record, overwritten each
  * time, lost on server restart.
  */
@@ -1176,6 +1184,8 @@ export interface MariWorkspaceStatus {
    * installs are off there. Absent means a source checkout, as from a server older than this field.
    */
   sourceCheckout?: boolean;
+  /** True in the installed desktop app while source mode is on (#11632): she works in the app's copy of the source. */
+  sourceMode?: boolean;
   dbAccess: "server-managed";
   connection: MariWorkspaceConnectionSummary | null;
   skills: MariWorkspaceSkillSummary[];
@@ -1201,6 +1211,11 @@ export interface MariWorkspaceStatus {
   history: MariDbHistoryEntry[];
   /** The newest run, or null before any run in this server process. */
   latestRun: MariWorkspaceLatestRun | null;
+  /**
+   * The newest prompt requests by the name their page gave them. One is over once all of it is saved. One that was
+   * refused, or that came before a restart, is missing.
+   */
+  requests?: Array<{ id: string; over: boolean }>;
   /** Messages the user queued for this chat while she works (or left held). Summaries only: this is polled. */
   pendingMessages?: MariPendingMessageSummary[];
   /** Whose list that is: a poll can outlive a switch to another chat. */
@@ -1268,7 +1283,14 @@ export type MariWorkspacePromptEvent =
   // comparison. Optional, so an older server just falls back to the client measurement.
   | {
       type: "tool_end";
-      data: { id?: string; name?: string; isError?: boolean; output?: string; durationMs?: number };
+      data: {
+        id?: string;
+        name?: string;
+        isError?: boolean;
+        notOnDevice?: boolean;
+        output?: string;
+        durationMs?: number;
+      };
     }
   | { type: "approval_pending"; data: MariWorkspacePendingApproval }
   | {
@@ -1286,7 +1308,8 @@ export type MariWorkspacePromptEvent =
     }
   | { type: "suggestions"; data: MariSuggestionChip[] }
   | { type: "todos"; data: MariTodoItem[] }
-  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner.
+  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner. `id` also
+  // names the request in `MariWorkspaceStatus.requests`.
   | { type: "queue_next"; data: { id: string; text: string; userMessageId?: string } }
   // Send now reached her: her reply so far and your message(s) are saved, and the same run carries on with a new reply.
   | { type: "checkpoint"; data: { ids: string[]; userMessageId: string; text: string } }

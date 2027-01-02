@@ -143,7 +143,7 @@ assert.deepEqual(worldEditIssues(inputs, edits([{ ...millYard, place: quarter.id
 assert.deepEqual(worldEditIssues(inputs, edits([{ ...millYard, place: "nowhere" }])), [
   `"Mill yard": no place "nowhere".`,
 ]);
-assert.deepEqual(worldEditIssues(inputs, edits([millYard, millYard])), [`Battlefield "b1" is given twice.`]);
+assert.deepEqual(worldEditIssues(inputs, edits([millYard, millYard])), [`Battlefield "b1" is listed twice.`]);
 assert.deepEqual(worldEditIssues(inputs, edits([{ ...millYard, rows: walledIn }])), [
   `"Mill yard": The tile at column 4, row 4 is cut off: every tile a fighter can stand on must connect to both sides.`,
 ]);

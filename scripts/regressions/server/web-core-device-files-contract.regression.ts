@@ -3,7 +3,8 @@
 // (fixtures/device-files-backend.ts). The cases are the ones the Mobile App workflow runs against the Android plugin
 // on its emulator (mobile/scripts/device-files-cases.mjs), so the file layer is not proven against a backend that
 // answers more kindly than a phone's. They run with the backend answering in a later task and at once, with the 5 MiB
-// and 20 MiB round trips, and with the backend's quota refusal as the failed write.
+// and 20 MiB round trips, with the backend's quota refusal as the failed write, and with calls refused after their
+// change was made as the failed sync of a folder.
 import assert from "node:assert/strict";
 import { runCases } from "../../../mobile/scripts/device-files-cases.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
@@ -18,6 +19,12 @@ const contract = (answerAtOnce: boolean) => async () => {
       backend.refuseWrite = () => true;
       return async () => {
         backend.refuseWrite = null;
+      };
+    },
+    breakFolderSync: async (folder) => {
+      backend.refuseAfter = (call) => call.includes(`${folder}/`);
+      return async () => {
+        backend.refuseAfter = null;
       };
     },
   });

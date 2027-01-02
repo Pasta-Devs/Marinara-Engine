@@ -27,7 +27,6 @@ export {
   CONVERSATION_SELFIE,
   CONVERSATION_VIDEO,
   getPromptOverrideDef,
-  listPromptOverrideKeys,
 } from "./registry.js";
 export type {
   PromptOverrideKeyDef,

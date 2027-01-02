@@ -5,7 +5,7 @@ import { openGame, savedInventory, seedFight, withImports } from "./game-ruleset
 
 /**
  * Loot (#6894, #6758), on screen. A won fight drops its loot into the bags before the recap goes out:
- * Game Mode's own treasure in a game without a ruleset, asked for once by the screen that played the
+ * Game mode's own treasure in a game without a ruleset, asked for once by the screen that played the
  * fight, and a ruleset creature's own table in a fight the combat director won, which dropped it on the
  * step that won and is never asked for again.
  */
@@ -34,7 +34,7 @@ const starterKit = (id: string) => {
 // What drops belongs to the setting: a fantasy game's genre gives it high fantasy's
 // loot, and a kit's own loot wins over the genre, so a modern-day kit never drops a fantasy item.
 for (const { title, kit, worldKit } of [
-  { title: "a won fight without a ruleset drops Game Mode's loot into the player's bag", kit: "high_fantasy" },
+  { title: "a won fight without a ruleset drops Game mode's loot into the player's bag", kit: "high_fantasy" },
   {
     title: "a won fight in a game with a setting kit drops the kit's own loot",
     kit: "modern_day",

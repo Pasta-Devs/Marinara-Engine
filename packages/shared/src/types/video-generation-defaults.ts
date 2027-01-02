@@ -1,16 +1,17 @@
 import type { ComfyUiLoraSetting } from "./image-generation-defaults.js";
 
 export type VideoDefaultsService =
-  "gemini_omni" | "google_veo" | "xai" | "openrouter" | "atlas" | "seedance" | "comfyui";
+  "gemini_omni" | "google_veo" | "xai" | "openrouter" | "atlas" | "seedance" | "kling" | "comfyui";
 
 export type VideoAspectRatio = "16:9" | "9:16";
 export type VideoResolution = "480p" | "720p" | "768p" | "1080p";
 export type VideoReferenceUploadExpiry = "1h" | "12h" | "24h" | "72h";
 
 export interface GeminiOmniVideoDefaults {
-  /** Prompt-level duration guidance. Gemini Omni REST video_config does not currently expose duration_seconds. */
+  /** Gemini Omni accepts 3-15 whole seconds. */
   durationSeconds: number;
   aspectRatio: VideoAspectRatio;
+  resolution: "720p" | "1080p";
 }
 
 export interface XaiVideoDefaults {
@@ -32,6 +33,26 @@ export interface OpenRouterVideoDefaults {
   durationSeconds: number;
   aspectRatio: VideoAspectRatio;
   resolution: VideoResolution;
+}
+
+/** What one video model takes, as its provider lists it: lengths in seconds, shortest first, and size names. */
+export interface VideoModelLimits {
+  durations: number[];
+  resolutions: string[];
+}
+
+export interface KlingVideoDefaults {
+  /** At least 3 seconds; the longest clip depends on the model. */
+  durationSeconds: number;
+  aspectRatio: VideoAspectRatio;
+  resolution: VideoResolution;
+}
+
+export interface KlingVideoModelLimits extends VideoModelLimits {
+  /** Whether a clip can also end on a picture. */
+  lastFrame: boolean;
+  /** The longest prompt in characters, for a model short enough to reach it. */
+  promptMaxLength: number | null;
 }
 
 /** A value for one model-specific Atlas Cloud input, as declared by that model's published schema. */
@@ -113,5 +134,6 @@ export interface VideoGenerationDefaultsProfile {
   openrouter: OpenRouterVideoDefaults;
   atlas: AtlasCloudVideoDefaults;
   seedance: SeedanceVideoDefaults;
+  kling: KlingVideoDefaults;
   comfyui: ComfyUiVideoDefaults;
 }

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { openJobSettings } from "./connections-panel.js";
+import { openJobSettings, waitForModelEditor } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -67,6 +67,7 @@ test("a Decision connection's time limit saves, and Test reports an answer slowe
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openConnectionDetail(id);
       }, id);
+      await waitForModelEditor(page);
       return page.locator(".mari-editor-shell");
     };
     const capture = async (name: string) => {

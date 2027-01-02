@@ -1,4 +1,4 @@
-// Avatar agents: streaming emotion classifier (lane: director)
+// Avatar agents: streaming emotion classifier
 // Roleplay's expression source while a reply streams. Two tiers (AVATAR_CLASSIFIER_TIERS):
 //   - keywords: the shared expression keyword list (classifyExpressionKeywords), instant and always there;
 //   - local-model: a small multilingual emotion model (platform/local-models/local-emotion-model.ts), run in a worker

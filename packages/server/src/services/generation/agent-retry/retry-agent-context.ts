@@ -12,12 +12,13 @@ import {
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
   wardrobeOutfitChoices,
-  TRACKER_WARDROBE_DESCRIPTION_MAX,
   activeWardrobeOutfitText,
   musicPackageSourceId,
   isPackageMusicProvider,
   isBuiltInMusicPlayerSource,
   type MusicPlayerSource,
+  isNarratorMessage,
+  messageSpeakerId,
 } from "@marinara-engine/shared";
 import { listCharacterSprites } from "../../game/sprite.service.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
@@ -44,6 +45,7 @@ import { getAssetManifest } from "../../game/asset-manifest.service.js";
 import { readBackgroundMeta } from "../../background-library-meta.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { loadPriorBeholderState } from "../../agents/beholder-state.js";
+import { configuredPersonaStatBars, personaTrackingNotes } from "../../agents/persona-stat-bars.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { createChatsStorage } from "../../storage/chats.storage.js";
@@ -57,8 +59,10 @@ import {
   loadGalleryBackgroundAgentCandidates,
 } from "../background-agent-candidates.js";
 import { createPersonaGalleryStorage } from "../../storage/persona-gallery.storage.js";
+import { minContextLimit, normalizeMaxContext } from "../generation-parameters.js";
 import { injectMemoryRecallContext } from "../memory-recall-context.js";
 import { buildCommittedTrackerSections } from "../committed-tracker-context.js";
+import { loadShownTrackers } from "../shown-trackers.js";
 import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
@@ -203,6 +207,7 @@ export async function resolvePersonaContext(
     personaFields,
     personaAvatarPath,
     personaStats,
+    customFields: persona.customFields,
     rpgStats,
     imageAppearanceOverride,
     imageNegativeTags,
@@ -283,15 +288,14 @@ export type RetryAgentPhaseToolInputs = {
   agentContext: AgentContext;
 };
 
+type RetryTargetMessage = Parameters<typeof messageSpeakerId>[0];
+
 function resolveRetryTargetCharacterId(
   activeCharacterIds: string[],
-  selectedTargetMessage: { role?: unknown; characterId?: unknown } | null | undefined,
+  selectedTargetMessage: RetryTargetMessage | null | undefined,
 ): string | null {
-  return selectedTargetMessage?.role === "assistant" &&
-    typeof selectedTargetMessage.characterId === "string" &&
-    activeCharacterIds.includes(selectedTargetMessage.characterId)
-    ? selectedTargetMessage.characterId
-    : null;
+  const speakerId = selectedTargetMessage?.role === "assistant" ? messageSpeakerId(selectedTargetMessage) : null;
+  return speakerId && activeCharacterIds.includes(speakerId) ? speakerId : null;
 }
 
 /**
@@ -325,7 +329,7 @@ export function resolveRetryAgentPhaseToolInputs(args: {
   requestBody: Record<string, unknown>;
   agentContext: AgentContext;
   preGenerationAgentContext: AgentContext | null;
-  selectedTargetMessage: { role?: unknown; characterId?: unknown } | null | undefined;
+  selectedTargetMessage: RetryTargetMessage | null | undefined;
 }): {
   default: RetryAgentPhaseToolInputs;
   preGeneration: RetryAgentPhaseToolInputs | null;
@@ -352,7 +356,7 @@ export function resolveRetryAgentPhaseToolInputs(args: {
 }
 
 export async function buildRetryAgentContext(args: {
-  selectedTargetMessage: { role?: unknown; characterId?: unknown } | null | undefined;
+  selectedTargetMessage: RetryTargetMessage | null | undefined;
   signal: AbortSignal;
   lorebookGenerationTriggers: string[];
   cyoaAgentWillRun: boolean;
@@ -368,6 +372,8 @@ export async function buildRetryAgentContext(args: {
   chatMeta: Record<string, unknown>;
   currentBackground: string | null;
   recentMessages: any[];
+  /** `lastAssistant` and what follows it stay in the agents' history: a backfill step or a manual illustration. */
+  keepReplyInHistory?: boolean;
   resolvedAgents: ResolvedAgent[];
   lastAssistant: any;
   chars: ReturnType<typeof createCharactersStorage>;
@@ -388,6 +394,8 @@ export async function buildRetryAgentContext(args: {
   historicalGameStateAnchor?: { messageId: string; swipeIndex: number } | null;
   /** When false, do not fall back to the current latest snapshot if no historical anchor exists. */
   useLatestGameStateFallback?: boolean;
+  /** Read the map's location as of this message, not as of the message the state belongs to (a backfill's step). */
+  spatialThroughMessageId?: string;
 }) {
   const {
     cyoaAgentWillRun,
@@ -435,7 +443,7 @@ export async function buildRetryAgentContext(args: {
       charData.extensions && typeof charData.extensions === "object" && !Array.isArray(charData.extensions)
         ? (charData.extensions as Record<string, unknown>)
         : {};
-    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
+    const outfitChoices = wardrobeOutfitChoices(charData);
     charInfo.push({
       id: cid,
       name: (charData.name as string | undefined) ?? "Unknown",
@@ -518,6 +526,7 @@ export async function buildRetryAgentContext(args: {
       ...recentMessages.map((message: any) => (typeof message.content === "string" ? message.content : "")),
       // Agent prompts and the author's note too, so `{{include::...}}` in them has lorebooks to read (#7212).
       ...resolvedAgents.flatMap((agent) => [agent.promptTemplate, JSON.stringify(agent.settings)]),
+      ...personaTrackingNotes(personaContext),
       typeof chatMeta.authorNotes === "string" ? chatMeta.authorNotes : "",
     ],
   });
@@ -544,7 +553,15 @@ export async function buildRetryAgentContext(args: {
     character.postHistoryInstructions = resolveCharacterPromptText(character.postHistoryInstructions);
   }
   const contextPolicy = resolveRetryAgentContextPolicy(resolvedAgents);
-  const agentSlice = recentMessages.slice(-contextPolicy.contextSize);
+  // As on the live turn, the history ends before the reply the agents run for, which they are sent on its own. With it in
+  // there, trackers read its old values and counted what the user did before it again (#12040).
+  const replyIndex =
+    lastAssistant && !args.keepReplyInHistory
+      ? recentMessages.findIndex((message: any) => message.id === lastAssistant.id)
+      : -1;
+  const agentSlice = (replyIndex < 0 ? recentMessages : recentMessages.slice(0, replyIndex)).slice(
+    -contextPolicy.contextSize,
+  );
   // Every agent reads Roleplay whispers, each with its recipient's name (#7430). Null where they don't.
   const agentWhisperNames = roleplayAgentsSeeWhispers(chat.mode, chatMeta)
     ? new Map<string, string>([
@@ -563,7 +580,7 @@ export async function buildRetryAgentContext(args: {
     })),
     replayContext,
   );
-  const retryCommittedSnapshots = await gameStateStore.getCommittedForMessages(
+  const historySnapshots = await gameStateStore.getForMessages(
     chatId,
     agentSlice.filter((message: any) => message.role === "assistant"),
   );
@@ -593,10 +610,12 @@ export async function buildRetryAgentContext(args: {
           ),
         )
       : [];
-  const retryOwnerSpatialProjection = retryVisibleAnchor
-    ? ((await resolveOwnerSpatialProjection(chatId, { exactAnchor: retryVisibleAnchor }, chatMeta)) ??
-      (await resolveOwnerSpatialProjection(chatId, { throughMessageId: retryVisibleAnchor.messageId }, chatMeta)))
-    : await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
+  const retryOwnerSpatialProjection = args.spatialThroughMessageId
+    ? await resolveOwnerSpatialProjection(chatId, { throughMessageId: args.spatialThroughMessageId }, chatMeta)
+    : retryVisibleAnchor
+      ? ((await resolveOwnerSpatialProjection(chatId, { exactAnchor: retryVisibleAnchor }, chatMeta)) ??
+        (await resolveOwnerSpatialProjection(chatId, { throughMessageId: retryVisibleAnchor.messageId }, chatMeta)))
+      : await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
   const resolvedLastAssistantContent = lastAssistant
     ? (resolveHistoryMessageMacros(
         [
@@ -717,7 +736,12 @@ export async function buildRetryAgentContext(args: {
         currentInputMessages: latestUserMessage ? [{ role: "user", content: String(latestUserMessage.content) }] : [],
         chatId,
         embeddingSource,
-        contextLimit: undefined,
+        // The agents that read the memories share them, so the smallest of their windows counts.
+        contextLimit: minContextLimit(
+          ...resolvedAgents
+            .filter((agent) => customAgentHasCapability(agent.settings, "access_vectors"))
+            .map((agent) => normalizeMaxContext(agent.provider.maxContextValue)),
+        ),
         sendProgress: () => {},
         resolveMacros: (value) => resolveMacros(value, promptMacroContext, { trimResult: false }),
         wrapFormat,
@@ -744,6 +768,13 @@ export async function buildRetryAgentContext(args: {
         embeddingStore: { db, chatId },
       })
     : null;
+  const toAgentMessage = (message: any, content: string): AgentContext["recentMessages"][number] => ({
+    id: typeof message.id === "string" ? message.id : undefined,
+    role: message.role,
+    content: roleplayAgentText(content, message, agentWhisperNames),
+    characterId: isNarratorMessage(message) ? null : (message.characterId ?? undefined),
+    ...(typeof message.createdAt === "string" ? { createdAt: message.createdAt } : {}),
+  });
   const agentContext: AgentContext = {
     sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
     chatId,
@@ -754,39 +785,18 @@ export async function buildRetryAgentContext(args: {
     idleDuration: promptMacroContext.idleDuration,
     timeZone: promptMacroContext.timeZone,
     recentMessages: agentSlice.map((message: any, index: number) => {
-      const resolved = resolvedAgentSlice[index];
-      const nextMessage: AgentContext["recentMessages"][number] = {
-        id: typeof message.id === "string" ? message.id : undefined,
-        role: message.role,
-        content: roleplayAgentText(resolved?.content ?? message.content, message, agentWhisperNames),
-        characterId: message.characterId ?? undefined,
-        ...(typeof message.createdAt === "string" ? { createdAt: message.createdAt } : {}),
-      };
-      if (message.role === "assistant") {
-        const messageSwipeIndex =
-          typeof message.activeSwipeIndex === "number" &&
-          Number.isInteger(message.activeSwipeIndex) &&
-          message.activeSwipeIndex >= 0
-            ? message.activeSwipeIndex
-            : 0;
-        const snapRow =
-          retryVisibleHistorySnapshot &&
-          message.id === retryVisibleHistorySnapshot.messageId &&
-          messageSwipeIndex === retryVisibleHistorySnapshot.swipeIndex
-            ? retryVisibleHistorySnapshot
-            : retryCommittedSnapshots.get(message.id as string);
-        if (snapRow) {
-          nextMessage.gameState = parseGameStateRow(snapRow as Record<string, unknown>);
-        }
-      }
+      const nextMessage = toAgentMessage(message, resolvedAgentSlice[index]?.content ?? message.content);
+      const snapRow = historySnapshots.get(message.id as string);
+      if (snapRow) nextMessage.gameState = parseGameStateRow(snapRow as Record<string, unknown>);
       return nextMessage;
     }),
+    ...(replyIndex < 0 ? {} : { retriedReply: toAgentMessage(lastAssistant, resolvedLastAssistantContent) }),
     mainResponse: resolvedLastAssistantContent,
     loadPreviousOutput: (agentId) =>
       createAgentsStorage(db).getPreviousOutput(
         agentId,
         chatId,
-        agentSlice.at(-1)?.id,
+        lastAssistant?.id ?? agentSlice.at(-1)?.id,
         typeof lastAssistant?.id === "string" ? lastAssistant.id : undefined,
       ),
     gameState: null,
@@ -804,6 +814,7 @@ export async function buildRetryAgentContext(args: {
         description: personaContext.personaDescription,
         ...personaContext.personaFields,
         personaStats: personaContext.personaStats,
+        customFields: personaContext.customFields,
         rpgStats: personaContext.rpgStats,
         wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
         // A persona that is one of the chat's characters, active or not, is the Character Tracker's (#10465).
@@ -843,20 +854,14 @@ export async function buildRetryAgentContext(args: {
     chatMode,
     activeAgentIds: resolvedAgentTypes,
     chatEnableAgents: isChatAgentsEnabled(chatMeta),
-    // A retry re-runs a message, so it starts from the state as it was BEFORE that
-    // message and re-derives. A directive does not replace a turn — it states a fact on
-    // top of what is there now — so excluding the last message would silently discard
-    // everything that turn established. Observed: a directive about one character wiped
-    // every other character from the panel.
-    // A retry re-runs a message, so it starts from the state as it was BEFORE that
-    // message and re-derives it. A directive does not replace a turn — it states a fact
-    // on top of what is there now — so excluding the last message would silently discard
-    // everything that turn established. Observed: a directive about one character wiped
-    // every other character from the panel.
+    // A retry re-runs a message, so it starts from the state as it was BEFORE that message and
+    // re-derives it. A directive states a fact on top of what is there now, so excluding the last
+    // message would discard everything that turn established, such as every other character in the
+    // panel.
     //
-    // But only when the directive is about the current turn. With a historical anchor
-    // the run IS a re-run of an earlier message, and dropping the exclusion there let it
-    // be seeded from a message after the one being redone.
+    // But only when the directive is about the current turn. With a historical anchor the run IS a
+    // re-run of an earlier message, and without the exclusion it could be seeded from a message
+    // after the one being redone.
     excludeMessageId:
       (args.beholderDirective && !args.historicalAnchorId) || typeof lastAssistant?.id !== "string"
         ? null
@@ -993,14 +998,14 @@ export async function buildRetryAgentContext(args: {
       : null;
   agentContext.trackerMacroData = buildCommittedTrackerSections({
     chatEnableAgents: isChatAgentsEnabled(chatMeta),
-    activeAgentIds: activeTrackerTypes,
+    ...(await loadShownTrackers(db, { chatMode, activeAgentIds: activeTrackerTypes })),
     latestGameState: trackerStateRow,
     beholderState: beholderConfig
       ? await agentsStore.getPreviousOutput(beholderConfig.id, chatId, trackerStateMessageId)
       : null,
     wrapFormat,
     characterFieldsOff,
-    personaFieldSettings,
+    personaStatBars: configuredPersonaStatBars(personaContext.personaStats),
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,
@@ -1077,8 +1082,9 @@ export async function buildRetryAgentContext(args: {
         }
       }
       const expressionTargetIds = new Set<string>();
-      if (lastAssistant?.characterId && typeof lastAssistant.characterId === "string") {
-        expressionTargetIds.add(lastAssistant.characterId);
+      const lastSpeakerId = lastAssistant ? messageSpeakerId(lastAssistant) : null;
+      if (lastSpeakerId) {
+        expressionTargetIds.add(lastSpeakerId);
       } else if (lastAssistant?.role === "user" && personaContext.identityId) {
         expressionTargetIds.add(personaContext.identityId);
       }
@@ -1087,7 +1093,7 @@ export async function buildRetryAgentContext(args: {
         lastAssistant?.role === "assistant" &&
         chatMode === "roleplay" &&
         allCharacterIds.length > 1 &&
-        resolveGroupGenerationMode(chatMode, chatMeta.groupChatMode) === "merged";
+        (resolveGroupGenerationMode(chatMode, chatMeta.groupChatMode) === "merged" || isNarratorMessage(lastAssistant));
       const targetedSprites =
         expressionTargetIds.size > 0 && !mergedRoleplayResponse
           ? perChar.filter((sprite) => expressionTargetIds.has(sprite.characterId))
@@ -1293,7 +1299,8 @@ export async function buildRetryAgentContext(args: {
       tokenBudget: resolveLorebookTokenBudget(chatMeta),
       vectorizerAvailable: summaryVectorizerAvailable,
       signal: args.signal,
-    })(agentContext.recentMessages);
+      // Lorebook keywords count in the reply too, as in the live turn's scan after it.
+    })([...agentContext.recentMessages, ...(agentContext.retriedReply ? [agentContext.retriedReply] : [])]);
   }
   return {
     agentContext,

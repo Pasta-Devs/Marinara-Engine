@@ -2,6 +2,7 @@ import { normalizeSpotifySourceType, type Chat } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { Select } from "../../../components/ui/Select";
+import { Input } from "../../../components/ui/Input";
 import { SPOTIFY_SOURCE_OPTIONS } from "../../../lib/spotify-source-options";
 
 type SpotifyPlaylist = { id: string; name: string; uri: string; trackCount: number | null; owned: boolean | null };
@@ -55,7 +56,7 @@ export function SpotifySourceSettings({
         <Select
           label={localizeUi("ui.chat.chatsettingsdrawer.spotifySource")}
           value={sourceType}
-          options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+          options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({ value: option.id, label: localizeUi(option.labelKey) }))}
           onChange={(value) => {
             const next = normalizeSpotifySourceType(value);
             updateMeta.mutate({
@@ -66,10 +67,10 @@ export function SpotifySourceSettings({
               [keys.artist]: next === "artist" ? artistDraft.trim() || null : null,
             });
           }}
-          className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+          className="mari-chrome-field mari-chrome-field--compact w-full"
         />
         <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-          {SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === sourceType)?.description ?? ""}
+          {localizeUi(SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === sourceType)!.descriptionKey)}
         </span>
       </div>
 
@@ -102,10 +103,11 @@ export function SpotifySourceSettings({
                   [keys.playlistName]: playlist?.name ?? null,
                 });
               }}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+              className="mari-chrome-field mari-chrome-field--compact w-full"
             />
           ) : (
-            <input
+            <Input
+              compact
               key={`${chat.id}-${playlistId}`}
               aria-label={localizeUi("ui.chat.musicdjsetupfields.playlist")}
               defaultValue={playlistId}
@@ -121,7 +123,7 @@ export function SpotifySourceSettings({
                   ? localizeUi("ui.chat.musicdjsetupfields.loadingPlaylists")
                   : localizeUi("ui.chat.musicdjsetupfields.pastePlaylistId")
               }
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+              className="w-full"
             />
           )}
           {playlistsQuery.isError && (
@@ -137,7 +139,8 @@ export function SpotifySourceSettings({
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.musicdjsetupfields.artist")}
           </span>
-          <input
+          <Input
+            compact
             value={artistDraft}
             onChange={(event) => setArtistDraft(event.target.value)}
             onBlur={() =>
@@ -147,7 +150,7 @@ export function SpotifySourceSettings({
               })
             }
             placeholder={localizeUi("ui.chat.musicdjsetupfields.hoyoMix")}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+            className="w-full"
           />
         </label>
       )}

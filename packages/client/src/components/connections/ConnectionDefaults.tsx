@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  BUILTIN_TTS_SOURCE,
   LOCAL_SIDECAR_CONNECTION_ID,
   isAgentConfigDeleted,
   isChatProvider,
@@ -27,6 +28,7 @@ import {
   type TTSSource,
   isRetiredBuiltInAgentId,
   type ConnectionAccountListItem,
+  type FeatureModelConnections,
 } from "@marinara-engine/shared";
 import {
   useConnections,
@@ -47,6 +49,7 @@ import { useBuiltinEmbedding } from "../../hooks/use-builtin-embedding";
 import { useBuiltinTts } from "../../hooks/use-builtin-tts";
 import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { useFollowVoiceJob, useMigrateVoiceJob, useTTSConfig } from "../../hooks/use-tts";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -60,6 +63,7 @@ import { cn } from "../../lib/utils";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { SpeechToTextCard } from "../panels/settings/SpeechToTextCard";
 import { TTSConfigCard } from "../panels/settings/TTSConfigCard";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { Modal } from "../ui/Modal";
 import type { ConnectionEditorProps } from "./ConnectionEditor";
 import { ConnectionSelect } from "./ConnectionSelect";
@@ -81,11 +85,12 @@ import { EmbeddingDefaultControl } from "./EmbeddingDefaultControl";
 import { DecisionDefaultControl } from "./DecisionDefaultControl";
 import { ImageReadingSettings } from "./ImageReadingSettings";
 import { LocalWhisper, SMALL_ACTION } from "./DeviceDetail";
+import { LocalModelUnavailable, useLocalModelUnavailableText } from "./LocalModelUnavailable";
 import { ROW_BUTTON, type ConnectionRowData } from "./ConnectionRow";
 import { JobRow, isUnset } from "./JobRow";
 import { mediaSources } from "../../lib/media-source";
 import { Spinner } from "../ui/Spinner";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../lib/build-flags";
 import { Button } from "../ui/Button";
 
 function JobIcon({ job }: { job: JobKey }) {
@@ -133,6 +138,18 @@ export type DefaultsTile = {
   device?: DeviceItem;
 };
 
+/** Professor Mari needs an explicit choice. Quick answers can use the built-in model, except on a phone. */
+const needsOwnModel = (job: Job) => job.key === "mari" || (RUNS_ON_PHONE && job.follows === "sidecar");
+
+/**
+ * A feature's saved model. Quick answers starts on the built-in model, which counts as no choice on a phone. Another
+ * job that a computer's backup left on it keeps naming it, for the core tries it until something else is chosen.
+ */
+const savedModel = (models: FeatureModelConnections | undefined, job: Job) => {
+  const id = models?.[job.feature!] ?? null;
+  return RUNS_ON_PHONE && job.follows === "sidecar" && id === LOCAL_SIDECAR_CONNECTION_ID ? null : id;
+};
+
 /** Every job's tile, the Main summary for the list row, and the problems. */
 export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   const { t } = useTranslation();
@@ -142,6 +159,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   const sidecarModelDisplayName = useSidecarStore((s) => s.modelDisplayName);
   const sidecarAsAgentsDefault = useSidecarStore((s) => s.config.useAsAgentsDefault);
   const embeddingDefault = useDefaultEmbeddingConnection();
+  const smallModelsRun = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
   const builtinEmbedding = useBuiltinEmbedding();
   const builtinEmbeddingActive =
     builtinEmbedding.data?.models.find((model) => model.id === builtinEmbedding.data?.activeModelId) ?? null;
@@ -167,10 +186,13 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
         short: t("connections.defaults.notDownloadedShort"),
         // The built-in model is optional.
         quiet: true,
-        fix: {
-          label: t("connections.defaults.setUp"),
-          run: () => openAddConnection({ category: "device", item: "local-model" }),
-        },
+        // A backup from a computer can still name it on a phone, where there is nothing to set up.
+        fix: RUNS_ON_PHONE
+          ? undefined
+          : {
+              label: t("connections.defaults.setUp"),
+              run: () => openAddConnection({ category: "device", item: "local-model" }),
+            },
       };
 
   /** The name the user gave the Model, with its Connection as the muted second line. */
@@ -238,12 +260,20 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     const fallbackRow =
       connectionsList.find((row) => matchesKind(row, role.kind) && isConnectionFlagTrue(row[role.fallback])) ?? null;
     const isAgents = role.key === "agents";
+    // Chosen on another computer whose data was brought here: nothing speaks until another voice is picked.
+    const voiceCannotRun = role.key === "voice" && tts?.enabled && tts.source === BUILTIN_TTS_SOURCE && !smallModelsRun;
     const tile = {
       ...jobTile(role.key),
       fallback: fallbackRow ? describe(fallbackRow).value : undefined,
       fallbackSource: fallbackRow ?? undefined,
       fallbackHint: fallbackRow ? describe(fallbackRow).hint : undefined,
-      warning: null,
+      warning: voiceCannotRun
+        ? {
+            text: unavailableText("voice"),
+            // Short, so the job's name keeps its room in a narrow panel.
+            short: t("connections.defaults.warning.cannotRunShort"),
+          }
+        : null,
     };
     if (isAgents && sidecarAsAgentsDefault) return { ...tile, ...sidecarModel, warning: builtInWarning };
     if (role.key === "main" && mainIsBuiltIn) return { ...tile, ...sidecarModel, warning: builtInWarning };
@@ -323,10 +353,12 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
         : {
             text: t("connections.defaults.warning.notDownloaded", { model: name }),
             short: t("connections.defaults.notDownloadedShort"),
-            fix: {
-              label: t("connections.defaults.setUp"),
-              run: () => useUIStore.getState().openConnectionsPanelPage("device:local-model"),
-            },
+            fix: RUNS_ON_PHONE
+              ? undefined
+              : {
+                  label: t("connections.defaults.setUp"),
+                  run: () => useUIStore.getState().openConnectionsPanelPage("device:local-model"),
+                },
           },
     });
   } else if (embeddingRow) {
@@ -414,9 +446,9 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   };
 
   // Features name a Model, the sidecar, or a value of their own; unset ones follow their default. They stay out of
-  // the problem count, as before.
+  // the problem count.
   const features: DefaultsTile[] = JOBS.filter((job) => job.feature).map((job) => {
-    const value = featureModels.data?.[job.feature!] ?? null;
+    const value = savedModel(featureModels.data, job);
     const extra = FEATURE_EXTRA_OPTIONS[job.key]?.find((option) => option.value === value);
     const row = value ? connectionsList.find((entry) => entry.id === value) : undefined;
     const fallbackId = job.fallbackFeature ? featureModels.data?.[job.fallbackFeature] : null;
@@ -429,8 +461,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
       fallbackHint: fallbackRow ? describe(fallbackRow).hint : undefined,
     };
     if (!value) {
-      // Professor Mari needs an explicit choice. Quick answers can use the built-in model.
-      if (job.key === "mari") return { ...tile, value: t("connections.defaults.chooseModel"), muted: true };
+      if (needsOwnModel(job)) return { ...tile, value: t("connections.defaults.chooseModel"), muted: true };
       if (job.follows === "sidecar") return { ...tile, ...sidecarModel, warning: builtInWarning };
       const from =
         job.follows === "agents"
@@ -502,7 +533,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     return {
       count: found.count + saved.length + builtin,
       accounts: [...new Set([...found.accounts, ...names])],
-      unknown,
+      // The picker says that Marinara's own search can't run here, so an empty Embeddings job opens it, not Add.
+      unknown: unknown || (job.key === "embeddings" && !smallModelsRun),
     };
   };
   return all.map((tile) => (isEmpty(tile) ? { ...tile, find: findFor(JOB[tile.key]) } : tile));
@@ -518,6 +550,8 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   const { t } = useTranslation();
   const { data: tts } = useTTSConfig();
   const builtinTts = useBuiltinTts();
+  const smallModelsRun = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
   const followVoiceJob = useFollowVoiceJob();
   const updateConnection = useUpdateConnection();
   const sidecarAsAgentsDefault = useSidecarStore((s) => s.config.useAsAgentsDefault);
@@ -584,7 +618,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       const fallbackKey = job.fallbackFeature;
       return {
         kind: job.kind ?? "chat",
-        value: featureModels.data?.[feature] ?? null,
+        value: savedModel(featureModels.data, job),
         onChange: (id: string | null) =>
           setFeatureModels.mutateAsync({ [feature]: id }).then(
             () => true,
@@ -600,17 +634,16 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
                 ),
             }
           : undefined,
-        required: job.key === "mari",
-        defaultLabel:
-          job.key === "mari"
-            ? t("connections.defaults.warning.noMainShort")
-            : t(`connections.defaults.featureDefault.${feature}`),
+        required: needsOwnModel(job),
+        defaultLabel: needsOwnModel(job)
+          ? t("connections.defaults.warning.noMainShort")
+          : t(`connections.defaults.featureDefault.${feature}`),
         extraOptions: (FEATURE_EXTRA_OPTIONS[job.key as JobKey] ?? []).map((extra) => ({
           value: extra.value,
           label: t(extra.key),
           icon: <extra.icon size="0.875rem" className="mx-[0.3125rem] shrink-0 text-foreground/55" aria-hidden />,
         })),
-        includeLocalSidecar: !IS_LITE_BUILD && job.key !== "vision",
+        includeLocalSidecar: HAS_LOCAL_MODELS && job.key !== "vision",
       };
     }
     const role = FLAG_JOBS.find((entry) => entry.key === job.key);
@@ -630,8 +663,10 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       ? []
       : [
           ...new Set([
-            ...voiceSources(tts, !!builtinTts.data?.activeModelId),
+            ...voiceSources(tts, smallModelsRun && !!builtinTts.data?.activeModelId),
             ...(voiceValue && !primary ? [tts.source] : []),
+            // Listed as unavailable, so it is not missing without a word.
+            ...(smallModelsRun ? [] : [BUILTIN_TTS_SOURCE]),
           ]),
         ];
     const set = (currentId: string | null, id: string | null) => {
@@ -676,9 +711,10 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
         ? sources.map((source) => ({
             value: `${DEVICE_VOICE}${source}`,
             label: t("connections.defaults.onThisDevice", { name: t(`connections.device.ttsSource.${source}`) }),
+            ...(source === BUILTIN_TTS_SOURCE && !smallModelsRun ? { unavailable: unavailableText("voice") } : {}),
           }))
         : [],
-      includeLocalSidecar: (isAgents || isMain) && !IS_LITE_BUILD,
+      includeLocalSidecar: (isAgents || isMain) && HAS_LOCAL_MODELS,
       required: isMain,
     };
   };
@@ -702,11 +738,9 @@ function MainSettings() {
   );
 }
 
-/** The rest of the Agents job: the paid-model warning and a reset of every agent's own Model. */
+/** Reset every agent's own Model to the Agents job. */
 function AgentsSettings() {
   const { t } = useTranslation();
-  const showPaid = useUIStore((s) => s.showPaidAgentConnectionWarning);
-  const setShowPaid = useUIStore((s) => s.setShowPaidAgentConnectionWarning);
   const { data: agentConfigs } = useAgentConfigs();
   const updateAgent = useUpdateAgent();
   const [resetting, setResetting] = useState(false);
@@ -725,6 +759,8 @@ function AgentsSettings() {
     const confirmed = await showConfirmDialog({
       title: t("connections.defaults.resetAgents"),
       message: t("connections.defaults.resetAgentsConfirm", { count: toReset.length }),
+      confirmLabel: t("connections.defaults.resetAgents"),
+      tone: "destructive",
     });
     if (!confirmed) return;
     setResetting(true);
@@ -743,7 +779,6 @@ function AgentsSettings() {
   };
   return (
     <div className="flex flex-col gap-3 p-4">
-      <ToggleSetting label={t("connections.defaults.paidWarning")} checked={showPaid} onChange={setShowPaid} />
       <button
         type="button"
         onClick={() => void reset()}
@@ -811,8 +846,9 @@ export function DictationSettings() {
       />
       {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes later. */}
       {callsInstalled && <SpeechToTextCard inDictation />}
+      {callsInstalled && <ProviderPermissionLines owner={{ use: "transcription" }} />}
       {/* The same Local Whisper card as the This device page, so Dictation can download its model here. */}
-      {callsInstalled && !IS_LITE_BUILD && <LocalWhisper />}
+      {callsInstalled && <LocalWhisper />}
     </>
   );
 }
@@ -1040,9 +1076,22 @@ export function VoiceJobSettings({ onChooseModel }: { onChooseModel: () => void 
   const connectionSaving = useUIStore((s) => s.connectionSaving);
   const connectionsList = (useConnections().data ?? []) as ConnectionRowData[];
   const { data: tts } = useTTSConfig();
+  const smallModelsRun = useSmallModelsRun();
   const row = voiceRowOf(connectionsList, tts?.connectionId).row;
   return (
     <>
+      {tts?.enabled && !row && tts.source === BUILTIN_TTS_SOURCE && !smallModelsRun && (
+        <LocalModelUnavailable use="voice">
+          <button
+            type="button"
+            disabled={connectionSaving}
+            onClick={() => void closeIfClean(onChooseModel)}
+            className={cn(SMALL_ACTION, "mt-2")}
+          >
+            {t("connections.defaults.chooseModel")}
+          </button>
+        </LocalModelUnavailable>
+      )}
       {tts && !tts.enabled && (
         <Button
           variant="primary"
@@ -1054,6 +1103,7 @@ export function VoiceJobSettings({ onChooseModel }: { onChooseModel: () => void 
         </Button>
       )}
       <TTSConfigCard />
+      {tts?.enabled && <ProviderPermissionLines owner={{ use: "speech" }} />}
       {row?.provider === "audio" && (
         <Suspense fallback={<ConnectionEditorLoading />}>
           <ConnectionEditor connectionId={row.id} part="voice" />

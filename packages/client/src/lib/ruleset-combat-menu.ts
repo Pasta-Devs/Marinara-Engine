@@ -377,7 +377,11 @@ export function rulesetOptionCostText(
   }
   if (option.signature) {
     parts.push(
-      t("game.combat.ruleset.option.signature", { cost: option.signature.cost, points: option.signature.points }),
+      t("game.combat.ruleset.option.signature", {
+        count: option.signature.points,
+        cost: option.signature.cost,
+        points: option.signature.points,
+      }),
     );
   }
   if (typeof option.left === "number") parts.push(t("game.combat.ruleset.option.left", { left: option.left }));

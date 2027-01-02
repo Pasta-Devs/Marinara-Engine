@@ -1,6 +1,8 @@
 # Marinara Engine - Android APK
 
-The Android app is a Termux bootstrap + WebView shell for Marinara Engine. It is not a native Android server build, but it can help launch the Termux setup flow and then opens the local Marinara server in a fullscreen WebView by default.
+This folder holds the Termux APK, `marinara-engine-android.apk`: a Termux bootstrap + WebView shell for Marinara Engine. It is not a native Android server build, but it can help launch the Termux setup flow and then opens the local Marinara server in a fullscreen WebView by default.
+
+> **Looking for the Android app?** `marinara-engine-android-app.apk` is a different file and a separate app. It runs Marinara Engine on the phone by itself, without Termux, and it is the one to use for a new install: see the [Android App Installation Guide](../docs/installation/android-app.md). To take the data of a Termux install into it, see [Move your data over from Termux](../docs/installation/android-app.md#move-your-data-over-from-termux). The Termux APK still works in this release, and a later release removes it.
 
 > **Android permission reality:** Android does not allow an ordinary APK to silently install another app or run commands inside Termux without user approval. First launch may still ask the user to install Termux, grant **Run commands in Termux environment** permission, and enable Termux external commands.
 
@@ -32,12 +34,12 @@ The current native wrapper cannot join multiplayer rooms. Its JavaScript bridge 
 
 - Native app icon on the home screen
 - Full-screen app-like experience without browser chrome
-- Optional Android status bar for the time, battery level, and notification icons, controlled from **Settings > General > App Behavior**
+- Optional Android status bar for the time, battery level, and notification icons, controlled from **Settings > General > App behavior**
 - First-run bootstrap actions for Termux install/start handoff
 - Automatic retry while the local server is still starting
 - File upload support through Android's system picker, plus native file exports to Downloads (or a save picker on older Android)
 - Remembered app/browser launch choice with automatic local authentication
-- Native Android notifications for background Conversation replies, enabled from **Settings > General > Notifications**
+- Native Android notifications for automatic Conversation replies and finished generations, enabled from **Settings > General > Notifications**
 - Back button navigation inside the WebView
 - External links open in your default browser
 - Android backup is disabled for the wrapper app, and the WebView disallows file URL access and mixed-content loading.
@@ -110,7 +112,7 @@ cd android
 5. If Android asks for **Run commands in Termux environment**, grant it.
 6. If Termux blocks external commands, paste the copied `allow-external-apps` command in Termux once, then tap **Install / Start Marinara** again.
 7. Wait for Termux to finish installing dependencies, building Marinara Engine, and starting the local server.
-8. Return to **Marinara Engine**. It opens automatically once the server is ready. Select **Open in browser** on the launcher for browser access without entering a secret; the app remembers this choice. To change it from the app, use **Settings > General > App Behavior > Open Android launcher (app or browser)**.
+8. Return to **Marinara Engine**. It opens automatically once the server is ready. Select **Open in browser** on the launcher for browser access without entering a secret; the app remembers this choice. To change it from the app, use **Settings > General > App behavior > Open Android launcher (app or browser)**.
 
 ### Manual Path
 
@@ -127,7 +129,7 @@ cd "$HOME/Marinara-Engine"
 ./start-termux.sh
 ```
 
-APK-managed setup authenticates automatically in either the app or a browser. Select **Open in browser** on the launcher and tap **Retry connection**. If the server is stopped, use **Install / Start Marinara**. The app signs the browser in with a single-use link that expires after one minute; the permanent local secret never goes into the URL. Reopen through the app after a server restart or an expired browser session. Both the Engine and APK need this update.
+APK-managed setup authenticates automatically in either the app or a browser. Select **Open in browser** on the launcher and tap **Retry connection**. If the server is stopped, use **Install / Start Marinara**. The app signs the browser in with a single-use link that expires after one minute; the permanent local secret never goes into the URL. Reopen through the app after a server restart or an expired browser session.
 
 Older APKs retain the manual `/android-login` fallback, using `cat ~/.marinara-engine/android-secret` in Termux. It is not needed with the launcher's browser action.
 
@@ -142,9 +144,9 @@ Then open the **Marinara Engine** app from your home screen. The app shows "Conn
 
 Because the APK points at `http://127.0.0.1:<PORT>`, it only works while the Marinara Engine server is running on the same Android device and using the same port value.
 
-Marinara hides the Android status bar by default for a distraction-free view. Enable **Show Android status bar** under **Settings > General > App Behavior** to keep the time, battery level, and notification icons visible. The Android app remembers this choice across restarts.
+Marinara hides the Android status bar by default for a distraction-free view. Enable **Show Android status bar** under **Settings > General > App behavior** to keep the time, battery level, and notification icons visible. The Android app remembers this choice across restarts.
 
-On Android 13 and newer, enabling **Mobile app** under **Background Notifications** opens Android's notification permission prompt. Browser notifications remain a separate setting. Notifications conceal reply content and ask the user to open Marinara to read the message.
+On Android 13 and newer, turning on a notification in the **Android** column under **System notifications** opens Android's notification permission prompt. Browser notifications remain a separate setting. Notifications conceal reply content and ask the user to open Marinara to read the message.
 
 ## Pre-built APKs
 

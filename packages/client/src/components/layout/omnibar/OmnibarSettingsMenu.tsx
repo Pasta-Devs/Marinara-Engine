@@ -46,6 +46,8 @@ import { useFeatureModels, useSetFeatureModels } from "../../../hooks/use-connec
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
 import { MARI_QUICK_CONNECTION, OMNIBAR_ASIDE_DELAY_CHOICES_MS } from "../../../lib/omnibar-aside-text";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
+import { hasSetting } from "../../../lib/settings-registry";
 import { cn } from "../../../lib/utils";
 import { Switch } from "../../ui/Switch";
 import { Select } from "../../ui/Select";
@@ -164,9 +166,9 @@ function SettingRow({
   );
 }
 
-// #5725: Professor Mari's server-authoritative Permissions Mode, moved here from the Settings
-// panel. Fetched on mount and written through the dedicated validated PUT; a change applies
-// to Mari's next run (an in-flight turn is never aborted by a mode switch).
+// #5725: Professor Mari's server-authoritative Permissions Mode. Fetched on mount and written
+// through the dedicated validated PUT; a change applies to Mari's next run (an in-flight turn is
+// never aborted by a mode switch).
 function PermissionsModeRow() {
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
@@ -222,7 +224,7 @@ function PermissionsModeRow() {
         id={selectId}
         label={t("ui.chat.homeprofessormarichat.permissionsMode")}
         aria-describedby={`${selectId}-description`}
-        className="mari-chrome-field omnibar-settings-sheet__select"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
         value={currentMode}
         options={MARI_PERMISSIONS_MODES.map((value) => ({
           value,
@@ -343,7 +345,7 @@ function ContextDepthRow() {
         id={selectId}
         label={t("omnibar.settings.mariContextDepth.label")}
         aria-describedby={helpId}
-        className="mari-chrome-field omnibar-settings-sheet__select"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
         value={String(depth)}
         options={Array.from({ length: MAX_MARI_CONTEXT_DEPTH + 1 }, (_, value) => ({
           value: String(value),
@@ -413,7 +415,7 @@ function RuntimeRow() {
         id={selectId}
         label={t("omnibar.settings.mariRuntime.label")}
         aria-describedby={helpId}
-        className="mari-chrome-field omnibar-settings-sheet__select"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
         value={selected}
         options={MARI_RUNTIMES.map((value) => ({ value, label: t(MARI_RUNTIME_LABEL_KEYS[value]) }))}
         onChange={(value) => void change(value)}
@@ -733,9 +735,12 @@ export function OmnibarSettingsSheet({
               </span>
             </label>
             <ConnectionSelect
+              compact
               job={t("connections.picker.job.search")}
               id={connectionSelectId}
-              value={asideConnectionId}
+              // A phone has no local model to fall back to, so nothing is chosen until the user picks one.
+              value={RUNS_ON_PHONE && usesLocalModel ? null : asideConnectionId}
+              defaultLabel={RUNS_ON_PHONE ? t("connections.defaults.chooseModel") : undefined}
               disabled={!asideEnabled}
               onChange={(id) => setAsideConnectionId(id ?? LOCAL_SIDECAR_CONNECTION_ID)}
               includeLocalSidecar
@@ -754,10 +759,12 @@ export function OmnibarSettingsSheet({
             />
             {asideEnabled && usesLocalModel && !localModelDownloaded ? (
               <p className="omnibar-settings-sheet__note">
-                {t(
-                  "omnibar.settings.aside.localMissingNote",
-                  "Download a local model or choose a connection to enable quick answers.",
-                )}
+                {RUNS_ON_PHONE
+                  ? t("omnibar.aside.needsModel")
+                  : t(
+                      "omnibar.settings.aside.localMissingNote",
+                      "Download a local model or choose a connection to enable quick answers.",
+                    )}
                 {onSetUpLocalModel ? (
                   <button
                     type="button"
@@ -832,7 +839,7 @@ export function OmnibarSettingsSheet({
 
         <Section title={t("omnibar.settings.mari.heading", "Professor Mari")}>
           <PermissionsModeRow />
-          <RuntimeRow />
+          {hasSetting("mari-runtime") && <RuntimeRow />}
           <ContextDepthRow />
           <SkillGateRow />
           <SettingRow

@@ -13,55 +13,68 @@ import {
 } from "../../../hooks/use-prompt-overrides";
 import { ApiError } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { humanizeStateKey } from "../../../lib/state-editor/state-editor-json";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
+import { Textarea } from "../../ui/Input";
 import { Select } from "../../ui/Select";
 import { SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../../ui/Spinner";
 import { uiLocale } from "../../../lib/format";
+import { translate } from "../../../localization/i18n";
 
 const PREFERRED_PROMPT_KEY = "conversation.selfie";
 const ROLEPLAY_GALLERY_VIDEO_DIRECTOR_PROMPT_KEY = "roleplay.galleryVideoDirector";
 
 type PromptOverridesEditorProps = {
-  title?: string;
-  help?: string;
+  title: string;
+  help: string;
   keys?: readonly string[];
   excludeKeys?: readonly string[];
   preferredKey?: string;
   defaultOpen?: boolean;
 };
 
-function humanizePromptKey(key: string) {
-  return key
-    .replace(/\./g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function promptOverrideLabel(entry: Pick<PromptOverrideSummary, "key" | "label"> | null | undefined) {
-  return entry?.label?.trim() || (entry?.key ? humanizePromptKey(entry.key) : "Prompt override");
+  return (
+    entry?.label?.trim() ||
+    (entry?.key
+      ? humanizeStateKey(entry.key.replace(/\./g, " "))
+      : translate("ui.panels.promptoverrideseditorbody.promptOverride"))
+  );
 }
 
 function promptOverrideStatus(entry: PromptOverrideSummary | undefined) {
   if (!entry?.hasOverride)
-    return { label: "Default", className: "bg-[var(--secondary)] text-[var(--muted-foreground)]" };
+    return {
+      label: translate("ui.panels.promptoverrideseditorbody.statusDefault"),
+      className: "bg-[var(--secondary)] text-[var(--muted-foreground)]",
+    };
   if (entry.enabled) {
-    return { label: "Custom active", className: "bg-[var(--primary)]/15 text-[var(--primary)]" };
+    return {
+      label: translate("ui.panels.promptoverrideseditorbody.statusActive"),
+      className: "bg-[var(--primary)]/15 text-[var(--primary)]",
+    };
   }
-  return { label: "Custom paused", className: "bg-amber-500/15 text-amber-300" };
+  return {
+    label: translate("ui.panels.promptoverrideseditorbody.statusPaused"),
+    className: "bg-amber-500/15 text-amber-300",
+  };
 }
 
 function getPromptOverrideErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.payload && typeof error.payload === "object") {
     const payload = error.payload as { unknownVariables?: unknown; error?: unknown };
     if (Array.isArray(payload.unknownVariables) && payload.unknownVariables.length > 0) {
-      return `Unknown variable${payload.unknownVariables.length === 1 ? "" : "s"}: ${payload.unknownVariables.join(", ")}`;
+      return translate("ui.panels.promptoverrideseditorbody.unknownVariable", {
+        count: payload.unknownVariables.length,
+        names: payload.unknownVariables.join(", "),
+      });
     }
     if (typeof payload.error === "string" && payload.error.trim()) return payload.error;
   }
-  return error instanceof Error ? error.message : "Failed to save prompt override.";
+  return error instanceof Error ? error.message : translate("ui.panels.promptoverrideseditorbody.failedToSave");
 }
 
 function buildEditableDefaultTemplate(
@@ -112,8 +125,8 @@ function renderTemplatePreview(
 }
 
 export function PromptOverridesEditor({
-  title = "Prompt Overrides",
-  help = "Global templates for registered prompt builders, including the conversation selfie prompt writer.",
+  title,
+  help,
   keys,
   excludeKeys,
   preferredKey = PREFERRED_PROMPT_KEY,
@@ -277,7 +290,7 @@ function PromptOverridesEditorBody({
   const handleSave = async () => {
     if (!selectedKey || hydratedKey !== selectedKey) return;
     if (!allowEmpty && !draft.trim()) {
-      setLastError("Template must not be empty.");
+      setLastError(localizeUi("ui.panels.promptoverrideseditorbody.templateMustNotBeEmpty"));
       return;
     }
     try {
@@ -306,7 +319,6 @@ function PromptOverridesEditorBody({
         value1: localizedEntryLabel(selectedEntry),
       }),
       confirmLabel: localizeUi("ui.panels.promptoverrideseditorbody.resetToDefault"),
-      cancelLabel: "Cancel",
       tone: "destructive",
     });
     if (!confirmed) return;
@@ -318,7 +330,8 @@ function PromptOverridesEditorBody({
       setEnabled(true);
       toast.success(localizeUi("ui.panels.promptoverrideseditorbody.promptOverrideResetToDefault"));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to reset prompt override.";
+      const message =
+        error instanceof Error ? error.message : localizeUi("ui.panels.promptoverrideseditorbody.failedToReset");
       setLastError(message);
       toast.error(message);
     }
@@ -357,7 +370,7 @@ function PromptOverridesEditorBody({
                 ? localizeUi("ui.panels.promptoverrideseditorbody.noRegisteredPrompts")
                 : undefined
           }
-          className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)] disabled:opacity-60"
+          className="mari-chrome-field mari-chrome-field--compact w-full"
         />
       </div>
 
@@ -384,7 +397,7 @@ function PromptOverridesEditorBody({
                     ? localizeUi("settings.promptOverrides.roleplayGalleryVideoDirector.durationSeconds")
                     : variable.description
                 }
-                // Compact regular-weight chips keep two per row in the default panel width, as before #7174.
+                // Compact regular-weight chips keep two per row in the default panel width (#7174).
                 className="mari-chrome-control--regular-label font-mono text-[0.6rem]"
               >
                 <Code2 size="0.625rem" />
@@ -404,7 +417,8 @@ function PromptOverridesEditorBody({
             {formatEstimatedTokens(loadingPrompt ? 0 : estimateTextTokens(draft), localizeUi)}
           </span>
         </div>
-        <textarea
+        <Textarea
+          compact
           ref={textareaRef}
           value={loadingPrompt ? "" : draft}
           disabled={loadingPrompt || !selectedKey}
@@ -417,7 +431,7 @@ function PromptOverridesEditorBody({
               ? localizeUi("ui.panels.promptoverrideseditorbody.loadingTemplate")
               : localizeUi("ui.panels.promptoverrideseditorbody.writeAPromptTemplate")
           }
-          className="min-h-52 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50 disabled:cursor-wait disabled:opacity-60"
+          className="min-h-52 resize-y"
         />
       </label>
 

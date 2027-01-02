@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { openEditorSection } from "./editor-sections.js";
-import { chatSettingsModelChooser } from "./chat-settings-tools.js";
+import { chatSettingsModelChooser, waitForChatSettingsModelChooser } from "./chat-settings-tools.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -30,7 +30,7 @@ test("Google lists Gemini Helium and saves Minimal reasoning @desktop-only", asy
     await defaults.scrollIntoViewIfNeeded();
     await defaults.press("Space");
     await expect(defaults).toBeChecked();
-    const reasoning = page.getByText("Reasoning Effort", { exact: true }).locator("../../..");
+    const reasoning = page.getByText("Reasoning effort", { exact: true }).locator("../../..");
     await expect(reasoning.locator("button[aria-pressed]")).toHaveText([
       "Minimal",
       "Low",
@@ -122,14 +122,14 @@ test("provider-aware controls narrow to model capabilities while presets omit to
     );
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     await page
       .locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]')
-      .getByText("Advanced Parameters", { exact: true })
+      .getByText("Advanced parameters", { exact: true })
       .click();
 
     const parameters = page.locator('[data-chat-settings-section="advanced-parameters"]');
-    await expect(parameters.getByRole("textbox", { name: "Max Output Tokens", exact: true })).toBeVisible();
+    await expect(parameters.getByRole("textbox", { name: "Max output tokens", exact: true })).toBeVisible();
     await expect(parameters.getByRole("textbox", { name: "Temperature", exact: true })).toHaveCount(0);
     await expect(parameters.getByRole("textbox", { name: "Top P", exact: true })).toHaveCount(0);
     await expect(parameters.getByRole("textbox", { name: "Top K", exact: true })).toHaveCount(0);
@@ -143,7 +143,7 @@ test("provider-aware controls narrow to model capabilities while presets omit to
     await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
     await openEditorSection(page, "Parameters");
     const presetParameters = editor.locator('[data-editor-section="parameters"]');
-    await expect(presetParameters.getByRole("textbox", { name: "Max Output Tokens", exact: true })).toHaveCount(0);
+    await expect(presetParameters.getByRole("textbox", { name: "Max output tokens", exact: true })).toHaveCount(0);
     await expect(presetParameters.getByRole("textbox", { name: "Temperature", exact: true })).toBeVisible();
     await expect(presetParameters.getByRole("textbox", { name: "Top K", exact: true })).toBeVisible();
     await expect(presetParameters.getByRole("textbox", { name: "Frequency", exact: true })).toBeVisible();
@@ -225,13 +225,13 @@ test("game chat inherits connection send switches after editing another value an
       { id: chatId!, appVersion: version },
     );
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const parameters = drawer.locator('[data-chat-settings-section="advanced-parameters"]');
-    await parameters.getByText("Advanced Parameters", { exact: true }).click();
-    const reasoning = parameters.getByRole("switch", { name: "Send Reasoning Effort parameter", exact: true });
+    await parameters.getByText("Advanced parameters", { exact: true }).click();
+    const reasoning = parameters.getByRole("switch", { name: "Send Reasoning effort parameter", exact: true });
     await expect(reasoning).toBeChecked();
-    const output = parameters.getByRole("textbox", { name: "Max Output Tokens", exact: true });
+    const output = parameters.getByRole("textbox", { name: "Max output tokens", exact: true });
     // Wait for the inherited value: on WebKit a fill that races it is appended to it ("409612000").
     await expect(output).toHaveValue("4096");
     await output.fill("12000");
@@ -250,6 +250,7 @@ test("game chat inherits connection send switches after editing another value an
     const chooser = chatSettingsModelChooser(page);
     const choose = async (connection: { name: string; accountId: string }) => {
       await trigger.click();
+      await waitForChatSettingsModelChooser(page);
       // A narrow drawer opens on one pane (the current account's); its back button returns to the account list.
       const account = chooser.locator(`[data-switcher-pane="${connection.accountId}"]`);
       const back = chooser.locator("[data-switcher-back]");
@@ -341,9 +342,9 @@ test("an OpenAI-compatible server shows one Min P field, holding a custom min_p'
       { chatId: chat.id, appVersion: version },
     );
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const parameters = page.locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]');
-    await parameters.getByText("Advanced Parameters", { exact: true }).click();
+    await parameters.getByText("Advanced parameters", { exact: true }).click();
 
     // One Min P control, the built-in field, showing and editing the custom value the request carries. A second
     // control would fail these strict locators.

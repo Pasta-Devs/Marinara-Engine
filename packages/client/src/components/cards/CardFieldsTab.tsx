@@ -3,15 +3,14 @@
  *
  * Each prose field has one binding here, plus Prof. Mari generation and the
  * alternatives selector. Entry points supply copy, section order and
- * role-only bodies (the character summary and greeting/onboarding dialogue)
- * through a field's `render`; variable chips stay at the callsite.
+ * role-only bodies (greeting/onboarding dialogue) through a field's `render`;
+ * variable chips stay at the callsite.
  */
 import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { CARD_FIELD_KEYS } from "@marinara-engine/shared";
 import type {
   CardFieldAlternative,
-  CardFieldDraft,
   CardFieldGenerationDraft,
   CardFieldKey,
   WardrobeItem,
@@ -20,6 +19,7 @@ import type {
 import { CardFieldAlternatives } from "../characters/CardFieldAlternatives";
 import { CardFieldWand } from "../characters/CardFieldWand";
 import { EditorSectionAnchor } from "../ui/EditorSectionJumps";
+import type { CharacterSheetReference } from "../ui/character-sheet-reference";
 import { useCardFieldGeneration } from "../../hooks/use-card-field-generation";
 import {
   AppearanceTabHint,
@@ -37,7 +37,7 @@ import type { CardWardrobeJumps } from "./use-wardrobe-sprite-jumps";
 export type CardFieldsTabFieldContext = {
   value: string;
   onChange: (value: string) => void;
-  card: CardFieldDraft;
+  card: CardFieldGenerationDraft;
   /** This field's wand, wired to the shared generation hook. */
   actions: ReactNode;
   /** This field's alternatives selector, after any callsite footer. */
@@ -77,6 +77,8 @@ export type CardFieldsTabProps = {
   entityId: string | null;
   name: string;
   values: Record<CardFieldKey, string>;
+  /** The character's first message, which the other fields' wands read. */
+  firstMessage?: string;
   onFieldChange: (key: CardFieldKey, value: string) => void;
   /** Array order is the rendered order. */
   fields: CardFieldsTabField[];
@@ -93,6 +95,8 @@ export type CardFieldsTabProps = {
   wardrobeJumps?: CardWardrobeJumps;
   /** The card's avatar: the likeness reference when a wardrobe item's picture is generated (#10462). */
   avatarUrl?: string | null;
+  /** The card's character sheet, offered for the same picture (#11975). */
+  characterSheet?: CharacterSheetReference | null;
   /** Content shown above the alternatives selector, e.g. variable chips. */
   renderFooter?: (key: CardFieldKey) => ReactNode;
   onTextareaRef?: (key: CardFieldKey, element: HTMLTextAreaElement | null) => void;
@@ -104,6 +108,7 @@ export function CardFieldsTab({
   entityId,
   name,
   values,
+  firstMessage,
   onFieldChange,
   fields,
   imageAppearance,
@@ -114,6 +119,7 @@ export function CardFieldsTab({
   onWardrobeChange,
   wardrobeJumps,
   avatarUrl,
+  characterSheet,
   renderFooter,
   onTextareaRef,
   onFieldFocus,
@@ -121,8 +127,9 @@ export function CardFieldsTab({
   // Only the card fields: persona passes its whole form as `values`, and this
   // draft is posted with every generation request. The image tags ride along for
   // the Image tags wand (#9640), which keeps the author's own tags.
-  const card = { name } as CardFieldDraft;
+  const card = { name } as CardFieldGenerationDraft;
   for (const key of CARD_FIELD_KEYS) card[key] = values[key];
+  if (firstMessage?.trim()) card.first_mes = firstMessage;
   const generationDraft: CardFieldGenerationDraft = { ...card, imageAppearance: imageAppearance.value };
   const generation = useCardFieldGeneration<CardFieldKey | "imageAppearance">(
     variant,
@@ -280,11 +287,15 @@ export function CardFieldsTab({
                     card={{
                       name,
                       description: values.description ?? "",
+                      personality: values.personality ?? "",
+                      backstory: values.backstory ?? "",
+                      scenario: values.scenario ?? "",
                       appearance: values.appearance ?? "",
                       imageAppearance: imageAppearance.value,
                       imageAppearanceEnabled: imageAppearance.enabled,
                       imageNegativeTags: imageAppearance.negative,
                       avatarUrl: avatarUrl ?? null,
+                      characterSheet: characterSheet ?? null,
                     }}
                     {...wardrobeJumps}
                   />

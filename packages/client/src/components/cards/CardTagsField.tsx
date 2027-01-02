@@ -112,7 +112,7 @@ export function CardTagsField({
       </div>
       <div
         ref={tagSuggestionsContainerRef}
-        className="mari-editor-chipbox"
+        className="mari-editor-chipbox mari-chrome-field"
         onBlur={(event) => {
           // Focus moving between the input, Add and a suggestion keeps the list; leaving the box closes it.
           if (

@@ -41,15 +41,15 @@ await withHandbook("builtin-extensions", async ({ skill, commands, db, mari, run
   await db.update(installedExtensions).set({ source: "external" }).where(eq(installedExtensions.id, id));
   const adopted = await mari.executeAction({ action: "personal_extension.update", id, name: "Renamed", apply: true });
   assert.equal(adopted.ok, false, "an external row cannot be edited through personal_extension.update");
-  assert.match(String(adopted.error), /is an External Extension\. Nothing was changed/);
+  assert.match(String(adopted.error), /is an external extension\. Nothing was changed/);
   assert.ok(
-    skill.content.includes("is an External Extension. Nothing was changed."),
+    skill.content.includes("is an external extension. Nothing was changed."),
     "the handbook quotes the refusal",
   );
 
   // #8110: full_page_access is refused, not stored. A stored declaration hashed differently from what Settings
   // approves, and the startup trust check revoked each approval.
-  const fullPage = /cannot request "full_page_access"; only External Extensions can\. Nothing was changed/;
+  const fullPage = /cannot request "full_page_access"; only external extensions can\. Nothing was changed/;
   assert.ok(skill.content.includes(`cannot request "full_page_access"`), "the handbook quotes the full-page refusal");
   const rows = async (rowId: string) => db.select().from(installedExtensions).where(eq(installedExtensions.id, rowId));
   const fullPageCreate = await mari.executeAction({

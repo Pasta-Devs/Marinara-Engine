@@ -144,7 +144,7 @@ for (const size of [1, 2, 3, 7, 1000]) {
     "Text me <dm me later>, a < b, <dm>x</dm> <d",
   );
   assert.equal(streamed("Ends with <dm", size), "Ends with <dm");
-  // The prompt's `</commands>` copied into the reply (mimo, 2026-12-14) never shows; prose about commands does.
+  // The prompt's `</commands>` copied into the reply never shows; prose about commands does.
   const wrapped = '"Sit. Breathe."\n</commands>';
   assert.equal(streamed(wrapped, size), '"Sit. Breathe."\n', `size ${size}`);
   assert.equal(streamed('<commands >\n[notes: content="x"]\n</COMMANDS>\nA', size), "\n\n\nA", `size ${size}`);

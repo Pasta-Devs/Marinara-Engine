@@ -10,6 +10,7 @@ import {
   isChatProvider,
 } from "@marinara-engine/shared";
 import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib/connection-filters";
+import { voiceForEditedModel } from "../../lib/media-source";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { ConnectionEditorLoading } from "./ConnectionEditorLoading";
 import { ConnectionEditorShell } from "./ConnectionEditorFloat";
@@ -20,6 +21,7 @@ import { useEffectiveGenerationParameters } from "../../hooks/use-effective-gene
 // Full-Page Connection Editor
 // Click a connection → opens this editor (like presets/characters)
 import { useState, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useUIStore } from "../../stores/ui.store";
 import {
   useConnection,
@@ -66,11 +68,7 @@ import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { prepareImageAttachment } from "../../lib/chat-attachment-images";
-import {
-  CONNECTION_EXPORT_WARNING,
-  createConnectionExportEnvelope,
-  type ConnectionTransferRow,
-} from "../../lib/connection-transfer";
+import { createConnectionExportEnvelope, type ConnectionTransferRow } from "../../lib/connection-transfer";
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
@@ -85,8 +83,10 @@ import { groupModelsByAccount } from "../../lib/connection-groups";
 import { BrandMark, ProviderIcon } from "./ProviderIcon";
 import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
+import { ImageServiceEndLine } from "./AccessCheck";
 import { ClaudeCodeNotice } from "./ClaudeCodeNotice";
-import { priceBadge } from "./CostBadge";
+import { usePriceBadge } from "./CostBadge";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { PickerChevron, useFieldWindow } from "../ui/PickerField";
 import { PickerFolderList } from "../ui/PickerFolderList";
@@ -113,6 +113,11 @@ import {
   ZAI_IMAGE_MODELS,
   SPICYAPI_IMAGE_MODELS,
   VIDEO_GENERATION_SOURCES,
+  KLING_VIDEO_MODELS,
+  DEFAULT_KLING_VIDEO_MODEL,
+  getKlingVideoModelLimits,
+  resolveKlingVideoModelDefaults,
+  imageServiceEnd,
   inferImageSource,
   imageConnectionMakesTransparentPicture,
   isOpenAIGptImageModel,
@@ -135,10 +140,15 @@ import {
   SD_WEBUI_SCHEDULER_OPTIONS,
   createDefaultImageGenerationProfile,
   createDefaultVideoGenerationProfile,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
+  fitVideoDuration,
+  fitResolution,
   getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
   imageSourceToDefaultsService,
   AUDIO_SOURCE_OPTIONS,
+  currentElevenLabsAudioModel,
+  isEndingOpenAiTtsModel,
   normalizeImageGenerationProfile,
   normalizeVideoGenerationProfile,
   sanitizeImageGenerationProfile,
@@ -147,6 +157,7 @@ import {
   MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH,
   normalizeImagePromptInstructions,
   normalizeVideoPromptInstructions,
+  VIDEO_RESOLUTIONS,
   parseConnectionImageCaptioningDefaults,
   type APIProvider,
   type GenerativeAudioSource,
@@ -159,17 +170,20 @@ import {
   type ImageStyleProfileSettings,
   type VideoDefaultsService,
   type VideoGenerationDefaultsProfile,
+  type VideoModelLimits,
   type VideoReferenceUploadExpiry,
   type VideoResolution,
 } from "@marinara-engine/shared";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { Checkbox } from "../ui/Checkbox";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../lib/build-flags";
 import { Button } from "../ui/Button";
 import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
+import { videoPreview } from "../../lib/video-preview";
+import { translate } from "../../localization/i18n";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -178,20 +192,15 @@ const DEFAULT_MAX_PARALLEL_JOBS = 1;
 const MAX_PARALLEL_JOBS = 16;
 const GROK_CLI_DEFAULT_CONTEXT_TOKENS = 32_000;
 const DEFAULT_VIDEO_MODELS: Record<VideoDefaultsService, string> = {
-  gemini_omni: "gemini-omni-flash-preview",
-  google_veo: "veo-3.1-generate-preview",
+  gemini_omni: DEFAULT_GOOGLE_VIDEO_MODEL,
+  google_veo: DEFAULT_GOOGLE_VIDEO_MODEL,
   xai: "grok-imagine-video-1.5",
   openrouter: "google/veo-3.1",
   atlas: "google/veo3.1/text-to-video",
   seedance: "seedance-2-0",
+  kling: DEFAULT_KLING_VIDEO_MODEL,
   comfyui: "",
 };
-const VIDEO_RESOLUTION_OPTIONS: Array<{ value: VideoResolution; label: string }> = [
-  { value: "480p", label: "480p" },
-  { value: "720p", label: "720p" },
-  { value: "768p", label: "768p" },
-  { value: "1080p", label: "1080p" },
-];
 const VIDEO_REFERENCE_UPLOAD_EXPIRY_OPTIONS: Array<{ value: VideoReferenceUploadExpiry; label: string }> = [
   { value: "1h", label: "1 hour" },
   { value: "12h", label: "12 hours" },
@@ -206,6 +215,7 @@ function videoSourceToDefaultsService(value: string | null | undefined): VideoDe
     value === "openrouter" ||
     value === "atlas" ||
     value === "seedance" ||
+    value === "kling" ||
     value === "google_veo" ||
     value === "comfyui"
     ? value
@@ -296,7 +306,7 @@ function normalizeEndpointUrlInput(raw: string, label: string): { value: string;
   try {
     new URL(value);
   } catch {
-    return { value: trimmed, error: `${label} must be a valid URL, like http://localhost:11434/v1.` };
+    return { value: trimmed, error: translate("ui.connections.connectioneditor.urlInvalid", { label }) };
   }
   return { value, error: null };
 }
@@ -399,7 +409,7 @@ export function ConnectionEditor({
   part,
 }: ConnectionEditorProps = {}) {
   const { t: localizeUi } = useUiTranslation();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const storedConnectionDetailId = useUIStore((s) => s.connectionDetailId);
   const connectionDetailId = connectionId ?? storedConnectionDetailId;
   const closeConnectionDetail = useUIStore((s) => s.closeConnectionDetail);
@@ -461,6 +471,7 @@ export function ConnectionEditor({
   const testEmbedding = useTestEmbedding();
   const diagnoseClaudeSubscription = useDiagnoseClaudeSubscription();
   const saveConnectionDefaults = useSaveConnectionDefaults();
+  const voiceForModel = useMutation({ mutationFn: voiceForEditedModel });
   const { data: allConnections } = useConnections();
   const { data: allPresets } = usePresets();
 
@@ -514,6 +525,7 @@ export function ConnectionEditor({
 
   const editorBusy =
     isLoading ||
+    voiceForModel.isPending ||
     updateConnection.isPending ||
     saveConnectionDefaults.isPending ||
     testConnection.isPending ||
@@ -525,7 +537,7 @@ export function ConnectionEditor({
     onBusyChange?.(editorBusy);
   }, [editorBusy, onBusyChange]);
   const setConnectionSaving = useUIStore((s) => s.setConnectionSaving);
-  const saving = updateConnection.isPending || saveConnectionDefaults.isPending;
+  const saving = voiceForModel.isPending || updateConnection.isPending || saveConnectionDefaults.isPending;
   useEffect(
     () => markEditor(savingEditors, editorKey, saving, setConnectionSaving),
     [saving, editorKey, setConnectionSaving],
@@ -572,6 +584,7 @@ export function ConnectionEditor({
   const [localImageService, setLocalImageService] = useState<string | null>(null);
   const [localImageEndpointId, setLocalImageEndpointId] = useState("");
   const [localImagePromptInstructions, setLocalImagePromptInstructions] = useState("");
+  const [localImageReferenceConnectionId, setLocalImageReferenceConnectionId] = useState("");
   const [localImageGenerationQuality, setLocalImageGenerationQuality] = useState<ImageGenerationQuality>("auto");
   const [localVideoGenerationSource, setLocalVideoGenerationSource] = useState("");
   const [localVideoService, setLocalVideoService] = useState<string | null>(null);
@@ -770,6 +783,7 @@ export function ConnectionEditor({
     setLocalImageService(imageService);
     setLocalImageEndpointId((c.imageEndpointId as string) ?? "");
     setLocalImagePromptInstructions((c.imagePromptInstructions as string) ?? "");
+    setLocalImageReferenceConnectionId((c.imageReferenceConnectionId as string) ?? "");
     setLocalImageGenerationQuality(resolveOpenAIImageQuality(c.imageGenerationQuality, model));
     setLocalVideoGenerationSource(videoProviderSource);
     setLocalVideoService(videoDefaultsService);
@@ -874,7 +888,10 @@ export function ConnectionEditor({
         }
       }
       const lineNum = charPos !== null ? wf.slice(0, charPos).split("\n").length : null;
-      const labelMsg = lineNum !== null ? `Invalid JSON on line ${lineNum}` : "Invalid JSON";
+      const labelMsg =
+        lineNum !== null
+          ? t("ui.connections.connectioneditor.invalidJsonOnLine", { lineNum })
+          : t("ui.stateEditor.sections.invalid");
       const label = labelMsg + ": " + msg.split("\n")[0];
       return { parseError: true as const, label, charPos };
     }
@@ -918,7 +935,7 @@ export function ConnectionEditor({
       return !wf.includes(token);
     });
     return { parseError: false as const, missing };
-  }, [localBaseUrl, localComfyuiWorkflow, localModel, localProvider, localVideoGenerationSource, localVideoService]);
+  }, [localBaseUrl, localComfyuiWorkflow, localModel, localProvider, localVideoGenerationSource, localVideoService, t]);
 
   const effectiveImageGenerationSource = useMemo(() => {
     if (localProvider !== "image_generation") return "";
@@ -960,7 +977,16 @@ export function ConnectionEditor({
   const savedRow = conn as Record<string, unknown> | undefined;
   const imageLocked = !!(savedRow?.imageGenerationSource || savedRow?.imageService);
   const videoLocked = !!(savedRow?.videoGenerationSource || savedRow?.videoService);
-  const imageSources = IMAGE_GENERATION_SOURCES.filter((src) => !imageLocked || src.id === selectedImageService);
+  // A phone has no program to sign a plan in with, so those providers are offered only where one is already saved.
+  // The same goes for a service that ended or is about to.
+  const imageSources = IMAGE_GENERATION_SOURCES.filter(
+    (src) =>
+      src.id === selectedImageService ||
+      (!imageLocked && !imageServiceEnd(src.id, "") && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
+  );
+  const providerChoices = (Object.keys(PROVIDERS) as APIProvider[]).filter(
+    (key) => key === localProvider || !(RUNS_ON_PHONE && isLocalAuthConnectionProvider(key)),
+  );
   const videoSources = VIDEO_GENERATION_SOURCES.filter((src) => !videoLocked || src.id === selectedVideoProvider);
   const selectedVideoDefaultsService = videoSelectionToDefaultsService(selectedVideoService, localModel, localBaseUrl);
   const swarmUiWorkflowError =
@@ -983,7 +1009,7 @@ export function ConnectionEditor({
     localProvider === "image_generation" && selectedImageService === "arli"
       ? { label: t("connections.mediaSources.arli.apiKeyLink"), url: "https://www.arliai.com/docs/api?lang=en" }
       : localProvider === "image_generation" && selectedImageService === "venice"
-        ? { label: "Get your Venice API key", url: "https://venice.ai/settings/api" }
+        ? { label: t("ui.connections.connectioneditor.veniceApiKeyLink"), url: "https://venice.ai/settings/api" }
         : localProvider === "image_generation" && selectedImageService === "zai"
           ? { label: t("connections.mediaSources.zai.apiKeyLink"), url: "https://z.ai/manage-apikey/apikey-list" }
           : localProvider === "image_generation" && selectedImageService === "fal"
@@ -999,17 +1025,25 @@ export function ConnectionEditor({
                 : localProvider === "video_generation" && selectedVideoDefaultsService === "openrouter"
                   ? keyLink(selectedVideoProvider === "nanogpt" ? "nanogpt" : "openrouter")
                   : localProvider === "video_generation" && selectedVideoDefaultsService === "seedance"
-                    ? { label: "Open Seedance API docs", url: "https://seedance2.ai/api-docs" }
-                    : localProvider === "video_generation" &&
-                        (selectedVideoProvider === "comfyui" || selectedVideoProvider === "swarmui")
-                      ? undefined
-                      : localProvider === "image_generation" && selectedImageService === "spicyapi"
-                        ? {
-                            label: t("connections.mediaSources.spicyapi.apiKeyLink"),
-                            url: "https://spicyapi.ai/console/keys",
-                          }
-                        : // Gemini and Veo clips use a Google AI Studio key.
-                          keyLink(localProvider === "video_generation" ? "google" : localProvider);
+                    ? {
+                        label: t("ui.connections.connectioneditor.seedanceApiKeyLink"),
+                        url: "https://seedance2.ai/api-docs",
+                      }
+                    : localProvider === "video_generation" && selectedVideoDefaultsService === "kling"
+                      ? {
+                          label: t("connections.add.getKey", { service: "Kling" }),
+                          url: "https://kling.ai/dev/api-key",
+                        }
+                      : localProvider === "video_generation" &&
+                          (selectedVideoProvider === "comfyui" || selectedVideoProvider === "swarmui")
+                        ? undefined
+                        : localProvider === "image_generation" && selectedImageService === "spicyapi"
+                          ? {
+                              label: t("connections.mediaSources.spicyapi.apiKeyLink"),
+                              url: "https://spicyapi.ai/console/keys",
+                            }
+                          : // Gemini and Veo clips use a Google AI Studio key.
+                            keyLink(localProvider === "video_generation" ? "google" : localProvider);
 
   const apiKeyLink =
     localProvider === "audio_generation" && localAudioGenerationSource === "sunoapi"
@@ -1042,30 +1076,26 @@ export function ConnectionEditor({
       return;
     }
     setLocalVideoDefaults((current) => {
-      const next = current
+      return current
         ? sanitizeVideoGenerationProfile({ ...current, service: selectedVideoDefaultsService })
         : createDefaultVideoGenerationProfile(selectedVideoDefaultsService);
-      if (selectedVideoDefaultsService === "openrouter") {
-        next.openrouter = resolveOpenRouterVideoModelDefaults(
-          effectiveVideoGenerationSource === "nanogpt" ? "" : localModel,
-          next.openrouter,
-        );
-      }
-      return next;
     });
-  }, [localProvider, selectedVideoDefaultsService, effectiveVideoGenerationSource, localModel]);
+  }, [localProvider, selectedVideoDefaultsService]);
 
-  // Model list for current provider
   const providerModels = useMemo(() => {
     if (localProvider === "audio_generation")
       return localAudioGenerationSource === "elevenlabs"
         ? [{ id: "music_v2_5", name: t("connections.audioGeneration.elevenMusicV25"), context: 0, maxOutput: 0 }]
         : [];
-    if (localProvider === "video_generation" && selectedVideoProvider === "nanogpt") return [];
+    if (localProvider === "audio")
+      return MODEL_LISTS.audio.filter((model) => !isEndingOpenAiTtsModel(localBaseUrl, model.id));
+    // Their own lists are read live; OpenRouter's falls back to the built-in one on the server.
+    if (localProvider === "video_generation" && ["nanogpt", "openrouter"].includes(selectedVideoProvider)) return [];
+    if (localProvider === "video_generation" && selectedVideoProvider === "kling") return KLING_VIDEO_MODELS;
     if (localProvider === "image_generation" && selectedImageService === "novelai")
       return (MODEL_LISTS[localProvider] ?? []).filter((m) => m.id.startsWith("nai-"));
     return MODEL_LISTS[localProvider] ?? [];
-  }, [localProvider, localAudioGenerationSource, selectedVideoProvider, selectedImageService, t]);
+  }, [localProvider, localAudioGenerationSource, localBaseUrl, selectedVideoProvider, selectedImageService, t]);
 
   // Merge known models with remote models (remote first, deduped)
   const allModels = useMemo(
@@ -1077,8 +1107,7 @@ export function ConnectionEditor({
     return allModels.find((m) => m.id === localModel) ?? null;
   }, [allModels, localModel]);
   // A pay-per-use model's full prices (cache prices, source and age) under its context facts.
-  const selectedPrice =
-    selectedModelInfo?.cost === "paid" ? priceBadge(selectedModelInfo.pricing, t, i18n.resolvedLanguage) : null;
+  const selectedPrice = usePriceBadge(selectedModelInfo?.cost === "paid" ? selectedModelInfo.pricing : undefined);
   const catalogModelCapabilities = useModelParameterCapabilities(
     connectionDetailId ? { id: connectionDetailId, provider: localProvider, model: localModel } : null,
   );
@@ -1192,6 +1221,7 @@ export function ConnectionEditor({
       imageEndpointId:
         isImageProvider && selectedImageService === "runpod_comfyui" ? localImageEndpointId || null : null,
       imagePromptInstructions: isImageProvider ? normalizeImagePromptInstructions(localImagePromptInstructions) : null,
+      imageReferenceConnectionId: isImageProvider ? localImageReferenceConnectionId || null : null,
       videoPromptInstructions: isVideoProvider ? normalizeVideoPromptInstructions(localVideoPromptInstructions) : null,
       imageGenerationQuality: isImageProvider ? effectiveImageGenerationQuality : "auto",
       imageTransparency: isImageProvider ? localImageTransparency || null : null,
@@ -1283,6 +1313,18 @@ export function ConnectionEditor({
       if (!isMediaProvider) delete payload.baseUrl;
     }
     try {
+      // Looked up before anything is saved, so a voice list that does not load leaves the saved Model as it was.
+      if (isAudioProvider && conn) {
+        payload.audioVoice = await voiceForModel.mutateAsync({
+          saved: conn as ConnectionRowData,
+          edited: {
+            model: normalizedModel,
+            baseUrl: baseUrlValidation.value,
+            audioSource: localAudioSource,
+            audioVoice: localAudioVoice,
+          },
+        });
+      }
       // Persist media/default parameters first. The main connection save runs
       // last so its query refresh cannot race in an older defaults snapshot.
       if (!isMediaProvider) {
@@ -1353,7 +1395,7 @@ export function ConnectionEditor({
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1500);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to save connection";
+      const message = err instanceof Error ? err.message : t("ui.connections.connectioneditor.failedToSaveConnection");
       // Its error belongs to its own connection, not one picked while it saved.
       // An editor given its connectionId does not follow that pick, so its error is always its own.
       if (connectionId !== undefined || useUIStore.getState().connectionDetailId === connectionDetailId) {
@@ -1401,6 +1443,7 @@ export function ConnectionEditor({
     localImageService,
     localImageEndpointId,
     localImagePromptInstructions,
+    localImageReferenceConnectionId,
     localVideoPromptInstructions,
     effectiveImageGenerationQuality,
     localMaxTokensOverride,
@@ -1433,6 +1476,7 @@ export function ConnectionEditor({
     selectedVideoProvider,
     selectedVideoDefaultsService,
     localVideoDefaults,
+    voiceForModel,
     updateConnection,
     saveConnectionDefaults,
     conn,
@@ -1456,9 +1500,9 @@ export function ConnectionEditor({
     if (!conn) return;
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.connections.connectioneditor.exportConnectionData"),
-      message: CONNECTION_EXPORT_WARNING,
+      message: localizeUi("connections.export.warning"),
       confirmLabel: localizeUi("ui.characters.spritestab.export"),
-      cancelLabel: "Close",
+      cancelLabel: localizeUi("common.close"),
     });
     if (!confirmed) return;
 
@@ -1583,6 +1627,7 @@ export function ConnectionEditor({
       imageEndpointId:
         isImageProvider && selectedImageService === "runpod_comfyui" ? localImageEndpointId || null : null,
       imagePromptInstructions: isImageProvider ? normalizeImagePromptInstructions(localImagePromptInstructions) : null,
+      imageReferenceConnectionId: isImageProvider ? localImageReferenceConnectionId || null : null,
       videoPromptInstructions: isVideoProvider ? normalizeVideoPromptInstructions(localVideoPromptInstructions) : null,
       imageGenerationQuality: isImageProvider ? effectiveImageGenerationQuality : "auto",
       imageTransparency: isImageProvider ? localImageTransparency || null : null,
@@ -1638,6 +1683,7 @@ export function ConnectionEditor({
     selectedImageService,
     localImageEndpointId,
     localImagePromptInstructions,
+    localImageReferenceConnectionId,
     localVideoPromptInstructions,
     effectiveImageGenerationQuality,
     localImageTransparency,
@@ -1691,7 +1737,11 @@ export function ConnectionEditor({
       },
       onError: (err) => {
         if (testScopeRef.current !== requestScope) return;
-        setTestResult({ success: false, message: err instanceof Error ? err.message : "Failed", latencyMs: 0 });
+        setTestResult({
+          success: false,
+          message: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
+          latencyMs: 0,
+        });
       },
     });
   }, [connectionDetailId, dirty, handleSave, testConnection, selectedImageService, localProvider, t]);
@@ -1717,12 +1767,12 @@ export function ConnectionEditor({
         if (testScopeRef.current !== requestScope) return;
         setEmbeddingTestResult({
           success: false,
-          message: err instanceof Error ? err.message : "Failed",
+          message: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
           latencyMs: 0,
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testEmbedding]);
+  }, [connectionDetailId, dirty, handleSave, testEmbedding, t]);
 
   const handleTestMessage = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1757,6 +1807,7 @@ export function ConnectionEditor({
             ...(data.errorCode === "TIMEOUT"
               ? {
                   error: localizeUi("ui.connections.connectioneditor.testMessageTimedOut", {
+                    count: Math.round((data.timeoutMs ?? 0) / 1000),
                     seconds: Math.round((data.timeoutMs ?? 0) / 1000),
                   }),
                 }
@@ -1771,12 +1822,12 @@ export function ConnectionEditor({
             success: false,
             response: "",
             latencyMs: 0,
-            error: err instanceof Error ? err.message : "Failed",
+            error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
           });
         },
       },
     );
-  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi]);
+  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi, t]);
   const cancelTestMessage = useCallback(() => {
     testMessageControllerRef.current?.abort();
     testMessageControllerRef.current = null;
@@ -1810,12 +1861,12 @@ export function ConnectionEditor({
           billedDifferent: false,
           fastModeState: null,
           response: "",
-          errors: [err instanceof Error ? err.message : "Failed"],
+          errors: [err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed")],
           latencyMs: 0,
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, diagnoseClaudeSubscription, localModel]);
+  }, [connectionDetailId, dirty, handleSave, diagnoseClaudeSubscription, localModel, t]);
 
   const handleTestImage = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1851,11 +1902,11 @@ export function ConnectionEditor({
           mimeType: null,
           latencyMs: 0,
           prompt: "",
-          error: err instanceof Error ? err.message : "Failed",
+          error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testImageGeneration]);
+  }, [connectionDetailId, dirty, handleSave, testImageGeneration, t]);
 
   const handleTestVideo = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1891,11 +1942,11 @@ export function ConnectionEditor({
           mimeType: null,
           latencyMs: 0,
           prompt: "",
-          error: err instanceof Error ? err.message : "Failed",
+          error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testVideoGeneration]);
+  }, [connectionDetailId, dirty, handleSave, testVideoGeneration, t]);
 
   const handleTestMusic = useCallback(async () => {
     if (!connectionDetailId || !localAudioMusic || audioTestControllerRef.current) return;
@@ -2021,13 +2072,13 @@ export function ConnectionEditor({
   const isGrokSubscriptionProvider = localProvider === "grok_subscription";
   const isNanoGptProvider = localProvider === "nanogpt";
   // A Model of a Connection gets key, token, usage and local flag from it. Image/video/audio/decision Models
-  // keep their own endpoint (decision 20), so only that field stays here.
+  // keep their own endpoint, so only that field stays here.
   const accountLinked = !!accountId;
-  // Every saved chat Model has a star (decision 30); media Models have none.
+  // Every saved chat Model has a star; media Models have none.
   // The Default model (no model id) has no star; Delete removes it.
   const canUnstar = accountLinked && isChatProvider(localProvider) && !!localModel.trim();
   // The server keeps a Model's own address only when its kind differs from the account's (an image
-  // Model on a chat account) or for a TypeSafe Decision (#7084); otherwise an edit here was dropped.
+  // Model on a chat account) or for a TypeSafe Decision (#7084); otherwise it drops an edit made here.
   const hasOwnEndpoint =
     accountLinked &&
     (localProvider !== linkedAccount?.provider ||
@@ -2048,6 +2099,10 @@ export function ConnectionEditor({
     !!((allConnections ?? []) as Array<{ id: string; embeddingModel?: string | null }>)
       .find((row) => row.id === localEmbeddingConnectionId)
       ?.embeddingModel?.trim();
+  // The server says whether an image connection sends reference pictures to its model; the picked one may not.
+  const imageReferenceRow = (
+    (allConnections ?? []) as Array<{ id: string; name: string; takesReferencePicturesItself?: boolean }>
+  ).find((row) => row.id === localImageReferenceConnectionId);
   // The usage switch, the plan window switches and the meter, shared by the
   // NanoGPT, Claude (Subscription) and OpenAI (ChatGPT) blocks below.
   const showsPlanUsageWindows = hasPlanUsageWindows(localProvider);
@@ -2242,7 +2297,6 @@ export function ConnectionEditor({
         )}
       </div>
 
-      {/* Connection test result */}
       {testResult && (
         <TestResultCard
           label={localizeUi("ui.connections.connectioneditor.connectionTest")}
@@ -2253,7 +2307,6 @@ export function ConnectionEditor({
         </TestResultCard>
       )}
 
-      {/* Message test result */}
       {msgResult && (
         <TestResultCard
           label={localizeUi("ui.connections.connectioneditor.testMessage")}
@@ -2272,7 +2325,6 @@ export function ConnectionEditor({
         </TestResultCard>
       )}
 
-      {/* Image test result */}
       {imgTestResult && (
         <TestResultCard
           label={localizeUi("ui.connections.connectioneditor.testImage")}
@@ -2303,11 +2355,12 @@ export function ConnectionEditor({
         >
           {vidTestResult.success && vidTestResult.base64 && vidTestResult.mimeType ? (
             <video
-              src={`data:${vidTestResult.mimeType};base64,${vidTestResult.base64}`}
+              {...videoPreview(`data:${vidTestResult.mimeType};base64,${vidTestResult.base64}`)}
               title={vidTestResult.prompt}
               controls
               muted
               playsInline
+              preload="metadata"
               className="mt-2 aspect-video max-h-[300px] w-full max-w-xl rounded-lg bg-black object-contain"
             />
           ) : (
@@ -2360,8 +2413,10 @@ export function ConnectionEditor({
                             <span key={u.model}>
                               {u.model}{" "}
                               <span className="text-[var(--muted-foreground)]">
-                                {localizeUi("ui.connections.connectioneditor.in")} {u.inputTokens}
-                                {localizeUi("ui.connections.connectioneditor.out_bd05dcc")} {u.outputTokens})
+                                {localizeUi("ui.connections.connectioneditor.tokensInAndOut", {
+                                  input: u.inputTokens,
+                                  output: u.outputTokens,
+                                })}
                               </span>
                             </span>
                           ))}
@@ -2374,8 +2429,11 @@ export function ConnectionEditor({
                           </span>
                           {secondary.map((u) => (
                             <span key={u.model} className="text-[var(--muted-foreground)]">
-                              {u.model} {localizeUi("ui.connections.connectioneditor.in")} {u.inputTokens}
-                              {localizeUi("ui.connections.connectioneditor.out_bd05dcc")} {u.outputTokens})
+                              {u.model}{" "}
+                              {localizeUi("ui.connections.connectioneditor.tokensInAndOut", {
+                                input: u.inputTokens,
+                                output: u.outputTokens,
+                              })}
                             </span>
                           ))}
                         </span>
@@ -2452,7 +2510,7 @@ export function ConnectionEditor({
                 id="decision-credentials"
                 label={t("connections.decision.credentials")}
                 value={localCredentialsFrom}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 onChange={(next) => {
                   setLocalCredentialsFrom(next);
                   setLocalApiKey("");
@@ -2502,7 +2560,7 @@ export function ConnectionEditor({
               setLocalMaxStateTokens(next ?? 1);
               markDirty();
             }}
-            className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+            className="mari-chrome-field w-32 pointer-coarse:min-h-11"
           />
           <label className="block text-xs" htmlFor="decision-time-limit">
             {t("connections.decision.timeLimit")}
@@ -2518,7 +2576,7 @@ export function ConnectionEditor({
               setLocalDecisionTimeoutMs(resolveDecisionConnectionTimeoutMs(seconds * 1000));
               markDirty();
             }}
-            className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+            className="mari-chrome-field w-32 pointer-coarse:min-h-11"
           />
           <p id="decision-time-limit-help" className="text-xs text-[var(--muted-foreground)]">
             {t("connections.decision.timeLimitHelp", {
@@ -2556,7 +2614,7 @@ export function ConnectionEditor({
             setLocalAudioVoice(event.target.value);
             markDirty();
           }}
-          className="h-11 w-full px-3 text-xs md:h-9"
+          className="w-full pointer-coarse:min-h-11"
           placeholder={
             AUDIO_SOURCE_OPTIONS.find((candidate) => candidate.id === localAudioSource)?.defaultVoice ||
             localizeUi("ui.connections.connectioneditor.eGAVoiceIdFromYourProvider")
@@ -2577,7 +2635,7 @@ export function ConnectionEditor({
             setLocalAudioTimeoutMs(seconds * 1000);
             markDirty();
           }}
-          className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+          className="mari-chrome-field w-32 pointer-coarse:min-h-11"
         />
       </label>
       {localAudioSource === "elevenlabs" ? (
@@ -2640,7 +2698,6 @@ export function ConnectionEditor({
               defaultLabel={localizeUi("ui.connections.connectioneditor.useThisConnection")}
               extraOptions={[{ value: "", label: localizeUi("ui.connections.connectioneditor.useThisConnection") }]}
               rowFilter={(row) => row.id !== connectionDetailId && isChatProvider(row.provider)}
-              className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
             />
             <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
               {localizeUi(
@@ -2665,7 +2722,7 @@ export function ConnectionEditor({
                   setLocalEmbeddingModel(e.target.value);
                   markDirty();
                 }}
-                className="h-11 w-full px-3 font-mono text-xs md:h-9"
+                className="w-full pointer-coarse:min-h-11"
                 placeholder={localizeUi("ui.connections.connectioneditor.eGTextEmbedding3Small")}
               />
 
@@ -2680,10 +2737,8 @@ export function ConnectionEditor({
                     setLocalEmbeddingBaseUrl(e.target.value);
                     markDirty();
                   }}
-                  className={cn(
-                    "h-11 w-full px-3 font-mono text-xs md:h-9",
-                    embeddingBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
-                  )}
+                  aria-invalid={!!embeddingBaseUrlValidation.error}
+                  className="w-full pointer-coarse:min-h-11"
                   placeholder={localizeUi("ui.connections.connectioneditor.eGHttpLocalhost5002V1")}
                 />
                 {embeddingBaseUrlValidation.error && (
@@ -2714,9 +2769,8 @@ export function ConnectionEditor({
                 markDirty();
               }}
               defaultLabel={localizeUi("ui.connections.connectioneditor.sameAsThisConnection")}
-              includeLocalSidecar={!IS_LITE_BUILD}
+              includeLocalSidecar={HAS_LOCAL_MODELS}
               rowFilter={(row) => row.id !== connectionDetailId && isChatProvider(row.provider)}
-              className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
               extraOptions={builtinEmbeddingOption ? [builtinEmbeddingOption] : []}
             />
           </div>
@@ -2738,6 +2792,7 @@ export function ConnectionEditor({
               >
                 {embeddingTestResult.success && embeddingTestResult.dimensions
                   ? t("connections.embeddingTest.dimensions", {
+                      count: embeddingTestResult.dimensions,
                       dimensions: embeddingTestResult.dimensions,
                     })
                   : embeddingTestResult.message}
@@ -2897,7 +2952,6 @@ export function ConnectionEditor({
       }
     >
       <div ref={contentRef} className="mari-connection-scope flex flex-col gap-6">
-        {/* Unsaved warning */}
         {showUnsavedWarning && (
           <div
             data-editor-banner=""
@@ -2943,7 +2997,6 @@ export function ConnectionEditor({
             </div>
           </div>
         )}
-        {/* Save error banner */}
         {saveError && (
           <div
             data-editor-banner=""
@@ -2960,6 +3013,9 @@ export function ConnectionEditor({
             </button>
           </div>
         )}
+        <EditorSection title={t("connections.permission.heading")}>
+          {connectionDetailId && <ProviderPermissionLines owner={{ connectionId: connectionDetailId }} plain />}
+        </EditorSection>
         <EditorSection title={t("connections.editor.section.usedFor")}>
           <div className="flex flex-wrap items-center gap-1.5">
             {usedFor.map((item) => (
@@ -3000,7 +3056,7 @@ export function ConnectionEditor({
                 setLocalName(e.target.value);
                 markDirty();
               }}
-              className="h-11 w-full px-3 text-xs md:h-9"
+              className="w-full pointer-coarse:min-h-11"
               placeholder={localizeUi("connections.editor.modelName")}
             />
           </FieldGroup>
@@ -3033,7 +3089,7 @@ export function ConnectionEditor({
           ) : (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.provider")}>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                {(Object.entries(PROVIDERS) as [APIProvider, typeof providerDef][]).map(([key, info]) => (
+                {providerChoices.map((key) => (
                   <button
                     key={key}
                     type="button"
@@ -3041,8 +3097,7 @@ export function ConnectionEditor({
                       if (key === localProvider) return;
                       const defaultModel = MODEL_LISTS[key]?.[0];
                       setLocalProvider(key);
-                      // Auto-fill base URL
-                      setLocalBaseUrl(info.defaultBaseUrl);
+                      setLocalBaseUrl(PROVIDERS[key].defaultBaseUrl);
                       // The base URL and model are reset, so the old image service must be picked again;
                       // otherwise a hidden-field service like ChatGPT (Codex login) keeps a stale URL.
                       setLocalImageGenerationSource("");
@@ -3096,11 +3151,15 @@ export function ConnectionEditor({
                         : "text-[var(--muted-foreground)] shadow-[inset_0_0_0_1px_var(--border)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
                     )}
                   >
-                    {key === "decision" ? t("connections.decision.label") : info.name}
+                    {key === "decision" ? t("connections.decision.label") : PROVIDERS[key].name}
                   </button>
                 ))}
               </div>
             </FieldGroup>
+          )}
+
+          {localProvider === "image_generation" && (
+            <ImageServiceEndLine source={selectedImageService} baseUrl={localBaseUrl} />
           )}
 
           {/* Claude (Subscription) — prerequisites notice */}
@@ -3226,7 +3285,6 @@ export function ConnectionEditor({
 
           {!isLocalAuthProvider && !isCodexImageService && (
             <>
-              {/* API Key */}
               {!accountLinked && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.apiKey")}>
                   <Input
@@ -3237,7 +3295,7 @@ export function ConnectionEditor({
                       markDirty();
                     }}
                     type="password"
-                    className="h-11 w-full px-3 text-xs md:h-9"
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                   />
                   {apiKeyLink && (
@@ -3272,7 +3330,7 @@ export function ConnectionEditor({
                         markDirty();
                       }}
                       type="password"
-                      className="h-11 w-full px-3 text-xs md:h-9"
+                      className="w-full pointer-coarse:min-h-11"
                       placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                     />
                     <label className="mt-1.5 flex w-fit cursor-pointer items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3302,7 +3360,6 @@ export function ConnectionEditor({
                 </div>
               )}
 
-              {/* Base URL */}
               {(!accountLinked || hasOwnEndpoint) && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.baseUrl")}>
                   <Input
@@ -3312,10 +3369,8 @@ export function ConnectionEditor({
                       setLocalBaseUrl(e.target.value);
                       markDirty();
                     }}
-                    className={cn(
-                      "h-11 w-full px-3 font-mono text-xs md:h-9",
-                      baseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
-                    )}
+                    aria-invalid={!!baseUrlValidation.error}
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={providerDef?.defaultBaseUrl || "https://api.example.com/v1"}
                   />
                   {providerDef?.defaultBaseUrl && !localBaseUrl && (
@@ -3382,10 +3437,8 @@ export function ConnectionEditor({
                   autoCapitalize="off"
                   autoCorrect="off"
                   inputMode="url"
-                  className={cn(
-                    "h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9",
-                    modelBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
-                  )}
+                  aria-invalid={!!modelBaseUrlValidation.error}
+                  className="w-full pointer-coarse:min-h-11"
                   placeholder={accountAddress}
                 />
                 {modelBaseUrlValidation.error ? (
@@ -3411,7 +3464,6 @@ export function ConnectionEditor({
               </button>
             ))}
 
-          {/* Image Service (only for image_generation provider) */}
           {!accountLinked && localProvider === "image_generation" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.service")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3526,7 +3578,9 @@ export function ConnectionEditor({
                       ? t("connections.mediaSources.atlas.videoDescription")
                       : src.id === "swarmui"
                         ? t("connections.mediaSources.swarmui.videoDescription")
-                        : src.description;
+                        : src.id === "kling"
+                          ? t("connections.mediaSources.kling.videoDescription")
+                          : src.description;
                   if (videoLocked)
                     return <LockedService key={src.id} id={src.id} name={sourceName} description={sourceDescription} />;
                   return (
@@ -3579,7 +3633,6 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Audio Source (only for audio provider) */}
           {isAudioProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.audioSource")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3603,7 +3656,6 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Generative audio source (only for audio_generation provider) */}
           {isGenerativeAudioProvider && (
             <FieldGroup label={t("connections.audioGeneration.source")}>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -3618,11 +3670,12 @@ export function ConnectionEditor({
                       const next = GENERATIVE_AUDIO_DEFAULTS[source];
                       if (!before.baseUrl || !localBaseUrl || localBaseUrl === before.baseUrl)
                         setLocalBaseUrl(next.baseUrl);
-                      if (!before.model || !localModel || localModel === before.model) setLocalModel(next.model);
+                      if (!before.model || !localModel || currentElevenLabsAudioModel(localModel) === before.model)
+                        setLocalModel(next.model);
                       if (
                         !before.soundEffectsModel ||
                         !localAudioSoundEffectsModel ||
-                        localAudioSoundEffectsModel === before.soundEffectsModel
+                        currentElevenLabsAudioModel(localAudioSoundEffectsModel) === before.soundEffectsModel
                       )
                         setLocalAudioSoundEffectsModel(next.soundEffectsModel);
                       setLocalAudioGenerationSource(source);
@@ -3654,20 +3707,20 @@ export function ConnectionEditor({
               {localAudioGenerationSource === "sunoapi" && (
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium">{t("connections.audioGeneration.callbackUrl")}</span>
-                  <input
+                  <Input
                     value={localAudioGenerationCallbackUrl}
                     type="url"
                     onChange={(event) => {
                       setLocalAudioGenerationCallbackUrl(event.target.value);
                       markDirty();
                     }}
-                    className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="w-full pointer-coarse:min-h-11"
                   />
                 </label>
               )}
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium">{t("connections.audioGeneration.sfxModel")}</span>
-                <input
+                <Input
                   value={localAudioSoundEffectsModel}
                   onChange={(event) => {
                     setLocalAudioSoundEffectsModel(event.target.value);
@@ -3677,7 +3730,7 @@ export function ConnectionEditor({
                     GENERATIVE_AUDIO_DEFAULTS[localAudioGenerationSource].soundEffectsModel ||
                     t("connections.audioGeneration.sameModel")
                   }
-                  className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="w-full pointer-coarse:min-h-11"
                 />
               </label>
               {localAudioGenerationSource === "custom" && (
@@ -3691,7 +3744,7 @@ export function ConnectionEditor({
                         setLocalAudioGenerationFormat(next as "binary" | "chat_completions");
                         markDirty();
                       }}
-                      className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+                      className="mari-chrome-field w-full pointer-coarse:min-h-11"
                       options={[
                         { value: "binary", label: t("connections.gameAudio.binary") },
                         { value: "chat_completions", label: t("connections.gameAudio.chatCompletions") },
@@ -3712,7 +3765,7 @@ export function ConnectionEditor({
                             : "connections.gameAudio.sfxEndpoint",
                         )}
                       </span>
-                      <input
+                      <Input
                         value={value}
                         onChange={(event) => {
                           setValue(event.target.value);
@@ -3724,7 +3777,7 @@ export function ConnectionEditor({
                               ? "chat/completions"
                               : "audio/generations",
                         })}
-                        className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+                        className="w-full pointer-coarse:min-h-11"
                       />
                     </label>
                   ))}
@@ -3809,7 +3862,6 @@ export function ConnectionEditor({
             )}
           </FieldGroup>
 
-          {/* Image reading */}
           {isChatProvider(localProvider) && (
             <FieldGroup label={t("connections.editor.imageInput.label")}>
               <Select
@@ -3819,7 +3871,7 @@ export function ConnectionEditor({
                   setLocalImageInput(next as "" | "reads" | "text");
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   { value: "", label: t("connections.editor.imageInput.auto") },
                   { value: "reads", label: t("connections.editor.imageInput.reads") },
@@ -3840,12 +3892,11 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.abc123def456")}
-                className="h-11 w-full px-3 text-xs md:h-9"
+                className="w-full pointer-coarse:min-h-11"
               />
             </FieldGroup>
           )}
 
-          {/* ComfyUI Workflow */}
           {usesComfyUiWorkflow && (
             <FieldGroup
               label={localizeUi("ui.connections.connectioneditor.comfyuiWorkflowValue1", {
@@ -3865,12 +3916,8 @@ export function ConnectionEditor({
                 placeholder={localizeUi(
                   "ui.connections.connectioneditor.pasteWorkflowJsonHereExportedFromComfyuiViaSave",
                 )}
-                className={cn(
-                  "max-h-[300px] min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
-                  comfyWorkflowValidation?.parseError || swarmUiWorkflowError
-                    ? "border-[var(--destructive)]"
-                    : undefined,
-                )}
+                aria-invalid={!!comfyWorkflowValidation?.parseError || !!swarmUiWorkflowError}
+                className="max-h-[300px] min-h-[120px] w-full font-mono"
               />
               {swarmUiWorkflowError && (
                 <p className="mt-1 flex items-start gap-1 text-[0.625rem] text-[var(--destructive)]">
@@ -3953,8 +4000,33 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.imagePromptingInstructionsPlaceholder")}
-                className="min-h-[96px] w-full resize-y px-3 py-2 text-xs"
+                className="min-h-[96px] w-full"
               />
+            </FieldGroup>
+          )}
+
+          {localProvider === "image_generation" && (
+            <FieldGroup
+              label={t("connections.editor.imageReferences.label")}
+              help={t("connections.editor.imageReferences.help")}
+            >
+              <ConnectionSelect
+                job={t("connections.picker.job.referencePictures")}
+                kind="image"
+                aria-label={t("connections.editor.imageReferences.label")}
+                value={localImageReferenceConnectionId || null}
+                onChange={(next) => {
+                  setLocalImageReferenceConnectionId(next ?? "");
+                  markDirty();
+                }}
+                defaultLabel={t("connections.editor.imageReferences.this")}
+                rowFilter={(row) => row.id !== connectionDetailId}
+              />
+              {imageReferenceRow?.takesReferencePicturesItself === false && (
+                <p role="status" className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                  {t("connections.editor.imageReferences.unsupported", { name: imageReferenceRow.name })}
+                </p>
+              )}
             </FieldGroup>
           )}
 
@@ -3968,7 +4040,7 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.videoPromptingInstructionsPlaceholder")}
-                className="min-h-[96px] w-full resize-y px-3 py-2 text-xs"
+                className="min-h-[96px] w-full"
               />
             </FieldGroup>
           )}
@@ -3982,7 +4054,7 @@ export function ConnectionEditor({
                   setLocalImageGenerationQuality(next as ImageGenerationQuality);
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   { value: "auto", label: localizeUi("ui.connections.connectioneditor.imageQualityAuto") },
                   { value: "low", label: localizeUi("ui.connections.connectioneditor.imageQualityLow") },
@@ -4012,7 +4084,7 @@ export function ConnectionEditor({
                   setLocalImageTransparency((next ?? "") as "" | "supported" | "unsupported");
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   {
                     value: "",
@@ -4076,6 +4148,10 @@ export function ConnectionEditor({
               value={localVideoDefaults}
               source={selectedVideoProvider}
               model={localModel}
+              listedLimits={
+                remoteModels.find((entry) => entry.id === (localModel.trim() || DEFAULT_VIDEO_MODELS.openrouter))
+                  ?.videoLimits
+              }
               remoteLoras={remoteLoras}
               expanded={videoDefaultsExpanded}
               onExpandedChange={setVideoDefaultsExpanded}
@@ -4084,12 +4160,7 @@ export function ConnectionEditor({
                 markDirty();
               }}
               onReset={() => {
-                // Reset keeps the picked OpenRouter model's own defaults, as the model-change effect above does.
-                const defaults = createDefaultVideoGenerationProfile(selectedVideoDefaultsService);
-                if (selectedVideoDefaultsService === "openrouter" && effectiveVideoGenerationSource !== "nanogpt") {
-                  defaults.openrouter = resolveOpenRouterVideoModelDefaults(localModel, defaults.openrouter);
-                }
-                setLocalVideoDefaults(defaults);
+                setLocalVideoDefaults(createDefaultVideoGenerationProfile(selectedVideoDefaultsService));
                 markDirty();
               }}
             />
@@ -4108,15 +4179,17 @@ export function ConnectionEditor({
                     if (typed) setLocalMaxContextSource("user");
                     markDirty();
                   }}
-                  className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
+                  className="mari-chrome-field w-40 pointer-coarse:min-h-11"
                 />
                 <span className="text-xs text-[var(--muted-foreground)]">
-                  {formatContext(localMaxContext)} {localizeUi("ui.connections.connectioneditor.tokens")}
+                  {localizeUi("ui.connections.connectioneditor.contextTokens", {
+                    count: localMaxContext,
+                    tokens: formatContext(localMaxContext),
+                  })}
                 </span>
               </div>
             </FieldGroup>
           )}
-          {/* Max Output Tokens Override */}
           {!isMediaGenerationProvider && !isLocalAuthProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxOutputTokensOverride")}>
               <div className="flex items-center gap-3">
@@ -4130,12 +4203,13 @@ export function ConnectionEditor({
                     setLocalMaxTokensOverride(nextValue && nextValue > 0 ? nextValue : null);
                     markDirty();
                   }}
-                  className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
+                  className="mari-chrome-field w-40 pointer-coarse:min-h-11"
                 />
                 {localMaxTokensOverride ? (
                   <span className="text-xs text-[var(--muted-foreground)]">
-                    {localizeUi("ui.connections.connectioneditor.value1TokensMax", {
-                      value1: formatNumber(localMaxTokensOverride),
+                    {localizeUi("ui.connections.connectioneditor.tokensMax", {
+                      count: localMaxTokensOverride,
+                      tokens: formatNumber(localMaxTokensOverride),
                     })}
                   </span>
                 ) : null}
@@ -4151,7 +4225,6 @@ export function ConnectionEditor({
               : "connections.editor.section.chatDefaults",
           )}
         >
-          {/* Prompt Preset Override */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptPresetOverride")}>
               <Select
@@ -4161,7 +4234,7 @@ export function ConnectionEditor({
                   setLocalPromptPresetId(next);
                   markDirty();
                 }}
-                className="mari-preset-native-select mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   { value: "", label: localizeUi("ui.connections.connectioneditor.useChatSPromptPreset") },
                   ...describedSelectOptions(allPresets ?? []),
@@ -4170,7 +4243,6 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Default Chat Parameters */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.defaultChatParameters")}>
               <SettingsSwitch
@@ -4265,7 +4337,7 @@ export function ConnectionEditor({
                         setLocalCachingAtDepth(normalizeCachingAtDepth(value));
                         markDirty();
                       }}
-                      className="mari-chrome-field mari-chrome-field--compact h-8 w-16 px-2 text-right text-xs"
+                      className="mari-chrome-field w-20 shrink-0 text-right pointer-coarse:min-h-11"
                       selectOnFocus
                     />
                   </label>
@@ -4320,7 +4392,7 @@ export function ConnectionEditor({
                         );
                         markDirty();
                       }}
-                      className="mari-chrome-field mari-chrome-field--compact h-8 px-2 text-xs"
+                      className="mari-chrome-field pointer-coarse:min-h-11"
                       options={VIDEO_REFERENCE_UPLOAD_EXPIRY_OPTIONS}
                     />
                   </div>
@@ -4356,34 +4428,21 @@ export function ConnectionEditor({
                   </span>
                 }
                 description={
-                  <>
-                    <span className="mt-0.5 block text-[var(--muted-foreground)]">
-                      <strong className="text-amber-400">
-                        {localizeUi("ui.connections.connectioneditor.mostUsersShouldLeaveThisOff")}
-                      </strong>{" "}
-                      {localizeUi("ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude")}
-                    </span>
-                    <span className="mt-1.5 flex items-start gap-1 text-[var(--muted-foreground)]">
-                      <AlertCircle size="0.625rem" className="mt-px shrink-0 text-amber-400" />
-                      <span>
-                        <strong className="text-amber-400">
-                          {localizeUi("ui.connections.connectioneditor.doesnTWorkOnClaudeOpus47Yet")}
-                        </strong>{" "}
-                        {localizeUi("ui.connections.connectioneditor.thereIsNoFasterOpus47VariantFor")}
-                      </span>
-                    </span>
-                  </>
+                  <span className="mt-0.5 block text-[var(--muted-foreground)]">
+                    <strong className="text-amber-400">
+                      {localizeUi("ui.connections.connectioneditor.mostUsersShouldLeaveThisOff")}
+                    </strong>{" "}
+                    {localizeUi("ui.connections.connectioneditor.fastModeHelp")}
+                  </span>
                 }
                 checked={localClaudeFastMode}
                 onChange={async (next) => {
                   if (next) {
                     const confirmed = await showConfirmDialog({
                       title: localizeUi("ui.connections.connectioneditor.youDonTWantThisSettingOn"),
-                      message: localizeUi(
-                        "ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude_41c07ae",
-                      ),
+                      message: localizeUi("ui.connections.connectioneditor.fastModeConfirm"),
                       confirmLabel: localizeUi("ui.connections.connectioneditor.enableAnyway"),
-                      cancelLabel: "Keep it off",
+                      cancelLabel: localizeUi("ui.connections.connectioneditor.keepItOff"),
                       tone: "destructive",
                     });
                     if (!confirmed) return;
@@ -4406,7 +4465,6 @@ export function ConnectionEditor({
         <EditorSection title={t("connections.editor.section.advanced")} advanced>
           {!isMediaGenerationProvider && (
             <div className="grid gap-6 empty:hidden sm:grid-cols-2">
-              {/* Agent Parallel Jobs */}
               {!isMediaGenerationProvider && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxParallelAgentJobs")}>
                   <div className="flex items-center gap-3">
@@ -4419,14 +4477,10 @@ export function ConnectionEditor({
                         setLocalMaxParallelJobs(normalizeMaxParallelJobs(nextValue));
                         markDirty();
                       }}
-                      className="mari-chrome-field h-11 w-24 px-3 text-xs md:h-9"
+                      className="mari-chrome-field w-24 pointer-coarse:min-h-11"
                     />
                     <span className="text-xs text-[var(--muted-foreground)]">
-                      {localMaxParallelJobs === 1
-                        ? localizeUi("ui.connections.connectioneditor.oneAgentJobAtATime")
-                        : localizeUi("ui.connections.connectioneditor.value1AgentJobs", {
-                            value1: localMaxParallelJobs,
-                          })}
+                      {localizeUi("ui.connections.connectioneditor.parallelAgentJobs", { count: localMaxParallelJobs })}
                     </span>
                   </div>
                 </FieldGroup>
@@ -4448,12 +4502,12 @@ export function ConnectionEditor({
                         setLocalMaxRequestsPerMinute(nextValue && nextValue > 0 ? Math.floor(nextValue) : null);
                         markDirty();
                       }}
-                      className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+                      className="mari-chrome-field w-32 pointer-coarse:min-h-11"
                     />
                     {localMaxRequestsPerMinute !== null && (
                       <span className="text-xs text-[var(--muted-foreground)]">
-                        {localizeUi("ui.connections.connectioneditor.value1RequestsPerMinute", {
-                          value1: localMaxRequestsPerMinute,
+                        {localizeUi("ui.connections.connectioneditor.requestsPerMinute", {
+                          count: localMaxRequestsPerMinute,
                         })}
                       </span>
                     )}
@@ -4470,7 +4524,7 @@ export function ConnectionEditor({
                       setLocalOpenrouterProvider(e.target.value);
                       markDirty();
                     }}
-                    className="h-11 w-full px-3 text-xs md:h-9"
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={localizeUi("ui.connections.connectioneditor.eGAnthropicGoogleAmazonBedrock")}
                   />
                 </FieldGroup>
@@ -4738,7 +4792,7 @@ function ImageGenerationDefaultsPanel({
                   label={localizeUi("ui.connections.imagegenerationdefaultspanel.styleProfile")}
                   value={value.styleProfileId ?? ""}
                   onChange={updateStyleProfile}
-                  className="mari-chrome-field mari-chrome-field--compact h-8 px-2 text-xs"
+                  className="mari-chrome-field w-full pointer-coarse:min-h-11"
                   options={[
                     { value: "", label: localizeUi("ui.connections.imagegenerationdefaultspanel.useGlobalDefault") },
                     ...styleProfiles.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
@@ -5087,6 +5141,19 @@ function ImageGenerationDefaultsPanel({
                     />
                   </div>
                 </div>
+                <div className="space-y-1">
+                  <NumberSetting
+                    label={localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrength")}
+                    value={novelai.referenceStrength}
+                    min={0}
+                    max={5}
+                    integer={false}
+                    onCommit={(referenceStrength) => updateNovelAi({ referenceStrength })}
+                  />
+                  <p className="text-[0.55rem] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceStrengthHelp")}
+                  </p>
+                </div>
                 {/* #10227: each Precise Reference costs Anlas, so a connection can cap them; empty sends them all. */}
                 <div className="space-y-1">
                   <NumberSetting
@@ -5137,16 +5204,17 @@ function TextSetting({
         onChange={(event) => onChange(event.target.value)}
         rows={2}
         placeholder={placeholder}
-        className="mt-1 w-full resize-y px-3 py-2 text-xs"
+        className="mt-1 w-full"
       />
     </label>
   );
 }
 
 function VideoGenerationDefaultsPanel({
-  value,
+  value: saved,
   source,
   model,
+  listedLimits,
   remoteLoras,
   expanded,
   onExpandedChange,
@@ -5157,6 +5225,8 @@ function VideoGenerationDefaultsPanel({
   source: string;
   /** The connection's model field; Atlas Cloud options are stored per model. */
   model: string;
+  /** What OpenRouter's own list says the model takes. */
+  listedLimits: VideoModelLimits | undefined;
   remoteLoras: RemoteConnectionModel[];
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -5167,15 +5237,40 @@ function VideoGenerationDefaultsPanel({
   const { t } = useTranslation();
   const isNanoGpt = source === "nanogpt";
   const service =
-    value.service === "xai" ||
-    value.service === "openrouter" ||
-    value.service === "atlas" ||
-    value.service === "seedance" ||
-    value.service === "comfyui" ||
-    value.service === "google_veo"
-      ? value.service
+    saved.service === "xai" ||
+    saved.service === "openrouter" ||
+    saved.service === "atlas" ||
+    saved.service === "seedance" ||
+    saved.service === "kling" ||
+    saved.service === "comfyui" ||
+    saved.service === "google_veo"
+      ? saved.service
       : "gemini_omni";
-  const openRouterLimits = service === "openrouter" && !isNanoGpt ? getOpenRouterVideoModelLimits(model) : null;
+  const openRouterLimits =
+    service === "openrouter" && !isNanoGpt ? (listedLimits ?? getOpenRouterVideoModelLimits(model)) : null;
+  const klingLimits = service === "kling" ? getKlingVideoModelLimits(model) : null;
+  const modelLimits = openRouterLimits ?? klingLimits;
+  // Shows what the model makes of the saved values, as the server does. They stay as they are until one is changed.
+  const value =
+    service === "openrouter"
+      ? { ...saved, openrouter: resolveOpenRouterVideoModelDefaults(model, saved.openrouter, openRouterLimits) }
+      : service === "kling"
+        ? { ...saved, kling: resolveKlingVideoModelDefaults(model, saved.kling) }
+        : saved;
+  const resolutionOptions = VIDEO_RESOLUTIONS.filter(
+    (name) =>
+      (service !== "google_veo" || name !== "480p") &&
+      (service !== "comfyui" || name !== "1080p") &&
+      (modelLimits ? modelLimits.resolutions.includes(name) : name !== "768p"),
+  ).map((name) => ({ value: name as string, label: name as string }));
+  // A model that only makes another size, such as 2K, shows that one.
+  if (openRouterLimits && resolutionOptions.length === 0) {
+    const chosen = value.openrouter.resolution;
+    resolutionOptions.push({
+      value: chosen,
+      label: fitResolution(chosen, openRouterLimits.resolutions) ?? chosen,
+    });
+  }
   const summary =
     service === "xai"
       ? `${value.xai.durationSeconds}s, ${value.xai.aspectRatio}, ${value.xai.resolution}`
@@ -5187,9 +5282,16 @@ function VideoGenerationDefaultsPanel({
             ? `${value.atlas.durationSeconds}s, ${value.atlas.aspectRatio}, ${value.atlas.resolution}`
             : service === "seedance"
               ? `${value.seedance.durationSeconds}s, ${value.seedance.aspectRatio}, ${value.seedance.resolution}`
-              : service === "comfyui"
-                ? `${value.comfyui.durationSeconds}s, ${value.comfyui.fps} FPS, ${value.comfyui.aspectRatio}, ${value.comfyui.resolution}`
-                : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}`;
+              : service === "kling"
+                ? `${value.kling.durationSeconds}s, ${value.kling.aspectRatio}, ${value.kling.resolution}`
+                : service === "comfyui"
+                  ? t("ui.connections.connectioneditor.videoComfyuiSummary", {
+                      durationSeconds: value.comfyui.durationSeconds,
+                      fps: value.comfyui.fps,
+                      aspectRatio: value.comfyui.aspectRatio,
+                      resolution: value.comfyui.resolution,
+                    })
+                  : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}, ${value.geminiOmni.resolution}`;
   const serviceLabel =
     service === "xai"
       ? "xAI Imagine"
@@ -5203,9 +5305,11 @@ function VideoGenerationDefaultsPanel({
             ? t("connections.mediaSources.atlas.name")
             : service === "seedance"
               ? "Seedance 2.0"
-              : service === "comfyui"
-                ? "ComfyUI"
-                : "Google AI Studio Gemini Omni";
+              : service === "kling"
+                ? "Kling"
+                : service === "comfyui"
+                  ? "ComfyUI"
+                  : "Google AI Studio Gemini Omni";
 
   const updateGeminiOmni = (patch: Partial<VideoGenerationDefaultsProfile["geminiOmni"]>) => {
     onChange({
@@ -5249,6 +5353,13 @@ function VideoGenerationDefaultsPanel({
       ...value,
       service: "seedance",
       seedance: { ...value.seedance, ...patch },
+    });
+  };
+  const updateKling = (patch: Partial<VideoGenerationDefaultsProfile["kling"]>) => {
+    onChange({
+      ...value,
+      service: "kling",
+      kling: { ...value.kling, ...patch },
     });
   };
   const updateComfyUi = (patch: Partial<VideoGenerationDefaultsProfile["comfyui"]>) => {
@@ -5304,6 +5415,7 @@ function VideoGenerationDefaultsPanel({
             service === "openrouter" ||
             service === "atlas" ||
             service === "seedance" ||
+            service === "kling" ||
             service === "comfyui" ? (
               <>
                 <div className={cn("grid gap-2", service === "comfyui" ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
@@ -5318,24 +5430,23 @@ function VideoGenerationDefaultsPanel({
                             ? value.atlas.durationSeconds
                             : service === "seedance"
                               ? value.seedance.durationSeconds
-                              : service === "comfyui"
-                                ? value.comfyui.durationSeconds
-                                : value.openrouter.durationSeconds
+                              : service === "kling"
+                                ? value.kling.durationSeconds
+                                : service === "comfyui"
+                                  ? value.comfyui.durationSeconds
+                                  : value.openrouter.durationSeconds
                     }
-                    min={
-                      openRouterLimits?.minDurationSeconds ??
-                      (service === "google_veo" || service === "seedance" ? 4 : 1)
-                    }
-                    max={
-                      openRouterLimits?.maxDurationSeconds ??
-                      (service === "xai" || service === "seedance" ? 15 : service === "google_veo" ? 8 : 60)
-                    }
+                    min={service === "google_veo" || service === "seedance" ? 4 : service === "kling" ? 3 : 1}
+                    max={service === "xai" || service === "seedance" ? 15 : service === "google_veo" ? 8 : 60}
+                    allowed={modelLimits?.durations}
                     onCommit={(durationSeconds) => {
                       if (service === "xai") updateXai({ durationSeconds });
                       else if (service === "google_veo") {
                         updateGoogleVeo({ durationSeconds: durationSeconds <= 5 ? 4 : durationSeconds <= 7 ? 6 : 8 });
                       } else if (service === "seedance") {
                         updateSeedance({ durationSeconds });
+                      } else if (service === "kling") {
+                        updateKling({ durationSeconds });
                       } else if (service === "atlas") {
                         updateAtlas({ durationSeconds });
                       } else if (service === "comfyui") {
@@ -5367,9 +5478,11 @@ function VideoGenerationDefaultsPanel({
                               ? value.atlas.aspectRatio
                               : service === "seedance"
                                 ? value.seedance.aspectRatio
-                                : service === "comfyui"
-                                  ? value.comfyui.aspectRatio
-                                  : value.openrouter.aspectRatio
+                                : service === "kling"
+                                  ? value.kling.aspectRatio
+                                  : service === "comfyui"
+                                    ? value.comfyui.aspectRatio
+                                    : value.openrouter.aspectRatio
                       }
                       onChange={(next) => {
                         const aspectRatio = next === "9:16" ? "9:16" : "16:9";
@@ -5377,10 +5490,11 @@ function VideoGenerationDefaultsPanel({
                         else if (service === "google_veo") updateGoogleVeo({ aspectRatio });
                         else if (service === "atlas") updateAtlas({ aspectRatio });
                         else if (service === "seedance") updateSeedance({ aspectRatio });
+                        else if (service === "kling") updateKling({ aspectRatio });
                         else if (service === "comfyui") updateComfyUi({ aspectRatio });
                         else updateOpenRouter({ aspectRatio });
                       }}
-                      className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                      className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
                       options={[
                         { value: "16:9", label: "16:9" },
                         { value: "9:16", label: "9:16" },
@@ -5402,9 +5516,11 @@ function VideoGenerationDefaultsPanel({
                               ? value.atlas.resolution
                               : service === "seedance"
                                 ? value.seedance.resolution
-                                : service === "comfyui"
-                                  ? value.comfyui.resolution
-                                  : value.openrouter.resolution
+                                : service === "kling"
+                                  ? value.kling.resolution
+                                  : service === "comfyui"
+                                    ? value.comfyui.resolution
+                                    : value.openrouter.resolution
                       }
                       onChange={(next) => {
                         const resolution = next as VideoResolution;
@@ -5412,17 +5528,12 @@ function VideoGenerationDefaultsPanel({
                         else if (service === "google_veo") updateGoogleVeo({ resolution });
                         else if (service === "atlas") updateAtlas({ resolution });
                         else if (service === "seedance") updateSeedance({ resolution });
+                        else if (service === "kling") updateKling({ resolution });
                         else if (service === "comfyui") updateComfyUi({ resolution });
                         else updateOpenRouter({ resolution });
                       }}
-                      className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
-                      options={VIDEO_RESOLUTION_OPTIONS.filter(
-                        (option) =>
-                          (service !== "google_veo" || option.value !== "480p") &&
-                          (service !== "comfyui" || option.value !== "1080p") &&
-                          (option.value !== "768p" || !!openRouterLimits?.resolutions.includes("768p")) &&
-                          (!openRouterLimits || openRouterLimits.resolutions.includes(option.value)),
-                      )}
+                      className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
+                      options={resolutionOptions}
                     />
                   </div>
                 </div>
@@ -5460,24 +5571,26 @@ function VideoGenerationDefaultsPanel({
                           ? localizeUi(
                               "ui.connections.videogenerationdefaultspanel.seedanceAccepts415SecondsReferenceImageJobsSend",
                             )
-                          : service === "comfyui"
-                            ? localizeUi(
-                                "ui.connections.videogenerationdefaultspanel.comfyuiReceivesDimensionsDurationFpsAndFrameCount",
-                              )
-                            : localizeUi(
-                                isNanoGpt
-                                  ? "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToNanogptSAsynchronousVideoApi"
-                                  : "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToOpenrouterSAsynchronousVideos",
-                              )}
+                          : service === "kling"
+                            ? t("connections.mediaSources.kling.videoDefaultsNote")
+                            : service === "comfyui"
+                              ? localizeUi(
+                                  "ui.connections.videogenerationdefaultspanel.comfyuiReceivesDimensionsDurationFpsAndFrameCount",
+                                )
+                              : localizeUi(
+                                  isNanoGpt
+                                    ? "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToNanogptSAsynchronousVideoApi"
+                                    : "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToOpenrouterSAsynchronousVideos",
+                                )}
                 </p>
               </>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 <NumberSetting
                   label={localizeUi("ui.connections.videogenerationdefaultspanel.targetDurationSeconds")}
                   value={value.geminiOmni.durationSeconds}
-                  min={1}
-                  max={60}
+                  min={3}
+                  max={15}
                   onCommit={(durationSeconds) => updateGeminiOmni({ durationSeconds })}
                 />
                 <div className="block">
@@ -5488,10 +5601,25 @@ function VideoGenerationDefaultsPanel({
                     label={localizeUi("ui.connections.videogenerationdefaultspanel.aspectRatio")}
                     value={value.geminiOmni.aspectRatio}
                     onChange={(next) => updateGeminiOmni({ aspectRatio: next === "9:16" ? "9:16" : "16:9" })}
-                    className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                    className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
                     options={[
                       { value: "16:9", label: "16:9" },
                       { value: "9:16", label: "9:16" },
+                    ]}
+                  />
+                </div>
+                <div className="block">
+                  <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
+                  </span>
+                  <Select
+                    label={localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
+                    value={value.geminiOmni.resolution}
+                    onChange={(next) => updateGeminiOmni({ resolution: next === "1080p" ? "1080p" : "720p" })}
+                    className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
+                    options={[
+                      { value: "720p", label: "720p" },
+                      { value: "1080p", label: "1080p" },
                     ]}
                   />
                 </div>
@@ -5590,7 +5718,7 @@ function ChoiceSetting({
         {label}
       </label>
       <div ref={fieldRef} className="relative mt-1">
-        <input
+        <Input
           id={inputId}
           list={listId}
           value={value}
@@ -5600,7 +5728,7 @@ function ChoiceSetting({
           onPointerDown={open ? close : undefined}
           // The browser's own list arrow is hidden: it opens the datalist, which shows only the matching options.
           className={cn(
-            "mari-chrome-field h-11 w-full px-3 text-xs md:h-9 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-list-button]:hidden",
+            "w-full pointer-coarse:min-h-11 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-list-button]:hidden",
             options.length > 0 && "pr-11 md:pr-9",
           )}
           placeholder={placeholder ?? localizeUi("ui.connections.choicesetting.backendDefault")}
@@ -5614,7 +5742,7 @@ function ChoiceSetting({
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={toggle}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] md:w-9"
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[0.625rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] md:w-9"
           >
             <PickerChevron open={open} />
           </button>
@@ -5658,8 +5786,9 @@ function ChoiceSetting({
 function NumberSetting({
   label,
   value,
-  min,
-  max,
+  min: lowest,
+  max: highest,
+  allowed = [],
   integer = true,
   placeholder,
   onClear,
@@ -5670,6 +5799,8 @@ function NumberSetting({
   value: number | null;
   min: number;
   max: number;
+  /** The only values there are, smallest first, instead of all from `min` to `max`. */
+  allowed?: readonly number[];
   integer?: boolean;
   placeholder?: string;
   /** Given, an emptied field is committed as unset rather than reset. */
@@ -5677,6 +5808,8 @@ function NumberSetting({
   onCommit: (value: number) => void;
 }) {
   const shown = value === null ? "" : String(value);
+  const min = allowed[0] ?? lowest;
+  const max = allowed[allowed.length - 1] ?? highest;
   const [draft, setDraft] = useState(shown);
 
   useEffect(() => {
@@ -5693,7 +5826,7 @@ function NumberSetting({
       setDraft(shown);
       return;
     }
-    const clamped = Math.min(max, Math.max(min, integer ? Math.trunc(parsed) : parsed));
+    const clamped = fitVideoDuration(Math.min(max, Math.max(min, integer ? Math.trunc(parsed) : parsed)), allowed);
     setDraft(String(clamped));
     onCommit(clamped);
   };
@@ -5715,7 +5848,7 @@ function NumberSetting({
             event.currentTarget.blur();
           }
         }}
-        className="mt-1 h-11 w-full px-3 text-xs md:h-9"
+        className="mt-1 w-full pointer-coarse:min-h-11"
       />
     </label>
   );

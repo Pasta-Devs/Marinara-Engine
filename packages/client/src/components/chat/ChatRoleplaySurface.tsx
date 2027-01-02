@@ -4,6 +4,7 @@ import { normalizeAdvancedMemorySettings, normalizeSemanticSummaryRetrievalSetti
 import { toastError } from "../../lib/error-text";
 import {
   Suspense,
+  isValidElement,
   lazy,
   useCallback,
   useEffect,
@@ -17,6 +18,7 @@ import {
   type RefObject,
 } from "react";
 import { isMessageShadowedByLiveStream } from "../../lib/generation-stream-policy";
+import { createLiveTextPacer } from "../../lib/stream-pacing";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import { ROLEPLAY_TTS_PARAGRAPH_EVENT, type RoleplayTTSParagraphDetail } from "../../lib/roleplay-vn-tts";
 import { ttsService } from "../../lib/tts-service";
@@ -87,6 +89,8 @@ import { usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { ChatMessage } from "./ChatMessage";
+import { PendingTypingDots } from "./PendingTypingDots";
+import { RateLimitPause } from "./RateLimitPause";
 import { StoryPhoneScope } from "./StoryPhoneScope";
 import { ChatInput } from "./ChatInput";
 import { CyoaChoices } from "./CyoaChoices";
@@ -95,7 +99,8 @@ import { TrackerPanelBubble } from "./TrackerPanelBubble";
 import { PHONE_BUBBLE_SIZE_PX, WINDOW_BUBBLE_SIZE_PX, WINDOW_MARGIN_PX } from "../../lib/floating-window-layout";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { CHAT_TOOLBAR_ICON_GAP_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
-import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
+import { HistoryPullLoader } from "./HistoryPullLoader";
+import { TranscriptWindowControls } from "./TranscriptWindowControls";
 import { EndSceneBar } from "./SceneBanner";
 import { ChatCommonOverlays, type ChatSettingsTools } from "./ChatCommonOverlays";
 import { useProvideChatGalleryActions } from "../../hooks/use-chat-gallery-actions";
@@ -332,10 +337,15 @@ function CrossfadeBackground({
 
 const hasVisibleStreamText = (text: string) => /\S/u.test(text);
 
+/** Whether `renderText` took the reply's HTML path. Its result says so, whether the model or a display script wrote the tag. */
+const isHtmlContent = (content: ReactNode) =>
+  isValidElement<{ dangerouslySetInnerHTML?: unknown }>(content) && !!content.props.dangerouslySetInnerHTML;
+
 function RoleplayLiveStreamText({
   chatId,
   emptyLabel,
   renderText,
+  caret,
   completedParagraphOnly = false,
   paragraphIndex,
   onParagraphCount,
@@ -343,15 +353,31 @@ function RoleplayLiveStreamText({
   chatId: string;
   emptyLabel: string;
   renderText: (text: string) => ReactNode;
+  /** Follows the text. Until there is text the waiting dots stand in its place. */
+  caret?: ReactNode;
   completedParagraphOnly?: boolean;
   paragraphIndex?: number;
   onParagraphCount?: (count: number) => void;
 }) {
   const [text, setText] = useState("");
   const textRef = useRef("");
+  const waiting = !hasVisibleStreamText(text);
+  const content = waiting ? emptyLabel : renderText(text);
+  const showsHtmlRef = useRef(false);
+  useLayoutEffect(() => {
+    showsHtmlRef.current = isHtmlContent(content);
+  }, [content]);
 
   useLayoutEffect(() => {
     let frame: number | null = null;
+    const pacer = createLiveTextPacer(
+      (next) => {
+        textRef.current = next;
+        setText(next);
+      },
+      () => showsHtmlRef.current,
+      textRef.current,
+    );
     const readBuffer = (state: ReturnType<typeof useChatStore.getState>) => {
       const buffer = state.streamBuffers.get(chatId) ?? (state.activeChatId === chatId ? state.streamBuffer : "");
       const continuation = state.continuationStreams.get(chatId);
@@ -378,10 +404,7 @@ function RoleplayLiveStreamText({
           next = "";
         }
       }
-      if (textRef.current !== next) {
-        textRef.current = next;
-        setText(next);
-      }
+      pacer.next(next);
     };
     const schedule = () => {
       if (frame === null) frame = requestAnimationFrame(apply);
@@ -391,11 +414,26 @@ function RoleplayLiveStreamText({
     const unsubscribe = useChatStore.subscribe(readBuffer, schedule);
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
+      pacer.stop();
       unsubscribe();
     };
   }, [chatId, completedParagraphOnly, onParagraphCount, paragraphIndex]);
 
-  return <>{hasVisibleStreamText(text) ? renderText(text) : emptyLabel}</>;
+  return (
+    <>
+      {waiting ? (
+        <>
+          <RateLimitPause>{content}</RateLimitPause>
+          <PendingTypingDots label={null} small className="ml-1.5 inline-flex align-middle" dotClassName="bg-current" />
+        </>
+      ) : (
+        <>
+          {content}
+          {caret}
+        </>
+      )}
+    </>
+  );
 }
 
 function StreamingIndicator({
@@ -461,11 +499,12 @@ function StreamingIndicator({
         }}
         isStreaming
         streamingOutputStarted={streamingOutputStarted}
-        streamingContent={(renderText) => (
+        streamingContent={(renderText, caret) => (
           <RoleplayLiveStreamText
             chatId={activeChatId}
             emptyLabel={t("chat.message.thinking")}
             renderText={renderText}
+            caret={caret}
             completedParagraphOnly={visualNovel}
             paragraphIndex={visualNovelParagraphIndex}
             onParagraphCount={onVisualNovelParagraphCount}
@@ -514,6 +553,7 @@ function RegeneratingMessageContent({
           roleplayPrivateCommands: null,
           diceRollResult: null,
           mergedRosterCharacterIds: null,
+          speakerOverride: null,
         }
       : { mergedRosterCharacterIds: mergedReplyRoster(parsedExtra, rest.chatCharacterIds ?? []) }),
     thinking: thinkingBuffer || (isContinuation ? parsedExtra.thinking : null),
@@ -525,11 +565,12 @@ function RegeneratingMessageContent({
       streamingOutputStarted={isContinuation || streamingOutputStarted}
       visualNovelParagraphIndex={visualNovelParagraphIndex}
       onVisualNovelParagraphCount={onVisualNovelParagraphCount}
-      streamingContent={(renderText) => (
+      streamingContent={(renderText, caret) => (
         <RoleplayLiveStreamText
           chatId={msg.chatId}
           emptyLabel={t("chat.message.thinking")}
           renderText={renderText}
+          caret={caret}
           completedParagraphOnly={rest.visualNovel}
           paragraphIndex={visualNovelParagraphIndex}
           onParagraphCount={onVisualNovelParagraphCount}
@@ -811,6 +852,8 @@ type RoleplaySurfaceProps = {
   isLoading: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
+  pageCount: number;
   isStreaming: boolean;
   generationVisualsPaused: boolean;
   agentProcessing: boolean;
@@ -870,9 +913,9 @@ type RoleplaySurfaceProps = {
     messageRange?: [string, string],
     promptTemplateId?: string,
     characterNames?: string[],
-  ) => void;
+  ) => void | Promise<boolean | void>;
   onHtml?: (prompt?: string) => void | Promise<void>;
-  onRoleplayVideo?: (description?: string) => void | Promise<void>;
+  onRoleplayVideo?: (description?: string) => void | Promise<boolean | void>;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
   onGenerateBackground?: () => void | Promise<void>;
   onGenerateVideo?: () => void | Promise<void>;
@@ -964,6 +1007,8 @@ function RoleplayContent({
   isLoading,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
+  pageCount,
   isStreaming,
   generationVisualsPaused,
   agentProcessing,
@@ -1050,7 +1095,7 @@ function RoleplayContent({
   const inlineStreamingMessageId = regenerateMessageId ?? continuationMessageId ?? null;
   const { t: localizeUi } = useUiTranslation();
   // One Peek handler per message that keeps its identity, so the memoized rows skip re-rendering when
-  // this surface re-renders (an inline arrow re-rendered every message, e.g. on opening Chat settings).
+  // this surface re-renders (an inline arrow would re-render every message).
   const peekPromptFor = useMemo(() => {
     const handlers = new Map<string, () => void>();
     return (messageId: string) => {
@@ -1437,18 +1482,10 @@ function RoleplayContent({
     // /continue targets the latest reply, even when the reader was browsing an older window.
     if (continuationMessageId) setTranscriptAnchor(null);
   }, [continuationMessageId]);
-  const pendingLoadMoreRevealRef = useRef<{
-    previousLength: number;
-    previousStartIndex: number;
-    previousEndIndex: number;
-  } | null>(null);
-
   useLayoutEffect(() => {
     setTranscriptAnchor(null);
-    pendingLoadMoreRevealRef.current = null;
   }, [activeChatId]);
 
-  const messagesLength = messages?.length ?? 0;
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const maxMountedMessages = resolveTranscriptRenderWindowSize(messagesPerPage);
   // The window size follows the "Messages per page" setting, which can change while
@@ -1456,7 +1493,6 @@ function RoleplayContent({
   // re-anchor to the latest messages the same way a chat switch does.
   useLayoutEffect(() => {
     setTranscriptAnchor(null);
-    pendingLoadMoreRevealRef.current = null;
   }, [maxMountedMessages]);
   const transcriptWindow = useMemo(() => {
     let startIndex = transcriptAnchor?.index;
@@ -1555,42 +1591,14 @@ function RoleplayContent({
     }
   }, [activeChatId, gotoRequest, messages, pinTranscriptWindow, totalMessageCount]);
 
-  const showOlderTranscriptMessages = () =>
-    pinTranscriptWindow(transcriptWindow.startIndex - TRANSCRIPT_RENDER_WINDOW_STEP);
+  const showOlderTranscriptMessages = (step = TRANSCRIPT_RENDER_WINDOW_STEP) =>
+    pinTranscriptWindow(transcriptWindow.startIndex - step);
   const showNewerTranscriptMessages = () =>
     pinTranscriptWindow(transcriptWindow.startIndex + TRANSCRIPT_RENDER_WINDOW_STEP);
 
   const jumpToLatestTranscriptMessages = () => {
     setTranscriptAnchor(null);
   };
-
-  const handleLoadMoreClick = () => {
-    if (transcriptWindow.hiddenBeforeCount > 0) {
-      showOlderTranscriptMessages();
-      return;
-    }
-    pendingLoadMoreRevealRef.current = {
-      previousLength: messagesLength,
-      previousStartIndex: transcriptWindow.startIndex,
-      previousEndIndex: transcriptWindow.endIndex,
-    };
-    onLoadMore();
-  };
-
-  useLayoutEffect(() => {
-    const pending = pendingLoadMoreRevealRef.current;
-    if (!pending || isFetchingNextPage) return;
-    if (messagesLength <= pending.previousLength) {
-      pendingLoadMoreRevealRef.current = null;
-      return;
-    }
-
-    const addedCount = messagesLength - pending.previousLength;
-    const previousVisibleCount = Math.max(1, pending.previousEndIndex - pending.previousStartIndex);
-    const previousVisibleStart = pending.previousStartIndex + addedCount;
-    pinTranscriptWindow(previousVisibleStart - previousVisibleCount);
-    pendingLoadMoreRevealRef.current = null;
-  }, [isFetchingNextPage, messagesLength, pinTranscriptWindow]);
 
   useEffect(() => {
     if (!messages) return;
@@ -2132,24 +2140,15 @@ function RoleplayContent({
                     "calc(var(--mari-roleplay-scroll-padding-bottom, 16px) + var(--mari-message-editor-scroll-space, 0px))",
                 }}
               >
-                {hasNextPage && (
-                  <div className="mari-chat-load-more mb-3 flex justify-center">
-                    <button
-                      onClick={handleLoadMoreClick}
-                      disabled={isFetchingNextPage}
-                      className={HISTORY_PAGER_BUTTON_CLASS}
-                    >
-                      {isFetchingNextPage ? <Spinner size="sm" /> : <ChevronUp size="0.75rem" />}
-                      {localizeUi("ui.chat.chatroleplaysurface.loadMore")}
-                    </button>
-                  </div>
-                )}
-
-                <TranscriptWindowControls
-                  hiddenBeforeCount={transcriptWindow.hiddenBeforeCount}
-                  hiddenAfterCount={transcriptWindow.hiddenAfterCount}
-                  onShowOlder={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : undefined}
-                  className="pt-0"
+                <HistoryPullLoader
+                  key={activeChatId}
+                  scrollRef={scrollRef}
+                  hiddenCount={transcriptWindow.hiddenBeforeCount}
+                  hasNextPage={!!hasNextPage}
+                  isFetching={!!isFetchingNextPage}
+                  isError={isFetchNextPageError}
+                  pageCount={pageCount}
+                  onLoad={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : onLoadMore}
                 />
 
                 {isLoading && (
@@ -2266,7 +2265,6 @@ function RoleplayContent({
                 })}
 
                 <TranscriptWindowControls
-                  hiddenBeforeCount={transcriptWindow.hiddenBeforeCount}
                   hiddenAfterCount={transcriptWindow.hiddenAfterCount}
                   onShowNewer={transcriptWindow.hiddenAfterCount > 0 ? showNewerTranscriptMessages : undefined}
                   onJumpToLatest={transcriptWindow.hiddenAfterCount > 0 ? jumpToLatestTranscriptMessages : undefined}

@@ -1145,7 +1145,7 @@ try {
       partyInventory: gameInventoryBags(bag()),
       startingGearWaiting: ["Bram", "Cass"],
     });
-    assert.match(waiting, /STARTING GEAR not taken yet by Bram, Cass: the player takes each one's kit/);
+    assert.match(waiting, /STARTING GEAR not taken yet by Bram, Cass: the player takes each of these characters' kits/);
     assert.doesNotMatch(shared, /STARTING GEAR/);
   }
 

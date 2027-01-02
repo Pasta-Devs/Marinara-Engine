@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import childProcess, { spawn, spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -11,31 +13,68 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
+import { text } from "node:stream/consumers";
+import { mock } from "node:test";
+import { logger } from "../../../packages/server/src/lib/logger.js";
+import { endWithServer } from "../../../packages/server/src/platform/end-with-server.js";
 import {
   buildMacosWorkspaceShellProfile,
   getWorkspaceShellSandboxStatus,
   linuxBubblewrapArgs,
   sanitizeWorkspaceShellEnv,
+  snapshotSensitiveWorkspaceFiles,
   spawnWorkspaceSandboxedShell,
 } from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
+import { MACOS_SANDBOX_MACH_SERVICES } from "../../../packages/server/src/platform/macos-sandbox-services.js";
 import {
   BUILD_OUTPUT_WRITE_REFUSAL,
   bashCommandTargetsSensitivePath,
   bashCommandWritesBuildOutput,
   isBuildOutputPath,
   isPackageManagerMutationCommand,
+  isPackageStorePath,
+  PACKAGE_STORE_WRITE_REFUSAL,
   WorkspaceChangeReviewService,
   workspacePathAccessPolicy,
 } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
 import {
+  isStagedSensitiveMutation,
   ProfessorMariWorkspaceService,
+  shellEmbedsMariWrite,
+  type WorkspaceCommandResult,
   workspaceCommandProtocolPrompt,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
+import { serverModule, withStandInServer } from "../fixtures/stand-in-server.js";
 
 function shellQuote(value: string) {
   return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+/** Professor Mari's service on a made-up workspace, and `run`, which runs one of her commands there. */
+function mariIn(workspace: string) {
+  const service = new ProfessorMariWorkspaceService({} as never);
+  service.setEnabled(true, workspace);
+  const runner = service as unknown as {
+    executeWorkspaceCommand(
+      command: { id: string; name: string; arguments: Record<string, unknown> },
+      signal: AbortSignal,
+      trace: unknown[],
+      onEvent: () => void,
+    ): Promise<WorkspaceCommandResult>;
+  };
+  let commandId = 0;
+  const run = (name: string, args: Record<string, unknown>) =>
+    runner.executeWorkspaceCommand(
+      { id: `command-${commandId++}`, name, arguments: args },
+      new AbortController().signal,
+      [],
+      () => undefined,
+    );
+  return { service, run };
 }
 
 const cleanEnv = sanitizeWorkspaceShellEnv({
@@ -248,24 +287,7 @@ try {
   }
   if (process.platform === "win32") assert.equal(isBuildOutput("packages\\server/dist\\index.js"), true);
 
-  const service = new ProfessorMariWorkspaceService({} as never);
-  service.setEnabled(true, buildWorkspace);
-  const runner = service as unknown as {
-    executeWorkspaceCommand(
-      command: { id: string; name: string; arguments: Record<string, unknown> },
-      signal: AbortSignal,
-      trace: unknown[],
-      onEvent: () => void,
-    ): Promise<{ output: string; success: boolean }>;
-  };
-  let buildCommandId = 0;
-  const run = (name: string, args: Record<string, unknown>) =>
-    runner.executeWorkspaceCommand(
-      { id: `build-output-${buildCommandId++}`, name, arguments: args },
-      new AbortController().signal,
-      [],
-      () => undefined,
-    );
+  const { run } = mariIn(buildWorkspace);
   const refused = async (name: string, args: Record<string, unknown>) => {
     const result = await run(name, args);
     assert.equal(result.success, false, `${name} ${JSON.stringify(args)} must be refused`);
@@ -404,6 +426,22 @@ try {
   assert.match(buildOutputRule, /\(regex "[^"\n]*packages\/\[\^\/\]\+\/dist\(-\[\^\/\]\*\)\?\(\/\|\$\)"\)/u);
   assert.ok(buildOutputRule.includes(`(subpath ${literal(serverDist)})`));
   assert.ok(buildOutputRule.includes(`(literal ${literal(serverPackage)})`));
+
+  // The profile names the system services it may ask for instead of allowing all of them, so sandboxed code cannot
+  // reach a service that would act on its behalf outside the sandbox (open an address or a document, start or command
+  // another program). The shared list is used verbatim, and services that act outside stay out of it.
+  assert.doesNotMatch(profile, /\(allow mach-lookup\)/u, "the blanket mach-lookup rule is gone");
+  assert.ok(profile.includes(MACOS_SANDBOX_MACH_SERVICES), "the profile uses the shared named-service list");
+  assert.match(MACOS_SANDBOX_MACH_SERVICES, /\(global-name "com\.apple\./u, "the list names services");
+  for (const actsOutside of ["launchservices", "lsd.", "pasteboard", "appleevents", "coreservices.appleevents"]) {
+    assert.ok(
+      !MACOS_SANDBOX_MACH_SERVICES.toLowerCase().includes(actsOutside),
+      `a service that acts outside the sandbox must not be allowed: ${actsOutside}`,
+    );
+  }
+  // Signalling is scoped to this sandbox: a command may stop its own children but not a process outside the sandbox.
+  assert.doesNotMatch(profile, /\(allow signal\)/u, "the blanket signal rule is gone");
+  assert.match(profile, /\(allow signal \(target same-sandbox\)\)/u);
   const bwrap = async (writable: boolean) =>
     (await linuxBubblewrapArgs(buildWorkspace, {}, tmpdir(), "/bin/bash", ["-c", "true"], writable)).join("\u0000");
   const bwrapArgs = await bwrap(true);
@@ -491,6 +529,254 @@ try {
   console.log(`Professor Mari build-output regression passed${sandbox.available ? ` with ${sandbox.backend}` : ""}.`);
 } finally {
   rmSync(buildWorkspace, { recursive: true, force: true });
+}
+
+// Installed libraries (node_modules, .pnpm, .pnpm-store) stay readable, but none of her file tools and no review may
+// change a file in one: it would run with the server, show in no diff and be lost with the next install.
+const libraryRoot = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-libraries-")));
+try {
+  const workspace = join(libraryRoot, "app");
+  const put = (path: string, text: string) => {
+    mkdirSync(dirname(join(workspace, path)), { recursive: true });
+    writeFileSync(join(workspace, path), text, "utf8");
+  };
+  const textOf = (path: string) => readFileSync(join(workspace, path), "utf8");
+  // One file in each kind of store, and one in a store deeper in the tree.
+  const libraryFiles = [
+    "node_modules/made-up/index.js",
+    ".pnpm/made-up@1.0.0/node_modules/made-up/index.js",
+    ".pnpm/lock.txt",
+    ".pnpm-store/v1/files/00/made-up",
+    "packages/server/node_modules/made-up/lib/index.js",
+  ];
+  const manifest = "node_modules/made-up/package.json";
+  for (const path of libraryFiles) put(path, "library");
+  put(manifest, '{"name":"made-up"}');
+  put("packages/server/src/index.ts", "source");
+  const { service, run } = mariIn(workspace);
+  const refused = async (name: string, args: Record<string, unknown>) => {
+    const result = await run(name, args);
+    assert.equal(result.success, false, `${name} ${JSON.stringify(args)} must be refused`);
+    assert.equal(result.output, PACKAGE_STORE_WRITE_REFUSAL);
+  };
+  const works = async (name: string, args: Record<string, unknown>) => {
+    const { output, success } = await run(name, args);
+    assert.equal(success, true, `${name} ${JSON.stringify(args)}: ${output}`);
+    return output;
+  };
+  const edits = [{ oldText: "library", newText: "changed" }];
+  const reviews = new WorkspaceChangeReviewService(workspace);
+  const stage = (path: string) =>
+    reviews.stageSensitiveFileChange({
+      absolutePath: join(workspace, path),
+      afterContent: '{"name":"changed"}',
+      sessionId: "library-regression",
+    });
+
+  await runNamedCases([
+    {
+      name: "installed libraries: no file tool changes, adds or removes a file in one",
+      run: async () => {
+        for (const path of libraryFiles) {
+          await refused("write", { path, content: "changed" });
+          await refused("write", { path: `${path}.new`, content: "new" });
+          await refused("edit", { path, edits });
+          await refused("remove", { path });
+          await refused("copy", { source: "packages/server/src/index.ts", destination: `${path}.new` });
+          await refused("move", { source: "packages/server/src/index.ts", destination: `${path}.new` });
+          await refused("move", { source: path, destination: "packages/server/src/moved.js" });
+          assert.equal(textOf(path), "library");
+          assert.equal(existsSync(join(workspace, `${path}.new`)), false);
+        }
+        assert.equal(textOf("packages/server/src/index.ts"), "source");
+        assert.equal(existsSync(join(workspace, "packages/server/src/moved.js")), false);
+      },
+    },
+    {
+      name: "installed libraries: a manifest in one is refused and no longer waits for approval",
+      run: async () => {
+        await refused("write", { path: manifest, content: "{}" });
+        await refused("write", { path: "node_modules/added/package.json", content: "{}" });
+        await refused("edit", { path: manifest, edits: [{ oldText: "made-up", newText: "changed" }] });
+        await refused("remove", { path: manifest });
+        assert.deepEqual(service.getSecurityReviews(), []);
+        await assert.rejects(stage(manifest), { message: PACKAGE_STORE_WRITE_REFUSAL });
+        assert.equal(textOf(manifest), '{"name":"made-up"}');
+        // One of the source still waits.
+        assert.match(await works("write", { path: "packages/server/package.json", content: "{}" }), /approval/iu);
+        assert.equal(service.getSecurityReviews().length, 1);
+      },
+    },
+    {
+      name: "installed libraries: a manifest that appears in a new one during a command is kept aside, with no approval card",
+      run: async () => {
+        let waiting = service.getSecurityReviews().length;
+        const theirs = '{"name":"theirs"}';
+        const keptAside = (library: string, content = theirs) => {
+          const names = readdirSync(join(workspace, library));
+          assert.equal(names.length, 1, names.join(", "));
+          assert.match(names[0]!, /^package\.json\.unreviewed-[0-9a-f]+$/u);
+          assert.equal(textOf(`${library}/${names[0]}`), content);
+          assert.equal(service.getSecurityReviews().length, waiting);
+          return names[0]!;
+        };
+        const snapshot = await snapshotSensitiveWorkspaceFiles(workspace);
+        put("fresh/node_modules/added/package.json", theirs);
+        const { commands } = service as unknown as {
+          commands: { revertAndStageSensitiveAftermath(before: typeof snapshot): Promise<string[]> };
+        };
+        const lines = await commands.revertAndStageSensitiveAftermath(snapshot);
+        const aside = keptAside("fresh/node_modules/added");
+        assert.equal(lines.length, 1, lines.join("\n"));
+        assert.ok(lines[0]!.includes("fresh/node_modules/added/package.json") && lines[0]!.includes(aside), lines[0]);
+        // One that no card could show, because it is not text, is kept as well.
+        const beforeBinary = await snapshotSensitiveWorkspaceFiles(workspace);
+        mkdirSync(join(workspace, "binary/node_modules/added"), { recursive: true });
+        writeFileSync(join(workspace, "binary/node_modules/added/package.json"), Buffer.from([0xff, 0x00]));
+        await commands.revertAndStageSensitiveAftermath(beforeBinary);
+        keptAside("binary/node_modules/added", Buffer.from([0xff, 0x00]).toString("utf8"));
+
+        // The command itself ends well, but her answer must not count it as applied.
+        if (!getWorkspaceShellSandboxStatus().available) {
+          console.log("No shell sandbox on this system; skipping the running command.");
+          return;
+        }
+        const during = async (meanwhile: () => void) => {
+          const running = run("bash", { command: "touch started; until [ -e go ]; do sleep 0.05; done", timeout: 60 });
+          while (!existsSync(join(workspace, "started"))) await new Promise((done) => setTimeout(done, 20));
+          meanwhile();
+          put("go", "");
+          const result = await running;
+          for (const name of ["started", "go"]) rmSync(join(workspace, name));
+          assert.equal(result.success, false, result.output);
+          assert.ok(result.output.startsWith(PACKAGE_STORE_WRITE_REFUSAL), result.output);
+          return result;
+        };
+        const moved = await during(() => put("other/node_modules/added/package.json", theirs));
+        assert.ok(moved.output.includes(keptAside("other/node_modules/added")), moved.output);
+        assert.equal(isStagedSensitiveMutation(moved), false);
+        // A manifest of the source beside it gets its card, and her answer still counts that one as waiting.
+        const mixed = await during(() => {
+          put("mixed/package.json", theirs);
+          put("mixed/node_modules/added/package.json", theirs);
+        });
+        waiting += 1;
+        keptAside("mixed/node_modules/added");
+        assert.equal(isStagedSensitiveMutation(mixed), true, mixed.output);
+        // Nor when it cannot be moved. The sandbox runs on POSIX only; root may write to a closed folder.
+        if (process.getuid?.() === 0) return;
+        const closed = join(workspace, "closed/node_modules/added");
+        try {
+          const stuck = await during(() => {
+            put("closed/node_modules/added/package.json", theirs);
+            chmodSync(closed, 0o555);
+          });
+          assert.match(stuck.output, /closed\/node_modules\/added\/package\.json could not be moved aside/u);
+          assert.equal(service.getSecurityReviews().length, waiting);
+        } finally {
+          if (existsSync(closed)) chmodSync(closed, 0o755);
+        }
+      },
+    },
+    {
+      name: "installed libraries: a link counts by where it leads and by where it is",
+      run: async () => {
+        const link = (target: string, path: string, type: "junction" | "file") => {
+          mkdirSync(dirname(join(workspace, path)), { recursive: true });
+          try {
+            symlinkSync(join(workspace, target), join(workspace, path), type);
+            return true;
+          } catch (error) {
+            // What a system that has no links, or allows none to this user, says.
+            if (!["EPERM", "EACCES", "ENOSYS", "ENOTSUP"].includes((error as NodeJS.ErrnoException).code!)) throw error;
+            console.log(`Symlink creation unavailable; skipping the case for ${path}.`);
+            return false;
+          }
+        };
+        if (link("node_modules/made-up", "linked-library", "junction")) {
+          await refused("write", { path: "linked-library/index.js", content: "changed" });
+          await refused("edit", { path: "linked-library/index.js", edits });
+          await refused("remove", { path: "linked-library/index.js" });
+          await refused("write", { path: "linked-library/package.json", content: "{}" });
+          await assert.rejects(stage("linked-library/package.json"), { message: PACKAGE_STORE_WRITE_REFUSAL });
+          assert.match(await works("read", { path: "linked-library/index.js" }), /^1: library$/mu);
+        }
+        if (link("node_modules/made-up/index.js", "linked-file.js", "file")) {
+          await refused("write", { path: "linked-file.js", content: "changed" });
+        }
+        // It leads to a file that is not there yet.
+        if (link("node_modules/made-up/added.js", "linked-new.js", "file")) {
+          await refused("write", { path: "linked-new.js", content: "new" });
+          assert.equal(existsSync(join(workspace, "node_modules/made-up/added.js")), false);
+        }
+        // A package of the workspace is changed under its own path, not under the libraries' path to it.
+        if (link("packages/server", "node_modules/@marinara-engine/server", "junction")) {
+          await refused("write", { path: "node_modules/@marinara-engine/server/src/index.ts", content: "changed" });
+          await works("write", { path: "packages/server/src/index.ts", content: "source" });
+        }
+        // A link added after staging does not carry an approved change into a library.
+        const staged = await stage("packages/server/src/gen/package.json");
+        if (link("node_modules/made-up", "packages/server/src/gen", "junction")) {
+          assert.equal((await reviews.approve(staged.id))?.outcome, "state_changed");
+        }
+        assert.equal(textOf("node_modules/made-up/index.js"), "library");
+        assert.equal(textOf(manifest), '{"name":"made-up"}');
+      },
+    },
+    {
+      name: "installed libraries: every spelling that a file system opens as one of the three names counts",
+      run: async () => {
+        // Folded alike on every system, as for build output, so no file system has to be asked.
+        for (const path of ["NODE_MODULES/a.js", "node_modules./a.js", "node_moduleſ/a.js", "a/.PNPM/b", ".Pnpm-Store"])
+          assert.equal(isPackageStorePath(workspace, join(workspace, path)), true, path);
+        await refused("write", { path: "Node_Modules/made-up/index.js", content: "changed" });
+        await refused("write", { path: "packages/../node_modules/made-up/index.js", content: "changed" });
+        assert.equal(textOf("node_modules/made-up/index.js"), "library");
+      },
+    },
+    {
+      name: "installed libraries: reading one works as before",
+      run: async () => {
+        for (const path of libraryFiles) assert.match(await works("read", { path }), /^1: library$/mu);
+        assert.match(await works("read", { path: manifest }), /made-up/u);
+        assert.match(await works("ls", { path: "node_modules/made-up" }), /^index\.js$/mu);
+        assert.match(await works("find", { path: "node_modules/made-up", pattern: "*.js" }), /made-up\/index\.js$/mu);
+        assert.match(
+          await works("grep", { path: "node_modules/made-up", pattern: "library" }),
+          /index\.js:1: library/u,
+        );
+        await works("copy", { source: libraryFiles[0], destination: "packages/server/src/copied.js" });
+        assert.equal(textOf("packages/server/src/copied.js"), "library");
+      },
+    },
+    {
+      name: "installed libraries: a name that only looks like one of the three stays hers to write",
+      run: async () => {
+        for (const path of ["node_modules.md", "my-node_modules/notes.md", "src/pnpm/index.ts", "src/.pnpm.ts"]) {
+          await works("write", { path, content: "mine" });
+          await works("edit", { path, edits: [{ oldText: "mine", newText: "edited" }] });
+          assert.equal(textOf(path), "edited");
+          await works("remove", { path });
+        }
+      },
+    },
+    {
+      name: "installed libraries: a workspace that lies in a folder named node_modules keeps its ordinary files",
+      run: async () => {
+        const inside = join(libraryRoot, "node_modules", "app");
+        mkdirSync(join(inside, "node_modules"), { recursive: true });
+        const mari = mariIn(inside);
+        assert.equal((await mari.run("write", { path: "src/index.ts", content: "source" })).success, true);
+        assert.equal(readFileSync(join(inside, "src", "index.ts"), "utf8"), "source");
+        const staged = await mari.run("write", { path: "package.json", content: "{}" });
+        assert.match(staged.output, /approval/iu);
+        const library = await mari.run("write", { path: "node_modules/a.js", content: "new" });
+        assert.equal(library.output, PACKAGE_STORE_WRITE_REFUSAL);
+      },
+    },
+  ]);
+} finally {
+  rmSync(libraryRoot, { recursive: true, force: true });
 }
 
 const reviewWorkspace = mkdtempSync(join(tmpdir(), "marinara-mari-review-workspace-"));
@@ -712,9 +998,316 @@ if (!status.available) {
         assert.equal(made, undefined, `${name}: Seatbelt shells make no symbolic links`);
       }
     }
+
+    // A command may signal the children it starts, but not a process running outside its sandbox. On Seatbelt that is
+    // the profile's same-sandbox signal rule; under bubblewrap the PID namespace hides outside processes either way.
+    const outsideProcess = spawn(process.execPath, ["-e", "setInterval(() => {}, 1e9)"], { stdio: "ignore" });
+    try {
+      await new Promise((resolve) => outsideProcess.once("spawn", resolve));
+      const signalRun = await spawnWorkspaceSandboxedShell({
+        command: [
+          "sleep 30 & child=$!; kill -TERM $child && echo own-child-ok || echo own-child-FAILED",
+          `if kill -0 ${outsideProcess.pid} 2>/dev/null; then echo outside-REACHED; else echo outside-refused; fi`,
+        ].join("\n"),
+        workspaceRoot: workspace,
+        env: process.env,
+      });
+      let signalOut = "";
+      signalRun.child.stdout?.on("data", (chunk) => (signalOut += String(chunk)));
+      await new Promise((resolve) => signalRun.child.on("close", resolve));
+      await signalRun.cleanup();
+      assert.match(signalOut, /own-child-ok/u, "a command can still signal its own children");
+      assert.match(signalOut, /outside-refused/u, "a command cannot signal a process outside its sandbox");
+      assert.doesNotMatch(signalOut, /outside-REACHED/u);
+    } finally {
+      outsideProcess.kill("SIGKILL");
+    }
+
+    // A command can leave a folder that cannot be deleted. The run must still end: its callers do not wait for the
+    // cleanup, and a rejection that nobody handles ends the server.
+    const leftover = await spawnWorkspaceSandboxedShell({
+      command: 'mkdir -p "$TMPDIR/locked/inside" && chmod 500 "$TMPDIR/locked" && printf %s "$TMPDIR"',
+      workspaceRoot: workspace,
+      env: process.env,
+    });
+    const sandboxTemp = await text(leftover.child.stdout!);
+    const locked = join(sandboxTemp, "locked");
+    try {
+      await assert.doesNotReject(leftover.cleanup());
+      assert.equal(existsSync(locked), process.getuid?.() !== 0, "only root can delete the folder");
+    } finally {
+      if (existsSync(locked)) chmodSync(locked, 0o700);
+      rmSync(sandboxTemp, { recursive: true, force: true });
+    }
+    // #11471: `mari` cannot reach the server from the sandbox, and the rest of the line can still end with exit code 0.
+    // These lines get past the check of their text, so only what happened tells.
+    const mariWorkspace = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-in-a-line-")));
+    const previousPath = process.env.PATH;
+    try {
+      const service = new ProfessorMariWorkspaceService({} as never);
+      service.setEnabled(true, mariWorkspace);
+      const runLine = (command: string) =>
+        service.executeWorkspaceCommand(
+          { id: "line", name: "bash", arguments: { command } },
+          new AbortController().signal,
+          [],
+          () => undefined,
+          [],
+        );
+      for (const command of [
+        "echo 'mari presets update nobody --apply' > s.txt; . ./s.txt; echo done",
+        "echo 'mari presets update nobody --apply' > s.txt; source s.txt; echo done",
+        `echo 'system("mari presets update nobody --apply");' > s.pl; perl s.pl; echo done`,
+        "M='mari images'; $M generate x; echo done",
+        "echo 'mari presets update nobody --apply' > s.txt; . ./s.txt >/dev/null 2>&1 || true",
+        "mari presets list | head -5",
+      ]) {
+        assert.equal(shellEmbedsMariWrite(command), false, `${command}: the text check does not see it`);
+        const { success, output } = await runLine(command);
+        assert.match(output, /^mari CLI commands cannot run inside the shell sandbox/u, command);
+        assert.match(output, /^Exit code: 0$/mu, `${command}: the line itself ended well`);
+        assert.equal(success, false, command);
+      }
+      // A line that only names mari is not touched. The sandbox hides .git, so this git only prints its words.
+      mkdirSync(join(mariWorkspace, "bin"));
+      writeFileSync(join(mariWorkspace, "bin", "git"), '#!/bin/sh\necho "git $*"\n', { mode: 0o755 });
+      writeFileSync(join(mariWorkspace, "gen.mjs"), "console.log('generated');\n");
+      process.env.PATH = [join(mariWorkspace, "bin"), previousPath].join(delimiter);
+      const commit = await runLine("git commit -m 'feat: mari --apply' && node gen.mjs");
+      assert.match(commit.output, /^git commit -m feat: mari --apply\ngenerated$/mu);
+      assert.equal(commit.success, true, commit.output);
+    } finally {
+      process.env.PATH = previousPath;
+      rmSync(mariWorkspace, { recursive: true, force: true });
+    }
     console.log(`Professor Mari shell sandbox regression passed with ${sandboxed.backend}.`);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
   }
+}
+
+// ── What a killed server leaves behind (#11484) ──
+// Everything started here ends by itself after two minutes, in case this file is killed before it can end it.
+
+const GONE_WITHIN_MS = 2_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The processes that `ps` shows with `mark` in their command line. A zombie waiting to be collected has ended. */
+function processesNaming(mark: string) {
+  const listed = spawnSync("ps", ["-axww", "-o", "pid=,stat=,args="], { encoding: "utf8", maxBuffer: 2 ** 26 }).stdout;
+  return listed.split("\n").flatMap((line) => {
+    const [, pid, state, args] = /^\s*(\d+)\s+(\S+)\s+(.*)$/u.exec(line) ?? [];
+    return pid && args?.includes(mark) && !state?.startsWith("Z") ? [{ pid: Number(pid), args }] : [];
+  });
+}
+
+/** Ends what `ps` shows with one of `marks`, and the `group` such a process was started in. */
+function endProcesses(marks: string[], group?: number) {
+  const left = () => marks.flatMap((mark) => processesNaming(mark).map(({ pid }) => pid));
+  // Repeated, because one that forks can start another before it ends.
+  for (let pids = left(); pids.length > 0; pids = left()) {
+    for (const pid of group ? [-group, ...pids] : pids) {
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        /* ended since ps ran */
+      }
+    }
+  }
+}
+
+/**
+ * Starts `source` in a stand-in server, waits until each mark's processes are as `started` says, kills the server and
+ * expects every one of them to be gone soon after.
+ */
+async function assertEndsWithServer(
+  source: string,
+  marks: Array<{ mark: string; started: (processes: string[]) => boolean }>,
+) {
+  try {
+    // A killed server leaves its sandboxes' temporary folders behind, so they go into the folder that is deleted below.
+    const inWorkspace = `process.env.TMPDIR = ${JSON.stringify(guardWorkspace)};\n${source}`;
+    await withStandInServer(inWorkspace, async ({ kill }) => {
+      for (const { mark, started } of marks) {
+        const askedAt = Date.now();
+        while (!started(processesNaming(mark).map(({ args }) => args))) {
+          assert.ok(Date.now() - askedAt < 15_000, `the stand-in server starts ${mark}`);
+          await sleep(50);
+        }
+      }
+      await kill();
+      const killedAt = Date.now();
+      const left = () => marks.flatMap(({ mark }) => processesNaming(mark).map(({ args }) => args.slice(-120)));
+      while (left().length > 0 && Date.now() - killedAt < GONE_WITHIN_MS) await sleep(50);
+      assert.deepEqual(left(), [], `nothing is left ${GONE_WITHIN_MS} ms after the server`);
+      console.log(`   gone at most ${Date.now() - killedAt} ms after the server`);
+    });
+  } finally {
+    endProcesses(marks.map(({ mark }) => mark));
+  }
+}
+
+/** A transform that never yields. It names itself `mark`, which `ps` then shows. */
+function writeLoopingTransform(folder: string, mark: string) {
+  const scriptPath = join(folder, "loops.mjs");
+  writeFileSync(
+    scriptPath,
+    `process.title = ${JSON.stringify(mark)};
+    const until = Date.now() + 120_000;
+    while (Date.now() < until);
+    export default (row) => row;\n`,
+    "utf8",
+  );
+  return `
+    const { runMariTransformSandbox } = await import(${JSON.stringify(serverModule("platform/mari-transform-sandbox.ts"))});
+    const runTransform = () => runMariTransformSandbox(${JSON.stringify({
+      workspaceRoot: folder,
+      scriptPath,
+      timestamp: "2026-12-24T00:00:00.000Z",
+      tables: [{ name: "items", jsonColumns: [], rows: [{ id: "one" }] }],
+    })}).catch((error) => console.error(error));
+  `;
+}
+
+const guardWorkspace = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-server-gone-")));
+try {
+  await runNamedCases([
+    {
+      name: "a sandboxed command, its background job and a transform end with their server",
+      run: async () => {
+        if (!status.available) {
+          console.log(`   skipped: ${status.reason}`);
+          return;
+        }
+        const seatbelt = status.backend === "macos-seatbelt";
+        // A length of its own for each command's sleep, so that ps tells the processes of this run apart.
+        const [running, finished, forked] = [1, 2, 3].map((n) => `sleep 120.${n}${process.pid}${Date.now()}`) as [
+          string,
+          string,
+          string,
+        ];
+        // Always in the middle of starting a process, which one signal to the group can miss.
+        const forking = `for n in 1 2 3; do (while [ $SECONDS -lt 60 ]; do ${forked} & kill $!; done) 2>/dev/null & done; wait`;
+        const transform = `marinara-loops-${process.pid}-${Date.now()}`;
+        await assertEndsWithServer(
+          `${writeLoopingTransform(guardWorkspace, transform)}
+          const { spawnWorkspaceSandboxedShell } = await import(${JSON.stringify(serverModule("platform/workspace-shell-sandbox.ts"))});
+          const run = (command) =>
+            spawnWorkspaceSandboxedShell({ command, workspaceRoot: ${JSON.stringify(guardWorkspace)}, env: process.env });
+          await run(${JSON.stringify(`${running} & ${running}; true`)});
+          await run(${JSON.stringify(`${finished} & true`)});
+          await run(${JSON.stringify(forking)});
+          void runTransform();`,
+          [
+            { mark: running, started: (processes) => processes.length >= 3 },
+            { mark: forked, started: (processes) => processes.length >= 4 },
+            { mark: transform, started: (processes) => processes.length > 0 },
+            // On macOS the job outlives its command until the clean-up, which this server never gets to. Under
+            // bubblewrap it ends with the command.
+            {
+              mark: finished,
+              started: (processes) => processes.length === (seatbelt ? 1 : 0) && processes.every((p) => p === finished),
+            },
+          ],
+        );
+      },
+    },
+    {
+      name: "a transform that runs without a sandbox ends with its server",
+      run: async () => {
+        if (process.platform === "win32") {
+          console.log("   skipped: Windows ends a program's children with it, so the server adds nothing there");
+          return;
+        }
+        const transform = `marinara-loops-unsandboxed-${process.pid}-${Date.now()}`;
+        // Termux's Node calls its platform android, which has no sandbox.
+        await assertEndsWithServer(
+          `${writeLoopingTransform(guardWorkspace, transform)}
+          Object.defineProperty(process, "platform", { value: "android" });
+          process.env.MARI_DB_ALLOW_UNSAFE_TRANSFORMS = "true";
+          void runTransform();`,
+          [{ mark: transform, started: (processes) => processes.length > 0 }],
+        );
+      },
+    },
+    {
+      name: "a background job that keeps starting processes ends with the clean-up after its command (#11491)",
+      run: async () => {
+        if (!status.available || status.backend !== "macos-seatbelt") {
+          console.log("   skipped: only macOS ends a command's group with signals, which can miss one being started");
+          return;
+        }
+        const run = async (command: string) => {
+          const sandboxed = await spawnWorkspaceSandboxedShell({
+            command,
+            workspaceRoot: guardWorkspace,
+            env: process.env,
+          });
+          await new Promise((resolve) => sandboxed.child.once("close", resolve));
+          return { cleanup: sandboxed.cleanup, group: sandboxed.child.pid! };
+        };
+
+        // Each process is ended before the next one starts, so there is one at a time and the job is nearly always in
+        // the middle of starting one.
+        const mark = `sleep 120.4${process.pid}${Date.now()}`;
+        const left: string[][] = [];
+        for (let round = 0; round < 10; round++) {
+          const { cleanup, group } = await run(
+            `(while [ $SECONDS -lt 20 ]; do ${mark} & kill $!; done) >/dev/null 2>&1 & true`,
+          );
+          try {
+            assert.notEqual(processesNaming(mark).length, 0, "the job outlives its command");
+            await cleanup();
+            left.push(processesNaming(mark).map(({ args }) => args.slice(-120)));
+          } finally {
+            endProcesses([mark], group);
+          }
+        }
+        assert.deepEqual(left, Array(10).fill([]), "nothing of the job is left after the clean-up, in 10 runs");
+
+        // The number of a group that has ended can go to a new process, which must not get a signal.
+        const { cleanup, group } = await run("true");
+        const kill = mock.method(process, "kill");
+        try {
+          await cleanup();
+          assert.deepEqual(
+            kill.mock.calls.map((call) => call.arguments).filter(([pid]) => pid === -group),
+            [],
+            "the clean-up signals no group that ended with its command",
+          );
+        } finally {
+          kill.mock.restore();
+        }
+      },
+    },
+    {
+      name: "a process whose guard cannot be started keeps running, and the log says so",
+      run: () => {
+        const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 120_000)"], { stdio: "ignore" });
+        const warn = mock.method(logger, "warn", () => undefined);
+        const realSpawn = childProcess.spawn;
+        childProcess.spawn = () => {
+          throw new Error("spawn ENOMEM");
+        };
+        syncBuiltinESMExports();
+        try {
+          const stop = endWithServer(child, "no guard for this process");
+          assert.deepEqual(
+            warn.mock.calls.map((call) => call.arguments[1]),
+            ["no guard for this process"],
+          );
+          stop();
+          assert.ok(child.exitCode === null && child.signalCode === null, "the process still runs");
+        } finally {
+          childProcess.spawn = realSpawn;
+          syncBuiltinESMExports();
+          warn.mock.restore();
+          child.kill("SIGKILL");
+        }
+      },
+    },
+  ]);
+} finally {
+  rmSync(guardWorkspace, { recursive: true, force: true });
 }

@@ -64,6 +64,7 @@ type RootState = {
   entries: RouteEntry<RouteContext>[];
   shapes: Set<string>;
   onClose: Array<{ fn: HookFn; instance: HostRouter }>;
+  onReady: Array<{ fn: HookFn; instance: HostRouter }>;
   starting: Promise<void> | null;
   started: boolean;
   closed: boolean;
@@ -279,6 +280,7 @@ export class HostRouter {
       entries: [],
       shapes: new Set(),
       onClose: [],
+      onReady: [],
       starting: null,
       started: false,
       closed: false,
@@ -377,8 +379,8 @@ export class HostRouter {
     if (this[ROOT].started) throw alreadyStarted('Cannot call "addHook"!');
     if (typeof fn !== "function")
       throw fastifyError("FST_ERR_HOOK_INVALID_HANDLER", `${name} hook should be a function`);
-    if (name === "onClose") {
-      this[ROOT].onClose.push({ fn: fn as HookFn, instance: this });
+    if (name === "onClose" || name === "onReady") {
+      this[ROOT][name].push({ fn: fn as HookFn, instance: this });
     } else if ((LIFECYCLE_HOOKS as readonly string[]).includes(name) || APPLICATION_HOOKS.has(name)) {
       this[SCOPE].hooks[name as LifecycleHook | "onRoute"].push(fn as HookFn);
     } else {
@@ -493,7 +495,9 @@ export class HostRouter {
    */
   async ready(): Promise<this> {
     const root = this[ROOT];
-    await (root.starting ??= settle(root.app[SCOPE].pending).then(() => {
+    await (root.starting ??= settle(root.app[SCOPE].pending).then(async () => {
+      // ponytail: onReady hooks must be async, add Fastify's done callback when a hook needs it
+      for (const { fn, instance } of root.onReady) await fn.call(instance);
       root.started = true;
     }));
     return this;
@@ -698,19 +702,22 @@ async function peekBody(
   }
   if (first.done) return { stream: null, empty: true };
   let held: Uint8Array | null = first.value;
-  const stream = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      if (held) {
-        controller.enqueue(held);
-        held = null;
-        return;
-      }
-      const next = await reader.read();
-      if (next.done) controller.close();
-      else controller.enqueue(next.value);
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        if (held) {
+          controller.enqueue(held);
+          held = null;
+          return;
+        }
+        const next = await reader.read();
+        if (next.done) controller.close();
+        else controller.enqueue(next.value);
+      },
+      cancel: (reason) => reader.cancel(reason),
     },
-    cancel: (reason) => reader.cancel(reason),
-  });
+    { highWaterMark: 0 },
+  );
   return { stream, empty: false };
 }
 

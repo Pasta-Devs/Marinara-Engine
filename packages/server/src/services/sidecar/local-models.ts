@@ -40,7 +40,10 @@ export interface LocalModels {
     "getActiveModel" | "embed" | "embedPictures" | "readsPictures"
   >;
   /** The built-in voices. */
-  readonly voices: Pick<typeof builtinTtsService, "getActiveModel" | "getStatus" | "isDownloaded" | "speak">;
+  readonly voices: Pick<
+    typeof builtinTtsService,
+    "getActiveModel" | "getStatus" | "isDownloaded" | "speak" | "unsupportedText"
+  >;
   /** Voice input. */
   readonly speech: Pick<typeof sidecarSpeechService, "transcribeWav">;
   /** Counts a model as in use while a piece of work runs, so it is not unloaded for being idle. */

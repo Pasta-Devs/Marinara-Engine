@@ -73,8 +73,6 @@ export function buildConversationCurrentContextBlock(args: {
   primaryCharacterId?: string | null;
   /** @deprecated Group behavior is derived from convoCharInfo. Kept for caller compatibility. */
   isGroup?: boolean;
-  /** @deprecated Conversation mode no longer has a separate early-group mode. */
-  earlyGroupMode?: string;
   wrapFormat: WrapFormat;
 }): string {
   const timeStr = formatZonedConversationTime(args.nowInstant, args.promptTimeZone);

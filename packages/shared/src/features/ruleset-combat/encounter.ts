@@ -369,15 +369,13 @@ export interface RulesetCombatHealth {
 }
 
 /**
- * Health as it stands. A party member's lives in their sheet, so it is read from there every time
- * rather than copied into the encounter, and a reload mid-fight is exact.
+ * Health as it stands. A party member's lives in their sheet, so it is read from there every time rather than copied
+ * into the encounter, and a reload mid-fight is exact.
  *
- * A WOUND TRACK is reported as the levels it has LEFT: `value` is how many boxes are still clear
- * and `max` is the track's length. A plain track that fills up (1.383) is read the same way: the
- * room left above its value, out of its length from floor to maximum. That is deliberate and it
- * is what keeps the rest of the fight written in its own words: "down" is a combatant at zero,
- * and a full track is a combatant with no boxes left, so `dropToZero`, the dying rules, the recap
- * and the screen all keep asking the one question they already ask. A track carries no buffer, so `temp` is always 0 on one.
+ * A WOUND TRACK is reported as the levels it has LEFT: `value` is how many boxes are still clear and `max` is the
+ * track's length. A plain track that fills up (1.383) is read the same way: the room left above its value, out of its
+ * length from floor to maximum. So "down" is a combatant at zero on every scale, and `dropToZero`, the dying rules, the
+ * recap and the screen need no case for tracks. A track carries no buffer, so `temp` is always 0 on one.
  */
 export function rulesetCombatHealth(
   definition: RulesetDefinition,
@@ -1671,13 +1669,6 @@ function activeLevels(
     : [];
   return combat.levels.flatMap((level) => {
     if (level.derived !== undefined && !sheet) return [];
-    if (
-      level.track !== undefined &&
-      (rawLevels
-        ? baseImmunities.includes(level.track.trim().toLowerCase())
-        : rulesetImmuneToCondition(combatant, level.track, definition, state))
-    )
-      return [];
     const value =
       level.derived !== undefined
         ? ((derived ??= evaluateRulesetSheetLive(
@@ -1691,6 +1682,14 @@ function activeLevels(
           ? (live.tracks.find((track) => track.id === level.track)?.value ?? 0)
           : (combatant.tracks?.[level.track!] ?? 0);
     if (value < level.at) return [];
+    // Asked last: reading immunities is far slower than reading a track that is nearly always at 0.
+    if (
+      level.track !== undefined &&
+      (rawLevels
+        ? baseImmunities.includes(level.track.trim().toLowerCase())
+        : rulesetImmuneToCondition(combatant, level.track, definition, state))
+    )
+      return [];
     return [
       {
         ...(level.resist ? { resist: level.resist } : {}),
@@ -3652,8 +3651,8 @@ function itemAttackActions(
   /** What the entries the sheet holds do to its weapons' attacks (1.244). */
   rules: readonly RulesetAttackRowRule[] = [],
 ): RulesetCombatAction[] {
-  // A weapon drawn as it is used (1.808) is offered while only carried, where it could be drawn now
-  // (a carried Longbow was never offered as an attack).
+  // A weapon drawn as it is used (1.808) is offered while only carried, where it could be drawn
+  // now.
   const ready = (held: RulesetSheetItem, index: number) =>
     held.worn || (held.drawOnUse === true && rulesetHeldReady(definition, items!, index));
   if (!items?.some((held, index) => held.item.attack && ready(held, index))) return [];
@@ -6564,6 +6563,7 @@ function contestActions(
         ...(contest.actorHolds ? { actorHolds: [...contest.actorHolds] } : {}),
         ...(contest.advantageAtMostSize ? { advantageAtMostSize: contest.advantageAtMostSize } : {}),
         ties: contest.ties,
+        ...(contest.freeSlot ? { freeSlot: { ...contest.freeSlot } } : {}),
         ...(contest.from ? { from: contest.from.holding } : {}),
         ...(contest.from?.escapable ? { escapable: true as const } : {}),
         ...(contest.maxSizeAbove !== undefined ? { maxSizeAbove: contest.maxSizeAbove } : {}),
@@ -8824,9 +8824,8 @@ export function rulesetEncounterOutcome(state: RulesetEncounterState): RulesetEn
       !combatant.away?.setAside &&
       !(combatant.away?.turns && combatant.away.by === combatant.id));
   if (enemies.length > 0 && enemies.every(out)) return "victory";
-  // Nor a party member still rolling to live ("The party has fallen" as the
-  // last hero dropped, with no dying save thrown): a natural 20 gets them up, and a party all stable
-  // or dead has fallen. Where dying is a value (1.875) no check gets anybody up, and only those who may
+  // Nor a party member still rolling to live: a natural 20 gets them up, and a party all stable or dead
+  // has fallen. Where dying is a value (1.875) no check gets anybody up, and only those who may
   // regenerate are still in it, by `regrowing`.
   if (
     party.length > 0 &&
@@ -9376,8 +9375,7 @@ function placeRulesetCombatants(
     const span = spans.get(entry)!;
     if (span > 1) {
       entry.combatant.span = span;
-      // A large swimmer asked to begin in water may (Large crocodiles set in the
-      // lake were moved back onto the shore).
+      // A large swimmer asked to begin in water may.
       entry.at = rulesetFitCell(grid, entry.at, span, taken, entry.combatant) ?? entry.at;
       for (const cell of rulesetFootprintAt(entry.at, span)) big.add(`${cell.x},${cell.y}`);
     } else if (big.has(`${entry.at.x},${entry.at.y}`)) {

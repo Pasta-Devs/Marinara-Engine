@@ -8,6 +8,7 @@ import { Spinner } from "./Spinner";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { api } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import {
   cropGallerySheetBox,
@@ -101,7 +102,7 @@ export function useGallerySheetCells(kind: GallerySheetKind) {
         // only a sheet whose backdrop wasn't flat goes to the server's remover (which keys colour everywhere,
         // so it would also eat a sticker's own green), and the edge key then tidies what that left.
         let keyed = await keyOutGallerySheetBackground(source.sheet);
-        if (!keyed.clean) {
+        if (!keyed.clean && !RUNS_ON_PHONE) {
           try {
             const [removed] = await removeBackgrounds([source.sheet]);
             if (removed && removed !== source.sheet) keyed = await keyOutGallerySheetBackground(removed);
@@ -362,12 +363,13 @@ export function GallerySheetCells({
                 </button>
               </div>
               <Input
+                compact
                 type="text"
                 value={cell.name}
                 onChange={(event) => state.update(index, { name: event.target.value })}
                 disabled={disabled}
                 aria-label={localizeUi("ui.ui.gallerysheetcells.name")}
-                className="h-7 w-full rounded-md px-1.5 py-0 text-center text-[0.6875rem] max-sm:min-h-9 max-sm:text-base"
+                className="w-full text-center max-sm:min-h-9"
               />
             </li>
           ))}

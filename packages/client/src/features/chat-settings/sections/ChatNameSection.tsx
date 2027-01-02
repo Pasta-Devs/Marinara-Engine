@@ -3,6 +3,7 @@ import { Check, LetterText } from "lucide-react";
 import { toast } from "sonner";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { copyToClipboard } from "../../../lib/utils";
+import { Input } from "../../../components/ui/Input";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 interface ChatNameSectionProps {
@@ -30,12 +31,13 @@ export function ChatNameSection({ chatId, chatName, onRename }: ChatNameSectionP
       <div className="space-y-2">
         {editingName ? (
           <div className="flex gap-2">
-            <input
+            <Input
+              compact
               value={nameValue}
               onChange={(e) => setNameValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && saveName()}
               autoFocus
-              className="mari-chrome-field min-w-0 flex-1 !rounded-md px-3 py-2 text-xs"
+              className="min-w-0 flex-1"
             />
             <button
               type="button"
@@ -53,7 +55,7 @@ export function ChatNameSection({ chatId, chatName, onRename }: ChatNameSectionP
               setNameValue(chatName);
               setEditingName(true);
             }}
-            className="mari-chrome-field w-full !rounded-md px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--marinara-chat-chrome-button-bg-hover)]"
+            className="mari-chrome-field mari-chrome-field--compact w-full text-left"
           >
             {chatName}
           </button>

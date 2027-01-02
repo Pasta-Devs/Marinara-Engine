@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import * as net from "node:net";
 import { tmpdir } from "node:os";
-import { join, posix, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as nodeZlib from "node:zlib";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
@@ -61,8 +61,7 @@ function handOver(settings: Record<string, string>): Plugin {
 
 /**
  * `files` (paths under packages/server/src) built for a phone: through the switch, with the stand-ins and the globals,
- * and with `settings` handed over first, or nothing handed over when it is null. The platform modules without a web
- * version stay Node's: the bundle imports them from their files.
+ * and with `settings` handed over first, or nothing handed over when it is null.
  */
 async function buildForPhone(settings: Record<string, string> | null, files: Record<string, string>) {
   const entry = [
@@ -79,11 +78,9 @@ async function buildForPhone(settings: Record<string, string> | null, files: Rec
       logLevel: "silent",
       plugins: settings ? [handOver(settings)] : [],
     },
-    { root, mode: "probe" },
+    { root },
   );
-  const text = result.outputFiles[0]!.text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
-    JSON.stringify(pathToFileURL(posix.join(root.split("\\").join("/"), module)).href),
-  );
+  const text = result.outputFiles[0]!.text;
   return import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
 }
 
@@ -168,6 +165,8 @@ const HANDED_OVER = {
   SSL_CERT: "certs/server.crt",
   SSL_KEY: "certs/server.key",
 };
+/** A phone's app holds no source of the Engine that could be changed there; a checkout is its own source. */
+const NO_SOURCE = "getEngineSourceRoot";
 /** What only a computer's server can use, which a phone answers as a computer without it does. */
 const NO_TLS = ["getTlsFilePaths", "loadTlsOptions", "loadMultiplayerTlsOptions"];
 // NODE_ENV is not in the table: esbuild writes process.env.NODE_ENV into a browser build as a constant ("development"
@@ -272,6 +271,14 @@ const ORDINARY_REGEX: Array<{ call: "test" | "replace" | "matchingIndexes"; rege
     { call: "matchingIndexes", regex: /é/iu, text: ["É", "e", "è"] },
   ];
 
+/** Where script tools are off, a phone names its switch, and a computer its .env (#11646). */
+function assertScriptsOff(onPhone: Record<string, Reading>, onComputer: Record<string, Reading>) {
+  const scriptsOff = "config.customToolScriptsOffMessage";
+  assert.deepEqual(onComputer[scriptsOff], { value: "Set it in your .env." });
+  assert.match(JSON.stringify(onPhone[scriptsOff]), /Turn on Run custom script tools in Settings, under Advanced/u);
+  assert.doesNotMatch(JSON.stringify(onPhone[scriptsOff]), /\.env|CUSTOM_TOOL_SCRIPT_ENABLED/u);
+}
+
 /** A pattern that backtracks without end on this text: 2^25 ways to split the run of a's, each failing at the "!". */
 const CATASTROPHIC = { regex: /(a+)+$/, text: `${"a".repeat(25)}!` };
 const TIMEOUT_MS = 50;
@@ -293,6 +300,7 @@ try {
     zipReader: "lib/zip-reader.ts",
     zipWriter: "lib/zip-writer.ts",
     png: "utils/png-chunks.ts",
+    routerBytes: "host-router/bytes.ts",
     security: "utils/security.ts",
     regexVm: "platform/regex-vm.ts",
     regexTimeout: "services/lorebook/regex-timeout.ts",
@@ -306,7 +314,10 @@ try {
         const onComputer = readOnComputer("empty", {});
         // The test points Node at an empty .env of its own; with no MARINARA_ENV_FILE it reads <checkout>/.env.
         assert.equal((onPhone["env.getEnvFilePath"] as { value: string }).value, "/.env");
-        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, ["getEnvFilePath"]));
+        const byDesign = ["getEnvFilePath", "customToolScriptsOffMessage", NO_SOURCE];
+        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, byDesign));
+        assertScriptsOff(onPhone, onComputer);
+        assert.equal(empty.env[NO_SOURCE](), null);
         assert.deepEqual(Object.keys(onPhone).sort(), Object.keys(onComputer).sort());
       },
     },
@@ -316,7 +327,10 @@ try {
         const onPhone = readOnPhone(phone);
         const onComputer = readOnComputer("handed-over", HANDED_OVER);
         // With TLS files a computer serves https; the phone serves nothing, so it says http.
-        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, ["getEnvFilePath", "getServerProtocol", ...NO_TLS]));
+        const byDesign = ["getEnvFilePath", "getServerProtocol", "customToolScriptsOffMessage", NO_SOURCE, ...NO_TLS];
+        assert.deepEqual(onPhone, phoneOnly(onPhone, onComputer, byDesign));
+        assertScriptsOff(onPhone, onComputer);
+        assert.equal(phone.env[NO_SOURCE](), null);
         assert.equal(phone.config.getPort(), 9000);
         assert.equal(phone.config.getHost(), "0.0.0.0");
         assert.equal(phone.config.getDataDir(), "/packages/server/custom-data");
@@ -347,20 +361,12 @@ try {
       },
     },
     {
-      name: "settings: saving request timeouts checks the input as Node does, then refuses",
-      run() {
-        const valid = phone.config.getRequestTimeoutSettings();
-        assert.deepEqual(
-          outcome(() => phone.config.saveRequestTimeoutSettings(valid)),
-          {
-            threw: "NotAvailableOnDeviceError",
-            code: "ERR_NOT_AVAILABLE_ON_DEVICE",
-            message: "Saving request timeouts is not available on this device.",
-          },
-        );
-        const invalid = { ...valid, chat: 5 };
-        assert.equal(outcome(() => phone.config.saveRequestTimeoutSettings(invalid)).threw, "ZodError");
+      // What a save keeps is checked on the whole core, with files (web-core-file-features.regression.ts).
+      name: "settings: saving request timeouts refuses the input Node refuses",
+      async run() {
+        const invalid = { ...phone.config.getRequestTimeoutSettings(), chat: 5 };
         assert.equal(outcome(() => computer.env.saveRequestTimeoutSettings(invalid)).threw, "ZodError");
+        await assert.rejects(async () => phone.config.saveRequestTimeoutSettings(invalid), { name: "ZodError" });
       },
     },
     {
@@ -483,6 +489,17 @@ try {
         const png = phone.png.createMinimalPng() as Buffer;
         const withCard = Buffer.concat([png.subarray(0, png.length - 12), chunk, png.subarray(png.length - 12)]);
         assert.deepEqual(phone.png.extractCharaFromPng(withCard), card);
+
+        // An upload's bytes come from the router. A web view has no Buffer of its own, so they must be the bundle's.
+        const { Buffer: nodes } = globalThis;
+        try {
+          Reflect.deleteProperty(globalThis, "Buffer");
+          const upload = phone.routerBytes.hostBytes(new Uint8Array(withCard)) as Buffer;
+          assert.equal(upload.toString("latin1", 1, 4), "PNG");
+          assert.deepEqual(phone.png.extractCharaFromPng(upload), card);
+        } finally {
+          globalThis.Buffer = nodes;
+        }
       },
     },
     {
@@ -554,6 +571,30 @@ try {
         assert.equal(phone.regexTimeout.vmRegexExecutor(regex, text), false);
         assert.equal(phone.regexTimeout.vmRegexReplaceGuard(regex, text), false);
         assert.equal(computer.regexTimeout.vmRegexExecutor(regex, text), false);
+      },
+    },
+    {
+      name: "regex: one call proves many texts for a replacement, and stops at the one that backtracks without end",
+      run() {
+        for (const { call, regex, text } of ORDINARY_REGEX) {
+          if (call !== "replace") continue;
+          for (const { regexVm, regexTimeout } of [computer, phone]) {
+            // A sticky pattern starts each text from its beginning, whatever it matched in the one before.
+            const texts = [text as string, "", text as string];
+            assert.equal(regexVm.countReplacedWithTimeout(regex, texts, 1000), 3, String(regex));
+            assert.deepEqual(regexTimeout.regexReplaceFinishes(regex, texts), [true, true, true], String(regex));
+          }
+        }
+        const { regex, text } = CATASTROPHIC;
+        for (const [name, { regexVm, regexTimeout }] of Object.entries({ computer, phone })) {
+          assert.equal(regexVm.countReplacedWithTimeout(regex, [], TIMEOUT_MS), 0, name);
+          assert.equal(regexVm.countReplacedWithTimeout(regex, ["a", 7 as never, "a"], TIMEOUT_MS), 1, name);
+          const started = performance.now();
+          assert.equal(regexVm.countReplacedWithTimeout(regex, ["a", text, "a"], TIMEOUT_MS), 1, name);
+          const took = performance.now() - started;
+          assert.ok(took >= TIMEOUT_MS - 1 && took < TIMEOUT_MS + LATE_MS, `${name} took ${took} ms`);
+          assert.deepEqual(regexTimeout.regexReplaceFinishes(regex, ["a", text, "aa"]), [true, false, true], name);
+        }
       },
     },
   ]);

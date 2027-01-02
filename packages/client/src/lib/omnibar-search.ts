@@ -219,7 +219,6 @@ export function resolveOmnibarScreen(ui: {
   panelInFront?: boolean;
   gameAssetsBrowserOpen: boolean;
   botBrowserOpen: boolean;
-  characterLibraryOpen: boolean;
   agentCatalogOpen: boolean;
   activeChatId: string | null;
 }): { surface: OmnibarSurface; openResource?: NonNullable<OmnibarContext["openResource"]> } {
@@ -241,7 +240,7 @@ export function resolveOmnibarScreen(ui: {
       ? "settings"
       : ui.gameAssetsBrowserOpen
         ? "game"
-        : ui.botBrowserOpen || ui.characterLibraryOpen || ui.agentCatalogOpen
+        : ui.botBrowserOpen || ui.agentCatalogOpen
           ? "library"
           : ui.activeChatId
             ? "chat"

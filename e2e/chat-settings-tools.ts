@@ -2,6 +2,7 @@
 // drawers, including Search messages under Profile setup (#7034). These helpers reach them from the chat
 // button: a movable window on desktop, a sheet on phones.
 import { expect, type Locator, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 
 export type ChatSettingsTool =
   | "chat-branches"
@@ -63,6 +64,7 @@ export async function openChatMessageSearch(page: Page): Promise<Locator> {
 export async function resetChatView(page: Page) {
   await chatSettingsWindow(page).locator('[data-chat-settings-control="reset-view"]').click();
   const dialog = page.getByRole("dialog", { name: "Are you sure you want to reset the view?" });
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
@@ -76,6 +78,12 @@ export function chatSettingsModelChooser(page: Page): Locator {
     .getByRole("dialog", { name: "Model for this chat" })
     .or(chatSettingsWindow(page).locator("[data-chat-settings-model-field]"))
     .locator("[data-connection-switcher]");
+}
+
+/** Wait until the model chooser opened from Chat Settings takes a press: on a phone it is a sheet that slides up. */
+export async function waitForChatSettingsModelChooser(page: Page) {
+  const sheet = page.getByRole("dialog", { name: "Model for this chat" });
+  await waitForPickerWindow(sheet.or(chatSettingsModelChooser(page)).first());
 }
 
 /** Closes Chat Settings with its own close control (a pinned window closes too). */

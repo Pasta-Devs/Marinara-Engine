@@ -35,19 +35,10 @@ function nextPlaceholderName(rows: InventoryTrackerRow[], base: string): string 
 }
 
 /**
- * Cancels the fill and ring InlineEdit/InlineNumber paint when a field is locked.
- *
- * Those were designed for bare rows on a panel. Inside a chip that already has its own
- * border they draw a second surface within the first, so a pinned entry stopped looking
- * like its neighbours. A padlock marks the lock instead, which leaves every chip the
- * same colour and shape — the alternative, restyling the chip, means guessing at the
- * tracker panel's scoped colour tokens, which do not resolve to the same values as the
- * app-level ones.
- *
- * The hover fill is deliberately kept: it is transient, and it is the only cue that an
- * individual field is clickable in lock mode. `rounded-full` makes it nest cleanly.
- * `cn` merges by Tailwind group and this is passed last, so it wins over the control's
- * own classes without touching the shared component.
+ * Cancels the fill and ring InlineEdit/InlineNumber paint when a field is locked: inside a chip
+ * with its own border they draw a second surface within the first. A padlock marks the lock
+ * instead. The hover fill is kept, because it is the only cue that a single field is clickable in
+ * lock mode. Passed last to `cn`, so it wins over the control's own classes.
  */
 const LOCK_SURFACE_RESET = "rounded-sm bg-transparent ring-0";
 
@@ -112,9 +103,9 @@ function InventoryGroup({ group, label, rows, onUpdate, deleteMode, addMode }: I
           />
         )}
       </div>
-      {/* Chips wrap at every width. A narrow panel does get a ragged right edge, but the
-          stacked fallback stretched each chip to the full row, which read as a list of
-          buttons rather than as the item pills the wide layout shows. */}
+      {/* Chips wrap at every width. A narrow panel does get a ragged right edge, but chips
+          stretched to the full row read as a list of buttons rather than as the item pills the
+          wide layout shows. */}
       <div className="flex flex-wrap gap-1">
         {rows.length === 0 && (
           <EmptySection className="w-full">{localizeUi("ui.trackerPanel.inventoryTracker.emptyGroup")}</EmptySection>
@@ -249,9 +240,9 @@ export function InventoryTrackerPanel({
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
-    // Own the query container rather than inheriting one. The docked sidebar provides
-    // `@container`, but the HUD popover is portaled to document.body and has none — so
-    // the same component used to lay itself out differently in its two hosts.
+    // Own the query container rather than inheriting one. The docked sidebar provides `@container`,
+    // but the HUD popover is portaled to document.body and has none, so an inherited one would lay
+    // the component out differently in its two hosts.
     <section className={cn("@container relative z-10 overflow-hidden", !plain && TRACKER_SECTION_SHELL_CLASS)}>
       {!plain && <TrackerReadabilityVeil strength="strong" />}
       <div className="relative z-10">
@@ -266,9 +257,8 @@ export function InventoryTrackerPanel({
           />
         )}
         {!collapsed && (
-          // Groups stack full-width. Splitting the panel into three columns gave the
-          // longest group a third of the width and truncated its names, while a group
-          // with two rows sat mostly empty.
+          // Groups stack full-width: in columns, the longest group would have the least room for
+          // its names.
           <div className="flex flex-col">
             <InventoryGroup
               group="currencies"

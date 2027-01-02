@@ -15,6 +15,10 @@ export type GenerationPromptMessage = {
   /** The end of the cacheable older history in a split history (see assembler.tagSectionsBetweenHistoryParts). */
   historyCacheBreakpoint?: boolean;
   characterId?: string | null;
+  /** The speaker's name when no character said it: the Narrator's replies. Never sent to the provider. */
+  name?: string;
+  /** Whom {{char}} means in such a reply. */
+  macroCharacterId?: string | null;
   personaSnapshotName?: string | null;
   hiddenFromAICharacterIds?: string[];
   conversationStartForCharacterIds?: string[];
@@ -105,7 +109,7 @@ function removeMarkdownCharacterBlocks(content: string, characterNames: string[]
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
-    const match = line.match(/^(#{1,6})\s+(.+?)\s*$/);
+    const match = line.match(/^(#{1,6})\s+(\S.*)$/);
     const heading = normalizeTextForMatch(match?.[2]);
     if (!match || !heading || !targetHeadings.has(heading)) {
       kept.push(line);
@@ -432,6 +436,7 @@ export function filterPromptMessagesForCharacterAudience(
         content: WHISPER_ONLY_PLACEHOLDER,
         contextKind: "history",
         characterId: message.characterId ?? null,
+        ...(message.name ? { name: message.name } : {}),
         ...(message.personaSnapshotName ? { personaSnapshotName: message.personaSnapshotName } : {}),
         whisperSourceId: message.id,
       },

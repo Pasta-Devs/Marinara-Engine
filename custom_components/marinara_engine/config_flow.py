@@ -18,9 +18,13 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 from .const import (
+    CONF_ADMIN_SECRET,
     CONF_ENABLED_CATEGORIES,
     CONF_HOST,
     CONF_PORT,
@@ -35,12 +39,24 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+_SECRET_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+# Stands for the saved admin secret in the options form, so that the secret itself never
+# goes back to a browser.
+_SECRET_NOT_CHANGED = "__**secret_not_changed**__"
+
 _STEP_USER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST, default=DEFAULT_HOST): str,
         vol.Required(CONF_PORT, default=DEFAULT_PORT): vol.Coerce(int),
+        vol.Optional(CONF_ADMIN_SECRET): _SECRET_SELECTOR,
     }
 )
+
+
+def _with_admin_secret(data: Mapping, secret: str) -> dict:
+    """Return the entry's data with this admin secret, or without one when it is empty."""
+    kept = {key: value for key, value in data.items() if key != CONF_ADMIN_SECRET}
+    return {**kept, CONF_ADMIN_SECRET: secret} if secret else kept
 
 
 def _chat_options_from_payload(chats: list[object]) -> dict[str, str]:
@@ -103,11 +119,14 @@ class MarinaraConfigFlow(ConfigFlow, domain=DOMAIN):
 
                 return self.async_create_entry(
                     title=f"Marinara Engine ({host}:{port})",
-                    data={
-                        CONF_HOST: host,
-                        CONF_PORT: port,
-                        CONF_WEBHOOK_ID: async_generate_id(),
-                    },
+                    data=_with_admin_secret(
+                        {
+                            CONF_HOST: host,
+                            CONF_PORT: port,
+                            CONF_WEBHOOK_ID: async_generate_id(),
+                        },
+                        user_input.get(CONF_ADMIN_SECRET, "").strip(),
+                    ),
                 )
 
         return self.async_show_form(
@@ -123,7 +142,7 @@ class MarinaraConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class MarinaraOptionsFlow(OptionsFlow):
-    """Options flow: choose which chat is the primary chat for services."""
+    """Options flow: the services' primary chat, the tool categories and the admin secret."""
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         self._config_entry = config_entry
@@ -133,7 +152,15 @@ class MarinaraOptionsFlow(OptionsFlow):
         self, user_input: dict | None = None
     ) -> FlowResult:
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            options = dict(user_input)
+            # The secret stays with the connection's data. An emptied field removes it.
+            secret = options.pop(CONF_ADMIN_SECRET, "").strip()
+            if secret != _SECRET_NOT_CHANGED:
+                self.hass.config_entries.async_update_entry(
+                    self._config_entry,
+                    data=_with_admin_secret(self._config_entry.data, secret),
+                )
+            return self.async_create_entry(title="", data=options)
 
         host = self._config_entry.data[CONF_HOST]
         port = self._config_entry.data[CONF_PORT]
@@ -148,16 +175,18 @@ class MarinaraOptionsFlow(OptionsFlow):
             self._chats = []
 
         chat_options = _chat_options_from_payload(self._chats)
-        current_chat = self._config_entry.options.get(CONF_PRIMARY_CHAT_ID, "")
+        current_chat = self._config_entry.options.get(CONF_PRIMARY_CHAT_ID)
         current_cats = self._config_entry.options.get(
             CONF_ENABLED_CATEGORIES, DEFAULT_ENABLED_CATEGORIES
         )
 
         schema = vol.Schema(
             {
-                vol.Optional(CONF_PRIMARY_CHAT_ID, default=current_chat): vol.In(
-                    chat_options
-                )
+                # Suggested, not a default: with a default of no chat, or of a deleted one,
+                # the whole form would be refused.
+                vol.Optional(
+                    CONF_PRIMARY_CHAT_ID, description={"suggested_value": current_chat}
+                ): vol.In(chat_options)
                 if chat_options
                 else str,
                 vol.Optional(
@@ -172,6 +201,14 @@ class MarinaraOptionsFlow(OptionsFlow):
                         mode=SelectSelectorMode.LIST,
                     )
                 ),
+                vol.Optional(
+                    CONF_ADMIN_SECRET,
+                    description={
+                        "suggested_value": _SECRET_NOT_CHANGED
+                        if self._config_entry.data.get(CONF_ADMIN_SECRET)
+                        else None
+                    },
+                ): _SECRET_SELECTOR,
             }
         )
 

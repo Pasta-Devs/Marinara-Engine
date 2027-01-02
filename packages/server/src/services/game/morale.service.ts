@@ -30,7 +30,6 @@ export type MoraleEvent =
   | "ally_rescued"
   | "ally_lost";
 
-/** Default morale modifiers for each event. */
 const EVENT_MODIFIERS: Record<MoraleEvent, number> = {
   combat_victory: 8,
   combat_defeat: -15,
@@ -80,14 +79,13 @@ export function applyMoraleEvent(
   return { value: newValue, tier, change: modifier, previousTier };
 }
 
-/** Format morale for GM context injection. */
 export function formatMoraleContext(state: MoraleState): string {
   const tierDescriptions: Record<MoraleTier, string> = {
     inspired: "The party is fired up and brimming with confidence. They believe they can overcome anything.",
     high: "Spirits are high. The party moves with purpose and optimism.",
     steady: "The party's morale is stable — neither particularly motivated nor discouraged.",
     low: "Morale is flagging. Doubt and fatigue are setting in. The party is short-tempered.",
-    broken: "The party is demoralized. Fear and despair hang heavy. Arguments may break out.",
+    broken: "The party is demoralized. The party is full of fear and despair. Arguments may break out.",
   };
 
   return `<party_morale>\nMorale: ${state.tier} (${state.value}/100)\n${tierDescriptions[state.tier]}\n</party_morale>`;

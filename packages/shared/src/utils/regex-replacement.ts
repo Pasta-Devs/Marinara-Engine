@@ -1,11 +1,15 @@
 import { escapeRegExp } from "./escape-regexp.js";
 
-type RegexReplaceMatch = {
+/** One match, as String.replace hands it to its callback. Plain data, so a worker can find it and post it. */
+export type RegexMatch = {
   match: string;
   captures: string[];
   offset: number;
-  input: string;
   groups?: Record<string, string>;
+};
+
+type RegexReplaceMatch = RegexMatch & {
+  input: string;
   /** Runs on every captured value put back through $&, $0, $n or $<name> (SillyTavern trim strings). */
   filterCapture?: (value: string) => string;
 };
@@ -242,47 +246,49 @@ export function resolveRegexPatternLiteralMacros(
 // SillyTavern's {{match}} is the whole match, like $0.
 const MATCH_MACRO = /\{\{match\}\}/gi;
 
-function applyRegexReplacementTracked(
+function readMatch(args: readonly unknown[]): RegexMatch {
+  const lastArg = args[args.length - 1];
+  const hasGroups = typeof lastArg === "object" && lastArg !== null;
+  return {
+    match: args[0] as string,
+    captures: args.slice(1, hasGroups ? -3 : -2).map((capture) => (capture == null ? "" : String(capture))),
+    offset: args[args.length - (hasGroups ? 3 : 2)] as number,
+    groups: hasGroups ? (lastArg as Record<string, string>) : undefined,
+  };
+}
+
+/** Every match `text.replace(regex, …)` replaces, in order, for a replacement that is built somewhere else. */
+export function findRegexMatches(text: string, regex: RegExp): RegexMatch[] {
+  const matches: RegexMatch[] = [];
+  text.replace(regex, (...args: unknown[]) => {
+    matches.push(readMatch(args));
+    return "";
+  });
+  return matches;
+}
+
+/** `found` is the pattern, or the matches findRegexMatches gave for it on this text. */
+export function applyRegexReplacement(
   text: string,
-  regex: RegExp,
+  found: RegExp | readonly RegexMatch[],
   replacement: string,
   resolveReplacement?: (replacement: string) => string,
   filterCapture?: (value: string) => string,
-): { text: string; matched: boolean } {
-  const preparedReplacement = prepareLiteralMacroPlaceholders(
-    replacement.replace(MATCH_MACRO, "$$&"),
-    resolveReplacement,
-  );
-  let matched = false;
-  const result = text.replace(regex, (...args: unknown[]) => {
-    matched = true;
-    const lastArg = args[args.length - 1];
-    const hasGroups = typeof lastArg === "object" && lastArg !== null;
-    const groups = hasGroups ? (lastArg as Record<string, string>) : undefined;
-    const input = args[args.length - (hasGroups ? 2 : 1)] as string;
-    const offset = args[args.length - (hasGroups ? 3 : 2)] as number;
-    const match = args[0] as string;
-    const captures = args.slice(1, hasGroups ? -3 : -2).map((capture) => (capture == null ? "" : String(capture)));
-    const expanded = expandRegexReplacement(preparedReplacement.template, {
-      match,
-      captures,
-      offset,
-      input,
-      groups,
-      filterCapture,
-    });
-    return restoreLiteralMacroPlaceholders(expanded, preparedReplacement.literals);
-  });
-  return { text: result, matched };
-}
-
-export function applyRegexReplacement(
-  text: string,
-  regex: RegExp,
-  replacement: string,
-  resolveReplacement?: (replacement: string) => string,
 ): string {
-  return applyRegexReplacementTracked(text, regex, replacement, resolveReplacement).text;
+  const prepared = prepareLiteralMacroPlaceholders(replacement.replace(MATCH_MACRO, "$$&"), resolveReplacement);
+  const replace = (match: RegexMatch) =>
+    restoreLiteralMacroPlaceholders(
+      expandRegexReplacement(prepared.template, { ...match, input: text, filterCapture }),
+      prepared.literals,
+    );
+  if (found instanceof RegExp) return text.replace(found, (...args: unknown[]) => replace(readMatch(args)));
+  let result = "";
+  let end = 0;
+  for (const match of found) {
+    result += text.slice(end, match.offset) + replace(match);
+    end = match.offset + match.match.length;
+  }
+  return result + text.slice(end);
 }
 
 /**
@@ -299,7 +305,7 @@ export function isRegexTrimScope(value: unknown): value is RegexTrimScope {
 /** One regex script's replacement plus its trim strings, shared by the server, the client and Live Test. */
 export function applyRegexScriptReplacement(
   text: string,
-  regex: RegExp,
+  found: RegExp | readonly RegexMatch[],
   replacement: string,
   options: {
     trimStrings?: readonly string[];
@@ -311,13 +317,13 @@ export function applyRegexScriptReplacement(
   const trims = (options.trimStrings ?? []).map((trim) => (resolve ? resolve(trim) : trim)).filter(Boolean);
   const removeTrims = (value: string) => trims.reduce((acc, trim) => acc.split(trim).join(""), value);
   const matchScope = options.trimScope === "match";
-  const replaced = applyRegexReplacementTracked(
+  const replaced = applyRegexReplacement(
     text,
-    regex,
+    found,
     replacement,
     resolve,
     matchScope && trims.length > 0 ? removeTrims : undefined,
   );
-  if (matchScope || trims.length === 0) return replaced.text;
-  return removeTrims(replaced.text);
+  if (matchScope || trims.length === 0) return replaced;
+  return removeTrims(replaced);
 }

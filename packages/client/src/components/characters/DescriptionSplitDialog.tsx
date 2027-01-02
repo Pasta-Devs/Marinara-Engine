@@ -118,6 +118,7 @@ export function DescriptionSplitDialog({
                       </span>
                       <span className="ml-auto shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]">
                         {localizeUi("ui.characters.descriptionsplitdialog.characters", {
+                          count: row.length,
                           length: formatNumber(row.length),
                         })}
                       </span>
@@ -129,6 +130,7 @@ export function DescriptionSplitDialog({
               <p className="text-[var(--muted-foreground)]">
                 {descriptionAfter
                   ? localizeUi("ui.characters.descriptionsplitdialog.descriptionShrinks", {
+                      count: descriptionAfter,
                       before: formatNumber(result.before.description.trim().length),
                       after: formatNumber(descriptionAfter),
                     })

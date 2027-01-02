@@ -9,6 +9,8 @@ import {
 } from "react";
 import { Eye, Pencil, Users } from "lucide-react";
 import { countReactableSpeakers, normalizeTextForMatch } from "@marinara-engine/shared";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { renderBlankLines } from "../../lib/markdown";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { nameColorStyle } from "../../lib/inline-name-colors";
 import {
@@ -213,7 +215,6 @@ export function ConversationMessageGrouped({
         messageContextMenu.open(event, undefined);
       }}
     >
-      {/* Multi-select checkbox */}
       {multiSelectMode && (
         <div className="absolute left-1 top-1/2 -translate-y-1/2 z-10">
           <button
@@ -258,6 +259,7 @@ export function ConversationMessageGrouped({
             grp.speaker && charIdByName ? (charIdByName.get(normalizeTextForMatch(grp.speaker)) ?? null) : null;
           const segSelfId = segEditCharId ?? selfCharacterId;
           const segAvatar = segChar?.avatarUrl ?? null;
+          const segAvatarPreview = avatarPreviewSrc(segAvatar, segChar?.avatarCrop);
           const segAvatarCropStyle = getAvatarCropStyle(segChar?.avatarCrop);
           const segName = segChar?.convoDisplayName?.trim() || segChar?.name || grp.speaker || "";
           const segColor = segChar?.nameColor;
@@ -336,9 +338,9 @@ export function ConversationMessageGrouped({
                         })
                       }
                     >
-                      {segAvatar ? (
+                      {segAvatarPreview ? (
                         <img
-                          src={segAvatar}
+                          src={segAvatarPreview}
                           alt={segName}
                           loading="lazy"
                           className="h-full w-full object-cover"
@@ -388,13 +390,14 @@ export function ConversationMessageGrouped({
             );
           }
 
-          const paragraphs = combinedText
-            .split(/\n{2,}/)
-            .map((p) => p.trim())
-            .filter(Boolean);
           // Whitespace-only segment: render nothing — an empty [data-card-css]
           // wrapper would let container-styling themes paint a phantom box.
-          if (paragraphs.length === 0) return null;
+          if (!segHasText) return null;
+          // Every second entry holds the line breaks between two paragraphs. A run needs one line without any spaces, so
+          // code whose blank lines hold its indent stays whole.
+          const [firstParagraph, ...laterParagraphs] = combinedText
+            .trim()
+            .split(/(\n(?:[^\S\n]+\n)*\n(?:[^\S\n]*\n)*)/);
 
           return (
             <Fragment key={i}>
@@ -414,9 +417,9 @@ export function ConversationMessageGrouped({
                     }
                   >
                     <div className="relative h-10 w-10 overflow-hidden rounded-full bg-[var(--accent)]">
-                      {segAvatar ? (
+                      {segAvatarPreview ? (
                         <img
-                          src={segAvatar}
+                          src={segAvatarPreview}
                           alt={segName}
                           loading="lazy"
                           className="h-full w-full object-cover"
@@ -454,7 +457,7 @@ export function ConversationMessageGrouped({
                       style={messageTextStyle}
                     >
                       <MessageContent
-                        content={paragraphs[0]!}
+                        content={firstParagraph!.trim()}
                         mentionNames={mentionNames}
                         emojiMap={emojiMap}
                         stickerMap={stickerMap}
@@ -465,24 +468,27 @@ export function ConversationMessageGrouped({
                     </div>
                   </div>
                 </div>
-                {paragraphs.slice(1).map((para, pi) => (
-                  <div
-                    key={pi}
-                    data-context-menu-message-target
-                    className="mari-chat-style-text pl-14 mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap"
-                    style={messageTextStyle}
-                  >
-                    <MessageContent
-                      content={para}
-                      mentionNames={mentionNames}
-                      emojiMap={emojiMap}
-                      stickerMap={stickerMap}
-                      onImageOpen={(url) => onImageOpen(url)}
-                      selfCharacterId={segSelfId}
-                      galleryIndex={galleryIndex}
-                    />
-                  </div>
-                ))}
+                {laterParagraphs.map((para, pi) =>
+                  pi % 2 === 0 ? null : (
+                    <div
+                      key={pi}
+                      data-context-menu-message-target
+                      className="mari-chat-style-text pl-14 mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap"
+                      style={messageTextStyle}
+                    >
+                      {renderBlankLines(laterParagraphs[pi - 1]!.split("\n").length - 2, "compact")}
+                      <MessageContent
+                        content={para.trim()}
+                        mentionNames={mentionNames}
+                        emojiMap={emojiMap}
+                        stickerMap={stickerMap}
+                        onImageOpen={(url) => onImageOpen(url)}
+                        selfCharacterId={segSelfId}
+                        galleryIndex={galleryIndex}
+                      />
+                    </div>
+                  ),
+                )}
               </div>
               {segReactionRow && <div className="mari-message-reactions-row pl-14 mt-1">{segReactionRow}</div>}
             </Fragment>
@@ -500,7 +506,7 @@ export function ConversationMessageGrouped({
         <div {...cardCssProps}>
           {/* Streaming cursor */}
           {isStreaming && (
-            <span className="ml-14 inline-block h-4 w-[0.125rem] animate-pulse rounded-full bg-[var(--foreground)]/50" />
+            <span className="ml-14 mari-writing-caret inline-block h-4 w-[0.125rem] rounded-full bg-[var(--foreground)]/50" />
           )}
 
           {!isHiddenCollapsed && (
@@ -514,7 +520,6 @@ export function ConversationMessageGrouped({
 
           {!isHiddenCollapsed && (
             <>
-              {/* Image attachments */}
               <div data-context-menu-message-target className="ml-14 w-fit max-w-full">
                 <ConversationMessageAttachments
                   attachments={extra.attachments ?? []}
@@ -533,7 +538,6 @@ export function ConversationMessageGrouped({
       <MessageMarkIndicators message={message} className="px-1" />
       {reactionRow}
 
-      {/* Action bar */}
       {(!hideActions || hasReasoning) && (
         <ConversationMessageActions
           message={message}

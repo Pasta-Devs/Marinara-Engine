@@ -57,7 +57,7 @@ export const SPRITES_EXPRESSION_SHEET: PromptOverrideKeyDef<SpritesExpressionShe
       `solid white background, thin straight borders or clean gutters separating every cell,`,
       `same character in every cell, same outfit, same camera distance, same lighting, consistent art style,`,
       `expressions left-to-right top-to-bottom, one cell per expression, no duplicates and none missing: ${ctx.expressionList},`,
-      `${ctx.appearance},`,
+      ctx.appearance && `${ctx.appearance},`,
       `each cell shows one head-and-shoulders portrait with the requested facial expression, centered with no cropping,`,
       `do not make one large portrait, do not make a poster, comic page, collage, diagonal layout, or merged composition,`,
       `all cells same size, perfectly aligned, no overlapping, no merged cells, no blank cells,`,
@@ -106,11 +106,13 @@ export const SPRITES_SINGLE_PORTRAIT: PromptOverrideKeyDef<SpritesSinglePortrait
       `single character portrait sprite, one character only,`,
       `head and shoulders portrait, centered in frame, no cropping,`,
       `solid white studio background,`,
-      `${ctx.appearance},`,
+      ctx.appearance && `${ctx.appearance},`,
       `facial expression: ${ctx.expression},`,
       `anime/game sprite style, consistent character design,`,
       `no grid, no panel borders, no text, no labels, no watermark`,
-    ].join(" "),
+    ]
+      .filter(Boolean)
+      .join(" "),
   exampleContext: {
     appearance: "auburn hair, green eyes, leather jacket",
     expression: "neutral",
@@ -192,11 +194,13 @@ export const SPRITES_SINGLE_FULL_BODY: PromptOverrideKeyDef<SpritesSingleFullBod
       `centered in frame with generous empty space above the head and below the feet, character occupies no more than 76% of the canvas height,`,
       `no waist-up crop, no portrait framing, no close-up, no missing legs or feet,`,
       `solid white studio background,`,
-      `${ctx.appearance},`,
+      ctx.appearance && `${ctx.appearance},`,
       `pose/action: ${ctx.pose},`,
       `anime/game sprite style, consistent character design,`,
       `no grid, no panel borders, no text, no labels, no watermark`,
-    ].join(" "),
+    ]
+      .filter(Boolean)
+      .join(" "),
   exampleContext: {
     appearance: "auburn hair, green eyes, leather jacket",
     pose: "idle",
@@ -256,7 +260,7 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
       fillerCount > 0
         ? `fill the remaining ${fillerCount} cells with neutral idle full-body filler sprites; filler cells are ignored after slicing,`
         : undefined,
-      `${ctx.appearance},`,
+      ctx.appearance && `${ctx.appearance},`,
       `each cell shows one complete full-body character from head to toe, centered upright, feet visible, no cropping,`,
       `the character must use no more than 78% of the cell height; leave at least 10% empty padding above the head and 12% empty padding below the feet inside every cell,`,
       `feet and shoes must be clearly above the bottom border or gutter, especially in the final row, never touching or cut by the cell edge,`,
@@ -293,9 +297,9 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
  */
 export const SPRITES_FULL_BODY_FRAMING: PromptOverrideKeyDef<Record<string, never>> = {
   key: "sprites.fullBodyFraming",
-  label: "Full-Body Sprite Framing",
+  label: "Full-body sprite framing",
   description:
-    "Sprites → Full-body → Generate Sprites: the framing rule added after every full-body sprite prompt, single pictures and sheets. Save it blank to add nothing; the full-body negative tags stay.",
+    "Sprites → Full-body → Generate sprites: the framing rule added after every full-body sprite prompt, single pictures and sheets. Save it blank to add nothing; the full-body negative tags stay.",
   allowEmpty: true,
   variables: [],
   defaultBuilder: () =>

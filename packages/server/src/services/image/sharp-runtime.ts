@@ -1,3 +1,5 @@
+import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { getSharp as loadSharp } from "../../utils/sharp.js";
 
 // Kept untyped: utils/sharp.ts's SharpFn type finds 3 errors in callers (tile-pack-images, sprites) to fix separately.
@@ -15,6 +17,14 @@ export async function getSharp(): Promise<SharpFn> {
     "Image processing is unavailable on this platform (native 'sharp' module could not be loaded). " +
       "Sprite generation and background removal are disabled.",
   );
+}
+
+/**
+ * What to throw where sharp is missing: on a phone, whose build has none, that `feature` is not available there;
+ * elsewhere `message`, since sharp failed to load.
+ */
+export function withoutSharpError(feature: string, message: string): Error {
+  return getHostCapabilities().imageProcessing ? new Error(message) : new NotAvailableOnDeviceError(feature);
 }
 
 export type RgbColor = { red: number; green: number; blue: number };

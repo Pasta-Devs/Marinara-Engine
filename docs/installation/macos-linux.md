@@ -1,5 +1,7 @@
 # macOS / Linux Installation Guide
 
+> **Note:** For a new install, use the [desktop app](desktop-app.md). It needs no Node.js, Git or browser, and it can copy your data from an install you already have. A later release removes the `start.sh` launcher; see [Move an existing install into an app](../UPGRADING.md#move-an-existing-install-into-an-app). Running Marinara headless (without a window), for example on a server, stays supported with [Docker or Podman](containers.md). The [manual setup](#manual-setup-without-the-launcher) stays.
+
 Install Marinara Engine on a Mac or a Linux computer and start it with the `start.sh` launcher. Marinara then runs on your own computer.
 
 ## Before you start
@@ -90,8 +92,8 @@ If it did not work:
 
 Each time you run `./start.sh` from a Git download, the launcher:
 
-1. Checks for a newer version and updates if it finds one.
-2. Checks Node.js and the right pnpm version.
+1. Checks Node.js and the right pnpm version.
+2. Checks for a newer version and updates if it finds one.
 3. Installs missing parts and rebuilds the app if the code changed.
 4. Starts the server and opens your browser.
 
@@ -107,7 +109,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Update Marinara
 
-Running `./start.sh` updates Marinara first. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. For skipping an update, the in-app **Apply Update** button and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#macos-and-linux).
+Running `./start.sh` updates Marinara first. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. For skipping an update, the in-app **Apply update** button and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 ## Manual setup without the launcher
 
@@ -186,6 +188,7 @@ For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 ## Related guides
 
 - [Marinara Engine Installation](../INSTALLATION.md)
+- [Desktop App Installation Guide](desktop-app.md)
 - [Upgrading Marinara Engine](../UPGRADING.md)
 - [Remote Access: Login and IP Allowlist](../REMOTE_ACCESS.md)
 - [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md)

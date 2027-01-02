@@ -6,6 +6,7 @@ import { FLOAT_VIEW_CHANGE_EVENT } from "../ui/use-snap-float";
 import { GlobalOmnibar } from "./GlobalOmnibarHost";
 import { EditorFloatHost } from "./EditorFloatHost";
 import { PanelFloatHosts } from "./PanelFloatHosts";
+import { LibraryFullscreen } from "./LibraryFullscreen";
 import { usePanelFloatAvailable } from "./PanelFloatHost";
 import { PanelHomes, PanelSlot } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
@@ -35,6 +36,7 @@ import {
 } from "../../stores/ui.store";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
+import { observeAddedElements } from "../../lib/observe-added-elements";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
 import { useChatUnreadHydration } from "../../hooks/use-chat-unread-hydration";
@@ -45,22 +47,29 @@ import { useIdleDetection } from "../../hooks/use-idle-detection";
 import { dispatchChatVisualViewportChange } from "../../hooks/use-visual-viewport-chat-bottom";
 import { useKeepFocusedFieldAboveKeyboard } from "../../hooks/use-keep-focused-field-above-keyboard";
 import { usePageActivity } from "../../hooks/use-page-activity";
-import { useCapabilityAgentRegistry, useCapabilityClientModules } from "../../hooks/use-capability-packages";
+import {
+  isInstalledCapabilityStarting,
+  useCapabilityAgentRegistry,
+  useCapabilityClientModules,
+} from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { FeatureAgentDetailHost } from "../agents/FeatureAgentDetailHost";
-import { getCssBackgroundStyle } from "../../lib/css-colors";
+import { getCssBackgroundStyle, isOpaqueCssPaint } from "../../lib/css-colors";
 import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
-import { isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { deepActiveElement, isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { isIntroductionOpen } from "../../lib/ai-introduction-state";
 import { cn } from "../../lib/utils";
 import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap-dock-layout";
 import { MARI_DOCK_ID } from "../../lib/mari-float-layout";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
+import { isInPhoneApp } from "../../lib/phone-app";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import { resolveTrackerPanelContentScale, resolveTrackerPanelDesktopWidth } from "../../lib/tracker-panel-layout";
 import {
+  canOpenDetachedWindow,
   closeDetachedWindow,
   openDetachedWindow,
   DetachedWindow,
@@ -96,9 +105,6 @@ const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) =>
 const CardEditorScreen = preloadedLazy(() =>
   import("../cards/CardEditorScreen").then((module) => module.CardEditorScreen),
 );
-const CharacterLibraryView = preloadedLazy(() =>
-  import("../characters/CharacterLibraryView").then((module) => module.CharacterLibraryView),
-);
 const AgentCatalogView = preloadedLazy(() =>
   import("../agents/AgentCatalogView").then((module) => module.AgentCatalogView),
 );
@@ -127,6 +133,9 @@ const TrackerDataSidebar = lazy(() =>
 );
 const ChatNotificationBubbles = lazy(() =>
   import("../chat/ChatNotificationBubbles").then((module) => ({ default: module.ChatNotificationBubbles })),
+);
+const AiIntroduction = lazy(() =>
+  import("../onboarding/AiIntroduction").then((module) => ({ default: module.AiIntroduction })),
 );
 const OnboardingTutorial = lazy(() =>
   import("../onboarding/OnboardingTutorial").then((module) => ({ default: module.OnboardingTutorial })),
@@ -209,8 +218,7 @@ const MOBILE_SHELL_INSET_LEFT = "calc(var(--mari-shell-inset-left) + var(--mari-
 const MOBILE_SHELL_INSET_RIGHT = "calc(var(--mari-shell-inset-right) + var(--mari-dock-right, 0px))";
 const MOBILE_SHELL_PANEL_X_CLASS =
   "left-[calc(var(--mari-shell-inset-left)+var(--mari-dock-left,0px))] right-[calc(var(--mari-shell-inset-right)+var(--mari-dock-right,0px))]";
-const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS =
-  "pb-[min(max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.5rem),3rem)]";
+const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS = "pb-[min(max(var(--mari-bottom-clearance),0.5rem),3.75rem)]";
 const CENTER_COMPACT_WIDTH = 768;
 const CENTER_COMPACT_HYSTERESIS = 80;
 const CENTER_COMPACT_SCAN_DEPTH = 6;
@@ -248,13 +256,6 @@ function readVisibleElementRect(element: HTMLElement) {
   const rect = element.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0 || window.getComputedStyle(element).display === "none") return null;
   return rect;
-}
-
-/** The focused element, looking inside open shadow roots (a field in one leaves its host as document.activeElement). */
-function deepActiveElement(): Element | null {
-  let active = document.activeElement;
-  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-  return active;
 }
 
 function getViewportWidth() {
@@ -350,6 +351,8 @@ export function AppShell({
   const musicDjInstalled = (installedCapabilities.data ?? []).some(
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
+  // ponytail: any starting package holds the fallback; a saved source does not say which package registers it.
+  const packagesStarting = (installedCapabilities.data ?? []).some(isInstalledCapabilityStarting);
   const activeMusicSource = useUIStore((state) => state.musicPlayerSource);
   const musicPlayerEnabled = useUIStore((state) => state.musicPlayerEnabled);
   const musicSourcesRevision = useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
@@ -357,7 +360,7 @@ export function AppShell({
   // to a player that mounts so the music surface never sits on a source that cannot play. Without Music DJ only another
   // package's source mounts; with none, the saved source waits for its package or Music DJ.
   useEffect(() => {
-    if (!musicPlayerEnabled || !activeMusicSource.startsWith("package:")) return;
+    if (packagesStarting || !musicPlayerEnabled || !activeMusicSource.startsWith("package:")) return;
     if (getPackageMusicSource(activeMusicSource)) return;
     const timer = window.setTimeout(() => {
       const current = useUIStore.getState().musicPlayerSource;
@@ -366,7 +369,7 @@ export function AppShell({
       if (fallback) useUIStore.getState().setMusicPlayerSource(fallback);
     }, 5000);
     return () => window.clearTimeout(timer);
-  }, [activeMusicSource, musicPlayerEnabled, musicSourcesRevision, musicDjInstalled]);
+  }, [activeMusicSource, musicPlayerEnabled, musicSourcesRevision, musicDjInstalled, packagesStarting]);
   // The package source's one lifecycle owner: the desktop and phone players only draw its controls.
   usePackageMusicLifecycle();
 
@@ -435,6 +438,8 @@ export function AppShell({
     // step by step, which moved the chat behind in 5-8 jumps.
     let keyboardDismissed = false;
     let dismissTimer = 0;
+    // Set once an iPhone or iPad is turned with its keyboard up, until no text field has the focus any more.
+    let turnedWhileTyping = false;
     const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || matchesMediaQuery("(any-pointer: coarse)");
     const isIosWebKit = isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
     // An iPhone Home Screen app: no browser toolbars, so the layout viewport is the whole screen the app may use.
@@ -442,6 +447,8 @@ export function AppShell({
       isIosWebKit &&
       (matchesMediaQuery("(display-mode: standalone)") ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
+    // That app and the iPhone app have the window to themselves. Safari's outerHeight has its toolbars in it.
+    const ownsIosWindow = isIosHomeScreenApp || (isIosWebKit && isInPhoneApp());
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
     const updateVisualViewportGeometry = () => {
       if (frame) cancelAnimationFrame(frame);
@@ -481,6 +488,10 @@ export function AppShell({
         }
         previousLayoutHeight = currentLayoutHeight;
         largestViewportHeight = Math.max(largestViewportHeight, unzoomedHeight);
+        // The keyboard stays up through a turn, and iOS 27 leaves it out of innerHeight and clientHeight too. Only
+        // outerHeight, the whole window, still tells the keyboard from a lower screen.
+        turnedWhileTyping &&= isTypingTarget(deepActiveElement());
+        if (turnedWhileTyping) largestViewportHeight = window.outerHeight;
         const keyboardReported = supportsVirtualKeyboard && largestViewportHeight - unzoomedHeight >= 80;
         // Stays set until the keyboard is fully down, so its last steps do not move the app either.
         if (largestViewportHeight - unzoomedHeight < 2 || isTypingTarget(deepActiveElement())) {
@@ -547,6 +558,7 @@ export function AppShell({
     const refreshAfterOrientationChange = () => {
       orientationTimers.forEach((timer) => window.clearTimeout(timer));
       orientationTimers = [];
+      turnedWhileTyping ||= ownsIosWindow && root.hasAttribute("data-mari-software-keyboard-open");
       const resetViewportBaseline = () => {
         // A shorter landscape viewport is not necessarily a software keyboard.
         // Re-establish the baseline while browser chrome and safe areas settle.
@@ -678,6 +690,8 @@ export function AppShell({
   const trackerPanelBackgroundStyle = trackerPanelHasCustomBackground
     ? getCssBackgroundStyle(trackerPanelBackgroundColor)
     : undefined;
+  // A blur nobody can see: the GPU still worked it out again for every frame the scene under the panel changed.
+  const trackerPanelShowsScene = !isOpaqueCssPaint(trackerPanelBackgroundColor);
 
   // Use the same available-width decision as navigation and back dismissal.
   const [isMobile, setIsMobile] = useState(isMobileShellViewport);
@@ -756,7 +770,6 @@ export function AppShell({
     const preload = () => {
       for (const view of [
         CardEditorScreen,
-        CharacterLibraryView,
         LorebookEditor,
         PresetEditor,
         ProfileEditor,
@@ -879,7 +892,7 @@ export function AppShell({
   const debouncedCheckOverflow = useCallback(() => {
     if (overflowTimerRef.current) clearTimeout(overflowTimerRef.current);
     // Measured at the start of a frame, where the browser lays the page out anyway; a bare timer
-    // forced an extra full restyle between React's commits (each Chat settings open paid one).
+    // would force an extra full restyle between React's commits.
     overflowTimerRef.current = setTimeout(() => window.requestAnimationFrame(checkOverflow), 100);
   }, [checkOverflow]);
 
@@ -901,8 +914,6 @@ export function AppShell({
   }, [debouncedCheckOverflow]);
 
   const characterDetailId = useUIStore((s) => s.characterDetailId);
-  const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
-  const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
   const agentCatalogOpen = useUIStore((s) => s.agentCatalogOpen);
   const lorebookDetailId = useUIStore((s) => s.lorebookDetailId);
   const presetDetailId = useUIStore((s) => s.presetDetailId);
@@ -916,6 +927,15 @@ export function AppShell({
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
   const gameAssetsBrowserOpen = useUIStore((s) => s.gameAssetsBrowserOpen);
   const hasCompletedOnboarding = useUIStore((s) => s.hasCompletedOnboarding);
+  // The first-run tour opens over Home (OnboardingTutorial). On a phone or tablet Chats is a sheet over Home and open by
+  // default, so it closes here before the first paint, while the tour's code still loads, and never shows behind it.
+  useLayoutEffect(() => {
+    if (hasCompletedOnboarding || !isMobileShellViewport()) return;
+    setSidebarOpen(false);
+    closeRightPanel();
+  }, [closeRightPanel, hasCompletedOnboarding, setSidebarOpen]);
+  // #11696: its code loads only for a new install that is asked, and while it runs.
+  const introductionOpen = useUIStore((s) => s.settingsSyncReady && isIntroductionOpen(s));
   const activeChatId = useChatStore((s) => s.activeChatId);
   // Home remembers its tab for Back from an editor; opening a chat starts it over on the first tab, as leaving Home did.
   useEffect(() => {
@@ -1142,8 +1162,6 @@ export function AppShell({
     <ProfileEditor />
   ) : characterDetailId ? (
     <CardEditorScreen key={`character:${characterDetailId}`} library="character" id={characterDetailId} />
-  ) : characterLibraryOpen ? (
-    <CharacterLibraryView key={cardLibraryKind} />
   ) : agentCatalogOpen ? (
     <AgentCatalogView />
   ) : lorebookDetailId ? (
@@ -1290,7 +1308,14 @@ export function AppShell({
   }, [trackerPanelDockToEdge]);
 
   useLayoutEffect(() => {
-    if (shellOverlayMode || trackerPanelVisible || !trackerPanelSurfaceAvailable) return;
+    if (
+      shellOverlayMode ||
+      trackerPanelVisible ||
+      !trackerPanelSurfaceAvailable ||
+      !trackerPanelEnabled ||
+      !trackerPanelOpen
+    )
+      return;
 
     let frame = 0;
     let discoveryObserver: MutationObserver | null = null;
@@ -1324,8 +1349,7 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, TRACKER_PANEL_TOGGLE_SELECTOR, scheduleUpdate);
     }
     window.addEventListener("resize", scheduleUpdate);
     return () => {
@@ -1343,6 +1367,8 @@ export function AppShell({
     shellOverlayMode,
     trackerPanelSurfaceAvailable,
     trackerPanelVisible,
+    trackerPanelEnabled,
+    trackerPanelOpen,
     updateTrackerPanelToggleAnchor,
   ]);
 
@@ -1384,8 +1410,11 @@ export function AppShell({
 
     scheduleUpdate();
     if (mainRef.current) {
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(
+        mainRef.current,
+        `${TOP_BAR_SELECTOR}, ${TRACKER_PANEL_ANCHOR_SELECTOR}`,
+        scheduleUpdate,
+      );
     }
     window.addEventListener("resize", scheduleUpdate);
     return () => {
@@ -1454,8 +1483,7 @@ export function AppShell({
     // measure, so a miss re-arms it; otherwise the panel would stay unmeasured and hidden (#7188).
     const discoverChatColumn = () => {
       if (discoveryObserver || !mainRef.current) return;
-      discoveryObserver = new MutationObserver(() => scheduleUpdate());
-      discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
+      discoveryObserver = observeAddedElements(mainRef.current, ROLEPLAY_CHAT_COLUMN_SELECTOR, scheduleUpdate);
     };
     function scheduleUpdate() {
       if (frame) window.cancelAnimationFrame(frame);
@@ -1523,7 +1551,11 @@ export function AppShell({
               queuePersonaPortraitSave={queuePersonaPortraitSave}
               flushPersonaPortraitSave={flushPersonaPortraitSave}
               onToggleDetached={
-                trackerPanelDetached ? dockTrackerPanel : shellOverlayMode ? undefined : detachTrackerPanel
+                trackerPanelDetached
+                  ? dockTrackerPanel
+                  : shellOverlayMode || !canOpenDetachedWindow()
+                    ? undefined
+                    : detachTrackerPanel
               }
             />
           </Suspense>
@@ -1567,7 +1599,8 @@ export function AppShell({
         data-tracker-size-profile={trackerPanelSizeProfile}
         aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
         className={cn(
-          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-2xl transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:block",
+          trackerPanelShowsScene && "backdrop-blur-2xl",
           side === "left" ? "rounded-r-xl" : "rounded-l-xl",
         )}
         style={{
@@ -1613,7 +1646,6 @@ export function AppShell({
           : undefined
       }
     >
-      {/* Y2K decorative stars */}
       {showAmbientDecor && (
         <>
           <div className="y2k-star hidden md:block" style={{ top: "10%", left: "5%", animationDelay: "0s" }} />
@@ -1624,7 +1656,6 @@ export function AppShell({
         </>
       )}
 
-      {/* Mobile navigation backdrop */}
       {mobileNavigationPanel && (
         <div
           className={cn(
@@ -1639,7 +1670,6 @@ export function AppShell({
         />
       )}
 
-      {/* Center content */}
       <main
         ref={mainRef}
         data-tour="chat-area"
@@ -1772,7 +1802,6 @@ export function AppShell({
 
       {trackerPanelPortal}
 
-      {/* Overlay tracker panel backdrop */}
       {trackerPanelVisible && shellOverlayMode && (
         <div
           className={cn(
@@ -1784,7 +1813,6 @@ export function AppShell({
         />
       )}
 
-      {/* Overlay tracker panel */}
       {shellOverlayMode && (
         <AnimatePresence mode="wait">
           {trackerPanelVisible && (
@@ -1800,7 +1828,9 @@ export function AppShell({
               data-component="TrackerDataSidebarMobile"
               aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
               className={cn(
-                "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-xl",
+                // contain: layout keeps the sheet the frame for fixed content in it, as its blur does when it has one.
+                "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] [contain:layout]",
+                trackerPanelShowsScene && "backdrop-blur-xl",
                 MOBILE_SHELL_PANEL_TOP_CLASS,
                 MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
                 MOBILE_SHELL_PANEL_X_CLASS,
@@ -1909,7 +1939,7 @@ export function AppShell({
             )}
             style={{ width: liveSidebarWidth }}
           >
-            {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel, as it always did. */}
+            {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel. */}
             <div
               data-component="ChatSidebarPanel"
               aria-hidden={desktopSidebarPanel !== "chats"}
@@ -1995,6 +2025,11 @@ export function AppShell({
           <OnboardingTutorial />
         </Suspense>
       )}
+      {introductionOpen && (
+        <Suspense fallback={null}>
+          <AiIntroduction />
+        </Suspense>
+      )}
       {/* Room for each floating window docked at a side (#9818, #10004); the window is drawn over it (Prof. Mari by
           the omnibar). Outside the sidebar, outermost first (FLOAT_DOCK_ORDER), so where a dock sits never depends
           on the sidebar. The window's own drag resizes its room by hand (floatDockSpace). Its width is a variable,
@@ -2011,6 +2046,7 @@ export function AppShell({
         />
       ))}
       <PanelFloatHosts />
+      <LibraryFullscreen />
       <PanelHomes />
       <GlobalOmnibar />
       <div data-component="MobileMusicWidgetLayer" className="contents">

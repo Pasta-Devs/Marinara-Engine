@@ -1,5 +1,6 @@
-import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { gameCardIds, withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardDetails } from "../../hooks/use-chat-cards";
+import { CardDetailsError } from "../../components/characters/CardDetailsError";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -86,6 +87,7 @@ import {
   canBuildPersona,
   getRelevantCardVariables,
   hasOnboardingContent,
+  personaViewOfCard,
   readCardOnboarding,
   DEFAULT_GAME_DICE_POOL_AGE_TURNS as DEFAULT_DICE_POOL_AGE_TURNS,
   DEFAULT_GAME_DICE_POOL_WINDOW as DEFAULT_DICE_POOL_WINDOW,
@@ -114,7 +116,7 @@ import { AgentSuiteModal } from "./agents/AgentSuiteModal";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import { CHAT_SETTINGS_SURFACES } from "./chat-settings-surfaces";
-import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -170,6 +172,8 @@ import {
   normalizeManualTrackerAgentTypes,
   normalizeAgentPhaseForType,
   normalizeChatSummaryEntries,
+  gamePlaysCya,
+  marinaraPlaysCya,
   rulesetCombatStyle,
   rulesetCombatStyles,
 } from "@marinara-engine/shared";
@@ -211,7 +215,7 @@ const ActiveLorebookEntriesContent = lazy(() =>
 
 const DRAWER_WINDOW_SCROLL_AREA = cn(NEUTRAL_PANEL_SCROLL_AREA, "@container");
 
-/** Chat tools that used to be top buttons, which only the chat surface can fill. */
+/** Chat tools only the chat surface can fill. */
 export interface ChatSettingsTools {
   /** Roleplay: the Chat Summary drawer. */
   summary?: ReactNode;
@@ -237,7 +241,7 @@ interface ChatSettingsDrawerProps {
     | "summary"
     | "active-context"
     | "message-search"
-    // R2: the reply checkup's links to Max output tokens and the lorebook token budget.
+    // The reply checkup's links to Max output tokens and the lorebook token budget.
     | "advanced-parameters"
     | "lorebooks"
     // The agents panel's "In this chat" rows: opens Agents at that agent's menu.
@@ -261,17 +265,6 @@ interface ChatSettingsDrawerProps {
   onOpenScheduleEditor?: (characterId: string, options?: { initialDay?: string | null }) => void;
   /** Optional host-managed handler for the Preset Variables modal (used by ChatCommonOverlays). */
   onOpenChoiceModal?: (presetId: string | null) => void;
-}
-
-// Opening Chat settings read every card's onboarding JSON again; cache it per card object (the
-// query cache keeps a card's identity until it changes), checked against the same data string.
-const cardOnboardingCache = new WeakMap<object, { data: string; value: ReturnType<typeof readCardOnboarding> }>();
-function readCardOnboardingCached(character: { data: string }) {
-  const cached = cardOnboardingCache.get(character);
-  if (cached && cached.data === character.data) return cached.value;
-  const value = readCardOnboarding(character.data);
-  cardOnboardingCache.set(character, { data: character.data, value });
-  return value;
 }
 
 export function ChatSettingsDrawer({
@@ -324,7 +317,7 @@ export function ChatSettingsDrawer({
   const setTrackerPanelEnabled = useUIStore((s) => s.setTrackerPanelEnabled);
   const resetView = useFloatingWindowStore((s) => s.resetView);
 
-  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacterListRows({ includeBuiltIn: true });
   const { data: lorebooks } = useLorebooks();
   const { data: presets } = usePresets();
   const { data: defaultPromptPreset } = useDefaultPreset();
@@ -428,23 +421,34 @@ export function ChatSettingsDrawer({
         : null,
     [chat.connectionId, connections, gameContextMessagesQuery.data, isGame, showContextUsage, sidecarMaxContext],
   );
-  const { data: allPersonas } = usePersonas();
+  const { data: allPersonas, isError: personasFailed } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
   // field alternatives: a card moved to Characters must not come back into the Personas list.
   const playerId = chatPlayerCardId(chat);
   const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
   const { data: chatPersona } = usePersona(personaPlayerId, { inChat: true });
-  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
     [chat.characterIds],
   );
 
-  const chatCards = useCardsByIds(chatCharIds, open);
+  const detailIds = [...chatCharIds];
+  if (playerId && !personaPlayerId && (allPersonas || personasFailed)) detailIds.push(playerId);
+  if (isGame) detailIds.push(...gameCardIds(metadata));
+  const { data: chatCards, failed: failedCards, retryFailed } = useCardDetails(detailIds, open);
+  const fallbackPlayer = personasFailed && !allPersonas ? chatCards.find((card) => card.id === playerId) : undefined;
+  const personas = useMemo(
+    () =>
+      withChatPersona(
+        allPersonas,
+        fallbackPlayer?.library === "persona" ? personaViewOfCard(fallbackPlayer) : chatPersona,
+      ),
+    [allPersonas, chatPersona, fallbackPlayer],
+  );
   const allCharacters = useMemo(
-    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    () => mergeCardsById<{ id: string; data: unknown }>(chatCards, libraryCharacters ?? []),
     [libraryCharacters, chatCards],
   );
 
@@ -460,8 +464,7 @@ export function ChatSettingsDrawer({
   // Unset follows the character switch, so a chat with coloring off stays unchanged.
   const colorPersonaInlineNames = resolvePersonaInlineNames(metadata.colorPersonaInlineNames, colorInlineNames);
   const activeCardsHaveCss = useMemo(() => {
-    if (!allCharacters) return false;
-    const byId = new Map((allCharacters as Array<{ id: string; data: unknown }>).map((c) => [c.id, c]));
+    const byId = new Map((chatCards as Array<{ id: string; data: unknown }>).map((c) => [c.id, c]));
     return chatCharIds.some((id) => {
       const row = byId.get(id);
       if (!row) return false;
@@ -476,7 +479,7 @@ export function ChatSettingsDrawer({
       const notes = (parsed as { creator_notes?: string }).creator_notes;
       return typeof notes === "string" && extractCreatorNotesCss(notes).css.trim().length > 0;
     });
-  }, [allCharacters, chatCharIds]);
+  }, [chatCards, chatCharIds]);
   // Unset chat choices inherit the selected preset; explicit choices remain overrides.
   const presetScopedRegexMode = resolveScopedRegexMode(
     promptPresetOptions.find((preset) => preset.id === chat.promptPresetId)?.scopedRegexMode,
@@ -718,6 +721,7 @@ export function ChatSettingsDrawer({
       (metadata.gameCombatStyle as GameCombatStyle | undefined) ??
         (metadata.gameSetupConfig?.combatStyle as GameCombatStyle | undefined),
       listCombatStyles(),
+      { marinara: marinaraPlaysCya(metadata) },
     ),
   );
   const selectedGameGmPromptTemplateId = useMemo(() => {
@@ -742,19 +746,16 @@ export function ChatSettingsDrawer({
     [chatCharIds, characters],
   );
 
-  // One parse pass over every card, shared by the available-list badge, the
-  // persona rows and the in-chat question action. The gate is the wizard's:
-  // onboarding is enabled and offers something. A card that is enabled but empty
-  // never shows a marker or a row.
+  // The picker badge comes from the catalog. Only the cast needs full onboarding data.
   const onboardingByCharacterId = useMemo(() => {
     const byId = new Map<string, CardOnboarding>();
-    for (const character of characters) {
-      const cardOnboarding = readCardOnboardingCached(character);
+    for (const character of chatCards) {
+      const cardOnboarding = readCardOnboarding(character.data);
       if (!cardOnboarding?.onboarding.enabled || !hasOnboardingContent(cardOnboarding.onboarding)) continue;
       byId.set(character.id, cardOnboarding);
     }
     return byId;
-  }, [characters]);
+  }, [chatCards]);
 
   // Every character in this chat whose card can build a persona from interactive
   // onboarding. Roleplay and Conversation, like their setup wizards; Game Mode's
@@ -866,10 +867,25 @@ export function ChatSettingsDrawer({
   // A card just added to this chat. Its questions (if it has any) come before its
   // greeting, so the greeting waits here until the chat reports the card and the
   // answers the server seeded for it.
-  const [pendingAddedCard, setPendingAddedCard] = useState<{
-    charId: string;
-    greeting: FirstMesConfirm | null;
-  } | null>(null);
+  const [pendingAddedId, setPendingAddedId] = useState<string | null>(null);
+  const pendingAddedCard = useMemo(() => {
+    const char = chatCards.find((card) => card.id === pendingAddedId);
+    if (!char) return null;
+    const { greetings, dialogueColor } = readCharacterGreetings(char.data);
+    return {
+      charId: char.id,
+      greeting:
+        !isConversation && greetings.length > 0
+          ? {
+              charId: char.id,
+              charName: parseCharacterDisplayData(char).name,
+              dialogueColor,
+              greetings,
+              selectedIndex: 0,
+            }
+          : null,
+    };
+  }, [chatCards, isConversation, pendingAddedId]);
   // The player's answers to this card's questions, read live from the chat so the
   // dialog shows what was just saved once the chat refreshes. Marked in the previews.
   const greetingAnswerValues = useMemo(
@@ -1005,7 +1021,7 @@ export function ChatSettingsDrawer({
         },
       );
       clearRemovedCharacterMetadata(charId);
-      setPendingAddedCard((pending) => (pending?.charId === charId ? null : pending));
+      setPendingAddedId((pending) => (pending === charId ? null : pending));
     } else {
       current.push(charId);
       updateChat.mutate(
@@ -1013,20 +1029,7 @@ export function ChatSettingsDrawer({
         {
           onSuccess: () => {
             syncGamePartyMetadata(current);
-            const char = characters.find((c) => c.id === charId);
-            if (!char) return;
-            // A DM has no greeting, but the card's questions are still asked.
-            const { greetings, dialogueColor } = isConversation
-              ? { greetings: [], dialogueColor: undefined }
-              : readCharacterGreetings(char.data);
-            // The card's questions (if any) open first; the effect below then shows the greeting.
-            setPendingAddedCard({
-              charId,
-              greeting:
-                greetings.length > 0
-                  ? { charId, charName: charName(char), dialogueColor, greetings, selectedIndex: 0 }
-                  : null,
-            });
+            setPendingAddedId(charId);
           },
         },
       );
@@ -1321,14 +1324,16 @@ export function ChatSettingsDrawer({
   }, [onboardingQuestionsCharacterId, onboardingQuestionsTarget]);
   useEffect(() => {
     setOnboardingQuestionsCharacterId(null);
-    setPendingAddedCard(null);
+    setPendingAddedId(null);
   }, [chat.id]);
-  // A card added to this chat: wait until the chat itself lists it. That is when
-  // `chat` carries both the new roster and the answers the server seeded for the
-  // card, so the questions window opens on them (it reads them once, on mount) and
-  // the stale-id effect above doesn't close it for a card it can't see yet. The
-  // card list is already loaded here (the card was picked from it), so whether it
-  // has questions is known without waiting on anything else.
+  const addedCardFailed = failedCards.some((card) => card.id === pendingAddedId);
+  useEffect(() => {
+    if (!addedCardFailed) return;
+    setPendingAddedId(null);
+    setShowCharPicker(false);
+    toast.error(localizeUi("characters.details.addedLoadFailed"));
+  }, [addedCardFailed, localizeUi]);
+  // Wait for both the added card's details and the chat's freshly seeded answers.
   useEffect(() => {
     if (!pendingAddedCard || !chatCharIds.includes(pendingAddedCard.charId)) return;
     if (onboardingCardQuestionsById.has(pendingAddedCard.charId)) {
@@ -1336,14 +1341,14 @@ export function ChatSettingsDrawer({
       return;
     }
     if (pendingAddedCard.greeting) setFirstMesConfirm(pendingAddedCard.greeting);
-    setPendingAddedCard(null);
+    setPendingAddedId(null);
   }, [chatCharIds, onboardingCardQuestionsById, pendingAddedCard]);
   // The questions window is done (saved or backed out): the added card's greeting is next.
   const continueAddedCardGreeting = useCallback(
     (charId: string | null) => {
       if (!pendingAddedCard || pendingAddedCard.charId !== charId) return;
       if (pendingAddedCard.greeting) setFirstMesConfirm(pendingAddedCard.greeting);
-      setPendingAddedCard(null);
+      setPendingAddedId(null);
     },
     [pendingAddedCard],
   );
@@ -1460,7 +1465,7 @@ export function ChatSettingsDrawer({
     };
   }, [open]);
 
-  // "New" starts the builder from this chat's settings, persona and lorebooks (the old "Save as").
+  // "New" starts the builder from this chat's settings, persona and lorebooks.
   // The builder's open state stays here because the window's ignoreOutsidePointer reads it.
   const [profileBuilder, setProfileBuilder] = useState<ChatPreset | "new" | null>(null);
   useEffect(() => {
@@ -1666,6 +1671,8 @@ export function ChatSettingsDrawer({
         )}
       </div>
     ) : null;
+  // Both pickers wait until the added card's questions or greeting can open.
+  const roomRosterPending = roomRoster.isPending || pendingAddedId !== null;
   const charactersSectionProps = {
     chat,
     chatMode,
@@ -1680,13 +1687,12 @@ export function ChatSettingsDrawer({
     cardThemingControls,
     hostedRoom,
     changeRoomCharacters,
-    roomRosterPending: roomRoster.isPending,
+    roomRosterPending,
     // The drawer's own, so the picker shows busy while an add or remove it started is saving.
     updateChat,
     getCharacterInfo,
     charName,
     charTitle,
-    onboardingByCharacterId,
     onboardingCardQuestionsById,
     setOnboardingQuestionsCharacterId,
     rememberSettingsReturn,
@@ -1707,7 +1713,7 @@ export function ChatSettingsDrawer({
     chatCharacterCount,
     activeCardsHaveCss,
     cardThemingControls,
-    roomRosterPending: roomRoster.isPending,
+    roomRosterPending,
     // The drawer's own, so the picker shows busy while an add or remove it started is saving.
     updateChat,
     getCharacterInfo,
@@ -1784,6 +1790,11 @@ export function ChatSettingsDrawer({
         >
           {/* Search this chat's settings, and the sections pinned to Quick Access (#9955). */}
           <ChatSettingsFind mode={chatMode} connectedChatId={chat.connectedChatId} />
+          {failedCards.length > 0 && (
+            <div className="shrink-0 px-4 pt-2">
+              <CardDetailsError onRetry={retryFailed} />
+            </div>
+          )}
 
           {/* Settings profile bar — hidden in Game Mode. Scene chats keep it, but scene instructions stay chat-owned. */}
           {modeSettingsSurfaces.showSettingsProfiles && (
@@ -1858,7 +1869,6 @@ export function ChatSettingsDrawer({
             onConnectionChange={setConnection}
           />
 
-          {/* Roleplay prompt preset */}
           {modeSettingsSurfaces.promptSettingsSurface === "roleplay" && (
             <PromptPresetSection
               promptPresetId={chat.promptPresetId ?? null}
@@ -1957,7 +1967,6 @@ export function ChatSettingsDrawer({
             />
           )}
 
-          {/* Advanced Parameters */}
           <AdvancedParametersSection
             forceOpen={initialSection === "advanced-parameters"}
             metadata={metadata}
@@ -1991,7 +2000,6 @@ export function ChatSettingsDrawer({
           {/* Party (game mode) */}
           {isGame && <GamePartySection {...gamePartySectionProps} />}
 
-          {/* Persona */}
           {!isGame && <PersonaSection {...personaSectionProps} />}
 
           {/* Characters — only show added ones + add button */}
@@ -2021,11 +2029,13 @@ export function ChatSettingsDrawer({
           {/* Card field alternatives — hidden when no card in this chat has any */}
           <CardFieldAlternativesSection chat={chat} characters={characters} personas={personas} />
 
-          {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped. */}
+          {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped.
+              A Roleplay chat with one character gets its scenario override alone (#12052). */}
           <GroupChatSection
             key={`group-chat:${chat.id}`}
             sectionId={`${chatMode}-group-chat`}
-            visible={chatCharIds.length > 1 && modeSettingsSurfaces.showGroupChatControls}
+            visible={chatCharIds.length > 0 && modeSettingsSurfaces.showGroupChatControls}
+            isGroup={chatCharIds.length > 1}
             chat={chat}
             metadata={metadata}
             isConversation={isConversation}
@@ -2099,7 +2109,8 @@ export function ChatSettingsDrawer({
                     entryStateOverrides={metadata.entryStateOverrides}
                     lorebookId={inlineResourceEditor.id}
                     lorebookName={
-                      activeLorebooks.find((lorebook) => lorebook.id === inlineResourceEditor.id)?.name ?? "Lorebook"
+                      activeLorebooks.find((lorebook) => lorebook.id === inlineResourceEditor.id)?.name ??
+                      localizeUi("omnibar.categories.lorebook")
                     }
                     characterRows={characters}
                     onClose={() => setInlineResourceEditor(null)}
@@ -2152,7 +2163,6 @@ export function ChatSettingsDrawer({
             />
           )}
 
-          {/* Agents */}
           {modeSettingsSurfaces.agentSettingsSurface === "generation" &&
             (isGame ? (
               <GameAgentsSection
@@ -2268,6 +2278,7 @@ export function ChatSettingsDrawer({
               rulesetResolvesFights={rulesetResolvesFights}
               rulesetHasPositions={rulesetHasPositions}
               allowedStyles={allowedCombatStyles}
+              offersCya={gamePlaysCya(rulesetDefinition, { marinara: marinaraPlaysCya(metadata) })}
               onCombatStyleChange={(gameCombatStyle) => updateMeta.mutate({ id: chat.id, gameCombatStyle })}
               turnOrder={effectiveTurnOrder}
               onTurnOrderChange={(gameTacticalTurnOrder) => updateMeta.mutate({ id: chat.id, gameTacticalTurnOrder })}
@@ -2285,7 +2296,6 @@ export function ChatSettingsDrawer({
             />
           )}
 
-          {/* Memory Recall — Conversation */}
           {isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
           {/* Memory Recall — Roleplay and Game */}
@@ -2561,6 +2571,7 @@ export function ChatSettingsDrawer({
                         selfCharacterId={firstMesConfirm.charId}
                         answerValues={greetingAnswerValues}
                         answerTemplate={greeting.text}
+                        controls={false}
                       />
                     </button>
                   );

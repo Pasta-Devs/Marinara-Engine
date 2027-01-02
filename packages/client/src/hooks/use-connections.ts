@@ -8,6 +8,7 @@ import {
   modelReadsImages,
   MAX_PINNED_MODELS,
   parsePinnedModels,
+  REASONING_LIST_PROVIDERS,
   type ClaudeCodeStatus,
   type ConnectionBilling,
   type GenerationParameterKey,
@@ -26,6 +27,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
+import { askAfterPermissionRefusal } from "../lib/error-text";
 import { knowledgePageStatusKey } from "./use-knowledge-sources";
 import { useUIStore } from "../stores/ui.store";
 import type { LocalServer } from "../lib/local-servers";
@@ -51,13 +53,18 @@ export const connectionKeys = {
   defaultEmbedding: () => [...connectionKeys.all, "default-embedding"] as const,
   subscriptionUsage: (id: string) => [...connectionKeys.detail(id), "subscription-usage"] as const,
   moveCandidates: (id: string, accountId: string) => [...connectionKeys.all, "move-candidates", id, accountId] as const,
+  accessChecks: () => ["connection-access-check"] as const,
   accessCheck: (provider: string | null, baseUrl: string, apiKey: string, accountId: string | null) =>
-    ["connection-access-check", provider, baseUrl, apiKey, accountId] as const,
+    [...connectionKeys.accessChecks(), provider, baseUrl, apiKey, accountId] as const,
   localServers: () => ["local-servers"] as const,
   claudeCode: () => [...connectionKeys.all, "claude-code"] as const,
 };
 
 const DEFAULT_EMBEDDING_PATH = `/app-settings/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`;
+
+/** The queries of every chat that name its embedding model: Chat Summary vector counts and Memory Recall's source. */
+const dependsOnEmbeddingModel = ({ queryKey }: { queryKey: readonly unknown[] }) =>
+  queryKey.includes("summaryVectors") || queryKey.includes("embedding-source");
 
 /**
  * The Embeddings model may have changed: its default, the file page readiness that depends on it, and each chat's
@@ -67,7 +74,7 @@ export function invalidateEmbeddingDefault(qc: QueryClient) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: connectionKeys.defaultEmbedding() }),
     qc.invalidateQueries({ queryKey: knowledgePageStatusKey }),
-    qc.invalidateQueries({ predicate: (query) => query.queryKey.includes("summaryVectors") }),
+    qc.invalidateQueries({ predicate: dependsOnEmbeddingModel }),
   ]);
 }
 
@@ -157,6 +164,7 @@ export type CreateConnectionPayload = {
   imageService?: string | null;
   imageEndpointId?: string | null;
   imagePromptInstructions?: string | null;
+  imageReferenceConnectionId?: string | null;
   imageGenerationQuality?: ImageGenerationQuality;
   videoGenerationSource?: string | null;
   videoService?: string | null;
@@ -223,7 +231,7 @@ export function useIsConnectionSaving() {
           onChange();
         };
         // Only the newest event publishes: an older scheduled "done" would otherwise run after a later save started
-        // and ended, before that save's refetched list reached the page (review of #10110).
+        // and ended, before that save's refetched list reached the page (#10110).
         let latest = 0;
         const update = () => {
           const turn = ++latest;
@@ -237,7 +245,7 @@ export function useIsConnectionSaving() {
         const unsubscribe = qc.getMutationCache().subscribe(update);
         return () => {
           // A callback still queued when the subscription ends never publishes: it could clear the flag during the
-          // next subscription's save, before that save's list arrives (review of #10110).
+          // next subscription's save, before that save's list arrives (#10110).
           latest += 1;
           unsubscribe();
         };
@@ -262,8 +270,9 @@ export function useUpdateConnection() {
         qc.invalidateQueries({ queryKey: connectionAccountKeys.all }),
         // A new embedding model on the Embeddings connection changes which file pages are ready.
         qc.invalidateQueries({ queryKey: knowledgePageStatusKey }),
-        // Chat Summary vector counts name the embedding model and count vectors in its space.
-        qc.invalidateQueries({ predicate: (query) => query.queryKey.includes("summaryVectors") }),
+        // Chat Summary vector counts name the embedding model and count vectors in its space, and Memory Recall says
+        // when a chat's connection has none.
+        qc.invalidateQueries({ predicate: dependsOnEmbeddingModel }),
       ]),
   });
 }
@@ -445,8 +454,9 @@ export function useTestConnection(accountId?: string) {
       });
     },
     onError: (error, input) => {
+      if (askAfterPermissionRefusal(error)) return;
       recordTest(input, error instanceof Error ? error.message : String(error));
-      recordConnectionFailure(testId(input), "Test connection", error);
+      recordConnectionFailure(testId(input), translate("connections.actions.test"), error);
     },
     // A failed check still answers 200 with `success: false`.
     onSuccess: (result, input) => {
@@ -456,7 +466,7 @@ export function useTestConnection(accountId?: string) {
         !result.success && result.errorCode === "AUTH_REJECTED" ? result.errorCode : null,
       );
       if (result.success) useUIStore.getState().setLastAppError(null);
-      else recordConnectionFailure(testId(input), "Test connection", result.message);
+      else recordConnectionFailure(testId(input), translate("connections.actions.test"), result.message);
     },
   });
 }
@@ -475,20 +485,22 @@ export function useTestMessage() {
         timeoutMs?: number;
       }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }, { signal }),
     onError: (error, { id, signal }) => {
-      if (!signal?.aborted) recordConnectionFailure(id, "Send test message", error);
+      if (signal?.aborted || askAfterPermissionRefusal(error)) return;
+      recordConnectionFailure(id, translate("ui.connections.connectioneditor.sendTestMessage"), error);
     },
     onSuccess: (result, { id }) =>
       result.success
         ? useUIStore.getState().setLastAppError(null)
         : recordConnectionFailure(
             id,
-            "Send test message",
+            translate("ui.connections.connectioneditor.sendTestMessage"),
             // The timeout is said in the app's language, as the editor says it.
             result.errorCode === "TIMEOUT"
               ? translate("ui.connections.connectioneditor.testMessageTimedOut", {
+                  count: Math.round((result.timeoutMs ?? 0) / 1000),
                   seconds: Math.round((result.timeoutMs ?? 0) / 1000),
                 })
-              : (result.error ?? "Unknown error"),
+              : (result.error ?? translate("connections.actions.unknownError")),
           ),
   });
 }
@@ -860,20 +872,18 @@ export function useSetConnectionModelPinned() {
   });
 }
 
-/** Providers whose model list reports what each model accepts. Other providers get no background fetch. */
-const LIVE_CAPABILITY_PROVIDERS = new Set(["openrouter"]);
-
 /**
  * The selected model's live capabilities, for the parameter panel. Reads the connection's model list (the one saved
- * on the connection, fetched once when there is none) and only for providers that report capabilities. Returns null
- * while loading, on failure, or when the provider reports nothing, and the panel then falls back to its built-in rules.
+ * on the connection, fetched once when there is none), and only for providers whose list reports what each model accepts:
+ * other providers get no background fetch. Returns null while loading, on failure, or when the provider reports nothing,
+ * and the panel then falls back to its built-in rules.
  */
 export function useModelParameterCapabilities(
   connection: { id?: string | null; provider?: string | null; model?: string | null } | null | undefined,
 ): ModelParameterCapabilities | null {
   const id = connection?.id ?? "";
   const provider = connection?.provider ?? "";
-  const enabled = !!id && id !== "random" && LIVE_CAPABILITY_PROVIDERS.has(provider);
+  const enabled = !!id && id !== "random" && REASONING_LIST_PROVIDERS.has(provider);
   const { data } = useConnectionModels(id, enabled);
   const refused = useRefusedParameters(connection);
   const listed =

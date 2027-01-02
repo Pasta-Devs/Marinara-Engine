@@ -26,8 +26,10 @@ export type GameGmMode = "standalone" | "character";
  * The combat styles the engine ships with.
  * - `classic`: existing cinematic JRPG menu combat (GameCombatUI + combat.service).
  * - `tactical`: Fire Emblem / FFT style grid battle (tactical-combat feature engine).
+ * - `cya`: Choose Your Action, one fighter's few choices at a time (cya-combat).
+ * - `narrated`: no battle screen; the Game Master tells the fight in the story.
  */
-export const BUILT_IN_GAME_COMBAT_STYLES = ["classic", "tactical"] as const;
+export const BUILT_IN_GAME_COMBAT_STYLES = ["classic", "tactical", "cya", "narrated"] as const;
 export type BuiltInGameCombatStyle = (typeof BUILT_IN_GAME_COMBAT_STYLES)[number];
 
 /**
@@ -46,7 +48,7 @@ export type GameSessionStatus = "setup" | "active" | "concluded";
 
 /**
  * Which Game Mode a game is played in, chosen when it is created and fixed for its lifetime.
- * - `classic`: the story-led Game Mode as it always was: narration, the scene map, menu or grid
+ * - `classic`: the story-led Game Mode: narration, the scene map, menu or grid
  *   battles. No setting kit, no generated world, no overworld, towns or dungeon maps.
  * - `overworld`: the Overworld RPG: a setting kit and a generated world walked on an overworld, with
  *   its towns, sites and dungeon maps.
@@ -54,7 +56,7 @@ export type GameSessionStatus = "setup" | "active" | "concluded";
 export type GameStyle = "classic" | "overworld";
 
 /** A game's style. A game made before the choice existed has none stored: it is Overworld when it
- *  has a world and Classic when it has none, so every older game plays exactly as it did. */
+ *  has a world and Classic when it has none. */
 export function gameStyleFromMetadata(metadata: Record<string, unknown> | null | undefined): GameStyle {
   const stored = metadata?.gameStyle;
   if (stored === "classic" || stored === "overworld") return stored;
@@ -186,6 +188,100 @@ export interface GameCharacterCard {
 
 // NPCs
 
+/** How much a turn shifts an NPC's stance, in words a model can pick in any genre or language. The tag, the Scene
+ *  Analyzer and the route all carry one of these; the server turns it into points. */
+export const REPUTATION_IMPACTS = [
+  "slight_up",
+  "moderate_up",
+  "major_up",
+  "slight_down",
+  "moderate_down",
+  "major_down",
+] as const;
+export type ReputationImpact = (typeof REPUTATION_IMPACTS)[number];
+
+/** A text as a reputation impact, spelling forgiven ("Moderate Up", "moderate-up"), or undefined. */
+export function readReputationImpact(value: unknown): ReputationImpact | undefined {
+  if (typeof value !== "string") return undefined;
+  const key = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return (REPUTATION_IMPACTS as readonly string[]).includes(key) ? (key as ReputationImpact) : undefined;
+}
+
+/** Action tags and their default reputation modifiers. */
+const REPUTATION_ACTION_MODIFIERS: Record<string, number> = {
+  // Positive
+  helped: 15,
+  rescued: 25,
+  gifted: 10,
+  complimented: 5,
+  defended: 20,
+  traded_fair: 8,
+  healed: 12,
+  freed: 20,
+  allied: 30,
+
+  // Negative
+  threatened: -20,
+  attacked: -30,
+  robbed: -25,
+  insulted: -10,
+  lied: -15,
+  betrayed: -40,
+  ignored: -5,
+  deceived: -15,
+  killed_ally: -50,
+
+  // Neutral/Contextual
+  questioned: 0,
+  met: 3,
+  traded: 5,
+  intimidated: -10,
+  persuaded: 2,
+  bribed: -3,
+};
+
+/** Points for each impact a tag or the Scene Analyzer picks. */
+const REPUTATION_IMPACT_MODIFIERS: Record<ReputationImpact, number> = {
+  slight_up: 3,
+  moderate_up: 8,
+  major_up: 18,
+  slight_down: -3,
+  moderate_down: -8,
+  major_down: -18,
+};
+
+/** The largest change one given number may make. */
+const REPUTATION_MAX_MODIFIER = 30;
+
+/** A reputation change as tags, the Scene Analyzer and the route give it. */
+export interface ReputationChangeInput {
+  /** An older action word ("helped"), or a note on what happened. */
+  action?: string;
+  /** One of REPUTATION_IMPACTS. */
+  impact?: string;
+  /** Why the stance moved. */
+  reason?: string;
+  modifier?: number;
+}
+
+/** The points a change is worth: a given number (clamped), else its impact, else a known action word in any case or
+ *  spacing ("Traded Fair"). Anything else is worth nothing. */
+export function resolveReputationModifier(change: ReputationChangeInput): number {
+  if (typeof change.modifier === "number" && Number.isFinite(change.modifier)) {
+    return Math.round(Math.max(-REPUTATION_MAX_MODIFIER, Math.min(REPUTATION_MAX_MODIFIER, change.modifier)));
+  }
+  const impact = readReputationImpact(change.impact);
+  if (impact) return REPUTATION_IMPACT_MODIFIERS[impact];
+  const key = (change.action ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return Object.hasOwn(REPUTATION_ACTION_MODIFIERS, key) ? REPUTATION_ACTION_MODIFIERS[key]! : 0;
+}
+
 /** A tracked NPC in the game world. */
 export interface GameNpc {
   id: string;
@@ -216,6 +312,10 @@ export interface GameNpc {
   role?: string;
   /** The voice the player picked for this NPC in the Adventure Journal (#10907). Absent is the automatic voice. */
   ttsVoice?: GameNpcVoice | null;
+  /** A person a human DM added on the DM screen: the Game Master is told their look and secret every turn. */
+  dmAdded?: boolean;
+  /** What the players don't know about them yet (only the Game Master reads it). */
+  secret?: string;
 }
 
 /** A text to speech voice picked for one NPC or the GM, and the voice source it belongs to (`getTTSVoiceSourceKey`). */
@@ -276,6 +376,18 @@ export interface GameSetupConfig {
   /** Subjects the player never wants in the story, one per line: hard limits in every prompt that
    *  writes story, whatever the style and rating text. */
   contentBoundaries?: string | null;
+  /** Who runs the game (constants/game-dm-mode.ts): "co" adds a human Co-DM who directs the AI Game Master,
+   *  "player" makes the human the Dungeon Master, who writes the scenes the AI Game Master stages. Absent or
+   *  "ai" is the AI Game Master alone, as every game before it. */
+  dmMode?: import("../constants/game-dm-mode.js").GameDmMode;
+  /** With a human DM, the AI Game Master may start fights on its own. Absent is off: the DM calls every fight. */
+  dmAiStartsFights?: boolean;
+  /** With `dmMode` "player", whether the AI Game Master plays the party members no human plays. Absent is on. */
+  dmAiPlaysParty?: boolean;
+  /** The story the human wrote for the campaign. The Game Master follows it in every mode and never rewrites it. */
+  dmStory?: string | null;
+  /** With `dmMode` "player", the opening scene the DM wrote: the game starts by staging it. */
+  dmOpening?: string | null;
   /** Classic Game Mode or the Overworld RPG (see `GameStyle`), stored as `chat.metadata.gameStyle`.
    *  Absent in setups made before the choice: read as Overworld with a world, Classic without. */
   gameStyle?: GameStyle;
@@ -294,7 +406,7 @@ export interface GameSetupConfig {
   /** A cruel opponent (a `cruel` temperament) may strike those already down. Absent is
    *  never: off unless the game asks for it. */
   cruelOpponents?: boolean;
-  /** Classic Marinara classes (combat overhaul): party members fight with the class progression kept
+  /** Classic Marinara classes: party members fight with the class progression kept
    *  on their card and opponents by tier and archetype, in Classic fights. Absent is off. */
   marinaraClasses?: boolean;
   /** With `marinaraClasses`, a party member who falls in a fight is gone for good. Absent is off. */
@@ -337,7 +449,7 @@ export interface GameSetupConfig {
   ruleset?: import("../schemas/ruleset.schema.js").RulesetRef;
   /** The setting kit chosen or written for a NEW game: the world's own words and the
    *  kinds of change it allows. The server stores it as `chat.metadata.gameWorldKit`. Absent means
-   *  no kit: the Game Master works from genre, setting and tone alone, as before. */
+   *  no kit: the Game Master works from genre, setting and tone alone. */
   worldKit?: import("../schemas/world-kit.schema.js").WorldKit;
   /** The generated world for a NEW game: its seed, generator version, grounding and
    *  brief, stored as `chat.metadata.gameWorld`. Needs `worldKit`; absent means no world. */
@@ -435,7 +547,7 @@ export function resolveGameImageDynamicPromptEnabled(
   return config.enableSpriteGeneration === true && config.gameImageDynamicPromptEnabled === true;
 }
 
-/** Retain the new prompt choice when an older/imported setup omits it; other undefined fields still clear as before. */
+/** Retain the new prompt choice when an older/imported setup omits it; other undefined fields still clear. */
 export function mergeGameSetupConfigPreservingDynamicPrompt(
   stored: Readonly<Partial<GameSetupConfig>>,
   submitted: Readonly<Partial<GameSetupConfig>>,
@@ -587,6 +699,10 @@ export interface SkillCheckResult {
    * cover it, so a record never claims a charm that did nothing.
    */
   used?: string;
+  /** What was bought on it by the ruleset's `buys` and what that left (1.880): "Luck, 7 times (Luck 38)". */
+  bought?: string;
+  /** What the roll wrote on the sheet by itself, by the ruleset's `marks` (1.880): "Stress 5; Trauma 1". */
+  marked?: string;
   /** How many dice a bought re-throw replaced. Absent when none were. */
   rerolled?: number;
   /**
@@ -658,6 +774,10 @@ export interface SkillCheckResult {
    *  thrown, each candidate d100 one of `rolls`. */
   against?: "at-most" | "at-least";
   tens?: number;
+  /** What the number is, where it is no difficulty: an attack told in the story goes against "Armor Class". */
+  dcLabel?: string;
+  /** What the hit did, on an attack told in the story: "8 slashing (1d8+3)". */
+  damage?: string;
   /** Independent setback dice and own upgrades actually applied (1.150). */
   setback?: number;
   upgradeOwn?: number;
@@ -735,15 +855,11 @@ export interface GameDicePoolConsumption {
  */
 export interface GameDicePoolMismatch {
   /**
-   * `slot`: a slot other than the one spent, which covers a skipped slot and a reordered
-   * one alike. `value`: a number other than the one spent. `reuse`: a slot this turn had
-   * already spent.
+   * `slot`: a slot other than the one spent, which covers a skipped slot and a reordered one alike.
+   * `value`: a number other than the one spent. `reuse`: a slot this turn had already spent.
    *
-   * There is deliberately no attribute-order kind. The design re-grades "declaration
-   * before value" as a weak signal with no defensive worth — for a thinking model the DC
-   * is chosen in reasoning tokens long before any attribute is emitted — and the engine's
-   * own record writes `pool=` last, so a positional rule would flag the engine's own
-   * shape on every turn. A signal that fires on the correct answer is noise.
+   * There is no attribute-order kind: the engine's own record writes `pool=` last, so a positional
+   * rule would flag it on every turn.
    */
   kind: "slot" | "value" | "reuse";
   size: GameDicePoolSize;
@@ -768,6 +884,8 @@ export interface GameDicePoolSlotName {
 /** The ruleset terms (`creature`, `tier`, `proposed`) ride along for a fight the game's ruleset
  *  resolves; the numbers below stay the Engine's. */
 export interface Combatant extends CombatAttackTraits, RulesetEncounterBlueprint {
+  /** Classic Marinara: the basic attack's numbers against each foe by id (target forecast). */
+  marinaraAttackOdds?: Record<string, { damage: number; hitChance: number; critChance: number }>;
   boss?: import("../features/combat-director.js").CombatBoss;
   spellSlots?: Record<string, number>;
   combatRound?: number;
@@ -841,8 +959,8 @@ export interface CombatSkill extends CombatAttackTraits {
   readyIn?: number;
   /** Can't be used now (Classic Marinara): not enough MP or stamina, cooling down, or used up. */
   unavailable?: "cost" | "cooldown" | "used" | "row" | "immune" | "companion" | "unchanneled";
-  /** A bonus-action skill offered on the extra action a bonus already gave (Classic Marinara): using it
-   *  takes that action rather than giving another (Mark Prey then Sic lost the shot). */
+  /** A bonus-action skill offered on the extra action a bonus already gave (Classic Marinara): using
+   *  it takes that action rather than giving another. */
   takesAction?: boolean;
   /** What one use would do now (Classic Marinara): damage per foe or healing per ally, from the user's stats. */
   estimate?: import("../features/marinara-combat.js").MarinaraSkillEstimate;
@@ -975,6 +1093,8 @@ export interface CombatSummary {
   /** What a ruleset fight really ended on, in the ruleset's own numbers. Present only for a fight
    *  the ruleset resolved, and the recap is written from it instead of the shares above. */
   ruleset?: import("../features/ruleset-combat/types.js").RulesetEncounterSummary;
+  /** A Choose Your Action fight: how it ended, and the recap in its own words in place of the numbers above. */
+  cya?: { kind: import("../features/cya-combat/types.js").CyaOutcomeKind; lines: string[] };
 }
 
 // Cinematic Direction

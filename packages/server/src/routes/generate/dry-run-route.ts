@@ -1,15 +1,26 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { logger } from "../../lib/logger.js";
 import { yieldToEventLoop } from "../../services/llm/base-provider.js";
 import { prepareDryRun } from "../../services/generation/dry-run/prepare-dry-run.js";
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import { notFound } from "../../utils/not-found.js";
 import { createReplyFallbackNotifier } from "./fallback-notification.js";
-import { sendSseEvent, startSseReply, waitForOutputRoom } from "./sse.js";
+import { isSseReplyWritable, onGenerationOutputClose, sendSseEvent, startSseReply, waitForOutputRoom } from "./sse.js";
+import { clientGoneSignal, waitForChatPackages } from "../../services/capability-packages/capability-package-gates.js";
 
 /** Dry runs ending in an abort, which /dryRun/abort and a closed request both report as aborted. */
 function isAbort(err: unknown, signal: AbortSignal): boolean {
   return signal.aborted || (!!err && typeof err === "object" && (err as { name?: unknown }).name === "AbortError");
+}
+
+/**
+ * Calls the listener once the client has left, and returns how to stop watching. It watches the reply: on Node the
+ * request itself closes as soon as its body is read. A client that left while the run was prepared counts too.
+ */
+function onClientGone(reply: FastifyReply, listener: () => void): () => void {
+  const stopWatching = onGenerationOutputClose(reply, listener);
+  if (!isSseReplyWritable(reply)) listener();
+  return stopWatching;
 }
 
 export async function registerDryRunRoute(app: FastifyInstance) {
@@ -61,7 +72,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const chatId = typeof body.chatId === "string" ? body.chatId : "";
     if (!chatId) return reply.status(400).send({ error: "chatId is required" });
 
-    const chat = await chats.getById(chatId);
+    const saved = await chats.getById(chatId);
+    if (!saved) return notFound(reply, "Chat not found");
+    const chat = await waitForChatPackages(app.db, saved, clientGoneSignal(reply));
+    if (chat === false) return reply.hijack();
     if (!chat) return notFound(reply, "Chat not found");
 
     const streaming = body.streaming === true;
@@ -102,7 +116,6 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // Prompt preview mode: return the exact prompt shape that would be sent.
     if (prepared.preview) return reply.send(prepared.preview);
 
-    // SSE streaming mode
     if (streaming) {
       const abortController = new AbortController();
       const runId = crypto.randomUUID();
@@ -112,7 +125,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         abortController.abort();
         activeDryRuns.delete(runId);
       };
-      req.raw.on("close", onClose);
+      const stopWatchingClient = onClientGone(reply, onClose);
 
       startSseReply(reply, { "X-Accel-Buffering": "no" });
       sendSseEvent(reply, { type: "dryrun_started", data: { runId } });
@@ -165,7 +178,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         sendSseEvent(reply, { type: "error", data: message });
         sendSseEvent(reply, { type: "done", data: "" });
       } finally {
-        req.raw.off("close", onClose);
+        stopWatchingClient();
         activeDryRuns.delete(runId);
         clearInterval(keepaliveTimer);
         reply.raw.end();
@@ -186,7 +199,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       abortController.abort();
       activeDryRuns.delete(runId);
     };
-    req.raw.on("close", onClose);
+    const stopWatchingClient = onClientGone(reply, onClose);
 
     reply.header("x-dryrun-runid", runId);
 
@@ -205,7 +218,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       const message = err instanceof Error ? err.message : "Dry run generation failed";
       return reply.status(500).send({ error: message, runId });
     } finally {
-      req.raw.off("close", onClose);
+      stopWatchingClient();
       activeDryRuns.delete(runId);
     }
   });

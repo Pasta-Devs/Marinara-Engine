@@ -17,7 +17,8 @@ import { api, ApiError, isRequestTimeoutError, requestTimeoutSignal } from "../l
 import { EXPORT_FAILED_TOAST_ID } from "../lib/file-download";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
-import { chatKeys, advancedMemoryKeys, chatMessageSearchKeys } from "../lib/chat-keys";
+import { chatKeys, advancedMemoryKeys, chatMessageSearchKeys, invalidateChatMessages } from "../lib/chat-keys";
+import { toastError } from "../lib/error-text";
 import { readChatMetadata, remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
 import { useAgentStore } from "../stores/agent.store";
 import { useGameStateStore } from "../stores/game-state.store";
@@ -40,6 +41,7 @@ import { lorebookKeys } from "./use-lorebooks";
 import { characterKeys } from "./use-characters";
 import { personaCacheKeys } from "../lib/persona-cache";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
+import { useSmallModelsRun } from "./use-local-models";
 import {
   agentLorebookAttachmentPatchesSchema,
   mergeAgentLorebookAttachments,
@@ -246,7 +248,7 @@ export function trackerDeleteReloads(chatId: string) {
 }
 
 /**
- * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
+ * The server drops deleted turns' tracker snapshots, but the HUD and Tracker panel keep the loaded state for the
  * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384). Like a swipe
  * delete, tracker edits wait and pending ones are sent first, so the reload cannot revert an edit.
  */
@@ -269,7 +271,7 @@ async function reloadShownGameState(chatId: string) {
     const gameState = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
     if (stillShown()) useGameStateStore.getState().setGameState(gameState ?? null);
   } catch {
-    // Show nothing rather than the deleted turn: the HUD and Tracker Panel load the chat again when reopened.
+    // Show nothing rather than the deleted turn: the HUD and Tracker panel load the chat again when reopened.
     if (stillShown()) useGameStateStore.getState().setGameState(null);
   } finally {
     if (isLatest()) useGameStateStore.getState().clearRefreshingChat(chatId);
@@ -695,16 +697,13 @@ export function useChatMessages(chatId: string | null, pageSize: number = 0, ena
 }
 
 /**
- * Newest messages of a chat as one flat window, for read-only consumers
- * (sidebar hover peek, the Director secret-plot panel).
+ * Newest messages of a chat as one flat window, for read-only consumers (sidebar hover peek, the
+ * Director secret-plot panel), keyed by their limit.
  *
- * Deliberately does NOT share `chatKeys.messages` — that key ignores page size, so writing
- * a short slice into it would leave ChatArea's paginated view starting from a truncated
- * cache the next time that chat is opened. The reverse direction is just as important
- * (#4721): merely OBSERVING the shared key with a different pageSize overwrites the
- * transcript query's option closures (queryFn limit, getNextPageParam), because React
- * Query keeps one options set per key and the last observer wins. Read-only windows
- * belong here, keyed by their limit.
+ * Does NOT share `chatKeys.messages`. That key ignores page size, so a short slice written into it
+ * would leave ChatArea's paginated view starting from a truncated cache. Merely OBSERVING it with a
+ * different pageSize also breaks the transcript (#4721): React Query keeps one options set per key
+ * and the last observer wins (queryFn limit, getNextPageParam).
  */
 export function useChatMessagePeek(chatId: string | null, limit = 4, enabled = false) {
   return useQuery({
@@ -781,12 +780,24 @@ export function useChatMessageCount(chatId: string | null) {
   });
 }
 
+/** How many messages a tracker backfill can read (#11942): from the chat's start marker, without the hidden ones. */
+export function useTrackerBackfillMessageCount(chatId: string) {
+  return useQuery({
+    queryKey: chatKeys.trackerBackfillCount(chatId),
+    queryFn: () => api.get<{ count: number }>(`/chats/${chatId}/tracker-backfill/message-count`),
+    select: (data) => data.count,
+    enabled: !!chatId,
+    staleTime: 0,
+  });
+}
+
 export function useChatMemories(chatId: string | null, enabled = true) {
   return useQuery({
     queryKey: chatKeys.memories(chatId ?? ""),
     queryFn: () => api.get<ChatMemoryChunk[]>(`/chats/${chatId}/memories`),
     enabled: !!chatId && enabled,
-    staleTime: 10_000,
+    // The server adds memories in the background after a reply and when Memory recall is turned on.
+    staleTime: 0,
   });
 }
 
@@ -813,11 +824,21 @@ export function useClearChatMemories(chatId: string | null) {
 /** Whether this chat's memories are embedded by Marinara's own (English-only) search model. */
 export function useChatMemoryEmbeddingSource(chatId: string | null, enabled = true) {
   return useQuery({
-    queryKey: [...chatKeys.memories(chatId ?? ""), "embedding-source"],
+    queryKey: chatKeys.memoryEmbeddingSource(chatId ?? ""),
     queryFn: () => api.get<{ ownSearch: boolean; model: string | null }>(`/chats/${chatId}/memories/embedding-source`),
     enabled: !!chatId && enabled,
     staleTime: 30_000,
   });
+}
+
+/**
+ * True when nothing can embed this chat's memories because this device can't run Marinara's own search and no
+ * embedding model is chosen: Memory recall then saves and finds nothing.
+ */
+export function useMemoryRecallCannotRun(chatId: string | null, enabled = true): boolean {
+  const smallModelsRun = useSmallModelsRun();
+  const { data } = useChatMemoryEmbeddingSource(chatId, enabled && !smallModelsRun);
+  return !smallModelsRun && !!data && !data.ownSearch && !data.model;
 }
 
 export function useRefreshChatMemories(chatId: string | null) {
@@ -1093,16 +1114,11 @@ export function captureChatMetadataVersion(chatId: string) {
 }
 
 /**
- * Prepare a SERVER SNAPSHOT for a cache write without letting it revert
- * newer local metadata edits (#5641). The per-field version guard used to
- * live only inside useUpdateChatMetadata; every other mutation wrote its
- * response chat back raw, so a response produced before a metadata PATCH but
- * consumed after it replaced the whole chat — momentarily (or, with no
- * refetch pending, until reload) flipping recently-edited fields back and
- * unmounting the settings sections they gate. Non-metadata fields stay
- * server-authoritative, matching these writers' previous behavior. A field
- * the server response OMITS keeps its cached value until the next refetch —
- * the callers that need deletion semantics already invalidate the detail
+ * Prepare a SERVER SNAPSHOT for a cache write without letting it revert newer local metadata edits
+ * (#5641). A response produced before a metadata PATCH but consumed after it would otherwise
+ * replace the whole chat, flip recently edited fields back and unmount the settings sections they
+ * gate. Non-metadata fields stay server-authoritative. A field the server response OMITS keeps its
+ * cached value until the next refetch; callers that need deletion semantics invalidate the detail
  * query alongside their write.
  */
 export function guardServerChatSnapshot(qc: QueryClient, chat: Chat, versionAtRequest: number): Chat {
@@ -1171,7 +1187,7 @@ export function useCreateChat() {
         .catch(() => undefined);
     },
     onError: (error) => {
-      toast.error(chatMutationErrorMessage(error, "Couldn't create the conversation. Please try again."));
+      toast.error(chatMutationErrorMessage(error, translate("chat.actions.createFailed")));
     },
   });
 }
@@ -1243,7 +1259,7 @@ export function useDeleteChat() {
           qc.removeQueries({ queryKey: chatKeys.group(previousGroup.groupId), exact: true });
         }
       }
-      toast.error("Couldn't delete the conversation. It has been restored.");
+      toast.error(translate("chat.actions.deleteFailed"));
     },
     onSettled: (_data, error, input, context) => {
       const id = getDeleteChatId(input);
@@ -1328,6 +1344,7 @@ export function useSetChatModel() {
       if (guardedChat) syncCachedChat(qc, guardedChat);
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
+      qc.invalidateQueries({ queryKey: chatKeys.memoryEmbeddingSource(vars.chatId) });
     },
   });
 }
@@ -1360,6 +1377,7 @@ export function useUpdateChat() {
       }
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.id) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
+      if (vars.connectionId !== undefined) qc.invalidateQueries({ queryKey: chatKeys.memoryEmbeddingSource(vars.id) });
       if (vars.characterIds !== undefined) {
         qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });
@@ -1766,7 +1784,7 @@ export function useRollingSummaryBackfill() {
       } catch {
         if (!isCurrentRun()) return;
         useRollingBackfillStore.getState().stopBackfill();
-        toast.error("Could not start backfill: failed to load messages.");
+        toast.error(translate("chat.actions.backfillLoadFailed"));
         return;
       }
       if (!isCurrentRun()) return;
@@ -1819,7 +1837,7 @@ export function useRollingSummaryBackfill() {
 
       if (batches.length === 0) {
         useRollingBackfillStore.getState().stopBackfill();
-        toast.info("Everything is already summarized.");
+        toast.info(translate("chat.actions.backfillNothingLeft"));
         return;
       }
 
@@ -1833,7 +1851,7 @@ export function useRollingSummaryBackfill() {
 
       console.warn(
         `[Backfill] Starting — ${batches.length} batch(es) covering ${totalMessageCount} messages` +
-          (debugMode ? "" : " (enable Advanced > Debug Mode for per-batch logs)"),
+          (debugMode ? "" : " (enable Advanced > Debug mode for per-batch logs)"),
       );
 
       let failedBatches = 0;
@@ -1896,7 +1914,7 @@ export function useRollingSummaryBackfill() {
           console.warn(
             `[Backfill] Done — ${batches.length - failedBatches}/${batches.length} batch(es) succeeded, ${failedBatches} failed`,
           );
-          toast.error(`Backfill finished with ${failedBatches} failed batch(es).`);
+          toast.error(translate("chat.actions.backfillFinishedWithFailures", { count: failedBatches }));
         } else {
           console.warn(`[Backfill] Done — ${batches.length} batch(es) completed`);
         }
@@ -2269,6 +2287,29 @@ export function useReassignMessagePersonas(chatId: string | null) {
   });
 }
 
+/** Change who said one saved reply of a group chat (#11891); a null character is the Narrator. */
+export function useChangeMessageSpeaker(chatId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, characterId }: { messageId: string; characterId: string | null }) =>
+      api.post<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/speaker`, { characterId }),
+    onSuccess: (updated, { messageId }) => {
+      refreshSyncedStory(qc, updated);
+      const { syncedStoryChatId: _synced, ...message } = updated;
+      qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
+        replaceCachedMessage(old, messageId, (msg) => ({ ...msg, ...normalizeHydratedMessage(message) })),
+      );
+      // A swipe switch shows its cached copy first, and a closed picker's copy never refetches: that one goes.
+      qc.removeQueries({ queryKey: chatKeys.swipes(messageId), type: "inactive" });
+      qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) });
+      qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) });
+      qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+      void invalidateChatMessages(qc, chatId);
+    },
+    onError: (error) => toastError(error, translate("chat.message.changeSpeaker.failed")),
+  });
+}
+
 export function replaceCachedMessage(
   old: InfiniteData<Message[]> | undefined,
   messageId: string,
@@ -2389,9 +2430,14 @@ export function useExportChat() {
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? `Export failed: ${error.message}` : "Export failed.", {
-        id: EXPORT_FAILED_TOAST_ID,
-      });
+      toast.error(
+        error instanceof Error
+          ? translate("chat.actions.exportFailedReason", { reason: error.message })
+          : translate("chat.actions.exportFailed"),
+        {
+          id: EXPORT_FAILED_TOAST_ID,
+        },
+      );
     },
   });
 }
@@ -2646,7 +2692,6 @@ function refreshSyncedStory(qc: ReturnType<typeof useQueryClient>, result: Swipe
   qc.invalidateQueries({ queryKey: chatKeys.messagePeek(storyId) });
 }
 
-/** Set the active swipe for a message */
 export function useSetActiveSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({

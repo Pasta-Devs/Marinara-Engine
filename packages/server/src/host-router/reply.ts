@@ -1,6 +1,7 @@
 // The reply: Fastify's lib/reply.js and lib/error-handler.js ported for what the Engine's routes use. A value becomes a
 // body and a content type as on Fastify, onSend hooks see the same payloads, and errors take the same chain of error
 // handlers. Everything reaches the client through reply.raw, which builds the web Response.
+// Ported code: fastify (see scripts/ported-sources.json)
 import { ContentType } from "./body.js";
 import { hostBytes } from "./bytes.js";
 import { errors, fastifyError, unsupported } from "./errors.js";
