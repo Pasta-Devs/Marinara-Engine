@@ -68,6 +68,8 @@ The tab also has these switches.
 - **Recursive** lets an activated entry's text trigger more entries. It is off by default.
 - **Vectors** lets entries also match by meaning. A new lorebook starts with the value of **Vectors on for new lorebooks** in **Settings → Advanced → Features** (off by default), or with the choice you made in the **Create lorebook** window. Keywords still work either way.
 
+**New entries** sets the position every new entry starts with. See [Where new entries go](entries.md#where-new-entries-go).
+
 The **Semantic search (embeddings)** panel below the switches is covered in [Semantic Search for Lorebooks](semantic-search.md).
 
 ## Give a lorebook a picture

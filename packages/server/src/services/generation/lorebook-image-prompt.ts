@@ -1,4 +1,4 @@
-import type { ChatMLMessage } from "@marinara-engine/shared";
+import type { ChatMLMessage, LorebookEntryImage } from "@marinara-engine/shared";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { lorebookReferenceLine } from "../image/reference-budget.js";
 
@@ -9,7 +9,7 @@ export interface LorebookImageEntry {
   position: number;
   outletName?: string;
   outletUsed?: boolean;
-  images: Array<{ path: string; caption: string }>;
+  images: LorebookEntryImage[];
 }
 
 export type LorebookImageNotice = "unsupported" | "unavailable" | "limited";
@@ -27,7 +27,8 @@ function entriesWithUsableImages(entries: readonly LorebookImageEntry[]): Lorebo
 /**
  * Activated entries' images as image-generation references (#9698): raw base64 like the cast's, in entry order,
  * at most `room` of them. The line names them for the image prompt; null when none could be read. The paths are
- * what a generation record keeps, so Regenerate sends the same pictures.
+ * what a generation record keeps, so Regenerate sends the same pictures. Pictures marked `notReference` are left
+ * out; only the narrator gets those.
  */
 export async function readLorebookReferenceImages(
   entries: readonly LorebookImageEntry[] = [],
@@ -39,6 +40,7 @@ export async function readLorebookReferenceImages(
   for (const entry of entriesWithUsableImages(entries)) {
     for (const image of entry.images) {
       if (images.length >= room) break;
+      if (image.notReference === true) continue;
       const dataUrl = await readLorebookImageDataUrl(image.path);
       if (!dataUrl) continue;
       images.push(dataUrl.slice(dataUrl.indexOf(",") + 1));

@@ -24,7 +24,7 @@ import {
   type LorebookFolder,
   base64ToBytes,
 } from "@marinara-engine/shared";
-import { setLorebooksEnabledSchema } from "@marinara-engine/shared";
+import { setLorebooksEnabledSchema, withoutDefaultedPosition } from "@marinara-engine/shared";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
 import { loadLorebookIncludesFor } from "../services/prompt/macro-context.js";
 import { listLorebookActivationStats } from "../services/lorebook/activation-stats.js";
@@ -297,7 +297,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     }
     try {
       return await app.db.transaction(async (tx) => {
-        const created = await createLorebooksStorage(tx).createEntry(input);
+        const created = await createLorebooksStorage(tx).createEntry(withoutDefaultedPosition(input, req.body));
         await syncCharacterBookFromLorebook(tx, req.params.id, { throwOnError: true });
         return created;
       });
@@ -409,7 +409,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
           ...(e as Record<string, unknown>),
           lorebookId: req.params.id,
         });
-        return rest;
+        return withoutDefaultedPosition(rest, e);
       });
       for (const entry of entries)
         for (const image of entry.images ?? []) {

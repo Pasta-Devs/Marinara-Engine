@@ -165,6 +165,7 @@ import {
   createCustomToolSchema,
   createLorebookEntrySchema,
   lorebookDecisionModeSchema,
+  lorebookNewEntryPlacementFields,
   parseLorebookDecisionActivation,
   BUILT_IN_AGENT_MANIFESTS,
   DEFAULT_AGENT_AUTHOR,
@@ -471,7 +472,7 @@ const JSON_COLUMNS: Record<string, readonly string[]> = {
   memory_chunks: ["embedding"],
   chat_summary_entries: ["entry"],
   chat_summary_embeddings: ["embedding"],
-  lorebooks: ["scope", "tags", "imageCrop"],
+  lorebooks: ["scope", "tags", "imageCrop", "newEntryPlacement"],
   library_folders: ["itemIds"],
   lorebook_entries: [
     "keys",
@@ -2104,6 +2105,18 @@ export function buildLorebookEntryCreateRow(
     createdAt: timestamp,
     updatedAt: timestamp,
   };
+}
+
+/**
+ * Places a finished new row by its lorebook's New entries setting when the request named no position, as
+ * createEntry in lorebooks.storage does. Run it last: the action fields write outletName and depth again.
+ */
+function applyNewEntryPlacement(row: Row, data: Row, newEntryPlacement: unknown): void {
+  if (firstNumber(data, ["position"]) !== undefined) return;
+  const placed = lorebookNewEntryPlacementFields(newEntryPlacement);
+  row.position = placed.position ?? row.position;
+  row.outletName = row.outletName || (placed.outletName ?? "");
+  row.depth = placed.depth ?? row.depth;
 }
 
 function normalizePersonaConvoBehavior(value: unknown): unknown {
@@ -5746,6 +5759,7 @@ export class MariDbService {
         const id = firstString(args, ["entryId", "id"]) ?? newId();
         const row = buildLorebookEntryCreateRow(data, lorebookId, id, timestamp);
         this.assignLorebookEntryActionFields(row, data);
+        applyNewEntryPlacement(row, data, lorebookExists.newEntryPlacement);
         await this.assignEntryFolderId(row, data, lorebookId);
         const addResult = await this.executeMutation(
           {
@@ -8701,13 +8715,13 @@ export class MariDbService {
             matchWholeWords: hasFlag(flags, "match-whole-words"),
             caseSensitive: hasFlag(flags, "case-sensitive"),
             useRegex: hasFlag(flags, "use-regex"),
-            outletName: addOutletName,
-            position: addOutletName ? 7 : 0,
+            ...(addOutletName ? { outletName: addOutletName, position: 7 } : {}),
           },
           lorebookId,
           flagString(flags, "id") ?? newId(),
           timestamp,
         );
+        if (!addOutletName) applyNewEntryPlacement(entryRow, {}, lorebookExists.newEntryPlacement);
         entryRow.folderId = addFolderId ?? null;
         const request: ParsedMutationRequest = {
           kind: "insert",
