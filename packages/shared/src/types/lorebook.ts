@@ -42,6 +42,15 @@ export type LorebookMatchingSource =
   | "persona_description"
   | "persona_tags";
 
+/** A lorebook's "New entries" setting: where an entry goes when whatever creates it names no position. */
+export interface LorebookNewEntryPlacement {
+  position: LorebookEntryPosition;
+  /** Used when position is 7 (Outlet) */
+  outletName: string;
+  /** Used when position is 2 (@ Depth) */
+  depth: number;
+}
+
 /** A complete lorebook (collection of entries). */
 export interface Lorebook {
   id: string;
@@ -72,6 +81,8 @@ export interface Lorebook {
   vectorScoreThreshold: number;
   /** Maximum semantic/vector entries this lorebook may contribute per generation. */
   vectorMaxResults: number;
+  /** Where entries that name no position of their own go; null or absent = before the character definitions. */
+  newEntryPlacement?: LorebookNewEntryPlacement | null;
   /** ID of the character this lorebook is linked to (character books) */
   characterId: string | null;
   /** IDs of characters this lorebook is linked to */

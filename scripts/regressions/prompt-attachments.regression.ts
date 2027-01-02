@@ -17,6 +17,7 @@ import {
 } from "../../packages/server/src/services/generation/image-captioning-runtime.js";
 import {
   buildReadableAttachmentBlocks,
+  extractImageAttachmentDataUrls,
   parseExtra,
   type PromptAttachment,
 } from "../../packages/server/src/services/generation/prompt-attachments.js";
@@ -386,6 +387,28 @@ assert.equal(
   buildReadableAttachmentBlocks([{ type: "text/plain", filename: "small.txt", data: "data:text/plain,small%20text" }])
     .length,
   1,
+);
+
+// A picture saved from the web as .jpg is often WebP: its own bytes decide what a provider is told.
+const webp = Buffer.concat([Buffer.from("RIFF\0\0\0\0WEBPVP8 "), Buffer.alloc(300, 7)]).toString("base64");
+const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 7)]).toString("base64");
+const imageUrls = (...urls: string[]) =>
+  extractImageAttachmentDataUrls(urls.map((data) => ({ type: "image/jpeg", data })));
+assert.deepEqual(
+  imageUrls(
+    `data:image/jpeg;base64,${webp}`,
+    `data:image/jpeg;base64,${jpeg}`,
+    `data:image/jpg;base64,${jpeg}`,
+    "data:image/jpeg;base64,bm90IGFuIGltYWdl",
+    "https://example.com/picture.jpg",
+  ),
+  [
+    `data:image/webp;base64,${webp}`,
+    `data:image/jpeg;base64,${jpeg}`,
+    `data:image/jpeg;base64,${jpeg}`,
+    "data:image/jpeg;base64,bm90IGFuIGltYWdl",
+    "https://example.com/picture.jpg",
+  ],
 );
 
 process.stdout.write("Prompt attachment regression passed.\n");

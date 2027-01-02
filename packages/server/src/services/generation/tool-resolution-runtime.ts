@@ -772,7 +772,7 @@ function createLorebookEntryWriter(
           enabled: true,
           constant: false,
           selective: false,
-          position: 0,
+          // No position: the lorebook's New entries setting places it.
           depth: 4,
           role: "system",
           sourceAgentId: agent.id,
