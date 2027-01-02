@@ -971,6 +971,8 @@ import {
   secretPlotArcIsCompleted,
   shouldRunDirectorSecretPlotMaintenance,
 } from "./director-secret-plot-runtime.js";
+import { buildPromptForCacheCheck } from "./prompt-cache-check.js";
+import { createKeepWarmLimit, recordPromptCache } from "./prompt-cache-warmth.js";
 import { applyPromptPatchOperations } from "./prompt-patch-runtime.js";
 import {
   applyAgentResultEffect,
@@ -10829,6 +10831,24 @@ export function createGenerationRunner(
             });
           };
 
+          const cacheSentTo = {
+            connectionId: connId,
+            provider: conn.provider,
+            baseUrl: conn.baseUrl,
+            model: conn.model,
+          };
+          // Speaking as the user can take another model and prompt, which the chat's next reply cannot reuse.
+          const onPromptCached: ChatOptions["onPromptCached"] = input.impersonate
+            ? undefined
+            : (report) =>
+                recordPromptCache(input.chatId, report, {
+                  answeredBy: report.answeredBy ?? cacheSentTo,
+                  readLimit: createKeepWarmLimit(chats, connections, input.chatId, cacheSentTo, report.answeredBy),
+                  isBusy: () => activeGenerations.has(input.chatId),
+                  // The other modes send the time of day or their own turn text, which a built prompt does not repeat.
+                  buildPrompt:
+                    chatMode === "roleplay" ? () => buildPromptForCacheCheck(db, chats, input.chatId) : undefined,
+                });
           const textChatOptions: ChatOptions = {
             // The provider fits the formatted prompt again (Single user message adds role labels): it must not cut the
             // newest turn either.
@@ -10871,6 +10891,7 @@ export function createGenerationRunner(
                   encryptedReasoningItems = items;
                 },
             onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+            onPromptCached,
             onRateLimitPause,
           };
 
@@ -10947,6 +10968,7 @@ export function createGenerationRunner(
                           encryptedReasoningItems = items;
                         },
                     onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+                    onPromptCached,
                     onRateLimitPause,
                   };
                 },
@@ -11901,6 +11923,7 @@ export function createGenerationRunner(
                   maxTokens: effectiveMaxTokensForSend,
                   maxContext: maxContextForSend,
                   encryptedReasoningItems: undefined,
+                  onPromptCached: undefined,
                 });
                 try {
                   let next = await withLlmRequestTimeout(chatGenerationTimeoutMs, () => followup.next());

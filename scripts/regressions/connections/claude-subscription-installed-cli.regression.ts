@@ -483,6 +483,8 @@ async function withOwnSwitches<T>(own: Record<string, string>, work: () => Promi
   const narrowOff = { DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1", DISABLE_AUTOUPDATER: "1" };
   const ownNarrow = { DISABLE_TELEMETRY: "", DISABLE_AUTOUPDATER: "0" };
   try {
+    // As when the server was started from the Claude desktop app.
+    process.env.CLAUDE_CODE_ENTRYPOINT = "claude-desktop";
     await runNamedCases([
       ...[
         { own: {}, expected: allOff, planUsage: narrowOff },
@@ -504,9 +506,11 @@ async function withOwnSwitches<T>(own: Record<string, string>, work: () => Promi
               assert.deepEqual(switches, wanted);
               // Everything else is the server's own environment and what this start always added. The system may add
               // a variable of its own to a real process.
-              for (const [key, value] of Object.entries({ ...process.env, ...adds, ...wanted })) {
+              const { CLAUDE_CODE_ENTRYPOINT: _startedBy, ...passedOn } = process.env;
+              for (const [key, value] of Object.entries({ ...passedOn, ...adds, ...wanted })) {
                 assert.equal(actual[key], value, `${key} is passed on`);
               }
+              assert.equal(actual.CLAUDE_CODE_ENTRYPOINT, undefined, "the program that started the server is left out");
               if (!("ANTHROPIC_API_KEY" in adds)) assert.equal(actual.ANTHROPIC_API_KEY, process.env.ANTHROPIC_API_KEY);
             }),
         })),

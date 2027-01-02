@@ -135,6 +135,7 @@ import {
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js";
+import { readPromptCacheStatus } from "../services/generation/prompt-cache-warmth.js";
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
 import { characters, gameStateSnapshots } from "../db/schema/index.js";
 import { and, eq, inArray, isNotNull } from "../db/file-query.js";
@@ -1611,6 +1612,11 @@ export async function chatsRoutes(app: FastifyInstance) {
     await storage.deleteNotesForChat(req.params.id);
     return { disconnected: true };
   });
+
+  // How long the chat's prompt cache still lasts. Asking also says the chat is open.
+  app.get<{ Params: { id: string }; Querystring: { shown?: string } }>("/:id/prompt-cache", async (req) => ({
+    status: await readPromptCacheStatus(req.params.id, req.query.shown === "1"),
+  }));
 
   // List pending OOC influences for a chat
   app.get<{ Params: { id: string } }>("/:id/influences", async (req) => {

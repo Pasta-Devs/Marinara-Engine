@@ -66,6 +66,22 @@ export function bareCapabilityModelId(model: string): string {
 }
 
 /**
+ * Anthropic's own models on NanoGPT, the only ones there that cache on request. A fine-tune that names Claude
+ * (`Gemma-4-31B-Claude-4.6-…-Distilled`) is not one: asking for caching would take it out of a NanoGPT subscription.
+ */
+export function isNanoGptClaudeModel(model: string): boolean {
+  return /^(?:anthropic\/)?claude-/u.test(capabilityModelId(model));
+}
+
+/**
+ * Whether an exported NanoGPT Model comes from before NanoGPT had the caching switch: every later export also has
+ * `cacheKeepWarm`. One moved over from OpenRouter could still carry that service's "on", which nobody chose here.
+ */
+export function predatesNanoGptCaching(row: { provider?: unknown; cacheKeepWarm?: unknown }): boolean {
+  return row.provider === "nanogpt" && row.cacheKeepWarm == null;
+}
+
+/**
  * Names a service answers with another model, by provider: the request then has to follow that model's rules.
  * https://ai.google.dev/gemini-api/docs/deprecations (since December 1, 2026)
  * https://docs.mistral.ai/models

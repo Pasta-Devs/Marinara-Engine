@@ -250,6 +250,8 @@ export interface APIConnection {
   anthropicExtendedCacheTtl: boolean;
   /** Conversation message depth for Anthropic cache breakpoints, also used for Claude and Qwen on OpenRouter */
   cachingAtDepth: number;
+  /** Anthropic and Claude Subscription: how often an open chat's prompt cache is kept warm. 0 = off, -1 = no limit. */
+  cacheKeepWarm: number;
   /** Model to use for embedding generation (e.g. "text-embedding-3-small") */
   embeddingModel: string | null;
   /** Separate base URL for the embedding backend (e.g. a second llama.cpp on a different port) */
