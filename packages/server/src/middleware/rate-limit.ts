@@ -478,7 +478,7 @@ const ROUTE_RULES: Array<{ pattern: RegExp; rule: RateLimitRule }> = [
     },
   },
   {
-    pattern: /^\/api\/capability-packages\/[^/?]+\/install(?:\?|$)/,
+    pattern: /^\/api\/capability-packages\/[^/?]+\/(?:install|content-packs\/[^/?]+)(?:\?|$)/,
     rule: {
       key: "package-install",
       limit: PACKAGE_INSTALL_RATE_LIMIT.max,
@@ -534,7 +534,7 @@ const ROUTE_RULES: Array<{ pattern: RegExp; rule: RateLimitRule }> = [
   // amplification. Normal loads fetch one bundle per installed package and
   // revalidate with 304s afterwards, so 240/min leaves ample headroom.
   {
-    pattern: /^\/api\/capability-packages\/[^/]+\/(?:client|assets)(?:\/|\?|$)/,
+    pattern: /^\/api\/capability-packages\/[^/]+\/(?:client|assets|content-packs\/[^/]+\/assets)(?:\/|\?|$)/,
     rule: { key: "capability-package-files", limit: 240, windowMs: 60_000 },
   },
 ];

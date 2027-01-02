@@ -77,6 +77,7 @@ export function AgentUpdatePrompter({
             id: update.id,
             expectedVersion: update.version,
             expectedArtifactSha256: update.artifactSha256,
+            expectedContentPacks: update.contentPacks,
           });
           const restartRequired = installed.status === "restart-required";
           clean &&= !restartRequired;

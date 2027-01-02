@@ -15828,6 +15828,8 @@ test("Agent updates share one dismissible prompt and remain available after Not 
       installedVersion: "2.0.0",
       version: "2.1.0",
       restartRequired: true,
+      contentPacks: [{ id: "atlas", name: "World atlas", required: true, bytes: 2097152, sha256: "a".repeat(64) }],
+      downloadBytes: 3145728,
     },
   ];
   const declinedUpdateIds = new Set<string>();
@@ -15916,6 +15918,7 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   const worldBuilderRow = updateDialog.locator("li").filter({ hasText: "World Builder" });
   await expect(proseGuardianRow).toContainText("1.0.0 → 1.1.0");
   await expect(worldBuilderRow).toContainText("2.0.0 → 2.1.0");
+  await expect(worldBuilderRow).toContainText("3.0 MB including World atlas");
   // Only the update that needs one carries the restart tag.
   await expect(worldBuilderRow.getByText("Restart", { exact: true })).toHaveCount(1);
   await expect(proseGuardianRow.getByText("Restart", { exact: true })).toHaveCount(0);

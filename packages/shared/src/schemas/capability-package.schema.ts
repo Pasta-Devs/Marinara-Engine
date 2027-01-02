@@ -79,6 +79,32 @@ export const experienceMusicSchema = z
   .strict();
 export type ExperienceMusic = z.infer<typeof experienceMusicSchema>;
 
+/** The manifest pins a small index. Its bytes and all files together cost `bytes`. */
+export const contentPackIdSchema = z
+  .string()
+  .max(48)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
+export const contentPackSchema = z
+  .object({
+    id: contentPackIdSchema,
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .regex(/^[^\r\n]+$/u),
+    required: z.boolean(),
+    bytes: z
+      .number()
+      .int()
+      .positive()
+      .max(256 * 1024 * 1024),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/u),
+  })
+  .strict();
+
+export type ContentPack = z.infer<typeof contentPackSchema>;
+
 const capabilityPackageManifestBaseSchema = z
   .object({
     id: z
@@ -352,6 +378,7 @@ const capabilityPackageManifestBaseSchema = z
           .min(1)
           .max(3)
           .optional(),
+        contentPacks: z.array(contentPackSchema).min(1).max(32).optional(),
         /** General package-owned static assets (art, sprite atlases, tilemap JSON) served over
          *  `/api/capability-packages/:id/assets/*` through the same verification chain as
          *  browser-tab icons: path containment, `files[]` membership, a passive content-type
@@ -1853,7 +1880,8 @@ const capabilityPackageManifestBaseSchema = z
 //        Engine refuses the key, so a ruleset that has it declares 1.882. No permission.
 // 1.883: `registerTables(tables, { groupRows: true })` keeps a package table's rows in a fixed number of files
 // (#12231). Soft seam: an older Engine ignores the argument and keeps one file per row. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 883 } as const);
+// 1.884: Engine-managed downloads of passive data and artwork for official Agent packages.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 884 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -1886,6 +1914,32 @@ export const capabilityPackageManifestV2Schema = capabilityPackageManifestBaseSc
 export const capabilityPackageManifestSchema = z
   .discriminatedUnion("schemaVersion", [capabilityPackageManifestV1Schema, capabilityPackageManifestV2Schema])
   .superRefine((manifest, ctx) => {
+    const packs = manifest.contributions?.contentPacks;
+    if (packs) {
+      const path = ["contributions", "contentPacks"];
+      if (
+        manifest.schemaVersion !== 2 ||
+        manifest.capabilityApi.major !== 1 ||
+        manifest.capabilityApi.minor < 884 ||
+        manifest.kind.includes("ruleset") ||
+        manifest.kind.includes("experience")
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path,
+          message: "Content packs require an Agent ZIP and capabilityApi 1.884 or newer",
+        });
+      }
+      if (
+        new Set(packs.map((pack) => pack.id)).size !== packs.length ||
+        new Set(packs.map((pack) => pack.sha256)).size !== packs.length
+      ) {
+        ctx.addIssue({ code: "custom", path, message: "Content pack IDs and indexes must be unique" });
+      }
+      if (packs.reduce((sum, pack) => sum + pack.bytes, 0) > 1024 * 1024 * 1024) {
+        ctx.addIssue({ code: "custom", path, message: "An Agent may declare up to 1 GiB of content packs" });
+      }
+    }
     const mapPack = manifest.contributions?.gameSurface?.mapPack;
     if (mapPack) {
       const api = manifest.schemaVersion === 2 ? manifest.capabilityApi : null;
@@ -2512,6 +2566,8 @@ export const installedCapabilityPackageSchema = z.object({
   legacy: z.boolean().default(false),
   previousVersion: z.string().optional(),
   previousManifest: capabilityPackageManifestSchema.optional(),
+  optionalContentPacks: z.array(contentPackIdSchema).max(32).optional(),
+  previousOptionalContentPacks: z.array(contentPackIdSchema).max(32).optional(),
 });
 
 export const installedCapabilityRegistrySchema = z
@@ -2652,7 +2708,23 @@ export type InstalledCapabilityPackage = z.infer<typeof installedCapabilityPacka
 };
 export type PackagedAgentDefinition = z.infer<typeof packagedAgentDefinitionSchema>;
 
+/** Only a pack the user already chose can join the required packs on an Agent update. */
+export function contentPacksForInstall(manifest: CapabilityPackageManifest, installed?: InstalledCapabilityPackage) {
+  return (manifest.contributions?.contentPacks ?? []).filter(
+    (pack) => pack.required || installed?.optionalContentPacks?.includes(pack.id),
+  );
+}
+
+export function packageDownloadBytes(entry: CapabilityCatalogPackage, installed?: InstalledCapabilityPackage) {
+  return contentPacksForInstall(entry.manifest, installed).reduce(
+    (sum, pack) => sum + pack.bytes,
+    entry.artifact.bytes,
+  );
+}
+
 export interface CapabilityPackageUpdate {
+  contentPacks?: ContentPack[];
+  downloadBytes?: number;
   id: string;
   name: string;
   installedVersion: string;

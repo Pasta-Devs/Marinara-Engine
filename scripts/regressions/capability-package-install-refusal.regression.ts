@@ -81,6 +81,13 @@ try {
     });
 
   const apiMessage = getCapabilityApiCompatibilityIssue(newerApi.manifest);
+  const denied = await app.inject({
+    method: "POST",
+    url: "/api/capability-packages/game/content-packs/cards",
+    remoteAddress: "198.51.100.11",
+    payload: { expectedVersion: "1.0.1", expectedSha256: sha, selected: true },
+  });
+  assert.equal(denied.statusCode, 403, denied.body);
   assert.equal(
     apiMessage,
     `Package requires capability API 1.${supportedCapabilityApi.minor + 1}; this Engine supports 1.${supportedCapabilityApi.minor}`,

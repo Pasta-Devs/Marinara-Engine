@@ -14,7 +14,12 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
-import { readAppError, type CapabilityCatalogPackage } from "@marinara-engine/shared";
+import {
+  contentPacksForInstall,
+  packageDownloadBytes,
+  readAppError,
+  type CapabilityCatalogPackage,
+} from "@marinara-engine/shared";
 import {
   packageRunsHere,
   useCapabilityAgentRegistry,
@@ -43,6 +48,7 @@ import { CustomAgentRepositoriesModal } from "./CustomAgentRepositoriesModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   checkReasonOf,
+  formatBytes,
   getsAgain,
   hasUpdate,
   ORGANIZER_SECTIONS,
@@ -223,13 +229,32 @@ export function AgentCatalogView() {
     setAgentCatalogPage(viewedAgentId);
   }, [setAgentCatalogPage, viewedAgentId]);
 
+  const reviewPacks = (rows: CapabilityCatalogPackage[]) => {
+    const downloads = rows.flatMap((entry) => {
+      const packs = contentPacksForInstall(entry.manifest, installedById.get(entry.manifest.id));
+      return packs.length ? [`${entry.manifest.name} — ${packs.map((pack) => pack.name).join(", ")}`] : [];
+    });
+    if (!downloads.length) return true;
+    const bytes = rows.reduce(
+      (total, entry) => total + packageDownloadBytes(entry, installedById.get(entry.manifest.id)),
+      0,
+    );
+    return showConfirmDialog({
+      title: localizeUi("ui.agents.packs.reviewTitle", { size: formatBytes(bytes) }),
+      message: localizeUi("ui.agents.packs.review", { packs: downloads.join("\n") }),
+      confirmLabel: localizeUi("ui.agents.packs.confirm"),
+    });
+  };
+
   const handleInstall = async (entry: CapabilityCatalogPackage) => {
+    if (!(await reviewPacks([entry]))) return;
     const isUpdate = installedById.has(entry.manifest.id) && !getsAgain(entry, installedById.get(entry.manifest.id));
     try {
       const result = await install.mutateAsync({
         id: entry.manifest.id,
         expectedVersion: entry.manifest.version,
         expectedArtifactSha256: entry.artifact.sha256,
+        expectedContentPacks: contentPacksForInstall(entry.manifest, installedById.get(entry.manifest.id)),
       });
       void notifyDecisionImport(result.usesDecisions ?? false, localizeUi);
       toast.success(
@@ -286,6 +311,7 @@ export function AgentCatalogView() {
   /** Updates one by one so each row on the Updates page shows its own state; a retry reuses the open run. */
   const runUpdates = async (rows: OrganizerEntry[], retry = false) => {
     if (rows.length === 0 || packageActionPending) return;
+    if (!(await reviewPacks(rows))) return;
     // go() also clears the search, which would otherwise hide the Updates page.
     if (page.kind !== "updates" || query) go({ kind: "updates" });
     setUpdateRun((current) =>
@@ -318,6 +344,7 @@ export function AgentCatalogView() {
           id,
           expectedVersion: entry.manifest.version,
           expectedArtifactSha256: entry.artifact.sha256,
+          expectedContentPacks: contentPacksForInstall(entry.manifest, installedById.get(entry.manifest.id)),
         });
         const needsRestart = result.status === "restart-required";
         restartRequired ||= needsRestart;
@@ -354,6 +381,7 @@ export function AgentCatalogView() {
     packages: CapabilityCatalogPackage[] = all.filter((entry) => installablePackageIds.includes(entry.manifest.id)),
   ) => {
     if (!installed.data || packages.length === 0 || packageActionPending) return;
+    if (!(await reviewPacks(packages))) return;
     const total = packages.length;
     setBulkProgress({ action: "install", completed: 0, total });
     try {

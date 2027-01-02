@@ -11,6 +11,14 @@ const topics = [
   { id: "setup", title: "Set up", sourceUrl: source.replace("README.md", "docs/setup.md") },
 ];
 const activate = (page: Page, target: Locator) => (page.viewportSize()!.width < 640 ? target.tap() : target.click());
+const starterSets = ["Starter set", "Second set", "Third set"].map((name, i) => ({
+  id: "starter-" + i,
+  name,
+  required: true,
+  bytes: 2097152,
+  sha256: String(i).repeat(64),
+}));
+const expansion = { id: "extra", name: "Expansion set", required: false, bytes: 5242880, sha256: "c".repeat(64) };
 test.beforeEach(async ({ page }, info) => {
   await page.setViewportSize({ width: info.project.name.startsWith("desktop") ? 1440 : 390, height: 900 });
 });
@@ -24,6 +32,7 @@ async function setupPackageRoutes(
     tapTimings?: boolean;
     catalogFails?: boolean;
     withHeaderAgents?: boolean;
+    packs?: boolean;
   } = {},
 ) {
   await isolateSyncedUISettings(page);
@@ -61,6 +70,14 @@ async function setupPackageRoutes(
         ]
       : [{ path: "agents.json", sha256: "0".repeat(64), bytes: 1 }],
     permissions: ["ui"],
+    ...(options.packs
+      ? {
+          schemaVersion: 2,
+          capabilityApi: { major: 1, minor: 884 },
+          builtAgainst: { engineVersion: version, engineCommit: "a".repeat(40) },
+          contributions: { contentPacks: [...starterSets, expansion] },
+        }
+      : {}),
     restartRequired: false,
   };
   await page.route("**/api/capability-packages/catalog", (route) =>
@@ -81,22 +98,39 @@ async function setupPackageRoutes(
           },
         }),
   );
+  let installed = false;
+  let optionalContentPacks: string[] = [];
+  if (options.packs) {
+    await page.route("**/api/capability-packages/guide-fixture/install", (route) => {
+      expect(route.request().postDataJSON().expectedContentPacks).toEqual(starterSets);
+      installed = true;
+      return route.fulfill({ json: { status: "active" } });
+    });
+    await page.route("**/api/capability-packages/guide-fixture/content-packs/extra", (route) => {
+      const { expectedSha256, selected } = route.request().postDataJSON();
+      expect(expectedSha256).toBe(expansion.sha256);
+      optionalContentPacks = selected ? [expansion.id] : [];
+      return route.fulfill({ json: {} });
+    });
+  }
   await page.route("**/api/capability-packages/installed", (route) =>
     route.fulfill({
-      json: options.withHeaderAgents
-        ? [
-            {
-              id: manifest.id,
-              version: manifest.version,
-              status: "active",
-              readiness: "ready",
-              readinessError: null,
-              error: null,
-              installedAt: "2026-11-25T00:00:00.000Z",
-              manifest,
-            },
-          ]
-        : [],
+      json:
+        options.withHeaderAgents || installed
+          ? [
+              {
+                id: manifest.id,
+                version: manifest.version,
+                status: "active",
+                readiness: "ready",
+                readinessError: null,
+                error: null,
+                installedAt: "2026-11-25T00:00:00.000Z",
+                optionalContentPacks,
+                manifest,
+              },
+            ]
+          : [],
     }),
   );
   await page.route("**/api/capability-packages/agents", (route) =>
@@ -220,6 +254,7 @@ async function setupPackageRoutes(
 async function openFixture(
   page: Page,
   options: {
+    packs?: boolean;
     theme?: "light" | "dark";
     visualTheme?: "default" | "sillytavern";
     status?: "available" | "cached" | "unavailable";
@@ -239,6 +274,40 @@ async function openFixture(
     .click();
   return catalog;
 }
+
+test("content packs show the install total and optional downloads need a separate choice", async ({ page }, info) => {
+  const catalog = await openFixture(page, {
+    packs: true,
+    theme: info.project.name === "mobile-chromium" ? "light" : "dark",
+  });
+  const article = catalog.locator("article").first();
+  await expect(article).toBeVisible();
+  await expect(article.getByText("Starter set", { exact: true })).toBeVisible();
+  await expect(article.getByText("6.0 MB", { exact: true })).toBeVisible();
+  await article.getByRole("button", { name: "Get Guide fixture" }).click();
+  const dialog = page.getByRole("dialog").last();
+  for (const pack of starterSets) await expect(dialog).toContainText(pack.name);
+  await expect(dialog).toContainText("6.0 MB");
+  await expect(dialog).not.toContainText("Expansion set");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(article.getByRole("button", { name: "Download Expansion set" })).toHaveCount(0);
+  await article.getByRole("button", { name: "Get Guide fixture" }).click();
+  await dialog.getByRole("button", { name: "Download and install", exact: true }).click();
+  const download = article.getByRole("button", { name: "Download Expansion set" });
+  await download.scrollIntoViewIfNeeded();
+  expect((await download.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: info.outputPath("content-packs.png"), scale: "css" });
+  await download.click();
+  await expect(dialog).toContainText("5.0 MB");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await download.click();
+  await dialog.getByRole("button", { name: "Download pack", exact: true }).click();
+  await article.getByRole("button", { name: "Remove Expansion set" }).click();
+  await expect(dialog).toContainText("saves");
+  await dialog.getByRole("button", { name: "Remove pack", exact: true }).click();
+  await expect(article.getByRole("button", { name: "Download Expansion set" })).toBeVisible();
+  expect(await article.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+});
 
 async function openAgentsPanelFixture(
   page: Page,

@@ -2,6 +2,8 @@ import { useEffect, useSyncExternalStore, useRef } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   EXPERIENCE_FILE_CONTENT_TYPE,
+  contentPacksForInstall,
+  type ContentPack,
   isInstalledCapabilityReady,
   replaceBuiltInAgentDefinitions,
   rulesetTranslationLanguages,
@@ -817,16 +819,46 @@ async function runCapabilityPackageQueue(
   return { succeeded, failures, restartRequired, usesDecisions };
 }
 
+export function useChangeContentPack() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      installed,
+      pack,
+      selected,
+    }: {
+      installed: InstalledCapabilityPackage;
+      pack: ContentPack;
+      selected: boolean;
+    }) =>
+      api.post(
+        `/capability-packages/${encodeURIComponent(installed.id)}/content-packs/${encodeURIComponent(pack.id)}`,
+        {
+          expectedVersion: installed.version,
+          expectedSha256: pack.sha256,
+          selected,
+        },
+      ),
+    onSettled: () => client.invalidateQueries({ queryKey: capabilityPackageKeys.all }),
+  });
+}
+
 export function useInstallCapabilityPackage() {
   const invalidate = useInvalidateCapabilityState();
   return useMutation({
-    mutationFn: (variables: { id: string; expectedVersion: string; expectedArtifactSha256: string }) => {
+    mutationFn: (variables: {
+      id: string;
+      expectedVersion: string;
+      expectedArtifactSha256: string;
+      expectedContentPacks?: ContentPack[];
+    }) => {
       const { id, expectedVersion, expectedArtifactSha256 } = variables;
       return api.post<InstalledCapabilityPackage & { usesDecisions?: boolean }>(
         `/capability-packages/${encodeURIComponent(id)}/install`,
         {
           expectedVersion,
           expectedArtifactSha256,
+          expectedContentPacks: variables.expectedContentPacks?.length ? variables.expectedContentPacks : undefined,
           locale: rulesetPackLanguage(),
         },
       );
@@ -890,6 +922,9 @@ export function useInstallAllCapabilityPackages() {
             {
               expectedVersion: entry.manifest.version,
               expectedArtifactSha256: entry.artifact.sha256,
+              expectedContentPacks: entry.manifest.contributions?.contentPacks
+                ? contentPacksForInstall(entry.manifest)
+                : undefined,
               locale: rulesetPackLanguage(),
             },
           );

@@ -104,7 +104,7 @@ try {
   const legacyManifest = capabilityPackageManifestSchema.parse(installedPackage("legacy", ["agent"]).manifest);
   assert.equal(legacyManifest.schemaVersion, 1, "Existing manifest v1 packages must remain readable");
   assert.equal(getCapabilityApiCompatibilityIssue(legacyManifest), null);
-  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 883 });
+  assert.deepEqual(supportedCapabilityApi, { major: 1, minor: 884 });
 
   const manifestV2 = capabilityPackageManifestSchema.parse({
     ...legacyManifest,
@@ -116,6 +116,29 @@ try {
     },
   });
   assert.equal(getCapabilityApiCompatibilityIssue(manifestV2), null);
+  const pack = { id: "base", name: "Base", required: true, bytes: 1024, sha256: "a".repeat(64) };
+  const contributions = { contentPacks: [pack] };
+  const withPacks = { ...manifestV2, capabilityApi: { major: 1, minor: 884 }, contributions };
+  assert.ok(capabilityPackageManifestSchema.safeParse(withPacks).success);
+  for (const invalid of [
+    { ...legacyManifest, contributions },
+    { ...manifestV2, contributions },
+    { ...withPacks, kind: ["ruleset"] },
+    ...[
+      [pack, { ...pack, sha256: "b".repeat(64) }],
+      [pack, { ...pack, id: "duplicate-index" }],
+      [{ ...pack, id: "../base" }],
+      [{ ...pack, url: "https://example.org" }],
+      [{ ...pack, bytes: 256 * 1024 * 1024 + 1 }],
+      Array.from({ length: 5 }, (_, i) => ({
+        ...pack,
+        id: "set-" + i,
+        sha256: String(i).repeat(64),
+        bytes: 256 * 1024 * 1024,
+      })),
+    ].map((contentPacks) => ({ ...withPacks, contributions: { contentPacks } })),
+  ])
+    assert.equal(capabilityPackageManifestSchema.safeParse(invalid).success, false);
   const currentManifestV2 = capabilityPackageManifestSchema.parse({
     ...manifestV2,
     capabilityApi: { major: 1, minor: 4 },
@@ -140,7 +163,7 @@ try {
   });
   assert.match(
     getCapabilityApiCompatibilityIssue(unsupportedMajorManifest) ?? "",
-    /requires capability API 2\.0; this Engine supports 1\.883/,
+    /requires capability API 2\.0; this Engine supports 1\.884/,
   );
   const currentMinorManifest = capabilityPackageManifestSchema.parse({
     ...manifestV2,
