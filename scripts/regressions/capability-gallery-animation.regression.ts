@@ -197,6 +197,52 @@ try {
   assert.notEqual(calls.at(-1)!.request.referenceImage?.base64, webp.toString("base64"));
   assert.equal(calls.at(-1)!.request.referenceImage?.url, undefined, "converted image bytes have no public URL");
 
+  // Pictures a package sends along: a data URL or bare base64, in any format the gallery picture may have.
+  const sentPictures = {
+    lastFrameImage: `data:image/webp;base64,${webp.toString("base64")}`,
+    characterImages: [
+      { name: "  Anna ", image: png.toString("base64") },
+      { name: "Ben", image: `data:image/png;base64,${png.toString("base64")}` },
+    ],
+  };
+  const pngPicture = { base64: png.toString("base64"), mimeType: "image/png" };
+  await animateCapabilityGalleryImage(db, { ...input, ...sentPictures, loop: true }, provider);
+  const withPictures = calls.at(-1)!.request;
+  assert.equal(withPictures.referenceImage?.base64, png.toString("base64"));
+  assert.equal(withPictures.lastFrameImage?.mimeType, "image/png");
+  const ending = await sharp(Buffer.from(withPictures.lastFrameImage!.base64, "base64")).metadata();
+  assert.deepEqual([ending.format, ending.width], ["png", 2], "the last frame is the package's own, not the loop's");
+  assert.deepEqual(withPictures.characterImages, [
+    { ...pngPicture, name: "Anna" },
+    { ...pngPicture, name: "Ben" },
+  ]);
+  // One that can't be read, or is larger than a gallery picture may be, is left out and the clip is made all the same.
+  const tooLarge = Buffer.concat([png, Buffer.alloc(20 * 1024 * 1024)]).toString("base64");
+  await animateCapabilityGalleryImage(
+    db,
+    {
+      ...input,
+      lastFrameImage: "data:image/png;base64,bm90IGEgcGljdHVyZQ==",
+      characterImages: [{ name: "Cara", image: tooLarge }, ...sentPictures.characterImages],
+    },
+    provider,
+  );
+  assert.equal(calls.at(-1)!.request.lastFrameImage, undefined);
+  assert.deepEqual(
+    calls.at(-1)!.request.characterImages?.map(({ name }) => name),
+    ["Anna", "Ben"],
+  );
+  await animateCapabilityGalleryImage(db, input, provider);
+  assert.ok(!("characterImages" in calls.at(-1)!.request), "a request without them stays as it was");
+  const beforeRefusal = calls.length;
+  for (const characterImages of [
+    Array.from({ length: 11 }, () => sentPictures.characterImages[0]!),
+    [{ name: " ", image: png.toString("base64") }],
+    [{ name: "Anna", image: "" }],
+  ])
+    await assert.rejects(animateCapabilityGalleryImage(db, { ...input, characterImages }, provider));
+  assert.equal(calls.length, beforeRefusal);
+
   const filename = "Banner #1 + 100%.jpeg";
   const jpeg = await sharp({ create: { width: 2, height: 2, channels: 3, background: "pink" } })
     .jpeg()
@@ -303,6 +349,11 @@ try {
             supported_durations: [5, 10, 15, 20],
           },
           listed("fixture/frames", ["first_frame"], ["text", "image"]),
+          listed("fixture/both-frames", ["first_frame", "last_frame"], ["text", "image"]),
+          {
+            ...listed("google/gemini-omni-1.2-flash", ["first_frame", "last_frame"], ["text", "image"]),
+            supported_durations: [3, 10, 15],
+          },
           listed("fixture/reference", [], ["text", "image"]),
           listed("fixture/words", [], ["text"]),
         ],
@@ -316,6 +367,20 @@ try {
         { reference_images: { type: "array" } },
       ),
       "https://static.atlascloud.ai/model/schema/fixture-words.json": atlasSchema(null, {}),
+      "https://static.atlascloud.ai/model/schema/fixture-both-frames.json": atlasSchema(null, {
+        image: { type: "string" },
+        end_image: { type: "string" },
+      }),
+      "https://static.atlascloud.ai/model/schema/kwaivgi-kling-v4.0-reference-to-video.json": atlasSchema(
+        { type: "integer", minimum: 3, maximum: 30 },
+        { image: { type: "string" }, last_image: { type: "string" }, reference_images: { type: "array" } },
+      ),
+      "https://nano-gpt.com/api/v1/video-models?detailed=true": {
+        data: ["kling-4.0", "pruna-ai/p-video-2-pro/text-to-video"].map((id) => ({
+          id,
+          supported_parameters: { parameters: { lastImageUrl: { aliases: ["lastImageDataUrl"] } } },
+        })),
+      },
     };
     const sent: Array<Record<string, unknown>> = [];
     const describedFetch = globalThis.fetch;
@@ -330,25 +395,89 @@ try {
       return new Response(JSON.stringify({ error: "fixture stops before generation" }), { status: 400 });
     };
     try {
-      const usual = { promptMaxLength: 20_000, startsFromPicture: true, instructions: "" };
+      const usual = {
+        promptMaxLength: 20_000,
+        startsFromPicture: true,
+        endsOnPicture: false,
+        characterPictures: 0,
+        instructions: "",
+      };
       const newer = await connect("openrouter", "minimax/hailuo-3-max");
-      const newest = { ...usual, minSeconds: 5, maxSeconds: 20 };
+      const newest = { ...usual, minSeconds: 5, maxSeconds: 20, maxSecondsWithPictures: 20 };
       assert.deepEqual(await videos.describe!(newer), newest, "the first answer has OpenRouter's current lengths");
       const frames = await connect("openrouter", "fixture/frames");
-      assert.deepEqual(await videos.describe!(frames), { ...usual, minSeconds: 4, maxSeconds: 8 });
+      assert.deepEqual(await videos.describe!(frames), {
+        ...usual,
+        minSeconds: 4,
+        maxSeconds: 8,
+        maxSecondsWithPictures: 8,
+      });
       await assert.rejects(animateCapabilityGalleryImage(db, { ...input, connectionId: frames, durationSeconds: 40 }));
       assert.equal(sent.at(-1)!.duration, 8, "the length a package is told is the one its request gets");
-      const expected: Array<[id: string, info: object]> = [
+      const comfy = (...slots: string[]) => ({ comfyuiWorkflow: JSON.stringify({ 1: { inputs: slots } }) });
+      const everySlot = ["%reference_image%", "%last_frame_image%", "%character_image_01%", "%character_image_03%"];
+      const publicLinks = await connect("seedance", "seedance-2-0");
+      await connections.updateDefaultParameters(publicLinks, {
+        videoGeneration: { service: "seedance", seedance: { temporaryPublicReferenceUploadEnabled: true } },
+      });
+      const expected: Array<[id: string, info: { maxSeconds: number } & Record<string, unknown>]> = [
         [
           await connect("xai", "grok-imagine-video-1.5", { videoPromptInstructions: "  One slow shot.\n" }),
-          { minSeconds: 1, maxSeconds: 15, promptMaxLength: 3800, instructions: "One slow shot." },
+          {
+            minSeconds: 1,
+            maxSeconds: 15,
+            promptMaxLength: 3800,
+            instructions: "One slow shot.",
+            endsOnPicture: true,
+            characterPictures: 10,
+          },
         ],
-        [await connect("gemini_omni", "gemini-omni-1.2-flash"), { minSeconds: 3, maxSeconds: 15 }],
-        [await connect("google_veo", "veo-fixture"), { minSeconds: 8, maxSeconds: 8 }],
+        [
+          await connect("gemini_omni", "gemini-omni-1.2-flash"),
+          { minSeconds: 3, maxSeconds: 15, endsOnPicture: true, characterPictures: 5, maxSecondsWithPictures: 10 },
+        ],
+        [await connect("google_veo", "veo-fixture"), { minSeconds: 8, maxSeconds: 8, endsOnPicture: true }],
         [await connect("seedance", "seedance-2-0"), { minSeconds: 4, maxSeconds: 15 }],
-        [await connect("kling", "kling-4.5-preview"), { minSeconds: 3, maxSeconds: 45 }],
+        [await connect("kling", "kling-4.5-preview"), { minSeconds: 3, maxSeconds: 45, endsOnPicture: true }],
         [await connect("kling", "kling-3.0-turbo"), { minSeconds: 3, maxSeconds: 15, promptMaxLength: 2500 }],
+        [
+          await connect("kling", "kling-4.0"),
+          { minSeconds: 3, maxSeconds: 30, endsOnPicture: true, characterPictures: 9 },
+        ],
+        [await connect("kling", "kling-4.0-flash"), { minSeconds: 3, maxSeconds: 20, characterPictures: 9 }],
+        [await connect("xai", "grok-imagine-video"), { minSeconds: 1, maxSeconds: 15, promptMaxLength: 3800 }],
+        [publicLinks, { minSeconds: 4, maxSeconds: 15, endsOnPicture: true }],
+        [
+          await connect("seedance", "seedance-2-mini", { baseUrl: "https://toapis.com/v1" }),
+          { minSeconds: 4, maxSeconds: 15 },
+        ],
         [await connect("nanogpt", "fixture"), { minSeconds: 1, maxSeconds: 60 }],
+        [
+          await connect("nanogpt", "kling-4.0"),
+          { minSeconds: 1, maxSeconds: 60, endsOnPicture: true, characterPictures: 9 },
+        ],
+        [
+          await connect("nanogpt", "pruna-ai/p-video-2-pro/text-to-video"),
+          { minSeconds: 1, maxSeconds: 60, endsOnPicture: true, characterPictures: 8 },
+        ],
+        [await connect("openrouter", "fixture/both-frames"), { minSeconds: 4, maxSeconds: 8, endsOnPicture: true }],
+        [
+          await connect("openrouter", "google/gemini-omni-1.2-flash"),
+          { minSeconds: 3, maxSeconds: 15, endsOnPicture: true, maxSecondsWithPictures: 10 },
+        ],
+        [await connect("atlas", "fixture/both-frames"), { minSeconds: 1, maxSeconds: 60, endsOnPicture: true }],
+        [
+          await connect("atlas", "kwaivgi/kling-v4.0/reference-to-video"),
+          { minSeconds: 3, maxSeconds: 30, endsOnPicture: true, characterPictures: 9 },
+        ],
+        [
+          await connect("comfyui", "", comfy(...everySlot, "%character_image_name_04%")),
+          { minSeconds: 1, maxSeconds: 60, endsOnPicture: true, characterPictures: 4 },
+        ],
+        [
+          await connect("swarmui", "", comfy(...everySlot)),
+          { minSeconds: 1, maxSeconds: 60, endsOnPicture: true, characterPictures: 3 },
+        ],
         [await connect("openrouter", "fixture/reference"), { minSeconds: 4, maxSeconds: 8, startsFromPicture: false }],
         [await connect("openrouter", "fixture/words"), { minSeconds: 4, maxSeconds: 8, startsFromPicture: false }],
         [await connect("atlas", "fixture/frames"), { minSeconds: 5, maxSeconds: 10 }],
@@ -365,7 +494,11 @@ try {
       ];
       for (const [id, info] of expected) {
         const { name } = (await connections.getById(id))!;
-        assert.deepEqual(await videos.describe!(id), { ...usual, ...info }, name);
+        assert.deepEqual(
+          await videos.describe!(id),
+          { ...usual, maxSecondsWithPictures: info.maxSeconds, ...info },
+          name,
+        );
       }
       for (const connectionId of ["missing", wrong.id, quarantined.id, " "]) {
         const refusal = await animateCapabilityGalleryImage(db, { ...input, connectionId }, provider).catch(
@@ -411,5 +544,5 @@ try {
   rmSync(outside, { recursive: true, force: true });
 }
 console.info(
-  "Gallery animation uses saved credentials/defaults/fallback, validated artwork, loop frames and queued media without exposing secrets or creating chat records, and a package can ask what a connection makes.",
+  "Gallery animation uses saved credentials/defaults/fallback, validated artwork, loop frames, a package's own pictures and queued media without exposing secrets or creating chat records, and a package can ask what a connection makes.",
 );

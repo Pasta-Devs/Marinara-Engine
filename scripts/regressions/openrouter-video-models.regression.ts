@@ -224,6 +224,20 @@ try {
     // Muse Video takes a picture only as a reference.
     assert.equal((body.input_references as unknown[] | undefined)?.length, frames ? undefined : 1, model);
   }
+  // OpenRouter takes no pictures of people beside the frames, and a clip that has them goes out as one without.
+  const frame = { base64: "iVBORw0KGgo=", mimeType: "image/png" } as const;
+  const framesOnly = await sentRequest("https://openrouter.ai/api/v1", "google/veo-3.1", 8, "720p");
+  await generateVideo("openrouter", "https://openrouter.ai/api/v1", "fixture-key", "openrouter", {
+    model: "google/veo-3.1",
+    prompt: "rain above a forest",
+    durationSeconds: 8,
+    aspectRatio: "9:16",
+    resolution: "720p",
+    referenceImage: frame,
+    lastFrameImage: frame,
+    characterImages: [{ ...frame, name: "Anna" }],
+  });
+  assert.deepEqual(requests.filter((entry) => entry.body).at(-1)!.body, framesOnly);
   const landscapeOnly = await sentRequest("https://openrouter.ai/api/v1", "minimax/hailuo-2.3", 8, "720p");
   assert.ok(!("aspect_ratio" in landscapeOnly), "a shape the model has not got is left out");
   // A cut-out sprite starts the clip on white, not on the backdrop colour left in its see-through pixels (#12295).

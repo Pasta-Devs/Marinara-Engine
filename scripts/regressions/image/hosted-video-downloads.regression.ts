@@ -1,7 +1,7 @@
 // Hosted video providers' requests and clip downloads: the JSON headers each API's calls carry, which clip downloads
 // get the provider key, and the errors a failed or non-MP4 download gives. The providers once had a downloader
 // each; they now share one. OpenRouter's content URLs are covered by openrouter-video-polling.regression.ts. Kling's
-// request bodies, limits and errors are here too.
+// request bodies, limits and errors are here too, and what each provider gets of a last frame and pictures of people.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
@@ -31,6 +31,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 
 const { generateVideo } = await import("../../../packages/server/src/services/video/video-generation.js");
 const { resolveGameVideoRuntime } = await import("../../../packages/server/src/services/video/game-video-runtime.js");
+const { getSharp } = await import("../../../packages/server/src/utils/sharp.js");
 
 type Provider = {
   name: string;
@@ -155,7 +156,8 @@ function keyHeaders(headers: Headers): Record<string, string> {
 
 const KLING = "https://api-singapore.klingai.com";
 const klingRequest = { prompt: "A banner moving in the wind", durationSeconds: 5, aspectRatio: "9:16" as const };
-const picture = (text: string) => ({ base64: Buffer.from(text).toString("base64"), mimeType: "image/png" });
+type Picture = { base64: string; mimeType: "image/png" };
+const picture = (text: string): Picture => ({ base64: Buffer.from(text).toString("base64"), mimeType: "image/png" });
 
 /** Makes a clip with a stand-in for Kling whose task goes through `tasks`, and returns the calls it got. */
 async function kling(
@@ -166,8 +168,8 @@ async function kling(
   sent.length = 0;
   const waiting = [...tasks];
   replies = new Map<string, () => Response>([
-    ...["text", "image"].map(
-      (kind) => [`POST ${KLING}/${kind}-to-video/${request.model ?? "kling-4.5-preview"}`, start] as const,
+    ...["text-to-video", "image-to-video", "omni-video"].map(
+      (kind) => [`POST ${KLING}/${kind}/${request.model ?? "kling-4.5-preview"}`, start] as const,
     ),
     [
       `GET ${KLING}/tasks?task_ids=job`,
@@ -178,6 +180,46 @@ async function kling(
   const { base64 } = await generateVideo("kling", "", KEY, "kling", { ...klingRequest, ...request });
   assert.equal(base64, MP4.toString("base64"));
   return { url: sent[0]!.url, body: JSON.parse(sent[0]!.body), polls: sent.filter((call) => /tasks/.test(call.url)) };
+}
+
+const PROMPT = "A banner moving in the wind";
+const [first, last, anna, ben] = ["first", "last", "anna", "ben"].map(picture) as [Picture, Picture, Picture, Picture];
+const dataUrl = ({ base64 }: Picture) => `data:image/png;base64,${base64}`;
+const people = [
+  { ...anna, name: "Anna" },
+  { ...ben, name: "Ben" },
+];
+/** The line after the prompt, as the maintainer worded it. */
+const both = (annaTag: string, benTag: string) =>
+  `Besides the first frame, there is a picture of each person: ${annaTag} is Anna, ${benTag} is Ben. Use them only for each person's face, hair and build. The clothes, the place and the light come from the first frame.`;
+const justAnna = (tag: string) =>
+  `Besides the first frame, there is a picture of Anna: ${tag}. Use it only for their face, hair and build. The clothes, the place and the light come from the first frame.`;
+
+/** Makes a clip that starts from a picture with one of `providers`, and returns the bodies of its generation calls. */
+async function bodiesFor(
+  service: string,
+  request: Partial<Parameters<typeof generateVideo>[4]>,
+  more: Record<string, () => Response> = {},
+  baseUrl?: string,
+): Promise<Array<Record<string, unknown>>> {
+  const provider = providers.find((entry) => entry.service === service)!;
+  const base = baseUrl ?? provider.baseUrl;
+  serve(provider, `${CDN}/clip.mp4`, () => new Response(MP4));
+  for (const [route, reply] of [...replies]) replies.set(route.replace(provider.baseUrl, base), reply);
+  for (const [route, reply] of Object.entries(more)) replies.set(route, reply);
+  const { base64 } = await generateVideo(service, base, KEY, service, {
+    model: provider.model,
+    prompt: PROMPT,
+    durationSeconds: 5,
+    aspectRatio: "16:9",
+    resolution: "1080p",
+    referenceImage: first,
+    ...request,
+  });
+  assert.equal(base64, MP4.toString("base64"), service);
+  return sent
+    .filter((call) => call.method === "POST" && !call.url.includes("litterbox"))
+    .map((call) => JSON.parse(call.body));
 }
 
 const cases: RegressionCase[] = [
@@ -316,6 +358,409 @@ const cases: RegressionCase[] = [
           model,
         );
       }
+    },
+  },
+  {
+    name: "Kling 4.0 gets pictures of people between its frames, and its other models none",
+    async run() {
+      const person = (index: number, { base64 }: Picture) => ({
+        type: "refer_image",
+        url: base64,
+        id: `person_${index}`,
+      });
+      const text = (note?: string) => ({
+        type: "prompt",
+        text: note ? `${klingRequest.prompt}\n${note}` : klingRequest.prompt,
+      });
+      const firstFrame = { type: "first_frame", url: first.base64 };
+      const lastFrame = { type: "last_frame", url: last.base64 };
+      const note = both("@person_1", "@person_2");
+      for (const [model, kind, contents] of [
+        ["kling-4.0", "omni-video", [text(note), firstFrame, person(1, anna), person(2, ben), lastFrame]],
+        ["kling-4.0-flash", "omni-video", [text(note), firstFrame, person(1, anna), person(2, ben)]],
+        ["kling-4.5-preview", "image-to-video", [text(), firstFrame, lastFrame]],
+        ["kling-3.0-turbo", "image-to-video", [text(), firstFrame]],
+      ] as const) {
+        const { url, body } = await kling({
+          model,
+          resolution: "720p",
+          referenceImage: first,
+          lastFrameImage: last,
+          characterImages: people,
+        });
+        assert.equal(url, `${KLING}/${kind}/${model}`);
+        assert.deepEqual(
+          body,
+          {
+            contents,
+            settings: { duration: 5, resolution: model === "kling-4.5-preview" ? "480p" : "720p" },
+            options: { watermark_info: { enabled: false } },
+          },
+          model,
+        );
+      }
+      const one = await kling({ model: "kling-4.0", referenceImage: first, characterImages: [people[0]!] });
+      assert.equal(one.body.contents[0].text, `${klingRequest.prompt}\n${justAnna("@person_1")}`);
+      // Ten pictures in all, the frames among them, and the last frame goes before a tenth.
+      const crowd = Array.from({ length: 10 }, (_, index) => ({ ...picture(`face ${index}`), name: `Face ${index}` }));
+      for (const [lastFrameImage, faces] of [
+        [null, 9],
+        [last, 8],
+      ] as const) {
+        const { body } = await kling({
+          model: "kling-4.0",
+          referenceImage: first,
+          lastFrameImage,
+          characterImages: crowd,
+        });
+        const sentFaces = body.contents.filter((entry: { type: string }) => entry.type === "refer_image");
+        assert.deepEqual(
+          sentFaces.map((entry: { url: string }) => entry.url),
+          crowd.slice(0, faces).map(({ base64 }) => base64),
+        );
+      }
+      // Without a first frame there is nothing for them to go beside.
+      const words = await kling({ model: "kling-4.0", lastFrameImage: last, characterImages: people });
+      assert.equal(words.url, `${KLING}/text-to-video/kling-4.0`);
+      assert.equal(words.body.prompt, klingRequest.prompt);
+      // An address pasted with its route works for this one too.
+      await generateVideo("kling", `${KLING}/omni-video/kling-4.0`, KEY, "kling", {
+        ...klingRequest,
+        model: "kling-4.0",
+      });
+      assert.equal(sent[0]!.url, `${KLING}/text-to-video/kling-4.0`);
+    },
+  },
+  {
+    name: "a narrow or small cut-out goes to Kling on a white card of a shape it takes",
+    async run() {
+      const sharp = await getSharp();
+      assert.ok(sharp, "this needs the installed image processor");
+      const cutout = async (width: number, height: number) => ({
+        name: "Anna",
+        mimeType: "image/png" as const,
+        base64: (
+          await sharp({ create: { width, height, channels: 4, background: { r: 200, g: 30, b: 30, alpha: 1 } } })
+            .png()
+            .toBuffer()
+        ).toString("base64"),
+      });
+      for (const [size, expected] of [
+        [
+          [200, 1000],
+          [400, 1000],
+        ],
+        [
+          [100, 200],
+          [300, 300],
+        ],
+        [
+          [1500, 400],
+          [1500, 600],
+        ],
+        [
+          [800, 1200],
+          [800, 1200],
+        ],
+      ] as const) {
+        const cut = await cutout(...size);
+        const { body } = await kling({ model: "kling-4.0", referenceImage: first, characterImages: [cut] });
+        const sentPicture = body.contents[2].url as string;
+        const { data, info } = await sharp(Buffer.from(sentPicture, "base64"))
+          .removeAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        assert.deepEqual([info.width, info.height], expected, size.join("x"));
+        const padded = expected[0] !== size[0] || expected[1] !== size[1];
+        assert.deepEqual([...data.subarray(0, 3)], padded ? [255, 255, 255] : [200, 30, 30], size.join("x"));
+        if (!padded) assert.equal(sentPicture, cut.base64, "a picture that fits goes as it is");
+      }
+    },
+  },
+  {
+    name: "Grok Imagine Video 1.5 gets a last frame and pictures of people at 720p, and its other models neither",
+    async run() {
+      const alone = {
+        prompt: PROMPT,
+        duration: 5,
+        aspect_ratio: "16:9",
+        resolution: "1080p",
+        image: { url: dataUrl(first) },
+      };
+      for (const model of [
+        "grok-imagine-video-1.5",
+        "grok-imagine-video-1.5-preview",
+        "grok-imagine-video-1.5-2026-05-30",
+      ]) {
+        assert.deepEqual(await bodiesFor("xai", { model }), [{ model, ...alone }]);
+        assert.deepEqual(await bodiesFor("xai", { model, lastFrameImage: last, characterImages: people }), [
+          {
+            model,
+            ...alone,
+            prompt: `${PROMPT}\n${both("<IMAGE_1>", "<IMAGE_2>")}`,
+            resolution: "720p",
+            last_frame: { url: dataUrl(last) },
+            reference_images: [{ url: dataUrl(anna) }, { url: dataUrl(ben) }],
+          },
+        ]);
+      }
+      const [ending] = await bodiesFor("xai", { lastFrameImage: last, resolution: "480p" });
+      assert.deepEqual([ending!.prompt, ending!.resolution, "reference_images" in ending!], [PROMPT, "480p", false]);
+      for (const model of ["grok-imagine-video-1.5-lite", "grok-imagine-video"]) {
+        assert.deepEqual(await bodiesFor("xai", { model, lastFrameImage: last, characterImages: people }), [
+          { model, ...alone },
+        ]);
+      }
+      // A prompt at xAI's limit makes room for the line about the people.
+      const [long] = await bodiesFor("xai", { prompt: "wind, ".repeat(700), characterImages: people });
+      assert.ok(String(long!.prompt).length <= 3800);
+      assert.ok(String(long!.prompt).endsWith(`\n${both("<IMAGE_1>", "<IMAGE_2>")}`));
+    },
+  },
+  {
+    name: "NanoGPT gets a last frame where its list has one, and two models get pictures of people",
+    async run() {
+      const root = "https://nano-gpt.com/pictures/api";
+      const model = (id: string, parameters: object, limit: number | null = null) => ({
+        id,
+        supported_parameters: { max_prompt_characters: limit, parameters },
+      });
+      const list = {
+        [`GET ${root}/v1/video-models?detailed=true`]: () =>
+          Response.json({
+            data: [
+              model("kling-4.0", { lastImageUrl: { aliases: ["lastImageDataUrl", "end_image_url"] } }, 400),
+              model("pruna-ai/p-video-2-pro/text-to-video", { end_image: { aliases: ["lastImageDataUrl"] } }),
+              model("fixture/frames", { lastImageUrl: { aliases: ["last_image", "lastImageDataUrl"] } }),
+              model("fixture/first", { last_image: { description: "Last Frame URL" } }),
+            ],
+          }),
+      };
+      const ask = async (request: Parameters<typeof bodiesFor>[1]) =>
+        (await bodiesFor("nanogpt", request, list, root))[0]!;
+      const alone = (id: string) => ({
+        model: id,
+        prompt: PROMPT,
+        duration: "5s",
+        aspect_ratio: "16:9",
+        resolution: "1080p",
+        imageDataUrl: dataUrl(first),
+      });
+      const pictures = { lastFrameImage: last, characterImages: people };
+      const pruna = "pruna-ai/p-video-2-pro/text-to-video";
+      for (const id of ["kling-4.0", pruna, "fixture/frames", "fixture/first"])
+        assert.deepEqual(await ask({ model: id }), alone(id));
+      assert.deepEqual(await ask({ model: pruna, ...pictures }), {
+        ...alone(pruna),
+        prompt: `${PROMPT}\n${both("reference image 1", "reference image 2")}`,
+        generation_mode: "reference-to-video",
+        lastImageDataUrl: dataUrl(last),
+        referenceImages: [dataUrl(anna), dataUrl(ben)],
+      });
+      // Kling takes the people or the last frame, and the last frame goes first.
+      assert.deepEqual(await ask({ model: "kling-4.0", ...pictures }), {
+        ...alone("kling-4.0"),
+        lastImageDataUrl: dataUrl(last),
+      });
+      assert.deepEqual(await ask({ model: "kling-4.0", characterImages: people }), {
+        ...alone("kling-4.0"),
+        prompt: `${PROMPT}\n${both("@Image2", "@Image3")}`,
+        mode: "reference-to-video",
+        referenceImages: [dataUrl(anna), dataUrl(ben)],
+      });
+      const long = await ask({ model: "kling-4.0", prompt: "wind, ".repeat(100), characterImages: people });
+      assert.ok(String(long.prompt).length <= 400 && String(long.prompt).endsWith(both("@Image2", "@Image3")));
+      assert.deepEqual(await ask({ model: "fixture/frames", ...pictures }), {
+        ...alone("fixture/frames"),
+        lastImageDataUrl: dataUrl(last),
+      });
+      assert.deepEqual(await ask({ model: "fixture/first", ...pictures }), alone("fixture/first"));
+
+      // Together these pass NanoGPT's 4 MB, so they go smaller, as the JPEG that Kling reads.
+      const sharp = await getSharp();
+      assert.ok(sharp, "this needs the installed image processor");
+      const noise = async () => ({
+        mimeType: "image/png" as const,
+        base64: (
+          await sharp({
+            create: { width: 700, height: 900, channels: 3, noise: { type: "gaussian", mean: 128, sigma: 60 } },
+          } as Parameters<typeof sharp>[0])
+            .png()
+            .toBuffer()
+        ).toString("base64"),
+      });
+      const [scene, faceA, faceB] = [await noise(), await noise(), await noise()];
+      const big = await ask({
+        model: "kling-4.0",
+        referenceImage: scene,
+        characterImages: [
+          { ...faceA, name: "Anna" },
+          { ...faceB, name: "Ben" },
+        ],
+      });
+      assert.ok(Buffer.byteLength(JSON.stringify(big)) <= 4 * 1024 * 1024);
+      const all = [big.imageDataUrl, ...(big.referenceImages as string[])] as string[];
+      assert.equal(all.length, 3);
+      assert.ok(all.every((url) => url.startsWith("data:image/jpeg;base64,")));
+      // Where they can't be made small enough, the clip is made from the first frame alone.
+      const unreadable = { ...picture("x".repeat(3_200_000)), name: "Anna" };
+      assert.deepEqual(await ask({ model: "kling-4.0", characterImages: [unreadable] }), alone("kling-4.0"));
+    },
+  },
+  {
+    name: "Seedance gets a last frame only through a public link, and Veo gets one, but neither pictures of people",
+    async run() {
+      const firstLink = { ...first, url: "https://public.example/first.png" };
+      const pictures = { referenceImage: firstLink, lastFrameImage: last, characterImages: people };
+      const urls = async (request: Parameters<typeof bodiesFor>[1]) => {
+        const [body] = await bodiesFor("seedance", request, {
+          "POST https://litterbox.catbox.moe/resources/internals/api.php": () => new Response(`${CDN}/uploaded.png`),
+        });
+        assert.equal((body!.input as { prompt: string }).prompt, PROMPT);
+        return (body!.input as { image_urls: string[] }).image_urls;
+      };
+      assert.deepEqual(await urls(pictures), [firstLink.url]);
+      const publicReferenceUpload = { enabled: true, expiry: "1h" };
+      assert.deepEqual(await urls({ ...pictures, publicReferenceUpload }), [firstLink.url, `${CDN}/uploaded.png`]);
+
+      const [veo] = await bodiesFor("google_veo", { lastFrameImage: last, characterImages: people });
+      const frame = (image: Picture) => ({ inlineData: { mimeType: "image/png", data: image.base64 } });
+      assert.deepEqual(veo!.instances, [{ prompt: PROMPT, image: frame(first), lastFrame: frame(last) }]);
+    },
+  },
+  {
+    name: "Atlas Cloud gets a last frame in its model's own field, and pictures of people for Kling 4.0 alone",
+    async run() {
+      const schema = (model: string, properties: object) => ({
+        [`GET https://static.atlascloud.ai/model/schema/${model.replaceAll("/", "-")}.json`]: () =>
+          Response.json({
+            components: { schemas: { Input: { properties: { prompt: { type: "string" }, ...properties } } } },
+          }),
+      });
+      const text = { type: "string" };
+      const list = { type: "array" };
+      const pictures = { lastFrameImage: last, characterImages: people };
+      const alone = (model: string) => ({ model, prompt: PROMPT, image: dataUrl(first) });
+      for (const [model, properties, expected] of [
+        ["fixture/last", { image: text, last_image: text }, { last_image: dataUrl(last) }],
+        ["fixture/end", { image: text, end_image: text }, { end_image: dataUrl(last) }],
+        ["fixture/first", { image: text }, {}],
+        // Its schema lists all three, but the model refuses them together.
+        [
+          "kwaivgi/kling-v4.5-preview/image-to-video",
+          { image: text, last_image: text, reference_images: list },
+          { last_image: dataUrl(last) },
+        ],
+        [
+          "kwaivgi/kling-v4.0/reference-to-video",
+          { image: text, last_image: text, reference_images: list },
+          {
+            prompt: `${PROMPT}\n${both("@image_3", "@image_4")}`,
+            last_image: dataUrl(last),
+            reference_images: [dataUrl(anna), dataUrl(ben)],
+          },
+        ],
+        [
+          "kwaivgi/kling-v4.0-flash/reference-to-video",
+          { image: text, reference_images: list },
+          {
+            prompt: `${PROMPT}\n${both("@image_2", "@image_3")}`,
+            reference_images: [dataUrl(anna), dataUrl(ben)],
+          },
+        ],
+      ] as const) {
+        assert.deepEqual(await bodiesFor("atlas", { model }, schema(model, properties)), [alone(model)], model);
+        assert.deepEqual(
+          await bodiesFor("atlas", { model, ...pictures }, schema(model, properties)),
+          [{ ...alone(model), ...expected }],
+          model,
+        );
+      }
+      // Gemini Omni makes at most ten seconds between two pictures, whichever service runs it.
+      const omni = "google/gemini-omni-1.2-flash/image-to-video";
+      const fields = { image: text, last_image: text, duration: { type: "integer", minimum: 3, maximum: 15 } };
+      for (const [lastFrameImage, seconds] of [
+        [null, 15],
+        [last, 10],
+      ] as const) {
+        const [body] = await bodiesFor(
+          "atlas",
+          { model: omni, durationSeconds: 15, lastFrameImage },
+          schema(omni, fields),
+        );
+        assert.equal(body!.duration, seconds);
+      }
+      // Without its schema a model gets the first frame alone.
+      const [unknown] = await bodiesFor("atlas", { model: "fixture/unpublished", ...pictures });
+      assert.deepEqual([unknown!.prompt, unknown!.image, "last_image" in unknown!], [PROMPT, dataUrl(first), false]);
+    },
+  },
+  {
+    name: "Gemini Omni gets a last frame or pictures of people, and makes the clip without the people when it refuses them",
+    async run() {
+      const base = "https://proxy.example/pictures/v1beta";
+      const clip = () =>
+        Response.json({
+          steps: [
+            {
+              type: "model_output",
+              content: [{ type: "video", mime_type: "video/mp4", data: MP4.toString("base64") }],
+            },
+          ],
+        });
+      const ask = async (request: object, ...answers: Array<() => Response>) => {
+        sent.length = 0;
+        replies = new Map([[`POST ${base}/interactions`, () => (answers.shift() ?? clip)()]]);
+        const { base64 } = await generateVideo("gemini_omni", base, KEY, "gemini_omni", {
+          prompt: PROMPT,
+          durationSeconds: 15,
+          aspectRatio: "16:9",
+          referenceImage: first,
+          ...request,
+        });
+        assert.equal(base64, MP4.toString("base64"));
+        return sent.map((call) => JSON.parse(call.body));
+      };
+      const image = ({ base64 }: Picture) => ({ type: "image", data: base64, mime_type: "image/png" });
+      const expected = (text: string, images: Picture[], seconds: number, task?: string) => ({
+        model: "gemini-omni-1.2-flash",
+        input: [...images.map(image), { type: "text", text }],
+        response_format: { type: "video", aspect_ratio: "16:9", duration: `${seconds}s`, resolution: "720p" },
+        ...(task ? { generation_config: { video_config: { task } } } : {}),
+      });
+      assert.deepEqual(await ask({}), [expected(PROMPT, [first], 15, "image_to_video")]);
+      const ending = `${PROMPT}\nImage 1 is the first frame. Image 2 is the last frame.`;
+      for (const characterImages of [undefined, people]) {
+        assert.deepEqual(await ask({ lastFrameImage: last, characterImages }), [
+          expected(ending, [first, last], 10, "image_to_video"),
+        ]);
+      }
+      const withPeople = expected(
+        `${PROMPT}\nImage 1 is the first frame. ${both("Image 2", "Image 3")}`,
+        [first, anna, ben],
+        10,
+      );
+      assert.deepEqual(await ask({ characterImages: people }), [withPeople]);
+      const crowd = Array.from({ length: 8 }, (_, index) => ({ ...picture(`face ${index}`), name: `Face ${index}` }));
+      assert.equal((await ask({ characterImages: crowd }))[0].input.length, 7, "six pictures in all, and the prompt");
+
+      const refused = () => Response.json({ error: { message: "blocked" } }, { status: 400 });
+      const failed = () => Response.json({ status: "failed" });
+      for (const answer of [refused, failed]) {
+        assert.deepEqual(await ask({ characterImages: people }, answer), [
+          withPeople,
+          expected(PROMPT, [first], 10, "image_to_video"),
+        ]);
+        await assert.rejects(ask({ characterImages: people }, answer, answer));
+        assert.equal(sent.length, 2, "once more, and no further");
+        await assert.rejects(ask({ lastFrameImage: last }, answer));
+        assert.equal(sent.length, 1, "a request without pictures of people is not repeated");
+      }
+      const dropped = () => {
+        throw new TypeError("fetch failed");
+      };
+      await assert.rejects(ask({ characterImages: people }, dropped));
+      assert.equal(sent.length, 1, "a lost connection is no refusal, and the clip may be paid for");
     },
   },
   {
