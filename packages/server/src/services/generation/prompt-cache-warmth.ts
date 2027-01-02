@@ -78,9 +78,12 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
     const allowed = limit === -1 || cache.refreshes < limit;
     if (cache.stopped || !cache.refresh || !open || !allowed) return waitForEnd();
     const changed = await promptChanged(cache);
+    // It can be turned off while the prompt is checked.
+    const stillAllowed = !!(await cache.readLimit());
     if (caches.get(chatId) !== cache) return;
     // Not worth paying for, but it can still be changed back.
     if (changed) return timeToRetry() ? soon() : waitForEnd();
+    if (!stillAllowed) return waitForEnd();
     // The checks can take longer than the cache had left, and then this would pay for a new one.
     if (Date.now() >= endsAt(cache)) return waitForEnd();
     const startedAt = Date.now();
@@ -116,8 +119,8 @@ const isSameTarget = (a: PromptCacheTarget, b: PromptCacheTarget) =>
 /**
  * How often a chat's cache may be kept warm, read again every time. Null once the chat's next message cannot use the
  * cache: the chat was deleted or moved to another Model, only this reply was retried with another connection, the
- * default it follows changed, or the connection no longer caches or now names another model. 0 while that is open: the
- * chat picks a Random connection each time, or a fallback answered and the chat's own connection is tried first again.
+ * default it follows changed, or the connection that answered no longer caches or now names another model. 0 while that
+ * is open: the chat picks a Random connection each time, or a fallback answered and the chat's own is tried first again.
  */
 export function createKeepWarmLimit(
   chats: Pick<ChatsStorage, "getById">,
@@ -133,11 +136,12 @@ export function createKeepWarmLimit(
     const next = current.connectionId || (await connections.getDefault())?.id;
     if (next === "random") return 0;
     if (!next || next !== sentTo.connectionId) return null;
-    if (!isSameTarget(answeredBy, sentTo)) return 0;
-    const stored = await connections.getWithKey(next);
+    const { connectionId } = answeredBy;
+    const stored = connectionId ? await connections.getWithKey(connectionId) : null;
     if (!stored || (stored.provider === "anthropic" && stored.enableCaching !== "true")) return null;
-    const now = { connectionId: next, ...applyChatModelOverride(stored, readChatModelOverride(current)) };
-    return isSameTarget(now, sentTo) ? (stored.cacheKeepWarm ?? 0) : null;
+    const now = { connectionId, ...applyChatModelOverride(stored, readChatModelOverride(current)) };
+    if (!isSameTarget(now, answeredBy)) return null;
+    return isSameTarget(answeredBy, sentTo) ? (stored.cacheKeepWarm ?? 0) : 0;
   };
 }
 

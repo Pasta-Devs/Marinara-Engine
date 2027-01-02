@@ -302,6 +302,29 @@ cases.push({
       delay = 50_000;
       await pass(3, "late");
       assert.deepEqual(late, [], "it must not pay for a new cache");
+
+      // Turned off while the prompt is being compared.
+      let allowed = 3;
+      let afterCheck = 3;
+      const unwanted: number[] = [];
+      recordPromptCache(
+        "turned-off",
+        {
+          startedAt: Date.now(),
+          lifetimeMs: 5 * MINUTE,
+          cachedText: "The cached story.",
+          refresh: async () => (unwanted.push(Date.now()), HIT),
+        },
+        {
+          ...options,
+          readLimit: async () => allowed,
+          buildPrompt: async () => ((allowed = afterCheck), ["The cached story."]),
+        },
+      );
+      await pass(3, "turned-off");
+      afterCheck = 0;
+      await pass(3, "turned-off");
+      assert.deepEqual([allowed, unwanted], [0, []], "nothing is sent after it was turned off");
     } finally {
       mock.timers.reset();
     }
@@ -581,6 +604,9 @@ cases.push({
     assert.equal(await limitFor()(), 3);
     const fallback = { ...sent, model: "claude-sonnet-5-6", connectionId: "b" };
     assert.equal(await limitFor(fallback)(), 0, "a fallback answered, and the next reply tries the chat's own first");
+    rows.b!.model = "claude-haiku-5-5";
+    assert.equal(await limitFor(fallback)(), null, "the fallback now names another model");
+    rows.b!.model = fallback.model;
     rows.a!.model = "claude-haiku-5-5";
     assert.equal(await limitFor()(), null, "edited while the reply was written, before anybody asked");
     rows.a!.model = sent.model;
