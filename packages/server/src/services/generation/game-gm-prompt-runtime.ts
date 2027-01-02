@@ -570,7 +570,10 @@ export async function injectGameGmPromptRuntime(args: {
             ? carriedWeek
             : week;
       const weekText =
-        week > toldWeek && partyNames.length >= 2 ? gameBondWeekText(gameBondOffScreenPairs(partyNames, week)) : "";
+        // (a continuation goes on with the reply it continues; a new week waits for the next turn)
+        week > toldWeek && partyNames.length >= 2 && !args.continuingMessageId
+          ? gameBondWeekText(gameBondOffScreenPairs(partyNames, week))
+          : "";
       return [text, weekText].filter(Boolean).join("\n") || undefined;
     })(),
     memoriesContext: await (async () => {
