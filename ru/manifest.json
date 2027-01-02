@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "9a3066db9d2b116add4995ee33bd8d8821e45758",
+  "sourceCommit": "21556deeffa5c54147b88ce03d98f0111d6916a2",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -409,8 +409,8 @@
     },
     {
       "path": "extending/regex-scripts.md",
-      "sha256": "4ea3f825c7eb658cbdac9726c0a0386071cf97027fb382366766838c92e2202f",
-      "bytes": 37406
+      "sha256": "c477ed3e99f269131b00211958a38250eccb41991670df7141fafb356b9fe7f1",
+      "bytes": 37601
     },
     {
       "path": "extending/ruleset-catalogs.md",

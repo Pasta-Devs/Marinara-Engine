@@ -217,7 +217,7 @@ She smiles Hello there.
 脚本也可以只在使用某些提示词预设时运行。有两种做法。
 
 - 在编辑器中，开启 **Apply to** 卡片里的 **Specific prompt presets**(指定提示词预设)，再用 **Add prompt preset…**(添加提示词预设…) 选择一个或多个预设。之后，只有其中一个预设启用时，脚本才会运行。关闭开关时，脚本会显示“应用于所有提示词预设”。开启时，至少要选择一个预设。
-- 在预设上：打开预设，进入 **Regex**(正则) 区域。其中的 **Regex scripts** 卡片列出关联到该预设的脚本。点击 **Create regex** 可创建一条从一开始就关联到该预设的脚本，点击 **Import**(导入) 可关联一个正则文件中的所有脚本，也可以用 **Add existing script**(添加现有脚本) 关联已有脚本。
+- 在预设上：打开预设，进入 **Regex**(正则) 区域。其中的 **Regex scripts** 卡片列出关联到该预设的脚本。点击 **Create regex** 可创建一条从一开始就关联到该预设的脚本，点击 **Import**(导入) 可关联一个正则文件中的所有脚本，也可以用 **Add existing script**(添加现有脚本) 关联已有脚本。导入的脚本会放进 **Presets → Regexes** 中以预设名称命名的文件夹。
 
 把全局脚本关联到某个预设后，它就不会再随其他预设运行。同一区域还有该预设的 **Scoped regex default**，见[预设](../prompts/presets.md)。
 
@@ -236,7 +236,7 @@ Marinara 能读取打包在 SillyTavern 角色卡里的正则脚本。导入角�
 
 SillyTavern 预设也可能自带正则脚本。[导入预设](../data/importing-from-sillytavern.md)时，它的脚本会关联到该预设，因此只在你使用该预设时运行。每条脚本的开关状态与文件中一致。这些脚本会放进 **Presets → Regexes** 中以预设名称命名的文件夹。用文件夹的开关可以一起暂停或恢复它们。
 
-**More actions**（**…**）中的 **Export regexes to JSON** 会把所有全局脚本保存到一个文件中。要只保存一部分，点击 **Import / Export**，再点击 **Export**(导出)，或在选择脚本时使用 **Export**。正则 JSON 导出会保留各脚本的设置。要同时保留脚本所在的文件夹和暂停设置，请用 **Export profile** 并选择 **Marinara native**。见[导出档案](../data/backup-and-restore.md#export-a-profile)。从正则 JSON 导入的脚本会出现在顶层，导入后可移入文件夹。
+**More actions**（**…**）中的 **Export regexes to JSON** 会把所有全局脚本保存到一个文件中。要只保存一部分，点击 **Import / Export**，再点击 **Export**(导出)，或在选择脚本时使用 **Export**。正则 JSON 导出会保留各脚本的设置。要同时保留脚本所在的文件夹和暂停设置，请用 **Export profile** 并选择 **Marinara native**。见[导出档案](../data/backup-and-restore.md#export-a-profile)。在 **Regexes** 中导入的脚本会出现在顶层，导入后可移入文件夹。
 
 ### 替换正则脚本包
 

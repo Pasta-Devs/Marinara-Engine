@@ -224,7 +224,7 @@ Sous les modes, le panneau liste les scripts limités de chaque personnage, avec
 Un script peut aussi s'exécuter uniquement quand certains presets de prompt sont utilisés. Il y a deux façons de faire.
 
 - Dans l'éditeur, active **Presets de prompt précis** dans l'encadré **Appliquer à** et choisis un ou plusieurs presets avec **Ajouter un preset de prompt…**. Le script ne s'exécute alors que lorsqu'un de ces presets est actif. Quand l'interrupteur est désactivé, le script indique "S'applique à tous les presets de prompt". Quand il est activé, choisis au moins un preset.
-- Depuis le preset : ouvre le preset et va dans sa section **Regex**. Son encadré **Scripts regex** liste les scripts liés à ce preset. Clique sur **Créer une regex** pour créer un script lié dès le départ à ce preset, sur **Import** (importer) pour lier tous les scripts d'un fichier de regex, ou utilise **Ajouter un script existant** pour en lier un que tu possèdes déjà.
+- Depuis le preset : ouvre le preset et va dans sa section **Regex**. Son encadré **Scripts regex** liste les scripts liés à ce preset. Clique sur **Créer une regex** pour créer un script lié dès le départ à ce preset, sur **Import** (importer) pour lier tous les scripts d'un fichier de regex, ou utilise **Ajouter un script existant** pour en lier un que tu possèdes déjà. Les scripts importés sont placés dans un dossier au nom du preset, dans **Presets → Regexes**.
 
 Lier un script global à un preset l'empêche de s'exécuter avec les autres presets. La même section contient le réglage **Mode par défaut des regex à portée limitée** du preset ; voir [Presets](../prompts/presets.md).
 
@@ -245,7 +245,7 @@ Ce choix apparaît dans la fenêtre d'import d'un personnage seul et dans l'impo
 
 Un preset SillyTavern peut aussi apporter ses propres scripts regex. Quand tu [importes le preset](../data/importing-from-sillytavern.md), ses scripts lui sont liés : ils ne s'exécutent donc que lorsque tu utilises ce preset. Chaque script reste activé ou désactivé, comme dans le fichier. Les scripts sont placés dans un dossier au nom du preset, dans **Presets → Regexes**. Utilise l'interrupteur du dossier pour les mettre en pause ou les réactiver tous ensemble.
 
-**Export regexes to JSON**, dans **More actions** (**…**), enregistre tous les scripts globaux dans un seul fichier. Pour n'en enregistrer que certains, clique sur **Import / Export**, puis sur **Export** (exporter), ou utilise **Export** pendant la sélection. Un export de regex en JSON conserve les réglages de chaque script. Utilise **Export profile** avec **Marinara native** pour conserver aussi le classement par dossier et les réglages de pause. Voir [Exporter un profil](../data/backup-and-restore.md#export-a-profile). Les scripts importés depuis un fichier JSON de regex apparaissent au premier niveau. Déplace-les dans un dossier après l'import.
+**Export regexes to JSON**, dans **More actions** (**…**), enregistre tous les scripts globaux dans un seul fichier. Pour n'en enregistrer que certains, clique sur **Import / Export**, puis sur **Export** (exporter), ou utilise **Export** pendant la sélection. Un export de regex en JSON conserve les réglages de chaque script. Utilise **Export profile** avec **Marinara native** pour conserver aussi le classement par dossier et les réglages de pause. Voir [Exporter un profil](../data/backup-and-restore.md#export-a-profile). Les scripts que tu importes dans **Regexes** apparaissent au premier niveau. Déplace-les dans un dossier après l'import.
 
 ### Remplacer un ensemble de scripts regex
 
