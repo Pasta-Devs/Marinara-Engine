@@ -6,6 +6,7 @@ export const CORE_STARTUP_PHASES = [
   "seed.preset",
   "seed.mari",
   "seed.connection",
+  "migrate.nanogpt-caching",
   "migrate.connection-accounts",
   "migrate.model-stars",
   "seed.regex",
