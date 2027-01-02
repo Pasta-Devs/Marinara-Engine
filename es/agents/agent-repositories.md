@@ -13,7 +13,7 @@ Instala los agentes oficiales opcionales en la app: **Agents → Agent organizer
 - **Uso del disco:** Marinara conserva la versión actual y la anterior de cada paquete, y elimina las versiones más antiguas y las copias temporales de `DATA_DIR/capability-runtime-snapshots`. Los datos del paquete nunca se eliminan.
 - **Sin conexión:** Los paquetes instalados siguen funcionando con su versión cuando GitHub es inalcanzable, se rechaza una actualización o falla la verificación.
 
-Antes de instalar un agente, revisa los paquetes obligatorios en **Content packs** (Paquetes de contenido) y el tamaño total de la descarga en **Size** (Tamaño). Para añadir uno opcional más tarde, pulsa **Download pack** en la página del agente. Si se corta la descarga, vuelve a intentarlo. Marinara reutiliza los archivos que ya verificó. **Remove pack** quita el paquete para todos los que usan este motor y conserva tus partidas guardadas.
+Antes de instalar un agente, revisa los paquetes obligatorios en **Content packs** (Paquetes de contenido) y el tamaño total de la descarga en **Size** (Tamaño). Para añadir uno opcional más tarde, pulsa **Download pack** (Descargar paquete) en la página del agente. Si se corta la descarga, vuelve a intentarlo. Marinara reutiliza los archivos que ya verificó. **Remove pack** (Quitar paquete) quita el paquete para todos los que usan este motor y conserva tus partidas guardadas.
 
 <a id="allow-custom-agent-imports"></a>
 

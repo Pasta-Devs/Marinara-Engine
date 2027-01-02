@@ -1,6 +1,6 @@
 # Opcjonalne pakiety agentów i możliwości
 
-Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.884 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
+Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.885 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
 
 ## Cel
 
@@ -699,8 +699,8 @@ await api.registerRoutes(
 - Ścieżka, którą pakiet w tym samym uruchomieniu Engine zarejestrował najpierw przez `registerPrivilegedRoutes`, zachowuje sprawdzenie administratora do ponownego uruchomienia Engine, bo Fastify zachowuje hooki pierwszej rejestracji trasy.
 - Pakiet nie musi deklarować wersji 1.869. Wersje Engine starsze niż 1.869 ignorują `media` i zostawiają sprawdzenie administratora, więc plik wczytuje się tylko tam, gdzie działają pozostałe trasy pakietu.
 
-<a id="capability-api-1884--agent-content-packs"></a>
-### Capability API 1.884 – Pakiety zawartości dla agentów
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – Pakiety zawartości dla agentów
 
 W manifeście v2 oficjalnego archiwum ZIP agenta możesz zadeklarować `contributions.contentPacks`. Każdy wpis zawiera `id`, `name`, `required`, `bytes` (łącznie indeks i pliki) oraz `sha256` (indeks). W zwykłych agentach pomiń to pole. Starsze silniki pomijają wpisy z nieznanymi polami.
 

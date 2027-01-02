@@ -3141,6 +3141,7 @@
   "connections.editor.section.chatDefaults": "Paramètres",
   "connections.editor.section.generationDefaults": "Valeurs par défaut de génération",
   "connections.editor.section.usedFor": "Utilisé pour",
+  "connections.editor.swarmUiPictureNames": "Les workflows SwarmUI ne peuvent pas utiliser %last_frame_image_name% ni %character_image_name_01%. Utilise %last_frame_image% et %character_image_01% à la place.",
   "connections.editor.unstar": "Retirer des favoris",
   "connections.embeddingDefault.failed": "Impossible de créer l'embedding du texte",
   "connections.embeddingDefault.label": "Embeddings",

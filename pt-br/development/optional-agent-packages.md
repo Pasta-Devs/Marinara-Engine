@@ -1,6 +1,6 @@
 # Pacotes opcionais de agentes e capacidades
 
-Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.884 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
+Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.885 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
 
 ## Objetivo
 
@@ -697,8 +697,8 @@ await api.registerRoutes(
 - Um caminho que o pacote registrou primeiro com `registerPrivilegedRoutes` na mesma execução do Engine mantém a verificação de administrador até o Engine reiniciar, porque o Fastify mantém os hooks do primeiro registro de uma rota.
 - Um pacote não precisa declarar a versão 1.869. Um Engine anterior à 1.869 ignora `media` e mantém a verificação de administrador, então o arquivo só carrega onde as outras rotas do pacote funcionam.
 
-<a id="capability-api-1884--agent-content-packs"></a>
-### Capability API 1.884 – Pacotes de conteúdo para agentes
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – Pacotes de conteúdo para agentes
 
 O manifesto v2 do ZIP de um agente oficial pode declarar `contributions.contentPacks`. Cada entrada contém `id`, `name`, `required`, `bytes` (índice e arquivos juntos) e `sha256` (índice). Omita o campo nos agentes comuns. Mecanismos antigos ignoram entradas com campos desconhecidos.
 

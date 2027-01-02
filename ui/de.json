@@ -3141,6 +3141,7 @@
   "connections.editor.section.chatDefaults": "Parameter",
   "connections.editor.section.generationDefaults": "Generierungsstandards",
   "connections.editor.section.usedFor": "Verwendet für",
+  "connections.editor.swarmUiPictureNames": "SwarmUI-Workflows können %last_frame_image_name% und %character_image_name_01% nicht nutzen. Verwende stattdessen %last_frame_image% und %character_image_01%.",
   "connections.editor.unstar": "Stern entfernen",
   "connections.embeddingDefault.failed": "Text konnte nicht eingebettet werden",
   "connections.embeddingDefault.label": "Embeddings",

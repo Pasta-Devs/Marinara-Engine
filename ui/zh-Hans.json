@@ -3141,6 +3141,7 @@
   "connections.editor.section.chatDefaults": "参数",
   "connections.editor.section.generationDefaults": "生成默认值",
   "connections.editor.section.usedFor": "用于",
+  "connections.editor.swarmUiPictureNames": "SwarmUI 工作流不能使用 %last_frame_image_name% 或 %character_image_name_01%。请改用 %last_frame_image% 和 %character_image_01%。",
   "connections.editor.unstar": "取消星标",
   "connections.embeddingDefault.failed": "无法嵌入文本",
   "connections.embeddingDefault.label": "嵌入",

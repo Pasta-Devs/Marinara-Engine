@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "b20d7aaf2081587b5e257441e3df3f6a4a15e0ff",
+  "sourceCommit": "ce93c950d6f9ffdf54a0f133e4957b08cb5631cb",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -39,8 +39,8 @@
     },
     {
       "path": "agents/agent-repositories.md",
-      "sha256": "03eceed7c0311ca607493a7160a8c764739043119ffcd84a03cec25d20be1c08",
-      "bytes": 9310
+      "sha256": "21a1bdde09248ba7229bb4e3abc4f1aaf5b57aaca6ecad357c58b64649a650bf",
+      "bytes": 9354
     },
     {
       "path": "agents/agents-overview.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "fd7c8add3e366702faa883ed692a38086f29d94e2a62ed795420e03a3ceb4424",
-      "bytes": 330510
+      "sha256": "4bebc8b586d36b71935ac761cb858c99c21328dabdb95a011d52369c571f13c4",
+      "bytes": 330517
     },
     {
       "path": "development/overworld-games.md",
@@ -664,8 +664,8 @@
     },
     {
       "path": "media/comfyui.md",
-      "sha256": "807348708c400eb2b7fd11be07ce03201b16b46516871b474ae98bea2385daca",
-      "bytes": 25139
+      "sha256": "17591316dcc56dcac6caba6ee391f636a8c794d1760d1009b0c5f528494630ea",
+      "bytes": 26586
     },
     {
       "path": "media/illustrator-agent.md",

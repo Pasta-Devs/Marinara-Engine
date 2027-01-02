@@ -3711,6 +3711,7 @@
   "connections.editor.section.chatDefaults": "المعاملات",
   "connections.editor.section.generationDefaults": "الإعدادات الافتراضية للتوليد",
   "connections.editor.section.usedFor": "يستخدم من أجل",
+  "connections.editor.swarmUiPictureNames": "لا تستطيع مسارات عمل SwarmUI استخدام %last_frame_image_name% أو %character_image_name_01%. استخدم %last_frame_image% و%character_image_01% بدلًا منهما.",
   "connections.editor.unstar": "إزالة النجمة",
   "connections.embeddingDefault.failed": "تعذر تضمين النص",
   "connections.embeddingDefault.label": "التضمينات",

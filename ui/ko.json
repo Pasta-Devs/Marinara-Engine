@@ -3141,6 +3141,7 @@
   "connections.editor.section.chatDefaults": "매개변수",
   "connections.editor.section.generationDefaults": "생성 기본값",
   "connections.editor.section.usedFor": "용도",
+  "connections.editor.swarmUiPictureNames": "SwarmUI 워크플로는 %last_frame_image_name%이나 %character_image_name_01%을 사용할 수 없습니다. 대신 %last_frame_image%와 %character_image_01%을 사용하세요.",
   "connections.editor.unstar": "별표 해제",
   "connections.embeddingDefault.failed": "텍스트를 임베딩하지 못했습니다",
   "connections.embeddingDefault.label": "임베딩",

@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.884）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.885）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -671,12 +671,12 @@ await api.registerRoutes(
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
 
-<a id="capability-api-1884--agent-content-packs"></a>
-### Capability API 1.884 – 智能体内容包
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – 智能体内容包
 
-官方智能体 ZIP 的 v2 清单可声明 `contributions.contentPacks`。每项包含 `id`, `name`, `required`, `bytes`（索引和文件的总大小）和 `sha256`（索引的哈希值）。普通智能体请省略此字段。旧版引擎会跳过包含未知字段的条目。
+官方智能体 ZIP 的 v2 清单可声明 `contributions.contentPacks`。每项包含 `id`、`name`、`required`、`bytes`（索引和文件的总大小）和 `sha256`（索引的哈希值）。普通智能体请省略此字段。旧版引擎会跳过包含未知字段的条目。
 
-将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。仅允许 JSON, PNG, JPEG, GIF, WebP 格式。
+将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。仅允许 JSON、PNG、JPEG、GIF、WebP 格式。
 
 每个智能体最多可声明 32 个内容包，总大小不超过 1 GiB。每个内容包最多可包含 1,024 个文件，每个文件不超过 16 MiB。索引上限为 512 KiB，含索引的整个内容包上限为 256 MiB。内容包 ID 和索引哈希值各自不能重复。忽略大小写后，文件路径仍须唯一。
 

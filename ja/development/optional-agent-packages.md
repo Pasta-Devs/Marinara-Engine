@@ -1,6 +1,6 @@
 # 任意のエージェントパッケージと機能パッケージ
 
-ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.884)。以下のバージョン別セクションは番号順ではありません。
+ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.885)。以下のバージョン別セクションは番号順ではありません。
 
 ## 目的
 
@@ -698,12 +698,12 @@ await api.registerRoutes(
 - 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージは1.869を宣言する必要はありません。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
 
-<a id="capability-api-1884--agent-content-packs"></a>
-### Capability API 1.884 – エージェントのコンテンツパック
+<a id="capability-api-1885--agent-content-packs"></a>
+### Capability API 1.885 – エージェントのコンテンツパック
 
-公式エージェントのZIPでは、v2マニフェストで`contributions.contentPacks`を宣言できます。各項目には`id`, `name`, `required`, `bytes`（インデックスとファイルの合計）と`sha256`（インデックス）を指定します。通常のエージェントではこのフィールドを省略します。古いエンジンは未知のフィールドを含む項目を読み飛ばします。
+公式エージェントのZIPでは、v2マニフェストで`contributions.contentPacks`を宣言できます。各項目には`id`、`name`、`required`、`bytes`（インデックスとファイルの合計）と`sha256`（インデックス）を指定します。通常のエージェントではこのフィールドを省略します。古いエンジンは未知のフィールドを含む項目を読み飛ばします。
 
-Marinara-Agentsの対応するブランチに`artifacts/content-packs/<agent>/<sha256>/index.json`とファイルをまとめて公開します。インデックスの`files`に各ファイルの相対パス`path`、サイズ`bytes`、`sha256`を記載します。使用できる形式はJSON, PNG, JPEG, GIF, WebPのみです。
+Marinara-Agentsの対応するブランチに`artifacts/content-packs/<agent>/<sha256>/index.json`とファイルをまとめて公開します。インデックスの`files`に各ファイルの相対パス`path`、サイズ`bytes`、`sha256`を記載します。使用できる形式はJSON、PNG、JPEG、GIF、WebPのみです。
 
 エージェントが宣言できるパックは最大32個、合計1 GiBまでです。各パックには1ファイルあたり16 MiBまでのファイルを最大1,024個入れられます。インデックスは512 KiB以内、インデックスを含むパック全体は256 MiB以内に収めます。パックIDとインデックスのハッシュはそれぞれ重複しないようにします。ファイルパスは大文字と小文字を区別しなくても一意である必要があります。
 

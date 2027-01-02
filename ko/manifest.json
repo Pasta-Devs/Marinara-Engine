@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "b20d7aaf2081587b5e257441e3df3f6a4a15e0ff",
+  "sourceCommit": "ce93c950d6f9ffdf54a0f133e4957b08cb5631cb",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -39,8 +39,8 @@
     },
     {
       "path": "agents/agent-repositories.md",
-      "sha256": "d3937f5c44dd555716978e2b8a80dd57b8eea962cc84db8c558ac7da802b71ea",
-      "bytes": 8038
+      "sha256": "c07a8265f9327ed501d9e59378065e90ae15f95c95c2e4186cebbbf016441574",
+      "bytes": 8068
     },
     {
       "path": "agents/agents-overview.md",
@@ -379,7 +379,7 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "182b16a779abfed152d7299e4f2ad7fd5fb9d9a8bf452b898daa90c4e3ad030b",
+      "sha256": "e4198b512b9317c24c646033b515985c6e19e5b349300d27eceb049d3433198b",
       "bytes": 295750
     },
     {
@@ -664,8 +664,8 @@
     },
     {
       "path": "media/comfyui.md",
-      "sha256": "8f5de747cdddbd59f5514a8665ba8f70fd1c061d9fa2e26e5dc70c5b51bcaf77",
-      "bytes": 22687
+      "sha256": "8461bff825b8d0fb2adf6506896c4aa17c3e6f40d219d8001a5d6901c2c37ddd",
+      "bytes": 24072
     },
     {
       "path": "media/illustrator-agent.md",

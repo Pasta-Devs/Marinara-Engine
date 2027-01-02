@@ -66,6 +66,15 @@ API 형식 워크플로는 평소 편집기에서 보는 워크플로와 다릅�
 | `%model%`                | 연결에 Model 값이 설정되어 있을 때 그 값입니다.                     |
 | `%reference_image_name%` | ComfyUI **LoadImage** 노드에 넘길 첫 프레임 파일 이름입니다.        |
 | `%reference_image%`      | base64 데이터를 받는 워크플로용 첫 프레임 데이터입니다(SwarmUI에는 이 플레이스홀더가 필요합니다). |
+| `%last_frame_image_name%` | 클립의 마지막 프레임이 될 이미지의 업로드된 파일 이름입니다. |
+| `%last_frame_image%`     | 같은 이미지의 base64 데이터입니다(SwarmUI에는 이 플레이스홀더가 필요합니다). |
+| `%character_image_name_01%`부터 `%character_image_name_04%` | 클립에 나오는 인물 이미지의 업로드된 파일 이름입니다. |
+| `%character_image_01%`부터 `%character_image_04%` | 같은 이미지의 base64 데이터입니다(SwarmUI에는 이 플레이스홀더가 필요합니다). |
+
+정해진 이미지로 클립을 끝내거나 첫 프레임과 함께 인물 이미지를 받는 워크플로에서는 마지막 프레임 플레이스홀더와 캐릭터 플레이스홀더를 쓰세요. 지금은 **Agents → Agent organizer**(에이전트 → Agent organizer)에서 설치한 에이전트만 이 이미지를 보낼 수 있습니다. 해당하는 이미지가 없는 플레이스홀더에도 다른 이미지가 대신 들어가므로, 이미지로 동영상을 만드는 모든 동작에 같은 워크플로를 쓸 수 있습니다.
+
+- 마지막 프레임 플레이스홀더에는 첫 프레임이 들어갑니다.
+- 캐릭터 플레이스홀더에는 전송된 캐릭터 이미지 중 마지막 이미지가 들어갑니다. 전송된 캐릭터 이미지가 없으면 첫 프레임이 들어갑니다.
 
 LTX 2.3 스토리보드 워크플로는 `%global_prompt%`, `%local_prompts%`, `%segment_lengths%`도 쓸 수 있습니다. [LTX 2.3 스토리보드](ltx-2-3-storyboards.md#placeholders)를 참고하세요.
 
