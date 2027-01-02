@@ -30,7 +30,11 @@ import {
   type OvAgentRow,
 } from "./LibraryTables";
 import { useUIStore } from "../../stores/ui.store";
-import { entryNeedsAppUpdate, useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
+import {
+  entryNeedsAppUpdate,
+  isInstalledCapabilityStarting,
+  useCapabilityAgentRegistry,
+} from "../../hooks/use-capability-packages";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
 import {
   checkReasonOf,
@@ -226,6 +230,12 @@ export function OvAgentAction({ entry }: { entry: OrganizerEntry }) {
       </button>
     );
   }
+  if (isInstalledCapabilityStarting(installed))
+    return (
+      <span className="ov-org__state" role="status">
+        {localizeUi("capabilities.packageState.starting")}
+      </span>
+    );
   if (typeOf(entry) === "app")
     return (
       <button

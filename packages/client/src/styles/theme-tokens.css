@@ -884,7 +884,7 @@
 :root[data-mari-min-ui-text] .ov-lrow,
 :root[data-mari-min-ui-text] .ov-lnum,
 :root[data-mari-min-ui-text] .ov-lentry,
-:root[data-mari-min-ui-text] .ov-lentry input:not([type="number"]),
+:root[data-mari-min-ui-text] .ov-lentry input:not([type="number"]):not([type="checkbox"]),
 :root[data-mari-min-ui-text] .ov-lentry select,
 :root[data-mari-min-ui-text] .ov-lentry__cond input,
 :root[data-mari-min-ui-text] .ov-ltoggle,

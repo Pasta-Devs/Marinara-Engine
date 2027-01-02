@@ -4700,7 +4700,7 @@
   margin-left: 0.25rem;
   color: var(--ov-dim);
 }
-.ov-lentry input:not([type="number"]),
+.ov-lentry input:not([type="number"]):not([type="checkbox"]),
 .ov-lentry select,
 .ov-lentry .ov-lsel,
 .ov-lentry__cond input {

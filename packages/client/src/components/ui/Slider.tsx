@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode } from "react";
+import type { ComponentPropsWithRef, CSSProperties, ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
 type NativeRangeProps = Omit<
@@ -35,13 +35,18 @@ export function Slider({
   rowClassName,
   readoutClassName,
   className,
+  style,
   ...inputProps
 }: SliderProps) {
+  // App.tsx fills the track as the thumb is dragged. A value changed any other way has to fill it here.
+  const filled = ((value - inputProps.min) / (inputProps.max - inputProps.min)) * 100;
+  const progress = Number.isFinite(filled) ? Math.max(0, Math.min(100, filled)) : 0;
   const slider = (
     <input
       {...inputProps}
       type="range"
       value={value}
+      style={{ "--range-progress": `${progress}%`, ...style } as CSSProperties}
       onChange={(event) => onChange(Number(event.target.value))}
       className={cn(accent && "accent-[var(--primary)]", className)}
     />

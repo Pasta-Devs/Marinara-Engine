@@ -215,6 +215,7 @@ export function AgentPage({
             </dd>
           </div>
         </dl>
+        {checkReason === null && <PackageStartState pkg={installed} className="mt-3 text-xs" />}
         {checkReason !== null && (
           <p className="ov-agentpage__warn">
             <b>{localizeUi("ui.agents.organizer.needsCheck")}</b> ·{" "}

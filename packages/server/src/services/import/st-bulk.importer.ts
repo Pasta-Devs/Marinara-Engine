@@ -1322,7 +1322,6 @@ export async function runSTBulkImport(
         if (presetResult.worldInfo) {
           report.presetWorldInfo[presetResult.worldInfo] = (report.presetWorldInfo[presetResult.worldInfo] ?? 0) + 1;
         }
-        report.regexSkipped += presetResult.regexSkipped ?? 0;
         for (const key of presetResult.parametersLeftOut ?? []) presetLeftOut.add(key);
         remember(known?.presets, presetSignature);
         imported.presets++;

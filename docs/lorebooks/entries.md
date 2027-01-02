@@ -107,7 +107,7 @@ Leave these at their defaults unless an entry needs more. Use **@ Depth** sparin
 
 ### Where new entries go
 
-To place every new entry the same way, open the lorebook's **Overview** tab and set **Position** under **New entries**. **Outlet** also asks for an **Outlet name**, and **@ Depth** for a **Depth**. **Add entry**, agents that write to the lorebook and Professor Mari follow it unless they name a position themselves. Entries you already have, imported lorebooks and copies keep their own position. So do the entries Game mode writes after a session, which always go before the character definitions. **Order** is separate: an agent's **New entry order** still sets it.
+To place every new entry the same way, open the lorebook, click **Book settings** (the **Overview** tab in the classic layout) and set **Position** under **New entries**. **Outlet** also asks for an **Outlet name**, and **@ Depth** for a **Depth**. **Add entry**, agents that write to the lorebook and Professor Mari follow it unless they name a position themselves. Entries you already have, imported lorebooks and copies keep their own position. So do the entries Game mode writes after a session, which always go before the character definitions. **Order** is separate: an agent's **New entry order** still sets it.
 
 ### Outlet
 

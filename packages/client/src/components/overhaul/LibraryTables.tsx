@@ -2188,7 +2188,7 @@ export function RegexLanding() {
               <span className="ov-table__title">
                 <span>
                   {script.name}
-                  <small className="ov-table__scope">{scopeLabel(script)}</small>
+                  <small className="ov-table__scope">{scopeLabel(script)}</small>{" "}
                   <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
                 </span>
               </span>

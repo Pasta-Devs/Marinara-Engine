@@ -285,9 +285,9 @@ try {
     [
       ["On", "true", "one", "gi", "display", null],
       ["Off", "false", "two", "g", "prompt", null],
-      ["Refused", "true", refused, "gs", "both", 1],
-      ["No flags", "true", "five", "", "both", null],
-      ["Name", "true", "\\b{{char}}\\b", "gu", "both", null],
+      ["Refused", "true", refused, "gs", "message", 1],
+      ["No flags", "true", "five", "", "message", null],
+      ["Name", "true", "\\b{{char}}\\b", "gu", "message", null],
     ],
     "in the file's order, on or off as in the file",
   );
@@ -297,14 +297,8 @@ try {
   );
   assert.ok(packedRows.every((row) => row.targetPromptPresetIds === JSON.stringify([packed.presetId])));
   assert.ok(packedRows.every((row) => row.targetCharacterIds === "[]"));
-  const [packedFolder, ...otherFolders] = await regexFolders.list("regex");
-  assert.deepEqual(otherFolders, []);
-  assert.equal(packedFolder?.name, "Packed");
-  assert.equal(packedFolder?.collapsed, true);
-  assert.deepEqual(
-    packedFolder?.itemIds,
-    packedRows.map((row) => row.id),
-  );
+  // The overhaul's Regex scripts page shows a preset's scripts under the preset itself, so no stored folder is made.
+  assert.deepEqual(await regexFolders.list("regex"), []);
 
   // A character card keeps a pattern the check refuses too.
   const card = await importSTCharacter(

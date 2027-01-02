@@ -157,7 +157,7 @@ await runNamedCases([
       const comfy =
         (queues: Array<{ running: string[]; pending: string[] }>, version = "0.3.60") =>
         async (url: string, init: RequestInit) => {
-          const path = url.replace("http://comfy", "");
+          const path = url.replace("http://comfy/api", "");
           calls.push(`${init.method ?? "GET"} ${path} ${init.body ?? ""}`.trim());
           if (path === "/system_stats") return Response.json({ system: { comfyui_version: version } });
           if (path === "/queue" && !init.method) {

@@ -193,6 +193,7 @@ await runNamedCases([
         }),
         h("input", {
           type: "range",
+          style: { "--range-progress": "40%" },
           min: 0,
           max: 100,
           value: 40,
@@ -218,6 +219,7 @@ await runNamedCases([
         }),
         h("input", {
           type: "range",
+          style: { "--range-progress": "40%" },
           min: 0,
           max: 100,
           step: 1,

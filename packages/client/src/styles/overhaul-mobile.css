@@ -2631,7 +2631,7 @@
   grid-auto-flow: row;
   grid-template-columns: minmax(0, 1fr);
 }
-:root[data-overhaul="mobile"] .ov-lv[data-ovm-lv] .ov-lentry input:not([type="number"]),
+:root[data-overhaul="mobile"] .ov-lv[data-ovm-lv] .ov-lentry input:not([type="number"]):not([type="checkbox"]),
 :root[data-overhaul="mobile"] .ov-lv[data-ovm-lv] .ov-lentry select {
   height: 2.5rem;
   font-size: 1rem;

@@ -381,7 +381,7 @@ function EditorSection({ title, advanced, children }: { title: string; advanced?
   const sheet = useContext(SheetContext);
   if (sheet)
     return advanced ? (
-      <details className="ov-table-wrap ov-field-card group has-[>.ov-field-card__rows:empty]:hidden">
+      <details className="ov-table-wrap ov-field-card group has-[>:last-child:empty]:hidden">
         <summary className="ov-field-card__summary">
           {title}
           <ChevronDown size="0.875rem" className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
@@ -389,7 +389,7 @@ function EditorSection({ title, advanced, children }: { title: string; advanced?
         <div className="ov-field-card__rows">{children}</div>
       </details>
     ) : (
-      <section className="ov-table-wrap ov-field-card has-[>.ov-field-card__rows:empty]:hidden">
+      <section className="ov-table-wrap ov-field-card has-[>:last-child:empty]:hidden">
         <table className="ov-table ov-field-card__table">
           <thead>
             <tr>

@@ -157,7 +157,6 @@ export function ReferenceImagesPanel({
                       className="mari-editor-field mt-1 w-full pointer-coarse:min-h-11"
                     />
                   </label>
-                  {renderImageExtra && <div className="basis-full">{renderImageExtra(image)}</div>}
                   <button
                     type="button"
                     disabled={busy}
@@ -168,6 +167,7 @@ export function ReferenceImagesPanel({
                   >
                     <Trash2 size={16} aria-hidden="true" />
                   </button>
+                  {renderImageExtra && <div className="basis-full">{renderImageExtra(image)}</div>}
                 </div>
               ))}
             </div>

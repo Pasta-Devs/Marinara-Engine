@@ -514,13 +514,16 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
     return {
       id: script.id,
       name: script.name || localize("Untitled script"),
-      sub: script.findRegex,
+      sub: (
+        <>
+          <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} /> {script.findRegex}
+        </>
+      ),
       monoSub: true,
       lead: <span className="ov-vw__num">{script.order ?? 0}</span>,
       dim: !enabled || !!script.pausedByFolder,
       trail: (
         <>
-          <RegexTookTooLongLabel findRegex={script.findRegex} flags={script.flags} />
           <Toggle
             on={enabled}
             held={enabled && !!script.pausedByFolder}

@@ -553,6 +553,8 @@ async function checkStart() {
   const started = runtime.start(app);
   await until(() => hooks.entered.has("my-agent"));
   assert.equal(hooks.injected, "InjectDuringRegistrationError", "activation cannot deadlock on a gated route");
+  // As in a real start, where internal requests go through before packages load. Peek prompt makes one here.
+  releaseInject();
   assert.deepEqual(
     (await capabilityPackageManager.installed()).map((item) => item.readiness),
     packages.map(() => "pending"),
