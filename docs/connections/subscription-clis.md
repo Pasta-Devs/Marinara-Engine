@@ -73,7 +73,7 @@ Claude Code can't send a request without a reply, so Marinara sends the cached p
 
 **Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. After you turn the setting on, it starts with the next reply. Marinara stops early when the cache turns out to be gone, and restarting Marinara stops it too.
 
-To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message Tools**.
+To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message tools**.
 
 A crossed-out timer means the prompt changed since the last reply, for example through an edited message, another preset or a new summary. The next message then writes most of the cache again, and Marinara stops keeping it warm. Undo the change and the time comes back. Marinara checks about once a minute while the chat is open, without asking the model. It checks Roleplay chats only, and not those with Advanced Memory or with random text early in the prompt.
 

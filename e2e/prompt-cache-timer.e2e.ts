@@ -127,7 +127,7 @@ for (const provider of ["anthropic", "claude_subscription"] as const) {
   });
 }
 
-test("the cache timer switch sits in Message Tools and starts off", async ({ page }, info) => {
+test("the cache timer switch sits in Message tools and starts off", async ({ page }, info) => {
   await prepareApp(page);
   await page.goto("/");
   await page.evaluate(async () => {
@@ -136,7 +136,7 @@ test("the cache timer switch sits in Message Tools and starts off", async ({ pag
     store.openRightPanel("settings");
     store.setSettingsTab("advanced");
   });
-  await page.getByRole("button", { name: "Message Tools", exact: true }).click();
+  await page.getByRole("button", { name: "Message tools", exact: true }).click();
   const toggle = page.locator("#settings-control-show-cache-timer").getByRole("switch");
   await expect(toggle).not.toBeChecked();
   await toggle.press("Space");
