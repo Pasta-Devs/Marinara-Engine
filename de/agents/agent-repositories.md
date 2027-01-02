@@ -13,7 +13,7 @@ Installiere optionale offizielle Agenten in der App unter **Agenten → Agent or
 - **Speicherplatz:** Marinara behält die aktuelle und die vorherige Version jedes Pakets und löscht ältere Versionen sowie die temporären Kopien in `DATA_DIR/capability-runtime-snapshots`. Paketdaten werden nie gelöscht.
 - **Offline:** Installierte Pakete laufen mit ihrer Version weiter, wenn GitHub nicht erreichbar ist, ein Update abgelehnt wird oder die Überprüfung fehlschlägt.
 
-Prüfe vor der Installation unter **Content packs** (Inhaltspakete), welche Pakete der Agent braucht und wie groß der Download insgesamt ist. Klicke später auf der Seite des Agenten auf **Download pack**, um ein optionales Paket zu laden. Bei einem Abbruch versuch es erneut. Marinara verwendet bereits geprüfte Dateien weiter. **Remove pack** entfernt das Paket für alle, die diese Engine nutzen. Deine Spielstände bleiben erhalten.
+Prüfe vor der Installation unter **Content packs** (Inhaltspakete), welche Pakete der Agent braucht. Unter **Size** (Größe) siehst du, wie groß der Download insgesamt ist. Klicke später auf der Seite des Agenten auf **Download pack**, um ein optionales Paket zu laden. Bei einem Abbruch versuch es erneut. Marinara verwendet bereits geprüfte Dateien weiter. **Remove pack** entfernt das Paket für alle, die diese Engine nutzen. Deine Spielstände bleiben erhalten.
 
 <a id="allow-custom-agent-imports"></a>
 

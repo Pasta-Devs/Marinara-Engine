@@ -13,7 +13,7 @@ Marinara 从受信任的目录安装官方智能体。本指南介绍其他来�
 - **磁盘占用：**Marinara 保留每个包的当前版本和上一版本，删除更早的版本，以及 `DATA_DIR/capability-runtime-snapshots` 中的临时副本。包的数据绝不会删除。
 - **离线：**无法访问 GitHub、拒绝更新或验证失败时，已安装的包仍按当前版本运行。
 
-安装智能体前，请在 **Content packs**（内容包）中查看必需的内容包和下载总大小。之后要添加可选内容包，请在智能体页面点击 **Download pack**。下载中断后可以重试，Marinara 会复用已验证的文件。点击 **Remove pack** 会为使用此引擎的所有人移除该内容包，你的存档会保留。
+安装智能体前，请在 **Content packs**（内容包）中查看必需的内容包，在 **Size**（大小）中查看下载总大小。之后要添加可选内容包，请在智能体页面点击 **Download pack**。下载中断后可以重试，Marinara 会复用已验证的文件。点击 **Remove pack** 会为使用此引擎的所有人移除该内容包，你的存档会保留。
 
 <a id="allow-custom-agent-imports"></a>
 

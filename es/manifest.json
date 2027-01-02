@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "8d256a1333f9133b119f36c883fb5c2e75b85b54",
+  "sourceCommit": "b20d7aaf2081587b5e257441e3df3f6a4a15e0ff",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -39,8 +39,8 @@
     },
     {
       "path": "agents/agent-repositories.md",
-      "sha256": "d54e622529d65a83ba019c9bbfed26700365930e24c17ed4baa3cc5daa0c504b",
-      "bytes": 7622
+      "sha256": "6dd260a53edd544216505913e4f2a2936ba25f4e60485c54be342600e65bcb83",
+      "bytes": 7659
     },
     {
       "path": "agents/agents-overview.md",
