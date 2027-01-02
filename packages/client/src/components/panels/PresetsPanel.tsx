@@ -566,7 +566,9 @@ export function PresetsPanel() {
           const failed: string[] = [];
           const warnings: string[] = [];
           const scripts = entries.map((entry, index) => normalizeRegexImportEntry(entry, orderBase + index));
-          const results = await importRegexScripts.mutateAsync(scripts.filter((script) => script !== null));
+          const results = await importRegexScripts.mutateAsync({
+            scripts: scripts.filter((script) => script !== null),
+          });
           for (const [index, entry] of entries.entries()) {
             const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
             const normalized = scripts[index];

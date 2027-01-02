@@ -927,7 +927,7 @@ function PresetRegexTab({
   const importRegexes = async (file: File) => {
     setImportNotes([]);
     try {
-      const { imported, failed, warnings } = await importFile(file, { targetPromptPresetIds: [presetId] });
+      const { imported, failed, warnings } = await importFile(file, { presetId });
       setImportNotes([
         ...(imported > 0 ? [t("ui.characters.characterregexsection.imported", { count: imported })] : []),
         ...(failed.length > 0

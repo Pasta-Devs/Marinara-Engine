@@ -216,7 +216,13 @@ test("a SillyTavern preset brings its regexes, and its Regex section imports a f
     await expect(section.getByRole("status")).toContainText("Skipped 1 regex script.");
     await expect(section.getByRole("status")).toContainText("Entry 1: ignored unsupported SillyTavern placement 5");
     await expect(section.getByRole("button", { name: "From a file", exact: true })).toBeVisible();
-    expect((await linkedTo(presetId)).map((row) => row.name)).toEqual(["Pack one", "Two", "From a file"]);
+    const linked = await linkedTo(presetId);
+    expect(linked.map((row) => row.name)).toEqual(["Pack one", "Two", "From a file"]);
+    // The file's scripts join the folder the preset's own regexes went to.
+    const named = (
+      (await (await request.get("/api/library-folders/regex")).json()) as { name: string; itemIds: string[] }[]
+    ).filter((row) => row.name === `Regex pack ${suffix}`);
+    expect(named.map((row) => row.itemIds)).toEqual([linked.map((row) => row.id)]);
   } finally {
     if (presetId) {
       await Promise.all((await linkedTo(presetId)).map((row) => request.delete(`/api/regex-scripts/${row.id}`)));

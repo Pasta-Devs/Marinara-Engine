@@ -53,37 +53,47 @@ export function useCreateRegexScript() {
   });
 }
 
-/** Imports a whole file in one request. Each script gets a result: its new ID, or what is wrong with it. */
+/**
+ * Imports a whole file in one request. Each script gets a result: its new ID, or what is wrong with it. With
+ * `presetId`, the new scripts go into the folder with that preset's name.
+ */
 export function useImportRegexScripts() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (scripts: Record<string, unknown>[]) => api.post<RegexImportResult[]>("/regex-scripts/import", scripts),
-    onSuccess: () => {
+    mutationFn: ({ scripts, presetId }: { scripts: Record<string, unknown>[]; presetId?: string }) =>
+      api.post<RegexImportResult[]>(
+        `/regex-scripts/import${presetId ? `?presetId=${encodeURIComponent(presetId)}` : ""}`,
+        scripts,
+      ),
+    onSuccess: (_results, { presetId }) => {
       qc.invalidateQueries({ queryKey: regexKeys.all });
+      if (presetId) qc.invalidateQueries({ queryKey: libraryFolderKeys.list("regex") });
     },
   });
 }
 
 /**
- * Imports a regex file for one character or one prompt preset: every script in it runs only there. Answers how many
- * came in, why the others were left out, and what changed on the way in.
+ * Imports a regex file for one character or one prompt preset: every script in it runs only there, and a preset's go
+ * into a folder with its name. Answers how many came in, why the others were left out, and what changed on the way in.
  */
 export function useImportRegexFile() {
   const { t } = useTranslation();
   const { data: regexScripts } = useRegexScripts();
   const importRegexes = useImportRegexScripts();
-  const importFile = async (
-    file: File,
-    scope: { targetCharacterIds: string[] } | { targetPromptPresetIds: string[] },
-  ) => {
+  const importFile = async (file: File, target: { characterId: string } | { presetId: string }) => {
     const entries = getRegexImportEntries(JSON.parse(await file.text()));
     if (entries.length === 0) throw new Error(t("ui.characters.characterregexsection.noRegexScriptsFoundInFile"));
     const orderBase = getNextRegexOrderBase(regexScripts);
+    const presetId = "presetId" in target ? target.presetId : undefined;
+    const scope =
+      "presetId" in target
+        ? { targetPromptPresetIds: [target.presetId] }
+        : { targetCharacterIds: [target.characterId] };
     const scripts = entries.map((entry, index) => {
       const script = normalizeRegexImportEntry(entry, orderBase + index);
       return script && { ...script, ...scope };
     });
-    const results = await importRegexes.mutateAsync(scripts.filter((script) => script !== null));
+    const results = await importRegexes.mutateAsync({ scripts: scripts.filter((script) => script !== null), presetId });
     return summarizeRegexImport(entries, scripts, results);
   };
   return { importFile, isPending: importRegexes.isPending };

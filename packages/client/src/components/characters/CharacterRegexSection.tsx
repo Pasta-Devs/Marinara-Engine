@@ -104,7 +104,7 @@ export function CharacterRegexSection({
       if (!file || !characterId) return;
 
       try {
-        const { imported, failed, warnings } = await importFile(file, { targetCharacterIds: [characterId] });
+        const { imported, failed, warnings } = await importFile(file, { characterId });
         if (imported > 0) {
           setImportSuccess(localizeUi("ui.characters.characterregexsection.imported", { count: imported }));
         }
