@@ -76,8 +76,11 @@ function ContentPacks({ entry }: { entry: OrganizerEntry }) {
   const { installedById, pending } = useOrganizer();
   const mutation = useChangeContentPack();
   const installed = installedById.get(entry.manifest.id);
-  const packs = (installed?.manifest ?? entry.manifest).contributions?.contentPacks;
-  if (!packs) return null;
+  const packs = (installed?.manifest ?? entry.manifest).contributions?.contentPacks ?? [];
+  const updating = hasUpdate(entry, installed);
+  const required = updating ? (entry.manifest.contributions?.contentPacks?.filter((pack) => pack.required) ?? []) : [];
+  const current = updating ? packs.filter((pack) => !pack.required) : packs;
+  if (!required.length && !current.length) return null;
   const ready = installed && isInstalledCapabilityReady(installed) && !installed.notDownloadedHere;
 
   async function change(pack: ContentPack, selected: boolean) {
@@ -98,10 +101,10 @@ function ContentPacks({ entry }: { entry: OrganizerEntry }) {
     }
   }
 
-  return (
-    <Section title={t("ui.agents.packs.title")}>
+  function list(items: ContentPack[]) {
+    return (
       <ul className="divide-y divide-[var(--border)]">
-        {packs.map((pack) => {
+        {items.map((pack) => {
           const selected = installed?.optionalContentPacks?.includes(pack.id);
           const busy = mutation.isPending && mutation.variables.pack.id === pack.id;
           return (
@@ -139,6 +142,25 @@ function ContentPacks({ entry }: { entry: OrganizerEntry }) {
           );
         })}
       </ul>
+    );
+  }
+
+  return (
+    <Section title={t("ui.agents.packs.title")}>
+      {required.length > 0 && (
+        <>
+          <h4 className="text-sm font-semibold">
+            {t("ui.agents.organizer.statusReady", { version: entry.manifest.version })}
+          </h4>
+          {list(required)}
+        </>
+      )}
+      {updating && installed && current.length > 0 && (
+        <h4 className="mt-3 text-sm font-semibold">
+          {t("ui.agents.organizer.statusInstalled", { version: installed.version })}
+        </h4>
+      )}
+      {current.length > 0 && list(current)}
     </Section>
   );
 }

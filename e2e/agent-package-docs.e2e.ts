@@ -33,6 +33,7 @@ async function setupPackageRoutes(
     catalogFails?: boolean;
     withHeaderAgents?: boolean;
     packs?: boolean;
+    previous?: "plain" | "packs";
   } = {},
 ) {
   await isolateSyncedUISettings(page);
@@ -98,12 +99,25 @@ async function setupPackageRoutes(
           },
         }),
   );
-  let installed = false;
-  let optionalContentPacks: string[] = [];
+  const previous = options.previous && {
+    ...manifest,
+    version: "0.9.0",
+    contributions:
+      options.previous === "plain"
+        ? undefined
+        : {
+            contentPacks: [
+              { ...starterSets[0], name: "Old starter" },
+              { ...expansion, name: "Earlier expansion" },
+            ],
+          },
+  };
+  let installed: typeof previous | typeof manifest = previous;
+  let optionalContentPacks: string[] = options.previous === "packs" ? [expansion.id] : [];
   if (options.packs) {
     await page.route("**/api/capability-packages/guide-fixture/install", (route) => {
       expect(route.request().postDataJSON().expectedContentPacks).toEqual(starterSets);
-      installed = true;
+      installed = manifest;
       return route.fulfill({ json: { status: "active" } });
     });
     await page.route("**/api/capability-packages/guide-fixture/content-packs/extra", (route) => {
@@ -120,14 +134,14 @@ async function setupPackageRoutes(
           ? [
               {
                 id: manifest.id,
-                version: manifest.version,
+                version: installed?.version ?? manifest.version,
                 status: "active",
                 readiness: "ready",
                 readinessError: null,
                 error: null,
                 installedAt: "2026-11-25T00:00:00.000Z",
                 optionalContentPacks,
-                manifest,
+                manifest: installed ?? manifest,
               },
             ]
           : [],
@@ -255,6 +269,7 @@ async function openFixture(
   page: Page,
   options: {
     packs?: boolean;
+    previous?: "plain" | "packs";
     theme?: "light" | "dark";
     visualTheme?: "default" | "sillytavern";
     status?: "available" | "cached" | "unavailable";
@@ -265,7 +280,10 @@ async function openFixture(
   await clickTopbarPanel(page, "agents", page.viewportSize()!.width < 640 ? "tap" : "click");
   await page
     .getByRole("region", { name: "Agents", exact: true })
-    .getByRole("button", { name: "Agent organizer", exact: true })
+    .getByRole("button", {
+      name: options.previous ? /^Agent organizer(?: 1 update)?$/u : "Agent organizer",
+      exact: true,
+    })
     .click();
   const catalog = page.locator('[data-component="AgentCatalogView"]');
   await catalog
@@ -273,6 +291,22 @@ async function openFixture(
     .first()
     .click();
   return catalog;
+}
+
+for (const previous of ["plain", "packs"] as const) {
+  test(`content packs show update requirements over a previous ${previous} install`, async ({ page }) => {
+    const catalog = await openFixture(page, { packs: true, previous });
+    const article = catalog.locator("article").first();
+    const section = article.locator("section").filter({ has: page.getByRole("heading", { name: "Content packs" }) });
+    for (const pack of starterSets) await expect(section.getByText(pack.name, { exact: true })).toBeVisible();
+    await expect(section).not.toContainText("Old starter");
+    await expect(section.getByText(expansion.name, { exact: true })).toHaveCount(0);
+    if (previous === "packs") {
+      await expect(section.getByRole("button", { name: "Remove Earlier expansion" })).toBeEnabled();
+    } else {
+      await expect(section.getByRole("button")).toHaveCount(0);
+    }
+  });
 }
 
 test("Install all submits only the content packs the player approved", async ({ page }) => {
