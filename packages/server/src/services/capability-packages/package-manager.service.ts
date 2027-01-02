@@ -1338,11 +1338,6 @@ async function commitPackageInstall(
     const registry = await readRegistry();
     const registryPrevious = registry.packages.find((item) => item.id === manifest.id);
     const previous = registryPrevious ? await hydratePreviousManifest(registryPrevious) : undefined;
-    assertNotDowngrade(await readInstalledVersion(manifest.id), manifest.version);
-    if (JSON.stringify(contentPacksForInstall(manifest, previous)) !== JSON.stringify(packs)) {
-      throw new CapabilityPackageVersionMismatchError("The selected packs changed. Review the download and try again.");
-    }
-    await moveStagedPackageIntoPlace(temporary, manifest.id, manifest.version);
     const activePrevious =
       previous?.status === "restart-required" && previous.previousVersion && previous.previousManifest
         ? {
@@ -1353,6 +1348,11 @@ async function commitPackageInstall(
         : previous
           ? { version: previous.version, manifest: previous.manifest, optional: previous.optionalContentPacks }
           : null;
+    assertNotDowngrade(await readInstalledVersion(manifest.id), manifest.version);
+    if (JSON.stringify(contentPacksForInstall(manifest, previous)) !== JSON.stringify(packs)) {
+      throw new CapabilityPackageVersionMismatchError("The selected packs changed. Review the download and try again.");
+    }
+    await moveStagedPackageIntoPlace(temporary, manifest.id, manifest.version);
     const record: InstalledCapabilityPackage = {
       id: manifest.id,
       version: manifest.version,
