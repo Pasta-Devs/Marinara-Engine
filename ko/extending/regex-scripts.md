@@ -224,7 +224,7 @@ SillyTavern에서 가져온 스크립트는 **Matched text**를 사용합니다.
 스크립트를 특정 프롬프트 프리셋을 사용하는 동안에만 실행할 수도 있습니다. 방법은 두 가지입니다.
 
 - 편집기에서: **Apply to** 카드의 **Specific prompt presets**(특정 프롬프트 프리셋)를 켜고 **Add prompt preset…**(프롬프트 프리셋 추가…) 항목으로 프리셋을 하나 이상 고르세요. 그러면 선택한 프리셋 중 하나가 활성 상태일 때만 스크립트가 실행됩니다. 토글이 꺼져 있으면 스크립트는 "Applies to all prompt presets" 상태입니다. 켰다면 프리셋을 최소 하나는 고르세요.
-- 프리셋에서: 프리셋을 열고 **Regex**(정규식) 섹션으로 이동하세요. **Regex scripts** 카드에는 해당 프리셋에 연결된 스크립트가 나옵니다. **Create regex**를 클릭하면 처음부터 해당 프리셋에 연결된 스크립트를 만들 수 있고, **Import**(가져오기)를 클릭하면 정규식 파일에 든 스크립트를 모두 연결할 수 있습니다. **Add existing script**(기존 스크립트 추가)를 사용하면 이미 있는 스크립트를 연결할 수 있습니다.
+- 프리셋에서: 프리셋을 열고 **Regex**(정규식) 섹션으로 이동하세요. **Regex scripts** 카드에는 해당 프리셋에 연결된 스크립트가 나옵니다. **Create regex**를 클릭하면 처음부터 해당 프리셋에 연결된 스크립트를 만들 수 있고, **Import**(가져오기)를 클릭하면 정규식 파일에 든 스크립트를 모두 연결할 수 있습니다. **Add existing script**(기존 스크립트 추가)를 사용하면 이미 있는 스크립트를 연결할 수 있습니다. 가져온 스크립트는 **Presets → Regexes**에서 프리셋과 이름이 같은 폴더에 들어갑니다.
 
 전역 스크립트를 프리셋에 연결하면 다른 프리셋에서는 실행되지 않습니다. 같은 섹션에 프리셋의 **Scoped regex default**도 있습니다. [프리셋](../prompts/presets.md)을 참고하세요.
 
@@ -245,7 +245,7 @@ Marinara는 SillyTavern 캐릭터 카드에 함께 들어 있는 정규식 스�
 
 SillyTavern 프리셋에도 자체 정규식 스크립트가 들어 있을 수 있습니다. [프리셋을 가져오면](../data/importing-from-sillytavern.md) 그 스크립트가 프리셋에 연결되므로, 해당 프리셋을 사용하는 동안에만 실행됩니다. 각 스크립트의 켜짐/꺼짐 상태는 파일에 있던 그대로 유지됩니다. 스크립트는 **Presets → Regexes**에서 프리셋과 이름이 같은 폴더에 들어갑니다. 한꺼번에 일시 중지하거나 다시 실행하려면 폴더의 스위치를 쓰세요.
 
-**More actions**(**…**)의 **Export regexes to JSON**(정규식을 JSON으로 내보내기)은 모든 전역 스크립트를 파일 하나에 저장합니다. 일부만 저장하려면 **Import / Export**를 클릭한 다음 **Export**(내보내기)를 클릭하거나, 선택 중에 **Export**를 쓰세요. 정규식 JSON으로 내보내면 각 스크립트의 설정이 보존됩니다. 폴더 소속과 일시 중지 설정도 보존하려면 **Export profile**(프로필 내보내기)에서 **Marinara native**를 쓰세요. [프로필 내보내기](../data/backup-and-restore.md#export-a-profile)를 참고하세요. 정규식 JSON에서 가져온 스크립트는 최상위에 나타납니다. 가져온 후 폴더로 옮기세요.
+**More actions**(**…**)의 **Export regexes to JSON**(정규식을 JSON으로 내보내기)은 모든 전역 스크립트를 파일 하나에 저장합니다. 일부만 저장하려면 **Import / Export**를 클릭한 다음 **Export**(내보내기)를 클릭하거나, 선택 중에 **Export**를 쓰세요. 정규식 JSON으로 내보내면 각 스크립트의 설정이 보존됩니다. 폴더 소속과 일시 중지 설정도 보존하려면 **Export profile**(프로필 내보내기)에서 **Marinara native**를 쓰세요. [프로필 내보내기](../data/backup-and-restore.md#export-a-profile)를 참고하세요. **Regexes**에서 가져온 스크립트는 최상위에 나타납니다. 가져온 후 폴더로 옮기세요.
 
 ### 정규식 팩 교체하기
 

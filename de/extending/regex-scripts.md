@@ -224,7 +224,7 @@ Unter den Modi listet das Panel die gebundenen Skripte jedes Charakters, jedes m
 Ein Skript kann auch nur dann laufen, wenn bestimmte Prompt-Presets verwendet werden. Dafür gibt es zwei Wege.
 
 - Im Editor: Schalte **Bestimmte Prompt-Presets** in der Karte **Anwenden auf** ein und wähle mit **Prompt-Preset hinzufügen…** ein oder mehrere Presets. Das Skript läuft dann nur, solange eines dieser Presets aktiv ist. Ist der Schalter aus, steht dort „Gilt für alle Prompt-Presets“. Wähle mindestens ein Preset, wenn er an ist.
-- Am Preset: Öffne das Preset und geh zu seinem Abschnitt **Regex**. Die Karte **Regex-Skripte** listet die mit diesem Preset verknüpften Skripte auf. Klick auf **Regex erstellen**, um ein Skript anzulegen, das von Anfang an mit diesem Preset verknüpft ist, oder auf **Import** (importieren), um alle Skripte aus einer Regex-Datei zu verknüpfen. Mit **Vorhandenes Skript hinzufügen** verknüpfst du eines, das du schon hast.
+- Am Preset: Öffne das Preset und geh zu seinem Abschnitt **Regex**. Die Karte **Regex-Skripte** listet die mit diesem Preset verknüpften Skripte auf. Klick auf **Regex erstellen**, um ein Skript anzulegen, das von Anfang an mit diesem Preset verknüpft ist, oder auf **Import** (importieren), um alle Skripte aus einer Regex-Datei zu verknüpfen. Mit **Vorhandenes Skript hinzufügen** verknüpfst du eines, das du schon hast. Importierte Skripte landen unter **Presets → Regexes** in einem Ordner mit dem Namen des Presets.
 
 Verknüpfst du ein globales Skript mit einem Preset, läuft es nicht mehr mit anderen Presets. Im selben Abschnitt steht der **Scoped regex default** des Presets; siehe [Presets](../prompts/presets.md).
 
@@ -245,7 +245,7 @@ Die Auswahl erscheint im Importdialog für einzelne Charaktere und im Sammelimpo
 
 Auch ein SillyTavern-Preset kann eigene Regex-Skripte mitbringen. Wenn du [das Preset importierst](../data/importing-from-sillytavern.md), werden seine Skripte mit ihm verknüpft und laufen deshalb nur, solange du dieses Preset verwendest. Jedes Skript bleibt ein- oder ausgeschaltet, wie in der Datei. Die Skripte landen unter **Presets → Regexes** in einem Ordner mit dem Namen des Presets. Mit dem Schalter des Ordners pausierst du sie alle zusammen oder lässt sie wieder laufen.
 
-**Export regexes to JSON** unter **More actions** (**…**) speichert alle globalen Skripte in einer Datei. Um nur einige zu speichern, klick auf **Import / Export**, dann auf **Export** (exportieren), oder nutze **Export** in der Auswahl. Ein Regex-JSON-Export behält die Einstellungen der einzelnen Skripte. Verwende **Export profile** mit **Marinara native**, um zusätzlich Ordnerzuordnung und Pause-Einstellungen zu speichern. Siehe [Ein Profil exportieren](../data/backup-and-restore.md#export-a-profile). Aus Regex-JSON importierte Skripte erscheinen auf der obersten Ebene. Verschieb sie nach dem Import in einen Ordner.
+**Export regexes to JSON** unter **More actions** (**…**) speichert alle globalen Skripte in einer Datei. Um nur einige zu speichern, klick auf **Import / Export**, dann auf **Export** (exportieren), oder nutze **Export** in der Auswahl. Ein Regex-JSON-Export behält die Einstellungen der einzelnen Skripte. Verwende **Export profile** mit **Marinara native**, um zusätzlich Ordnerzuordnung und Pause-Einstellungen zu speichern. Siehe [Ein Profil exportieren](../data/backup-and-restore.md#export-a-profile). Skripte, die du in **Regexes** importierst, erscheinen auf der obersten Ebene. Verschieb sie nach dem Import in einen Ordner.
 
 ### Ein Regex-Paket ersetzen
 

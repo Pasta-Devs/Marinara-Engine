@@ -224,7 +224,7 @@ Pod trybami panel wypisuje przypisane skrypty każdej postaci, każdy z własnym
 Skrypt może też działać tylko wtedy, gdy używane są określone presety promptów. Są na to dwa sposoby.
 
 - W edytorze włącz **Specific prompt presets** (Wybrane presety promptów) w sekcji **Apply to** i wybierz co najmniej jeden preset za pomocą **Add prompt preset…** (Dodaj preset promptu…). Skrypt działa wtedy tylko wtedy, gdy jeden z tych presetów jest aktywny. Przy wyłączonym przełączniku skrypt ma opis "Applies to all prompt presets". Przy włączonym wybierz co najmniej jeden preset.
-- W presecie: otwórz preset i przejdź do sekcji **Regex**. Karta **Regex scripts** zawiera skrypty powiązane z tym presetem. Kliknij **Create regex**, żeby utworzyć skrypt od razu powiązany z tym presetem, **Import** (importuj), żeby powiązać z nim wszystkie skrypty z pliku regex, albo użyj **Add existing script** (Dodaj istniejący skrypt), żeby powiązać istniejący skrypt.
+- W presecie: otwórz preset i przejdź do sekcji **Regex**. Karta **Regex scripts** zawiera skrypty powiązane z tym presetem. Kliknij **Create regex**, żeby utworzyć skrypt od razu powiązany z tym presetem, **Import** (importuj), żeby powiązać z nim wszystkie skrypty z pliku regex, albo użyj **Add existing script** (Dodaj istniejący skrypt), żeby powiązać istniejący skrypt. Zaimportowane skrypty trafiają do folderu o nazwie presetu w **Presets → Regexes**.
 
 Powiązanie globalnego skryptu z presetem sprawia, że przestaje on działać z innymi presetami. Ta sama sekcja zawiera ustawienie **Scoped regex default** presetu; zobacz [Presety](../prompts/presets.md).
 
@@ -245,7 +245,7 @@ Ten wybór pojawia się w oknie importu pojedynczej postaci i w zbiorczym imporc
 
 Preset z aplikacji SillyTavern też może zawierać własne skrypty regex. Gdy [zaimportujesz preset](../data/importing-from-sillytavern.md), jego skrypty zostają z nim powiązane, więc działają tylko wtedy, gdy używasz tego presetu. Każdy skrypt pozostaje włączony lub wyłączony, tak jak w pliku. Skrypty trafiają do folderu o nazwie presetu w **Presets → Regexes**. Użyj przełącznika tego folderu, żeby wstrzymać lub wznowić wszystkie naraz.
 
-**Export regexes to JSON** w menu **More actions** (**…**) zapisuje wszystkie globalne skrypty do jednego pliku. Żeby zapisać tylko niektóre, kliknij **Import / Export**, a potem **Export** (eksportuj), albo użyj **Export** podczas zaznaczania skryptów. Eksport regexów do JSON zachowuje ustawienia pojedynczych skryptów. Użyj **Export profile** w formacie **Marinara native**, aby zachować także przypisanie do folderów i ustawienia wstrzymania. Zobacz [Eksport profilu](../data/backup-and-restore.md#export-a-profile). Skrypty importowane z JSON pojawiają się na poziomie głównym. Po imporcie możesz przenieść je do folderu.
+**Export regexes to JSON** w menu **More actions** (**…**) zapisuje wszystkie globalne skrypty do jednego pliku. Żeby zapisać tylko niektóre, kliknij **Import / Export**, a potem **Export** (eksportuj), albo użyj **Export** podczas zaznaczania skryptów. Eksport regexów do JSON zachowuje ustawienia pojedynczych skryptów. Użyj **Export profile** w formacie **Marinara native**, aby zachować także przypisanie do folderów i ustawienia wstrzymania. Zobacz [Eksport profilu](../data/backup-and-restore.md#export-a-profile). Skrypty importowane w sekcji **Regexes** pojawiają się na poziomie głównym. Po imporcie możesz przenieść je do folderu.
 
 ### Zastępowanie pakietu regexów
 
