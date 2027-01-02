@@ -21400,7 +21400,10 @@ function refineRulesetDefinition(
         issue([...path, "targetHolds"], `"${contest.targetHolds}" keeps nobody inside a creature to be pulled out of`);
       }
       if (contest.pulls && resolution.kind === "dice-pool") {
-        issue([...path, "pulls"], "A pool fight counts successes, so remove the escape DC");
+        issue(
+          [...path, "pulls"],
+          "A pool fight counts successes, so a contest can't pull against an escape DC. Remove pulls",
+        );
       }
       // A fixed number is met on the fight's own dice, which a pool fight does not add up (1.193).
       if (contest.difficulty !== undefined && resolution.kind === "dice-pool") {
