@@ -12627,6 +12627,8 @@ export function createGenerationRunner(
           // A party's clock, consumed walk and aged bag must survive the same interruption.
           // The hour this turn's clock reached, for a reply row the sheet save makes after the clock was saved.
           let turnRowTime: string | undefined;
+          // Whether the reply had its own row when the clock was saved (the clock save wrote the hour on it then).
+          let turnRowHadTime = false;
           const saveTurnClock = async (
             store: typeof chats,
             messageId: string,
@@ -12720,6 +12722,7 @@ export function createGenerationRunner(
             // reads go by the rows the replies own; the header and the Game Master read the clock itself. Walks and
             // told days move the latest row, as before.
             const own = await state.getByChatAndMessage(input.chatId, messageId, swipeIndex);
+            turnRowHadTime = !!own;
             const latestRow = own ?? (tx ? await turnBase(tx) : await state.getLatest(input.chatId));
             const latest =
               own || turnToldWalk || turnClockDays > 0 || !latestRow?.messageId || latestRow.messageId === messageId
@@ -12759,10 +12762,12 @@ export function createGenerationRunner(
               if (tx) throw err;
               return turnLive;
             });
-            if (!liveAfterTurn && rulesetClocksAfterTurn === undefined) return;
+            const rowNow =
+              turnRowTime !== undefined && !turnRowHadTime
+                ? await state.getByChatAndMessage(input.chatId, messageId, swipeIndex)
+                : undefined;
+            if (!liveAfterTurn && rulesetClocksAfterTurn === undefined && !rowNow) return;
             // A row made here for the reply shows the hour its turn reached, not the one it was copied from.
-            const madeRow =
-              turnRowTime !== undefined && !(await state.getByChatAndMessage(input.chatId, messageId, swipeIndex));
             const patch = {
               ...(liveAfterTurn ? { rulesetLive: liveAfterTurn } : {}),
               ...(rulesetClocksAfterTurn !== undefined ? { rulesetClocks: rulesetClocksAfterTurn } : {}),
@@ -12774,6 +12779,12 @@ export function createGenerationRunner(
                 : ((input.regenerateMessageId && swipeIndex > 0
                     ? await state.getByChatAndMessage(input.chatId, messageId, swipeIndex - 1)
                     : null) ?? (await turnBase(tx)));
+            // (a row another save made meanwhile, such as the inventory's, still shows the copied hour unless a tool
+            // set one)
+            const madeRow =
+              turnRowTime !== undefined &&
+              !turnRowHadTime &&
+              (!rowNow || (rowNow as { time?: unknown }).time === (baseSnapshot as { time?: unknown } | null)?.time);
             const rowPatch =
               madeRow && baseSnapshot
                 ? applyTrackerFieldLocksToGameStatePatch(
@@ -12783,8 +12794,9 @@ export function createGenerationRunner(
                 : madeRow
                   ? { ...patch, time: turnRowTime }
                   : patch;
+            if (!Object.keys(rowPatch).length) return;
             await state.updateByMessage(messageId, swipeIndex, input.chatId, rowPatch, undefined, { baseSnapshot });
-            const event = { type: "game_state_patch", data: patch };
+            const event = { type: "game_state_patch", data: rowPatch };
             if (tx) roomTrackerEvents.push(event);
             else sendSseEvent(reply, event);
             return patch;
