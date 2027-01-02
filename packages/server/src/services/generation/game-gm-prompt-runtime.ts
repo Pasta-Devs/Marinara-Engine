@@ -29,6 +29,9 @@ import {
   gameBondBook,
   gameBondsAfterReplies,
   gameBondsText,
+  gameBondWeek,
+  gameBondOffScreenPairs,
+  gameBondWeekText,
   gameMemoriesText,
   gameMemoryPeopleNamed,
 } from "@marinara-engine/shared";
@@ -548,7 +551,22 @@ export async function injectGameGmPromptRuntime(args: {
         replacingMessageId: args.replacingMessageId,
         continuingMessageId: args.continuingMessageId,
       });
-      return gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names) || undefined;
+      const text = gameBondsText(gameBondsAfterReplies(gameBondBook(args.chatMetadata), tellings, names), names);
+      // Once a new week has begun on the game's clock, the companions' own week together, told once.
+      // ponytail: the week is marked as told when the prompt is built, so a regeneration of that turn no longer
+      // has it; keeping the mark on the reply would bring it back.
+      const day = (args.chatMetadata.gameTime as { day?: unknown } | undefined)?.day;
+      const week = typeof day === "number" && Number.isFinite(day) ? gameBondWeek(day) : 0;
+      const toldWeek = typeof args.chatMetadata.gameBondWeekTold === "number" ? args.chatMetadata.gameBondWeekTold : 0;
+      let weekText = "";
+      if (week > toldWeek && partyNames.length >= 2) {
+        weekText = gameBondWeekText(gameBondOffScreenPairs(partyNames, week));
+        args.chatMetadata.gameBondWeekTold = week;
+        const freshChat = await args.chats.getById(args.chatId);
+        const freshMeta = freshChat ? parseExtra(freshChat.metadata) : args.chatMetadata;
+        await args.chats.updateMetadata(args.chatId, { ...freshMeta, gameBondWeekTold: week });
+      }
+      return [text, weekText].filter(Boolean).join("\n") || undefined;
     })(),
     memoriesContext: await (async () => {
       // What the people in the scene remember: the party, whoever the tracker has present, and anyone with memories

@@ -5,6 +5,11 @@
 import assert from "node:assert/strict";
 import type { GameNpc } from "../../../packages/shared/src/types/game.js";
 import {
+  gameBondOffScreenPairs,
+  gameBondWeek,
+  gameBondWeekText,
+} from "../../../packages/shared/src/features/game-bonds.js";
+import {
   GAME_MEMORIES_KEPT,
   gameMemoriesAfterReplies,
   gameMemoriesText,
@@ -511,4 +516,19 @@ assert.equal(nextSessionNpcs[1]?.imageAppearance, undefined, "only the player wr
   );
   assert.match(text, /Of Ash they know only what they saw, were told or remember here/u);
   assert.equal(gameMemoriesText(gameMemoryPeopleNamed(book, ["Nobody"])), "");
+}
+
+// Companions' bonds go on between scenes (2027-01-02): once a week the Engine picks the pairs, the Game Master settles them.
+{
+  const party = ["Ann", "Bo", "Cy", "Di"];
+  const week = gameBondOffScreenPairs(party, 2);
+  assert.equal(week.length, 3, "at most three pairs a week");
+  assert.deepEqual(gameBondOffScreenPairs(party, 2), week, "the same week picks the same pairs");
+  assert.ok(week.every(([a, b]) => party.includes(a) && party.includes(b) && a !== b));
+  assert.deepEqual(gameBondOffScreenPairs(["Ann", "Bo"], 5), [["Ann", "Bo"]]);
+  assert.equal(gameBondWeek(1), 0);
+  assert.equal(gameBondWeek(7), 0);
+  assert.equal(gameBondWeek(8), 1, "day 8 begins the second week");
+  assert.match(gameBondWeekText([["Ann", "Bo"]]), /Ann and Bo spent time together without the player.*\[bond:\]/su);
+  assert.equal(gameBondWeekText([]), "");
 }
