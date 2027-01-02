@@ -558,7 +558,14 @@ export async function injectGameGmPromptRuntime(args: {
       // that week is saved (the reply keeps the week, GAME_TURN_EXTRA).
       const day = (args.chatMetadata.gameTime as { day?: unknown } | undefined)?.day;
       const week = typeof day === "number" && Number.isFinite(day) ? gameBondWeek(day) : 0;
-      const toldWeek = typeof lastTold?.bondWeek === "number" ? lastTold.bondWeek : week;
+      // A new session starts with no marked reply: it goes by the week the last session told (gameBondToldWeek).
+      const carriedWeek = args.chatMetadata.gameBondToldWeek;
+      const toldWeek =
+        typeof lastTold?.bondWeek === "number"
+          ? lastTold.bondWeek
+          : typeof carriedWeek === "number"
+            ? carriedWeek
+            : week;
       const weekText =
         week > toldWeek && partyNames.length >= 2 ? gameBondWeekText(gameBondOffScreenPairs(partyNames, week)) : "";
       return [text, weekText].filter(Boolean).join("\n") || undefined;

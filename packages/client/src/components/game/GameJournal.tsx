@@ -808,9 +808,10 @@ function MemoriesView({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
-  const [savingId, setSavingId] = useState<string | null>(null);
+  // Each memory's save is its own: one pending save never frees or closes another memory's editor.
+  const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
   const save = (id: string, text: string | null) => {
-    setSavingId(id);
+    setSavingIds((current) => new Set(current).add(id));
     api
       .put(`/game/${chatId}/memories`, { id, text })
       .then(() => {
@@ -828,7 +829,23 @@ function MemoriesView({
         setEditing((current) => (current?.id === id ? null : current));
       })
       .catch((error) => toastError(error, translate("ui.game.gamejournal.memorySaveFailed")))
-      .finally(() => setSavingId(null));
+      .finally(() =>
+        setSavingIds((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        }),
+      );
+  };
+  const remove = async (id: string) => {
+    const confirmed = await showConfirmDialog({
+      title: localizeUi("ui.game.gamejournal.deleteMemory"),
+      message: localizeUi("ui.game.gamejournal.deleteMemoryConfirmation"),
+      confirmLabel: localizeUi("ui.game.gamejournal.deleteMemory"),
+      tone: "destructive",
+      chatStyle: true,
+    });
+    if (confirmed) save(id, null);
   };
   return (
     <div className="mb-3 flex flex-col gap-1.5">
@@ -854,14 +871,14 @@ function MemoriesView({
                       value={editing.text}
                       maxLength={240}
                       autoFocus
-                      readOnly={savingId === memory.id}
+                      readOnly={savingIds.has(memory.id)}
                       aria-label={localizeUi("ui.game.gamejournal.editMemory")}
                       onChange={(event) => setEditing({ id: memory.id, text: event.target.value })}
                       className="min-w-0 flex-1"
                     />
                     <button
                       type="submit"
-                      disabled={savingId === memory.id || !editing.text.trim()}
+                      disabled={savingIds.has(memory.id) || !editing.text.trim()}
                       className="rounded px-1.5 py-0.5 text-white/80 hover:bg-white/10 disabled:opacity-40"
                     >
                       {localizeUi("ui.game.gamejournal.saveEntry")}
@@ -896,13 +913,13 @@ function MemoriesView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => save(memory.id, null)}
-                        disabled={savingId === memory.id}
+                        onClick={() => void remove(memory.id)}
+                        disabled={savingIds.has(memory.id)}
                         title={localizeUi("ui.game.gamejournal.deleteMemory")}
                         aria-label={localizeUi("ui.game.gamejournal.deleteMemory")}
                         className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--destructive)]/70 hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] disabled:opacity-40"
                       >
-                        {savingId === memory.id ? <Spinner size="sm" /> : <Trash2 size={11} />}
+                        {savingIds.has(memory.id) ? <Spinner size="sm" /> : <Trash2 size={11} />}
                       </button>
                     </span>
                   </>
