@@ -167,7 +167,7 @@ const attacks = (events: RulesetCombatEvent[]) =>
   };
   assert.match(
     issues((sequences) => (sequences.grick![0] = { action: "tentacles", ifHit: 1 })),
-    /names an earlier step/,
+    /name an earlier step/,
   );
   assert.match(
     issues((sequences) => (sequences.mouther = [{ action: "spittle" }, { action: "beak", ifHit: 0 }])),
@@ -175,7 +175,7 @@ const attacks = (events: RulesetCombatEvent[]) =>
   );
   assert.match(
     issues((sequences) => (sequences.mouther = [{ action: "spittle", optional: true }])),
-    /at least one step that is not optional/,
+    /A sequence needs at least one step that isn't optional/,
   );
   assert.match(
     issues((sequences) => (sequences.fungus = [{ action: "touch", times: 2, dice: { count: 1, sides: 4 } }])),

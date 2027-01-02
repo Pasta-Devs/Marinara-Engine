@@ -130,7 +130,7 @@ const holds = (state: RulesetEncounterState, id: string) =>
     assert.equal(result.ok, false);
     assert.match(result.ok ? "" : result.issues.join("; "), pattern);
   };
-  refusedWith(["unconscious"], /does not put itself on/);
+  refusedWith(["unconscious"], /A condition can't apply itself/);
   refusedWith(["sleepy"], /Unknown condition "sleepy"/);
 }
 

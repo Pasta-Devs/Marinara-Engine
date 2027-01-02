@@ -153,15 +153,15 @@ const some = held.findIndex((one) => one > 0) + 1;
 // ── Refusals ──
 refused(
   document((item) => (item.moreUsesRolled.weights = [1, 1])),
-  /Rolled counts weigh each further use, one weight apiece/,
+  /Rolled counts need one weight for each further use/,
 );
 refused(
   document((item) => delete item.moreUses[0].uses),
-  /Rolled counts are counts of further uses that count their own uses/,
+  /Rolled counts only count further uses that count their own/,
 );
 refused(
   document((item) => (item.moreUsesRolled.weights = [0, 0, 0, 0, 0, 0])),
-  /Rolled counts weigh some further use above nothing/,
+  /Rolled counts need at least one further use with a weight above 0/,
 );
 
 // ── The install gate ──

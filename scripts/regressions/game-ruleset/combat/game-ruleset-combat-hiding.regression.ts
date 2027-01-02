@@ -459,7 +459,7 @@ try {
       fiveE((doc) => {
         delete doc.combat.hiding;
       }),
-      /Search looks for whoever is hiding/,
+      /Search finds hidden creatures, so it needs combat\.hiding/,
     );
     refusedDoc(
       fiveE((doc) => {

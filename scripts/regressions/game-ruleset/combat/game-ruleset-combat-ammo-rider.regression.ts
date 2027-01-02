@@ -248,11 +248,11 @@ try {
   // ── Refused ──
   refused(
     document((_rider, doc) => delete doc.catalogs.at(-1).entries[1].item.tags),
-    /ammoRider: Ammunition is drawn by its tag, so an item with an ammoRider has one/,
+    /ammoRider: Ammunition is found by its tag, so an item with an ammoRider needs a tag/,
   );
   refused(
     document((rider) => (rider.plus[0].when = "toggled")),
-    /ammoRider\.plus\.0\.when: Ammunition has no switch/,
+    /ammoRider\.plus\.0\.when: Ammunition can't be switched, so its clause always applies, or/,
   );
   refused(
     document((rider) => (rider.plus[0].targetIs = { types: ["giant"] })),

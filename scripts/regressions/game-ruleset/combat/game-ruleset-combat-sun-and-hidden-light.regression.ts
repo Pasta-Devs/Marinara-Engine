@@ -188,7 +188,7 @@ const lightAt = (state: RulesetEncounterState, x: number, y = 5) => rulesetLight
         .find((catalog: { id: string }) => catalog.id === "creatures")
         .entries.push(creature("odd", { lightOutWhile: ["invisible"] })),
     ),
-    /sheds a light/,
+    /A creature whose light goes out under a condition needs/,
   );
   refusedDoc(
     fiveE((doc) =>

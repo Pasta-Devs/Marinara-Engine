@@ -92,7 +92,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.naturalTotal = {})),
-      /Give atLeast, atMost or both/,
+      /Set atLeast, atMost or both/,
       "an empty natural total",
     );
     refuses(

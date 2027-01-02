@@ -12911,8 +12911,22 @@ export function createGenerationRunner(
               { metadataQueueHeld: !!tx },
             );
             const toldDay = remembers ? (clock ?? (chatMeta.gameTime as GameTime | undefined))?.day : undefined;
-            const turnMinutesTold = turnClockDays * 24 * 60 + turnClockMinutes;
-            if (turnToldWalk || turnToldVisit || typeof toldDay === "number" || turnTold || turnMinutesTold > 0) {
+            // A regenerated reply keeps the minutes its turn first put on the clock (only the extra, not the clock).
+            const turnMinutesTold =
+              turnClockDays * 24 * 60 + turnClockMinutes ||
+              (input.regenerateMessageId
+                ? ((await store.getSwipes(messageId))
+                    .map((swipe) => parseExtra(swipe.extra)[GAME_TURN_MINUTES_EXTRA])
+                    .find((minutes): minutes is number => typeof minutes === "number" && minutes > 0) ?? 0)
+                : 0);
+            if (
+              turnToldWalk ||
+              turnToldVisit ||
+              typeof toldDay === "number" ||
+              turnTold ||
+              turnMinutesTold > 0 ||
+              input.continueMessageId
+            ) {
               // On the swipe just saved, whichever swipe is shown by then.
               await store.updateMessageExtraForSwipe(messageId, swipeIndex, (existing) => ({
                 ...(turnToldWalk ? { worldWalk: turnToldWalk } : {}),
@@ -12923,7 +12937,10 @@ export function createGenerationRunner(
                   ? { [GAME_DAY_EXTRA]: toldDay }
                   : {}),
                 ...(turnTold && !input.continueMessageId ? { [GAME_TURN_EXTRA]: turnTold } : {}),
-                ...(turnMinutesTold > 0 ? { [GAME_TURN_MINUTES_EXTRA]: turnMinutesTold } : {}),
+                // A continuation tells new time of its own: a label read from it is not measured from the first turn.
+                ...(turnMinutesTold > 0 || input.continueMessageId
+                  ? { [GAME_TURN_MINUTES_EXTRA]: turnMinutesTold }
+                  : {}),
               }));
               if (typeof toldDay === "number")
                 for (const partId of rememberingParts)

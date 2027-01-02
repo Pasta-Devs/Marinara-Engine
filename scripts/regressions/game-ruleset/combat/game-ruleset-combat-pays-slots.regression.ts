@@ -268,7 +268,7 @@ refusedDoc(
 );
 refusedDoc(
   document((doc) => (doc.catalogs.at(-1).entries[0].item.carried = { paysSlots: "slots" })),
-  /Only a worn item's charges pay for a use/,
+  /Only a worn item's charges can pay for a use/,
 );
 
 // ── The install gate ──

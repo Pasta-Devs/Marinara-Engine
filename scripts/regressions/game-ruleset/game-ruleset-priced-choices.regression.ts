@@ -190,7 +190,7 @@ const broken = (index: number, change: (step: Record<string, any>) => void) =>
   issuesOf(fixture((doc) => change(doc.sheet.builder.steps[index])));
 assert.match(
   broken(0, (step) => delete step.cost),
-  /pool and cost together/,
+  /A priced step needs both pool and cost/,
 );
 assert.match(
   broken(1, (step) => (step.pool = "nowhere")),

@@ -286,11 +286,11 @@ const pass = (state: RulesetEncounterState, id: string) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].conditions = ["nimbus"])),
-    /A condition does not spread itself/,
+    /A condition can't spread itself/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].conditions = ["aura_holder"])),
-    /What an aura spreads has no aura of its own/,
+    /What an aura spreads can't have an aura of its own/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].self = true)),

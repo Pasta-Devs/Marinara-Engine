@@ -148,7 +148,7 @@ try {
     refused(
       gravewatchText,
       pistolAttack((attack) => (attack.ammo.recover = 0.5)),
-      /ammo\.recover: A clip's rounds are not picked up after a fight/,
+      /ammo\.recover: Rounds in a clip aren't picked up after a fight/,
       "recover beside a clip",
     );
     refused(

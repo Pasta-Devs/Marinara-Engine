@@ -63,7 +63,7 @@ try {
     assert.equal(nobilis.resolution.kind === "dice-sum" && nobilis.resolution.dice.count, 0);
     refuses(
       doc((d) => (d.resolution.advantage = true)),
-      /nothing to roll twice/,
+      /A check with no dice can't be rolled twice/,
       "advantage",
     );
     refuses(
@@ -73,12 +73,12 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.unmodified = [6])),
-      /An unmodified face is a die's/,
+      /An unmodified face needs a die/,
       "unmodified faces",
     );
     refuses(
       doc((d) => (d.resolution.dice.faces = [1, 1, 1, 1, 1, 1])),
-      /has no faces/,
+      /can't have faces/,
       "custom faces",
     );
     refuses(
@@ -103,7 +103,7 @@ try {
       doc(
         (d) => (d.resolution.plotDie = { label: "Plot die", sides: 6, faces: [{ face: 1, symbol: "complication" }] }),
       ),
-      /A plot die is a die thrown beside/,
+      /A plot die is rolled next to the check's own/,
       "a plot die",
     );
     refuses(

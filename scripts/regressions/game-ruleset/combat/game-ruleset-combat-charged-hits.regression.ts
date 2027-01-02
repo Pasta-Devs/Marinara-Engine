@@ -340,7 +340,7 @@ const harm = (events: RulesetCombatEvent[], label: string) => of(events, "damage
 {
   refused(
     document((doc) => delete gear(doc, 0).charges),
-    /Charges spent on a hit are the item's own, so it holds some/,
+    /Charges spent on a hit come from the item, so it must hold charges/,
   );
   refused(
     document((doc) => (gear(doc, 2).attack.spends[0].onHit[0].condition = "rotting")),

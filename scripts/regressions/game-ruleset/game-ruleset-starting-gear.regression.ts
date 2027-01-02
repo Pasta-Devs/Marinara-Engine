@@ -130,7 +130,10 @@ try {
       ],
       [(doc: Record<string, any>) => gear(doc).choices[0].options.pop(), /Too small: expected array to have >=2 items/],
       [(doc: Record<string, any>) => (doc.items.startingGear[1].lines = []), /Starting gear must give something/],
-      [(doc: Record<string, any>) => (doc.items.freeform = "refuse"), /refuses plain items/],
+      [
+        (doc: Record<string, any>) => (doc.items.freeform = "refuse"),
+        /This ruleset doesn't allow plain items, so starting gear must/,
+      ],
       [(doc: Record<string, any>) => (gear(doc).lines[0].equip = true), /Only one of the ruleset's items is put on/],
       [(doc: Record<string, any>) => (gear(doc).fits.value = { field: "toughnes" }), /toughnes/],
       [

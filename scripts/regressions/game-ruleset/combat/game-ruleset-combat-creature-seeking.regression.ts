@@ -323,7 +323,7 @@ try {
         doc.combat.standard = doc.combat.standard.filter((one: string) => one !== "search");
         delete doc.combat.hiding;
       }),
-      /printed passive Perception is read by hiding/,
+      /A printed passive Perception is only used by hiding, so/,
     );
     refusedDoc(
       withBeast(creature("odd", { checkModes: [{ skills: ["stealth"], mode: "advantage", light: ["moon"] }] })),

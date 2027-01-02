@@ -253,7 +253,7 @@ const dead = () => {
   refusedDoc(withEntry({ kind: "utility", ends: { conditions: ["dazed"] } }), /Unknown condition "dazed"/);
   refusedDoc(
     withEntry({ kind: "utility", ends: { conditions: ["blinded", "poisoned"], count: 3 } }),
-    /at most as many conditions as it names/,
+    /A cure can't end more conditions than it names/,
   );
   refusedDoc(
     withEntry({ kind: "utility", stabilizes: true }, (doc) => delete doc.combat.dying),

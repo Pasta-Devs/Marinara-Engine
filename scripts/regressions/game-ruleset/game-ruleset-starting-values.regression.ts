@@ -170,7 +170,7 @@ assert.match(
 );
 assert.match(
   issuesOf(fixture((doc) => (doc.sheet.live.tracks[1].startFrom = { field: "edge" }))),
-  /A wound track starts unmarked/,
+  /A wound track must start unmarked/,
 );
 assert.match(issuesOf(fixture((doc) => (doc.sheet.live.pools[2].startFrom = { field: "nowhere" }))), /nowhere/);
 

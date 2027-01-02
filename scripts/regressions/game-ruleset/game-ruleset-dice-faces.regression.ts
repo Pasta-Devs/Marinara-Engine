@@ -101,7 +101,7 @@ try {
         d.resolution.dice = { count: 1, sides: 3, faces: [-1, 0, 1] };
         d.resolution.openEnded = { high: 3 };
       }),
-      /has no faces/,
+      /remove faces/,
       "open-ended on valued faces",
     );
     refuses(
@@ -109,7 +109,7 @@ try {
         d.resolution.dice = { count: 1, sides: 100 };
         d.resolution.openEnded = { high: 50, low: 50 };
       }),
-      /would roll both ways/,
+      /low is at or above high, so a face would/,
       "a low at the high",
     );
     refuses(
@@ -130,7 +130,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.unmodified = [6])),
-      /a single die's/,
+      /needs a single die/,
       "an unmodified face on 2d6",
     );
   }

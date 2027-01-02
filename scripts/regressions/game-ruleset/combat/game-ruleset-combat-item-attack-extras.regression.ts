@@ -229,7 +229,7 @@ const dealt = (events: RulesetCombatEvent[], target: string) =>
         { condition: "dazed", atLeast: 1, rounds: 2, saveEnds: { save: "con_save", difficulty: 10, at: "turn-end" } },
       ],
     },
-    /lasts until it is made/,
+    /A condition that ends on a save lasts until the/,
   );
 }
 

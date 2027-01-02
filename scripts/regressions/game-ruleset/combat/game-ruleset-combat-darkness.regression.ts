@@ -369,7 +369,7 @@ const dimly = (state: RulesetEncounterState, a: string, b: string) =>
     fiveE((doc) => {
       delete doc.combat.sight.darkness;
     }),
-    /Light is read where combat.sight.darkness makes the dark real/,
+    /Light only works with combat.sight.darkness/,
   );
   const withBeast = (creature: Record<string, unknown>, edit: (doc: Record<string, any>) => void = () => {}) =>
     fiveE((doc) => {
@@ -399,7 +399,7 @@ const dimly = (state: RulesetEncounterState, a: string, b: string) =>
       delete doc.combat.sight.darkness;
       doc.combat.conditions = doc.combat.conditions.filter((one: { condition: string }) => one.condition !== "lit");
     }),
-    /Light is read where combat.sight.darkness makes the dark real/,
+    /Light only works with combat.sight.darkness/,
   );
 }
 

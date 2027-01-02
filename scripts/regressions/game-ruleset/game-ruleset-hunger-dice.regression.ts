@@ -86,7 +86,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.double = { from: 10 })),
-      /leave double and stances out/,
+      /Pairs count each successful face once, so remove double and/,
       "pairs beside double",
     );
     assert.ok(v5.resolution.kind === "dice-pool");

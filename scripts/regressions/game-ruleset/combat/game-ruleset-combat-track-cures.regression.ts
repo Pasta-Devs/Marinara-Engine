@@ -271,14 +271,17 @@ const moves = (events: RulesetCombatEvent[]) =>
   );
   refused({ ...base, tracks: [{ track: "weariness", by: -1 }] }, /Unknown track "weariness"/);
   refused({ ...base, unseals: false }, /unseals/);
-  refused({ ...base, tracks: [{ track: "wounds", by: -1 }] }, /A wound track is marked, not moved by levels/, (doc) =>
-    doc.sheet.live.tracks.push({
-      id: "wounds",
-      label: "Wounds",
-      min: 0,
-      max: 3,
-      kinds: [{ id: "cut", label: "Cut", severity: 1 }],
-    }),
+  refused(
+    { ...base, tracks: [{ track: "wounds", by: -1 }] },
+    /A wound track is marked, so it can't move by levels/,
+    (doc) =>
+      doc.sheet.live.tracks.push({
+        id: "wounds",
+        label: "Wounds",
+        min: 0,
+        max: 3,
+        kinds: [{ id: "cut", label: "Cut", severity: 1 }],
+      }),
   );
 }
 

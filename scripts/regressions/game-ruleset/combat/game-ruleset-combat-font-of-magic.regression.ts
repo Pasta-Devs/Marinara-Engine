@@ -213,7 +213,7 @@ const spent = { pools: { "counters:sorcery points": { value: 1 } } } satisfies R
     doc.catalogs.find((one: { id: string }) => one.id === "sorcery").entries[0].mechanics;
   refused((doc) => (entry(doc).kind = "attack"), /A restore only works on an entry that helps/);
   refused((doc) => (entry(doc).restore.amount = {}), /A restore must say how much it gives back/);
-  refused((doc) => (entry(doc).restore.pool = "hp"), /Health comes back with a heal, not a restore/);
+  refused((doc) => (entry(doc).restore.pool = "hp"), /Use a heal to restore health, not a restore/);
 }
 
 // ── The install gate ──

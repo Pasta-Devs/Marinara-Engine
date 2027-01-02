@@ -322,7 +322,7 @@ const track = (definition: RulesetDefinition, state: RulesetEncounterState, id: 
   );
   assert.match(
     refusal(beastly((creature) => (creature.actions[2].sequence[0].action = "claw_and_snare"))),
-    /A sequence cannot name itself/,
+    /A sequence can't name itself/,
   );
   assert.match(
     refusal(

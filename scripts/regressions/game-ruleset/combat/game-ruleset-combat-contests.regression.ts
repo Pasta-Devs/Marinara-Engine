@@ -881,12 +881,12 @@ try {
     );
     refusedWith(
       [{ ...trip(), defenderDc: undefined, difficulty: 15, from: { holding: "grappled" } }],
-      /contests\.0\.onCriticalWin: A contest that breaks free or pulls has no critical result/,
+      /contests\.0\.onCriticalWin: A contest that breaks free or pulls can't have a critical result/,
       "a critical win on breaking free",
     );
     refusedWith(
       [{ ...trip(), defenderDc: undefined, difficulty: 15, pulls: true, targetHolds: "grappled" }],
-      /contests\.0\.onCriticalLoss: A contest that breaks free or pulls has no critical result/,
+      /contests\.0\.onCriticalLoss: A contest that breaks free or pulls can't have a critical result/,
       "a critical loss on pulling somebody out",
     );
     // A number goes on a condition that holds one, no higher than its max.
