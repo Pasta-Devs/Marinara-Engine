@@ -87,7 +87,7 @@ try {
     assert.equal(d20.resolution.outcomes?.tiers[2]!.success, false, "success defaults to false");
     refuses(
       d20Doc((doc) => (doc.resolution.outcomes.tiers[3].atLeast = -20)),
-      /last band catches everything/,
+      /The last band covers everything below the others, so remove/,
       "a last band with a floor",
     );
     refuses(
@@ -97,12 +97,12 @@ try {
     );
     refuses(
       d20Doc((doc) => (doc.resolution.outcomes.tiers[1].atLeast = 10)),
-      /best first/,
+      /from best to worst/,
       "two bands with the same floor",
     );
     refuses(
       d20Doc((doc) => (doc.resolution.outcomes.tiers[2].id = "success")),
-      /share an id/,
+      /have the same id/,
       "two bands with one id",
     );
     refuses(
@@ -117,7 +117,7 @@ try {
     );
     refuses(
       d20Doc((doc) => (doc.resolution.dice = { count: 2, sides: 10 })),
-      /only where one die is rolled/,
+      /A natural result can shift a band only when one/,
       "a shift on two dice",
     );
     refuses(
@@ -136,7 +136,7 @@ try {
         ...(index < 3 ? { atLeast: 3 - index } : {}),
       })),
     };
-    refuses(pool, /leave exceptional out/, "exceptional beside bands");
+    refuses(pool, /The outcome bands define a critical success, so remove exceptional/, "exceptional beside bands");
   }
 
   // ── A summed check ──
@@ -234,7 +234,7 @@ try {
       });
     refuses(
       onDoc((tiers) => (tiers[0].atLeast = 20)),
-      /reached by the critical alone/,
+      /A band on a critical is reached only by a/,
       "a band on a critical with a floor",
     );
     refuses(

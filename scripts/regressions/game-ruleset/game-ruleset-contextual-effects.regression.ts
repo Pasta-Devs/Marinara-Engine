@@ -226,11 +226,11 @@ try {
       doc.sheet.derived.push({ id: "watch", label: "Watch", op: "sum", of: [{ abilityMod: "per" }] });
       doc.sheet.abilities.at(-1).value.push({ derived: "watch" });
     }),
-    /cannot read another worked-out score/,
+    /A worked-out score can't read another worked-out score/,
   );
   assert.match(
     broken((doc) => doc.sheet.abilities.at(-1).value.push({ abilityScore: "per" })),
-    /cannot read another worked-out score/,
+    /A worked-out score can't read another worked-out score/,
   );
   assert.match(
     broken((doc) => (doc.sheet.builder.steps[0].abilities = ["per"])),

@@ -184,7 +184,7 @@ const nail = itemOf(graveBook, "kit/silver-nail");
       "no dice in a summed fight",
       emberText,
       attack("hand-axe", (a) => delete a.damage.dice),
-      /attack\.damage\.dice: A weapon deals dice, a bonus, or what its hit puts on/,
+      /attack\.damage\.dice: A weapon must deal dice, a bonus, or apply something on a hit/,
     ],
     [
       "a target in a summed fight",
@@ -208,7 +208,7 @@ const nail = itemOf(graveBook, "kit/silver-nail");
       "a weapon nobody can wear",
       emberText,
       (doc) => delete itemEntry(doc, "hand-axe").item.slots,
-      /A weapon is used while it is worn, so it takes a slot or binds/,
+      /A weapon is used while worn, so it needs a slot or binds/,
     ],
     [
       "versatile dice with no slot",
@@ -219,13 +219,13 @@ const nail = itemOf(graveBook, "kit/silver-nail");
         entry.item.binds = {};
         doc.items.binding = doc.items.binding ?? { label: "Bound", max: { const: 3 } };
       },
-      /Versatile dice are for a hand free beside the weapon, so it takes a slot/,
+      /Versatile dice need a free hand next to the weapon, so the weapon needs a slot/,
     ],
     [
       "no strike at all",
       emberText,
       attack("hand-axe", (a) => (a.strikes = { const: 0 })),
-      /One spend buys at least one strike/,
+      /One spend must buy at least one strike/,
     ],
     [
       "proficiency off an unknown value",
@@ -1083,7 +1083,7 @@ const emberFight = (
   refused(
     emberText,
     attack("hand-axe", (a) => (a.damage.oneHanded = true)),
-    /oneHanded says when the damage's sheetBonus counts/,
+    /oneHanded sets when the damage's sheetBonus counts, so the damage/,
     "oneHanded alone",
   );
   // Gated at 1.97.
@@ -1182,7 +1182,7 @@ const emberFight = (
   refused(
     gravewatchText,
     attack("grave-spade", (a) => (a.damage.rerollUpTo = { const: 2 })),
-    /nothing to reroll/,
+    /A pool fight's damage counts successes, not faces, so it/,
     "reroll in a pool fight",
   );
   const withReroll = variant(emberText, (doc) => {

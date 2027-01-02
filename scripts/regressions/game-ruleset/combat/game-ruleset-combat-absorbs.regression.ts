@@ -217,11 +217,11 @@ const cast = (
 refusedDoc(document(undefined, { catalogs: ["prayers"], maxLevel: 6 }), /Unknown catalog "prayers"/);
 refusedDoc(
   document(undefined, { catalogs: ["spells"], maxLevel: 6, charges: "gains" }),
-  /Only an item's worn effect moves its charges/,
+  /Only an item's worn effect can change its charges/,
 );
 refusedDoc(
   document((doc) => delete doc.catalogs.at(-1).entries[0].item.charges),
-  /What it takes in spends or gains its charges, so it holds some/,
+  /What it takes in spends or gains charges, so it must hold charges/,
 );
 
 // ── The install gate ──

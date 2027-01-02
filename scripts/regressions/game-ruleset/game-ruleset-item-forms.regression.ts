@@ -192,7 +192,7 @@ const stacks: GameInventoryStack[] = [
 // ── Refusals ──
 refused(
   document((rod) => (rod.forms.into[0].item = "gear/rod")),
-  /An item changes into other items/,
+  /An item can only change into other items/,
 );
 refused(
   document((rod) => (rod.forms.into[0].item = "gear/axe")),
@@ -200,7 +200,7 @@ refused(
 );
 refused(
   document((rod) => (rod.stack = 2)),
-  /An item that changes form is one to a stack/,
+  /An item that changes form can't stack, so its stack/,
 );
 refused(
   document((rod) => (rod.forms.budget = "breath")),

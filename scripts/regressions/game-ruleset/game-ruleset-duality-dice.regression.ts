@@ -83,7 +83,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.advantage = true)),
-      /advantage is false/,
+      /Two named dice are read as rolled, so advantage must/,
       "advantage",
     );
     refuses(
@@ -103,7 +103,7 @@ try {
     );
     refuses(
       doc((d) => (d.resolution.duality.dice[0].label = "   ")),
-      /needs a label the record can write/,
+      /A die needs a label for the roll record/,
       "a label of spaces",
     );
     refuses(

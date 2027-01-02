@@ -7,7 +7,7 @@
  *   - Nothing is added and nothing is hidden: an unsold item is still an item the game knows and
  *     offers (the Game Master can hand one out, a carried one keeps working), and a seller's stock
  *     table may still roll it, so a rare odd lot is the only way to buy one.
- *   - A layer leaves the market at least one seller, also when two layers together would not.
+ *   - A layer must leave the market at least one seller, also when two layers together would not.
  *   - Checked at import, gated at 1.813.
  */
 import assert from "node:assert/strict";
@@ -233,7 +233,7 @@ const quiet = { "layer.quiet_roads": true };
   refused(layer({ market: { removeSellers: ["baker"] } }), /Unknown seller "baker"/, "an unknown seller");
   refused(
     layer({ market: { removeSellers: ["chandler", "smith", "chapel"] } }),
-    /A layer leaves the market at least one seller/,
+    /A layer must leave the market at least one seller/,
     "every seller",
   );
   refused(layer({ market: { unsold: [{ rarity: "mythic" }] } }), /Unknown item rarity "mythic"/, "a rarity");

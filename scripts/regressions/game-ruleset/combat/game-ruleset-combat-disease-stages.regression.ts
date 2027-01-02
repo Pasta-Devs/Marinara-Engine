@@ -371,7 +371,7 @@ const flask = (tags?: string[]) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "sea_change").expires.becomes = "sea_change")),
-    /A condition does not turn into itself/,
+    /A condition can't turn into itself/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "sea_curse").curedOnlyBy.catalogs = ["scrolls"])),
@@ -379,7 +379,7 @@ const flask = (tags?: string[]) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "slimy_doom").onDamaged.applies[0].condition = "slimy_doom")),
-    /A condition does not put itself on/,
+    /A condition can't apply itself/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "slimy_doom").onDamaged.applies[0].condition = "nope")),

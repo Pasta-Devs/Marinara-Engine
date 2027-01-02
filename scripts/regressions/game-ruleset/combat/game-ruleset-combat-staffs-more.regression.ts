@@ -380,7 +380,7 @@ const act = (state: RulesetEncounterState, choice: RulesetCombatChoice) => {
   );
   refused(
     document((doc) => (gearOf(doc, "staff").moreUses[0].use.label = "Cure")),
-    /A further use is named by its own label/,
+    /A further use needs its own label/,
   );
   refused(
     document((doc) => (gearOf(doc, "ring").use.chargeStep = { max: 2 })),

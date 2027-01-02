@@ -240,7 +240,7 @@ try {
   );
   assert.match(
     issuesOf(fixture((doc) => (doc.party.fromMembers = [{ field: "size", count: true, sum: "lantern" }]))),
-    /count or sum, not both/,
+    /A party field must use count or sum, not both/,
   );
   assert.match(
     issuesOf(fixture((doc) => (doc.party.fromMembers = [{ field: "size", sum: "post" }]))),

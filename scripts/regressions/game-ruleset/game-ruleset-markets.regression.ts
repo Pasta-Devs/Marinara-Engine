@@ -199,12 +199,12 @@ const night = { "layer.long_night": true };
     (doc) => {
       delete doc.items.market;
     },
-    /This ruleset declares no market, so nothing is sold anywhere/,
+    /This ruleset declares no market, so nothing can be sold/,
     "an item's place without a market",
   );
   refused(
     item("watch-house-bed", (it) => delete it.cost),
-    /A service is bought, so it has a cost/,
+    /A service is bought, so it needs a cost/,
     "a free service",
   );
   refused(

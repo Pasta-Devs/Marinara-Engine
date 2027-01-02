@@ -310,7 +310,7 @@ assert.match(
 );
 assert.match(
   broken((doc) => (offer(doc, "dodge").maxFrom = { field: "merit" })),
-  /cannot read purchased targets/,
+  /Spending budgets and conditions can't read purchased targets/,
 );
 assert.match(
   broken((doc) => delete doc.catalogs.at(-1).entries[0].grants.trained.choose[0].onDuplicate),

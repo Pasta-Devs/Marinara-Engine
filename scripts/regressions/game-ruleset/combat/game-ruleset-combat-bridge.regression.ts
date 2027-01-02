@@ -110,7 +110,7 @@ const ENGINE_MAX_HP = 60;
   refuses(
     emberText,
     (doc) => (doc.battle.energy.pool = "grit"),
-    /battle\.energy\.pool: The energy pool cannot also be the health pool/,
+    /battle\.energy\.pool: The energy pool can't also be the health pool/,
     "one pool cannot be both damaged and spent",
   );
   refuses(
@@ -174,7 +174,7 @@ const ENGINE_MAX_HP = 60;
   refuses(
     emberText,
     (doc) => (doc.battle.skills = [{ list: "knacks", alwaysWhen: { column: "name", equals: "Road Sense" } }]),
-    /battle\.skills\.0\.alwaysWhen: alwaysWhen is the exception to onlyWhen, so it needs onlyWhen beside it/,
+    /battle\.skills\.0\.alwaysWhen: alwaysWhen is an exception to onlyWhen, so add onlyWhen next to it/,
     "alone it would gate nothing and let every row through",
   );
   refuses(

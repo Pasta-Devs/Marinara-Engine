@@ -149,7 +149,7 @@ refused(
 );
 refused(
   fiveE((doc) => delete doc.combat.hiding),
-  /Awareness is read where combat.hiding hides for real/,
+  /Awareness only works with combat\.hiding, so add combat\.hiding/,
 );
 
 // ── The install gate ──

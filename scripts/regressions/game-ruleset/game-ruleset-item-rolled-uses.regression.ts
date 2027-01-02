@@ -126,7 +126,7 @@ const helm = book.itemOf("gear/helm")!.entry.item!;
 // ── Refusals ──
 refused(
   document((item) => (item.moreUses[0].uses.rolled = "2d10")),
-  /A rolled count never comes up past its max, so max is its most/,
+  /A rolled count can't go past its max, so the max must be the highest result/,
 );
 refused(
   document((item) => (item.moreUses[0].uses.rolled = "ten")),

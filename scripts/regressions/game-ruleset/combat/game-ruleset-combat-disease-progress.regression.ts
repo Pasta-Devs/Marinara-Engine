@@ -269,11 +269,11 @@ const has = (state: RulesetEncounterState, condition: string, id: string) =>
     lowersMax: { flat: 1 },
     save: { save: "steel", difficulty: 2 },
   };
-  refused(gravewatch, /A save on a rest is rolled only where checks are a dice sum/);
-  refused(gravewatch, /Only health kept in points has a maximum to lower/);
+  refused(gravewatch, /A save on a rest only works when checks are a dice sum/);
+  refused(gravewatch, /Only health kept in points has a maximum that can be lowered/);
   refused(
     document((doc) => (doc.combat.health = { track: "exhaustion" })),
-    /Only health kept in points has a maximum to lower/,
+    /Only health kept in points has a maximum that can be lowered/,
   );
 }
 

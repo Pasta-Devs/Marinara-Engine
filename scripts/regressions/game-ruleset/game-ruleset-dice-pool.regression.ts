@@ -145,7 +145,7 @@ try {
     );
     refuses(
       (doc) => (doc.resolution.target = { default: 7, min: 9, max: 5 }),
-      /^resolution\.target\.min: min is above max/,
+      /^resolution\.target\.min: min is higher than max/,
       "an inverted target range is a typo",
     );
     refuses(

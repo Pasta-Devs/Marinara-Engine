@@ -225,7 +225,7 @@ assert.deepEqual(blockOf("magmin").actions.find((action) => action.name === "Ign
           .entries.filter((entry: { id: string }) => entry.id === "odd");
       },
     ),
-    /Light is read where combat.sight.darkness makes the dark real/,
+    /Light only works with combat.sight.darkness/,
   );
 }
 

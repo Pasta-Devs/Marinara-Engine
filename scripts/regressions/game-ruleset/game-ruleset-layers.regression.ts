@@ -137,7 +137,7 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
   );
   ember5(
     (doc) => (doc.layers[0].conflicts = ["hard_winter"]),
-    /layers\.0\.conflicts\.0: A layer cannot conflict with itself/,
+    /layers\.0\.conflicts\.0: A layer can't conflict with itself/,
     "a layer that conflicts with itself could never be turned on",
   );
   ember5(

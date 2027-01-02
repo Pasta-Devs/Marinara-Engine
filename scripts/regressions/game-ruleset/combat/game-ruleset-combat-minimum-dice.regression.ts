@@ -155,7 +155,7 @@ try {
   }, /Unknown field/);
   refuses((d) => {
     d.combat.damage = { minimum: { const: -1 } };
-  }, /cannot be negative/);
+  }, /Minimum damage dice can't be negative/);
   refuses((d) => {
     d.combat.damage = { minimum: { const: 2 }, typo: true };
   }, /Unrecognized key/);

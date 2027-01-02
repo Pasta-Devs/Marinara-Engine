@@ -131,7 +131,7 @@ try {
     refused(
       gravewatchText,
       nailAttack((attack) => (attack.modes = [{ id: "flurry", label: "Flurry", ammo: 2 }])),
-      /modes\.0\.ammo: A mode's ammo is what one attack in it shoots, so the weapon shoots something/,
+      /modes\.0\.ammo: A mode's ammo is what one attack shoots, so the weapon must use ammunition/,
       "a mode that shoots from a weapon that shoots nothing",
     );
     refused(
@@ -143,7 +143,7 @@ try {
     refused(
       emberText,
       bowAttack((attack) => (attack.modes[0].target = 1)),
-      /modes\.0\.target: A mode's target moves a pool fight's own, so the pool's target can move/,
+      /modes\.0\.target: A mode's target changes the pool fight's target, so the pool's target must be able to change/,
       "a target in a summed fight",
     );
     refused(
@@ -151,7 +151,7 @@ try {
       (doc) => {
         delete doc.combat.offHand;
       },
-      /offHand: An off-hand attack spends combat\.offHand's budget, so the combat block declares one/,
+      /offHand: An off-hand attack spends the combat\.offHand budget, so the combat/,
       "an off-hand weapon with no off-hand budget",
     );
     refused(

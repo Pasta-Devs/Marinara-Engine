@@ -99,7 +99,7 @@ try {
     parsed(poolDoc());
     refuses(
       underDoc((d) => delete d.resolution.overrides[0].skills),
-      /names the skills, saves or abilities/,
+      /An override must name the skills, saves or abilities it/,
       "an override that names nothing",
     );
     refuses(
@@ -124,7 +124,7 @@ try {
     );
     refuses(
       underDoc((d) => (d.resolution.overrides[0].set = { tens: { max: 1 } })),
-      /resolution\.overrides\.0\.set\.tens: Tens dice are thrown on a single d100/,
+      /resolution\.overrides\.0\.set\.tens: Tens dice need a single d100/,
       "a resolution its own rules refuse",
     );
     refuses(

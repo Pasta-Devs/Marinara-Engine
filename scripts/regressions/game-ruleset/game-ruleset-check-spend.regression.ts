@@ -366,13 +366,13 @@ try {
     refuse((copy) => {
       copy.resolution.spend = [{ pool: "resolve", amount: 1, successes: 99, perCheck: 1 }];
     }, /successes/);
-    // Two spends on one pool: a check could not say which it meant.
+    // Two spends use the same pool, so a check couldn't tell which one it means.
     refuse((copy) => {
       copy.resolution.spend = [
         { pool: "resolve", amount: 1, successes: 1, perCheck: 1 },
         { pool: "resolve", amount: 2, dice: 2, perCheck: 1 },
       ];
-    }, /Two spends on one pool/);
+    }, /Two spends use the same pool, so a check couldn't/);
     // A pool that counts UP has nothing in it to spend when play starts.
     refuse((copy) => {
       copy.sheet.live.pools.push({

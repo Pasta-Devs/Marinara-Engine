@@ -109,7 +109,7 @@ refused(fiveE(helm([{ keys: ["resist"] }])), /one of them/);
 refused(fiveE(helm([{ keys: ["resist"], charges: true, uses: "Wall of Fire" }])), /one of them/);
 refused(fiveE(helm([{ keys: ["light"], charges: true }])), /"light" is not something this effect does/);
 refused(fiveE(helm([{ keys: ["resist"], uses: "Prismatic Spray" }])), /No further use "Prismatic Spray"/);
-refused(fiveE({ ...helm(), charges: undefined }), /The item has no charges to hold it/);
+refused(fiveE({ ...helm(), charges: undefined }), /The item has no charges, so it can't hold this/);
 const gate =
   "A ruleset with an item's effect that holds only while charges or uses are left (whileLeft) requires schemaVersion 2 and capabilityApi 1.732 or newer";
 assert.equal(getCapabilityPackageInstallIssue(manifest(731) as never, fiveE()), gate);

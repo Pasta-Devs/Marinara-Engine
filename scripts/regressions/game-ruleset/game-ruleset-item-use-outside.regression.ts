@@ -169,7 +169,7 @@ try {
     refused(
       emberText,
       (doc) => (itemEntry(doc, "poultice").item.use.restore = { pool: "grit", amount: { flat: 1 } }),
-      /use\.restore\.pool: Health comes back with a heal, not a restore/,
+      /use\.restore\.pool: Use a heal to restore health, not a restore/,
       "the health pool",
     );
     refused(

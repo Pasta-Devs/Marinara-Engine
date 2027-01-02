@@ -102,13 +102,13 @@ try {
     refuses(
       emberText,
       (doc) => delete strainOf(doc).boxes,
-      /kinds needs levels or boxes beside it: there is nothing to mark/,
+      /kinds needs levels or boxes next to it, or there is nothing to mark/,
       "kinds with nothing to mark",
     );
     refuses(
       emberText,
       (doc) => (strainOf(doc).levels = [{ label: "A", penalty: 0 }]),
-      /A wound track has levels or boxes, not both/,
+      /A wound track must have levels or boxes, not both/,
       "levels and boxes both",
     );
     refuses(
@@ -149,7 +149,7 @@ try {
     refuses(
       emberText,
       (doc) => (strainOf(doc).extra = { list: "gear", countColumn: "bulk", penaltyColumn: "bulk" }),
-      /A box track's length is its max; extra levels are for named levels/,
+      /A box track's length is set by its max. Use levels only for named levels/,
       "extra levels on boxes",
     );
     refuses(

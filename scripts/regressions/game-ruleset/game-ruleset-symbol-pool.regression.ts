@@ -65,8 +65,8 @@ try {
   refuses((d) => (d.resolution.dice[0].faces[0] = ["missing"]), /Unknown symbol/);
   refuses((d) => (d.resolution.symbols[0].counts = "missing"), /Unknown symbol/);
   refuses((d) => (d.resolution.symbols[0].cancels = "s"), /itself/);
-  refuses((d) => (d.resolution.symbols[0].counts = "t"), /without counts/);
-  refuses((d) => (d.resolution.symbols[2].cancels = "s"), /only one partner/);
+  refuses((d) => (d.resolution.symbols[0].counts = "t"), /counts must name a symbol that has no counts of/);
+  refuses((d) => (d.resolution.symbols[2].cancels = "s"), /A symbol can cancel only one other symbol/);
   refuses((d) => (d.resolution.pool.die = "missing"), /Unknown die/);
   refuses((d) => (d.resolution.difficulty.upgrade = "missing"), /Unknown die/);
   refuses((d) => (d.resolution.boost.die = "missing"), /Unknown die/);

@@ -233,7 +233,7 @@ refused(fiveE({ forbids: {} }), /Say what it stops/);
 refused(fiveE({ forbids: { casts: ["no_such_catalog"] } }), /Unknown catalog "no_such_catalog"/);
 refused(fiveE({ endsWhenHolder: {} }), /Say what ends it/);
 refused(fiveE({ endsWhenHolder: { gains: ["sleepy"] } }), /Unknown condition "sleepy"/);
-refused(fiveE({ endsWhenHolder: { gains: ["raging"] } }), /never ended by gaining itself/);
+refused(fiveE({ endsWhenHolder: { gains: ["raging"] } }), /A condition can't end when it is gained again/);
 {
   const gate =
     "A ruleset whose conditions end when their holder gains another condition (endsWhenHolder gains) requires schemaVersion 2 and capabilityApi 1.440 or newer";
