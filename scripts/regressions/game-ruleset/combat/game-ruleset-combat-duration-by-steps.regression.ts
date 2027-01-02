@@ -165,13 +165,13 @@ let lastWolf: string[] = [];
   assert.equal(keenOf(), "keen_3", "two higher");
   refused(
     fiveE(undefined, { applies: [{ condition: "keen_1", duration: { rounds: 10 }, paidSteps: {} }] }),
-    /paidSteps says atLeast, atMost or both/,
+    /paidSteps must set atLeast, atMost or both/,
   );
   refused(
     fiveE(undefined, {
       applies: [{ condition: "keen_1", duration: { rounds: 10 }, paidSteps: { atLeast: 3, atMost: 1 } }],
     }),
-    /atLeast is no more than atMost/,
+    /atLeast can't be higher than atMost/,
   );
   // A lasting area that puts them on again as a turn starts in it picks by the steps it was paid with too.
   {

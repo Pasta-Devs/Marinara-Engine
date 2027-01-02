@@ -509,13 +509,13 @@ try {
     parsed(fiveE(withCreature({ actions: [cClaw, cQuake] })));
     refusedDoc(
       withCreature({ signaturePoints: 3, actions: [cClaw, { ...cQuake, signature: { cost: 1 } }] }),
-      /A lair action is taken on its own count, so it is neither a reaction nor bought with points/,
+      /A lair action happens on its own count, so it can't be a reaction or be bought with points/,
     );
     refusedDoc(
       withCreature({ actions: [cClaw, { ...cQuake, reaction: { on: "hit" } }] }),
-      /A lair action is taken on its own count/,
+      /A lair action happens on its own count/,
     );
-    refusedDoc(withCreature({ lairInitiative: 20, actions: [cClaw] }), /A lair's count is for its lair actions/);
+    refusedDoc(withCreature({ lairInitiative: 20, actions: [cClaw] }), /A lair count is only used by lair actions/);
     refusedDoc(
       withCreature({
         actions: [cClaw, cQuake, { id: "both", name: "Both", budget: "action", sequence: [{ action: "quake" }] }],

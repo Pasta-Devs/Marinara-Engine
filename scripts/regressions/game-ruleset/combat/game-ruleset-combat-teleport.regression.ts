@@ -368,7 +368,7 @@ try {
     );
     refusedDoc(
       withSpell({ kind: "debuff", area: { shape: "burst", size: 10 }, teleport: { distance: 30 } }),
-      /A teleport goes where its user picks, so it is not an area or a reaction/,
+      /A teleport goes where its user chooses, so it can't have an area or be a reaction/,
     );
     refusedDoc(withSpell({ kind: "utility", teleport: { distance: 0 } }), /distance/);
     refusedDoc(withSpell({ kind: "utility", teleport: { distance: 30, carries: 9 } }), /carries/);
@@ -414,7 +414,7 @@ try {
         area: { shape: "burst", size: 10 },
         teleport: { distance: 40 },
       }),
-      /A teleport goes where its user picks, so it is not an area, a reaction or a sequence/,
+      /A teleport goes where its user chooses, so it can't have an area, be a reaction or be a sequence/,
     );
   }
 

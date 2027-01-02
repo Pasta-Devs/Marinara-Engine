@@ -361,7 +361,7 @@ const takenIn = (monster: string, helper?: { x: number; y: number }) => {
       );
     });
   refused(appliesWith({ condition: "grappled" }), /"grappled" keeps nobody inside a creature to be pulled out of/);
-  refused(appliesWith({ endsOnTarget: ["engulfed"] }), /does not end itself/);
+  refused(appliesWith({ endsOnTarget: ["engulfed"] }), /can't end itself/);
   refused(appliesWith({ endsOnTarget: ["nothing_here"] }), /Unknown condition "nothing_here"/);
   refused(appliesWith({ targetHolds: { fromSelf: ["nothing_here"] } }), /Unknown condition "nothing_here"/);
   refused(appliesWith({ harmsPuller: { dice: "3d6", type: "sorrow" } }), /Unknown damage type "sorrow"/);

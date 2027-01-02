@@ -100,9 +100,9 @@ try {
 
   // ── The schema ──
   for (const [line, message] of [
-    [{ item: "outfitter/road-rations", roll: "1d6" }, /Only coins are rolled/],
-    [{ coins: "mark", roll: "1d6", countFrom: { field: "toughness" } }, /rolled or read off the sheet, not both/],
-    [{ coins: "mark", times: 3 }, /times multiplies a rolled or read amount/],
+    [{ item: "outfitter/road-rations", roll: "1d6" }, /Only coins can be rolled/],
+    [{ coins: "mark", roll: "1d6", countFrom: { field: "toughness" } }, /rolled or read from the sheet, not both/],
+    [{ coins: "mark", times: 3 }, /times can only multiply a rolled or read amount/],
     [{ coins: "mark", roll: "lots" }, /Dice look like/],
   ] as const)
     assert.match(refusal(withGear((doc) => (doc.items.startingGear[0].lines = [line]))), message);

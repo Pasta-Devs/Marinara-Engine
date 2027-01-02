@@ -272,12 +272,12 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
   );
   ember5(
     (doc) => (doc.layers[0].catalogs[0].hide = { filter: "grit", above: 1, below: 5 }),
-    /layers\.0\.catalogs\.0\.hide: A hide rule names exactly one of: above, below, equals, notIn/,
+    /layers\.0\.catalogs\.0\.hide: A hide rule must name exactly one of: above, below, equals, notIn/,
     "one comparison per rule, so what it hides is never a guess",
   );
   ember5(
     (doc) => (doc.layers[0].catalogs[0].hide = { filter: "grit" }),
-    /layers\.0\.catalogs\.0\.hide: A hide rule names exactly one of: above, below, equals, notIn/,
+    /layers\.0\.catalogs\.0\.hide: A hide rule must name exactly one of: above, below, equals, notIn/,
     "and a rule with none hides nothing",
   );
   ember5(

@@ -367,7 +367,7 @@ const walk = (state: RulesetEncounterState, id: string, to: { x: number; y: numb
         .entries.push(trait("Odd", hiding as Record<string, unknown>));
       edit(doc);
     });
-  refusedDoc(withTrait({}), /hiding names at least one way of hiding/);
+  refusedDoc(withTrait({}), /hiding must name at least one way of hiding/);
   refusedDoc(withTrait({ starts: 15 }), /starts/);
   refusedDoc(withTrait({ slow: "disadvantage" }), /slow/);
   refusedDoc(withTrait({ aware: { within: 10, lostWith: ["sleepy"] } }), /Unknown condition "sleepy"/);

@@ -264,7 +264,7 @@ try {
     refused(
       emberText,
       (doc) => (doc.items.carry.encumberedAbove = { const: 6, derived: "load" }),
-      /items\.carry\.encumberedAbove: A value reference names exactly one of/,
+      /items\.carry\.encumberedAbove: A value reference must name exactly one of/,
       "a value reference names one thing",
     );
   }
@@ -328,7 +328,7 @@ try {
     refused(
       emberText,
       (doc) => (itemCatalog(doc).feeds = ["gear"]),
-      /catalogs\.2\.feeds: A catalog of items writes no rows, so it feeds no list/,
+      /catalogs\.2\.feeds: A catalog of items has no rows, so it can't supply a list/,
       "an item catalog feeds no list",
     );
     refused(
@@ -383,7 +383,7 @@ try {
     refused(
       emberText,
       (doc) => (itemEntry(doc, "hand-axe").mechanics = { kind: "attack" }),
-      /catalogs\.2\.entries\.0\.mechanics: An item is written only in its item block, so it carries no mechanics/,
+      /catalogs\.2\.entries\.0\.mechanics: An item is defined only in its item block, so remove its mechanics/,
       "an item with mechanics",
     );
     refused(

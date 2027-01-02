@@ -86,7 +86,7 @@ try {
   refused((one) => {
     for (const tier of one.combat.threat.tiers) delete tier.worth;
   }, /needs a worth on the threat tiers/);
-  refused((one) => one.combat.threat.budget.byLevel.reverse(), /Each level is above the one before it/);
+  refused((one) => one.combat.threat.budget.byLevel.reverse(), /Each level must be higher than the one before it/);
 
   // ── What a party may meet ──
   const four = rulesetEncounterBudget(definition, [5, 5, 5, 5], "normal")!;

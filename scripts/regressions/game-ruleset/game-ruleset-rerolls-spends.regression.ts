@@ -181,7 +181,7 @@ try {
     refuses(
       gravewatchText,
       (doc) => (doc.resolution.spend = [{ pool: "resolve", amount: 1, perCheck: 1 }]),
-      /A spend buys successes, dice, a re-throw, or several/,
+      /A spend must buy successes, dice, a re-roll, or several of these/,
       "a spend that buys nothing",
     );
     refuses(

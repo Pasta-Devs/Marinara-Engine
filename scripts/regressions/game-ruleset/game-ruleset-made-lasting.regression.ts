@@ -287,7 +287,7 @@ const pass = (state: RulesetEncounterState, events: RulesetCombatEvent[]) => {
 
 // ── Refused ──
 refused(fiveE([]), /lasts/);
-refused(fiveE([{ minutes: 1 }, { minutes: 2 }]), /picked by its label/);
+refused(fiveE([{ minutes: 1 }, { minutes: 2 }]), /needs a label to choose it by/);
 refused(fiveE([{ minutes: 0 }]), /lasts/);
 
 // ── The install gate ──

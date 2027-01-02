@@ -175,7 +175,7 @@ try {
     refused(
       gravewatchText,
       tonicUse((use) => (use.restore.amount = {})),
-      /use\.restore: A restore says how much it gives back/,
+      /use\.restore: A restore must say how much it gives back/,
       "no amount",
     );
     refused(

@@ -110,15 +110,15 @@ const withoutMarket = (doc: Record<string, any>) => {
   refused(line({ coins: "florin" }), /entries\.0\.coins: Unknown currency unit "florin"/, "a coin nobody has");
   refused(
     line({ coins: "penny", item: "kit/grave-spade" }),
-    /an item, a filter or coins, one of them/,
+    /exactly one of: an item, a filter or coins/,
     "coins and an item",
   );
   refused(
     line({ coins: "penny", filter: { tag: "silver" } }),
-    /an item, a filter or coins, one of them/,
+    /exactly one of: an item, a filter or coins/,
     "coins and a filter",
   );
-  refused(line({ weight: 2 }), /an item, a filter or coins, one of them/, "none of them");
+  refused(line({ weight: 2 }), /exactly one of: an item, a filter or coins/, "none of them");
   const layer = (currencies: Record<string, unknown>) => (doc: Record<string, any>) =>
     (doc.layers[0].currencies = currencies);
   refused(layer({ removeUnits: ["florin"] }), /currencies\.removeUnits\.0: Unknown currency unit "florin"/, "a unit");
@@ -128,7 +128,7 @@ const withoutMarket = (doc: Record<string, any>) => {
     /"penny" is the smallest coin of "coin", which goes only with its whole family/,
     "the smallest coin alone",
   );
-  refused(layer({}), /take out coins \(removeUnits\) or families/, "a removal of nothing");
+  refused(layer({}), /must remove coins \(removeUnits\) or currency families/, "a removal of nothing");
   refused(layer({ removeUnits: [] }), /removeUnits/, "an empty list");
   parsedOrThrow(
     variant(gravewatchText, layer({ removeUnits: ["penny"], removeFamilies: ["coin"] })),

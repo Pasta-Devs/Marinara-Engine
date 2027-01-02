@@ -228,7 +228,7 @@ let plainModifier = 0;
 }
 
 // ── Refusals ──
-refusedDoc(document({ suppresses: {} }), /Say what it suppresses/);
+refusedDoc(document({ suppresses: {} }), /Say what this suppresses/);
 refusedDoc(document({ suppresses: { catalogs: ["prayers"] } }), /Unknown catalog "prayers"/);
 refusedDoc(document({ forbids: { casts: ["prayers"] } }), /Unknown catalog "prayers"/);
 

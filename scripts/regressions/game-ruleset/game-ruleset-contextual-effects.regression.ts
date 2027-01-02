@@ -250,11 +250,11 @@ try {
   );
   assert.match(
     broken((doc) => (doc.catalogs.at(-1).entries[0].mechanics.contextual = { modifiers: [{ to: "speed", flat: 1 }] })),
-    /changes checks or saves/,
+    /change checks or saves/,
   );
   assert.match(
     broken((doc) => (doc.sheet.lists.at(-1).contextual.check = { explode: 7 }), gravewatchDoc),
-    /lets a check move explode from 8 to 10/,
+    /lets a check change explode from 8 to 10/,
   );
 
   const manifest = (minor: number) => ({

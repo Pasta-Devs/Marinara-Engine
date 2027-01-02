@@ -302,7 +302,7 @@ const pass = (state: RulesetEncounterState, id: string) =>
   );
   refused(
     document((doc) => (conditionsOf(doc, "aura_holder").auras[0].when = { value: { abilityMod: "cha" } })),
-    /"when" says at least one of "atLeast" and "atMost"/,
+    /"when" must set "atLeast", "atMost" or both/,
   );
   refused(
     document((doc) => (conditionsOf(doc, "nimbus").auras[0].distance = 0)),

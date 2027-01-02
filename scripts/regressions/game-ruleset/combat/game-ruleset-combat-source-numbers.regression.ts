@@ -401,7 +401,7 @@ const temp = (state: RulesetEncounterState, id: string) =>
 {
   refused(
     document((doc) => (conditionOf(doc, "heroic").temporary = { at: "turn-start" })),
-    /What it gives names dice, a flat amount, the value it was put on with/,
+    /What it gives must name dice, a flat amount, the value it was applied with/,
   );
   refused(
     document(

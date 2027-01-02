@@ -181,7 +181,7 @@ const move = (from: RulesetEncounterState) => {
 }
 
 // ── Refused ──
-refused(document({ ...check, holding: { tags: ["sphere_talisman"] } }), /Holding it does something/);
+refused(document({ ...check, holding: { tags: ["sphere_talisman"] } }), /Holding this item must do something/);
 refused(document({ ...check, holding: { tags: ["amulet"], advantage: true } }), /Unknown item tag "amulet"/);
 
 // ── The install gate ──

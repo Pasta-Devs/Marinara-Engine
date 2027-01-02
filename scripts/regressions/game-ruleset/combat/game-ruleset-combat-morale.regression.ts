@@ -518,7 +518,7 @@ try {
   refused(fiveE({ ...saved, check: { save: "courage", difficulty: 10 } }), /Unknown save "courage"/);
   refused(fiveE({ ...saved, unlessImmune: "fearless" }), /Unknown condition "fearless"/);
   refused(fiveE({ ...rolled, hurtBelow: 0.3 }), /"hurtBelow" goes with "on" naming "hurt"/);
-  refused(fiveE({ ...rolled, on: ["first-fall", "first-fall"] }), /Name each once/);
+  refused(fiveE({ ...rolled, on: ["first-fall", "first-fall"] }), /Name each one only once/);
   refused(fiveE({ ...rolled, on: ["routed"] }), /on/);
 
   // ── The install gate ──
@@ -569,7 +569,7 @@ try {
     assert.deepEqual(outcomeOf("undead"), ["flee"], "the undead never surrender");
     assert.deepEqual(outcomeOf("humanoid"), ["surrender"], "a goblin still does");
     refused(typed({ ...saved, neverSurrender: ["fiend"] }), /Unknown creature type "fiend"/);
-    refused(typed({ ...saved, neverSurrender: ["undead", "undead"] }), /Name each once/);
+    refused(typed({ ...saved, neverSurrender: ["undead", "undead"] }), /Name each one only once/);
     const gate769 =
       "A ruleset with creature types that never surrender (combat.morale.neverSurrender) requires schemaVersion 2 and capabilityApi 1.785 or newer";
     assert.equal(getCapabilityPackageInstallIssue(manifest(784) as never, typed(stubborn)), gate769);

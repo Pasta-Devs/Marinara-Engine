@@ -156,7 +156,7 @@ const stops = (definition: RulesetDefinition, state: RulesetEncounterState) =>
 }
 
 // ── Refusals ──
-refused(fiveE({}), /passing says how far apart/);
+refused(fiveE({}), /passing must say how much smaller or larger/);
 refused(fiveE({ apart: 0 }), /apart/);
 refused(
   fiveE(undefined, (doc) => (doc.combat.conditions.at(-1).passesCreatures = "smaller")),

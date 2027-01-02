@@ -142,7 +142,7 @@ try {
     refused(
       gravewatchText,
       tonicUse((use) => (use.free = true)),
-      /use\.free: Something free spends no budget, so it names none/,
+      /use\.free: A free action spends no budget, so remove its budget/,
       "free and a budget",
     );
     refused(
@@ -257,7 +257,7 @@ try {
     refused(
       emberText,
       (doc) => (itemEntry(doc, "poultice").item.use.plus = [{ dice: "1d4" }]),
-      /use\.plus: A heal carries no damage clauses/,
+      /use\.plus: A heal can't have damage clauses/,
       "a clause on a heal",
     );
     refused(
@@ -268,7 +268,7 @@ try {
         delete use.amount;
         use.plus = [{ dice: "1d4", type: "burn" }];
       },
-      /use\.plus: A clause needs an amount beside it/,
+      /use\.plus: A clause needs an amount next to it/,
       "a clause with no amount",
     );
     refused(

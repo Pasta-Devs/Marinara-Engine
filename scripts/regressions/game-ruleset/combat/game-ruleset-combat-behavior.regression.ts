@@ -354,7 +354,7 @@ try {
     );
     refused(
       document((doc) => (conditionsOf(doc, "confused").behavior.table.rows[2].atMost = 5)),
-      /Rows run strictly up/,
+      /Rows must be in ascending order with no repeats/,
     );
     refused(
       document((doc) => (conditionsOf(doc, "halt").behavior = {})),

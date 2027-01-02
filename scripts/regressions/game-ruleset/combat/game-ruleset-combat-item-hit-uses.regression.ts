@@ -298,7 +298,7 @@ const harm = (events: RulesetCombatEvent[], label: string) => of(events, "damage
   );
   refused(
     document((doc) => delete spends(doc)[1].onHit),
-    /What it does on a hit is an amount, conditions or both/,
+    /Its effect on a hit must be an amount, conditions or both/,
   );
   refused(
     document((doc) => delete spends(doc)[2].onHit[0].rounds),
@@ -306,7 +306,7 @@ const harm = (events: RulesetCombatEvent[], label: string) => of(events, "damage
   );
   refused(
     document((doc) => (spends(doc)[1].save = { save: "con_save", difficulty: 10 })),
-    /A save against it or a drain is of its amount, so it has one/,
+    /A save against this entry or a drain uses the entry's amount, so give the entry an amount/,
   );
   refused(
     document((doc) => (spends(doc)[0].save.save = "luck")),

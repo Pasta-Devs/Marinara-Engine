@@ -400,7 +400,7 @@ try {
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.decreases.by = 5)),
-    /"by" is at most the value's "max" of 4/,
+    /"by" can't be higher than the value's "max" of 4/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.decreases.at = "turn-middle")),
@@ -412,11 +412,11 @@ try {
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").stacks = 2)),
-    /holds a "value" is one number, so it goes without "stacks"/,
+    /with a "value" holds one number, so remove "stacks"/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").oneAtATime = "fear")),
-    /holds a "value" is one number, so it goes without "oneAtATime"/,
+    /with a "value" holds one number, so remove "oneAtATime"/,
   );
 
   // Refused: what an action puts on.
@@ -447,7 +447,7 @@ try {
   refused(valued(putOn({ value: 5 })), /"frightened" holds a value of 4 at most, not 5/);
   refused(valued(putOn({ value: 1, condition: "blinded" })), /"blinded" holds no value/);
   refused(valued(putOn({ on: [] })), /Too small/);
-  refused(valued(putOn({ on: ["success", "success"] })), /Each is named once/);
+  refused(valued(putOn({ on: ["success", "success"] })), /Each name must be unique/);
   refused(valued(putOn({ on: Array.from({ length: 9 }, (_, i) => `band${i}`) })), /Too big/);
   refused(valued(putOn({ on: ["glancing"] })), /"glancing" is not one of the bands/);
   refused(

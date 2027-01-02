@@ -55,7 +55,9 @@ assert.deepEqual(rulesetContextualCheck([{ name: "a", source: { name: "a" }, che
 
 // ── The schema ──
 const refused = parseRulesetDefinition(fixture((doc) => delete doc.resolution.cancel));
-assert.ok(!refused.ok && refused.issues.some((issue) => /no resolution\.cancel to switch off/.test(issue)));
+assert.ok(
+  !refused.ok && refused.issues.some((issue) => /no resolution\.cancel, so there is nothing to switch off/.test(issue)),
+);
 
 // ── The gate ──
 const manifest = (minor: number) => ({

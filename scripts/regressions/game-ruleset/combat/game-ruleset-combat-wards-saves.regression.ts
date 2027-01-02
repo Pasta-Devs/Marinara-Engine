@@ -428,14 +428,14 @@ const actionOf = (state: RulesetEncounterState, label: string) =>
   refusedDoc(withSave({ succeeds: { is: { tags: ["gilled"] } } }), /Unknown creature tag "gilled"/);
   refusedDoc(withSave({ against: { damage: ["glitter"] } }), /Unknown damage type "glitter"/);
   refusedDoc(withSave({ against: { conditions: ["sneezy"] } }), /Unknown condition "sneezy"/);
-  refusedDoc(withSave({ against: {} }), /Against names conditions, damage or qualities/);
+  refusedDoc(withSave({ against: {} }), /Against must name conditions, damage or qualities/);
   const withHag = (components: Record<string, unknown>) => (doc: Record<string, any>) => {
     doc.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: [shout] });
     doc.catalogs.push({ id: "beasts", label: "Beasts", holds: "creatures", entries: [hag(components)] });
   };
   refusedDoc(withHag({ components: ["mental"] }), /Unknown component "mental"/);
   refusedDoc(withHag({ spells: [{ entry: "spells/shout", components: ["mental"] }] }), /Unknown component "mental"/);
-  refusedDoc(withHag({ components: ["verbal", "verbal"] }), /A component is named once/);
+  refusedDoc(withHag({ components: ["verbal", "verbal"] }), /Each component name must be unique/);
   parsed(
     fiveE((doc) => {
       withRules(doc);

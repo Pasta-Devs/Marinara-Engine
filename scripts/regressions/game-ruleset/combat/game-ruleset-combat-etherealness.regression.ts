@@ -150,7 +150,7 @@ refused(
         applies: undefined,
       });
   }),
-  /Away while it holds "ethereal", so the action puts it on/,
+  /It is away while it has "ethereal", so the action must apply "ethereal"/,
 );
 refused(
   fiveE((doc) => {

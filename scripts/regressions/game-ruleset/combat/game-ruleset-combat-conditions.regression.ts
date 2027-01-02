@@ -332,13 +332,13 @@ const open = (width: number): TacticalGrid => ({
   refuses(
     fiveEText,
     level({ track: "exhaustion", at: 4, effects: ["half-move-to-stand"] }),
-    /A level cannot have "half-move-to-stand"/,
+    /A level can't have "half-move-to-stand"/,
     "an effect that ends by itself",
   );
   refuses(
     fiveEText,
     level({ track: "exhaustion", at: 4, effects: ["cannot-target-source"] }),
-    /A level cannot have "cannot-target-source"/,
+    /A level can't have "cannot-target-source"/,
     "an effect that needs a source",
   );
   refuses(

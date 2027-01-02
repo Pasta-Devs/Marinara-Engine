@@ -69,7 +69,10 @@ const spentDown = (build: ReturnType<typeof sorcerer>) => {
 // ── Refusals ──
 refused(document({ pool: "hp", row: "x", to: "max" }), /"row" only narrows listPools/);
 refused(document({ ...restoration, when: { value: { field: "no_such_field" }, atLeast: 20 } }), /no_such_field/);
-refused(document({ ...restoration, when: { value: { field: "level" } } }), /"when" says at least one of/);
+refused(
+  document({ ...restoration, when: { value: { field: "level" } } }),
+  /"when" must set "atLeast", "atMost" or both/,
+);
 
 // ── The install gate ──
 {

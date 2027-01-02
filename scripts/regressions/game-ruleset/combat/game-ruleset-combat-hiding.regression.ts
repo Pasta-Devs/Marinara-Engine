@@ -466,7 +466,7 @@ try {
         const creatures = doc.catalogs.find((one: { holds?: string }) => one.holds === "creatures");
         creatures.entries[0].creature.actions.push({ ...detect, damage: { dice: "1d4" } });
       }),
-      /A search is the looking, so it carries no damage/,
+      /A search only looks, so remove damage/,
     );
   }
 

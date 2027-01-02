@@ -140,14 +140,14 @@ const own = (state: RulesetEncounterState, id: string, at: { x: number; y: numbe
   creatures.entries[0].creature.actions.push({ ...noArea, id: "bare" });
   const bare = parseRulesetDefinition(doc);
   assert.equal(bare.ok, false);
-  if (!bare.ok) assert.ok(bare.issues.some((issue) => /"ground" is where its "area" is aimed/.test(issue)));
+  if (!bare.ok) assert.ok(bare.issues.some((issue) => /"ground" sets where its "area" is aimed/.test(issue)));
   creatures.entries[0].creature.actions.pop();
   creatures.entries[0].creature.actions.push({ ...gutter, id: "still", ground: {} });
   const still = parseRulesetDefinition(doc);
   assert.equal(still.ok, false);
   if (!still.ok)
     assert.ok(
-      still.issues.some((issue) => /changes something/.test(issue)),
+      still.issues.some((issue) => /must change something/.test(issue)),
       still.issues.join("; "),
     );
 }
