@@ -282,7 +282,7 @@ Otwórz skrypt i wklej wiadomość, przy której działa wolno, do sekcji **Live
 
 | Konstrukcja | Przykład | Co pomaga |
 | --- | --- | --- |
-| Powtarzalna grupa wewnątrz innej powtarzalnej grupy | `(a+)+` | Zostaw jedno powtórzenie: `a+` |
+| Powtarzalna grupa wewnątrz innej powtarzalnej grupy | `(a+)+` | Zostaw jedno powtórzenie: `(a+)`. Zachowaj nawiasy, jeśli tekst zastępczy używa `$1` |
 | Dwa symbole wieloznaczne obok siebie | `\s*\w*` | Usuń jeden z nich |
 | Trzy lub więcej symboli wieloznacznych, nawet gdy dzieli je inny tekst | `<b>.*<i>.*<u>.*` | Wpisz `[^<]*` zamiast `.*`, żeby każda część zatrzymywała się na następnym `<` |
 | Ponad 1000 znaków | | Podziel wzorzec na kilka skryptów |

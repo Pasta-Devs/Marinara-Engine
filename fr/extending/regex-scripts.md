@@ -282,7 +282,7 @@ Ouvre le script et colle dans **Live test** le message qui prend trop de temps. 
 
 | Forme | Exemple | Ce qui aide |
 | --- | --- | --- |
-| Un groupe répété à l'intérieur d'un autre | `(a+)+` | Ne répète qu'une fois : `a+` |
+| Un groupe répété à l'intérieur d'un autre | `(a+)+` | Ne répète qu'une fois : `(a+)`. Garde les parenthèses si le remplacement utilise `$1` |
 | Deux jokers à la suite | `\s*\w*` | Retires-en un |
 | Trois jokers ou plus, même séparés par du texte | `<b>.*<i>.*<u>.*` | Écris `[^<]*` à la place de `.*`, pour que chaque partie s'arrête au prochain `<` |
 | Plus de 1 000 caractères | | Répartis le motif en plusieurs scripts |

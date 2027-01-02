@@ -282,7 +282,7 @@ Abra o script e cole a mensagem lenta em **Live test**. Mude o padrão até **Re
 
 | Formato | Exemplo | O que ajuda |
 | --- | --- | --- |
-| Um grupo de repetição dentro de outro | `(a+)+` | Repita uma vez só: `a+` |
+| Um grupo de repetição dentro de outro | `(a+)+` | Repita uma vez só: `(a+)`. Mantenha os parênteses se a substituição usar `$1` |
 | Dois curingas seguidos | `\s*\w*` | Remova um deles |
 | Três ou mais curingas, mesmo com texto entre eles | `<b>.*<i>.*<u>.*` | Escreva `[^<]*` no lugar de `.*`, para que cada parte pare no próximo `<` |
 | Mais de 1.000 caracteres | | Divida o padrão em vários scripts |

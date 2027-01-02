@@ -282,7 +282,7 @@ Ein Skript, das im Chat gestoppt wurde, trägt die graue Kennzeichnung **Took to
 
 | Form | Beispiel | Was hilft |
 | --- | --- | --- |
-| Eine wiederholte Gruppe innerhalb einer anderen | `(a+)+` | Nur einmal wiederholen: `a+` |
+| Eine wiederholte Gruppe innerhalb einer anderen | `(a+)+` | Nur einmal wiederholen: `(a+)`. Behalte die Klammern, wenn die Ersetzung `$1` verwendet |
 | Zwei Platzhalter direkt hintereinander | `\s*\w*` | Einen davon entfernen |
 | Drei oder mehr Platzhalter, auch mit Text dazwischen | `<b>.*<i>.*<u>.*` | `[^<]*` statt `.*` schreiben, damit jeder Teil beim nächsten `<` aufhört |
 | Mehr als 1.000 Zeichen | | Auf mehrere Skripte aufteilen |

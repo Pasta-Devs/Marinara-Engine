@@ -282,7 +282,7 @@ Abre el script y pega el mensaje lento en **Live test**. Cambia el patrón hasta
 
 | Forma | Ejemplo | Qué ayuda |
 | --- | --- | --- |
-| Un grupo que se repite dentro de otro que también se repite | `(a+)+` | Repite una sola vez: `a+` |
+| Un grupo que se repite dentro de otro que también se repite | `(a+)+` | Repite una sola vez: `(a+)`. Conserva los paréntesis si el reemplazo usa `$1` |
 | Dos comodines seguidos | `\s*\w*` | Quita uno de ellos |
 | Tres o más comodines, incluso con texto entre ellos | `<b>.*<i>.*<u>.*` | Escribe `[^<]*` en lugar de `.*`, para que cada parte se detenga en el siguiente `<` |
 | Más de 1000 caracteres | | Divide el patrón en varios scripts |
