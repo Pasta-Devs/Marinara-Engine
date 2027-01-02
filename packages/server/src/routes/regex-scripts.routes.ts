@@ -7,6 +7,8 @@ import {
   updateRegexScriptSchema,
 } from "@marinara-engine/shared";
 import { validationDetails } from "../middleware/error-handler.js";
+import { createLibraryFoldersStorage } from "../services/storage/library-folders.storage.js";
+import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import { createRegexScriptsStorage } from "../services/storage/regex-scripts.storage.js";
 import { notFound } from "../utils/not-found.js";
 
@@ -31,8 +33,8 @@ export async function regexScriptsRoutes(app: FastifyInstance) {
   });
 
   // A whole file comes as a list in one request, and gets one result per script:
-  // its new ID, or what is wrong with it.
-  app.post("/import", async (req) => {
+  // its new ID, or what is wrong with it. `presetId` also puts the new scripts in the folder with that preset's name.
+  app.post<{ Querystring: { presetId?: string } }>("/import", async (req) => {
     const { body } = req;
     if (!Array.isArray(body)) return storage.create(importRegexScriptSchema.parse(body));
     return app.db.transaction(async (tx) => {
@@ -42,6 +44,13 @@ export async function regexScriptsRoutes(app: FastifyInstance) {
         const input = importRegexScriptSchema.safeParse(entry);
         if (input.success) results.push({ id: (await imports.create(input.data))!.id });
         else results.push({ details: [...validationDetails(input.error.issues)] });
+      }
+      const itemIds = results.flatMap((result) => ("id" in result ? [result.id] : []));
+      const { presetId } = req.query;
+      const preset = presetId && itemIds.length > 0 ? await createPromptsStorage(tx).getById(presetId) : null;
+      if (preset) {
+        // The folder an imported preset's own scripts went to has its name without "Imported:".
+        await createLibraryFoldersStorage(tx).addToNamed("regex", preset.name.replace(/^Imported: /, ""), itemIds);
       }
       return results;
     });

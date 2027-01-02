@@ -351,10 +351,7 @@ async function importPresetRegexScripts(
       });
       itemIds.push(row!.id);
     }
-    const folders = createLibraryFoldersStorage(tx);
-    const folder = await folders.create("regex", { name: folderName });
-    // Closed, so a pack of hundreds doesn't fill the list.
-    await folders.update("regex", folder!.id, { itemIds, collapsed: true });
+    await createLibraryFoldersStorage(tx).createFilled("regex", folderName, itemIds);
   });
   return scripts.length;
 }
