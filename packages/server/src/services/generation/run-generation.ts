@@ -12872,7 +12872,14 @@ export function createGenerationRunner(
               { metadataQueueHeld: !!tx },
             );
             const toldDay = remembers ? (clock ?? (chatMeta.gameTime as GameTime | undefined))?.day : undefined;
-            const turnMinutesTold = turnClockDays * 24 * 60 + turnClockMinutes;
+            // A regenerated reply keeps the minutes its turn first put on the clock (only the extra, not the clock).
+            const turnMinutesTold =
+              turnClockDays * 24 * 60 + turnClockMinutes ||
+              (input.regenerateMessageId
+                ? ((await store.getSwipes(messageId))
+                    .map((swipe) => parseExtra(swipe.extra)[GAME_TURN_MINUTES_EXTRA])
+                    .find((minutes): minutes is number => typeof minutes === "number" && minutes > 0) ?? 0)
+                : 0);
             if (
               turnToldWalk ||
               turnToldVisit ||
