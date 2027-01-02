@@ -60,10 +60,12 @@ function gapTimeframe(
     const bounds = resolveSummaryEntryBounds(entry, order);
     return !!bounds && bounds.start <= edge.position && edge.position <= bounds.end;
   };
-  const from = entries.find((entry) => covers(entry, first))?.timeframe?.trim();
-  const until = [...entries]
-    .reverse()
-    .find((entry) => covers(entry, last))
+  // A summary without a timeframe must not hide one that has it.
+  const dated = entries.filter((entry) => entry.timeframe?.trim());
+  const from = dated.find((entry) => covers(entry, first))?.timeframe?.trim();
+  const until = dated
+    .filter((entry) => covers(entry, last))
+    .at(-1)
     ?.timeframe?.trim();
   if (from && until) return from === until ? from : `${from} → ${until}`;
   if (from) return `from ${from}`;

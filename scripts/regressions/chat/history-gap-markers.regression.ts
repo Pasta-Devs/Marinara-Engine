@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { runNamedCases, type RegressionCase } from "../fixtures/named-cases.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("history-gap-markers");
@@ -29,8 +30,7 @@ const { characterDataSchema, compileChatSummaryEntries, createChatSummaryEntry }
 const entry = (id: string, timeframe: string, messageIds: string[]) =>
   createChatSummaryEntry({ id, title: id, content: `${id} happened.`, timeframe, enabled: true, messageIds });
 
-// --- The helper ---
-{
+const helper = () => {
   const chat = (extras: Record<number, Record<string, unknown>>) =>
     Array.from({ length: 8 }, (_, index) => ({
       id: `m${index + 1}`,
@@ -64,6 +64,12 @@ const entry = (id: string, timeframe: string, messageIds: string[]) =>
   assert.equal(time([entry("a", "Day 1", ["m2", "m3"]), entry("b", "Day 1", ["m4", "m5"])]), " · Day 1]");
   assert.equal(time([entry("a", "Day 1", ["m2", "m3"])]), " · from Day 1]");
   assert.equal(time([entry("b", "Day 3", ["m4", "m5"])]), " · until Day 3]");
+  const undated = (id: string) => entry(id, "", ["m2", "m3", "m4", "m5"]);
+  assert.equal(
+    time([undated("a"), entry("b", "Day 2", ["m2", "m3", "m4", "m5"]), undated("c")]),
+    " · Day 2]",
+    "a summary without a time does not hide one that has it",
+  );
   assert.equal(time([entry("b", "Day 2", ["m3", "m4"])]), "]", "a summary over neither end gives no time");
   assert.equal(time([{ ...entry("a", "Day 1", ["m2", "m5"]), enabled: false }]), "]", "a turned-off summary neither");
 
@@ -86,7 +92,7 @@ const entry = (id: string, timeframe: string, messageIds: string[]) =>
   ]);
   const same = [{ id: "m1", role: "user", content: "T1" }];
   assert.equal(withHistoryGapMarkers(same, null), same, "off: untouched");
-}
+};
 
 // --- A whole reply, dry run and Peek Prompt ---
 type Turn = { role: string; content: string };
@@ -193,89 +199,166 @@ try {
       return sent.at(-1)!;
     },
   };
+  const cases: RegressionCase[] = [{ name: "the lines themselves", run: helper }];
+  const add = (name: string, run: RegressionCase["run"]) => cases.push({ name, run });
+
   const LINE = "[Messages #3–#8 are left out here · Day 1 → Day 3]";
-  for (const presetId of [preset.id, null]) {
-    const chat = await makeChat(presetId);
-    for (const [name, read] of Object.entries(paths)) {
-      const turns = await read(chat.id);
-      const label = `${name}, ${presetId ? "preset" : "no preset"}\n${JSON.stringify(turns, null, 2)}`;
-      const before = turns.findIndex((turn) => turn.content.includes("Text 2."));
-      assert.equal(turns[before]?.role, "assistant", label);
-      assert(!turns[before]!.content.includes("Text 9."), label);
-      assert.deepEqual(
-        { role: turns[before + 1]?.role, content: turns[before + 1]?.content },
-        { role: "user", content: LINE },
-        label,
-      );
-      assert.equal(turns[before + 2]?.role, "assistant", label);
-      assert(turns[before + 2]!.content.includes("Text 9."), label);
-      const text = turns.map((turn) => turn.content).join("\n");
-      assert.equal(text.split("left out here").length, 2, label);
-      assert(!/Text [3-8]\./u.test(text), label);
-      assert(
-        text.includes("Present message range in the context is: #1–#2, #9–#10, with the last user message being #10."),
-        label,
-      );
+  add("a reply, a dry run and Peek Prompt show the same line", async () => {
+    for (const presetId of [preset.id, null]) {
+      const chat = await makeChat(presetId);
+      for (const [name, read] of Object.entries(paths)) {
+        const turns = await read(chat.id);
+        const label = `${name}, ${presetId ? "preset" : "no preset"}\n${JSON.stringify(turns, null, 2)}`;
+        const before = turns.findIndex((turn) => turn.content.includes("Text 2."));
+        assert.equal(turns[before]?.role, "assistant", label);
+        assert(!turns[before]!.content.includes("Text 9."), label);
+        assert.deepEqual(
+          { role: turns[before + 1]?.role, content: turns[before + 1]?.content },
+          { role: "user", content: LINE },
+          label,
+        );
+        assert.equal(turns[before + 2]?.role, "assistant", label);
+        assert(turns[before + 2]!.content.includes("Text 9."), label);
+        const text = turns.map((turn) => turn.content).join("\n");
+        assert.equal(text.split("left out here").length, 2, label);
+        assert(!/Text [3-8]\./u.test(text), label);
+        assert(
+          text.includes(
+            "Present message range in the context is: #1–#2, #9–#10, with the last user message being #10.",
+          ),
+          label,
+        );
+      }
     }
-  }
-
-  // A gap right before your newest message: the line joins your turn, ahead of your words, and you still speak last.
-  const beforeUser = await makeChat(preset.id, { summaryEntries: [], summary: null });
-  for (const index of [7, 8]) await chats.updateMessageExtra(beforeUser.ids[index]!, { hiddenFromAI: true });
-  // A gap right after your message: the line follows it.
-  const afterUser = await makeChat(preset.id, { summaryEntries: [], summary: null });
-  for (const index of [5, 6, 7]) await chats.updateMessageExtra(afterUser.ids[index]!, { hiddenFromAI: true });
-  for (const [name, read] of Object.entries(paths)) {
-    const before = await read(beforeUser.id);
-    const lastTurn = before.at(-1)!;
-    assert.equal(lastTurn.role, "user", name);
-    assert.match(lastTurn.content, /Text 7\.[^]*\[Messages #8–#9 are left out here\][^]*Text 10\./u, name);
-    const after = await read(afterUser.id);
-    const index = after.findIndex((turn) => turn.content.includes("#6–#8 are left out here"));
-    assert.match(after[index]!.content, /Text 5\.[^]*\[Messages #6–#8 are left out here\]$/u, name);
-    assert.equal(after[index]!.role, "user", name);
-    assert.match(after[index + 1]!.content, /^(?:(?!Text \d)[^])*Text 9\./u, name);
-    assert.equal(after[index + 1]!.role, "assistant", name);
-    assert(after.at(-1)!.role === "user" && after.at(-1)!.content.includes("Text 10."), name);
-  }
-
-  // The chat's last message is hidden, and the next one isn't in the saved chat yet: an unsent message in a dry run,
-  // or the first character's reply when a second one answers in the same turn.
-  const unsent = await makeChat(preset.id, { summaryEntries: [], summary: null });
-  await chats.updateMessageExtra(unsent.ids[9]!, { hiddenFromAI: true });
-  const unsentText = (await paths.dryRun(unsent.id, "Unsent words.")).map((turn) => turn.content).join("\n");
-  assert.match(unsentText, /Text 9\.[^]*\[Message #10 is left out here\][^]*Unsent words\./u);
-
-  const tabby = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Tabby" }));
-  assert(tabby);
-  const group = await makeChat(preset.id, {
-    summaryEntries: [],
-    summary: null,
-    groupChatMode: "individual",
-    groupResponseOrder: "sequential",
   });
-  await chats.update(group.id, { characterIds: [maukie.id, tabby.id] });
-  await chats.updateMessageExtra(group.ids[9]!, { hiddenFromAI: true });
-  const groupStart = sent.length;
-  await paths.reply(group.id);
-  const [firstPrompt, secondPrompt] = sent
-    .slice(groupStart)
-    .map((turns) => turns.map((turn) => turn.content).join("\n"));
-  assert(firstPrompt && secondPrompt, "both characters answered");
-  assert(!firstPrompt.includes("left out here"), firstPrompt);
-  assert.match(secondPrompt, /Text 9\.[^]*\[Message #10 is left out here\]/u);
 
-  // Hidden by hand, with no summary at all: the line stands without a time.
-  const byHand = await makeChat(preset.id, { summaryEntries: [], summary: null });
-  await chats.updateMessageExtra(byHand.ids[3]!, { hiddenFromAI: true });
-  // The switch off: as before, and no line.
-  const off = await makeChat(preset.id, { summaryIncludeHeaders: false });
-  for (const [name, read] of Object.entries(paths)) {
-    const text = (await read(byHand.id)).map((turn) => turn.content).join("\n");
-    assert.match(text, /Text 3\.[^]*\[Message #4 is left out here\][^]*Text 5\./u, name);
-    const offText = (await read(off.id)).map((turn) => turn.content).join("\n");
-    assert(offText.includes("Text 2.") && !offText.includes("left out here"), `${name}\n${offText}`);
-  }
+  add("a gap right before or right after your own message", async () => {
+    // A gap right before your newest message: the line joins your turn, ahead of your words, and you still speak last.
+    const beforeUser = await makeChat(preset.id, { summaryEntries: [], summary: null });
+    for (const index of [7, 8]) await chats.updateMessageExtra(beforeUser.ids[index]!, { hiddenFromAI: true });
+    // A gap right after your message: the line follows it.
+    const afterUser = await makeChat(preset.id, { summaryEntries: [], summary: null });
+    for (const index of [5, 6, 7]) await chats.updateMessageExtra(afterUser.ids[index]!, { hiddenFromAI: true });
+    for (const [name, read] of Object.entries(paths)) {
+      const before = await read(beforeUser.id);
+      const lastTurn = before.at(-1)!;
+      assert.equal(lastTurn.role, "user", name);
+      assert.match(lastTurn.content, /Text 7\.[^]*\[Messages #8–#9 are left out here\][^]*Text 10\./u, name);
+      const after = await read(afterUser.id);
+      const index = after.findIndex((turn) => turn.content.includes("#6–#8 are left out here"));
+      assert.match(after[index]!.content, /Text 5\.[^]*\[Messages #6–#8 are left out here\]$/u, name);
+      assert.equal(after[index]!.role, "user", name);
+      assert.match(after[index + 1]!.content, /^(?:(?!Text \d)[^])*Text 9\./u, name);
+      assert.equal(after[index + 1]!.role, "assistant", name);
+      assert(after.at(-1)!.role === "user" && after.at(-1)!.content.includes("Text 10."), name);
+    }
+  });
+
+  add("the message after the gap is not saved yet", async () => {
+    // The chat's last message is hidden, and the next one isn't in the saved chat yet: an unsent message in a dry run,
+    // or the first character's reply when a second one answers in the same turn.
+    const unsent = await makeChat(preset.id, { summaryEntries: [], summary: null });
+    await chats.updateMessageExtra(unsent.ids[9]!, { hiddenFromAI: true });
+    const unsentText = (await paths.dryRun(unsent.id, "Unsent words.")).map((turn) => turn.content).join("\n");
+    assert.match(unsentText, /Text 9\.[^]*\[Message #10 is left out here\][^]*Unsent words\./u);
+  });
+
+  add("a second character answers right after the gap", async () => {
+    const tabby = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Tabby" }));
+    assert(tabby);
+    const group = await makeChat(preset.id, {
+      summaryEntries: [],
+      summary: null,
+      groupChatMode: "individual",
+      groupResponseOrder: "sequential",
+    });
+    await chats.update(group.id, { characterIds: [maukie.id, tabby.id] });
+    await chats.updateMessageExtra(group.ids[9]!, { hiddenFromAI: true });
+    const groupStart = sent.length;
+    await paths.reply(group.id);
+    const [firstPrompt, secondPrompt] = sent
+      .slice(groupStart)
+      .map((turns) => turns.map((turn) => turn.content).join("\n"));
+    assert(firstPrompt && secondPrompt, "both characters answered");
+    assert(!firstPrompt.includes("left out here"), firstPrompt);
+    assert.match(secondPrompt, /Text 9\.[^]*\[Message #10 is left out here\]/u);
+  });
+
+  add("hidden by hand, and the switch off", async () => {
+    // Hidden by hand, with no summary at all: the line stands without a time.
+    const byHand = await makeChat(preset.id, { summaryEntries: [], summary: null });
+    await chats.updateMessageExtra(byHand.ids[3]!, { hiddenFromAI: true });
+    // The switch off: as before, and no line.
+    const off = await makeChat(preset.id, { summaryIncludeHeaders: false });
+    for (const [name, read] of Object.entries(paths)) {
+      const text = (await read(byHand.id)).map((turn) => turn.content).join("\n");
+      assert.match(text, /Text 3\.[^]*\[Message #4 is left out here\][^]*Text 5\./u, name);
+      const offText = (await read(off.id)).map((turn) => turn.content).join("\n");
+      assert(offText.includes("Text 2.") && !offText.includes("left out here"), `${name}\n${offText}`);
+    }
+  });
+
+  add("the preset leaves out a summarized message that is still visible", async () => {
+    const noNarrator = await presets.create({ name: "No narrator", parameters: { maxTokens: 256 }, wrapFormat: "xml" });
+    await presets.createSection({
+      presetId: noNarrator!.id,
+      identifier: "chat_history",
+      name: "chat_history",
+      isMarker: true,
+      markerConfig: { type: "chat_history", chatHistoryOptions: { includeSystemMessages: false } },
+    } as Parameters<typeof presets.createSection>[0]);
+    const chat = await makeChat(noNarrator!.id, { hideSummarisedMessages: false, summaryEntries: [], summary: null });
+    const narrator = await chats.createMessage({
+      chatId: chat.id,
+      role: "narrator",
+      characterId: null,
+      content: "Narrated.",
+    });
+    await chats.createMessage({ chatId: chat.id, role: "assistant", characterId: maukie.id, content: "Text 12." });
+    await chats.createMessage({ chatId: chat.id, role: "user", characterId: null, content: "Text 13." });
+    await chats.patchMetadata(chat.id, { summaryEntries: [entry("Storm", "Day 4", [narrator!.id])] });
+    for (const [name, read] of Object.entries(paths)) {
+      const text = (await read(chat.id)).map((turn) => turn.content).join("\n");
+      assert(!text.includes("Narrated."), `${name}\n${text}`);
+      assert.match(text, /Text 10\.[^]*\[Message #11 is left out here · Day 4\][^]*Text 12\./u, name);
+    }
+  });
+
+  add("the message after the gap is a DM text the next reply adds", async () => {
+    const chat = await makeChat(preset.id, { summaryEntries: [], summary: null });
+    const last = await chats.createMessage({
+      chatId: chat.id,
+      role: "assistant",
+      characterId: maukie.id,
+      content: "Text 11.",
+    });
+    await chats.updateMessageExtra(last!.id, { hiddenFromAI: true });
+    const direct = await chats.create({
+      name: "DM",
+      mode: "conversation",
+      characterIds: [maukie.id],
+      connectionId: connection.id,
+      promptPresetId: null,
+    } as Parameters<typeof chats.create>[0]);
+    await chats.patchMetadata(direct!.id, { dmOriginChatId: chat.id, dmTargetCharacterId: maukie.id });
+    // Only a text newer than the story's last reply is added.
+    await new Promise((done) => setTimeout(done, 50));
+    await chats.createMessage({
+      chatId: direct!.id,
+      role: "assistant",
+      characterId: maukie.id,
+      content: "The door is open.",
+      extra: {
+        sentInfluences: [{ influenceId: "i", targetChatId: chat.id, targetChatName: "Gap", content: "An open door." }],
+      },
+    } as Parameters<typeof chats.createMessage>[0]);
+    for (const name of ["dryRun", "reply"] as const) {
+      const text = (await paths[name](chat.id)).map((turn) => turn.content).join("\n");
+      assert.match(text, /Text 10\.[^]*\[Message #11 is left out here\][^]*The door is open\./u, `${name}\n${text}`);
+    }
+  });
+
+  await runNamedCases(cases);
 } finally {
   await app.close();
   await provider.close();

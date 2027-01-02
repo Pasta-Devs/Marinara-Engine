@@ -1127,12 +1127,11 @@ export async function peekChatPrompt(
           normalizeGroupChatMode(chatMeta.groupChatMode) === "individual" &&
           chatMeta.groupPublicFacesEnabled === true;
 
-        // The assembler joins same-role neighbours and drops their ids. With a gap between them, that waits until its
-        // line is in, as it does for a reply.
-        const hasHistoryGap = withHistoryGapMarkers(mappedMessages, historyGapSource).length > mappedMessages.length;
+        // The assembler joins same-role neighbours and drops their ids. That waits until the lines for hidden messages
+        // are in, as it does for a reply: the preset can leave out more messages, so only its result shows every gap.
         const assembled = await assemblePrompt({
           db,
-          deferMessagePostProcessing: hasHistoryGap,
+          deferMessagePostProcessing: historyGapSource !== null,
           worldState: promptMacroContext.worldState,
           model: connection?.model,
           reasoning: promptReasoning,
@@ -1199,7 +1198,7 @@ export async function peekChatPrompt(
           lastGenerationType: "preview",
           idleDuration: promptIdleDuration,
         });
-        if (hasHistoryGap) {
+        if (historyGapSource) {
           assembled.messages = postProcessMessages(
             withHistoryGapMarkers(assembled.messages, historyGapSource),
             assembled.parameters,

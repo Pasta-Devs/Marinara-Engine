@@ -1946,8 +1946,13 @@ export async function prepareDryRun(
     finalMessages,
     chatMode === "roleplay" && includeSummaryHeaders && !advancedMemoryEnabled
       ? {
-          // The unsaved message is the chat's next one.
-          allMessages: [...allChatMessages, ...chatMessages.filter((message: any) => message.id === "__dryrun_user__")],
+          // The unsaved DM texts and message are the chat's next ones.
+          allMessages: [
+            ...allChatMessages,
+            ...chatMessages.filter(
+              (message: any) => message.id === "__dryrun_user__" || message.id?.startsWith(DRY_RUN_STORY_TEXTS_ID),
+            ),
+          ],
           summaryEntries: chatMeta.summaryEntries,
         }
       : null,
