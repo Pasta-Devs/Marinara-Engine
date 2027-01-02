@@ -58,6 +58,28 @@ export function gameMemoryMessageId(id: string): string | null {
   return at > 0 ? id.slice(0, at) : null;
 }
 
+/** Name parts too common to name one person on their own ("Old Man", "the Smith"). */
+const GENERIC_NAME_PARTS = new Set(["the", "old", "man", "woman", "young", "lady", "lord", "sir", "miss", "mister"]);
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+
+/** Whether a text names a person: their whole name, or a part of it that stands as a word ("Old Man" is not named by
+ *  "told"). A name in a script written without spaces (Chinese, Japanese, Thai...) is looked for as it is. */
+export function gameMemoryNameMentioned(name: string, text: string): boolean {
+  const whole = name.toLowerCase().trim();
+  const lower = text.toLowerCase();
+  if (!whole) return false;
+  if (
+    /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test(
+      whole,
+    )
+  )
+    return lower.includes(whole);
+  const parts = whole.split(/\s+/u).filter((part) => part.length > 2 && !GENERIC_NAME_PARTS.has(part));
+  return [whole, ...parts].some((part) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(part)}(?![\\p{L}\\p{N}])`, "u").test(lower),
+  );
+}
+
 /** The player's edits once swipe `removed` of a reply is deleted: that swipe's edits go, and the later swipes' edits
  *  move down with their swipes. Null when no edit names the reply. */
 export function gameMemoryEditsAfterSwipeRemoval(
