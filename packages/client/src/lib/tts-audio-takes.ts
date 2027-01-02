@@ -12,7 +12,7 @@ export const TTS_AUDIO_TAKE_DELIMITER = ":take:";
 /** A take of the line from before its text or voice changed, with all it needs to be read again as it was. */
 export type TTSEarlierTake = Pick<
   CachedTTSVoiceRequest,
-  "cacheKey" | "cacheAliases" | "text" | "voice" | "speaker" | "tone" | "narrator"
+  "cacheKey" | "cacheAliases" | "text" | "voice" | "speaker" | "characterId" | "tone" | "narrator"
 >;
 
 export interface TTSLineTakeState {
@@ -65,13 +65,17 @@ function isEarlierTake(value: unknown): value is TTSEarlierTake {
     (take.cacheAliases === undefined || Array.isArray(take.cacheAliases)) &&
     isOptionalString(take.voice) &&
     isOptionalString(take.speaker) &&
+    isOptionalString(take.characterId) &&
     isOptionalString(take.tone)
   );
 }
 
 function earlierTakeOf(request: CachedTTSVoiceRequest, take: number): TTSEarlierTake {
-  const { cacheKey, cacheAliases, text, voice, speaker, tone, narrator } = applyTakeToTTSVoiceRequest(request, take);
-  return { cacheKey, cacheAliases, text, voice, speaker, tone, narrator };
+  const { cacheKey, cacheAliases, text, voice, speaker, characterId, tone, narrator } = applyTakeToTTSVoiceRequest(
+    request,
+    take,
+  );
+  return { cacheKey, cacheAliases, text, voice, speaker, characterId, tone, narrator };
 }
 
 /** Audio keys of a line's earlier takes. A first take is also stored under its aliases. */
@@ -284,8 +288,8 @@ export function applyActiveTTSTakes<T extends CachedTTSVoiceRequest>(requests: r
     const earlier = state.activeEarlier && state.earlier?.find((take) => take.cacheKey === state.activeEarlier);
     if (earlier) {
       // Named one by one: a stored take has no entry for what it did not set, and must not take that from the new line.
-      const { cacheKey, cacheAliases, text, voice, speaker, tone, narrator } = earlier;
-      return { ...request, cacheKey, cacheAliases, text, voice, speaker, tone, narrator };
+      const { cacheKey, cacheAliases, text, voice, speaker, characterId, tone, narrator } = earlier;
+      return { ...request, cacheKey, cacheAliases, text, voice, speaker, characterId, tone, narrator };
     }
     return state.activeTake > 0 ? applyTakeToTTSVoiceRequest(request, state.activeTake) : request;
   });

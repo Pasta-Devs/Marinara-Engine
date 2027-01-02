@@ -730,6 +730,18 @@ assert.deepEqual(
     "Silence.",
   ],
 );
+// The same sound inside a sentence first: the one that stands on its own gets the cue.
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({
+      dialogue: [{ speaker: "Suzu", text: '"What?"' }],
+      sounds: [{ text: "Thud", speech: "[dull] Thud" }],
+    }),
+    'Thud goes the door. "What?"\n\nThe wall says Thud again.\n\nThud\n\nSilence.',
+    true,
+  ).segments.map((segment) => segment.text),
+  ["Thud goes the door.", '"What?"', "The wall says Thud again.", "[dull] Thud", "Silence."],
+);
 assert.equal(withSounds("nonsense").length, 3);
 assert.equal(withSounds(undefined).length, 3);
 

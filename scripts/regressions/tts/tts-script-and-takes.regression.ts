@@ -229,14 +229,14 @@ await runNamedCases([
 
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0], activeTake: 0 });
         const firstAlloc = allocateNextLineTake(line0.cacheKey);
-        assert.deepEqual([firstAlloc.nextTake, firstAlloc.previousActiveTake], [1, 0]);
+        assert.deepEqual(firstAlloc, { nextTake: 1, previousActiveTake: 0, previousActiveEarlier: undefined });
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0, 1], activeTake: 1 });
         assert.equal(getActiveLineTake(line0.cacheKey), 1);
         assert.equal(notifications, 1);
         assert.equal(getTTSTakesSnapshotVersion(), versionBefore + 1);
 
         const secondAlloc = allocateNextLineTake(line0.cacheKey);
-        assert.deepEqual([secondAlloc.nextTake, secondAlloc.previousActiveTake], [2, 1]);
+        assert.deepEqual(secondAlloc, { nextTake: 2, previousActiveTake: 1, previousActiveEarlier: undefined });
         assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0, 1, 2], activeTake: 2 });
 
         rollbackLineTake(line0.cacheKey, secondAlloc.nextTake, secondAlloc.previousActiveTake);
@@ -713,7 +713,11 @@ await runNamedCases([
       __resetTTSTakesForTests();
       try {
         const keyed = (text: string, voice: string) =>
-          withTTSVoiceRequestCacheKeys([{ text, speaker: "Mira", voice }], config, "msg-earlier-1");
+          withTTSVoiceRequestCacheKeys(
+            [{ text, speaker: "Mira", characterId: "mira", voice }],
+            config,
+            "msg-earlier-1",
+          );
         const change = (from: ReturnType<typeof keyed>, to: ReturnType<typeof keyed>) =>
           migrateLineTakesForRequests(from, to, { originIndices: [0], purgeObsolete: true });
         const original = keyed("Yes.", "alloy");
@@ -739,8 +743,12 @@ await runNamedCases([
         assert.equal(await getCachedTTSAudioBlob(takeCacheKey(key, 1)), second, "the old audio is still there");
 
         selectEarlierLineTake(revoiced[0]!.cacheKey, takeCacheKey(key, 1));
-        const played = applyActiveTTSTakes(revoiced)[0]!;
-        assert.deepEqual([played.text, played.voice, played.cacheKey], ["Yes.", "alloy", takeCacheKey(key, 1)]);
+        // The line may belong to someone else by now; the old take stays Mira's.
+        const played = applyActiveTTSTakes([{ ...revoiced[0]!, speaker: "Ash", characterId: "ash" }])[0]!;
+        assert.deepEqual(
+          [played.text, played.voice, played.speaker, played.characterId, played.cacheKey],
+          ["Yes.", "alloy", "Mira", "mira", takeCacheKey(key, 1)],
+        );
 
         await change(revoiced, original);
         assert.deepEqual(getLineTakeState(key), { takes: [0, 1], activeTake: 1 }, "changed back: its own takes again");

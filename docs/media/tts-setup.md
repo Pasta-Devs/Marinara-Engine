@@ -176,12 +176,12 @@ A saved speed outside the range is clamped to the nearest allowed value. For Ele
 
 ## Auto-play
 
-Each **Auto-play** toggle reads one kind of new message as soon as it finishes generating. They need a model on the **Voice** job. All start off.
+Each **Auto-play** toggle reads one kind of new message as soon as it finishes generating. They need a model on the **Voice** job. All start off, except **My messages**.
 
 - **Roleplay messages**: new Roleplay replies.
 - **Conversation messages**: new Conversation replies.
 - **Game narration**: new Game mode narration and combat lines.
-- **My messages**: also reads your own messages when your persona has a voice. It starts on. Turn it off to hear only the replies. **Speak** on your own message works either way.
+- **My messages**: also reads your own messages when your persona has a voice. Turn it off to hear only the replies. **Speak** on your own message works either way.
 - **Progressive playback**: starts the first line of a multi-line reply at once instead of waiting for the whole reply.
 - **Only read dialogues**: reads only quoted or tagged spoken lines and skips plain narration.
 

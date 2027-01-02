@@ -34,8 +34,11 @@ test("changing voice settings in a game does not voice the whole turn again", as
       }),
     );
     const spoken: string[] = [];
+    const voices: string[] = [];
     await page.route("**/api/tts/speak", (route) => {
-      spoken.push(route.request().postDataJSON().text);
+      const line = route.request().postDataJSON();
+      spoken.push(line.text);
+      voices.push(line.voice);
       return route.fulfill({ contentType: "audio/wav", body: silentAudio });
     });
     await openGame(page, id);
@@ -58,6 +61,7 @@ test("changing voice settings in a game does not voice the whole turn again", as
     await page.getByRole("button", { name: "Logs", exact: true }).click();
     await page.getByTitle("Play voice-over", { exact: true }).filter({ visible: true }).first().click();
     await expect.poll(() => spoken.slice(lines.length)).toEqual([...lines.slice(1, 3), lines[0]]);
+    expect(voices.slice(lines.length)).toEqual([voice, voice, voice]);
   } finally {
     await request.delete(`/api/chats/${id}`);
   }

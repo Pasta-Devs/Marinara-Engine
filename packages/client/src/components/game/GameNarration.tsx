@@ -3944,6 +3944,23 @@ export function GameNarration({
     stopGameVoicePlayback();
   }, [activeIndex, activeVoiceKey, clearSideVoiceAutoPlayRetry, stopGameVoicePlayback]);
 
+  // The line on screen counts as played only once it started, so one that fails to start can be tried again.
+  const playActiveGameVoiceKey = useCallback(
+    (key: string) => {
+      autoPlayInFlightVoiceKeyRef.current = key;
+      playGameVoiceKey(key, {
+        onStarted: (startedKey) => {
+          if (startedKey === key) lastAutoPlayedVoiceKeyRef.current = key;
+          if (autoPlayInFlightVoiceKeyRef.current === startedKey) autoPlayInFlightVoiceKeyRef.current = null;
+        },
+        onBlocked: (blockedKey) => {
+          if (autoPlayInFlightVoiceKeyRef.current === blockedKey) autoPlayInFlightVoiceKeyRef.current = null;
+        },
+      });
+    },
+    [playGameVoiceKey],
+  );
+
   // A line asked for with its play button plays as soon as its voice is ready.
   useEffect(() => {
     const key = playWhenReadyGameVoiceKeyRef.current;
@@ -3953,9 +3970,9 @@ export function GameNarration({
     playWhenReadyGameVoiceKeyRef.current = null;
     if (entry.status !== "ready" || !gameVoiceAvailable) return;
     // Autoplay below would start the line on screen a second time.
-    if (key === activeVoiceKey) lastAutoPlayedVoiceKeyRef.current = key;
-    playGameVoiceKey(key);
-  }, [activeVoiceKey, gameVoiceAvailable, gameVoiceVersion, playGameVoiceKey]);
+    if (key === activeVoiceKey) playActiveGameVoiceKey(key);
+    else playGameVoiceKey(key);
+  }, [activeVoiceKey, gameVoiceAvailable, gameVoiceVersion, playActiveGameVoiceKey, playGameVoiceKey]);
 
   useEffect(() => {
     if (gameVoiceAvailable && !isStreaming && !scenePreparing && !directionsActive && !gameVoicePlaybackBlocked) return;
@@ -3994,22 +4011,7 @@ export function GameNarration({
     if (autoPlayInFlightVoiceKeyRef.current === activeVoiceKey) return;
     const entry = gameVoiceCacheRef.current.get(activeVoiceKey);
     if (!entry || entry.status !== "ready") return;
-    autoPlayInFlightVoiceKeyRef.current = activeVoiceKey;
-    playGameVoiceKey(activeVoiceKey, {
-      onStarted: (startedKey) => {
-        if (startedKey === activeVoiceKey) {
-          lastAutoPlayedVoiceKeyRef.current = activeVoiceKey;
-        }
-        if (autoPlayInFlightVoiceKeyRef.current === startedKey) {
-          autoPlayInFlightVoiceKeyRef.current = null;
-        }
-      },
-      onBlocked: (blockedKey) => {
-        if (autoPlayInFlightVoiceKeyRef.current === blockedKey) {
-          autoPlayInFlightVoiceKeyRef.current = null;
-        }
-      },
-    });
+    playActiveGameVoiceKey(activeVoiceKey);
   }, [
     activeVoiceKey,
     directionsActive,
@@ -4017,7 +4019,7 @@ export function GameNarration({
     gameVoicePlaybackBlocked,
     gameVoiceVersion,
     isStreaming,
-    playGameVoiceKey,
+    playActiveGameVoiceKey,
     scenePreparing,
   ]);
 

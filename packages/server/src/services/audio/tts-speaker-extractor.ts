@@ -153,16 +153,19 @@ function cueNarratedSounds(
     } catch {
       continue;
     }
-    for (let at = index; at < result.length; at++) {
+    let start = -1;
+    for (let at = index; at < result.length;) {
       const segment = result[at]!;
-      if (segment.kind !== "narration") continue;
-      const start = segment.text.indexOf(text);
-      if (start < 0) continue;
+      start = segment.kind === "narration" ? segment.text.indexOf(text, start + 1) : -1;
+      if (start < 0) {
+        at++;
+        continue;
+      }
       const before = segment.text.slice(0, start).replace(/[*_~]+$/, "");
       const after = segment.text.slice(start + text.length).replace(/^[*_~]+/, "");
-      // Part of a longer sentence: cutting it out would break the sentence into pieces.
-      if (!/(?:^|[.!?…:—"”*_]|\n)\s*$/.test(before)) break;
-      if (after.trim() && !/[.!?…—][*_~"”]*$/.test(text) && !/^[.!?…—]*[*_~]*[^\S\n]*\n/.test(after)) break;
+      // Part of a longer sentence: cutting it out would break the sentence into pieces. Look further on.
+      if (!/(?:^|[.!?…:—"”*_]|\n)\s*$/.test(before)) continue;
+      if (after.trim() && !/[.!?…—][*_~"”]*$/.test(text) && !/^[.!?…—]*[*_~]*[^\S\n]*\n/.test(after)) continue;
       const pieces: SpeakerSegment[] = [{ kind: "narration", text: cued }];
       if (/[\p{L}\p{N}]/u.test(before)) pieces.unshift({ kind: "narration", text: before });
       index = at + pieces.length;

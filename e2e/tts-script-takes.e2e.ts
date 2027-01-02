@@ -80,7 +80,7 @@ test("The voice script shows each line once, with its clips, takes and own edit"
     const shot = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
 
     // Without a script the real lines are there, and opening the window asks no model.
-    await expect(script.getByText("No script yet")).toBeVisible();
+    await expect(script.getByText("Extract a script to edit")).toBeVisible();
     await expect(script.getByText("a door slid open")).toBeVisible();
     await expect(script.getByText("0 lines")).toHaveCount(0);
     expect(extractions).toBe(0);
