@@ -6578,9 +6578,12 @@
   font-size: 0.9375rem;
 }
 
-/* The game pane's five tabs fit a phone's width as names alone. */
-[data-overhaul="mobile"] .ov-gpane__tabs svg {
+/* The game pane's five tabs fit a phone's width as names alone. With the DM's sixth, the others stay icons. */
+[data-overhaul="mobile"] .ov-gpane__tabs:not(:has(> :nth-child(6))) svg {
   display: none;
+}
+[data-overhaul="mobile"] .ov-gpane__tabs:not(:has(> :nth-child(6))) button .ov-gpane__tab-label {
+  display: inline;
 }
 
 /* The top bar's title is the one name on screen, so on a branch the chat's name stays and "· branch 2" gives way

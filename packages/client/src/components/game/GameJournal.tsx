@@ -886,14 +886,14 @@ function MemoriesView({
                     <button
                       type="submit"
                       disabled={savingIds.has(memory.id) || !editing.text.trim()}
-                      className="rounded px-1.5 py-0.5 text-white/80 hover:bg-white/10 disabled:opacity-40"
+                      className="rounded px-1.5 py-0.5 pointer-coarse:min-h-9 pointer-coarse:px-2.5 text-white/80 hover:bg-white/10 disabled:opacity-40"
                     >
                       {localizeUi("ui.game.gamejournal.saveEntry")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditing(null)}
-                      className="rounded px-1.5 py-0.5 text-white/50 hover:bg-white/10"
+                      className="rounded px-1.5 py-0.5 pointer-coarse:min-h-9 pointer-coarse:px-2.5 text-white/50 hover:bg-white/10"
                     >
                       {localizeUi("ui.game.gamejournal.cancelEntryEdit")}
                     </button>
@@ -914,9 +914,9 @@ function MemoriesView({
                         onClick={() => setEditing({ id: memory.id, text: memory.text })}
                         title={localizeUi("ui.game.gamejournal.editMemory")}
                         aria-label={localizeUi("ui.game.gamejournal.editMemory")}
-                        className="flex h-5 w-5 items-center justify-center rounded-md text-white/45 hover:bg-white/10 hover:text-white"
+                        className="flex h-5 w-5 pointer-coarse:h-9 pointer-coarse:w-9 items-center justify-center rounded-md text-white/45 hover:bg-white/10 hover:text-white"
                       >
-                        <PenLine size={11} />
+                        <PenLine size={11} className="pointer-coarse:size-3.5" />
                       </button>
                       <button
                         type="button"
@@ -924,9 +924,13 @@ function MemoriesView({
                         disabled={savingIds.has(memory.id)}
                         title={localizeUi("ui.game.gamejournal.deleteMemory")}
                         aria-label={localizeUi("ui.game.gamejournal.deleteMemory")}
-                        className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--destructive)]/70 hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] disabled:opacity-40"
+                        className="flex h-5 w-5 pointer-coarse:h-9 pointer-coarse:w-9 items-center justify-center rounded-md text-[var(--destructive)]/70 hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] disabled:opacity-40"
                       >
-                        {savingIds.has(memory.id) ? <Spinner size="sm" /> : <Trash2 size={11} />}
+                        {savingIds.has(memory.id) ? (
+                          <Spinner size="sm" />
+                        ) : (
+                          <Trash2 size={11} className="pointer-coarse:size-3.5" />
+                        )}
                       </button>
                     </span>
                   </>
