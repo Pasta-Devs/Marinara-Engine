@@ -109,7 +109,7 @@ Każda nowa wiadomość, twoja lub postaci, zostaje ukryta przed postaciami, kt�
 - Jeśli samodzielnie zmienisz **Hide from AI** wiadomości albo użyjesz `/hide` lub `/unhide`, twój wybór zostaje, a Advanced memory już nigdy nie zmienia tej wiadomości.
 - O każdej wiadomości decyzja zapada raz. Jeśli model zawiedzie albo nie odpowie na czas, nic nie zostaje ukryte, a błąd trafia do logu serwera.
 
-Przy włączonym Advanced memory nowa odpowiedź postaci może zmienić scenę albo punkt widzenia za pomocą linii podziału, takiej jak `***`, `---` czy `* * *`. Odpowiedź zostaje wtedy zapisana jako osobne wiadomości tej samej postaci, po jednej na każdą część.
+W trybie Roleplay przy włączonym Advanced memory nowa odpowiedź postaci może zmienić scenę albo punkt widzenia za pomocą linii podziału, takiej jak `***`, `---` czy `* * *`. Odpowiedź zostaje wtedy zapisana jako osobne wiadomości tej samej postaci, po jednej na każdą część.
 
 - Każda część ma własny krąg odbiorców. **Decide who sees new messages**, **Hide from AI** i szepty działają na każdą część.
 - Postać, która napisała odpowiedź, nadal widzi każdą część. Jeśli nie powinna, samodzielnie ukryj przed nią daną część.
@@ -118,8 +118,8 @@ Przy włączonym Advanced memory nowa odpowiedź postaci może zmienić scenę a
 - Informacje o wiadomości, trackery i wyniki agentów trafiają do ostatniej części.
 - Agenci przepisujący, tacy jak Prose Guardian, przepisują każdą część osobno. Przy włączonym **Hold message until rewrite** (Wstrzymaj wiadomość do czasu przepisania) każda część czeka na własne przepisanie. Jeśli jedno przepisanie się nie powiedzie, ta część zostaje w pierwotnym brzmieniu.
 - Automatyczne odtwarzanie mowy czyta wszystkie części po kolei.
-- Swipe albo ponowne wygenerowanie części tworzy nową wersję tylko tej wiadomości. W przypadku wcześniejszej części nowa wersja zachowuje tekst sprzed pierwszego podziału.
-- Funkcje Continue i Impersonate nigdy nie dzielą odpowiedzi.
+- Swipe albo ponowne wygenerowanie części tworzy nową wersję tylko tej wiadomości. W przypadku wcześniejszej części nowa wersja zachowuje tekst sprzed pierwszego podziału. Gdy Advanced memory jest już wyłączone albo następna część została usunięta, zachowuje całą odpowiedź.
+- Funkcje Continue i Impersonate oraz tury w Game mode nigdy nie dzielą odpowiedzi.
 
 ## Osobiste wspomnienia postaci
 

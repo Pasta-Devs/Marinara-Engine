@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "099e8d71b02cbb6846f6fbf9c4741ea9280684d1",
+  "sourceCommit": "d944902dc9ee2b2981e7b9b9edf1fc77bee25705",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -34,8 +34,8 @@
     },
     {
       "path": "agents/advanced-memory.md",
-      "sha256": "8f172e9a5a3d826e4d86946c884d586e4a7ffa26b7747d25469ba0f5c2dfe6de",
-      "bytes": 48965
+      "sha256": "87753e77234e809452ef0fddd94eb8ab0143821283a5190182cc0b98d1f9682d",
+      "bytes": 49111
     },
     {
       "path": "agents/agent-repositories.md",

@@ -109,7 +109,7 @@ Cada mensaje nuevo, tuyo o de un personaje, se oculta a los personajes que no es
 - Si cambias tú el **Hide from AI** de un mensaje, o usas `/hide` o `/unhide`, tu elección se mantiene y Advanced memory nunca vuelve a cambiar ese mensaje.
 - Cada mensaje se decide una sola vez. Si el modelo falla o no responde a tiempo, no se oculta nada y el error aparece en el registro del servidor.
 
-Con Advanced memory activado, una respuesta nueva de un personaje puede cambiar de escena o de punto de vista con una línea de separación como `***`, `---` o `* * *`. La respuesta se guarda entonces como mensajes separados del mismo personaje, uno por parte.
+En Roleplay con Advanced memory activado, una respuesta nueva de un personaje puede cambiar de escena o de punto de vista con una línea de separación como `***`, `---` o `* * *`. La respuesta se guarda entonces como mensajes separados del mismo personaje, uno por parte.
 
 - Cada parte tiene su propio público. **Decide who sees new messages**, **Hide from AI** y los susurros se aplican a cada parte.
 - Quien la escribió sigue viendo todas las partes. Oculta tú una parte a ese personaje si no debería verla.
@@ -118,8 +118,8 @@ Con Advanced memory activado, una respuesta nueva de un personaje puede cambiar 
 - La información del mensaje, los trackers y los resultados de los agentes se adjuntan a la última parte.
 - Los agentes de reescritura, como Prose Guardian, reescriben cada parte por separado. Con **Hold message until rewrite** (Retener el mensaje hasta la reescritura) activado, cada parte espera su propia reescritura. Si falla una reescritura, esa parte se queda como se escribió.
 - La reproducción automática de voz lee todas las partes en orden.
-- Un swipe (respuesta alternativa) o una regeneración de una parte da una versión nueva solo de ese mensaje. En una parte anterior, la versión nueva conserva el texto anterior a la primera separación.
-- Continue e Impersonate nunca se dividen.
+- Un swipe (respuesta alternativa) o una regeneración de una parte da una versión nueva solo de ese mensaje. En una parte anterior, la versión nueva conserva el texto anterior a la primera separación. Si has desactivado Advanced memory o has borrado la parte siguiente, conserva la respuesta entera.
+- Continue, Impersonate y los turnos de Game mode nunca se dividen.
 
 ## Recuerdos personales de los personajes
 

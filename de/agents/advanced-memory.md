@@ -109,7 +109,7 @@ Jede neue Nachricht, deine oder die eines Charakters, wird vor den Charakteren v
 - Änderst du **Vor KI verbergen** an einer Nachricht selbst oder nutzt `/hide` oder `/unhide`, bleibt deine Wahl bestehen, und Advanced memory ändert diese Nachricht nie wieder.
 - Über jede Nachricht wird nur einmal entschieden. Schlägt das Modell fehl oder überschreitet es die Zeit, wird nichts verborgen, und der Fehler landet im Server-Log.
 
-Ist Advanced memory an, kann eine neue Charakterantwort mit einer Trennzeile wie `***`, `---` oder `* * *` die Szene oder die Perspektive wechseln. Die Antwort wird dann als separate Nachrichten desselben Charakters gespeichert, eine pro Teil.
+Ist in Roleplay Advanced memory an, kann eine neue Charakterantwort mit einer Trennzeile wie `***`, `---` oder `* * *` die Szene oder die Perspektive wechseln. Die Antwort wird dann als separate Nachrichten desselben Charakters gespeichert, eine pro Teil.
 
 - Jeder Teil hat sein eigenes Publikum. **Entscheiden, wer neue Nachrichten sieht**, **Vor KI verbergen** und Flüsternachrichten gelten für jeden Teil einzeln.
 - Der Charakter, der die Antwort geschrieben hat, sieht weiterhin jeden Teil. Soll er einen Teil nicht sehen, verbirg ihn selbst vor ihm.
@@ -118,8 +118,8 @@ Ist Advanced memory an, kann eine neue Charakterantwort mit einer Trennzeile wie
 - Infos zur Nachricht, Tracker und Ergebnisse der Agenten werden dem letzten Teil zugeordnet.
 - Umschreibende Agenten wie Prose Guardian schreiben jeden Teil einzeln um. Ist **Nachricht bis zum Umschreiben zurückhalten** an, wartet jeder Teil auf seine eigene Umschreibung. Schlägt eine Umschreibung fehl, bleibt dieser Teil so, wie er geschrieben wurde.
 - Die automatische Sprachausgabe liest alle Teile der Reihe nach vor.
-- Ein Swipe oder ein Neugenerieren an einem Teil erzeugt nur für diese eine Nachricht eine neue Fassung. Bei einem früheren Teil behält die neue Fassung nur den Text vor der ersten Trennzeile.
-- Fortsetzen und Impersonate teilen eine Antwort nie auf.
+- Ein Swipe oder ein Neugenerieren an einem Teil erzeugt nur für diese eine Nachricht eine neue Fassung. Bei einem früheren Teil behält die neue Fassung nur den Text vor der ersten Trennzeile. Hast du Advanced memory ausgeschaltet oder den nächsten Teil gelöscht, behält sie die ganze Antwort.
+- Fortsetzen, Impersonate und Züge im Game mode teilen eine Antwort nie auf.
 
 ## Charaktererinnerungen
 
