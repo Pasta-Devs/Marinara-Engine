@@ -709,9 +709,11 @@ await api.registerRoutes(
 <a id="capability-api-1885--agent-content-packs"></a>
 ### Capability API 1.885 – Inhaltspakete für Agenten
 
-Ein offizielles Agenten-ZIP kann im v2-Manifest `contributions.contentPacks` angeben. Jeder Eintrag enthält `id`, `name`, `required`, `bytes` (Index und Dateien zusammen) und `sha256` (Index). Lass das Feld bei gewöhnlichen Agenten weg. Ältere Engines überspringen Einträge mit unbekannten Feldern.
+Ein offizielles Agenten-ZIP kann im v2-Manifest `contributions.contentPacks` angeben. Jeder Eintrag enthält `id`, `name`, `required`, `bytes` (Index und Dateien zusammen) und `sha256` (Index). Lass das Feld bei gewöhnlichen Agenten weg. Setze bei einem Agenten mit Paketen `capabilityApi` auf `{"major":1,"minor":885}` oder eine neuere Version der Reihe 1.x. Erkennt die Engine `contributions.contentPacks` nicht, überspringt sie den gesamten Katalogeintrag des Agenten.
 
-Veröffentliche `artifacts/content-packs/<agent>/<sha256>/index.json` mit den Dateien im passenden Branch von Marinara-Agents. Der Index listet unter `files` für jede Datei den relativen Pfad `path`, die Größe `bytes` und `sha256` auf. Erlaubt sind nur JSON, PNG, JPEG, GIF, WebP.
+Veröffentliche `artifacts/content-packs/<agent>/<sha256>/index.json` mit den Dateien im passenden Branch von Marinara-Agents. Der Index listet unter `files` für jede Datei den relativen Pfad `path`, die Größe `bytes` und `sha256` auf.
+
+Ein Pfad darf einschließlich der Dateiendung höchstens 160 Zeichen lang sein. Verwende für Ordnernamen und Dateinamen ohne Endung nur ASCII-Buchstaben, Ziffern, `_` und `-`. Trenne die Ordner mit `/`. Setze genau einen Punkt vor die kleingeschriebene Endung (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` oder `.webp`).
 
 Ein Agent kann bis zu 32 Pakete mit insgesamt 1 GiB angeben. Jedes Paket darf bis zu 1.024 Dateien mit jeweils höchstens 16 MiB enthalten. Der Index darf 512 KiB und das Paket mit Index 256 MiB nicht überschreiten. Verwende unterschiedliche Paket-IDs und Index-Hashes. Dateipfade müssen auch unabhängig von Groß- und Kleinschreibung eindeutig sein.
 

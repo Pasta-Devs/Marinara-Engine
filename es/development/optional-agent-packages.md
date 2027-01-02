@@ -708,9 +708,11 @@ await api.registerRoutes(
 <a id="capability-api-1885--agent-content-packs"></a>
 ### Capability API 1.885 – Paquetes de contenido para agentes
 
-El manifiesto v2 de un ZIP de agente oficial puede declarar `contributions.contentPacks`. Cada entrada contiene `id`, `name`, `required`, `bytes` (índice y archivos) y `sha256` (índice). Omite el campo para los agentes normales. Los motores anteriores omiten las entradas con campos desconocidos.
+El manifiesto v2 de un ZIP de agente oficial puede declarar `contributions.contentPacks`. Cada entrada contiene `id`, `name`, `required`, `bytes` (índice y archivos) y `sha256` (índice). Omite el campo para los agentes normales. Si el agente usa paquetes, asigna a `capabilityApi` el valor `{"major":1,"minor":885}` o una versión posterior de la serie 1.x. Si el motor no reconoce `contributions.contentPacks`, omite toda la entrada del agente en el catálogo.
 
-Publica `artifacts/content-packs/<agent>/<sha256>/index.json` y sus archivos en la rama correspondiente de Marinara-Agents. El índice enumera en `files` la ruta relativa `path`, el tamaño `bytes` y el `sha256` de cada archivo. Solo se admiten JSON, PNG, JPEG, GIF, WebP.
+Publica `artifacts/content-packs/<agent>/<sha256>/index.json` y sus archivos en la rama correspondiente de Marinara-Agents. El índice enumera en `files` la ruta relativa `path`, el tamaño `bytes` y el `sha256` de cada archivo.
+
+Cada ruta puede tener hasta 160 caracteres, incluida la extensión. En los nombres de carpetas y archivos sin la extensión, usa solo letras ASCII, dígitos, `_` y `-`. Separa las carpetas con `/`. Escribe un solo punto antes de la extensión en minúsculas (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` o `.webp`).
 
 Un agente puede declarar hasta 32 paquetes con un total de 1 GiB. Cada paquete admite hasta 1024 archivos de 16 MiB como máximo cada uno. El índice no puede superar los 512 KiB y el paquete completo, con el índice, los 256 MiB. Usa identificadores de paquete y hashes de índice distintos. Las rutas deben ser únicas incluso si se ignoran las mayúsculas y minúsculas.
 

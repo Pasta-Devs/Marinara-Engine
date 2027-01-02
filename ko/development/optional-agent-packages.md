@@ -704,9 +704,11 @@ await api.registerRoutes(
 <a id="capability-api-1885--agent-content-packs"></a>
 ### Capability API 1.885 – 에이전트 콘텐츠 팩
 
-공식 에이전트 ZIP의 v2 매니페스트에서 `contributions.contentPacks`를 선언할 수 있습니다. 각 항목에는 `id`, `name`, `required`, `bytes`(인덱스와 파일의 합계)와 `sha256`(인덱스)가 들어갑니다. 일반 에이전트에서는 이 필드를 생략하세요. 이전 엔진은 알 수 없는 필드가 있는 항목을 건너뜁니다.
+공식 에이전트 ZIP의 v2 매니페스트에서 `contributions.contentPacks`를 선언할 수 있습니다. 각 항목에는 `id`, `name`, `required`, `bytes`(인덱스와 파일의 합계)와 `sha256`(인덱스)가 들어갑니다. 일반 에이전트에서는 이 필드를 생략하세요. 팩을 사용하는 에이전트는 `capabilityApi`를 `{"major":1,"minor":885}` 또는 그보다 높은 1.x 버전으로 설정하세요. 엔진이 `contributions.contentPacks`를 인식하지 못하면 카탈로그에서 해당 에이전트 항목 전체를 건너뜁니다.
 
-Marinara-Agents의 해당 브랜치에 `artifacts/content-packs/<agent>/<sha256>/index.json`와 파일을 함께 게시하세요. 인덱스의 `files`에는 각 파일의 상대 경로 `path`, 크기 `bytes`, `sha256`를 적습니다. JSON, PNG, JPEG, GIF, WebP 형식만 허용됩니다.
+Marinara-Agents의 해당 브랜치에 `artifacts/content-packs/<agent>/<sha256>/index.json`와 파일을 함께 게시하세요. 인덱스의 `files`에는 각 파일의 상대 경로 `path`, 크기 `bytes`, `sha256`를 적습니다.
+
+각 경로는 확장자를 포함해 160자 이내로 작성하세요. 폴더 이름과 확장자를 제외한 파일 이름에는 ASCII 영문자, 숫자, `_`, `-`만 사용할 수 있습니다. 폴더는 `/`로 구분하세요. 확장자는 소문자로 쓰고 바로 앞에 마침표를 하나만 붙이세요(`.json`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`).
 
 에이전트는 합계 1 GiB까지 최대 32개 팩을 선언할 수 있습니다. 각 팩에는 파일당 최대 16 MiB인 파일을 1,024개까지 넣을 수 있습니다. 인덱스는 512 KiB, 인덱스를 포함한 팩 전체는 256 MiB를 넘지 않아야 합니다. 팩 ID와 인덱스 해시는 각각 달라야 합니다. 파일 경로는 대소문자를 구분하지 않아도 고유해야 합니다.
 

@@ -674,9 +674,11 @@ await api.registerRoutes(
 <a id="capability-api-1885--agent-content-packs"></a>
 ### Capability API 1.885 – 智能体内容包
 
-官方智能体 ZIP 的 v2 清单可声明 `contributions.contentPacks`。每项包含 `id`、`name`、`required`、`bytes`（索引和文件的总大小）和 `sha256`（索引的哈希值）。普通智能体请省略此字段。旧版引擎会跳过包含未知字段的条目。
+官方智能体 ZIP 的 v2 清单可声明 `contributions.contentPacks`。每项包含 `id`、`name`、`required`、`bytes`（索引和文件的总大小）和 `sha256`（索引的哈希值）。普通智能体请省略此字段。对于使用内容包的智能体，请将 `capabilityApi` 设为 `{"major":1,"minor":885}` 或 1.x 系列中更高的版本。如果引擎无法识别 `contributions.contentPacks`，就会跳过目录中该智能体的整个条目。
 
-将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。仅允许 JSON、PNG、JPEG、GIF、WebP 格式。
+将 `artifacts/content-packs/<agent>/<sha256>/index.json` 和文件一起发布到 Marinara-Agents 的对应分支。索引中的 `files` 列出每个文件的相对路径 `path`、大小 `bytes` 和 `sha256`。
+
+每个路径最多可包含 160 个字符，扩展名也计入其中。文件夹名和不含扩展名的文件名只能使用 ASCII 字母、数字、`_` 和 `-`。用 `/` 分隔文件夹。扩展名使用小写字母，前面只加一个点（`.json`、`.png`、`.jpg`、`.jpeg`、`.gif` 或 `.webp`）。
 
 每个智能体最多可声明 32 个内容包，总大小不超过 1 GiB。每个内容包最多可包含 1,024 个文件，每个文件不超过 16 MiB。索引上限为 512 KiB，含索引的整个内容包上限为 256 MiB。内容包 ID 和索引哈希值各自不能重复。忽略大小写后，文件路径仍须唯一。
 

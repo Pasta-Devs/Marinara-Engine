@@ -700,9 +700,11 @@ await api.registerRoutes(
 <a id="capability-api-1885--agent-content-packs"></a>
 ### Capability API 1.885 – Pacotes de conteúdo para agentes
 
-O manifesto v2 do ZIP de um agente oficial pode declarar `contributions.contentPacks`. Cada entrada contém `id`, `name`, `required`, `bytes` (índice e arquivos juntos) e `sha256` (índice). Omita o campo nos agentes comuns. Mecanismos antigos ignoram entradas com campos desconhecidos.
+O manifesto v2 do ZIP de um agente oficial pode declarar `contributions.contentPacks`. Cada entrada contém `id`, `name`, `required`, `bytes` (índice e arquivos juntos) e `sha256` (índice). Omita o campo nos agentes comuns. Se o agente usar pacotes, defina `capabilityApi` como `{"major":1,"minor":885}` ou uma versão posterior da série 1.x. Se o mecanismo não reconhecer `contributions.contentPacks`, ele ignora a entrada inteira do agente no catálogo.
 
-Publique `artifacts/content-packs/<agent>/<sha256>/index.json` e os arquivos juntos na branch correspondente do Marinara-Agents. Em `files`, o índice lista o caminho relativo `path`, o tamanho `bytes` e o `sha256` de cada arquivo. Só os formatos JSON, PNG, JPEG, GIF, WebP são permitidos.
+Publique `artifacts/content-packs/<agent>/<sha256>/index.json` e os arquivos juntos na branch correspondente do Marinara-Agents. Em `files`, o índice lista o caminho relativo `path`, o tamanho `bytes` e o `sha256` de cada arquivo.
+
+Cada caminho pode ter até 160 caracteres, incluindo a extensão. Use apenas letras ASCII, dígitos, `_` e `-` nos nomes das pastas e na parte do nome do arquivo que vem antes da extensão. Separe as pastas com `/`. Use um único ponto antes da extensão em minúsculas (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` ou `.webp`).
 
 Um agente pode declarar até 32 pacotes com um total de 1 GiB. Cada pacote pode conter até 1.024 arquivos de no máximo 16 MiB cada. Limite o índice a 512 KiB e o pacote inteiro, incluindo o índice, a 256 MiB. Use IDs de pacote e hashes de índice distintos. Os caminhos dos arquivos devem ser únicos mesmo sem diferenciar maiúsculas e minúsculas.
 
