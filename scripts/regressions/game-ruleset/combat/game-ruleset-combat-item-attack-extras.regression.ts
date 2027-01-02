@@ -213,7 +213,7 @@ const dealt = (events: RulesetCombatEvent[], target: string) =>
     assert.ok(!result.ok, `must refuse ${pattern}`);
     assert.match(result.issues.join("; "), pattern);
   };
-  refused({ plus: [{ type: "fire" }] }, /dice, a flat amount, or both/);
+  refused({ plus: [{ type: "fire" }] }, /must name dice, a flat amount, or both/);
   refused({ plus: [{ dice: "1d6", targetIs: { types: ["giant"] } }] }, /Unknown creature type "giant"/);
   refused(
     { plus: [{ dice: "1d6", save: { save: "luck", difficulty: 10, onSuccess: "half" } }] },
@@ -229,7 +229,7 @@ const dealt = (events: RulesetCombatEvent[], target: string) =>
         { condition: "dazed", atLeast: 1, rounds: 2, saveEnds: { save: "con_save", difficulty: 10, at: "turn-end" } },
       ],
     },
-    /A condition that ends on a save lasts until the/,
+    /A condition that ends on a save lasts until the save succeeds/,
   );
 }
 

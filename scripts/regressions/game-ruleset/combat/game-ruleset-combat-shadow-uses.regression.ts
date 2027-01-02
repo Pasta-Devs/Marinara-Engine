@@ -223,7 +223,7 @@ const fresh = (state: RulesetEncounterState) => {
     });
   refusedDoc(
     withEntry({ kind: "buff", targets: "self", usableIn: { light: ["dim", "dim"] } }),
-    /must be unique|only once/,
+    /Each light name must be unique/,
   );
   refusedDoc(
     withEntry({

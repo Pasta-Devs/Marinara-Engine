@@ -1158,7 +1158,7 @@ loop.catalogs
   .entries.find((one: { id: string }) => one.id === "multilingual").grants.entries.add = [
   { catalog: "talents", ids: ["multilingual"], applyGrants: true, stacks: true },
 ];
-refuse(loop, /These stacked grants give back the entry that gives them/);
+refuse(loop, /These stacked grants give back the entry that gives them, so they would never end/);
 
 // The skilled heritage: what its choice holds becomes expertise at 5th level, never lowered, nothing when empty.
 const skilled = (level: number, extra: RulesetBuilderState = {}) =>

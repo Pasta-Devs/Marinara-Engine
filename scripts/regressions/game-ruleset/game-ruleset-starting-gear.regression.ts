@@ -153,7 +153,10 @@ try {
             .entries.find((entry: { id: string }) => entry.id === "road-rations").item.service = true),
         /"road-rations" is a service/,
       ],
-      [(doc: Record<string, any>) => (gear(doc).lines[0].item = "outfitter/hand-axe"), /not both|exactly one of/],
+      [
+        (doc: Record<string, any>) => (gear(doc).lines[0].item = "outfitter/hand-axe"),
+        /A starting gear line must name exactly one of/,
+      ],
       [(doc: Record<string, any>) => (doc.items.startingGear[1].lines[0].name = "Lucky [charm]"), /square brackets/],
     ] as const) {
       assert.match(refusal(withGear(edit)), message);

@@ -109,7 +109,7 @@ try {
         d.resolution.dice = { count: 1, sides: 100 };
         d.resolution.openEnded = { high: 50, low: 50 };
       }),
-      /low is at or above high, so a face would/,
+      /low is at or above high, so a face would count as both/,
       "a low at the high",
     );
     refuses(

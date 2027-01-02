@@ -200,7 +200,7 @@ refused(
 );
 refused(
   document((rod) => (rod.stack = 2)),
-  /An item that changes form can't stack, so its stack/,
+  /An item that changes form can't stack, so its stack must be 1/,
 );
 refused(
   document((rod) => (rod.forms.budget = "breath")),

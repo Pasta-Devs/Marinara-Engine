@@ -211,7 +211,7 @@ const blessed = (state: RulesetEncounterState) => who(state, "ally").tracked.som
 
 // ── Refusals ──
 refused(fiveE({ ...plea, atMost: { field: "no_such_field" } }), /no_such_field/);
-refused(fiveE({ sides: 20, atMost: 25 }), /This chance is higher than its die can show, so/);
+refused(fiveE({ sides: 20, atMost: 25 }), /This chance is higher than its die can show, so it would always succeed/);
 refused(fiveE({ sides: 1, atMost: 1 }), /sides/);
 
 // ── The install gate ──

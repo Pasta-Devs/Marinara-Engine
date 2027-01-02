@@ -151,7 +151,7 @@ try {
       (doc) => {
         delete doc.combat.offHand;
       },
-      /offHand: An off-hand attack spends the combat\.offHand budget, so the combat/,
+      /offHand: An off-hand attack spends the combat\.offHand budget, so the combat block needs combat\.offHand/,
       "an off-hand weapon with no off-hand budget",
     );
     refused(
