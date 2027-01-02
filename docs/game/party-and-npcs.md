@@ -140,6 +140,10 @@ The **Memories** list on the **NPCs** tab shows each person's memories, newest f
 
 Memories carry over into the next session. Regenerating or deleting a GM reply also removes the memories that reply added. Marinara keeps the latest 30 memories for each person.
 
+### Bonds between companions
+
+Your companions' relationships also go on between scenes. At the start of each new week on the game's clock, Marinara picks up to three pairs of party members who spent the week together, and the GM decides what happened between them: nothing much, they grew closer, they cooled, or they argued. You notice it in how those two act towards each other.
+
 ### Set how an NPC looks in pictures
 
 Portraits and scene illustrations draw an NPC from what the story has said about them, so a recurring NPC can look different from one picture to the next. Write their look yourself to keep it the same.

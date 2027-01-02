@@ -189,3 +189,27 @@ export function gameBondsText(book: GameBondBook, names: readonly string[], capt
     `Let it show in how they speak to and about each other, and let them speak to one another, not only to the player. When something changes between two of them (a rescue, an insult, a shared secret, taking sides), add [bond: a="Name" b="Name" by="-20 to 20" as="what they are to each other, only when that is new" why="a few words"]. Most scenes change nothing.`,
   ].join("\n");
 }
+
+/** The week of the game a day is in, counted from 0. */
+export const gameBondWeek = (day: number) => Math.max(0, Math.floor((day - 1) / 7));
+
+/** Which pairs of companions spent the past week together away from the player's scenes, for the Game Master to settle
+ *  (the owner, 2027-01-02: people's relationships go on in the background, as in Modern Life Sim). The Engine picks the
+ *  pairs, the same ones for the same week, so the Game Master only decides what happened between them. */
+export function gameBondOffScreenPairs(names: readonly string[], week: number, most = 3): Array<[string, string]> {
+  const pairs: Array<[string, string]> = [];
+  names.forEach((a, index) => names.slice(index + 1).forEach((b) => pairs.push([a, b])));
+  const score = (pair: [string, string]) => {
+    let hash = 2166136261 ^ week;
+    for (const char of `${gameBondKey(pair[0], pair[1])}#${week}`)
+      hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    return hash >>> 0;
+  };
+  return pairs.sort((left, right) => score(left) - score(right)).slice(0, most);
+}
+
+/** For the Game Master, once a new week has begun: the pairs to settle, and how. */
+export function gameBondWeekText(pairs: ReadonlyArray<[string, string]>): string {
+  if (!pairs.length) return "";
+  return `A new week has begun. Between scenes, ${pairs.map(([a, b]) => `${a} and ${b}`).join("; ")} spent time together without the player. For each pair, decide what plausibly happened between them, true to who they are: nothing much, they grew closer, they cooled, or they argued. Write each change with a [bond:] tag (why="what happened, in a few words"), and let the player notice it only when they would, in how those two act now. Do not narrate the week itself.`;
+}
