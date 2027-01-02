@@ -704,6 +704,49 @@ assert.deepEqual(
   ],
 );
 
+// A quoted word inside an action is not speech, also when the model leaves the quote marks out of a line. Speech it
+// missed between actions stays with the speaker.
+const taggedTurn = (reply: string, ...lines: string[]) =>
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({ dialogue: lines.map((text) => ({ speaker: "Ash", text })) }),
+    `<speaker="Ash">${reply}</speaker>`,
+    false,
+  ).segments.map((segment) => `${segment.kind}: ${segment.text}`);
+assert.deepEqual(taggedTurn('She points at the "Exit" sign. "Go."', '"Go."'), [
+  'narration: She points at the "Exit" sign.',
+  'dialogue: "Go."',
+]);
+assert.deepEqual(taggedTurn('She smiles. "Go." She waits. "Now."', "Go.", "Now."), [
+  "narration: She smiles.",
+  'dialogue: "Go."',
+  "narration: She waits.",
+  'dialogue: "Now."',
+]);
+assert.deepEqual(taggedTurn("“Go.” He turns. “I mean it,” he adds. “Now.”", "“Go.”", "“Now.”"), [
+  "dialogue: “Go.”",
+  "narration: He turns.",
+  "dialogue: “I mean it,”",
+  "narration: he adds.",
+  "dialogue: “Now.”",
+]);
+assert.deepEqual(taggedTurn('"Go." "Later"', '"Go."'), ['dialogue: "Go." "Later"']);
+
+// A word a long reply repeats is refused as a sound effect quickly: every cue used to read the whole reply each time.
+const repetitive = "Thud goes the door. ".repeat(5000);
+const soundsStarted = performance.now();
+assert.equal(
+  parseRoleplaySpeakerExtractorOutput(
+    JSON.stringify({
+      dialogue: [{ speaker: "Ash", text: '"Go."' }],
+      sounds: Array.from({ length: 10 }, () => ({ text: "Thud", speech: "[dull] Thud" })),
+    }),
+    `${repetitive}"Go."`,
+    true,
+  ).segments.length,
+  2,
+);
+assert.ok(performance.now() - soundsStarted < 2000, "ten cues in a long reply are checked in well under two seconds");
+
 // A sound effect on its own gets a line with its cue. A bad one is left alone and never costs the dialogue.
 const soundReply = 'You push. *Whumm.* Gold rolls up. "What?" The door goes thud and shuts.\n\nSPLOOSH\n\nSilence.';
 const withSounds = (sounds: unknown) =>

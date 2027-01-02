@@ -139,6 +139,11 @@ function validateAnnotatedDialogue(source: string, speech: string): string {
 
 type SpeakerSegment = TTSRoleplaySpeakerExtractorResponse["segments"][number];
 
+/** A quote that ends like a sentence, such as "Later." or "Well," but not the "Exit" on a sign. */
+const QUOTED_SPEECH = /"(?=\S)[^"]*[.!?…,—–-]"|[“„][^“”„]*[.!?…,—–-][”“]|«[^«»]*[.!?…,—–-]\s*»|»[^«»]*[.!?…,—–-]«/gu;
+const ANY_QUOTE = /"(?=\S)[^"]*"|[“„][^“”„]*[”“]|«[^«»]*»|»[^«»]*«/gu;
+const hasWords = (text: string) => /[\p{L}\p{N}]/u.test(text);
+
 /** Give sound effects that stand on their own in the narration a line with their delivery cue. */
 function cueNarratedSounds(
   segments: SpeakerSegment[],
@@ -161,10 +166,18 @@ function cueNarratedSounds(
         at++;
         continue;
       }
-      const before = segment.text.slice(0, start).replace(/[*_~]+$/, "");
+      // Only the characters beside the sound are read: a long reply can repeat the same word thousands of times.
+      let beforeEnd = start;
+      while (beforeEnd > 0 && "*_~".includes(segment.text[beforeEnd - 1]!)) beforeEnd--;
+      const before = segment.text.slice(0, beforeEnd);
+      const lastWordEnd = before.trimEnd().length;
+      const startsSentence =
+        lastWordEnd === 0 ||
+        '.!?…:—"”*_'.includes(before[lastWordEnd - 1]!) ||
+        before.slice(lastWordEnd).includes("\n");
       const after = segment.text.slice(start + text.length).replace(/^[*_~]+/, "");
       // Part of a longer sentence: cutting it out would break the sentence into pieces. Look further on.
-      if (!/(?:^|[.!?…:—"”*_]|\n)\s*$/.test(before)) continue;
+      if (!startsSentence) continue;
       if (after.trim() && !/[.!?…—][*_~"”]*$/.test(text) && !/^[.!?…—]*[*_~]*[^\S\n]*\n/.test(after)) continue;
       const pieces: SpeakerSegment[] = [{ kind: "narration", text: cued }];
       if (/[\p{L}\p{N}]/u.test(before)) pieces.unshift({ kind: "narration", text: before });
@@ -267,16 +280,33 @@ export function parseRoleplaySpeakerExtractorOutput(
       if (speaker !== null && spoken.trim()) segments.push({ kind: "dialogue", speaker, text: spoken });
       spoken = "";
     };
+    const addAction = (action: string) => {
+      endTurn();
+      if (action.trim()) segments.push({ kind: "narration", text: action });
+    };
     const addGap = (gap: string) => {
-      // The model leaves out what is not said aloud. A quote in there is speech it missed, and a tagged turn it
-      // skipped altogether stays with its speaker.
-      const said = matches[index]!.length === 0 || /["“”«»„]/.test(gap) || !/[\p{L}\p{N}]/u.test(gap);
-      if (speaker !== null && said) {
+      if (speaker === null) return addAction(gap);
+      // A tagged turn the model skipped altogether stays with its speaker.
+      if (matches[index]!.length === 0 || !hasWords(gap.replace(ANY_QUOTE, ""))) {
         spoken += gap;
         return;
       }
-      endTurn();
-      if (gap.trim()) segments.push({ kind: "narration", text: gap });
+      // The model leaves out what is not said aloud. Quoted speech in there is a line it missed; the rest is action.
+      let from = 0;
+      for (const quote of [...gap.matchAll(QUOTED_SPEECH), null]) {
+        const between = gap.slice(from, quote?.index);
+        // A quote mark alone at either end belongs to the line beside it.
+        const [, closing = "", action = "", opening = ""] =
+          between.match(/^(\s*["”“»](?=\s))?([\s\S]*?)((?<=\s)["“„«]\s*)?$/u) ?? [];
+        if (hasWords(action)) {
+          spoken += closing;
+          addAction(action);
+          spoken += opening;
+        } else spoken += between;
+        if (!quote) break;
+        spoken += quote[0];
+        from = quote.index + quote[0].length;
+      }
     };
     cursor = 0;
     for (const { line, start } of matches[index]!) {
