@@ -1087,7 +1087,7 @@ async function generateComfyUiVideo(
   }
 }
 
-/** Gemini Omni's answer when it refuses a request or its clip fails. */
+/** Gemini Omni's answer when it refuses what a request holds or its clip fails. */
 class GeminiOmniNoClipError extends Error {}
 
 async function generateGeminiOmniVideo(
@@ -1148,6 +1148,16 @@ async function requestGeminiOmniVideo(
       ? {}
       : { generation_config: { video_config: { task: referenceImage ? "image_to_video" : "text_to_video" } } }),
   };
+  logDebugOverride(
+    request.debugMode === true || isDebugAgentsEnabled(),
+    "[video-gen/gemini-omni] final request payload:\n%s",
+    debugJson({
+      ...body,
+      input: Array.isArray(input)
+        ? input.map((part) => ("data" in part ? { ...part, data: "[redacted reference image]" } : part))
+        : input,
+    }),
+  );
 
   const res = await publicHttpsFetch(
     endpoint,
@@ -1162,7 +1172,9 @@ async function requestGeminiOmniVideo(
 
   const text = await res.text();
   if (!res.ok) {
-    throw new GeminiOmniNoClipError(googleVideoError("Gemini Omni", endpoint, model, res.status, text).message);
+    const error = googleVideoError("Gemini Omni", endpoint, model, res.status, text);
+    // A wrong key, a rate limit or an outage is no answer to the pictures.
+    throw res.status === 400 ? new GeminiOmniNoClipError(error.message) : error;
   }
 
   let json: unknown;
@@ -1366,6 +1378,16 @@ async function generateXaiVideo(
   }
   if (request.lastFrameImage) body.last_frame = { url: referenceImageToDataUri(request.lastFrameImage) };
   if (people.length > 0) body.reference_images = people.map((image) => ({ url: referenceImageToDataUri(image) }));
+  logDebugOverride(
+    request.debugMode === true || isDebugAgentsEnabled(),
+    "[video-gen/xai] final request payload:\n%s",
+    debugJson({
+      ...body,
+      ...(body.image ? { image: "[redacted reference image]" } : {}),
+      ...(body.last_frame ? { last_frame: "[redacted reference image]" } : {}),
+      ...(body.reference_images ? { reference_images: "[redacted reference images]" } : {}),
+    }),
+  );
 
   const started = await publicHttpsFetch(
     startUrl,
@@ -1760,6 +1782,10 @@ async function generateNanoGptVideo(
     if (lastFrameImage) body.lastImageDataUrl = others.shift();
     if (asksForPeople) body.referenceImages = others;
     if (Buffer.byteLength(JSON.stringify(body)) > NANOGPT_MAX_REQUEST_BYTES) {
+      if (lastFrameImage && asksForPeople) {
+        logger.warn("[video-gen/nanogpt] Together the pictures pass NanoGPT's 4 MB limit; leaving the people out");
+        return generateNanoGptVideo(baseUrl, apiKey, { ...request, characterImages: [] });
+      }
       logger.warn("[video-gen/nanogpt] Together the pictures pass NanoGPT's 4 MB limit; sending the first frame alone");
       body = firstFrameOnly;
     }

@@ -2269,6 +2269,7 @@ async function shrinkReference(
       ] as const) {
         // Resizing turns see-through pixels black, so they get the white backdrop here.
         const shrunk: Buffer = await sharpFn(source)
+          .autoOrient()
           .flatten({ background: "#ffffff" })
           .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
           .toFormat(format, { quality })

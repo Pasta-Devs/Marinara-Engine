@@ -605,6 +605,21 @@ const cases: RegressionCase[] = [
       // Where they can't be made small enough, the clip is made from the first frame alone.
       const unreadable = { ...picture("x".repeat(3_200_000)), name: "Anna" };
       assert.deepEqual(await ask({ model: "kling-4.0", characterImages: [unreadable] }), alone("kling-4.0"));
+      // A last frame that fits still goes, without the people.
+      assert.deepEqual(await ask({ model: pruna, lastFrameImage: last, characterImages: [unreadable] }), {
+        ...alone(pruna),
+        lastImageDataUrl: dataUrl(last),
+      });
+      // A photo a phone turned by its EXIF tag arrives upright once it is made smaller.
+      const photo = await sharp(Buffer.from(scene.base64, "base64"))
+        .resize(2100, 2700)
+        .withMetadata({ orientation: 6 })
+        .jpeg({ quality: 100 })
+        .toBuffer();
+      const turned = { mimeType: "image/jpeg" as const, base64: photo.toString("base64"), name: "Anna" };
+      const [upright] = (await ask({ model: "kling-4.0", characterImages: [turned] })).referenceImages as string[];
+      const { width, height } = await sharp(Buffer.from(upright!.split(",")[1]!, "base64")).metadata();
+      assert.ok(photo.length > 3_200_000 && width! > height!, `${photo.length} bytes, ${width} by ${height}`);
     },
   },
   {
@@ -755,6 +770,11 @@ const cases: RegressionCase[] = [
         assert.equal(sent.length, 2, "once more, and no further");
         await assert.rejects(ask({ lastFrameImage: last }, answer));
         assert.equal(sent.length, 1, "a request without pictures of people is not repeated");
+      }
+      for (const status of [401, 429, 503]) {
+        const busy = () => Response.json({ error: { message: "not now" } }, { status });
+        await assert.rejects(ask({ characterImages: people }, busy), new RegExp(`returned ${status}`));
+        assert.equal(sent.length, 1, `${status} says nothing about the pictures`);
       }
       const dropped = () => {
         throw new TypeError("fetch failed");
