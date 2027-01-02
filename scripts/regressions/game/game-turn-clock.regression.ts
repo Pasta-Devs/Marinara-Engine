@@ -28,6 +28,9 @@ await runNamedCases([
       assert.deepEqual(setTimeOfDay(at(1, 23, 45), "dawn", { turnMinutes: 15 }), at(2, 6, 0));
       assert.deepEqual(setTimeOfDay(at(1, 21, 15), "midnight", { turnMinutes: 15 }), at(2, 0, 0));
       assert.deepEqual(setTimeOfDay(at(1, 9, 15), "evening", { turnMinutes: 15 }), at(1, 18, 0));
+      // A label for a time of day already behind the clock does not jump to the next day's.
+      assert.deepEqual(setTimeOfDay(at(1, 21, 45), "evening", { turnMinutes: 15 }), at(1, 21, 45));
+      assert.deepEqual(setTimeOfDay(at(3, 10, 15), "dawn", { turnMinutes: 15 }), at(3, 10, 15));
       // A regeneration adds no minutes: the label alone rolls over as before.
       assert.equal(setTimeOfDay(at(1, 20, 5), "evening").day, 2);
     },
