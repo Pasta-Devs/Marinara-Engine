@@ -1291,6 +1291,7 @@ export interface UIState {
   showModelName: boolean;
   showTokenUsage: boolean;
   showContextUsage: boolean;
+  showCacheTimer: boolean;
   showMessageNumbers: boolean;
   /** When false, the "older messages not sent" note is left out of the reply line (the checkup still lists it). */
   showHistoryTrimNotice: boolean;
@@ -1870,6 +1871,7 @@ export interface UIState {
   setShowModelName: (v: boolean) => void;
   setShowTokenUsage: (v: boolean) => void;
   setShowContextUsage: (v: boolean) => void;
+  setShowCacheTimer: (v: boolean) => void;
   setShowMessageNumbers: (v: boolean) => void;
   setShowHistoryTrimNotice: (v: boolean) => void;
   setShowCharactersInPersonaPickers: (v: boolean) => void;
@@ -2343,6 +2345,7 @@ export function pickSyncedSettings(state: UIState) {
     showModelName: state.showModelName,
     showTokenUsage: state.showTokenUsage,
     showContextUsage: state.showContextUsage,
+    showCacheTimer: state.showCacheTimer,
     showMessageNumbers: state.showMessageNumbers,
     showHistoryTrimNotice: state.showHistoryTrimNotice,
     showCharactersInPersonaPickers: state.showCharactersInPersonaPickers,
@@ -2998,6 +3001,7 @@ export function pickPersistedUIState(current: UIState) {
     showModelName: state.showModelName,
     showTokenUsage: state.showTokenUsage,
     showContextUsage: state.showContextUsage,
+    showCacheTimer: state.showCacheTimer,
     showMessageNumbers: state.showMessageNumbers,
     showHistoryTrimNotice: state.showHistoryTrimNotice,
     showCharactersInPersonaPickers: state.showCharactersInPersonaPickers,
@@ -3400,6 +3404,7 @@ export const useUIStore = create<UIState>()(
         showModelName: false,
         showTokenUsage: false,
         showContextUsage: true,
+        showCacheTimer: false,
         showMessageNumbers: false,
         showHistoryTrimNotice: true,
         showCharactersInPersonaPickers: false,
@@ -4318,6 +4323,7 @@ export const useUIStore = create<UIState>()(
         setShowModelName: (v) => set({ showModelName: v }),
         setShowTokenUsage: (v) => set({ showTokenUsage: v }),
         setShowContextUsage: (v) => set({ showContextUsage: v }),
+        setShowCacheTimer: (v) => set({ showCacheTimer: v }),
         setShowMessageNumbers: (v) => set({ showMessageNumbers: v }),
         setShowHistoryTrimNotice: (v) => set({ showHistoryTrimNotice: v }),
         setShowCharactersInPersonaPickers: (v) => set({ showCharactersInPersonaPickers: v }),

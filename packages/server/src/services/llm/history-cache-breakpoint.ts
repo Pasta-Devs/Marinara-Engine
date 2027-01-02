@@ -41,7 +41,8 @@ export function historyCacheBreakpointDepth(messages: ChatMessage[]): number | u
     ).length;
 }
 
-function historyCacheAnchorIndex(messages: ChatMessage[]): number {
+/** The message a Recent History split marks as the end of the older part, or -1. */
+export function historyCacheAnchorIndex(messages: readonly ChatMessage[]): number {
   for (let index = messages.length - 1; index >= 0; index--) {
     if (messages[index]!.historyCacheBreakpoint === true) return index;
   }

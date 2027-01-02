@@ -16,6 +16,7 @@ import {
   readSseData,
 } from "../base-provider.js";
 import { withHistoryCacheBreakpoint } from "../history-cache-breakpoint.js";
+import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, cacheRefresher } from "../prompt-cache-refresh.js";
 import {
   capabilityModelId,
   catalogModelId,
@@ -76,6 +77,66 @@ function anthropicSystemField(systemMessages: ChatMessage[], options: ChatOption
 function keepLastFourCacheBreakpoints(system: unknown, messages: AnthropicMessagePayload[]): void {
   const blocks = [...(Array.isArray(system) ? system : []), ...messages.flatMap((message) => message.content)];
   for (const block of blocks.filter((block) => block.cache_control).slice(0, -4)) delete block.cache_control;
+}
+
+/** Whether a request's cache can be kept warm with a request for no output that ends at the last cache marker. */
+function canCutToCachedPart(body: Record<string, unknown>): boolean {
+  // Anthropic refuses no output with a fixed thinking budget, a forced tool and a set answer format.
+  if ((body.thinking as { type?: string } | undefined)?.type === "enabled") return false;
+  if (["any", "tool"].includes((body.tool_choice as { type?: string } | undefined)?.type ?? "")) return false;
+  if ((body.output_config as { format?: unknown } | undefined)?.format) return false;
+  // Cached messages are only found again when the request has images as well, or has none as well.
+  const blocks = (body.messages as Array<{ content: unknown }>).flatMap(({ content }) =>
+    Array.isArray(content) ? (content as AnthropicContentBlock[]) : [],
+  );
+  const hasImage = (block: AnthropicContentBlock): boolean =>
+    block.type === "image" ||
+    (Array.isArray(block.content) && (block.content as AnthropicContentBlock[]).some(hasImage));
+  const kept = blocks.slice(0, blocks.map((block) => !!block.cache_control).lastIndexOf(true) + 1);
+  return kept.some(hasImage) || !blocks.some(hasImage);
+}
+
+/**
+ * Turns a finished request into one that only restarts the cache's time: everything up to the last cache marker, since
+ * what follows would be paid in full, and no output.
+ */
+function cutToCachedPart(body: Record<string, unknown>): void {
+  if (!canCutToCachedPart(body))
+    throw new Error("This request's prompt cache cannot be kept warm without writing a reply");
+  const messages = body.messages as Array<{ role: AnthropicRole; content: unknown }>;
+  let end = messages.length;
+  const marked = (content: unknown) => Array.isArray(content) && content.some((block) => !!block?.cache_control);
+  while (end > 0 && !marked(messages[end - 1]!.content)) end--;
+  const cached = messages.slice(0, end);
+  const last = cached.at(-1);
+  if (last) {
+    // Later turns of the same side were joined to the marked one. A tool result has to stay with its call.
+    const blocks = last.content as AnthropicContentBlock[];
+    const markedCount =
+      blocks.findIndex((_, index) => !blocks.slice(index + 1).some((block) => block.cache_control)) + 1;
+    if (!blocks.slice(markedCount).some((block) => block.type === "tool_result"))
+      last.content = blocks.slice(0, markedCount);
+  }
+  const callsTool =
+    last?.role === "assistant" && (last.content as AnthropicContentBlock[]).some((block) => block.type === "tool_use");
+  // A system turn may come last, but not before a user turn.
+  if (callsTool && end < messages.length) cached.push(messages[end]!);
+  else if (!last || last.role === "assistant") cached.push({ role: "user", content: "." });
+  body.messages = cached;
+  body.max_tokens = 0;
+  body.stream = false;
+}
+
+/** The text up to the request's last cache marker: its end, which is all that finding the place again needs. */
+function cachedText(body: Record<string, unknown>): string {
+  const blocks = [body.system, ...(body.messages as Array<{ content: unknown }>).map((message) => message.content)]
+    .flatMap((content) => (Array.isArray(content) ? content : [{ text: content }]))
+    .map((block: { text?: unknown; cache_control?: unknown }) => block);
+  while (blocks.length > 0 && !blocks.at(-1)!.cache_control) blocks.pop();
+  return blocks
+    .map((block) => (typeof block.text === "string" ? block.text : ""))
+    .join("\n")
+    .slice(-2_000);
 }
 
 function resolveCacheControlMessageIndex(messages: ArrayLike<unknown>, cachingAtDepth: number): number {
@@ -239,6 +300,7 @@ type AnthropicUsage = {
   output_tokens?: number;
   cache_read_input_tokens?: number;
   cache_creation_input_tokens?: number;
+  cache_creation?: { ephemeral_5m_input_tokens?: number; ephemeral_1h_input_tokens?: number };
 };
 interface AnthropicMessageResponse {
   content?: AnthropicContentBlock[];
@@ -542,7 +604,31 @@ export class AnthropicProvider extends BaseLLMProvider {
     return options.suppressModelParameters === true || shouldSuppressUnknownModelParameters("anthropic", options.model);
   }
 
+  private reportPromptCache(
+    messages: ChatMessage[],
+    options: ChatOptions,
+    body: Record<string, unknown>,
+    startedAt: number,
+    usage: AnthropicUsage | undefined,
+  ): void {
+    if (!options.onPromptCached || !(usage?.cache_read_input_tokens || usage?.cache_creation_input_tokens)) return;
+    const written = usage.cache_creation;
+    // A full hit writes nothing, so its time is only assumed to be the one the request asked for.
+    // With both times in one request the shorter one comes last, and it decides when the whole prefix is gone.
+    const oneHour =
+      !written?.ephemeral_5m_input_tokens &&
+      (!!written?.ephemeral_1h_input_tokens || options.anthropicExtendedCacheTtl === true);
+    options.onPromptCached({
+      startedAt,
+      lifetimeAssumed: !written?.ephemeral_1h_input_tokens && !written?.ephemeral_5m_input_tokens,
+      lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
+      cachedText: cachedText(body),
+      refresh: canCutToCachedPart(body) ? cacheRefresher(this, messages, options) : undefined,
+    });
+  }
+
   async chatComplete(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
+    const requestMessages = messages;
     if (this.shouldSuppressModelParameters(options) || !options.tools?.length)
       return super.chatComplete(messages, options);
 
@@ -654,11 +740,13 @@ export class AnthropicProvider extends BaseLLMProvider {
       );
     }
 
+    if (options.keepCacheWarm) cutToCachedPart(body);
     logDebugOverride(
       options.debugMode === true || isDebugAgentsEnabled(),
       "[debug/anthropic] final tool request:\n%s",
       debugJson(body),
     );
+    const startedAt = Date.now();
     const response = await llmFetch(url, {
       method: "POST",
       headers: {
@@ -682,6 +770,7 @@ export class AnthropicProvider extends BaseLLMProvider {
 
     if (!useStream) {
       const json = (await response.json()) as AnthropicMessageResponse;
+      this.reportPromptCache(requestMessages, options, body, startedAt, json.usage);
       const blocks = Array.isArray(json.content) ? json.content : [];
       const text = blocks
         .filter((block) => block.type === "text" && typeof block.text === "string")
@@ -773,6 +862,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         outputTokens = event.message.usage.output_tokens ?? 0;
         cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
+        this.reportPromptCache(requestMessages, options, body, startedAt, event.message.usage);
       }
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {
         outputTokens = event.usage.output_tokens;
@@ -866,6 +956,7 @@ export class AnthropicProvider extends BaseLLMProvider {
   }
 
   async *chat(messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, LLMUsage | void, unknown> {
+    const requestMessages = messages;
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
@@ -1010,11 +1101,13 @@ export class AnthropicProvider extends BaseLLMProvider {
     }
 
     normalizeStrictClaudeParameters(body, options.model, this.maxTokensOverrideValue);
+    if (options.keepCacheWarm) cutToCachedPart(body);
     logDebugOverride(
       options.debugMode === true || isDebugAgentsEnabled(),
       "[debug/anthropic] final request:\n%s",
       debugJson(body),
     );
+    const startedAt = Date.now();
     const response = await llmFetch(url, {
       method: "POST",
       headers: {
@@ -1042,6 +1135,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         stop_reason?: string | null;
         usage?: AnthropicUsage;
       };
+      this.reportPromptCache(requestMessages, options, body, startedAt, json.usage);
       for (const block of json.content) {
         if (block.type === "thinking" && block.thinking && options.onThinking) {
           options.onThinking(block.thinking);
@@ -1105,6 +1199,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         outputTokens = event.message.usage.output_tokens ?? 0;
         cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
+        this.reportPromptCache(requestMessages, options, body, startedAt, event.message.usage);
       }
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {
         outputTokens = event.usage.output_tokens;

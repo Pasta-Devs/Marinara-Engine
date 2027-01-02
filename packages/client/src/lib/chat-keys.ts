@@ -40,6 +40,7 @@ export const chatKeys = {
   /** Which model embeds the chat's memories: it follows the chat's connection. */
   memoryEmbeddingSource: (chatId: string) => [...chatKeys.memories(chatId), "embedding-source"] as const,
   notes: (chatId: string) => [...chatKeys.all, "notes", chatId] as const,
+  promptCache: (chatId: string) => [...chatKeys.all, "prompt-cache", chatId] as const,
   influences: (chatId: string) => [...chatKeys.all, "influences", chatId] as const,
   /** Every chat group's `group`. */
   groups: () => [...chatKeys.all, "group"] as const,

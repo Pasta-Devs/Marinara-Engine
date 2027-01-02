@@ -214,6 +214,8 @@ export async function peekChatPrompt(
   chatId: string,
   body: PeekPromptBody | undefined,
   previewAdvancedMemory: (chatId: string) => ReturnType<typeof forwardPromptPreview>,
+  /** Leaves out what packages add: a package may ask a model for its text, also for a preview. */
+  withoutPackages = false,
 ) {
   const { metaWithSummaryEntries } = createChatSummaryEntries(storage);
   const appSettings = createAppSettingsStorage(db);
@@ -618,11 +620,14 @@ export async function peekChatPrompt(
         const peekLocationProjection = peekRegenerateMessageId
           ? await resolveOwnerSpatialProjection(chatId, { beforeMessageId: peekRegenerateMessageId }, chatMeta)
           : ownerSpatialProjection;
-        const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, {
+        const scopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, {
           chatId,
           regenerateMessageId: peekRegenerateMessageId,
           currentLocation: capabilityPromptLocation(peekLocationProjection, chatMode),
         });
+        const lorebookScopeExclusions = withoutPackages
+          ? { ...scopeExclusions, capabilityProvider: undefined }
+          : scopeExclusions;
         const activeLorebookIds = Array.isArray(chatMeta.activeLorebookIds)
           ? (chatMeta.activeLorebookIds as string[])
           : [];
@@ -750,6 +755,7 @@ export async function peekChatPrompt(
           scan: Parameters<typeof claimedLorebookFallback>[0],
           wrapFormat?: "xml" | "markdown" | "none",
         ) => {
+          if (withoutPackages) return;
           await injectCapabilityContexts(
             messages,
             {

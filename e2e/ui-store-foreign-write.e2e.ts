@@ -48,6 +48,7 @@ const DROPPED_BY_V74_COPY = [
   "alwaysDisplayRoleplaySwipeMenu",
   "conversationAvatarShape",
   "showContextUsage",
+  "showCacheTimer",
   "showHistoryTrimNotice",
   "showCharactersInPersonaPickers",
   "keepGuidanceAfterRegenerate",

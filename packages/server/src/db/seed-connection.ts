@@ -2,10 +2,22 @@
 // The bundled OpenRouter starter key was removed; keep the seed hook so older
 // installs that already have DEFAULT_CONNECTION_ID remain compatible.
 import { logger } from "../lib/logger.js";
+import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import type { DB } from "./connection.js";
 import { apiConnections } from "./schema/connections.js";
 import { eq } from "./file-query.js";
 import { DEFAULT_CONNECTION_ID } from "@marinara-engine/shared";
+
+/**
+ * Once per install: NanoGPT Models had no caching switch, but one moved over from OpenRouter kept that service's "on",
+ * which did nothing. Now it would bill requests outside the NanoGPT subscription although nobody asked for it.
+ */
+export async function turnOffLeftoverNanoGptCaching(db: DB) {
+  const settings = createAppSettingsStorage(db);
+  if ((await settings.get("migration:nanogpt-caching-off")) === "done") return;
+  await db.update(apiConnections).set({ enableCaching: "false" }).where(eq(apiConnections.provider, "nanogpt"));
+  await settings.set("migration:nanogpt-caching-off", "done");
+}
 
 export async function seedDefaultConnection(db: DB) {
   const existing = await db.select().from(apiConnections).where(eq(apiConnections.id, DEFAULT_CONNECTION_ID));

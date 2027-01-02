@@ -360,6 +360,12 @@ const cases: RegressionCase[] = [
     async run() {
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "true" }, null), true);
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, { enableCaching: "true" }), true);
+      const subscription = { enableCaching: "false", provider: "claude_subscription" };
+      assert.equal(
+        keepsHistoryCacheBoundary(subscription, null),
+        true,
+        "Claude (Subscription) caches without a switch",
+      );
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, { enableCaching: "false" }), false);
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, undefined), false);
     },

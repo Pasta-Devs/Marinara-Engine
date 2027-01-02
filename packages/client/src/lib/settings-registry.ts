@@ -2086,6 +2086,16 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     kind: "Toggle",
   },
   {
+    id: "show-cache-timer",
+    sectionId: "message-tools",
+    labelKey: "settings.controls.showCacheTimer.label",
+    label: "Show cache timer",
+    description: "Show how long the chat's prompt cache still lasts.",
+    descriptionKey: "settings.search.showCacheTimer.description",
+    aliases: ["prompt cache", "cache time", "keep warm"],
+    kind: "Toggle",
+  },
+  {
     id: "show-message-numbers",
     sectionId: "message-tools",
     labelKey: "settings.controls.showMessageNumbers.label",

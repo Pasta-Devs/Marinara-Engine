@@ -305,10 +305,13 @@ export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMes
  * Peek shows the turns that are sent.
  */
 export function keepsHistoryCacheBoundary(
-  connection: { enableCaching?: unknown } | null | undefined,
-  fallback: { enableCaching?: unknown } | null | undefined,
+  connection: { enableCaching?: unknown; provider?: unknown } | null | undefined,
+  fallback: { enableCaching?: unknown; provider?: unknown } | null | undefined,
 ): boolean {
-  return connection?.enableCaching === "true" || fallback?.enableCaching === "true";
+  // Claude (Subscription) always caches and has no switch for it.
+  return [connection, fallback].some(
+    (conn) => conn?.enableCaching === "true" || conn?.provider === "claude_subscription",
+  );
 }
 
 /**

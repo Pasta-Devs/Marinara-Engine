@@ -8,6 +8,7 @@ import {
   TTS_REQUEST_TIMEOUT_MS,
   type DecisionSource,
   isChatProvider,
+  isNanoGptClaudeModel,
 } from "@marinara-engine/shared";
 import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib/connection-filters";
 import { voiceForEditedModel } from "../../lib/media-source";
@@ -71,6 +72,7 @@ import { prepareImageAttachment } from "../../lib/chat-attachment-images";
 import { createConnectionExportEnvelope, type ConnectionTransferRow } from "../../lib/connection-transfer";
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { KeepCacheWarmField } from "./KeepCacheWarmField";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
 import { AtlasCloudModelOptions } from "./AtlasCloudModelOptions";
 import { ServiceRow } from "./ServiceRow";
@@ -570,6 +572,7 @@ export function ConnectionEditor({
   const [localEnableCaching, setLocalEnableCaching] = useState(false);
   const [localAnthropicExtendedCacheTtl, setLocalAnthropicExtendedCacheTtl] = useState(false);
   const [localCachingAtDepth, setLocalCachingAtDepth] = useState(DEFAULT_CACHING_AT_DEPTH);
+  const [localCacheKeepWarm, setLocalCacheKeepWarm] = useState(0);
   const [localDefaultForAgents, setLocalDefaultForAgents] = useState(false);
   const [localEmbeddingModel, setLocalEmbeddingModel] = useState("");
   const [localEmbeddingBaseUrl, setLocalEmbeddingBaseUrl] = useState("");
@@ -742,6 +745,7 @@ export function ConnectionEditor({
     setLocalEnableCaching(c.enableCaching === "true" || c.enableCaching === true);
     setLocalAnthropicExtendedCacheTtl(c.anthropicExtendedCacheTtl === "true" || c.anthropicExtendedCacheTtl === true);
     setLocalCachingAtDepth(normalizeCachingAtDepth(c.cachingAtDepth));
+    setLocalCacheKeepWarm(typeof c.cacheKeepWarm === "number" ? c.cacheKeepWarm : 0);
     setLocalDefaultForAgents(c.defaultForAgents === "true" || c.defaultForAgents === true);
     setLocalEmbeddingModel((c.embeddingModel as string) ?? "");
     setLocalEmbeddingBaseUrl((c.embeddingBaseUrl as string) ?? "");
@@ -1202,11 +1206,15 @@ export function ConnectionEditor({
       maxRequestsPerMinute: localMaxRequestsPerMinute,
       enableCaching: localEnableCaching,
       anthropicExtendedCacheTtl:
-        ((localProvider === "anthropic" || localProvider === "openrouter") && localEnableCaching) ||
+        (["anthropic", "openrouter", "nanogpt"].includes(localProvider) && localEnableCaching) ||
         localProvider === "claude_subscription"
           ? localAnthropicExtendedCacheTtl
           : false,
       cachingAtDepth: localCachingAtDepth,
+      cacheKeepWarm:
+        localProvider === "claude_subscription" || (localProvider === "anthropic" && localEnableCaching)
+          ? localCacheKeepWarm
+          : 0,
       defaultForAgents: localDefaultForAgents,
       embeddingModel: supportsDirectEmbeddings ? localEmbeddingModel : existingEmbeddingModel,
       embeddingBaseUrl: supportsDirectEmbeddings ? embeddingBaseUrlValidation.value : existingEmbeddingBaseUrl,
@@ -1431,6 +1439,7 @@ export function ConnectionEditor({
     localEnableCaching,
     localAnthropicExtendedCacheTtl,
     localCachingAtDepth,
+    localCacheKeepWarm,
     localDefaultForAgents,
     localEmbeddingModel,
     localEmbeddingBaseUrl,
@@ -1573,11 +1582,15 @@ export function ConnectionEditor({
       defaultParameters,
       enableCaching: localEnableCaching,
       anthropicExtendedCacheTtl:
-        ((localProvider === "anthropic" || localProvider === "openrouter") && localEnableCaching) ||
+        (["anthropic", "openrouter", "nanogpt"].includes(localProvider) && localEnableCaching) ||
         localProvider === "claude_subscription"
           ? localAnthropicExtendedCacheTtl
           : false,
       cachingAtDepth: localCachingAtDepth,
+      cacheKeepWarm:
+        localProvider === "claude_subscription" || (localProvider === "anthropic" && localEnableCaching)
+          ? localCacheKeepWarm
+          : 0,
       defaultForAgents: localDefaultForAgents,
       // The Decision fields as edited, so exporting before saving writes what is on screen.
       decisionSource: localProvider === "decision" ? localDecisionSource : null,
@@ -1675,6 +1688,7 @@ export function ConnectionEditor({
     localEnableCaching,
     localAnthropicExtendedCacheTtl,
     localCachingAtDepth,
+    localCacheKeepWarm,
     localDefaultForAgents,
     localEmbeddingModel,
     embeddingBaseUrlValidation.value,
@@ -3100,6 +3114,11 @@ export function ConnectionEditor({
                       if (key === localProvider) return;
                       const defaultModel = MODEL_LISTS[key]?.[0];
                       setLocalProvider(key);
+                      // On NanoGPT caching bills outside the subscription, so it never carries over.
+                      if (key === "nanogpt") {
+                        setLocalEnableCaching(false);
+                        setLocalAnthropicExtendedCacheTtl(false);
+                      }
                       setLocalBaseUrl(PROVIDERS[key].defaultBaseUrl);
                       // The base URL and model are reset, so the old image service must be picked again;
                       // otherwise a hidden-field service like ChatGPT (Codex login) keeps a stale URL.
@@ -4291,8 +4310,10 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Prompt Caching (Anthropic, and Claude, Gemini and Qwen on OpenRouter) */}
-          {(localProvider === "anthropic" || localProvider === "openrouter") && (
+          {/* Prompt Caching (Anthropic, Claude, Gemini and Qwen on OpenRouter, and Claude on NanoGPT) */}
+          {(localProvider === "anthropic" ||
+            localProvider === "openrouter" ||
+            (isNanoGptProvider && isNanoGptClaudeModel(localModel))) && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptCaching")}>
               <SettingsSwitch
                 label={localizeUi("ui.connections.connectioneditor.enablePromptCaching")}
@@ -4306,9 +4327,11 @@ export function ConnectionEditor({
               <p className="text-[0.625rem] text-[var(--muted-foreground)] px-2">
                 {localProvider === "anthropic"
                   ? localizeUi("ui.connections.connectioneditor.cachesTheSystemPromptExplicitlyAndUsesAutomaticCaching")
-                  : localizeUi(
-                      "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching",
-                    )}
+                  : isNanoGptProvider
+                    ? localizeUi("ui.connections.connectioneditor.nanogptCachesClaudeOnlyWhenAsked")
+                    : localizeUi(
+                        "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching",
+                      )}
               </p>
               {localEnableCaching && (
                 <div className="mt-2 space-y-2">
@@ -4344,6 +4367,16 @@ export function ConnectionEditor({
                       selectOnFocus
                     />
                   </label>
+                  {localProvider === "anthropic" && (
+                    <KeepCacheWarmField
+                      value={localCacheKeepWarm}
+                      onChange={(value) => {
+                        setLocalCacheKeepWarm(value);
+                        markDirty();
+                      }}
+                      subscription={false}
+                    />
+                  )}
                 </div>
               )}
             </FieldGroup>
@@ -4417,6 +4450,14 @@ export function ConnectionEditor({
                   setLocalAnthropicExtendedCacheTtl(checked);
                   markDirty();
                 }}
+              />
+              <KeepCacheWarmField
+                value={localCacheKeepWarm}
+                onChange={(value) => {
+                  setLocalCacheKeepWarm(value);
+                  markDirty();
+                }}
+                subscription={true}
               />
             </FieldGroup>
           )}

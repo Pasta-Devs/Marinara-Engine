@@ -64,6 +64,8 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 **Anthropic** runs the Claude models. Prompt caching lets the service reuse the start of your prompt, which can lower the cost of long chats. Turn it on with **Enable prompt caching** in the model editor. **Anthropic** does not offer embeddings (see [Embeddings](#embeddings)).
 
+With prompt caching on, **Keep cache warm** restarts the cache's time shortly before it runs out, while the chat is open. Each time costs as much as reading the cache once, and no reply is written. **Times in a row** sets how often this happens after one reply: 3 by default, and an empty field means no limit. Models with a fixed thinking budget, such as Claude Opus 4.5 with thinking on, can't be kept warm.
+
 ### Google Gemini and Google Vertex AI
 
 **Google Gemini** runs the Gemini models through Google AI Studio. It is the simpler Google option. On both Google options, Marinara turns off Google's adjustable safety filters, except for any category you set yourself in **Custom parameters**. Google's core protections, such as child safety, still apply.
@@ -113,6 +115,14 @@ Caching saves the most when the start of the prompt stays the same between messa
 | A higher rate such as **Plan ×2** | Included, but each token uses that many times the quota. |
 | **Paid**, or a price | Not included. Usage bills to your paid balance. |
 | No pill | NanoGPT had no subscription data for it. |
+
+#### Prompt caching for Claude
+
+NanoGPT caches Claude only when a request asks for it. In the model editor of a Claude model, turn on **Enable prompt caching**. It is off by default.
+
+NanoGPT always bills requests that ask for caching as pay-as-you-go, outside a subscription. Cache writes cost more than regular input, and reads cost much less. See NanoGPT's [prompt caching guide](https://docs.nano-gpt.com/api-reference/miscellaneous/prompt-caching).
+
+Marinara marks the system prompt and the chat history up to **Cache depth**. The cache lasts 5 minutes, or 1 hour with **Extended token caching (1 hour)**. Other models on NanoGPT cache on their own where the service supports it, so they have no switch.
 
 #### Subscription usage
 

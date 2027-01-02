@@ -133,6 +133,10 @@ export interface ChatOptions {
   promptCacheTtl?: "5m" | "1h";
   /** Anthropic (and Claude or Qwen on OpenRouter) cache breakpoint depth from the newest message. 0 = newest message. */
   cachingAtDepth?: number;
+  /** Told when the service read or wrote its prompt cache for this request, with a way to restart the cache's time. */
+  onPromptCached?: (report: PromptCacheReport) => void;
+  /** Only restart the cache's time: the provider sends the cached part again and asks for no reply. */
+  keepCacheWarm?: boolean;
   /** Callback for streaming thinking/reasoning content */
   onThinking?: (chunk: string) => void;
   /** Prefer provider APIs that expose reasoning summaries when available */
@@ -193,6 +197,41 @@ export interface ChatOptions {
    * garbled or ignored output. The tools array is still used for parsing the response.
    */
   forceTextualToolCalls?: boolean;
+}
+
+/** Where a request went, as it was when it was sent: a connection can be edited while the reply is written. */
+export interface PromptCacheTarget {
+  connectionId: string | null;
+  provider: string;
+  baseUrl: string;
+  model: string;
+}
+
+/** What a service cached for one request. */
+export interface PromptCacheReport {
+  /** When the request went out. The cache's time runs from here, not from the end of the reply. */
+  startedAt: number;
+  lifetimeMs: number;
+  /** The service did not say how long it lasts, so `lifetimeMs` is only the usual time. */
+  lifetimeAssumed?: boolean;
+  /** Set when a fallback connection answered instead of the chat's own. */
+  answeredBy?: PromptCacheTarget;
+  /** The text of the cached part, or its end: enough to find the same place in the chat's next prompt. */
+  cachedText?: string;
+  /** Sends the cached part again without asking for a reply, which restarts its time. Missing when that can't work. */
+  refresh?: (signal?: AbortSignal) => Promise<LLMUsage | undefined>;
+}
+
+/** Where a chat's prompt cache stands, for the cache timer. Relative times, so a phone's clock does not matter. */
+export interface PromptCacheStatus {
+  remainingMs: number;
+  lifetimeMs: number;
+  /** How often it was kept warm since the last reply. */
+  refreshes: number;
+  /** How often it may be: 0 = not at all (or it stopped), -1 = no limit. */
+  refreshLimit: number;
+  /** The chat's prompt no longer starts with what was cached, so the next message cannot reuse all of it. */
+  changed: boolean;
 }
 
 /** Token usage statistics returned by the model */

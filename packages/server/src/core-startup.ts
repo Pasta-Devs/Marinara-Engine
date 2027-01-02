@@ -21,7 +21,7 @@ import { registerRoutes } from "./routes/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { seedDefaultPreset } from "./db/seed.js";
 import { seedProfessorMari } from "./db/seed-mari.js";
-import { seedDefaultConnection } from "./db/seed-connection.js";
+import { seedDefaultConnection, turnOffLeftoverNanoGptCaching } from "./db/seed-connection.js";
 import { linkConnectionAccounts } from "./services/storage/connection-accounts.storage.js";
 import { starSavedModels } from "./services/connections/model-stars.js";
 import { tellPermissionRefusals } from "./services/connections/provider-permission.js";
@@ -182,6 +182,7 @@ export async function openCore(app: FastifyInstance, core: CoreStart): Promise<v
   } else {
     await startup.phase("seed.connection", () => seedDefaultConnection(db));
   }
+  await startup.phase("migrate.nanogpt-caching", () => turnOffLeftoverNanoGptCaching(db));
   try {
     // Unlinked Models still work on their own copied credentials, so a failed link must not stop the boot.
     await startup.phase("migrate.connection-accounts", () => linkConnectionAccounts(db));

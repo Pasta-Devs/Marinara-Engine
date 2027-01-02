@@ -458,6 +458,7 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
           ...ctx.requestOptions(),
           onToken: ctx.streaming ? onToken : undefined,
           signal: generationSignal,
+          onPromptCached: undefined,
         }),
       ).catch((err: unknown) => {
         if (generationSignal.aborted || (err instanceof Error && err.name === "AbortError")) throw err;

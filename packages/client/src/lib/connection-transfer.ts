@@ -12,6 +12,7 @@ import {
   normalizeImagePromptInstructions,
   normalizeVideoPromptInstructions,
   parsePinnedModels,
+  predatesNanoGptCaching,
   resolveOpenAIImageQuality,
   shuffleWeightOf,
   PROVIDERS,
@@ -97,6 +98,7 @@ export type ConnectionTransferRow = {
   enableCaching?: unknown;
   anthropicExtendedCacheTtl?: unknown;
   cachingAtDepth?: unknown;
+  cacheKeepWarm?: unknown;
   isDefault?: unknown;
   fallbackForMain?: unknown;
   useForRandom?: unknown;
@@ -156,6 +158,7 @@ export type SafeConnectionExport = {
   enableCaching: boolean;
   anthropicExtendedCacheTtl: boolean;
   cachingAtDepth: number;
+  cacheKeepWarm: number;
   isDefault: boolean;
   fallbackForMain: boolean;
   useForRandom: boolean;
@@ -331,9 +334,10 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       randomWeight: shuffleWeightOf(value.randomWeight),
       defaultForAgents: false,
       fallbackForAgents: false,
-      enableCaching: asBoolean(value.enableCaching),
+      enableCaching: asBoolean(value.enableCaching) && !predatesNanoGptCaching(value),
       anthropicExtendedCacheTtl: asBoolean(value.anthropicExtendedCacheTtl),
       cachingAtDepth: asNonNegativeInteger(value.cachingAtDepth, 5),
+      cacheKeepWarm: value.cacheKeepWarm === -1 ? -1 : asNonNegativeInteger(value.cacheKeepWarm, 0),
       embeddingModel: stringOrEmpty(value.embeddingModel),
       embeddingBaseUrl: stringOrEmpty(value.embeddingBaseUrl),
       embeddingConnectionId: null,
@@ -419,6 +423,7 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
     enableCaching: asBoolean(connection.enableCaching),
     anthropicExtendedCacheTtl: asBoolean(connection.anthropicExtendedCacheTtl),
     cachingAtDepth: asNonNegativeInteger(connection.cachingAtDepth, 5),
+    cacheKeepWarm: connection.cacheKeepWarm === -1 ? -1 : asNonNegativeInteger(connection.cacheKeepWarm, 0),
     isDefault: asBoolean(connection.isDefault),
     fallbackForMain: asBoolean(connection.fallbackForMain),
     useForRandom: asBoolean(connection.useForRandom),
