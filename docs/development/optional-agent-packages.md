@@ -1077,9 +1077,13 @@ await api.registerRoutes(
 
 An official Agent ZIP can declare `contributions.contentPacks` in its v2 manifest. Each entry has `id`, `name`, `required`, `bytes` (index plus files) and `sha256` (index). Omit the field for ordinary Agents. For an Agent with packs, set `capabilityApi` to `{"major":1,"minor":885}` or a later 1.x version. Engines that do not recognize `contributions.contentPacks` skip the entire Agent in the catalog.
 
+Use 1 to 48 characters for the pack ID. Join groups of lowercase ASCII letters and digits with single hyphens (`city-art-2`). Give the pack a nonempty, single-line name of at most 100 characters. Write SHA-256 hashes as 64 lowercase hexadecimal digits.
+
 Publish `artifacts/content-packs/<agent>/<sha256>/index.json` and its files together on the matching Marinara-Agents branch. The index lists `files` with a relative `path`, byte count `bytes` and `sha256`.
 
 Keep each path to 160 characters or fewer, including the extension. Use only ASCII letters, digits, `_` and `-` in folder names and file stems. Separate folders with `/`. Use one dot before a lowercase extension (`.json`, `.png`, `.jpg`, `.jpeg`, `.gif` or `.webp`).
+
+The pack index occupies `index.json` at the root, so give any asset there a different name. Nested paths such as `cards/index.json` are fine. List at least one file and give each file a positive byte count. Each `.json` file must contain valid JSON. Image extensions must match the format, with both `.jpg` and `.jpeg` valid for JPEG.
 
 An Agent can declare up to 32 packs totaling 1 GiB. Each pack can contain up to 1,024 files of 16 MiB each. Keep the index within 512 KiB and the whole pack, including its index, within 256 MiB. Use distinct pack IDs and index hashes. File paths must be unique even when you ignore capitalization.
 
