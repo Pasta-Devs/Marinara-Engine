@@ -258,6 +258,19 @@ try {
       calls.some((c) => c.url.includes("/tasks/") || c.url.includes("catbox")),
       false,
     );
+    // It takes nothing beside the first frame, so the rest is left out and the clip is made all the same.
+    const sentBody = submissions()[0]!.body;
+    const more = { base64: png, mimeType: "image/png" };
+    await video({
+      lastFrameImage: more,
+      characterImages: [{ ...more, name: "Anna" }],
+      publicReferenceUpload: { enabled: true },
+    });
+    assert.deepEqual(submissions().at(-1)!.body, sentBody);
+    assert.equal(
+      calls.some((c) => c.url.includes("catbox")),
+      false,
+    );
   });
   await check("text-only Test Video route", async () => {
     await video({ referenceImage: null });
@@ -289,7 +302,6 @@ try {
       { resolution: "1080p" },
       { aspectRatio: "9:16" },
       { model: "seedance-2" },
-      { lastFrameImage: { base64: png, mimeType: "image/png" } },
       { referenceImage: { base64: "bad-data", mimeType: "image/png" } },
     ])
       await assert.rejects(video(patch));

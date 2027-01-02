@@ -17,15 +17,27 @@ import {
   runMediaGenerationRequest,
 } from "../image/image-generation-queue.js";
 import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
-import { fillSeeThroughPixels, resolveLocalBackendHeaders } from "../image/image-generation.js";
 import {
+  fillSeeThroughPixels,
+  fitNanoGPTReferences,
+  NANOGPT_MAX_REQUEST_BYTES,
+  resolveLocalBackendHeaders,
+} from "../image/image-generation.js";
+import {
+  COMFY_CHARACTER_SLOTS,
+  COMFY_LAST_FRAME_SLOT,
   COMFYUI_MAX_REFERENCE_IMAGES,
+  comfyVideoPictures,
   comfyWorkflowTakesReference,
   numberedComfyReferencePlaceholder,
 } from "../image/comfyui-reference-placeholders.js";
 import { fetchComfyUi } from "../image/comfyui-routes.js";
 import { buildAtlasCloudVideoRequest, runAtlasCloudPrediction } from "../media/atlas-cloud.js";
-import { adaptAtlasCloudVideoRequest, fetchAtlasCloudModelSchema } from "../media/atlas-cloud-video-schema.js";
+import {
+  adaptAtlasCloudVideoRequest,
+  atlasCloudVideoPictures,
+  fetchAtlasCloudModelSchema,
+} from "../media/atlas-cloud-video-schema.js";
 import {
   keptModelList,
   MODEL_LIST_MAX_BYTES,
@@ -68,7 +80,8 @@ import {
   mp4Result,
   stripDataUrl,
 } from "./hosted-video-request.js";
-import { generateKlingVideo } from "./kling-video.js";
+import { fitKlingPicture, generateKlingVideo } from "./kling-video.js";
+import { characterPictureNote, withPictureNote, XAI_PROMPT_MAX_LENGTH } from "./prompt-context.js";
 export type {
   VideoReferenceImage,
   VideoReferencePublicUploadOptions,
@@ -93,6 +106,47 @@ const XAI_POLL_INTERVAL_MS = readPositiveIntervalEnv("XAI_VIDEO_POLL_INTERVAL_MS
 const OPENROUTER_POLL_INTERVAL_MS = readPositiveIntervalEnv("OPENROUTER_VIDEO_POLL_INTERVAL_MS", 10_000);
 const NANOGPT_POLL_INTERVAL_MS = readPositiveIntervalEnv("NANOGPT_VIDEO_POLL_INTERVAL_MS", 5_000);
 const SEEDANCE_POLL_INTERVAL_MS = readPositiveIntervalEnv("SEEDANCE_VIDEO_POLL_INTERVAL_MS", 10_000);
+
+/** What a model takes beside the first frame of a clip. */
+interface VideoPictureLimits {
+  /** Whether the clip can end on a picture. */
+  lastFrame: boolean;
+  /** How many pictures of people go along with the first frame, without and with a last frame. */
+  people: number;
+  peopleWithLastFrame: number;
+  /** The longest clip with any of these, where that is shorter than without. */
+  maxSeconds?: number;
+}
+
+const FIRST_FRAME_ONLY: VideoPictureLimits = { lastFrame: false, people: 0, peopleWithLastFrame: 0 };
+/** Gemini Omni's limit for a clip between two pictures or with pictures of people, whichever service runs it. */
+const GEMINI_OMNI_PICTURES_MAX_SECONDS = 10;
+/** Six pictures in all. Google documents a last frame and pictures of people only apart from each other. */
+const GEMINI_OMNI_PICTURES: VideoPictureLimits = {
+  lastFrame: true,
+  people: 5,
+  peopleWithLastFrame: 0,
+  maxSeconds: GEMINI_OMNI_PICTURES_MAX_SECONDS,
+};
+/** docs.x.ai: only Grok Imagine Video 1.5 itself takes a last frame and references beside the first frame. */
+const XAI_PICTURES_MODEL = /^grok-imagine-video-1\.5(?:-preview|-2026-05-30)?$/i;
+const XAI_PICTURES: VideoPictureLimits = { lastFrame: true, people: 14, peopleWithLastFrame: 14 };
+const XAI_PICTURES_RESOLUTIONS = ["480p", "720p"];
+
+/** NanoGPT's models that take pictures of people beside a clip's frames, and how each wants to be asked. */
+const NANOGPT_PEOPLE_MODELS = new Map([
+  [
+    "pruna-ai/p-video-2-pro/text-to-video",
+    {
+      people: 8,
+      peopleWithLastFrame: 7,
+      modeField: "generation_mode",
+      // Its description names no tag, so these are plain words.
+      tag: (index: number) => `reference image ${index + 1}`,
+    },
+  ],
+  ["kling-4.0", { people: 9, peopleWithLastFrame: 0, modeField: "mode", tag: (index: number) => `@Image${index + 2}` }],
+]);
 
 type GoogleVeoImageEncoding = "inlineData" | "bytesBase64Encoded";
 type GoogleVeoResolution = "720p" | "1080p";
@@ -192,9 +246,107 @@ export function videoConnectionTakesReferencePicture(connection: {
 }
 
 /**
+ * What a connection's model takes beside a clip's first frame. Both generateVideo and `readVideoModelFit` read it here.
+ * OpenRouter, NanoGPT and Atlas Cloud publish it for each model; a ComfyUI workflow says it with its slots.
+ */
+async function readVideoPictureLimits(
+  service: string,
+  baseUrl: string,
+  apiKey: string,
+  request: Pick<VideoGenerationRequest, "comfyWorkflow" | "lastFrameImage" | "model" | "publicReferenceUpload">,
+): Promise<VideoPictureLimits> {
+  const model = request.model?.trim() ?? "";
+  if (runsGeminiOmni(service, model)) return GEMINI_OMNI_PICTURES;
+  const maxSeconds = /gemini-omni/i.test(model) ? GEMINI_OMNI_PICTURES_MAX_SECONDS : undefined;
+  switch (service) {
+    case "google_veo":
+      return { ...FIRST_FRAME_ONLY, lastFrame: true };
+    case "xai":
+      return XAI_PICTURES_MODEL.test(model || DEFAULT_XAI_VIDEO_MODEL) ? XAI_PICTURES : FIRST_FRAME_ONLY;
+    case "openrouter": {
+      const listed = (await fetchOpenRouterVideoModels(baseUrl, apiKey))?.get(
+        (model || DEFAULT_OPENROUTER_VIDEO_MODEL).toLowerCase(),
+      );
+      const lastFrame = !listed || listed.pictures === "first_and_last_frame";
+      return { ...FIRST_FRAME_ONLY, lastFrame, maxSeconds };
+    }
+    case "nanogpt": {
+      const listed = (await loadNanoGptVideoModels(baseUrl, apiKey))?.get(model.toLowerCase());
+      const { people, peopleWithLastFrame } = NANOGPT_PEOPLE_MODELS.get(model.toLowerCase()) ?? FIRST_FRAME_ONLY;
+      return { lastFrame: listed?.lastFrame === true, people, peopleWithLastFrame, maxSeconds };
+    }
+    case "atlas": {
+      const schema = await fetchAtlasCloudModelSchema(model || DEFAULT_ATLAS_CLOUD_VIDEO_MODEL);
+      return schema ? { ...atlasCloudVideoPictures(model, schema), maxSeconds } : FIRST_FRAME_ONLY;
+    }
+    case "seedance":
+      // Seedance reads pictures by public link only: one the picture has, or the temporary upload's.
+      return {
+        ...FIRST_FRAME_ONLY,
+        lastFrame:
+          !isToAPIsMediaUrl(baseUrl) &&
+          (request.publicReferenceUpload?.enabled === true || !!request.lastFrameImage?.url?.trim()),
+      };
+    case "kling": {
+      const limits = getKlingVideoModelLimits(model);
+      const pictures = limits?.picturesWithPeople ?? 0;
+      return {
+        lastFrame: limits?.lastFrame !== false,
+        people: Math.max(0, pictures - 1),
+        peopleWithLastFrame: Math.max(0, pictures - 2),
+      };
+    }
+    case "comfyui":
+    case "swarmui":
+      return comfyVideoPictures(request.comfyWorkflow ?? "", service === "swarmui");
+    default:
+      return FIRST_FRAME_ONLY;
+  }
+}
+
+/**
+ * The request with only the pictures its model takes, so that the clip is made where some can't go along. The last frame
+ * goes before pictures of people. Pictures of people are fitted to what Kling's models read, whichever service runs them.
+ */
+async function keepPicturesTheModelTakes(
+  service: string,
+  baseUrl: string,
+  apiKey: string,
+  request: VideoGenerationRequest,
+): Promise<VideoGenerationRequest> {
+  const { lastFrameImage, characterImages = [], model } = request;
+  if (!lastFrameImage && characterImages.length === 0) return request;
+  const limits = request.referenceImage
+    ? await untilAborted(readVideoPictureLimits(service, baseUrl, apiKey, request), request.signal)
+    : FIRST_FRAME_ONLY;
+  const lastFrame = limits.lastFrame ? lastFrameImage : null;
+  const people = characterImages.slice(0, lastFrame ? limits.peopleWithLastFrame : limits.people);
+  if (lastFrameImage && !lastFrame) {
+    logger.info("[video-gen/%s] %s can't end this clip on a picture, so it goes out without one", service, model);
+  }
+  if (people.length < characterImages.length) {
+    logger.info(
+      "[video-gen/%s] %s takes %d of this clip's %d character pictures; the others are left out",
+      service,
+      model,
+      people.length,
+      characterImages.length,
+    );
+  }
+  return {
+    ...request,
+    lastFrameImage: lastFrame,
+    characterImages: /kling/i.test(model ?? "") ? await Promise.all(people.map(fitKlingPicture)) : people,
+    ...((lastFrame || people.length > 0) && limits.maxSeconds
+      ? { durationSeconds: Math.min(limits.maxSeconds, request.durationSeconds) }
+      : {}),
+  };
+}
+
+/**
  * What the connection's own model makes of a clip that starts from a picture, read where generateVideo reads it when the
- * clip is made: the seconds it gives for the ones asked for, and whether the picture is the clip's first frame.
- * OpenRouter and Atlas Cloud publish this for each model.
+ * clip is made: the seconds it gives for the ones asked for, whether the picture is the clip's first frame, and which
+ * other pictures go along. OpenRouter, NanoGPT and Atlas Cloud publish this for each model.
  */
 export async function readVideoModelFit(connection: {
   source: string;
@@ -203,15 +355,22 @@ export async function readVideoModelFit(connection: {
   apiKey: string;
   model: string;
   comfyWorkflow?: string;
-}): Promise<{ fitSeconds: (seconds: number) => number; startsFromPicture: boolean }> {
+  publicReferenceUpload?: VideoReferencePublicUploadOptions | null;
+}): Promise<{
+  fitSeconds: (seconds: number) => number;
+  startsFromPicture: boolean;
+  pictures: VideoPictureLimits;
+}> {
   const { baseUrl, apiKey, model } = connection;
   const service = resolveVideoService(connection.source, connection.serviceHint);
+  const pictures = await readVideoPictureLimits(service, baseUrl, apiKey, connection);
   if (service === "openrouter") {
     const listed = (await fetchOpenRouterVideoModels(baseUrl, apiKey))?.get(model.trim().toLowerCase());
     const durations = openRouterVideoLimits(baseUrl, model)?.durations ?? [];
     return {
       fitSeconds: (seconds) => fitVideoDuration(seconds, durations),
       startsFromPicture: listed?.pictures !== "reference" && listed?.pictures !== "none",
+      pictures,
     };
   }
   if (service === "atlas") {
@@ -230,11 +389,13 @@ export async function readVideoModelFit(connection: {
       // A model without a length to choose has its own, which its schema doesn't say.
       fitSeconds: (seconds) => Number(requestBody(seconds).duration ?? seconds),
       startsFromPicture: ["image", "image_url", "images"].some((key) => key in requestBody(1)),
+      pictures,
     };
   }
   return {
     fitSeconds: (seconds) => seconds,
     startsFromPicture: videoConnectionTakesReferencePicture(connection),
+    pictures,
   };
 }
 
@@ -249,14 +410,19 @@ async function generatePrimaryVideo(
   requireProviderPermission(
     requestEndpoint({ provider: "video_generation", videoGenerationSource: resolvedService, baseUrl }),
   );
+  request = await keepPicturesTheModelTakes(resolvedService, baseUrl, apiKey, request);
   // A cut-out avatar or sprite starts the clip on white, not on the colour its old backdrop left behind (#12295).
   // ponytail: Seedance downloads a picture with a public link itself, as saved; upload the filled copy if it matters.
-  const [referenceImage, lastFrameImage] = await Promise.all(
-    [request.referenceImage, request.lastFrameImage].map(
-      async (image) => image && { ...image, base64: await fillSeeThroughPixels(image.base64, 255) },
-    ),
-  );
-  request = { ...request, referenceImage, lastFrameImage };
+  const fill = async <T extends VideoReferenceImage>(image: T): Promise<T> => ({
+    ...image,
+    base64: await fillSeeThroughPixels(image.base64, 255),
+  });
+  const [referenceImage, lastFrameImage, characterImages] = await Promise.all([
+    request.referenceImage && fill(request.referenceImage),
+    request.lastFrameImage && fill(request.lastFrameImage),
+    Promise.all((request.characterImages ?? []).map(fill)),
+  ]);
+  request = { ...request, referenceImage, lastFrameImage, characterImages };
   if (runsGeminiOmni(resolvedService, request.model)) {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateGeminiOmniVideo(baseUrl, apiKey, { ...request, signal }),
@@ -476,6 +642,8 @@ export function resolveComfyUiVideoWorkflowPlaceholders(
     height: number;
     referenceImageName?: string;
     referenceImageBase64?: string;
+    /** What goes into the slots for the last frame and for pictures of people, by placeholder. */
+    otherPictures?: Record<string, string>;
   },
 ): unknown {
   const ltxDirectorPrompt = resolveLtxDirectorPromptInput(request);
@@ -507,7 +675,23 @@ export function resolveComfyUiVideoWorkflowPlaceholders(
       replacements[numberedComfyReferencePlaceholder("reference_image", index)] = runtime.referenceImageBase64;
     }
   }
-  return replaceComfyUiVideoPlaceholders(workflow, replacements);
+  return replaceComfyUiVideoPlaceholders(workflow, { ...replacements, ...runtime.otherPictures });
+}
+
+/**
+ * The picture for each slot a workflow has beside the first frame. A slot without a picture of its own gets the nearest
+ * there is, so the workflow works for every clip: the last frame is then the first, a person the last of the people.
+ */
+function comfyOtherPictures(request: VideoGenerationRequest) {
+  const { referenceImage, lastFrameImage, characterImages = [] } = request;
+  if (!referenceImage) return [];
+  return [
+    { slot: COMFY_LAST_FRAME_SLOT, picture: lastFrameImage ?? referenceImage },
+    ...COMFY_CHARACTER_SLOTS.map((slot, index) => ({
+      slot,
+      picture: characterImages[Math.min(index, characterImages.length - 1)] ?? referenceImage,
+    })),
+  ].filter(({ slot }) => request.comfyWorkflow?.includes(slot.data) || request.comfyWorkflow?.includes(slot.name));
 }
 
 function comfyUiVideoFetch(
@@ -649,9 +833,9 @@ export function buildSwarmUiVideoGenerationBody(
 ): Record<string, unknown> {
   const workflowText = request.comfyWorkflow?.trim();
   if (!workflowText) throw new Error("SwarmUI video generation requires an API-format workflow");
-  if (/%reference_image_name(?:_0[1-4])?%/.test(workflowText)) {
+  if (/%(?:reference_image_name(?:_0[1-4])?|last_frame_image_name|character_image_name_0[1-4])%/.test(workflowText)) {
     throw new Error(
-      "SwarmUI workflows must use %reference_image% placeholders; backend-local filenames cannot be distributed safely.",
+      "SwarmUI workflows must use %reference_image%, %last_frame_image% and %character_image_01% placeholders, not the _name ones; backend-local filenames cannot be distributed safely.",
     );
   }
   let workflow: unknown;
@@ -673,6 +857,9 @@ export function buildSwarmUiVideoGenerationBody(
     width: dimensions.width,
     height: dimensions.height,
     referenceImageBase64: request.referenceImage ? stripDataUrl(request.referenceImage.base64) : undefined,
+    otherPictures: Object.fromEntries(
+      comfyOtherPictures(request).map(({ slot, picture }) => [slot.data, stripDataUrl(picture.base64)]),
+    ),
   });
   return {
     session_id: sessionId,
@@ -712,9 +899,10 @@ async function generateSwarmUiVideo(
   const sessionId = await createSwarmUiVideoSession(base, apiKey, request.signal, request.customHeaders);
   const body = buildSwarmUiVideoGenerationBody(request, sessionId);
   const debugBody: Record<string, unknown> = { ...body, session_id: "[session]" };
-  if (request.referenceImage && typeof debugBody.comfyworkflowraw === "string") {
+  for (const image of [request.referenceImage, request.lastFrameImage, ...(request.characterImages ?? [])]) {
+    if (!image || typeof debugBody.comfyworkflowraw !== "string") continue;
     debugBody.comfyworkflowraw = debugBody.comfyworkflowraw.replaceAll(
-      stripDataUrl(request.referenceImage.base64),
+      stripDataUrl(image.base64),
       "[redacted reference image]",
     );
   }
@@ -792,6 +980,14 @@ async function generateComfyUiVideo(
         ? { width: 1920, height: 1080 }
         : { width: 1280, height: 720 };
   const dimensions = request.aspectRatio === "9:16" ? { width: landscape.height, height: landscape.width } : landscape;
+  const uploadedNames = new Map<string, string>();
+  const upload = async (picture: VideoReferenceImage): Promise<string> => {
+    const known = uploadedNames.get(picture.base64);
+    if (known) return known;
+    const name = await uploadComfyUiVideoReference(base, picture, request.signal, extraHeaders);
+    uploadedNames.set(picture.base64, name);
+    return name;
+  };
   let referenceImageName: string | undefined;
   const referenceImageNamePlaceholders = [
     "%reference_image_name%",
@@ -803,7 +999,12 @@ async function generateComfyUiVideo(
     request.referenceImage &&
     referenceImageNamePlaceholders.some((placeholder) => workflowText.includes(placeholder))
   ) {
-    referenceImageName = await uploadComfyUiVideoReference(base, request.referenceImage, request.signal, extraHeaders);
+    referenceImageName = await upload(request.referenceImage);
+  }
+  const otherPictures: Record<string, string> = {};
+  for (const { slot, picture } of comfyOtherPictures(request)) {
+    otherPictures[slot.data] = stripDataUrl(picture.base64);
+    if (workflowText.includes(slot.name)) otherPictures[slot.name] = await upload(picture);
   }
   const resolvedWorkflow = resolveComfyUiVideoWorkflowPlaceholders(workflow, request, {
     seed: Math.floor(Math.random() * 2 ** 32),
@@ -811,6 +1012,7 @@ async function generateComfyUiVideo(
     height: dimensions.height,
     referenceImageName,
     referenceImageBase64: request.referenceImage ? stripDataUrl(request.referenceImage.base64) : undefined,
+    otherPictures,
   });
   if (["%global_prompt%", "%local_prompts%", "%segment_lengths%"].some((value) => workflowText.includes(value))) {
     const ltxDirectorPrompt = resolveLtxDirectorPromptInput(request);
@@ -885,7 +1087,25 @@ async function generateComfyUiVideo(
   }
 }
 
+/** Gemini Omni's answer when it refuses what a request holds or its clip fails. */
+class GeminiOmniNoClipError extends Error {}
+
 async function generateGeminiOmniVideo(
+  baseUrl: string,
+  apiKey: string,
+  request: VideoGenerationRequest,
+): Promise<VideoGenerationResult> {
+  try {
+    return await requestGeminiOmniVideo(baseUrl, apiKey, request);
+  } catch (err) {
+    // Google may refuse a picture of a person that it takes as a first frame.
+    if (!(err instanceof GeminiOmniNoClipError) || !request.characterImages?.length) throw err;
+    logger.warn(err, "[video-gen/gemini-omni] No clip with the character pictures; asking once more without them");
+    return requestGeminiOmniVideo(baseUrl, apiKey, { ...request, characterImages: [] });
+  }
+}
+
+async function requestGeminiOmniVideo(
   baseUrl: string,
   apiKey: string,
   request: VideoGenerationRequest,
@@ -893,14 +1113,22 @@ async function generateGeminiOmniVideo(
   if (!apiKey.trim()) throw new Error("Gemini Omni requires a Google AI Studio API key");
   const endpoint = buildGeminiInteractionsUrl(baseUrl);
   const model = request.model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL;
-  const input = request.referenceImage
+  const { referenceImage, lastFrameImage, characterImages: people = [] } = request;
+  const note = [
+    (lastFrameImage || people.length > 0) && "Image 1 is the first frame.",
+    lastFrameImage && "Image 2 is the last frame.",
+    characterPictureNote(people, (index) => `Image ${index + 2}`),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const input = referenceImage
     ? [
-        {
+        ...[referenceImage, ...(lastFrameImage ? [lastFrameImage] : []), ...people].map((image) => ({
           type: "image",
-          data: stripDataUrl(request.referenceImage.base64),
-          mime_type: request.referenceImage.mimeType,
-        },
-        { type: "text", text: request.prompt },
+          data: stripDataUrl(image.base64),
+          mime_type: image.mimeType,
+        })),
+        { type: "text", text: withPictureNote(request.prompt, note) },
       ]
     : request.prompt;
 
@@ -915,12 +1143,21 @@ async function generateGeminiOmniVideo(
       // Google puts only clips up to 4 MB in the answer itself. Another address may not serve files, so it is not asked.
       ...(isAtHost(endpoint, "googleapis.com") ? { delivery: "uri" } : {}),
     },
-    generation_config: {
-      video_config: {
-        task: request.referenceImage ? "image_to_video" : "text_to_video",
-      },
-    },
+    // With pictures of people, Google works out what each picture is for from the prompt.
+    ...(people.length > 0
+      ? {}
+      : { generation_config: { video_config: { task: referenceImage ? "image_to_video" : "text_to_video" } } }),
   };
+  logDebugOverride(
+    request.debugMode === true || isDebugAgentsEnabled(),
+    "[video-gen/gemini-omni] final request payload:\n%s",
+    debugJson({
+      ...body,
+      input: Array.isArray(input)
+        ? input.map((part) => ("data" in part ? { ...part, data: "[redacted reference image]" } : part))
+        : input,
+    }),
+  );
 
   const res = await publicHttpsFetch(
     endpoint,
@@ -935,7 +1172,9 @@ async function generateGeminiOmniVideo(
 
   const text = await res.text();
   if (!res.ok) {
-    throw googleVideoError("Gemini Omni", endpoint, model, res.status, text);
+    const error = googleVideoError("Gemini Omni", endpoint, model, res.status, text);
+    // A wrong key, a rate limit or an outage is no answer to the pictures.
+    throw res.status === 400 ? new GeminiOmniNoClipError(error.message) : error;
   }
 
   let json: unknown;
@@ -952,7 +1191,7 @@ async function generateGeminiOmniVideo(
   const uri = findGeminiOmniVideoUri(json);
   if (!uri) {
     logger.debug("[video-gen/gemini-omni] response without MP4: %s", text.slice(0, 2000));
-    throw new Error("Gemini Omni response did not include a video/mp4 payload");
+    throw new GeminiOmniNoClipError("Gemini Omni response did not include a video/mp4 payload");
   }
   return downloadGeminiOmniVideo(uri, endpoint, apiKey, request.signal);
 }
@@ -998,7 +1237,7 @@ async function downloadGeminiOmniVideo(
       throw new Error(`Gemini Omni clip check returned non-JSON response: ${text.slice(0, 300)}`);
     }
     if (file.state === "FAILED") {
-      throw new Error(`Gemini Omni could not finish the clip: ${formatOperationError(file.error)}`);
+      throw new GeminiOmniNoClipError(`Gemini Omni could not finish the clip: ${formatOperationError(file.error)}`);
     }
     if (file.state !== "PROCESSING") break;
     await delayWithSignal(GOOGLE_VEO_POLL_INTERVAL_MS, signal);
@@ -1119,16 +1358,36 @@ async function generateXaiVideo(
   if (!apiKey.trim()) throw new Error("xAI video generation requires an xAI API key");
   const model = request.model?.trim() || DEFAULT_XAI_VIDEO_MODEL;
   const startUrl = buildXaiVideosUrl(baseUrl, "videos/generations");
+  const people = request.characterImages ?? [];
+  const resolution = request.resolution || DEFAULT_XAI_VIDEO_RESOLUTION;
   const body: Record<string, unknown> = {
     model,
-    prompt: request.prompt,
+    // The first frame is <IMAGE_0>.
+    prompt: withPictureNote(
+      request.prompt,
+      characterPictureNote(people, (index) => `<IMAGE_${index + 1}>`),
+      XAI_PROMPT_MAX_LENGTH,
+    ),
     duration: Math.min(15, Math.max(1, Math.trunc(request.durationSeconds))),
     aspect_ratio: request.aspectRatio,
-    resolution: request.resolution || DEFAULT_XAI_VIDEO_RESOLUTION,
+    resolution:
+      request.lastFrameImage || people.length > 0 ? fitResolution(resolution, XAI_PICTURES_RESOLUTIONS) : resolution,
   };
   if (request.referenceImage) {
     body.image = { url: referenceImageToDataUri(request.referenceImage) };
   }
+  if (request.lastFrameImage) body.last_frame = { url: referenceImageToDataUri(request.lastFrameImage) };
+  if (people.length > 0) body.reference_images = people.map((image) => ({ url: referenceImageToDataUri(image) }));
+  logDebugOverride(
+    request.debugMode === true || isDebugAgentsEnabled(),
+    "[video-gen/xai] final request payload:\n%s",
+    debugJson({
+      ...body,
+      ...(body.image ? { image: "[redacted reference image]" } : {}),
+      ...(body.last_frame ? { last_frame: "[redacted reference image]" } : {}),
+      ...(body.reference_images ? { reference_images: "[redacted reference images]" } : {}),
+    }),
+  );
 
   const started = await publicHttpsFetch(
     startUrl,
@@ -1440,12 +1699,26 @@ function nanoGptVideoListUrl(baseUrl: string): string {
   return url.toString();
 }
 
-/** The sizes NanoGPT lists for each video model, as plain values or as the options of a menu. */
-const nanoGptVideoResolutions = keptModelList("video-gen/nanogpt", (entry) => {
-  const { resolution } = asRecord(asRecord(entry.supported_parameters).parameters);
-  const { enum: values, options } = asRecord(resolution);
-  return readStrings(values ?? (Array.isArray(options) ? options.map((option) => asRecord(option).value) : []));
+/** What NanoGPT lists for each video model. Its sizes are plain values or the options of a menu. */
+const nanoGptVideoModels = keptModelList("video-gen/nanogpt", (entry) => {
+  const supported = asRecord(entry.supported_parameters);
+  const parameters = asRecord(supported.parameters);
+  const { enum: values, options } = asRecord(parameters.resolution);
+  return {
+    resolutions: readStrings(values ?? (Array.isArray(options) ? options.map((option) => asRecord(option).value) : [])),
+    // Each model has its own name for the field, and this one as another name where it takes the picture itself.
+    lastFrame: Object.entries(parameters).some(
+      ([name, field]) =>
+        name === "lastImageDataUrl" || readStrings(asRecord(field).aliases).includes("lastImageDataUrl"),
+    ),
+    promptMaxLength: typeof supported.max_prompt_characters === "number" ? supported.max_prompt_characters : null,
+  };
 });
+
+const loadNanoGptVideoModels = (baseUrl: string, apiKey: string) =>
+  nanoGptVideoModels.load(nanoGptVideoListUrl(baseUrl), () =>
+    requestNanoGptVideoModels(baseUrl, apiKey, AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS)),
+  );
 
 export async function fetchNanoGptVideoModels(
   baseUrl: string,
@@ -1475,29 +1748,59 @@ async function generateNanoGptVideo(
   const model = request.model?.trim();
   if (!model) throw new Error("NanoGPT video generation requires a selected video model");
 
-  const body: Record<string, unknown> = {
+  const { referenceImage, lastFrameImage, characterImages: people = [] } = request;
+  const listed =
+    request.resolution || lastFrameImage || people.length > 0
+      ? (await untilAborted(loadNanoGptVideoModels(baseUrl, apiKey), request.signal))?.get(model.toLowerCase())
+      : undefined;
+  let body: Record<string, unknown> = {
     model,
     prompt: request.prompt,
     duration: `${Math.max(1, Math.trunc(request.durationSeconds))}s`,
     aspect_ratio: request.aspectRatio,
   };
   if (request.resolution) {
-    const listed = await untilAborted(
-      nanoGptVideoResolutions.load(nanoGptVideoListUrl(baseUrl), () =>
-        requestNanoGptVideoModels(baseUrl, apiKey, AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS)),
-      ),
-      request.signal,
-    );
     body.resolution =
-      fitResolution(request.resolution, listed?.get(model.toLowerCase()) ?? []) ??
+      fitResolution(request.resolution, listed?.resolutions ?? []) ??
       (request.resolution === "768p" ? "720p" : request.resolution);
   }
-  if (request.referenceImage) body.imageDataUrl = referenceImageToDataUri(request.referenceImage);
-  const debugBody = request.referenceImage ? { ...body, imageDataUrl: "[redacted reference image]" } : body;
+  const firstFrameOnly = referenceImage ? { ...body, imageDataUrl: referenceImageToDataUri(referenceImage) } : body;
+  const asksForPeople = people.length > 0 ? NANOGPT_PEOPLE_MODELS.get(model.toLowerCase()) : undefined;
+  if (asksForPeople) {
+    body.prompt = withPictureNote(
+      request.prompt,
+      characterPictureNote(people, asksForPeople.tag),
+      listed?.promptMaxLength,
+    );
+    body[asksForPeople.modeField] = "reference-to-video";
+  }
+  if (referenceImage && (lastFrameImage || asksForPeople)) {
+    const pictures = [referenceImage, ...(lastFrameImage ? [lastFrameImage] : []), ...people];
+    // Kling reads only JPEG and PNG.
+    const [first, ...others] = await fitNanoGPTReferences(body, pictures.map(referenceImageToDataUri), "jpeg");
+    body.imageDataUrl = first;
+    if (lastFrameImage) body.lastImageDataUrl = others.shift();
+    if (asksForPeople) body.referenceImages = others;
+    if (Buffer.byteLength(JSON.stringify(body)) > NANOGPT_MAX_REQUEST_BYTES) {
+      if (lastFrameImage && asksForPeople) {
+        logger.warn("[video-gen/nanogpt] Together the pictures pass NanoGPT's 4 MB limit; leaving the people out");
+        return generateNanoGptVideo(baseUrl, apiKey, { ...request, characterImages: [] });
+      }
+      logger.warn("[video-gen/nanogpt] Together the pictures pass NanoGPT's 4 MB limit; sending the first frame alone");
+      body = firstFrameOnly;
+    }
+  } else {
+    body = firstFrameOnly;
+  }
   logDebugOverride(
     request.debugMode === true || isDebugAgentsEnabled(),
     "[video-gen/nanogpt] final request payload:\n%s",
-    debugJson(debugBody),
+    debugJson({
+      ...body,
+      ...(body.imageDataUrl ? { imageDataUrl: "[redacted reference image]" } : {}),
+      ...(body.lastImageDataUrl ? { lastImageDataUrl: "[redacted reference image]" } : {}),
+      ...(body.referenceImages ? { referenceImages: "[redacted reference images]" } : {}),
+    }),
   );
 
   const started = await publicHttpsFetch(
@@ -1696,16 +1999,21 @@ async function generateAtlasCloudVideo(
   apiKey: string,
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
-  const referenceImageDataUrl = request.referenceImage
-    ? `data:${request.referenceImage.mimeType};base64,${stripDataUrl(request.referenceImage.base64)}`
-    : undefined;
+  const { referenceImage, lastFrameImage, characterImages: people = [] } = request;
+  // Atlas Cloud numbers the pictures with the frames first.
+  const firstPerson = lastFrameImage ? 3 : 2;
   const requestInput = {
     model: request.model?.trim() || DEFAULT_ATLAS_CLOUD_VIDEO_MODEL,
-    prompt: request.prompt,
+    prompt: withPictureNote(
+      request.prompt,
+      characterPictureNote(people, (index) => `@image_${firstPerson + index}`),
+    ),
     durationSeconds: request.durationSeconds,
     aspectRatio: request.aspectRatio,
     resolution: request.resolution === "768p" ? undefined : request.resolution,
-    referenceImageDataUrl,
+    referenceImageDataUrl: referenceImage ? referenceImageToDataUri(referenceImage) : undefined,
+    lastFrameImageDataUrl: lastFrameImage ? referenceImageToDataUri(lastFrameImage) : undefined,
+    characterImageDataUrls: people.map(referenceImageToDataUri),
     modelOptions: request.atlasModelOptions,
   };
   // Atlas Cloud models do not share one input shape; fit the request to the model's published schema when it has one.

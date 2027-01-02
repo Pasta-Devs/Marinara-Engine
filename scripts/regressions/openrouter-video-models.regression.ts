@@ -46,6 +46,7 @@ const models = [
   listed("tbc/mischief-2", [5, 10, 15], ["768p"], both, true),
   listed("minimax/hailuo-3", seconds(5, 15), ["2K"], both, true),
   listed("google/veo-3.1", [4, 6, 8], ["720p", "1080p", "4K"], both, true),
+  listed("google/gemini-omni-1.2-flash", seconds(3, 15), ["720p"], both, false),
   listed("minimax/hailuo-2.3", [6, 10], ["1080p"], ["first_frame"], false, { supported_aspect_ratios: ["16:9"] }),
 ];
 const needsAClip = listed("runway/aleph-2", null, null, both, false, { required_input_modalities: ["video"] });
@@ -212,6 +213,8 @@ try {
     ["minimax/hailuo-3", 8, "720p", 8, "2K", both, false],
     ["google/veo-3.1", 10, "768p", 8, "720p", both, false],
     ["google/veo-3.1", 5, "1080p", 4, "1080p", both, false],
+    // Its list says 15 seconds, but Google makes at most ten between two pictures.
+    ["google/gemini-omni-1.2-flash", 15, "720p", 10, "720p", both, undefined],
     ["future/video", 25, "1080p", 25, "1080p", both, false],
   ] as const) {
     const body = await sentRequest("https://openrouter.ai/api/v1", model, duration, resolution);
@@ -224,6 +227,20 @@ try {
     // Muse Video takes a picture only as a reference.
     assert.equal((body.input_references as unknown[] | undefined)?.length, frames ? undefined : 1, model);
   }
+  // OpenRouter takes no pictures of people beside the frames, and a clip that has them goes out as one without.
+  const frame = { base64: "iVBORw0KGgo=", mimeType: "image/png" } as const;
+  const framesOnly = await sentRequest("https://openrouter.ai/api/v1", "google/veo-3.1", 8, "720p");
+  await generateVideo("openrouter", "https://openrouter.ai/api/v1", "fixture-key", "openrouter", {
+    model: "google/veo-3.1",
+    prompt: "rain above a forest",
+    durationSeconds: 8,
+    aspectRatio: "9:16",
+    resolution: "720p",
+    referenceImage: frame,
+    lastFrameImage: frame,
+    characterImages: [{ ...frame, name: "Anna" }],
+  });
+  assert.deepEqual(requests.filter((entry) => entry.body).at(-1)!.body, framesOnly);
   const landscapeOnly = await sentRequest("https://openrouter.ai/api/v1", "minimax/hailuo-2.3", 8, "720p");
   assert.ok(!("aspect_ratio" in landscapeOnly), "a shape the model has not got is left out");
   // A cut-out sprite starts the clip on white, not on the backdrop colour left in its see-through pixels (#12295).

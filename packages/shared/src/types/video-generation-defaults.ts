@@ -51,6 +51,8 @@ export interface KlingVideoDefaults {
 export interface KlingVideoModelLimits extends VideoModelLimits {
   /** Whether a clip can also end on a picture. */
   lastFrame: boolean;
+  /** How many pictures go along with pictures of people, frames included; 0 where such pictures can't join a frame. */
+  picturesWithPeople: number;
   /** The longest prompt in characters, for a model short enough to reach it. */
   promptMaxLength: number | null;
 }

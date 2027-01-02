@@ -8,11 +8,13 @@ import {
   resolveKlingVideoModelDefaults,
   type VideoGenerationRequest,
   type VideoGenerationResult,
+  type VideoReferenceImage,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled, readPositiveIntervalEnv } from "../../config/runtime-config.js";
 import { debugJson, logDebugOverride, logger } from "../../lib/logger.js";
 import { trimmedStringOrNull as readString } from "../../utils/large-json.js";
 import { publicHttpsFetch } from "../../utils/security.js";
+import { getSharp } from "../../utils/sharp.js";
 import {
   delayWithSignal,
   downloadHostedVideo,
@@ -23,12 +25,15 @@ import {
   MAX_VIDEO_API_RESPONSE_BYTES,
   stripDataUrl,
 } from "./hosted-video-request.js";
-import { limitSceneVideoPromptForProvider } from "./prompt-context.js";
+import { characterPictureNote, limitSceneVideoPromptForProvider, withPictureNote } from "./prompt-context.js";
 
 const KLING_POLL_INTERVAL_MS = readPositiveIntervalEnv("KLING_VIDEO_POLL_INTERVAL_MS", 10_000);
 /** How many times Marinara asks about a clip, or for it, before a failure that could pass by itself counts. */
 const KLING_ATTEMPTS = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Kling takes only pictures of at least this many pixels a side, and at most this much longer than they are wide. */
+const SHORTEST_PICTURE_SIDE = 300;
+const LONGEST_PICTURE_SHAPE = 2.5;
 
 /** What Kling's error numbers mean for the player, as first number, last number and sentence. */
 const KLING_ERROR_MEANINGS: Array<[number, number, string]> = [
@@ -61,7 +66,7 @@ function klingUrl(baseUrl: string, path: string): string {
   return joinHostedVideoUrl(
     baseUrl,
     DEFAULT_KLING_VIDEO_BASE_URL,
-    /\/(?:(?:text|image)-to-video|tasks|account)(?:\/.*)?$/i,
+    /\/(?:(?:text|image)-to-video|omni-video|tasks|account)(?:\/.*)?$/i,
     path,
   );
 }
@@ -136,6 +141,29 @@ export async function checkKlingKey(baseUrl: string, apiKey: string, signal?: Ab
   await klingRequest(url.toString(), apiKey, { method: "GET" }, signal);
 }
 
+/** A picture too narrow or too small for Kling's models, such as a cut-out of someone standing, set on a white card. */
+export async function fitKlingPicture<T extends VideoReferenceImage>(image: T): Promise<T> {
+  const sharpFn = await getSharp();
+  if (!sharpFn) return image;
+  try {
+    const source = Buffer.from(stripDataUrl(image.base64), "base64");
+    const { width, height } = (await sharpFn(source).metadata()).autoOrient;
+    const cardWidth = Math.max(SHORTEST_PICTURE_SIDE, width, Math.ceil(height / LONGEST_PICTURE_SHAPE));
+    const cardHeight = Math.max(SHORTEST_PICTURE_SIDE, height, Math.ceil(width / LONGEST_PICTURE_SHAPE));
+    if (cardWidth === width && cardHeight === height) return image;
+    const card = await sharpFn(source)
+      .autoOrient()
+      .flatten({ background: "#ffffff" })
+      .resize(cardWidth, cardHeight, { fit: "contain", background: "#ffffff" })
+      .png()
+      .toBuffer();
+    return { ...image, base64: card.toString("base64"), mimeType: "image/png" };
+  } catch (err) {
+    logger.warn(err, "[video-gen/kling] Could not fit a character picture to Kling's shapes, sending it as it is");
+    return image;
+  }
+}
+
 export async function generateKlingVideo(
   baseUrl: string,
   apiKey: string,
@@ -143,17 +171,20 @@ export async function generateKlingVideo(
 ): Promise<VideoGenerationResult> {
   const model = request.model?.trim() || DEFAULT_KLING_VIDEO_MODEL;
   const limits = getKlingVideoModelLimits(model);
-  const prompt = limitSceneVideoPromptForProvider(request.prompt, limits?.promptMaxLength ?? null);
+  const people = request.characterImages ?? [];
+  // None of the at most nine IDs is part of another one's, which Kling asks for.
+  const personId = (index: number) => `person_${index + 1}`;
+  const prompt = withPictureNote(
+    limitSceneVideoPromptForProvider(request.prompt, limits?.promptMaxLength ?? null),
+    characterPictureNote(people, (index) => `@${personId(index)}`),
+  );
   const { durationSeconds, aspectRatio, resolution } = resolveKlingVideoModelDefaults(model, {
     durationSeconds: Math.max(1, Math.trunc(request.durationSeconds)),
     aspectRatio: request.aspectRatio,
     resolution: request.resolution ?? DEFAULT_KLING_VIDEO_DEFAULTS.resolution,
   });
   const firstFrame = request.referenceImage;
-  const lastFrame = firstFrame && limits?.lastFrame !== false ? request.lastFrameImage : null;
-  if (request.lastFrameImage && !lastFrame) {
-    logger.info("[video-gen/kling] %s takes no last frame, so this clip goes out without one", model);
-  }
+  const lastFrame = request.lastFrameImage;
 
   const settings = { duration: durationSeconds, resolution };
   const options = { watermark_info: { enabled: false } };
@@ -164,13 +195,15 @@ export async function generateKlingVideo(
           contents: [
             { type: "prompt", text: prompt },
             { type: "first_frame", url: picture(firstFrame) },
+            ...people.map((image, index) => ({ type: "refer_image", url: picture(image), id: personId(index) })),
             ...(lastFrame ? [{ type: "last_frame", url: picture(lastFrame) }] : []),
           ],
           settings,
           options,
         }
       : { prompt, settings: { ...settings, aspect_ratio: aspectRatio }, options };
-  const startUrl = klingUrl(baseUrl, `${firstFrame ? "image" : "text"}-to-video/${encodeURIComponent(model)}`);
+  const kind = people.length > 0 ? "omni-video" : firstFrame ? "image-to-video" : "text-to-video";
+  const startUrl = klingUrl(baseUrl, `${kind}/${encodeURIComponent(model)}`);
   logDebugOverride(
     request.debugMode === true || isDebugAgentsEnabled(),
     "[video-gen/kling] final request to %s:\n%s",

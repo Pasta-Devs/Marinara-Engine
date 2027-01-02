@@ -5,6 +5,7 @@ import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 // A video may have 2 MB here, which lets a video's history have about 3.7 MB. Read when the server code loads.
 process.env.VIDEO_GEN_MAX_RESPONSE_BYTES = String(2 * 1024 * 1024);
+process.env.LOG_LEVEL = "silent";
 const { generateImage } = await import("../../../packages/server/src/services/image/image-generation.js");
 const { resolveConnectionImageDefaults } =
   await import("../../../packages/server/src/services/image/image-generation-defaults.js");
@@ -69,6 +70,8 @@ let historyBytes = 3 * 1024 * 1024;
 let failing = false;
 const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(12)]);
 const requests: Array<{ url: string; method: string; headers: Record<string, string | undefined> }> = [];
+const uploads: string[] = [];
+let lastPrompt = "";
 const server = await startFakeProvider((request, response, body) => {
   requests.push({
     url: request.url!,
@@ -91,6 +94,7 @@ const server = await startFakeProvider((request, response, body) => {
     response.statusCode = 503;
     response.end();
   } else if (route === "/prompt" && posted) {
+    lastPrompt = body;
     response.end(JSON.stringify({ prompt_id: body.includes("VideoNode") ? "video" : "image" }));
   } else if (route === "/history/image") {
     response.end(
@@ -112,7 +116,10 @@ const server = await startFakeProvider((request, response, body) => {
       }),
     );
   } else if (route === "/upload/image" && posted) {
-    response.end(JSON.stringify({ name: "uploaded.png" }));
+    // A fixture picture whose bytes are a word is saved under that word.
+    const word = /\r\n\r\n([a-z]+)\r\n/u.exec(body)?.[1];
+    if (word) uploads.push(word);
+    response.end(JSON.stringify({ name: word ? `${word}.png` : "uploaded.png" }));
   } else if (route.startsWith("/view?")) {
     const video = route.includes("out.mp4");
     response.setHeader("content-type", video ? "video/mp4" : "image/png");
@@ -167,6 +174,76 @@ try {
       customHeaders: validHeaders,
     });
   const urlsSince = (start: number) => requests.slice(start).map(({ url }) => url.replace(/\?.*/u, ""));
+
+  // A workflow's slots for a last frame and for people get their own pictures, or else the nearest there is, and each
+  // picture is uploaded once.
+  {
+    const word = (text: string) => ({
+      base64: Buffer.from(text).toString("base64"),
+      mimeType: "image/png" as const,
+    });
+    const slots = {
+      first: "%reference_image_name%",
+      second: "%reference_image_name_02%",
+      last: "%last_frame_image_name%",
+      lastData: "%last_frame_image%",
+      one: "%character_image_name_01%",
+      two: "%character_image_name_02%",
+      four: "%character_image_name_04%",
+      fourData: "%character_image_04%",
+      oneData: "%character_image_01%",
+    };
+    const fill = async (workflowSlots: Record<string, string>, pictures: object) => {
+      uploads.length = 0;
+      await generateVideo("comfyui", server.origin, "fixture-key", "comfyui", {
+        prompt: "a bowl of spaghetti",
+        durationSeconds: 2,
+        aspectRatio: "16:9",
+        referenceImage: word("first"),
+        comfyWorkflow: JSON.stringify({
+          1: { class_type: "VideoNode", inputs: { ...workflowSlots, text: "%prompt%" } },
+        }),
+        customHeaders: validHeaders,
+        ...pictures,
+      });
+      const { text, ...inputs } = JSON.parse(lastPrompt).prompt[1].inputs;
+      assert.equal(text, "a bowl of spaghetti", "ComfyUI gets no line about the pictures");
+      return inputs;
+    };
+    const data = (text: string) => word(text).base64;
+    const people = [
+      { ...word("anna"), name: "Anna" },
+      { ...word("ben"), name: "Ben" },
+    ];
+    const own = { first: "first.png", second: "first.png" };
+    assert.deepEqual(await fill(slots, { lastFrameImage: word("last"), characterImages: people }), {
+      ...own,
+      last: "last.png",
+      lastData: data("last"),
+      one: "anna.png",
+      two: "ben.png",
+      four: "ben.png",
+      fourData: data("ben"),
+      oneData: data("anna"),
+    });
+    assert.deepEqual(uploads, ["first", "last", "anna", "ben"]);
+    assert.deepEqual(await fill(slots, {}), {
+      ...own,
+      last: "first.png",
+      lastData: data("first"),
+      one: "first.png",
+      two: "first.png",
+      four: "first.png",
+      fourData: data("first"),
+      oneData: data("first"),
+    });
+    assert.deepEqual(uploads, ["first"]);
+    // A workflow without these slots gets what it got before.
+    const { first, second } = slots;
+    assert.deepEqual(await fill({ first, second }, { lastFrameImage: word("last"), characterImages: people }), own);
+    assert.deepEqual(uploads, ["first"]);
+    requests.length = 0;
+  }
 
   // #12275: ComfyUI warns about every route without /api and will drop them, so each request goes to the new one.
   const baseUrl = server.origin;

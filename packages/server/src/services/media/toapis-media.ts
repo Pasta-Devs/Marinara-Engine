@@ -347,7 +347,6 @@ export async function generateToAPIsVideo(
   // ponytail: keep the initial acceptance preset; expand after contract and application proof.
   if (request.durationSeconds !== 4 || (request.resolution || "480p") !== "480p" || request.aspectRatio !== "16:9")
     throw new Error("This ToAPIs adapter currently supports 4-second, 480p, 16:9 video only");
-  if (request.lastFrameImage) throw new Error("Last-frame input is not verified by this ToAPIs adapter");
   const body: Record<string, unknown> = {
     model: request.model,
     prompt: request.prompt,

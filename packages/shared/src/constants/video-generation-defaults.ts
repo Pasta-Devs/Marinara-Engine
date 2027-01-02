@@ -160,24 +160,28 @@ const KLING_VIDEO_MODEL_LIMITS: Record<string, KlingVideoModelLimits> = {
     durations: secondsBetween(3, 45),
     resolutions: ["480p", "1080p"],
     lastFrame: true,
+    picturesWithPeople: 0,
     promptMaxLength: null,
   },
   "kling-4.0": {
     durations: secondsBetween(3, 30),
     resolutions: ["720p", "1080p"],
     lastFrame: true,
+    picturesWithPeople: 10,
     promptMaxLength: null,
   },
   "kling-4.0-flash": {
     durations: secondsBetween(3, 20),
     resolutions: ["720p"],
     lastFrame: false,
+    picturesWithPeople: 10,
     promptMaxLength: null,
   },
   "kling-3.0-turbo": {
     durations: secondsBetween(3, 15),
     resolutions: ["720p", "1080p"],
     lastFrame: false,
+    picturesWithPeople: 0,
     promptMaxLength: 2500,
   },
 };
