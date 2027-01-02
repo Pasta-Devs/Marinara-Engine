@@ -378,7 +378,7 @@ test("a voice picked while an NPC look saves and a removal waits keeps the look 
       .first()
       .click();
     await journal.getByRole("combobox", { name: "Voice for Mira" }).click();
-    await page.getByRole("option", { name: "nova", exact: true }).click();
+    await page.locator("[data-pick-row]").filter({ hasText: "nova" }).click();
     await expect(journal.getByText("Voice: nova")).toBeVisible();
     // The voice saves last; the removal's save, also after the look, is the one that sends the journal.
     const voiceSaved = page.waitForResponse((response) => {
